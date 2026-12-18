@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "652103854523",
+    "project_id": "manifest-camera-vlhpf",
+    "storage_bucket": "manifest-camera-vlhpf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:652103854523:android:619ecdcba9992c675dbc9e",
+        "android_client_info": {
+          "package_name": "com.compreinotopo.comprei_no_topo_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYj5LJgesyw6OIn-NCmLi6D-97jw4_3nQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
