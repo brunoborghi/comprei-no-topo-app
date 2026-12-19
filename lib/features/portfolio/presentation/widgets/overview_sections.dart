@@ -105,7 +105,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         ),
       ),
       _ExecutiveKpiCard(
-        label: 'Proventos projetados 12m',
+        label: 'Proventos / ano',
         icon: LucideIcons.coins,
         iconColor: c.positive,
         valueWidget: CntMaskedValue(
@@ -140,7 +140,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         ),
       ),
       _ExecutiveKpiCard(
-        label: 'Score fundamentalista',
+        label: 'Score Cerrado',
         icon: LucideIcons.shieldCheck,
         iconColor: c.info,
         valueWidget: Text(
@@ -188,33 +188,14 @@ class ExecutiveKpiStrip extends StatelessWidget {
     if (columns == 2) {
       return Column(
         children: [
-          Row(
-            children: [
-              Expanded(child: cards[0]),
-              const SizedBox(width: 12),
-              Expanded(child: cards[1]),
-            ],
-          ),
+          CntEqualHeightRow(gap: 12, children: [cards[0], cards[1]]),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: cards[2]),
-              const SizedBox(width: 12),
-              Expanded(child: cards[3]),
-            ],
-          ),
+          CntEqualHeightRow(gap: 12, children: [cards[2], cards[3]]),
         ],
       );
     }
 
-    return Row(
-      children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          Expanded(child: cards[i]),
-          if (i < cards.length - 1) const SizedBox(width: 12),
-        ],
-      ],
-    );
+    return CntEqualHeightRow(gap: 12, children: cards);
   }
 }
 
@@ -586,13 +567,9 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
     );
 
     if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 5, child: moversCard),
-          const SizedBox(width: 16),
-          Expanded(flex: 6, child: topPositionsCard),
-        ],
+      return CntEqualHeightRow(
+        flexes: const [5, 6],
+        children: [moversCard, topPositionsCard],
       );
     }
 
@@ -960,13 +937,9 @@ class MarketIndicesAndNewsRow extends StatelessWidget {
     const newsCard = _RecentNewsPreviewCard();
 
     if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 5, child: indicesCard),
-          const SizedBox(width: 16),
-          Expanded(flex: 7, child: newsCard),
-        ],
+      return CntEqualHeightRow(
+        flexes: const [5, 7],
+        children: [indicesCard, newsCard],
       );
     }
 
@@ -1032,25 +1005,27 @@ class _MarketPulseFocusCard extends StatelessWidget {
         onTap: () => context.go(AppDestination.mercado.path),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          CntEqualHeightRow(
+            gap: 10,
             children: [
-              Expanded(child: _IndexMiniTile(item: indices[0])),
-              const SizedBox(width: 10),
-              Expanded(child: _IndexMiniTile(item: indices[1])),
+              _IndexMiniTile(item: indices[0]),
+              _IndexMiniTile(item: indices[1]),
             ],
           ),
           const SizedBox(height: 10),
-          Row(
+          CntEqualHeightRow(
+            gap: 10,
             children: [
-              Expanded(child: _IndexMiniTile(item: indices[2])),
-              const SizedBox(width: 10),
-              Expanded(child: _IndexMiniTile(item: indices[3])),
+              _IndexMiniTile(item: indices[2]),
+              _IndexMiniTile(item: indices[3]),
             ],
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
               color: c.elevated.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(12),
@@ -1489,16 +1464,7 @@ class OperationalTriad extends StatelessWidget {
     ];
 
     if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: cards[0]),
-          const SizedBox(width: 16),
-          Expanded(child: cards[1]),
-          const SizedBox(width: 16),
-          Expanded(child: cards[2]),
-        ],
-      );
+      return CntEqualHeightRow(children: cards);
     }
 
     return Column(

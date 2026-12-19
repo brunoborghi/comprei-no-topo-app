@@ -43,12 +43,13 @@
 
 ## 4. Logos Reais das Empresas via Proxy (`/api/market/logo/:ticker`)
 
-- **Fonte Oficial:** `GET ${API_BASE_URL}/api/market/logo/{TICKER}` (endpoint pronto e cacheado em 24h no Cloud Run/Express cobrindo B3 via `icons.brapi.dev`, EUA via FMP, cripto via CoinCap e mapa curado de domínios oficiais).
+- **Fonte Oficial:** `GET ${API_BASE_URL}/api/market/logo/{TICKER}` (endpoint pronto e cacheado em 24h no Cloud Run/Express cobrindo B3 e EUA principais via `icons.brapi.dev`, demais EUA via FMP, cripto via CoinCap e mapa curado de domínios oficiais).
+- **REGRA CRÍTICA (NUNCA USAR `brandCode`):** Passar **SEMPRE** o `ticker` real de bolsa (`ITUB4`, `BBAS3`, `HGLG11`, `MXRF11`, `AAPL`, `MSFT`, `VOO`, `SCHD`) na URL `/api/market/logo/{TICKER}` — **NUNCA** fazer fallback para as iniciais `brandCode` de 2 letras (`IT`, `BB`, `MS`, `MX`, `AP`), pois colidem com ações americanas completamente diferentes!
 - **Renderização no Flutter (`CntAssetLogo`):**
-  - Instalar `flutter_svg` (`flutter pub add flutter_svg`) para renderizar respostas `image/svg+xml` (B3) e `Image.network` para `image/png`/`image/webp` (EUA/Cripto), ou usar um pequeno `FutureBuilder`/cache em memória que inspeciona os bytes (`<svg` -> `SvgPicture.memory`, senão `Image.memory`)!
-  - Exibir o logo dentro de um medalhão limpo branco (`#FFFFFF`, `borderRadius: 10`, padding interno `16%`) para garantir alto contraste de logos escuros no tema Obsidian Dark.
+  - Instalar `flutter_svg` (`flutter pub add flutter_svg`) para renderizar respostas `image/svg+xml` (B3, `AAPL`, `MSFT`) e `Image.memory`/`Image.network` para `image/png`/`image/webp` (`VOO`, `SCHD`, `NVDA`, cripto), inspecionando os bytes ou o `Content-Type` (`image/svg+xml` -> `SvgPicture.memory`, senão `Image.memory`).
+  - Exibir dentro de `ClipRRect(borderRadius: BorderRadius.circular(10))` com fundo branco (`#FFFFFF`) e **`EdgeInsets.zero`** (`BoxFit.contain`), pois os SVGs da Brapi já possuem fundo quadrado oficial `56×56` edge-to-edge com `viewBox` garantido pelo backend.
   - **Cache negativo em sessão:** se retornar `404` (ou para prefixos `TD-`, `LFT-`, `CDB-`, `VGBL-`), exibir imediatamente o **monograma estilizado** com a cor da classe sem repetir requisições nem piscar!
-  - Aplicar `CntAssetLogo` com `ticker` real em: `Visão Geral`, `Meus Ativos`, `Proventos/Extrato`, `Heatmap`, `Risco/Cerrado`, `Explorar (Screener, FIIs, Comparador, Alertas)`, `Simulador FIRE (Número Mágico)`, `⌘K CommandBar` e `Lançamento Rápido`.
+  - Aplicar `CntAssetLogo` com `ticker` real obrigatório em: `Visão Geral`, `Meus Ativos`, `Proventos/Extrato`, `Heatmap`, `Risco/Cerrado`, `Explorar (Screener, FIIs, Comparador, Alertas)`, `Simulador FIRE (Número Mágico)`, `⌘K CommandBar` e `Lançamento Rápido`.
 
 ---
 
@@ -79,16 +80,16 @@
 
 ---
 
-## 7. Mapa Anual de Proventos (Heatmap) & Comparador (Desktop Full-Width / Mobile Adaptado)
+## 7. Mapa Anual de Proventos (Heatmap) & Comparador 1:1 Full-Width
 
 ### A. Mapa Anual de Proventos (Heatmap) — `openspec/_web_ref/src/views/FluxoRendaView.tsx`
-- No Desktop/Tablet (`>= 768px`), ocupa **100% da largura da tela** usando `Table` com colunas proporcionais (`Ativo` com logo real à esquerda + 12 meses `Jan`..`Dez` + `Recebido` total à direita). No Mobile (`< 768px`), preserva a coluna total `Recebido` visível (fixa ou no cabeçalho do ativo) e mantém células vazias neutras sem repetir `N/D` ruidoso.
-- Controle segmentado **`Escala Global | Por Ativo`** funcional no cabeçalho do card (empilhado abaixo do título no mobile).
-- Células de `42px` de altura com valores arredondados em BRL, gradiente de 5 níveis (`heat0`–`heat4`), borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
+- Deve ocupar **100% da largura da tela** (nunca encolhido em um canto) usando `Table` com colunas proporcionais (`Ativo` com logo real à esquerda + 12 meses `Jan`..`Dez` iguais + `Recebido` total à direita; scroll horizontal somente `< 768px`).
+- Controle segmentado **`Escala Global | Por Ativo`** funcional no cabeçalho do card.
+- Células de `42px` de altura com valores arredondados em BRL, gradiente de 5 níveis (`heat0`–`heat4`), padrão hachurado para `N/D`, borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
 - Clicar em qualquer célula (via `CntPressable` isolado + `CntHaptics.selection()`) abre a **gaveta `showCntRightDrawer` de Auditoria da Célula** com status, eventos individuais, observações e botão para abrir o Raio-X do ativo.
 
 ### B. Comparador de Ativos — `openspec/_web_ref/src/views/ComparatorView.tsx`
-- No Desktop (`>= 768px`), ocupa **100% da largura da tela** em tabela matriz com todas as 15 métricas; no Mobile (`< 768px`), apresenta layout adaptativo (cards por métrica ou coluna fixa) onde nome do indicador, valores e troféus nunca sofrem recorte horizontal:
+- Deve ocupar **100% da largura da tela** com o mesmo protagonismo visual da versão Web:
   - 3 botões de preset rápido no cabeçalho: **`Bancos & Seguros`** (`ITUB4`, `BBAS3`, `BBSE3`), **`Top FIIs`** (`HGLG11`, `BTLG11`, `XPML11`, `MXRF11`) e **`Exterior EUA`** (`AAPL`, `MSFT`, `VOO`, `SCHD`).
   - Cartões dos ativos selecionados (2 a 4 ativos) mostrando **logo real (`CntAssetLogo`)**, ticker clicável (link cruzado para `Meus Ativos`), **contador automático de vitórias (`N vitórias`)**, botão remover `X` e seletor `+ Adicionar`.
   - Tabela matriz full-width com **todas as 15 métricas** (`Score Fundamentalista 0–100`, `Margem Preço Teto Bazin 6%`, `Margem Valor Justo Graham`, `P/L`, `P/VP`, `EV/EBITDA`, `Dividend Yield 12m`, `ROE`, `ROIC`, `Margem Líquida`, `Dívida Líq./EBITDA`, `CAGR Receitas 5a`, `CAGR Lucros 5a`, `Volatilidade Anualizada`, `Beta vs IBOV`).

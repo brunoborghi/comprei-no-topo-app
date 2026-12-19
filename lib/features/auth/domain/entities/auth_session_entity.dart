@@ -1,7 +1,8 @@
+import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:equatable/equatable.dart';
 
-enum AuthSessionMode { guest, authenticated }
+enum AuthSessionMode { guest, authenticated, forbidden }
 
 /// Active authentication session state exposed by the Auth domain.
 final class AuthSessionEntity extends Equatable {
@@ -9,6 +10,9 @@ final class AuthSessionEntity extends Equatable {
     required this.mode,
     required this.profile,
     this.hasExistingCloudProfile = false,
+    this.backendAuth,
+    this.forbiddenEmail,
+    this.forbiddenReason,
   });
 
   factory AuthSessionEntity.guest([UserProfileEntity? profile]) {
@@ -19,13 +23,38 @@ final class AuthSessionEntity extends Equatable {
     );
   }
 
+  factory AuthSessionEntity.forbidden({
+    required String? email,
+    required String reason,
+    UserProfileEntity? profile,
+  }) {
+    return AuthSessionEntity(
+      mode: AuthSessionMode.forbidden,
+      profile: profile ?? UserProfileEntity.guest(),
+      hasExistingCloudProfile: false,
+      forbiddenEmail: email,
+      forbiddenReason: reason,
+    );
+  }
+
   final AuthSessionMode mode;
   final UserProfileEntity profile;
   final bool hasExistingCloudProfile;
+  final CntAuthMe? backendAuth;
+  final String? forbiddenEmail;
+  final String? forbiddenReason;
 
   bool get isAuthenticated => mode == AuthSessionMode.authenticated;
   bool get isGuest => mode == AuthSessionMode.guest;
+  bool get isForbidden => mode == AuthSessionMode.forbidden;
 
   @override
-  List<Object?> get props => [mode, profile, hasExistingCloudProfile];
+  List<Object?> get props => [
+        mode,
+        profile,
+        hasExistingCloudProfile,
+        backendAuth,
+        forbiddenEmail,
+        forbiddenReason,
+      ];
 }

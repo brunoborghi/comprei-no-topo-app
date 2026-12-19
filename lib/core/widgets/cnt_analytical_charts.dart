@@ -55,6 +55,8 @@ enum BenchmarkSeriesKey {
   final String label;
   final Color color;
 
+  Color colorFor(CntColors c) => c.benchmarkColor(name);
+
   double extract(BenchmarkReturnPoint p) => switch (this) {
         BenchmarkSeriesKey.cdi => p.cdiPct,
         BenchmarkSeriesKey.ipca => p.ipcaPct,
@@ -348,8 +350,8 @@ class CntBenchmarkReturnChart extends StatelessWidget {
     final xStep = math.max(1, (data.length / 6).ceil());
 
     final seriesMeta = <({String label, Color color})>[
-      (label: 'Sua carteira', color: CntColors.chartPortfolioLine),
-      for (final b in orderedBenchmarks) (label: b.label, color: b.color),
+      (label: 'Sua carteira', color: c.primary),
+      for (final b in orderedBenchmarks) (label: b.label, color: b.colorFor(c)),
     ];
 
     return RepaintBoundary(
@@ -1021,10 +1023,9 @@ class CntAnnualDividendsChart extends StatelessWidget {
           (prev, e) => math.max(prev, e.total),
         ) *
         1.18;
-    final acoesColor =
-        CntColors.assetClassColors['Ações BR'] ?? CntColors.dark.primary;
-    final fiisColor = CntColors.assetClassColors['FIIs'] ?? c.info;
-    final euaColor = CntColors.assetClassColors['Stocks EUA'] ?? c.positive;
+    final acoesColor = c.assetClassColor('Ações BR');
+    final fiisColor = c.assetClassColor('FIIs');
+    final euaColor = c.assetClassColor('Stocks EUA');
 
     return RepaintBoundary(
       child: SizedBox(

@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -245,6 +246,70 @@ class CntBrandMark extends StatelessWidget {
         width: size,
         height: size,
         child: CustomPaint(painter: _CntBrandMarkPainter()),
+      ),
+    );
+  }
+}
+
+/// Circular authenticated user avatar displaying the Google profile photo
+/// when available, with graceful fallback to user initials.
+class CntUserAvatar extends StatelessWidget {
+  const CntUserAvatar({
+    super.key,
+    required this.initials,
+    this.photoUrl,
+    this.size = 36,
+    this.fontSize,
+  });
+
+  final String initials;
+  final String? photoUrl;
+  final double size;
+  final double? fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final trimmedUrl = photoUrl?.trim();
+    final hasValidPhoto = trimmedUrl != null &&
+        (trimmedUrl.startsWith('https://') || trimmedUrl.startsWith('http://'));
+
+    final fallback = Center(
+      child: Text(
+        initials,
+        style: t.bodySemiBold.copyWith(
+          fontSize: fontSize ?? (size * 0.36).clamp(11.0, 18.0),
+          color: c.accent,
+        ),
+      ),
+    );
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: c.primarySoft,
+        border: Border.all(
+          color: c.primary.withValues(alpha: 0.35),
+          width: 1,
+        ),
+      ),
+      child: ClipOval(
+        child: hasValidPhoto
+            ? Image.network(
+                trimmedUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => fallback,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return fallback;
+                },
+              )
+            : fallback,
       ),
     );
   }
@@ -966,6 +1031,213 @@ class CntBottomSheetContainer extends StatelessWidget {
   }
 }
 
+/// Editorial slim slider control (`3px` track, compact thumb, no cluttered tick dots,
+/// and subtle haptic selection feedback on mobile).
+class CntSlider extends StatelessWidget {
+  const CntSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    this.onChangeEnd,
+    this.divisions,
+    this.activeColor,
+  });
+
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
+  final int? divisions;
+  final Color? activeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final accent = activeColor ?? c.primary;
+
+    return SliderTheme(
+      data: SliderTheme.of(context).copyWith(
+        trackHeight: 3,
+        activeTrackColor: accent,
+        inactiveTrackColor: c.borderStrong.withValues(alpha: 0.65),
+        thumbColor: accent,
+        overlayColor: accent.withValues(alpha: 0.14),
+        thumbShape: const RoundSliderThumbShape(
+          enabledThumbRadius: 7,
+          elevation: 1,
+          pressedElevation: 2,
+        ),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        trackShape: const RoundedRectSliderTrackShape(),
+      ),
+      child: Slider(
+        value: value.clamp(min, max),
+        min: min,
+        max: max,
+        divisions: divisions,
+        onChanged: onChanged == null
+            ? null
+            : (next) {
+                if ((next - value).abs() > 1e-6) {
+                  CntHaptics.selection();
+                }
+                onChanged!(next);
+              },
+        onChangeEnd: onChangeEnd,
+      ),
+    );
+  }
+}
+
+/// Horizontal row of sibling cards that ALWAYS stretches every card to match
+/// the tallest sibling in the row.
+///
+/// Uses a custom 2-pass [RenderBox] instead of [IntrinsicHeight], so it works
+/// seamlessly even when children contain [LayoutBuilder], Syncfusion charts,
+/// or [fl_chart] widgets.
+class CntEqualHeightRow extends MultiChildRenderObjectWidget {
+  const CntEqualHeightRow({
+    super.key,
+    required super.children,
+    this.flexes,
+    this.gap = 16,
+  });
+
+  final List<int>? flexes;
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderCntEqualHeightRow(flexes, gap);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderObject renderObject,
+  ) {
+    (renderObject as _RenderCntEqualHeightRow)
+      ..flexes = flexes
+      ..gap = gap;
+  }
+}
+
+class _CntEqualHeightParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderCntEqualHeightRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _CntEqualHeightParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _CntEqualHeightParentData> {
+  _RenderCntEqualHeightRow(this._flexes, this._gap);
+
+  List<int>? _flexes;
+  List<int>? get flexes => _flexes;
+  set flexes(List<int>? value) {
+    if (_flexes == value) return;
+    _flexes = value;
+    markNeedsLayout();
+  }
+
+  double _gap;
+  double get gap => _gap;
+  set gap(double value) {
+    if (_gap == value) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _CntEqualHeightParentData) {
+      child.parentData = _CntEqualHeightParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final count = childCount;
+    if (count == 0) {
+      size = constraints.smallest;
+      return;
+    }
+
+    final totalWidth = constraints.maxWidth.isFinite
+        ? constraints.maxWidth
+        : constraints.minWidth;
+    final totalGap = _gap * (count - 1);
+    final availableWidth = (totalWidth - totalGap).clamp(0.0, double.infinity);
+
+    final weights = <int>[
+      for (var i = 0; i < count; i++)
+        (_flexes != null && i < _flexes!.length && _flexes![i] > 0)
+            ? _flexes![i]
+            : 1,
+    ];
+    final totalWeight = weights.fold<int>(0, (a, b) => a + b);
+
+    // Pass 1: layout each child at its allocated width to measure natural height.
+    final widths = <double>[];
+    double maxHeight = 0;
+    var child = firstChild;
+    var index = 0;
+    while (child != null) {
+      final w = totalWeight > 0
+          ? availableWidth * (weights[index] / totalWeight)
+          : availableWidth / count;
+      widths.add(w);
+      child.layout(
+        BoxConstraints(
+          minWidth: w,
+          maxWidth: w,
+          minHeight: 0,
+          maxHeight: constraints.maxHeight,
+        ),
+        parentUsesSize: true,
+      );
+      if (child.size.height > maxHeight) {
+        maxHeight = child.size.height;
+      }
+      child = childAfter(child);
+      index++;
+    }
+
+    // Pass 2: stretch shorter siblings to match maxHeight and position all children.
+    double dx = 0;
+    child = firstChild;
+    index = 0;
+    while (child != null) {
+      final w = widths[index];
+      if ((child.size.height - maxHeight).abs() > 0.5) {
+        child.layout(
+          BoxConstraints.tightFor(width: w, height: maxHeight),
+          parentUsesSize: true,
+        );
+      }
+      final parentData = child.parentData! as _CntEqualHeightParentData;
+      parentData.offset = Offset(dx, 0);
+      dx += w + _gap;
+      child = childAfter(child);
+      index++;
+    }
+
+    size = constraints.constrain(Size(totalWidth, maxHeight));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+}
+
 /// Unified Right-Side Drawer (`460px` on Desktop/Tablet, `24px` BottomSheet on Mobile)
 /// matching `CntDetailOverlay` & `ControlSheet` in `DesignSystem.tsx` and
 /// `openspec/antigravity/reference/cnt_design_system.dart`.
@@ -977,10 +1249,10 @@ Future<T?> showCntRightDrawer<T>({
   Widget? footer,
 }) {
   final isMobile = MediaQuery.sizeOf(context).width < 768;
-  final c = context.cnt;
-  final t = context.cntText;
 
   Widget buildContent(BuildContext sheetCtx) {
+    final c = sheetCtx.cnt;
+    final t = sheetCtx.cntText;
     final mq = MediaQuery.of(sheetCtx);
     final bottomInset = isMobile
         ? (mq.viewPadding.bottom > mq.padding.bottom

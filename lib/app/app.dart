@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
@@ -49,26 +50,13 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
           value: getIt<AuthBloc>()..add(const AuthStarted()),
         ),
         BlocProvider<PortfolioBloc>.value(
-          value: getIt<PortfolioBloc>()
-            ..add(
-              const PortfolioSubscriptionRequested(
-                ownerId: 'guest',
-                isAuthenticated: false,
-              ),
-            )
-            ..add(const PortfolioLiveQuotesRequested()),
+          value: getIt<PortfolioBloc>(),
         ),
         BlocProvider<ApiHealthCubit>.value(
           value: getIt<ApiHealthCubit>()..checkHealth(),
         ),
         BlocProvider<PriceAlertsBloc>.value(
-          value: getIt<PriceAlertsBloc>()
-            ..add(
-              const PriceAlertsSubscriptionRequested(
-                ownerId: 'guest',
-                isAuthenticated: false,
-              ),
-            ),
+          value: getIt<PriceAlertsBloc>(),
         ),
       ],
       child: MultiBlocListener(
@@ -84,21 +72,21 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 final profile = state.session.profile;
                 context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
                 context.read<PrivacyCubit>().setMasked(profile.startMasked);
-              }
-              context.read<PortfolioBloc>()
-                ..add(
-                  PortfolioSubscriptionRequested(
-                    ownerId: state.session.profile.ownerId,
-                    isAuthenticated: state.isAuthenticated,
-                  ),
-                )
-                ..add(const PortfolioLiveQuotesRequested());
-              context.read<PriceAlertsBloc>().add(
-                    PriceAlertsSubscriptionRequested(
-                      ownerId: state.session.profile.ownerId,
-                      isAuthenticated: state.isAuthenticated,
+                context.read<PortfolioBloc>()
+                  ..add(
+                    PortfolioSubscriptionRequested(
+                      ownerId: profile.ownerId,
+                      isAuthenticated: true,
                     ),
-                  );
+                  )
+                  ..add(const PortfolioLiveQuotesRequested());
+                context.read<PriceAlertsBloc>().add(
+                      PriceAlertsSubscriptionRequested(
+                        ownerId: profile.ownerId,
+                        isAuthenticated: true,
+                      ),
+                    );
+              }
 
               final error = state.errorMessage;
               if (error != null && error.isNotEmpty) {
@@ -173,6 +161,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               darkTheme: CntTheme.dark(),
               themeMode: themeMode,
               routerConfig: _router,
+              builder: (context, child) => AuthLoginGate(
+                child: child ?? const SizedBox.shrink(),
+              ),
             );
           },
         ),

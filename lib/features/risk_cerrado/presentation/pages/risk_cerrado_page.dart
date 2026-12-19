@@ -419,21 +419,14 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
 
                   // 3. PROPORTIONAL FULL-WIDTH CORRELATION MATRIX + STRESS TEST
                   if (width >= 1140)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    CntEqualHeightRow(
+                      flexes: const [7, 5],
                       children: [
-                        Expanded(
-                          flex: 7,
-                          child: _buildCorrelationMatrixCard(context, summary),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          flex: 5,
-                          child: _buildStressTestCard(
-                            context,
-                            summary: summary,
-                            totalBalanceBrl: totalBalanceBrl,
-                          ),
+                        _buildCorrelationMatrixCard(context, summary),
+                        _buildStressTestCard(
+                          context,
+                          summary: summary,
+                          totalBalanceBrl: totalBalanceBrl,
                         ),
                       ],
                     )

@@ -10,6 +10,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -282,7 +283,14 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                     avgDps5y: avgDps5y,
                   )
                 else if (_subTab == _RaioXTab.indicadores)
-                  _buildIndicadoresTab(context, asset, isFii: isFii)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildIndicadoresTab(context, asset, isFii: isFii),
+                      const SizedBox(height: 16),
+                      CvmFinancialsSection(ticker: asset.ticker),
+                    ],
+                  )
                 else
                   _buildProventosTab(
                     context,

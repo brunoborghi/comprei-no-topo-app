@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -49,12 +49,15 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       if (response.data != null) {
         return Success(CandleSeriesModel.fromJson(response.data!).entity);
       }
-      return Success(_buildFallbackCandles(symbol, range, interval));
-    } on DioException {
-      // Deterministic offline fallback so chart remains usable without local server.
-      return Success(_buildFallbackCandles(symbol, range, interval));
+      return const Err(
+        ServerFailure(message: 'Resposta vazia ao buscar velas OHLCV.'),
+      );
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
-      return Success(_buildFallbackCandles(symbol, range, interval));
+      return const Err(
+        ServerFailure(message: 'Não foi possível carregar o gráfico de velas.'),
+      );
     }
   }
 
@@ -79,14 +82,13 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
           .whereType<Map<String, dynamic>>()
           .map((m) => NewsItemModel.fromJson(m).entity)
           .toList(growable: false);
-      if (items.isNotEmpty) {
-        return Success(items);
-      }
-      return Success(_buildFallbackNews());
-    } on DioException {
-      return Success(_buildFallbackNews());
+      return Success(items);
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
-      return Success(_buildFallbackNews());
+      return const Err(
+        ServerFailure(message: 'Não foi possível carregar as notícias do mercado.'),
+      );
     }
   }
 
@@ -307,132 +309,5 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
     if (!_localAlertsController.isClosed) {
       _localAlertsController.add(alerts);
     }
-  }
-
-  static const Map<String, double> _referenceBasePrices = <String, double>{
-    'IFIX': 3348.0,
-    'IFIX.SA': 3348.0,
-    'IBOV': 128400.0,
-    '^BVSP': 128400.0,
-    '^GSPC': 5980.0,
-    'SPX': 5980.0,
-    '^IXIC': 19200.0,
-    'BTC': 96450.0,
-    'BTC-USD': 96450.0,
-    'USDBRL': 5.85,
-    'USDBRL=X': 5.85,
-    'USD': 5.85,
-  };
-
-  CandleSeriesEntity _buildFallbackCandles(
-    String symbol,
-    String range,
-    String interval,
-  ) {
-    final now = DateTime.now().toUtc();
-    final normalized = symbol.trim().toUpperCase();
-    final seed = normalized.codeUnits.fold<int>(0, (s, c) => s + c);
-    final basePrice =
-        _referenceBasePrices[normalized] ?? (25.0 + (seed % 120));
-    final stepScale = math.max(0.02, basePrice * 0.0065);
-    final wickScale = math.max(0.01, basePrice * 0.0035);
-    final minPrice = math.max(0.5, basePrice * 0.5);
-    final maxPrice = basePrice * 1.6;
-    final bars = <CandleBarEntity>[];
-    var price = basePrice;
-
-    for (var i = 0; i < 45; i++) {
-      final wave = (math.sin((i + seed) * 0.35) * 0.9 + 0.08) * stepScale;
-      final open = price;
-      final close = (open + wave).clamp(minPrice, maxPrice);
-      final high = math.max(open, close) + wickScale;
-      final low = math.max(minPrice * 0.5, math.min(open, close) - wickScale);
-      final ts = now.subtract(Duration(days: 45 - i)).millisecondsSinceEpoch ~/ 1000;
-      bars.add(
-        CandleBarEntity(
-          time: ts,
-          open: double.parse(open.toStringAsFixed(2)),
-          high: double.parse(high.toStringAsFixed(2)),
-          low: double.parse(low.toStringAsFixed(2)),
-          close: double.parse(close.toStringAsFixed(2)),
-          volume: 1200000 + ((i * 75000) % 900000),
-        ),
-      );
-      price = close;
-    }
-
-    final last = bars.last;
-    final prev = bars[bars.length - 2];
-    final changePct = ((last.close - prev.close) / prev.close) * 100.0;
-    final isUsd = normalized == 'NVDA' ||
-        normalized == 'BTC' ||
-        normalized == 'BTC-USD' ||
-        normalized == '^GSPC' ||
-        normalized == 'SPX' ||
-        normalized == '^IXIC';
-
-    return CandleSeriesEntity(
-      symbol: normalized,
-      resolvedSymbol: normalized,
-      name: normalized,
-      exchange: 'B3 / Global (Offline)',
-      currency: isUsd ? 'USD' : 'BRL',
-      regularMarketPrice: last.close,
-      previousClose: prev.close,
-      changePct: changePct,
-      dayHigh: last.high,
-      dayLow: last.low,
-      range: range,
-      interval: interval,
-      isIntraday: range == '1d',
-      bars: bars,
-      fetchedAt: now,
-    );
-  }
-
-  List<NewsItemEntity> _buildFallbackNews() {
-    final now = DateTime.now().toUtc();
-    return [
-      NewsItemEntity(
-        id: 'local_1',
-        title: 'Itaú (ITUB4) mantém rentabilidade elevada e reforça agenda de proventos',
-        publisher: 'Resumo de Mercado',
-        link: 'https://www.b3.com.br',
-        publishedAt: now.subtract(const Duration(hours: 2)),
-        category: 'Carteira',
-        relatedTickers: const ['ITUB4'],
-        source: 'local',
-      ),
-      NewsItemEntity(
-        id: 'local_2',
-        title: 'WEG (WEGE3) acelera expansão industrial global com margens resilientes',
-        publisher: 'Resumo de Mercado',
-        link: 'https://www.b3.com.br',
-        publishedAt: now.subtract(const Duration(hours: 5)),
-        category: 'Brasil / B3',
-        relatedTickers: const ['WEGE3'],
-        source: 'local',
-      ),
-      NewsItemEntity(
-        id: 'local_3',
-        title: 'FIIs de logística mantêm vacância reduzida e proventos estáveis',
-        publisher: 'Resumo FIIs',
-        link: 'https://www.b3.com.br',
-        publishedAt: now.subtract(const Duration(hours: 8)),
-        category: 'FIIs',
-        relatedTickers: const ['HGLG11'],
-        source: 'local',
-      ),
-      NewsItemEntity(
-        id: 'local_4',
-        title: 'Boletim Focus mantém atenção sobre trajetória da Selic e inflação de serviços',
-        publisher: 'Macro BCB',
-        link: 'https://www.bcb.gov.br',
-        publishedAt: now.subtract(const Duration(hours: 11)),
-        category: 'Macro',
-        relatedTickers: const [],
-        source: 'local',
-      ),
-    ];
   }
 }

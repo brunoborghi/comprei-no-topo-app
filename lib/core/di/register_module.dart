@@ -51,7 +51,8 @@ abstract class RegisterModule {
   }
 
   @lazySingleton
-  Dio provideDio() => DioClientFactory.create();
+  Dio provideDio(FirebaseAuth firebaseAuth) =>
+      DioClientFactory.create(firebaseAuth: firebaseAuth);
 
   @lazySingleton
   SignInWithGoogleUseCase provideSignInWithGoogleUseCase(

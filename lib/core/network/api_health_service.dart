@@ -13,6 +13,9 @@ final class ApiHealthStatus extends Equatable {
     required this.version,
     required this.aiConfigured,
     required this.timestamp,
+    this.authMode = 'oauth2-pkce+firebase-oidc-allowlist',
+    this.scalarUrl = '/scalar',
+    this.brapiTokenConfigured = false,
   });
 
   final String status;
@@ -20,6 +23,9 @@ final class ApiHealthStatus extends Equatable {
   final String version;
   final bool aiConfigured;
   final DateTime timestamp;
+  final String authMode;
+  final String scalarUrl;
+  final bool brapiTokenConfigured;
 
   bool get isOperational => status.toLowerCase() == 'ok';
 
@@ -38,6 +44,10 @@ final class ApiHealthStatus extends Equatable {
       version: (json['version'] as String?) ?? '0.0.0',
       aiConfigured: (json['aiConfigured'] as bool?) ?? false,
       timestamp: parsedTimestamp,
+      authMode: (json['authMode'] as String?) ??
+          'oauth2-pkce+firebase-oidc-allowlist',
+      scalarUrl: (json['scalarUrl'] as String?) ?? '/scalar',
+      brapiTokenConfigured: (json['brapiTokenConfigured'] as bool?) ?? false,
     );
   }
 
@@ -47,6 +57,9 @@ final class ApiHealthStatus extends Equatable {
         'version': version,
         'aiConfigured': aiConfigured,
         'timestamp': timestamp.toIso8601String(),
+        'authMode': authMode,
+        'scalarUrl': scalarUrl,
+        'brapiTokenConfigured': brapiTokenConfigured,
       };
 
   @override
@@ -56,6 +69,9 @@ final class ApiHealthStatus extends Equatable {
         version,
         aiConfigured,
         timestamp,
+        authMode,
+        scalarUrl,
+        brapiTokenConfigured,
       ];
 }
 

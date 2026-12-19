@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
@@ -14,7 +15,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _AssetsListScope { carteira, renda }
+enum _AssetsViewMode { byClass, flat }
 
 /// Responsive Master-Detail page for `Meus Ativos` (`ativos`)
 /// aligned 1:1 with `openspec/_web_ref/src/views/AtivosView.tsx`.
@@ -29,9 +30,13 @@ class AssetsPage extends StatefulWidget {
 
 class _AssetsPageState extends State<AssetsPage> {
   final TextEditingController _searchCtrl = TextEditingController();
-  _AssetsListScope _scope = _AssetsListScope.carteira;
+  final AssetClassSummaryService _classSummaryService =
+      const AssetClassSummaryService();
+  _AssetsViewMode _viewMode = _AssetsViewMode.byClass;
+  final Set<AssetClass> _collapsedClasses = <AssetClass>{};
   AssetClass? _classFilter;
   bool _onlyDiscounted = false;
+  bool _onlyDividendPayers = false;
   String? _selectedAssetId;
   String? _deepLinkTicker;
 
@@ -94,6 +99,7 @@ class _AssetsPageState extends State<AssetsPage> {
       _searchCtrl.clear();
       _classFilter = null;
       _onlyDiscounted = false;
+      _onlyDividendPayers = false;
     });
   }
 
@@ -107,7 +113,7 @@ class _AssetsPageState extends State<AssetsPage> {
         final query = _searchCtrl.text.trim().toLowerCase();
 
         final filtered = allAssets.where((asset) {
-          if (_scope == _AssetsListScope.renda && (asset.dy12m ?? 0) <= 0) {
+          if (_onlyDividendPayers && (asset.dy12m ?? 0) <= 0) {
             return false;
           }
           if (_classFilter != null && asset.assetClass != _classFilter) {
@@ -141,12 +147,19 @@ class _AssetsPageState extends State<AssetsPage> {
             final isDesktopMasterDetail = constraints.maxWidth >= 980;
             final horizontalPadding = isDesktopMasterDetail ? 24.0 : 16.0;
 
+            final portfolioTotalBrl = allAssets.fold<double>(
+              0,
+              (acc, a) => acc + a.balanceBrl,
+            );
+            final classGroups = _classSummaryService.groupByClass(
+              filtered,
+              portfolioTotalBrl: portfolioTotalBrl,
+            );
+
             final masterPane = _buildMasterCard(
               context,
-              allAssetsCount: allAssets.length,
-              incomeAssetsCount:
-                  allAssets.where((a) => (a.dy12m ?? 0) > 0).length,
               filtered: filtered,
+              classGroups: classGroups,
               selectedAsset: selectedAsset,
               isDesktopMasterDetail: isDesktopMasterDetail,
             );
@@ -194,9 +207,8 @@ class _AssetsPageState extends State<AssetsPage> {
 
   Widget _buildMasterCard(
     BuildContext context, {
-    required int allAssetsCount,
-    required int incomeAssetsCount,
     required List<PortfolioAssetEntity> filtered,
+    required List<AssetClassGroupSummary> classGroups,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
   }) {
@@ -214,6 +226,12 @@ class _AssetsPageState extends State<AssetsPage> {
           label: 'Com margem',
           onRemove: () => setState(() => _onlyDiscounted = false),
         ),
+      if (_onlyDividendPayers)
+        CntActiveFilterChip(
+          id: 'payers',
+          label: 'Pagadores',
+          onRemove: () => setState(() => _onlyDividendPayers = false),
+        ),
     ];
 
     return Container(
@@ -230,17 +248,18 @@ class _AssetsPageState extends State<AssetsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CntSegmentedTabs<_AssetsListScope>(
-                  selected: _scope,
-                  onChanged: (s) => setState(() => _scope = s),
+                CntSegmentedTabs<_AssetsViewMode>(
+                  selected: _viewMode,
+                  expand: true,
+                  onChanged: (mode) => setState(() => _viewMode = mode),
                   items: [
                     (
-                      id: _AssetsListScope.carteira,
-                      label: 'Carteira ($allAssetsCount)',
+                      id: _AssetsViewMode.byClass,
+                      label: 'Por Classe (${classGroups.length})',
                     ),
                     (
-                      id: _AssetsListScope.renda,
-                      label: 'Pagadores ($incomeAssetsCount)',
+                      id: _AssetsViewMode.flat,
+                      label: 'Lista (${filtered.length})',
                     ),
                   ],
                 ),
@@ -248,7 +267,7 @@ class _AssetsPageState extends State<AssetsPage> {
                 _MasterQuickActionRow(
                   icon: LucideIcons.landmark,
                   iconColor: c.accent,
-                  label: 'Previdência / Produtos customizados',
+                  label: 'Outros Ativos',
                   trailingIcon: LucideIcons.plus,
                   onTap: () => CustomProductsOverlay.show(context),
                 ),
@@ -316,6 +335,18 @@ class _AssetsPageState extends State<AssetsPage> {
                           style: TextStyle(fontSize: 12, color: c.textPrimary),
                         ),
                       ),
+                      CheckboxListTile(
+                        value: _onlyDividendPayers,
+                        onChanged: (v) =>
+                            setState(() => _onlyDividendPayers = v ?? false),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          'Somente pagadores de proventos',
+                          style: TextStyle(fontSize: 12, color: c.textPrimary),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -334,138 +365,329 @@ class _AssetsPageState extends State<AssetsPage> {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) =>
-                        Divider(height: 1, color: c.borderSubtle),
-                    itemBuilder: (context, index) {
-                      final asset = filtered[index];
-                      final isSelected = isDesktopMasterDetail &&
-                          asset.id == selectedAsset?.id;
-                      final positive = asset.priceChangePct >= 0;
-                      final classColor =
-                          CntColors.assetClassColors[asset.assetClass.label] ??
-                              c.primary;
-
-                      return CntPressable(
-                        borderRadius: BorderRadius.circular(10),
-                        haptic: CntHapticLevel.light,
-                        onTap: () {
-                          if (isDesktopMasterDetail) {
-                            setState(() => _selectedAssetId = asset.id);
-                          } else {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => Scaffold(
-                                  backgroundColor: c.canvas,
-                                  body: SafeArea(
-                                    child: SecurityRaioXPane(
-                                      asset: asset,
-                                      showBackHeader: true,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
+                : _viewMode == _AssetsViewMode.byClass
+                    ? ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        itemCount: classGroups.length,
+                        itemBuilder: (context, index) {
+                          final group = classGroups[index];
+                          final collapsed =
+                              _collapsedClasses.contains(group.assetClass);
+                          return _buildClassGroupSection(
+                            context,
+                            group: group,
+                            collapsed: collapsed,
+                            selectedAsset: selectedAsset,
+                            isDesktopMasterDetail: isDesktopMasterDetail,
+                          );
                         },
-                        child: Container(
-                          color: isSelected
-                              ? c.primarySoft
-                              : Colors.transparent,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
+                      )
+                    : ListView.separated(
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: c.borderSubtle),
+                        itemBuilder: (context, index) => _buildAssetRow(
+                          context,
+                          asset: filtered[index],
+                          selectedAsset: selectedAsset,
+                          isDesktopMasterDetail: isDesktopMasterDetail,
+                        ),
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildClassGroupSection(
+    BuildContext context, {
+    required AssetClassGroupSummary group,
+    required bool collapsed,
+    required PortfolioAssetEntity? selectedAsset,
+    required bool isDesktopMasterDetail,
+  }) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final classColor = c.assetClassColor(group.assetClass.label);
+    final positive = group.profitBrl >= 0;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.surface.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: c.borderSubtle),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CntPressable(
+              borderRadius: BorderRadius.circular(14),
+              haptic: CntHapticLevel.selection,
+              onTap: () {
+                setState(() {
+                  if (collapsed) {
+                    _collapsedClasses.remove(group.assetClass);
+                  } else {
+                    _collapsedClasses.add(group.assetClass);
+                  }
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: classColor,
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Row(
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CntAssetMonogram(
-                                ticker: asset.ticker,
-                                brandCode: asset.brandCode,
-                                accentColor: classColor,
-                                size: 34,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            asset.ticker,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: c.textPrimary,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          '· ${asset.weightPct.toStringAsFixed(1)}%',
-                                          style: CntTheme.monoNum(
-                                            fontSize: 11,
-                                            color: c.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      asset.name,
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      group.assetClass.label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: c.textSecondary,
+                                      style: t.bodySemiBold.copyWith(
+                                        fontSize: 13.5,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              CntMicroSparkline(
-                                values: asset.sparkline,
-                                positive: positive,
-                                width: 44,
-                                height: 20,
-                              ),
-                              const SizedBox(width: 10),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  CntMaskedValue(
-                                    AppFormatters.brl(asset.balanceBrl),
-                                    placeholder: 'R\$ •••••',
-                                    style: CntTheme.monoNum(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: c.textPrimary,
-                                    ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    AppFormatters.percent(asset.priceChangePct),
-                                    style: CntTheme.monoNum(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: positive ? c.positive : c.negative,
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: classColor.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${group.assetCount}',
+                                      style: t.micro.copyWith(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: classColor,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${group.portfolioWeightPct.toStringAsFixed(1)}% da carteira'
+                                '${group.weightedDy12mPct > 0 ? ' · DY ${group.weightedDy12mPct.toStringAsFixed(1)}%' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.micro.copyWith(color: c.textSecondary),
+                              ),
                             ],
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(width: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            CntMaskedValue(
+                              AppFormatters.brl(group.totalBalanceBrl),
+                              placeholder: 'R\$ •••••',
+                              style: CntTheme.monoNum(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              AppFormatters.percent(group.profitPct),
+                              style: CntTheme.monoNum(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: positive ? c.positive : c.negative,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          collapsed
+                              ? LucideIcons.chevronRight
+                              : LucideIcons.chevronDown,
+                          size: 16,
+                          color: c.textSecondary,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: (group.portfolioWeightPct / 100).clamp(0.0, 1.0),
+                        minHeight: 3,
+                        backgroundColor: c.borderSubtle,
+                        valueColor: AlwaysStoppedAnimation<Color>(classColor),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!collapsed) ...[
+              Divider(height: 1, color: c.borderSubtle),
+              for (var i = 0; i < group.assets.length; i++) ...[
+                _buildAssetRow(
+                  context,
+                  asset: group.assets[i],
+                  selectedAsset: selectedAsset,
+                  isDesktopMasterDetail: isDesktopMasterDetail,
+                ),
+                if (i < group.assets.length - 1)
+                  Divider(height: 1, color: c.borderSubtle),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAssetRow(
+    BuildContext context, {
+    required PortfolioAssetEntity asset,
+    required PortfolioAssetEntity? selectedAsset,
+    required bool isDesktopMasterDetail,
+  }) {
+    final c = context.cnt;
+    final isSelected = isDesktopMasterDetail && asset.id == selectedAsset?.id;
+    final positive = asset.priceChangePct >= 0;
+    final classColor = c.assetClassColor(asset.assetClass.label);
+
+    return CntPressable(
+      borderRadius: BorderRadius.circular(10),
+      haptic: CntHapticLevel.light,
+      onTap: () {
+        if (isDesktopMasterDetail) {
+          setState(() => _selectedAssetId = asset.id);
+        } else {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                backgroundColor: c.canvas,
+                body: SafeArea(
+                  child: SecurityRaioXPane(
+                    asset: asset,
+                    showBackHeader: true,
                   ),
-          ),
-        ],
+                ),
+              ),
+            ),
+          );
+        }
+      },
+      child: Container(
+        color: isSelected ? c.primarySoft : Colors.transparent,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        child: Row(
+          children: [
+            CntAssetMonogram(
+              ticker: asset.ticker,
+              brandCode: asset.brandCode,
+              accentColor: classColor,
+              size: 34,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          asset.ticker,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '· ${asset.weightPct.toStringAsFixed(1)}%',
+                        style: CntTheme.monoNum(
+                          fontSize: 11,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    asset.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            CntMicroSparkline(
+              values: asset.sparkline,
+              positive: positive,
+              width: 44,
+              height: 20,
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                CntMaskedValue(
+                  AppFormatters.brl(asset.balanceBrl),
+                  placeholder: 'R\$ •••••',
+                  style: CntTheme.monoNum(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AppFormatters.percent(asset.priceChangePct),
+                  style: CntTheme.monoNum(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: positive ? c.positive : c.negative,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,11 +1,11 @@
 ---
 name: responsive-design-tokens
-description: Contrato 1:1 de identidade visual (Obsidian Violet Dark & Editorial Light, IBM Plex Sans + tabularFigures, contraste AA, zero Material 3 genérico, ícones Lucide) combinado a UX Adaptativa por Dispositivo (escala tipográfica mobile, headers empilhados < 768px e SafeArea Android/iOS).
+description: Paridade visual 1:1 com o protótipo web Comprei no Topo (Obsidian Violet Dark & Editorial Light, tipografia IBM Plex Sans + tabularFigures em todos os números/KPIs, contraste AA, zero Material 3 genérico, ícones Lucide e responsividade Android/iOS/Web).
 ---
 
-# Regra 03 — Contrato 1:1 de Identidade & UX Adaptativa por Dispositivo
+# Regra 03 — Paridade Visual 1:1, Tipografia, Contraste e Responsividade
 
-> **ATENÇÃO CRÍTICA:** O app Flutter DEVE manter **Contrato 1:1** com o protótipo web em identidade visual, paleta, superfícies flat, tipografia `IBM Plex Sans` tabular e paridade funcional, mas aplicar **UX Adaptativa por Dispositivo** em Mobile (`< 768px`) e Tablet (`768–1199px`) — nunca copiar densidade, `11px` de leitura ou headers horizontais espremidos do desktop para telas de celular. **NUNCA** misture widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog` estreito, `NavigationBar` com pílula) nem aplique fonte monospace (`IBM Plex Mono`) em KPIs, tabelas ou legendas.
+> **ATENÇÃO CRÍTICA:** O app Flutter DEVE ser visualmente **consistente e praticamente idêntico** ao protótipo web do AI Studio. **NUNCA** misture widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog` estreito, `NavigationBar` com pílula) nem aplique fonte monospace (`IBM Plex Mono`) em KPIs, tabelas ou legendas.
 
 ---
 
@@ -14,7 +14,6 @@ description: Contrato 1:1 de identidade visual (Obsidian Violet Dark & Editorial
 - **100% da interface usa `IBM Plex Sans`** — títulos, subtítulos, corpo, botões, legendas, badges, tabelas **E TODOS OS VALORES NUMÉRICOS / KPIs (`R$ 100.505,74`, `+13,46%`, `23a 8m`, `15,1%`)**!
 - Para alinhamento numérico em colunas e valores que atualizam ao vivo, aplique **`FontFeature.tabularFigures()` sobre `IBM Plex Sans`** (idêntico à classe `.tnum` do web).
 - **`IBM Plex Mono` é ESTRITAMENTE RESTRITA** a micro-atalhos de teclado (`⌘K`) e ao eixo técnico interno do TradingView. **PROIBIDO** usar `IBM Plex Mono` em cards KPI, valores monetários, legendas de gráficos ou tabelas!
-- **Escala Tipográfica Adaptativa (`design-tokens.json`):** No Desktop (`>= 1200px`) siga a escala editorial web; no Mobile (`< 768px`) aplique a escala mobile (`body >= 14.5px`, `label >= 13px`, metadado secundário `>= 12px`; `11px` restrito a eixos de gráfico). Evite `fontSize:` literal fora de `CntTextStyles`.
 - **Performance Tipográfica:** Pré-compute todos os estilos em `CntTextStyles` (via `ThemeExtension` em `CntTheme`) uma única vez na inicialização. **PROIBIDO** chamar `GoogleFonts.ibmPlexSans(...)` ou `GoogleFonts.ibmPlexMono(...)` diretamente dentro de `Widget.build()`.
 
 ---
@@ -53,7 +52,7 @@ description: Contrato 1:1 de identidade visual (Obsidian Violet Dark & Editorial
 
 1. **Zero Elevation & Zero Surface Tint:** `elevation: 0` e `surfaceTintColor: Colors.transparent` em `AppBarTheme`, `CardThemeData`, `DialogThemeData` e `BottomSheetThemeData`.
 2. **Primitivos Únicos Obrigatórios (`openspec/antigravity/reference/cnt_design_system.dart`):**
-   - Cards de seção: `CntSectionCard` (`radius: 18`, borda `1px cnt.borderSubtle`). Em `< 768px`, quando houver `action`, empilhe título/subtítulo em largura total acima da `action` (nunca espremer o título em coluna estreita).
+   - Cards de seção: `CntSectionCard` (`radius: 18`, borda `1px cnt.borderSubtle`).
    - Cards KPI: `CntKpiCard` (`radius: 16`, padding `16px`, valor `22–24px w600 IBM Plex Sans tabular`).
    - Botões CTA: `CntPrimaryButton` (`minHeight: 40`, `radius: 10`, `primaryButtonBg` + `primaryButtonFg`).
    - Botões secundários/header: `CntSecondaryButton` (`minHeight: 40`, `radius: 10`, `cnt.card`, borda `1px cnt.borderSubtle`).
@@ -69,7 +68,7 @@ description: Contrato 1:1 de identidade visual (Obsidian Violet Dark & Editorial
 
 | Breakpoint | Navegação | Header | Conteúdo Principal |
 | :--- | :--- | :--- | :--- |
-| `< 768px` (Mobile) | `CntMobileBottomBar` `64px` em `Scaffold.bottomNavigationBar` com `SafeArea(top: false)` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px` com `SafeArea`) | `56px` `cnt.surface`, `CntBrandMark(24)` + título `15px` + `[Buscar] [Olho] [+]` | Padding `12px H`, `14px V`, KPIs `2x2` na Home, headers empilhados |
+| `< 768px` (Mobile) | `CntMobileBottomBar` `64px` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) | `56px` `cnt.surface`, `CntBrandMark(24)` + título `15px` + `[Buscar] [Olho] [+]` | Padding `12px H`, `14px V`, cards empilhados |
 | `768px – 1199px` (Tablet) | `CntDesktopSidebar` recolhida (`76px`) | `64px` `cnt.surface`, título + subtítulo + ações | Padding `24px H`, grid 2 colunas |
 | `>= 1200px` (Desktop / Wide) | `CntDesktopSidebar` `252px` (recolhível `76px`), 3 grupos, rodapé Perfil + Nuvem | `64px` `cnt.surface`, título + `· Grupo` + subtítulo + `[Buscar... ⌘K] [Cotações] [Olho] [+ Lançar]` (sem duplicar barra de ações dentro da página!) | Full-width fluido (inclusive `>1440px`), padding `24–40px H` |
 

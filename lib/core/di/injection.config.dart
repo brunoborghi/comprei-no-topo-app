@@ -14,6 +14,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
 import 'package:comprei_no_topo_app/core/di/register_module.dart' as _i919;
 import 'package:comprei_no_topo_app/core/network/api_health_service.dart'
     as _i412;
+import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart' as _i722;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
     as _i149;
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart'
@@ -42,6 +43,8 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield
     as _i472;
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart'
     as _i300;
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart'
+    as _i11;
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_local_datasource.dart'
     as _i327;
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_remote_datasource.dart'
@@ -78,6 +81,8 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit
     as _i430;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
     as _i242;
+import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_snapshots_firestore_datasource.dart'
+    as _i1063;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
     as _i313;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_quotes_repository_impl.dart'
@@ -90,6 +95,8 @@ import 'package:comprei_no_topo_app/features/market_news/domain/services/technic
     as _i1067;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart'
     as _i114;
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart'
+    as _i577;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart'
     as _i557;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart'
@@ -144,7 +151,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i974.FirebaseFirestore>(
       () => registerModule.provideFirestore(),
     );
-    gh.lazySingleton<_i361.Dio>(() => registerModule.provideDio());
     gh.lazySingleton<_i701.CustomCurveEngine>(
       () => registerModule.provideCustomCurveEngine(),
     );
@@ -185,12 +191,15 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i233.LocalFileParserAndExporter(gh<_i694.PortfolioExportService>()),
     );
-    gh.lazySingleton<_i242.MarketRemoteDataSource>(
-      () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
-    );
     gh.lazySingleton<_i300.ComputeValuationUseCase>(
       () => registerModule.provideComputeValuationUseCase(
         gh<_i618.SecurityValuationService>(),
+      ),
+    );
+    gh.factory<_i185.DividendsLedgerCubit>(
+      () => _i185.DividendsLedgerCubit(
+        gh<_i58.DividendsAnalyticsService>(),
+        gh<_i706.MarketQuotesRepository>(),
       ),
     );
     gh.lazySingleton<_i472.AccrueYieldCurveUseCase>(
@@ -204,14 +213,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i974.FirebaseFirestore>(),
       ),
     );
-    gh.lazySingleton<_i412.ApiHealthService>(
-      () => _i412.ApiHealthService(gh<_i361.Dio>()),
-    );
     gh.lazySingleton<_i715.PortfolioRemoteDataSource>(
       () => _i715.PortfolioRemoteDataSourceImpl(gh<_i974.FirebaseFirestore>()),
-    );
-    gh.factory<_i185.DividendsLedgerCubit>(
-      () => _i185.DividendsLedgerCubit(gh<_i58.DividendsAnalyticsService>()),
     );
     gh.lazySingleton<_i989.PrivacyCubit>(
       () => _i989.PrivacyCubit(gh<_i460.SharedPreferences>()),
@@ -219,9 +222,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i690.ThemeCubit>(
       () => _i690.ThemeCubit(gh<_i460.SharedPreferences>()),
     );
-    gh.lazySingleton<_i706.MarketQuotesRepository>(
-      () =>
-          _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
+    gh.lazySingleton<_i361.Dio>(
+      () => registerModule.provideDio(gh<_i59.FirebaseAuth>()),
     );
     gh.lazySingleton<_i312.PortfolioLocalDataSource>(
       () => _i312.PortfolioLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
@@ -240,9 +242,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i233.LocalFileParserAndExporter>(),
       ),
     );
-    gh.factory<_i635.ExploreCubit>(
-      () => _i635.ExploreCubit(gh<_i976.ExploreCatalogService>()),
-    );
     gh.lazySingleton<_i23.CerradoNotesRepository>(
       () => _i184.CerradoNotesRepositoryImpl(
         gh<_i460.SharedPreferences>(),
@@ -251,6 +250,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i430.TaxReportCubit>(
       () => _i430.TaxReportCubit(gh<_i569.ComputeTaxReportUseCase>()),
+    );
+    gh.lazySingleton<_i1063.MarketSnapshotsFirestoreDataSource>(
+      () => _i1063.MarketSnapshotsFirestoreDataSource(
+        gh<_i974.FirebaseFirestore>(),
+      ),
     );
     gh.lazySingleton<_i327.AuthLocalDataSource>(
       () => _i327.AuthLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
@@ -262,23 +266,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
-    gh.lazySingleton<_i186.AuthRepository>(
-      () => _i1061.AuthRepositoryImpl(
-        gh<_i711.AuthRemoteDataSource>(),
-        gh<_i327.AuthLocalDataSource>(),
-      ),
+    gh.lazySingleton<_i722.CntApiAuthClient>(
+      () => _i722.CntApiAuthClient(gh<_i59.FirebaseAuth>()),
     );
     gh.factory<_i1022.NewsFocusBloc>(
       () => _i1022.NewsFocusBloc(gh<_i277.LiveMarketRepository>()),
-    );
-    gh.lazySingleton<_i149.ApiHealthCubit>(
-      () => _i149.ApiHealthCubit(gh<_i412.ApiHealthService>()),
-    );
-    gh.factory<_i114.LiveMarketBloc>(
-      () => _i114.LiveMarketBloc(
-        gh<_i277.LiveMarketRepository>(),
-        gh<_i706.MarketQuotesRepository>(),
-      ),
     );
     gh.lazySingleton<_i996.PriceAlertsBloc>(
       () => _i996.PriceAlertsBloc(
@@ -297,10 +289,61 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i15.PortfolioRepository>(),
       ),
     );
+    gh.lazySingleton<_i242.MarketRemoteDataSource>(
+      () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
+    );
     gh.factory<_i963.RiskCerradoCubit>(
       () => _i963.RiskCerradoCubit(
         gh<_i410.RiskCerradoService>(),
         gh<_i23.CerradoNotesRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i412.ApiHealthService>(
+      () => _i412.ApiHealthService(gh<_i361.Dio>()),
+    );
+    gh.factory<_i577.MarketIntelligenceCubit>(
+      () => _i577.MarketIntelligenceCubit(
+        gh<_i242.MarketRemoteDataSource>(),
+        gh<_i1063.MarketSnapshotsFirestoreDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i706.MarketQuotesRepository>(
+      () =>
+          _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i186.AuthRepository>(
+      () => _i1061.AuthRepositoryImpl(
+        gh<_i711.AuthRemoteDataSource>(),
+        gh<_i327.AuthLocalDataSource>(),
+        gh<_i722.CntApiAuthClient>(),
+      ),
+    );
+    gh.factory<_i278.AiAnalystBloc>(
+      () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
+    );
+    gh.factory<_i11.CvmFinancialsCubit>(
+      () => _i11.CvmFinancialsCubit(gh<_i242.MarketRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i149.ApiHealthCubit>(
+      () => _i149.ApiHealthCubit(gh<_i412.ApiHealthService>()),
+    );
+    gh.factory<_i635.ExploreCubit>(
+      () => _i635.ExploreCubit(
+        gh<_i976.ExploreCatalogService>(),
+        gh<_i706.MarketQuotesRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i816.RecordTransactionUseCase>(
+      () => registerModule.provideRecordTransactionUseCase(
+        gh<_i15.PortfolioRepository>(),
+        gh<_i1057.PortfolioValuationService>(),
+        gh<_i701.CustomCurveEngine>(),
+      ),
+    );
+    gh.factory<_i114.LiveMarketBloc>(
+      () => _i114.LiveMarketBloc(
+        gh<_i277.LiveMarketRepository>(),
+        gh<_i706.MarketQuotesRepository>(),
       ),
     );
     gh.lazySingleton<_i100.SignInWithGoogleUseCase>(
@@ -321,33 +364,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i186.AuthRepository>(),
       ),
     );
-    gh.factory<_i557.MarketSearchBloc>(
-      () => _i557.MarketSearchBloc(gh<_i706.MarketQuotesRepository>()),
-    );
-    gh.factory<_i278.AiAnalystBloc>(
-      () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
-    );
-    gh.lazySingleton<_i816.RecordTransactionUseCase>(
-      () => registerModule.provideRecordTransactionUseCase(
-        gh<_i15.PortfolioRepository>(),
-        gh<_i1057.PortfolioValuationService>(),
-        gh<_i701.CustomCurveEngine>(),
-      ),
-    );
-    gh.lazySingleton<_i669.AuthBloc>(
-      () => _i669.AuthBloc(
-        gh<_i186.AuthRepository>(),
-        gh<_i100.SignInWithGoogleUseCase>(),
-        gh<_i220.ContinueAsGuestUseCase>(),
-        gh<_i630.SignOutUseCase>(),
-      ),
-    );
     gh.factory<_i969.SmartImportBloc>(
       () => _i969.SmartImportBloc(
         gh<_i595.AiImportExportRepository>(),
         gh<_i579.ImportDeduplicationService>(),
         gh<_i816.RecordTransactionUseCase>(),
       ),
+    );
+    gh.factory<_i557.MarketSearchBloc>(
+      () => _i557.MarketSearchBloc(gh<_i706.MarketQuotesRepository>()),
     );
     gh.lazySingleton<_i22.PortfolioBloc>(
       () => _i22.PortfolioBloc(
@@ -356,6 +381,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1057.PortfolioValuationService>(),
         gh<_i816.RecordTransactionUseCase>(),
         gh<_i990.SaveClassTargetsUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i669.AuthBloc>(
+      () => _i669.AuthBloc(
+        gh<_i186.AuthRepository>(),
+        gh<_i100.SignInWithGoogleUseCase>(),
+        gh<_i220.ContinueAsGuestUseCase>(),
+        gh<_i630.SignOutUseCase>(),
       ),
     );
     return this;

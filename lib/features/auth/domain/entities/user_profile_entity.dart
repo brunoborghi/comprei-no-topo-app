@@ -35,6 +35,7 @@ final class UserProfileEntity extends Equatable {
     required this.displayName,
     required this.email,
     required this.initials,
+    this.photoUrl,
     required this.theme,
     required this.density,
     required this.startMasked,
@@ -71,6 +72,7 @@ final class UserProfileEntity extends Equatable {
   final String displayName;
   final String email;
   final String initials;
+  final String? photoUrl;
   final AppThemePreference theme;
   final AppDensityPreference density;
   final bool startMasked;
@@ -87,6 +89,7 @@ final class UserProfileEntity extends Equatable {
     String? displayName,
     String? email,
     String? initials,
+    String? photoUrl,
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
@@ -103,6 +106,7 @@ final class UserProfileEntity extends Equatable {
       displayName: displayName ?? this.displayName,
       email: email ?? this.email,
       initials: initials ?? this.initials,
+      photoUrl: photoUrl ?? this.photoUrl,
       theme: theme ?? this.theme,
       density: density ?? this.density,
       startMasked: startMasked ?? this.startMasked,
@@ -122,6 +126,7 @@ final class UserProfileEntity extends Equatable {
         displayName,
         email,
         initials,
+        photoUrl,
         theme,
         density,
         startMasked,

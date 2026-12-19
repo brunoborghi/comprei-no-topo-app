@@ -90,6 +90,7 @@ final class AppRouter {
               currentIndex: navigationShell.currentIndex,
               profileName: authState.session.profile.displayName,
               profileInitials: authState.session.profile.initials,
+              profilePhotoUrl: authState.session.profile.photoUrl,
               isCloudSynced: authState.isAuthenticated,
               liveQuotesCount: portfolioState.liveQuotes.length,
               quotesLoading:
