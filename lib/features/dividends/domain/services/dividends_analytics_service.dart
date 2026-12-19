@@ -1,0 +1,279 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:equatable/equatable.dart';
+
+final class MonthlyDividendComparison extends Equatable {
+  const MonthlyDividendComparison({
+    required this.month,
+    required this.currentYearBrl,
+    required this.previousYearBrl,
+  });
+
+  /// 1 = Jan .. 12 = Dec.
+  final int month;
+  final double currentYearBrl;
+  final double previousYearBrl;
+
+  @override
+  List<Object?> get props => [month, currentYearBrl, previousYearBrl];
+}
+
+final class DividendPayerRank extends Equatable {
+  const DividendPayerRank({
+    required this.ticker,
+    required this.assetClass,
+    required this.totalBrl,
+    required this.sharePct,
+  });
+
+  final String ticker;
+  final AssetClass assetClass;
+  final double totalBrl;
+  final double sharePct;
+
+  @override
+  List<Object?> get props => [ticker, assetClass, totalBrl, sharePct];
+}
+
+final class DividendHeatmapRow extends Equatable {
+  const DividendHeatmapRow({
+    required this.ticker,
+    required this.monthlyValues,
+    required this.monthlyLevels,
+    required this.annualTotalBrl,
+  });
+
+  final String ticker;
+
+  /// Length 12 (index 0 = Jan .. index 11 = Dec).
+  final List<double> monthlyValues;
+
+  /// Intensity level 0..5 matching `heat0..heat5` from `design-tokens.json`.
+  final List<int> monthlyLevels;
+
+  final double annualTotalBrl;
+
+  @override
+  List<Object?> get props => [
+        ticker,
+        monthlyValues,
+        monthlyLevels,
+        annualTotalBrl,
+      ];
+}
+
+final class DividendsSummaryEntity extends Equatable {
+  const DividendsSummaryEntity({
+    required this.referenceYear,
+    required this.total12mBrl,
+    required this.monthlyAverageBrl,
+    required this.yoyGrowthPct,
+    required this.averageDyPct,
+    required this.averageYocPct,
+    required this.projectedAnnualBrl,
+    required this.monthlyComparison,
+    required this.topPayers,
+    required this.distributionByClass,
+    required this.heatmapRows,
+  });
+
+  final int referenceYear;
+  final double total12mBrl;
+  final double monthlyAverageBrl;
+  final double yoyGrowthPct;
+  final double averageDyPct;
+  final double averageYocPct;
+  final double projectedAnnualBrl;
+  final List<MonthlyDividendComparison> monthlyComparison;
+  final List<DividendPayerRank> topPayers;
+  final Map<AssetClass, double> distributionByClass;
+  final List<DividendHeatmapRow> heatmapRows;
+
+  @override
+  List<Object?> get props => [
+        referenceYear,
+        total12mBrl,
+        monthlyAverageBrl,
+        yoyGrowthPct,
+        averageDyPct,
+        averageYocPct,
+        projectedAnnualBrl,
+        monthlyComparison,
+        topPayers,
+        distributionByClass,
+        heatmapRows,
+      ];
+}
+
+/// Pure Dart analytics & ledger filtering service for `dividends-and-ledger`.
+final class DividendsAnalyticsService {
+  const DividendsAnalyticsService();
+
+  DividendsSummaryEntity computeSummary({
+    required List<PortfolioAssetEntity> assets,
+    required List<PortfolioTransactionEntity> transactions,
+    DateTime? now,
+  }) {
+    final refNow = (now ?? DateTime.now().toUtc());
+    final currentYear = refNow.year;
+    final previousYear = currentYear - 1;
+    final twelveMonthsAgo = DateTime.utc(refNow.year - 1, refNow.month, refNow.day);
+
+    final incomeTxs = transactions
+        .where((tx) => tx.group == TransactionGroup.renda || tx.type.isIncome)
+        .toList(growable: false);
+
+    var total12m = 0.0;
+    var currentYearTotal = 0.0;
+    var previousYearTotal = 0.0;
+
+    final currentYearByMonth = List<double>.filled(12, 0.0);
+    final previousYearByMonth = List<double>.filled(12, 0.0);
+    final byTicker = <String, double>{};
+    final tickerClass = <String, AssetClass>{};
+    final byClass = <AssetClass, double>{};
+    final heatmapByTicker = <String, List<double>>{};
+
+    for (final tx in incomeTxs) {
+      final parsed = tx.parsedDate;
+      if (parsed == null) continue;
+      final value = tx.totalBrl;
+
+      if (!parsed.isBefore(twelveMonthsAgo) && !parsed.isAfter(refNow)) {
+        total12m += value;
+      }
+
+      if (parsed.year == currentYear) {
+        currentYearTotal += value;
+        currentYearByMonth[parsed.month - 1] += value;
+
+        final ticker = (tx.ticker ?? 'OUTROS').toUpperCase();
+        byTicker[ticker] = (byTicker[ticker] ?? 0.0) + value;
+        tickerClass[ticker] = tx.assetClass;
+        byClass[tx.assetClass] = (byClass[tx.assetClass] ?? 0.0) + value;
+
+        final row = heatmapByTicker.putIfAbsent(
+          ticker,
+          () => List<double>.filled(12, 0.0),
+        );
+        row[parsed.month - 1] += value;
+      } else if (parsed.year == previousYear) {
+        previousYearTotal += value;
+        previousYearByMonth[parsed.month - 1] += value;
+      }
+    }
+
+    final monthlyAvg = total12m / 12.0;
+    final yoyGrowth = previousYearTotal > 0
+        ? ((currentYearTotal - previousYearTotal) / previousYearTotal) * 100.0
+        : (currentYearTotal > 0 ? 100.0 : 0.0);
+
+    final totalBalance = assets.fold<double>(0.0, (s, a) => s + a.balanceBrl);
+    final totalInvested = assets.fold<double>(0.0, (s, a) => s + a.investedBrl);
+
+    var weightedDy = 0.0;
+    var projectedAnnual = 0.0;
+    for (final asset in assets) {
+      final dy = asset.dy12m ?? 0.0;
+      if (totalBalance > 0) {
+        weightedDy += dy * (asset.balanceBrl / totalBalance);
+      }
+      projectedAnnual += asset.balanceBrl * (dy / 100.0);
+    }
+
+    final averageYoc = totalInvested > 0
+        ? ((total12m > 0 ? total12m : projectedAnnual) / totalInvested) * 100.0
+        : 0.0;
+
+    final monthlyComparison = List<MonthlyDividendComparison>.generate(
+      12,
+      (index) => MonthlyDividendComparison(
+        month: index + 1,
+        currentYearBrl: currentYearByMonth[index],
+        previousYearBrl: previousYearByMonth[index],
+      ),
+    );
+
+    final payers = byTicker.entries
+        .map(
+          (entry) => DividendPayerRank(
+            ticker: entry.key,
+            assetClass: tickerClass[entry.key] ?? AssetClass.acoesBr,
+            totalBrl: entry.value,
+            sharePct: currentYearTotal > 0
+                ? (entry.value / currentYearTotal) * 100.0
+                : 0.0,
+          ),
+        )
+        .toList()
+      ..sort((a, b) => b.totalBrl.compareTo(a.totalBrl));
+
+    // Compute heatmap intensity levels 0..5 across all cells
+    var maxCell = 0.0;
+    for (final values in heatmapByTicker.values) {
+      for (final v in values) {
+        if (v > maxCell) maxCell = v;
+      }
+    }
+
+    final heatmapRows = heatmapByTicker.entries.map((entry) {
+      final values = entry.value;
+      final levels = values.map((v) {
+        if (v <= 0 || maxCell <= 0) return 0;
+        final ratio = v / maxCell;
+        if (ratio <= 0.20) return 1;
+        if (ratio <= 0.40) return 2;
+        if (ratio <= 0.60) return 3;
+        if (ratio <= 0.80) return 4;
+        return 5;
+      }).toList(growable: false);
+      final total = values.fold<double>(0.0, (s, v) => s + v);
+      return DividendHeatmapRow(
+        ticker: entry.key,
+        monthlyValues: values,
+        monthlyLevels: levels,
+        annualTotalBrl: total,
+      );
+    }).toList()
+      ..sort((a, b) => b.annualTotalBrl.compareTo(a.annualTotalBrl));
+
+    return DividendsSummaryEntity(
+      referenceYear: currentYear,
+      total12mBrl: total12m,
+      monthlyAverageBrl: monthlyAvg,
+      yoyGrowthPct: yoyGrowth,
+      averageDyPct: weightedDy,
+      averageYocPct: averageYoc,
+      projectedAnnualBrl: projectedAnnual > 0 ? projectedAnnual : total12m,
+      monthlyComparison: monthlyComparison,
+      topPayers: payers.take(8).toList(growable: false),
+      distributionByClass: byClass,
+      heatmapRows: heatmapRows,
+    );
+  }
+
+  /// Synchronously filters ledger transactions by [group] and free-text [query].
+  List<PortfolioTransactionEntity> filterLedger({
+    required List<PortfolioTransactionEntity> transactions,
+    TransactionGroup? group,
+    String query = '',
+  }) {
+    final normalizedQuery = query.trim().toLowerCase();
+    final filtered = transactions.where((tx) {
+      if (group != null && tx.group != group) return false;
+      if (normalizedQuery.isEmpty) return true;
+
+      final tickerMatch =
+          (tx.ticker ?? '').toLowerCase().contains(normalizedQuery);
+      final notesMatch = tx.notes.toLowerCase().contains(normalizedQuery);
+      final typeMatch = tx.type.label.toLowerCase().contains(normalizedQuery);
+      final classMatch =
+          tx.assetClass.label.toLowerCase().contains(normalizedQuery);
+      return tickerMatch || notesMatch || typeMatch || classMatch;
+    }).toList();
+
+    filtered.sort((a, b) => b.date.compareTo(a.date));
+    return filtered;
+  }
+}

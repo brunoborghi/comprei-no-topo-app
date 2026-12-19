@@ -1,0 +1,334 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+
+@lazySingleton
+class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
+  PortfolioBloc(
+    this._portfolioRepository,
+    this._marketQuotesRepository,
+    this._valuationService,
+    this._recordTransactionUseCase,
+    this._saveClassTargetsUseCase,
+  ) : super(const PortfolioState()) {
+    on<PortfolioSubscriptionRequested>(
+      _onSubscriptionRequested,
+      transformer: restartable(),
+    );
+    on<PortfolioLiveQuotesRequested>(
+      _onLiveQuotesRequested,
+      transformer: droppable(),
+    );
+    on<PortfolioTransactionRecorded>(
+      _onTransactionRecorded,
+      transformer: droppable(),
+    );
+    on<PortfolioUndoLastTransactionRequested>(
+      _onUndoLastTransaction,
+      transformer: droppable(),
+    );
+    on<PortfolioClassTargetsSaved>(
+      _onClassTargetsSaved,
+      transformer: droppable(),
+    );
+    on<PortfolioCustomProductSaved>(
+      _onCustomProductSaved,
+      transformer: droppable(),
+    );
+    on<PortfolioFeedbackCleared>(_onFeedbackCleared);
+  }
+
+  static const List<String> _benchmarkTickers = ['^BVSP', 'USDBRL=X', '^GSPC'];
+
+  final PortfolioRepository _portfolioRepository;
+  final MarketQuotesRepository _marketQuotesRepository;
+  final PortfolioValuationService _valuationService;
+  final RecordTransactionUseCase _recordTransactionUseCase;
+  final SaveClassTargetsUseCase _saveClassTargetsUseCase;
+
+  Future<void> _onSubscriptionRequested(
+    PortfolioSubscriptionRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: PortfolioLoadStatus.loading,
+        ownerId: event.ownerId,
+        isAuthenticated: event.isAuthenticated,
+        clearError: true,
+      ),
+    );
+
+    await emit.forEach<PortfolioSnapshot>(
+      _portfolioRepository.watchPortfolio(
+        ownerId: event.ownerId,
+        isAuthenticated: event.isAuthenticated,
+      ),
+      onData: (rawSnapshot) {
+        final enriched = _applyQuotesToSnapshot(rawSnapshot, state.liveQuotes);
+        final summary = _valuationService.computeSummary(enriched);
+        return state.copyWith(
+          status: PortfolioLoadStatus.ready,
+          snapshot: enriched,
+          summary: summary,
+          clearError: true,
+        );
+      },
+      onError: (_, _) => state.copyWith(
+        status: PortfolioLoadStatus.failure,
+        errorMessage: 'Não foi possível carregar os dados da carteira.',
+      ),
+    );
+  }
+
+  Future<void> _onLiveQuotesRequested(
+    PortfolioLiveQuotesRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: state.summary != null
+            ? PortfolioLoadStatus.refreshing
+            : PortfolioLoadStatus.loading,
+        clearError: true,
+      ),
+    );
+
+    final listedTickers = state.snapshot.assets
+        .where((a) => !a.isCustomCurveAsset)
+        .map((a) => a.ticker.toUpperCase())
+        .toList(growable: false);
+
+    final requestTickers = <String>{
+      ...listedTickers,
+      ..._benchmarkTickers,
+    }.toList(growable: false);
+
+    final result = await _marketQuotesRepository.fetchQuotes(requestTickers);
+    result.fold(
+      onSuccess: (batch) {
+        final mergedQuotes = <String, LiveQuoteEntity>{
+          ...state.liveQuotes,
+          ...batch.quotes,
+        };
+        final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
+        final summary = _valuationService.computeSummary(enriched);
+
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            snapshot: enriched,
+            summary: summary,
+            liveQuotes: mergedQuotes,
+            isLiveMarketConnected: batch.liveCount > 0,
+            lastQuotesUpdatedAt: batch.fetchedAt,
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (_) {
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            isLiveMarketConnected: false,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onTransactionRecorded(
+    PortfolioTransactionRecorded event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final previousSnapshot = state.snapshot;
+    final result = await _recordTransactionUseCase(
+      RecordTransactionParams(
+        ownerId: state.ownerId,
+        isAuthenticated: state.isAuthenticated,
+        currentSnapshot: previousSnapshot,
+        date: event.date,
+        type: event.type,
+        ticker: event.ticker,
+        assetName: event.assetName,
+        assetClass: event.assetClass,
+        sector: event.sector,
+        currency: event.currency,
+        quantity: event.quantity,
+        unitPrice: event.unitPrice,
+        totalBrl: event.totalBrl,
+        feesBrl: event.feesBrl,
+        notes: event.notes,
+        fxRate: event.fxRate,
+        customProductId: event.customProductId,
+        yieldCurve: event.yieldCurve,
+      ),
+    );
+
+    result.fold(
+      onSuccess: (outcome) {
+        final enriched = _applyQuotesToSnapshot(
+          outcome.snapshot,
+          state.liveQuotes,
+        );
+        final summary = _valuationService.computeSummary(enriched);
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            snapshot: enriched,
+            summary: summary,
+            undoSnapshot: previousSnapshot,
+            undoTransactionId: outcome.recordedTransaction.id,
+            feedbackMessage:
+                '${event.type.label} de ${event.ticker.toUpperCase()} registrada.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(state.copyWith(errorMessage: failure.message));
+      },
+    );
+  }
+
+  Future<void> _onUndoLastTransaction(
+    PortfolioUndoLastTransactionRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final prev = state.undoSnapshot;
+    final txId = state.undoTransactionId;
+    if (prev == null || txId == null) return;
+
+    final result = await _portfolioRepository.restoreSnapshot(
+      ownerId: state.ownerId,
+      isAuthenticated: state.isAuthenticated,
+      previousSnapshot: prev,
+      transactionIdToRemove: txId,
+    );
+
+    result.fold(
+      onSuccess: (restored) {
+        final summary = _valuationService.computeSummary(restored);
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            snapshot: restored,
+            summary: summary,
+            clearUndo: true,
+            feedbackMessage: 'Lançamento desfeito com sucesso.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(state.copyWith(errorMessage: failure.message));
+      },
+    );
+  }
+
+  Future<void> _onClassTargetsSaved(
+    PortfolioClassTargetsSaved event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final result = await _saveClassTargetsUseCase(
+      ownerId: state.ownerId,
+      isAuthenticated: state.isAuthenticated,
+      targets: event.targets,
+    );
+
+    result.fold(
+      onSuccess: (savedTargets) {
+        final updatedSnapshot = state.snapshot.copyWith(
+          classTargets: savedTargets,
+        );
+        final summary = _valuationService.computeSummary(updatedSnapshot);
+        emit(
+          state.copyWith(
+            snapshot: updatedSnapshot,
+            summary: summary,
+            feedbackMessage: 'Metas de alocação salvas.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(state.copyWith(errorMessage: failure.message));
+      },
+    );
+  }
+
+  Future<void> _onCustomProductSaved(
+    PortfolioCustomProductSaved event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final result = await _portfolioRepository.upsertCustomProduct(
+      ownerId: state.ownerId,
+      isAuthenticated: state.isAuthenticated,
+      product: event.product,
+    );
+
+    result.fold(
+      onSuccess: (saved) {
+        final nextProducts = [
+          ...state.snapshot.customProducts.where((p) => p.id != saved.id),
+          saved,
+        ];
+        emit(
+          state.copyWith(
+            snapshot: state.snapshot.copyWith(customProducts: nextProducts),
+            feedbackMessage: 'Produto "${saved.name}" salvo.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(state.copyWith(errorMessage: failure.message));
+      },
+    );
+  }
+
+  void _onFeedbackCleared(
+    PortfolioFeedbackCleared event,
+    Emitter<PortfolioState> emit,
+  ) {
+    emit(state.copyWith(clearFeedback: true, clearError: true));
+  }
+
+  PortfolioSnapshot _applyQuotesToSnapshot(
+    PortfolioSnapshot rawSnapshot,
+    Map<String, LiveQuoteEntity> quotes,
+  ) {
+    if (quotes.isEmpty) {
+      return rawSnapshot.copyWith(
+        assets: _valuationService.recalculateWeights(rawSnapshot.assets),
+      );
+    }
+
+    final quoteInputs = <String, QuoteUpdateInput>{
+      for (final entry in quotes.entries)
+        entry.key.toUpperCase(): QuoteUpdateInput(
+          price: entry.value.price,
+          changePct: entry.value.changePct,
+          label: 'Ao vivo (${entry.value.source})',
+        ),
+    };
+
+    final usdRate = quotes['USDBRL=X']?.price;
+    final updatedAssets = _valuationService.applyLiveQuotes(
+      assets: rawSnapshot.assets,
+      quotes: quoteInputs,
+      usdBrlRate: usdRate,
+    );
+
+    return rawSnapshot.copyWith(assets: updatedAssets);
+  }
+}

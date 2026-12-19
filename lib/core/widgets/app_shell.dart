@@ -1,0 +1,1331 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 1:1 Flutter implementation of `openspec/_web_ref/src/components/Shell.tsx`:
+/// - Desktop (`>= 1200px`): `CntDesktopSidebar` (`252px`, collapsible to `76px`) + `CntTopHeader` (`64px`)
+/// - Tablet (`768px – 1199px`): `CntDesktopSidebar` collapsed rail (`76px`) + `CntTopHeader` (`64px`)
+/// - Mobile (`< 768px`): `CntTopHeader` (`56px`) + `CntMobileBottomBar` (`64px` flat 5 tabs, NO Material pill)
+///   + `Mais` BottomSheet (`24px` top radius, 5 remaining sections + 2x2 quick actions grid).
+class AppShell extends StatefulWidget {
+  const AppShell({
+    super.key,
+    required this.currentIndex,
+    required this.onSelectDestination,
+    required this.body,
+    this.profileName = 'Modo Visitante',
+    this.profileInitials = 'MV',
+    this.isCloudSynced = false,
+    this.liveQuotesCount = 0,
+    this.quotesLoading = false,
+    this.triggeredAlertsCount = 0,
+    this.onRefreshQuotes,
+    this.onOpenComposer,
+    this.onOpenAccountSheet,
+    this.onOpenCommandSearch,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onSelectDestination;
+  final Widget body;
+  final String profileName;
+  final String profileInitials;
+  final bool isCloudSynced;
+  final int liveQuotesCount;
+  final bool quotesLoading;
+  final int triggeredAlertsCount;
+  final VoidCallback? onRefreshQuotes;
+  final VoidCallback? onOpenComposer;
+  final VoidCallback? onOpenAccountSheet;
+  final VoidCallback? onOpenCommandSearch;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  bool _sidebarCollapsed = false;
+
+  AppDestination get _activeDestination => AppDestination.values[
+      widget.currentIndex.clamp(0, AppDestination.values.length - 1)];
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isMobile = width < AppLayoutTokens.tabletMinWidth;
+    final isTablet = width >= AppLayoutTokens.tabletMinWidth &&
+        width < AppLayoutTokens.desktopMinWidth;
+    final showRailOnly = isTablet || _sidebarCollapsed;
+    final c = context.cnt;
+
+    if (isMobile) {
+      return Scaffold(
+        backgroundColor: c.canvas,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              CntTopHeader(
+                destination: _activeDestination,
+                isMobile: true,
+                liveQuotesCount: widget.liveQuotesCount,
+                quotesLoading: widget.quotesLoading,
+                onRefreshQuotes: widget.onRefreshQuotes,
+                onOpenComposer: widget.onOpenComposer,
+                onOpenCommandSearch:
+                    widget.onOpenCommandSearch ?? () => _openQuickJump(context),
+              ),
+              Expanded(child: widget.body),
+            ],
+          ),
+        ),
+        bottomNavigationBar: CntMobileBottomBar(
+          activeDestination: _activeDestination,
+          triggeredAlertsCount: widget.triggeredAlertsCount,
+          onSelectDestination: widget.onSelectDestination,
+          onOpenMoreSheet: () => _showMoreSheet(context),
+        ),
+      );
+    }
+
+    final openSearch =
+        widget.onOpenCommandSearch ?? () => _openQuickJump(context);
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            openSearch,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): openSearch,
+      },
+      child: Scaffold(
+      backgroundColor: c.canvas,
+      body: Row(
+        children: [
+          CntDesktopSidebar(
+            activeDestination: _activeDestination,
+            showRailOnly: showRailOnly,
+            isTablet: isTablet,
+            profileName: widget.profileName,
+            profileInitials: widget.profileInitials,
+            isCloudSynced: widget.isCloudSynced,
+            triggeredAlertsCount: widget.triggeredAlertsCount,
+            onToggleCollapsed: () =>
+                setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+            onSelectDestination: widget.onSelectDestination,
+            onOpenAccountSheet: widget.onOpenAccountSheet,
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                CntTopHeader(
+                  destination: _activeDestination,
+                  isMobile: false,
+                  liveQuotesCount: widget.liveQuotesCount,
+                  quotesLoading: widget.quotesLoading,
+                  onRefreshQuotes: widget.onRefreshQuotes,
+                  onOpenComposer: widget.onOpenComposer,
+                  onOpenCommandSearch: widget.onOpenCommandSearch ??
+                      () => _openQuickJump(context),
+                ),
+                Expanded(child: widget.body),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    );
+  }
+
+  Future<void> _openQuickJump(BuildContext context) async {
+    final c = context.cnt;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460, maxHeight: 540),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.search,
+                        size: 16,
+                        color: c.textSecondary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Ir para seção',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: 16,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(color: c.borderSubtle, height: 1),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(10),
+                    children: [
+                      for (final dest in AppDestination.values)
+                        ListTile(
+                          dense: true,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          leading: Icon(
+                            dest.icon,
+                            size: 17,
+                            color: dest == _activeDestination
+                                ? c.accent
+                                : c.textSecondary,
+                          ),
+                          title: Text(
+                            dest.label,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: dest == _activeDestination
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: c.textPrimary,
+                            ),
+                          ),
+                          subtitle: Text(
+                            dest.group.label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                          onTap: () {
+                            Navigator.of(dialogContext).pop();
+                            widget.onSelectDestination(dest.index);
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showMoreSheet(BuildContext context) async {
+    final c = context.cnt;
+    final isDark = context.read<ThemeCubit>().isDark;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      backgroundColor: c.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppLayoutTokens.radiusBottomSheet),
+        ),
+        side: BorderSide(color: c.borderStrong, width: 1),
+      ),
+      builder: (sheetContext) {
+        return CntBottomSheetContainer(
+          minBottomPadding: 20,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.borderStrong,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Mais seções',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Notícias, renda, risco, FIRE, imposto de renda e conta',
+                          style: context.cntText.label,
+                        ),
+                      ],
+                    ),
+                  ),
+                  _FlatSquareButton(
+                    size: 36,
+                    radius: 10,
+                    backgroundColor: c.surface,
+                    borderColor: c.borderSubtle,
+                    onTap: () => Navigator.of(sheetContext).pop(),
+                    child: Icon(
+                      LucideIcons.x,
+                      size: 16,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              for (final item in AppDestination.mobileOverflow) ...[
+                _MoreSheetSectionCard(
+                  destination: item,
+                  active: item == _activeDestination,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    widget.onSelectDestination(item.index);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 6),
+              Divider(color: c.borderSubtle, height: 1),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  'Ações rápidas e conta',
+                  style: context.cntText.labelSemiBold.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickActionTile(
+                      label: 'Lançar operação',
+                      icon: LucideIcons.plus,
+                      isPrimary: true,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        widget.onOpenComposer?.call();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickActionTile(
+                      label: 'Atualizar preços',
+                      icon: LucideIcons.refreshCw,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        widget.onRefreshQuotes?.call();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickActionTile(
+                      label: isDark ? 'Tema claro' : 'Tema escuro',
+                      icon: isDark ? LucideIcons.sun : LucideIcons.moon,
+                      onTap: () {
+                        context.read<ThemeCubit>().toggleTheme();
+                        Navigator.of(sheetContext).pop();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickActionTile(
+                      label: 'Conta e Nuvem',
+                      icon: widget.isCloudSynced
+                          ? LucideIcons.cloud
+                          : LucideIcons.settings,
+                      iconColor: widget.isCloudSynced ? c.positive : null,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        widget.onOpenAccountSheet?.call();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        );
+      },
+    );
+  }
+}
+
+/// 1:1 Desktop / Tablet Sidebar (`252px` expanded / `76px` collapsed rail).
+class CntDesktopSidebar extends StatelessWidget {
+  const CntDesktopSidebar({
+    super.key,
+    required this.activeDestination,
+    required this.showRailOnly,
+    required this.isTablet,
+    required this.profileName,
+    required this.profileInitials,
+    required this.isCloudSynced,
+    required this.triggeredAlertsCount,
+    required this.onToggleCollapsed,
+    required this.onSelectDestination,
+    this.onOpenAccountSheet,
+  });
+
+  final AppDestination activeDestination;
+  final bool showRailOnly;
+  final bool isTablet;
+  final String profileName;
+  final String profileInitials;
+  final bool isCloudSynced;
+  final int triggeredAlertsCount;
+  final VoidCallback onToggleCollapsed;
+  final ValueChanged<int> onSelectDestination;
+  final VoidCallback? onOpenAccountSheet;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final targetWidth = showRailOnly
+        ? AppLayoutTokens.sidebarCollapsedWidth
+        : AppLayoutTokens.sidebarWidth;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      width: targetWidth,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(right: BorderSide(color: c.borderSubtle, width: 1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Top Brand Row (64px)
+          Container(
+            height: AppLayoutTokens.headerHeightDesktop,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              border:
+                  Border(bottom: BorderSide(color: c.borderSubtle, width: 1)),
+            ),
+            child: Row(
+              mainAxisAlignment: showRailOnly
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: CntPressable(
+                    borderRadius: BorderRadius.circular(8),
+                    haptic: CntHapticLevel.light,
+                    onTap: () =>
+                        onSelectDestination(AppDestination.visaoGeral.index),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CntBrandMark(size: 28),
+                        if (!showRailOnly) ...[
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'Comprei no Topo',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.2,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (!isTablet && !showRailOnly)
+                  _FlatSquareButton(
+                    size: 32,
+                    radius: 8,
+                    tooltip: 'Recolher menu lateral',
+                    onTap: onToggleCollapsed,
+                    child: Icon(
+                      LucideIcons.chevronLeft,
+                      size: 16,
+                      color: c.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          if (!isTablet && showRailOnly)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Center(
+                child: _FlatSquareButton(
+                  size: 36,
+                  radius: 9,
+                  tooltip: 'Expandir menu lateral',
+                  onTap: onToggleCollapsed,
+                  child: Icon(
+                    LucideIcons.chevronRight,
+                    size: 16,
+                    color: c.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+
+          // 3 Semantic Groups (9 Sections)
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+              children: [
+                for (var g = 0; g < AppNavGroup.values.length; g++) ...[
+                  if (g > 0) const SizedBox(height: 20),
+                  if (!showRailOnly)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                      child: Text(
+                        AppNavGroup.values[g].label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                          color: c.textSecondary.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ),
+                  for (final item
+                      in AppDestination.byGroup(AppNavGroup.values[g]))
+                    _SidebarNavItem(
+                      destination: item,
+                      active: item == activeDestination,
+                      railOnly: showRailOnly,
+                      badgeCount: item == AppDestination.explorar
+                          ? triggeredAlertsCount
+                          : 0,
+                      onTap: () => onSelectDestination(item.index),
+                    ),
+                ],
+              ],
+            ),
+          ),
+
+          // Bottom Profile / Cloud Sync / Settings Footer
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
+            ),
+            child: Tooltip(
+              message: 'Conta, Nuvem Firebase e Ajustes',
+              child: CntPressable(
+                borderRadius: BorderRadius.circular(10),
+                haptic: CntHapticLevel.light,
+                onTap: onOpenAccountSheet,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    mainAxisAlignment: showRailOnly
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: c.primary.withValues(alpha: 0.20),
+                          border: Border.all(
+                            color: c.primary.withValues(alpha: 0.35),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          profileInitials,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.accent,
+                          ),
+                        ),
+                      ),
+                      if (!showRailOnly) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                profileName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Row(
+                                children: [
+                                  Icon(
+                                    isCloudSynced
+                                        ? LucideIcons.cloud
+                                        : LucideIcons.cloudOff,
+                                    size: 12,
+                                    color: isCloudSynced
+                                        ? c.positive
+                                        : c.textSecondary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      isCloudSynced
+                                          ? 'Nuvem Firebase'
+                                          : 'Local · Entrar Google',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isCloudSynced
+                                            ? c.positive
+                                            : c.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          LucideIcons.settings,
+                          size: 16,
+                          color: c.textSecondary,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 1:1 Top Header (`64px` Desktop/Tablet, `56px` Mobile) matching `Shell.tsx`.
+class CntTopHeader extends StatelessWidget {
+  const CntTopHeader({
+    super.key,
+    required this.destination,
+    required this.isMobile,
+    required this.liveQuotesCount,
+    required this.quotesLoading,
+    this.onRefreshQuotes,
+    this.onOpenComposer,
+    this.onOpenCommandSearch,
+  });
+
+  final AppDestination destination;
+  final bool isMobile;
+  final int liveQuotesCount;
+  final bool quotesLoading;
+  final VoidCallback? onRefreshQuotes;
+  final VoidCallback? onOpenComposer;
+  final VoidCallback? onOpenCommandSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final width = MediaQuery.sizeOf(context).width;
+    final isMasked = context.select<PrivacyCubit, bool>((cubit) => cubit.state);
+    final showSearchText = width >= 960;
+    final showQuotesText = width >= 1280;
+
+    return Container(
+      height: isMobile
+          ? AppLayoutTokens.headerHeightMobile
+          : AppLayoutTokens.headerHeightDesktop,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 14 : (width >= 1280 ? 32 : 24),
+      ),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(bottom: BorderSide(color: c.borderSubtle, width: 1)),
+      ),
+      child: Row(
+        children: [
+          if (isMobile) ...[
+            const CntBrandMark(size: 24),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        destination.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isMobile ? 15 : 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.25,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (!isMobile && width >= 1024) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        '· ${destination.group.label}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (!isMobile) ...[
+                  const SizedBox(height: 1),
+                  Text(
+                    destination.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+
+          // 1. Global Search Button
+          _HeaderControlButton(
+            onTap: onOpenCommandSearch,
+            tooltip: 'Buscar ativo ou seção',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(LucideIcons.search, size: 16, color: c.textSecondary),
+                if (showSearchText) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    'Buscar ativo ou seção...',
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: c.elevated,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '⌘K',
+                      style: context.cntText.kbdShortcut,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          // 2. Live Quotes Refresh Button (Desktop / Tablet)
+          if (!isMobile) ...[
+            const SizedBox(width: 8),
+            _HeaderControlButton(
+              onTap: quotesLoading ? null : onRefreshQuotes,
+              tooltip: liveQuotesCount > 0
+                  ? '$liveQuotesCount cotações sincronizadas. Clique para atualizar.'
+                  : 'Atualizar cotações de mercado',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    LucideIcons.refreshCw,
+                    size: 14,
+                    color: quotesLoading ? c.accent : c.textSecondary,
+                  ),
+                  if (showQuotesText) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      quotesLoading
+                          ? 'Atualizando...'
+                          : (liveQuotesCount > 0
+                              ? 'Cotações ($liveQuotesCount)'
+                              : 'Cotações'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontFeatures: CntTheme.tabular,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+
+          // 3. Privacy Toggle Button
+          const SizedBox(width: 8),
+          _HeaderControlButton(
+            onTap: () => context.read<PrivacyCubit>().toggle(),
+            tooltip: isMasked ? 'Mostrar valores' : 'Ocultar valores pessoais',
+            active: isMasked,
+            child: Icon(
+              isMasked ? LucideIcons.eyeOff : LucideIcons.eye,
+              size: 16,
+              color: isMasked ? c.accent : c.textSecondary,
+            ),
+          ),
+
+          // 4. Primary CTA (+ Lançar)
+          const SizedBox(width: 8),
+          CntPressable(
+            borderRadius: BorderRadius.circular(10),
+            haptic: CntHapticLevel.medium,
+            onTap: onOpenComposer,
+            child: Container(
+              height: 40,
+              constraints: const BoxConstraints(minWidth: 40),
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
+              decoration: BoxDecoration(
+                color: c.primaryButtonBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(LucideIcons.plus, size: 16, color: c.primaryButtonFg),
+                  if (!isMobile) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      'Lançar',
+                      style: context.cntText.labelSemiBold.copyWith(
+                        color: c.primaryButtonFg,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 1:1 Mobile Bottom Bar (`64px` flat 5-tab row — NO Material 3 pill indicator).
+class CntMobileBottomBar extends StatelessWidget {
+  const CntMobileBottomBar({
+    super.key,
+    required this.activeDestination,
+    required this.triggeredAlertsCount,
+    required this.onSelectDestination,
+    required this.onOpenMoreSheet,
+  });
+
+  final AppDestination activeDestination;
+  final int triggeredAlertsCount;
+  final ValueChanged<int> onSelectDestination;
+  final VoidCallback onOpenMoreSheet;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final mq = MediaQuery.of(context);
+    final bottomInset = mq.viewPadding.bottom > mq.padding.bottom
+        ? mq.viewPadding.bottom
+        : mq.padding.bottom;
+    final isMoreActive =
+        AppDestination.mobileOverflow.contains(activeDestination);
+
+    return Container(
+      padding: EdgeInsets.only(left: 4, right: 4, bottom: bottomInset),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
+      ),
+      child: SizedBox(
+        height: AppLayoutTokens.mobileBottomBarHeight,
+        child: Row(
+          children: [
+            for (final tab in AppDestination.mobilePrimary)
+              Expanded(
+                child: _MobileBarTab(
+                  icon: tab.icon,
+                  label: tab.mobileLabel,
+                  active: tab == activeDestination,
+                  showGreenDot: tab == AppDestination.explorar &&
+                      triggeredAlertsCount > 0,
+                  onTap: () => onSelectDestination(tab.index),
+                ),
+              ),
+            Expanded(
+              child: _MobileBarTab(
+                icon: LucideIcons.menu,
+                label: 'Mais',
+                active: isMoreActive,
+                onTap: onOpenMoreSheet,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarNavItem extends StatelessWidget {
+  const _SidebarNavItem({
+    required this.destination,
+    required this.active,
+    required this.railOnly,
+    required this.badgeCount,
+    required this.onTap,
+  });
+
+  final AppDestination destination;
+  final bool active;
+  final bool railOnly;
+  final int badgeCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    final item = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Material(
+        color: active ? c.primary.withValues(alpha: 0.14) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: CntPressable(
+          borderRadius: BorderRadius.circular(10),
+          haptic: CntHapticLevel.selection,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              mainAxisAlignment:
+                  railOnly ? MainAxisAlignment.center : MainAxisAlignment.start,
+              children: [
+                Icon(
+                  destination.icon,
+                  size: 17,
+                  color: active ? c.accent : c.textSecondary,
+                ),
+                if (!railOnly) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      destination.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active ? c.textPrimary : c.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (badgeCount > 0)
+                    Text(
+                      '$badgeCount',
+                      style: CntTheme.monoNum(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: c.positive,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (railOnly) {
+      return Tooltip(
+        message: '${destination.label} — ${destination.group.label}',
+        child: item,
+      );
+    }
+    return item;
+  }
+}
+
+class _MobileBarTab extends StatelessWidget {
+  const _MobileBarTab({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.showGreenDot = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final bool showGreenDot;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final fg = active ? c.accent : c.textSecondary;
+
+    return CntPressable(
+      borderRadius: BorderRadius.circular(10),
+      haptic: CntHapticLevel.selection,
+      onTap: onTap,
+      child: SizedBox(
+        height: 56,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 20, color: fg),
+                if (showGreenDot)
+                  Positioned(
+                    top: -2,
+                    right: -4,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: c.positive,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.0,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreSheetSectionCard extends StatelessWidget {
+  const _MoreSheetSectionCard({
+    required this.destination,
+    required this.active,
+    required this.onTap,
+  });
+
+  final AppDestination destination;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    return Material(
+      color: active ? c.primary.withValues(alpha: 0.14) : c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: active ? c.primary : c.borderSubtle,
+          width: 1,
+        ),
+      ),
+      child: CntPressable(
+        borderRadius: BorderRadius.circular(14),
+        haptic: CntHapticLevel.selection,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: active ? c.primary.withValues(alpha: 0.20) : c.elevated,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  destination.icon,
+                  size: 16,
+                  color: active ? c.accent : c.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      destination.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      destination.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.isPrimary = false,
+    this.iconColor,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool isPrimary;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    return Material(
+      color: isPrimary ? c.primary : c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: isPrimary
+            ? BorderSide.none
+            : BorderSide(color: c.borderSubtle, width: 1),
+      ),
+      child: CntPressable(
+        borderRadius: BorderRadius.circular(12),
+        haptic: CntHapticLevel.light,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: isPrimary ? Colors.white : (iconColor ?? c.textPrimary),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isPrimary ? FontWeight.w600 : FontWeight.w500,
+                    color: isPrimary ? Colors.white : c.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderControlButton extends StatelessWidget {
+  const _HeaderControlButton({
+    required this.child,
+    this.onTap,
+    this.tooltip,
+    this.active = false,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    final button = Material(
+      color: active ? c.primary.withValues(alpha: 0.15) : c.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: active ? c.primary : c.borderSubtle,
+          width: 1,
+        ),
+      ),
+      child: CntPressable(
+        borderRadius: BorderRadius.circular(10),
+        haptic: CntHapticLevel.light,
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          constraints: const BoxConstraints(minWidth: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          child: child,
+        ),
+      ),
+    );
+
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: button);
+    }
+    return button;
+  }
+}
+
+class _FlatSquareButton extends StatelessWidget {
+  const _FlatSquareButton({
+    required this.size,
+    required this.radius,
+    required this.child,
+    this.onTap,
+    this.tooltip,
+    this.backgroundColor,
+    this.borderColor,
+  });
+
+  final double size;
+  final double radius;
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final Color? backgroundColor;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final btn = Material(
+      color: backgroundColor ?? Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: borderColor != null
+            ? BorderSide(color: borderColor!, width: 1)
+            : BorderSide.none,
+      ),
+      child: CntPressable(
+        borderRadius: BorderRadius.circular(radius),
+        haptic: CntHapticLevel.light,
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Center(child: child),
+        ),
+      ),
+    );
+
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: btn);
+    }
+    return btn;
+  }
+}

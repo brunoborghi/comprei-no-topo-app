@@ -30,9 +30,10 @@ Este repositório Flutter (Repo B) é alimentado continuamente pelo protótipo w
 | Rede (Cloud Run API) | `dio` com interceptor de timeout (25s IA / 12s mercado), retry exponencial e cancelamento |
 | Persistência & Auth | `firebase_core`, `firebase_auth`, `google_sign_in`, `cloud_firestore` |
 | Cache / Preferências Locais | `shared_preferences` (tema, modo privacidade, ordenação) + cache offline nativo do Firestore |
-| Gráficos | `fl_chart` (donut alocação, linha/área patrimônio, barras proventos, scatter risco x retorno) + `CustomPainter` (heatmap 6 níveis e candlestick) |
+| Gráficos Analíticos | `syncfusion_flutter_charts` (paridade 1:1 com Recharts: `SplineAreaSeries`, `StackedColumnSeries`, `DoughnutSeries`, `TrackballBehavior`) |
+| Gráfico TradingView (Mercado ao Vivo) | **TradingView `lightweight-charts` v5.4.0 local** em `assets/charts/` via `webview_flutter` (Android/iOS) + `HtmlElementView` `srcdoc` (`package:web` na Web) |
 | Importação / Exportação | `file_picker`, `excel`, `csv`, `share_plus` / download web via `universal_html` ou `web` |
-| Tipografia | `google_fonts` (`IBM Plex Sans` + `IBM Plex Mono`) |
+| Tipografia & Ícones | `google_fonts` pré-computado em `CntTextStyles` (**`IBM Plex Sans` + `FontFeature.tabularFigures()`** em TODOS os KPIs, tabelas, moedas e legendas; `IBM Plex Mono` APENAS no badge `⌘K` e eixo interno do TradingView — **NUNCA** chamar `GoogleFonts.*()` dentro de `build()`) + `lucide_icons_flutter` |
 | Internacionalização / Moeda | `intl` (`pt_BR`, `R$ #,##0.00`, `fontFeatures: [FontFeature.tabularFigures()]`) |
 | Testes | `flutter_test`, `bloc_test`, `mocktail`, `golden_toolkit` (opcional para design tokens) |
 
@@ -48,16 +49,16 @@ lib/
 │   ├── di/                      # GetIt + Injectable setup
 │   ├── error/                   # Failure (sealed class) e AppException
 │   ├── network/                 # Dio client, interceptors, ApiHealthService
-│   ├── theme/                   # AppColors, AppTypography, AppTheme (gerados de design-tokens.json)
+│   ├── theme/                   # CntColors, CntTextStyles (ThemeExtension), CntTheme (baseado em openspec/antigravity/reference/cnt_design_system.dart)
 │   ├── utils/                   # Formatters BRL/USD/%, Calculadoras financeiras puras, Debouncer
-│   └── widgets/                 # PrivacyMaskText, KpiCard, ResponsiveScaffold, PillSegmentedControl
+│   └── widgets/                 # CntBrandMark, CntMaskedValue, CntSectionCard, CntSegmentedTabs, showCntRightDrawer, CntShell
 └── features/
     ├── auth/                    # Google Sign-In, Guest fallback, Firestore sync bootstrap
     ├── portfolio/               # Visão Geral, KPIs, Heatmap, Alocação, Performance
     ├── assets/                  # Lista, Detalhes, Modais CRUD, Curvas Customizadas (CDI/IPCA/Selic)
     ├── dividends/               # Proventos, Agenda, Extrato (Ledger), Progresso Renda Passiva
     ├── risk_cerrado/            # Diagrama do Cerrado, Volatilidade, Sharpe, Correlação, Rebalanceamento
-    ├── market_news/             # Cotações live, Buscador B3/US/Crypto, Notícias, Relatório Focus
+    ├── market_news/             # Cotações live, TradingView v5 local, Buscador, Notícias, Focus BCB
     ├── explore_fire_tax/        # Explorar Mercado, Simulador FIRE, Calculadora IR (DARF / Isenções)
     └── ai_import_export/        # Análise IA (Ativo + Briefing), Importador IA (JSON/CSV/XLSX), Exportador
 ```
@@ -92,11 +93,17 @@ features/<feature>/
    );
    ```
 2. **IA 100% Server-Side:** Nunca colocar `GEMINI_API_KEY` ou SDK Gemini no código Flutter. Toda chamada de IA passa pelo backend Express no Cloud Run (`/api/ai/*`).
-3. **Alinhamento Numérico & Privacidade:** Todo valor monetário, percentual e quantidade usa `IBM Plex Mono` com `FontFeature.tabularFigures()`. Todo valor sensível respeita o `PrivacyCubit` (mascarado com `•••••` quando ativo).
-4. **Responsividade 3 Plataformas desde a Onda 1:**
-   - `< 768px` (Mobile): `NavigationBar` inferior + AppBar compacta + sheets modais.
-   - `768px – 1199px` (Tablet): `NavigationRail` compacto + grid 2 colunas.
-   - `>= 1200px` (Desktop/Web): Sidebar fixa `240px` + conteúdo centralizado (max `1440px`) + drawers laterais.
+3. **Paridade Visual 1:1, Tipografia & Leitura Obrigatória de `openspec/_web_ref/src/`:**
+   - **ANTES** de criar ou refatorar qualquer tela, leia o componente React equivalente em `openspec/_web_ref/src/views/*.tsx` e `components/*.tsx`. Nunca simplifique, centralize tabelas ou omita funções.
+   - **Tipografia Unificada:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em 100% dos KPIs, tabelas, moedas, porcentagens e legendas (via `context.cntText` pré-computado). **`IBM Plex Mono` é PROIBIDA** em KPIs, tabelas e legendas — usada APENAS no atalho `⌘K` e no eixo interno do TradingView.
+   - Paleta **Obsidian Violet Dark** (`#120E20`, `#161126`, `#1B152E`, CTA primário `#7C3AED` + texto `#FFFFFF`, `#9D7BFF`, `#34D399`, `#FB7185`) e **Editorial Light** (`#F6F5FA`, `#FFFFFF`, `#6335C9`).
+   - Superfícies flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`), ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
+   - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`syncfusion_flutter_charts`** (`animationDuration: 0` em gráficos reativos, envolvido em `RepaintBoundary`).
+4. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
+   - Cumprir rigorosamente as 6 Leis de Performance em `.agents/rules/07-performance-and-functional-parity.md` (zero `GoogleFonts.*()` em `build()`, `BlocSelector` / `ValueNotifier` isolando timers e hover, sliders locais com `onChangeEnd`, `pointer-events: none` no iframe Web quando houver overlay aberto, `ListView.builder` e lazy tabs).
+   - `< 768px` (Mobile): `CntMobileBottomBar` `64px` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) + header `56px`.
+   - `768px – 1199px` (Tablet): `CntDesktopSidebar` recolhida (`76px`) + header `64px` + grid 2 colunas.
+   - `>= 1200px` (Desktop/Web): `CntDesktopSidebar` fixa (`252px`, recolhível para `76px`) + header `64px` + conteúdo fluido full-width alinhado à esquerda + drawer lateral direito `460px` (`ControlSheet`).
 5. **Segurança & Qualidade:**
    - Zero `dynamic` não justificado em `domain/` e `presentation/bloc/`.
    - Zero lógica de negócio ou cálculo financeiro dentro de `Widget.build()`.
@@ -109,12 +116,25 @@ features/<feature>/
 Consulte as regras detalhadas em `.agents/rules/`:
 - `01-clean-architecture.md` — Fronteiras de dependência, Result/Failure e organização feature-first.
 - `02-bloc-state-management.md` — Convenções de `Bloc` vs `Cubit`, estados selados e reatividade Firestore.
-- `03-responsive-design-tokens.md` — Mapeamento de `design-tokens.json` para `ThemeExtension` e layout adaptativo.
+- `03-responsive-design-tokens.md` — Paridade visual 1:1 (Obsidian Violet / Editorial Light), política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
 - `04-firebase-and-cloudrun-api.md` — Contratos Firestore, `databaseId` nomeado, `Dio` e resiliência IA.
 - `05-testing-and-quality.md` — Pirâmide de testes (`domain`, `bloc_test`, widget) e critérios de aceite.
+- `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, Syncfusion Charts e mapa tela-a-tela `openspec/_web_ref/src/`.
+- `07-performance-and-functional-parity.md` — 6 Leis de Performance 60 FPS (Web + Mobile), tabelas full-width alinhadas à esquerda e matriz funcional completa sem botões mortos.
+- `08-ux-motion-logos-and-deeplinks.md` — `CntPressable` isolado (sem vazamento de clique), `CntHaptics`, formulários editoriais (`CntFieldWell`), logos via `/api/market/logo/:ticker`, favicon, gráficos magnéticos, tempo da vela no candlestick, Heatmap & Comparador full-width, links cruzados `GoRouter` e abertura de notícias (`url_launcher`).
+
+Referências prontas em `openspec/antigravity/`:
+- `VISUAL_BLUEPRINT.md` — Anatomia pixel-a-pixel do Shell, Header, Cards, Gráficos e Telas.
+- `assets/branding/favicon.svg` — Favicon oficial do Comprei no Topo (copiar para `web/favicon.svg`).
+- `reference/cnt_design_system.dart` — `CntColors`, `CntTextStyles`, `CntTheme` cacheado, `CntHaptics`, `CntPressable` isolado, `CntAssetLogo`, `CntFieldWell`, `CntBrandMark`, `CntSectionCard`, `CntSegmentedTabs` e `showCntRightDrawer`.
+- `reference/cnt_tradingview_chart.dart` — Bridge multiplataforma do TradingView v5 local (`webview_flutter` + Web `srcdoc`, Overlay Guard, contador de tempo da vela, `hover` com RSI/`click`, filtro de bolsa e `IBOV`/`IFIX`).
+- `reference/cnt_analytical_charts.dart` — Gráficos analíticos Syncfusion (`RepaintBoundary`, `animationDuration: 0`, hover contínuo magnético via `MouseRegion` + haptic scrub, eixo Y em 1 linha, barras mensais `width: 0.58`).
 
 Workflows executáveis em `.agents/workflows/`:
-- `/sync-openspec` — Sincroniza specs e contratos do Repo A e lista deltas pendentes.
+- `/sync-openspec` — Sincroniza specs, contratos, TradingView assets, favicon e espelho visual `_web_ref` do Repo A.
+- `/polish-ux-and-ds` — **Workflow em 3 ondas (`onda-1` a `onda-3`)** para `CntPressable` isolado, Haptic Touch, formulários editoriais, logos reais, favicon, gráficos magnéticos, tempo da vela, Heatmap & Comparador full-width, links cruzados e abertura de notícias.
+- `/fix-parity-and-perf` — **Workflow cirúrgico em 5 ondas (`onda-1` a `onda-5`)** para corrigir tipografia, performance 60 FPS, `Mercado ao Vivo`, tabelas full-width, modais/drawers e paridade funcional 1:1.
+- `/align-visual-parity` — Audita e refatora tema, Shell, TradingView v5, Syncfusion Charts e telas contra `openspec/_web_ref/src/`.
 - `/implement-wave` — Implementa uma onda completa da migração verticalmente (Domain -> Data -> UI -> Tests).
 - `/apply-openspec-change` — Aplica uma proposta `openspec/changes/<id>/` no app Flutter e valida cenários.
 - `/verify-architecture` — Audita fronteiras Clean Architecture, contratos, `flutter analyze` e `flutter test`.

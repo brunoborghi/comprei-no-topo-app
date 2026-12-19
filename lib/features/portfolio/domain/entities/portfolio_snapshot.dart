@@ -1,0 +1,128 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:equatable/equatable.dart';
+
+/// Full reactive snapshot of a user's portfolio state.
+final class PortfolioSnapshot extends Equatable {
+  const PortfolioSnapshot({
+    this.assets = const [],
+    this.transactions = const [],
+    this.customProducts = const [],
+    this.classTargets = defaultClassTargets,
+  });
+
+  static const Map<AssetClass, double> defaultClassTargets = {
+    AssetClass.acoesBr: 30.0,
+    AssetClass.fiis: 25.0,
+    AssetClass.stocksEua: 15.0,
+    AssetClass.tesouro: 10.0,
+    AssetClass.rendaFixa: 10.0,
+    AssetClass.previdenciaOutros: 10.0,
+  };
+
+  final List<PortfolioAssetEntity> assets;
+  final List<PortfolioTransactionEntity> transactions;
+  final List<CustomProductEntity> customProducts;
+  final Map<AssetClass, double> classTargets;
+
+  PortfolioSnapshot copyWith({
+    List<PortfolioAssetEntity>? assets,
+    List<PortfolioTransactionEntity>? transactions,
+    List<CustomProductEntity>? customProducts,
+    Map<AssetClass, double>? classTargets,
+  }) {
+    return PortfolioSnapshot(
+      assets: assets ?? this.assets,
+      transactions: transactions ?? this.transactions,
+      customProducts: customProducts ?? this.customProducts,
+      classTargets: classTargets ?? this.classTargets,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        assets,
+        transactions,
+        customProducts,
+        classTargets,
+      ];
+}
+
+final class ClassAllocationEntry extends Equatable {
+  const ClassAllocationEntry({
+    required this.assetClass,
+    required this.balanceBrl,
+    required this.actualPct,
+    required this.targetPct,
+    required this.deviationPp,
+  });
+
+  final AssetClass assetClass;
+  final double balanceBrl;
+  final double actualPct;
+  final double targetPct;
+  final double deviationPp;
+
+  @override
+  List<Object?> get props => [
+        assetClass,
+        balanceBrl,
+        actualPct,
+        targetPct,
+        deviationPp,
+      ];
+}
+
+final class PortfolioSummaryEntity extends Equatable {
+  const PortfolioSummaryEntity({
+    required this.totalBalanceBrl,
+    required this.totalInvestedBrl,
+    required this.totalProfitBrl,
+    required this.totalProfitPct,
+    required this.weightedDy12mPct,
+    required this.projectedAnnualDividendsBrl,
+    required this.weightedFundamentalScore,
+    required this.estimatedVolatilityPct,
+    required this.estimatedSharpe,
+    required this.top3ConcentrationPct,
+    required this.allocations,
+    required this.topGainers,
+    required this.topLosers,
+    required this.topPositions,
+  });
+
+  final double totalBalanceBrl;
+  final double totalInvestedBrl;
+  final double totalProfitBrl;
+  final double totalProfitPct;
+  final double weightedDy12mPct;
+  final double projectedAnnualDividendsBrl;
+  final double weightedFundamentalScore;
+  final double estimatedVolatilityPct;
+  final double estimatedSharpe;
+  final double top3ConcentrationPct;
+  final List<ClassAllocationEntry> allocations;
+  final List<PortfolioAssetEntity> topGainers;
+  final List<PortfolioAssetEntity> topLosers;
+  final List<PortfolioAssetEntity> topPositions;
+
+  @override
+  List<Object?> get props => [
+        totalBalanceBrl,
+        totalInvestedBrl,
+        totalProfitBrl,
+        totalProfitPct,
+        weightedDy12mPct,
+        projectedAnnualDividendsBrl,
+        weightedFundamentalScore,
+        estimatedVolatilityPct,
+        estimatedSharpe,
+        top3ConcentrationPct,
+        allocations,
+        topGainers,
+        topLosers,
+        topPositions,
+      ];
+}

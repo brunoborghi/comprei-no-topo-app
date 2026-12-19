@@ -1,0 +1,169 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockLiveMarketRepository extends Mock implements LiveMarketRepository {}
+
+void main() {
+  final now = DateTime.utc(2026, 12, 18);
+
+  group('TechnicalIndicatorsService & PriceAlertEvaluatorService', () {
+    const indicators = TechnicalIndicatorsService();
+    const evaluator = PriceAlertEvaluatorService();
+
+    test('computes SMA, EMA, and RSI deterministically', () {
+      final bars = List.generate(
+        25,
+        (i) => CandleBarEntity(
+          time: i,
+          open: 10.0 + i,
+          high: 11.0 + i,
+          low: 9.5 + i,
+          close: 10.5 + i,
+          volume: 1000,
+        ),
+      );
+
+      final sma = indicators.computeSma(bars, period: 20);
+      final ema = indicators.computeEma(bars, period: 9);
+      final rsi = indicators.computeRsi(bars, period: 14);
+
+      expect(sma[18], isNull);
+      expect(sma[19], isNotNull);
+      expect(ema.last, isNotNull);
+      expect(rsi.last, closeTo(100.0, 0.01)); // strictly rising closes
+    });
+
+    test('flags active below_price alert as triggered when live quote <= target', () {
+      final alert = PriceAlertEntity(
+        id: 'a1',
+        ownerId: 'u',
+        ticker: 'ITUB4',
+        ruleType: AlertRuleType.belowPrice,
+        targetValue: 38.0,
+        note: 'Comprar abaixo de 38',
+        active: true,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final evaluated = evaluator.evaluate(
+        alerts: [alert],
+        livePrices: const {'ITUB4': 36.80},
+      );
+
+      expect(evaluated.single.isTriggered, isTrue);
+      expect(evaluated.single.currentMetricValue, closeTo(36.80, 0.01));
+    });
+  });
+
+  group('Market Intelligence Models Serialization', () {
+    test('parses CandleSeriesModel, NewsItemModel, and PriceAlertModel', () {
+      final candles = CandleSeriesModel.fromJson(const {
+        'symbol': 'PETR4',
+        'name': 'Petrobras PN',
+        'currency': 'BRL',
+        'bars': [
+          {
+            'time': 1700000000,
+            'open': 35.0,
+            'high': 36.0,
+            'low': 34.5,
+            'close': 35.8,
+            'volume': 5000000,
+          },
+        ],
+      }).entity;
+      expect(candles.bars.length, 1);
+      expect(candles.bars.first.close, closeTo(35.8, 0.01));
+
+      final news = NewsItemModel.fromJson(const {
+        'id': 'n1',
+        'title': 'Resultados Itaú',
+        'publisher': 'InfoMoney',
+        'link': 'https://example.com',
+        'publishedAt': '2026-12-18T12:00:00Z',
+        'category': 'Carteira',
+        'relatedTickers': ['itub4'],
+        'source': 'rss',
+      }).entity;
+      expect(news.relatedTickers, ['ITUB4']);
+
+      final alert = PriceAlertModel.fromFirestore(
+        const {
+          'ownerId': 'u1',
+          'ticker': 'itub4',
+          'ruleType': 'below_price',
+          'targetValue': 38.0,
+          'note': 'Alvo',
+          'active': true,
+        },
+        documentId: 'alert_1',
+      ).entity;
+      expect(alert.ticker, 'ITUB4');
+      expect(alert.ruleType, AlertRuleType.belowPrice);
+    });
+  });
+
+  group('NewsFocusBloc (live-market-and-news-focus spec)', () {
+    late _MockLiveMarketRepository repo;
+
+    setUp(() {
+      repo = _MockLiveMarketRepository();
+      when(() => repo.getFocusIndicators()).thenReturn(const []);
+      when(() => repo.getMarketCalendar()).thenReturn(const []);
+      when(() => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')))
+          .thenAnswer(
+        (_) async => Success([
+          NewsItemEntity(
+            id: '1',
+            title: 'ITUB4 anuncia proventos',
+            publisher: 'B3',
+            link: '',
+            publishedAt: now,
+            category: 'Carteira',
+            relatedTickers: const ['ITUB4'],
+            source: 'yahoo',
+          ),
+          NewsItemEntity(
+            id: '2',
+            title: 'Notícia macro sem ticker',
+            publisher: 'BCB',
+            link: '',
+            publishedAt: now,
+            category: 'Macro',
+            relatedTickers: const [],
+            source: 'rss',
+          ),
+        ]),
+      );
+    });
+
+    blocTest<NewsFocusBloc, NewsFocusState>(
+      'filters news strictly to owned tickers when Somente minha carteira is toggled',
+      build: () => NewsFocusBloc(repo),
+      act: (bloc) async {
+        bloc.add(const NewsFocusLoaded(portfolioTickers: ['ITUB4']));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        bloc.add(const NewsPortfolioOnlyToggled(true));
+      },
+      expect: () => [
+        isA<NewsFocusState>()
+            .having((s) => s.status, 'status', NewsFocusStatus.loading),
+        isA<NewsFocusState>()
+            .having((s) => s.status, 'status', NewsFocusStatus.ready)
+            .having((s) => s.visibleNews.length, 'visibleNews.length', 2),
+        isA<NewsFocusState>()
+            .having((s) => s.onlyPortfolio, 'onlyPortfolio', isTrue)
+            .having((s) => s.visibleNews.length, 'visibleNews.length', 1)
+            .having((s) => s.visibleNews.first.id, 'first.id', '1'),
+      ],
+    );
+  });
+}

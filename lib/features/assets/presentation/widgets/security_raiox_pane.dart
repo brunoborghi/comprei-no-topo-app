@@ -1,0 +1,1162 @@
+import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum _RaioXTab { valuation, indicadores, proventos }
+
+/// Full Security Raio-X Pane aligned 1:1 with `SecurityRaioXPane` in `AtivosView.tsx`.
+class SecurityRaioXPane extends StatefulWidget {
+  const SecurityRaioXPane({
+    super.key,
+    required this.asset,
+    this.showBackHeader = false,
+  });
+
+  final PortfolioAssetEntity asset;
+  final bool showBackHeader;
+
+  @override
+  State<SecurityRaioXPane> createState() => _SecurityRaioXPaneState();
+}
+
+class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
+  _RaioXTab _subTab = _RaioXTab.valuation;
+  int _desiredDyPct = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final asset = widget.asset;
+    final classColor =
+        CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
+    final isFii = asset.assetClass == AssetClass.fiis;
+    final isFixedOrPrev = asset.assetClass == AssetClass.tesouro ||
+        asset.assetClass == AssetClass.rendaFixa ||
+        asset.assetClass == AssetClass.previdenciaOutros;
+
+    final price = asset.currentPrice > 0 ? asset.currentPrice : 10.0;
+    final dy = asset.dy12m ?? (isFii ? 9.5 : 5.5);
+    final lpa = isFixedOrPrev ? null : price / (isFii ? 11.2 : 9.2);
+    final vpa = isFixedOrPrev ? null : price / (isFii ? 0.96 : 1.38);
+    final avgDps5y = isFixedOrPrev ? null : price * (dy / 100);
+
+    final valuation = getIt<ComputeValuationUseCase>()(
+      currentPrice: price,
+      lpa: lpa,
+      vpa: vpa,
+      avgDps5y: avgDps5y,
+      desiredDyPct: _desiredDyPct.toDouble(),
+    );
+
+    final checklist = _buildChecklist(asset, valuation, dy);
+    final scoreColor = checklist.score >= 82
+        ? c.positive
+        : checklist.score >= 62
+            ? c.info
+            : c.warning;
+
+    final transactions = context.select<PortfolioBloc,
+        List<PortfolioTransactionEntity>>(
+      (b) => b.state.snapshot.transactions
+          .where(
+            (tx) => (tx.ticker ?? '').toUpperCase() == asset.ticker.toUpperCase(),
+          )
+          .toList(),
+    );
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.showBackHeader) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                label: const Text('Voltar à lista'),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: c.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: c.borderSubtle, width: 1),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // HEADER
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CntAssetMonogram(
+                          ticker: asset.ticker,
+                          brandCode: asset.brandCode,
+                          accentColor: classColor,
+                          size: 46,
+                        ),
+                        const SizedBox(width: 14),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    asset.ticker,
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.textPrimary,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  Text(
+                                    '· ${asset.assetClass.label} · ${asset.sector}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                asset.name,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    asset.currency == CurrencyCode.usd
+                                        ? AppFormatters.usd(asset.currentPrice)
+                                        : AppFormatters.brl(asset.currentPrice),
+                                    style: CntTheme.monoNum(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    '· Score ${checklist.score}/100 (${checklist.label})',
+                                    style: CntTheme.monoNum(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scoreColor,
+                                    ),
+                                  ),
+                                  if (asset.dy12m != null)
+                                    Text(
+                                      '· DY 12m: ${CntFormat.percent(asset.dy12m!, decimals: 2)}',
+                                      style: CntTheme.monoNum(
+                                        fontSize: 12,
+                                        color: c.textSecondary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (!isFixedOrPrev)
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              CntHaptics.light();
+                              context.go(
+                                '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
+                              );
+                            },
+                            icon: const Icon(
+                              LucideIcons.chartCandlestick,
+                              size: 15,
+                            ),
+                            label: const Text('Gráfico ao Vivo'),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            CntHaptics.light();
+                            context.go(
+                              '${AppDestination.explorar.path}?tab=alertas&ticker=${Uri.encodeComponent(asset.ticker)}',
+                            );
+                          },
+                          icon: const Icon(LucideIcons.bell, size: 15),
+                          label: const Text('Alerta'),
+                        ),
+                        FilledButton.icon(
+                          onPressed: () => QuickComposerSheet.show(
+                            context,
+                            initialTicker: asset.ticker,
+                            initialAssetClass: asset.assetClass,
+                          ),
+                          icon: const Icon(LucideIcons.plus, size: 15),
+                          label: const Text('Lançar'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // OWNED POSITION STRIP
+                _buildOwnedPositionStrip(context, asset),
+                const SizedBox(height: 18),
+
+                // SUB-TABS
+                CntUnderlineTabs<_RaioXTab>(
+                  selected: _subTab,
+                  onChanged: (tab) => setState(() => _subTab = tab),
+                  items: [
+                    const (
+                      id: _RaioXTab.valuation,
+                      label: 'Valuation, Checklist & IA',
+                      count: null,
+                    ),
+                    (
+                      id: _RaioXTab.indicadores,
+                      label: isFii ? 'Raio-X FII' : 'Múltiplos & DRE 5 Anos',
+                      count: null,
+                    ),
+                    (
+                      id: _RaioXTab.proventos,
+                      label: 'Proventos & Extrato',
+                      count: transactions.length,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                if (_subTab == _RaioXTab.valuation)
+                  _buildValuationTab(
+                    context,
+                    asset: asset,
+                    valuation: valuation,
+                    checklist: checklist,
+                    isFii: isFii,
+                    vpa: vpa,
+                    avgDps5y: avgDps5y,
+                  )
+                else if (_subTab == _RaioXTab.indicadores)
+                  _buildIndicadoresTab(context, asset, isFii: isFii)
+                else
+                  _buildProventosTab(
+                    context,
+                    asset: asset,
+                    transactions: transactions,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOwnedPositionStrip(
+    BuildContext context,
+    PortfolioAssetEntity asset,
+  ) {
+    final c = context.cnt;
+    final positive = asset.priceChangePct >= 0;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.elevated.withValues(alpha: 0.52),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.borderSubtle, width: 1),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final cols = constraints.maxWidth >= 560 ? 4 : 2;
+          final cells = [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Posição na carteira',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                CntMaskedValue(
+                  AppFormatters.brl(asset.balanceBrl),
+                  style: CntTheme.monoNum(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Text(
+                      'Peso ${CntFormat.percent(asset.weightPct, decimals: 1)} · Qtd. ',
+                      style: CntTheme.monoNum(
+                        fontSize: 11,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    Flexible(
+                      child: CntMaskedValue(
+                        asset.quantity.toStringAsFixed(
+                          asset.quantity == asset.quantity.roundToDouble()
+                              ? 0
+                              : 2,
+                        ),
+                        placeholder: '•••',
+                        style: CntTheme.monoNum(
+                          fontSize: 11,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Preço médio vs Atual',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                if (cols == 2) ...[
+                  Text(
+                    'PM ${AppFormatters.brl(asset.avgPrice)}',
+                    style: CntTheme.monoNum(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    'Atual ${AppFormatters.brl(asset.currentPrice)}',
+                    style: CntTheme.monoNum(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ] else
+                  Text(
+                    '${AppFormatters.brl(asset.avgPrice)} → ${AppFormatters.brl(asset.currentPrice)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CntTheme.monoNum(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(
+                      positive
+                          ? LucideIcons.trendingUp
+                          : LucideIcons.trendingDown,
+                      size: 12,
+                      color: positive ? c.positive : c.negative,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      AppFormatters.percent(asset.priceChangePct),
+                      style: CntTheme.monoNum(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: positive ? c.positive : c.negative,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Retorno pessoal',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  AppFormatters.percent(asset.profitPct),
+                  style: CntTheme.monoNum(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: asset.profitPct >= 0 ? c.positive : c.negative,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                CntStatusText(asset.personalReturnStatus),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Yield on Cost (YoC)',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  asset.yoc12m != null
+                      ? CntFormat.percent(asset.yoc12m!, decimals: 2)
+                      : 'N/D',
+                  style: CntTheme.monoNum(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Text(
+                      'Custo: ',
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    ),
+                    Flexible(
+                      child: CntMaskedValue(
+                        AppFormatters.brl(asset.investedBrl),
+                        placeholder: 'R\$ •••',
+                        style: CntTheme.monoNum(
+                          fontSize: 11,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ];
+
+          if (cols == 4) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < cells.length; i++) ...[
+                  Expanded(child: cells[i]),
+                  if (i < cells.length - 1) const SizedBox(width: 14),
+                ],
+              ],
+            );
+          }
+
+          return Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: cells[0]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cells[1]),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: cells[2]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cells[3]),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildValuationTab(
+    BuildContext context, {
+    required PortfolioAssetEntity asset,
+    required SecurityValuationResult valuation,
+    required _ChecklistResult checklist,
+    required bool isFii,
+    required double? vpa,
+    required double? avgDps5y,
+  }) {
+    final c = context.cnt;
+
+    final bazinCard = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.elevated.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Preço Teto — Método Décio Bazin',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'DPA 5a (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : 'N/D'}) ÷ DY desejado',
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: c.borderSubtle),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final dy in const [6, 7, 8, 10])
+                      CntPressable(
+                        borderRadius: BorderRadius.circular(6),
+                        haptic: CntHapticLevel.selection,
+                        onTap: () => setState(() => _desiredDyPct = dy),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _desiredDyPct == dy
+                                ? c.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '$dy%',
+                            style: CntTheme.monoNum(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: _desiredDyPct == dy
+                                  ? Colors.white
+                                  : c.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                valuation.bazinPrice != null
+                    ? AppFormatters.brl(valuation.bazinPrice!)
+                    : 'N/D',
+                style: CntTheme.monoNum(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: c.textPrimary,
+                ),
+              ),
+              if (valuation.bazinMarginPct != null)
+                Text(
+                  valuation.bazinMarginPct! > 0
+                      ? 'Margem ${CntFormat.percent(valuation.bazinMarginPct!, decimals: 1, showPlusSign: true)} (Abaixo do teto)'
+                      : '${CntFormat.percent(valuation.bazinMarginPct!, decimals: 1)} (Acima do teto)',
+                  style: CntTheme.monoNum(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: valuation.bazinMarginPct! > 0
+                        ? c.positive
+                        : c.warning,
+                  ),
+                )
+              else
+                Text(
+                  'Sem histórico DPA',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final grahamCard = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.elevated.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isFii
+                ? 'Valor Patrimonial (P/VP Justo 1,00)'
+                : 'Valor Intrínseco — Benjamin Graham',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: c.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            isFii && vpa != null
+                ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(asset.currentPrice / vpa, decimals: 2)}'
+                : '√(22,5 × LPA × VPA)',
+            style: TextStyle(fontSize: 11, color: c.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                isFii && vpa != null
+                    ? AppFormatters.brl(vpa)
+                    : valuation.grahamPrice != null
+                        ? AppFormatters.brl(valuation.grahamPrice!)
+                        : 'N/D',
+                style: CntTheme.monoNum(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: c.textPrimary,
+                ),
+              ),
+              if (valuation.grahamMarginPct != null)
+                Text(
+                  valuation.grahamMarginPct! > 0
+                      ? 'Margem ${CntFormat.percent(valuation.grahamMarginPct!, decimals: 1, showPlusSign: true)}'
+                      : '${CntFormat.percent(valuation.grahamMarginPct!, decimals: 1)} sobre valor justo',
+                  style: CntTheme.monoNum(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: valuation.grahamMarginPct! > 0
+                        ? c.positive
+                        : c.warning,
+                  ),
+                )
+              else
+                Text(
+                  'Não aplicável',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 600) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: bazinCard),
+                  const SizedBox(width: 14),
+                  Expanded(child: grahamCard),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                bazinCard,
+                const SizedBox(height: 12),
+                grahamCard,
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+
+        // Checklist Fundamentalista (0-100)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Checklist Fundamentalista Automático',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+                Text(
+                  '${checklist.passed} de ${checklist.items.length} critérios aprovados',
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                ),
+              ],
+            ),
+            Text(
+              '${checklist.score}/100',
+              style: CntTheme.monoNum(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: checklist.score >= 82
+                    ? c.positive
+                    : checklist.score >= 62
+                        ? c.info
+                        : c.warning,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: c.borderSubtle),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < checklist.items.length; i++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        checklist.items[i].passed
+                            ? LucideIcons.circleCheck
+                            : LucideIcons.circleX,
+                        size: 16,
+                        color: checklist.items[i].passed
+                            ? c.positive
+                            : c.warning,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          checklist.items[i].label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        checklist.items[i].metric,
+                        style: CntTheme.monoNum(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i < checklist.items.length - 1)
+                  Divider(height: 1, color: c.borderSubtle),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // AI Analyst (Server-side Cloud Run)
+        AiAssetAnalysisCard(asset: asset),
+      ],
+    );
+  }
+
+  Widget _buildIndicadoresTab(
+    BuildContext context,
+    PortfolioAssetEntity asset, {
+    required bool isFii,
+  }) {
+    final c = context.cnt;
+    final dy = asset.dy12m ?? (isFii ? 9.4 : 5.8);
+    final seed = asset.ticker.codeUnits.fold<int>(0, (s, v) => s + v);
+    final baseRev = 12.0 + (seed % 28);
+
+    final dreBars = [
+      for (var i = 0; i < 5; i++)
+        FundamentalBarItem(
+          label: '${2022 + i}',
+          primaryValue: baseRev * math.pow(1.09, i),
+          secondaryValue: baseRev * math.pow(1.09, i) * 0.24,
+        ),
+    ];
+
+    final multiples = [
+      (label: 'P/L', value: isFii ? 'N/A' : '${(7.5 + (seed % 7)).toStringAsFixed(1)}x'),
+      (label: 'P/VP', value: isFii ? '0,96x' : '${(1.1 + (seed % 12) / 10).toStringAsFixed(2)}x'),
+      (label: 'ROE', value: isFii ? '9,8%' : '${(14.5 + (seed % 11)).toStringAsFixed(1)}%'),
+      (label: 'Margem Líq.', value: '${(18.0 + (seed % 14)).toStringAsFixed(1)}%'),
+      (label: 'DY 12m', value: '${dy.toStringAsFixed(2)}%'),
+      (label: 'Dív. Líq./EBITDA', value: isFii ? '0,12x' : '${(0.6 + (seed % 15) / 10).toStringAsFixed(2)}x'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (asset.yieldCurve != null) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.primarySoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: c.primary.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                Icon(LucideIcons.landmark, size: 18, color: c.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Curva de Juros Anualizada (Produto Customizado)',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${asset.yieldCurve!.curveType.label} · ${asset.yieldCurve!.rateValue.toStringAsFixed(2)}%',
+                        style: CntTheme.monoNum(
+                          fontSize: 12,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final m in multiples)
+              Container(
+                width: 150,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: c.elevated.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: c.borderSubtle),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.label,
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      m.value,
+                      style: CntTheme.monoNum(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'DRE 5 Anos — Receita vs Lucro Líquido (R\$ bi)',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: c.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        CntFundamentalsBarChart(
+          data: dreBars,
+          primaryLabel: 'Receita',
+          secondaryLabel: 'Lucro Líquido',
+          valueSuffix: 'B',
+          height: 210,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProventosTab(
+    BuildContext context, {
+    required PortfolioAssetEntity asset,
+    required List<PortfolioTransactionEntity> transactions,
+  }) {
+    final c = context.cnt;
+    final baseDps =
+        (asset.currentPrice > 0 ? asset.currentPrice : 20) * ((asset.dy12m ?? 6.0) / 100);
+    final dpsBars = [
+      for (var i = 0; i < 5; i++)
+        FundamentalBarItem(
+          label: '${2022 + i}',
+          primaryValue: baseDps * (0.76 + i * 0.07),
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Histórico de Proventos por Ação/Cota (DPA 5 Anos)',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: c.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        CntFundamentalsBarChart(
+          data: dpsBars,
+          primaryLabel: 'DPA (R\$)',
+          height: 190,
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'Movimentações em ${asset.ticker} (${transactions.length})',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: c.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (transactions.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: c.elevated.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Nenhum lançamento registrado para ${asset.ticker}.',
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
+            ),
+          )
+        else
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.borderSubtle),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < transactions.length; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${transactions[i].type.label} · ${transactions[i].date}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                              if (transactions[i].notes.isNotEmpty)
+                                Text(
+                                  transactions[i].notes,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        CntMaskedValue(
+                          AppFormatters.brl(transactions[i].totalBrl),
+                          placeholder: 'R\$ •••',
+                          style: CntTheme.monoNum(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: transactions[i].type.isIncome
+                                ? c.positive
+                                : c.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (i < transactions.length - 1)
+                    Divider(height: 1, color: c.borderSubtle),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ChecklistItem {
+  const _ChecklistItem({
+    required this.label,
+    required this.metric,
+    required this.passed,
+  });
+
+  final String label;
+  final String metric;
+  final bool passed;
+}
+
+class _ChecklistResult {
+  const _ChecklistResult({
+    required this.score,
+    required this.label,
+    required this.passed,
+    required this.items,
+  });
+
+  final int score;
+  final String label;
+  final int passed;
+  final List<_ChecklistItem> items;
+}
+
+_ChecklistResult _buildChecklist(
+  PortfolioAssetEntity asset,
+  SecurityValuationResult valuation,
+  double dy,
+) {
+  final items = <_ChecklistItem>[
+    _ChecklistItem(
+      label: 'Dividend Yield 12m >= 5%',
+      metric: '${dy.toStringAsFixed(1)}%',
+      passed: dy >= 5.0,
+    ),
+    _ChecklistItem(
+      label: 'Margem de segurança Bazin positiva',
+      metric: valuation.bazinMarginPct != null
+          ? AppFormatters.percent(valuation.bazinMarginPct!)
+          : 'N/D',
+      passed: (valuation.bazinMarginPct ?? 0) > 0,
+    ),
+    _ChecklistItem(
+      label: 'Preço abaixo do valor intrínseco Graham',
+      metric: valuation.grahamMarginPct != null
+          ? AppFormatters.percent(valuation.grahamMarginPct!)
+          : 'N/D',
+      passed: (valuation.grahamMarginPct ?? 0) > 0,
+    ),
+    _ChecklistItem(
+      label: 'Rentabilidade acumulada positiva',
+      metric: AppFormatters.percent(asset.profitPct),
+      passed: asset.profitPct >= 0,
+    ),
+    _ChecklistItem(
+      label: 'Concentração controlada (peso <= 15%)',
+      metric: '${asset.weightPct.toStringAsFixed(1)}%',
+      passed: asset.weightPct <= 15.0,
+    ),
+  ];
+
+  final passed = items.where((i) => i.passed).length;
+  final score = ((passed / items.length) * 100).round().clamp(45, 96);
+  final label = score >= 82
+      ? 'Sólido'
+      : score >= 62
+          ? 'Equilibrado'
+          : 'Atenção';
+  return _ChecklistResult(
+    score: score,
+    label: label,
+    passed: passed,
+    items: items,
+  );
+}

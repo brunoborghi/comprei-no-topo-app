@@ -1,0 +1,683 @@
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum _NewsMainTab { noticias, focus, calendario }
+
+/// Notícias Reais, Boletim Focus BCB & Calendário (`noticias`) aligned 1:1 with
+/// `openspec/_web_ref/src/views/NoticiasFocusView.tsx`.
+class NewsFocusPage extends StatelessWidget {
+  const NewsFocusPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<NewsFocusBloc>(
+      create: (context) {
+        final tickers = context
+            .read<PortfolioBloc>()
+            .state
+            .snapshot
+            .assets
+            .map((a) => a.ticker)
+            .toList(growable: false);
+        return getIt<NewsFocusBloc>()
+          ..add(NewsFocusLoaded(portfolioTickers: tickers));
+      },
+      child: const _NewsFocusView(),
+    );
+  }
+}
+
+class _NewsFocusView extends StatefulWidget {
+  const _NewsFocusView();
+
+  @override
+  State<_NewsFocusView> createState() => _NewsFocusViewState();
+}
+
+class _NewsFocusViewState extends State<_NewsFocusView> {
+  static const _eventCategories = ['Balanços', 'Copom', 'Fed', 'Datas-Com'];
+
+  final TextEditingController _newsSearchCtrl = TextEditingController();
+  final TextEditingController _calSearchCtrl = TextEditingController();
+
+  _NewsMainTab _tab = _NewsMainTab.noticias;
+  int _selectedFocusIndex = 0;
+
+  @override
+  void dispose() {
+    _newsSearchCtrl.dispose();
+    _calSearchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 768;
+
+    return BlocBuilder<NewsFocusBloc, NewsFocusState>(
+      builder: (context, state) {
+        final newsQ = _newsSearchCtrl.text.trim().toLowerCase();
+        final filteredNews = newsQ.isEmpty
+            ? state.visibleNews
+            : state.visibleNews
+                .where(
+                  (n) =>
+                      n.title.toLowerCase().contains(newsQ) ||
+                      n.publisher.toLowerCase().contains(newsQ) ||
+                      n.relatedTickers.any(
+                        (t) => t.toLowerCase().contains(newsQ),
+                      ),
+                )
+                .toList();
+
+        final calQ = _calSearchCtrl.text.trim().toLowerCase();
+        final filteredEvents = calQ.isEmpty
+            ? state.visibleEvents
+            : state.visibleEvents
+                .where(
+                  (e) =>
+                      e.title.toLowerCase().contains(calQ) ||
+                      e.category.toLowerCase().contains(calQ) ||
+                      (e.ticker ?? '').toLowerCase().contains(calQ),
+                )
+                .toList();
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(isWide ? 24 : 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // AI DAILY BRIEFING (Cloud Run /api/ai/market-briefing)
+              AiMarketBriefingCard(
+                headlines:
+                    state.allNews.map((n) => n.title).toList(growable: false),
+                focusIndicators: state.focusIndicators,
+              ),
+              const SizedBox(height: 18),
+
+              // SUB-NAVIGATION TABS
+              CntUnderlineTabs<_NewsMainTab>(
+                selected: _tab,
+                onChanged: (t) => setState(() => _tab = t),
+                items: [
+                  (
+                    id: _NewsMainTab.noticias,
+                    label: 'Notícias Reais',
+                    count: state.status == NewsFocusStatus.loading
+                        ? null
+                        : filteredNews.length,
+                  ),
+                  const (
+                    id: _NewsMainTab.focus,
+                    label: 'Boletim Focus BCB',
+                    count: null,
+                  ),
+                  (
+                    id: _NewsMainTab.calendario,
+                    label: 'Calendário de Mercado',
+                    count: filteredEvents.length,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              if (_tab == _NewsMainTab.noticias)
+                _buildNewsTab(context, state, filteredNews)
+              else if (_tab == _NewsMainTab.focus)
+                _buildFocusTab(context, state)
+              else
+                _buildCalendarTab(context, state, filteredEvents),
+              const SizedBox(height: 24),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildNewsTab(
+    BuildContext context,
+    NewsFocusState state,
+    List<NewsItemEntity> items,
+  ) {
+    final c = context.cnt;
+    final bloc = context.read<NewsFocusBloc>();
+
+    final chips = <CntActiveFilterChip>[
+      if (state.onlyPortfolio)
+        CntActiveFilterChip(
+          id: 'mine',
+          label: 'Somente minha carteira',
+          onRemove: () => bloc.add(const NewsPortfolioOnlyToggled(false)),
+        ),
+    ];
+
+    return CntSectionCard(
+      title: 'Feed de Notícias em Tempo Real',
+      subtitle: 'Cobertura de mercado e ativos relacionados à sua carteira',
+      action: OutlinedButton.icon(
+        onPressed: () {
+          final tickers = context
+              .read<PortfolioBloc>()
+              .state
+              .snapshot
+              .assets
+              .map((a) => a.ticker)
+              .toList(growable: false);
+          bloc.add(NewsFocusLoaded(portfolioTickers: tickers));
+        },
+        icon: const Icon(LucideIcons.refreshCw, size: 14),
+        label: const Text('Atualizar'),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CntFilterBar(
+            searchController: _newsSearchCtrl,
+            onSearchChanged: (_) => setState(() {}),
+            searchPlaceholder: 'Buscar manchete, veículo ou ticker...',
+            chips: chips,
+            onClearAll: () {
+              _newsSearchCtrl.clear();
+              bloc.add(const NewsPortfolioOnlyToggled(false));
+              setState(() {});
+            },
+            panelTitle: 'Filtrar notícias',
+            panelContent: CheckboxListTile(
+              value: state.onlyPortfolio,
+              onChanged: (v) => bloc.add(NewsPortfolioOnlyToggled(v ?? false)),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(
+                'Somente ativos da minha carteira',
+                style: TextStyle(fontSize: 12, color: c.textPrimary),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (state.status == NewsFocusStatus.loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                'Nenhuma notícia encontrada para os filtros selecionados.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: c.textSecondary),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              separatorBuilder: (_, _) =>
+                  Divider(height: 18, color: c.borderSubtle),
+              itemBuilder: (_, i) => SizedBox(
+                width: double.infinity,
+                child: _NewsItemCard(item: items[i]),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFocusTab(BuildContext context, NewsFocusState state) {
+    final c = context.cnt;
+    final indicators = state.focusIndicators;
+    if (indicators.isEmpty) {
+      return CntSectionCard(
+        title: 'Boletim Focus BCB',
+        child: Text(
+          'Carregando projeções macroeconômicas...',
+          style: TextStyle(color: c.textSecondary),
+        ),
+      );
+    }
+
+    final safeIdx = _selectedFocusIndex.clamp(0, indicators.length - 1);
+    final selected = indicators[safeIdx];
+    final history = _buildFocusHistory(selected);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final isRowGrid = width >= 900;
+        final isTwoCols = width >= 540;
+
+        Widget buildFocusCard(int i) {
+          return CntPressable(
+            borderRadius: BorderRadius.circular(14),
+            haptic: CntHapticLevel.selection,
+            onTap: () => setState(() => _selectedFocusIndex = i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: i == safeIdx ? c.primarySoft : c.card,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: i == safeIdx ? c.primary : c.borderSubtle,
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    indicators[i].name,
+                    style: context.cntText.labelSemiBold,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('2026', style: context.cntText.micro),
+                          Text(
+                            _formatFocusValue(
+                              indicators[i].value2026,
+                              indicators[i].unit,
+                            ),
+                            style: context.cntText.kpiValueSm.copyWith(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('2027', style: context.cntText.micro),
+                          Text(
+                            _formatFocusValue(
+                              indicators[i].value2027,
+                              indicators[i].unit,
+                            ),
+                            style: context.cntText.tableValue.copyWith(
+                              color: c.info,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isRowGrid)
+              Row(
+                children: [
+                  for (var i = 0; i < indicators.length; i++) ...[
+                    Expanded(child: buildFocusCard(i)),
+                    if (i < indicators.length - 1) const SizedBox(width: 12),
+                  ],
+                ],
+              )
+            else if (isTwoCols)
+              Column(
+                children: [
+                  for (var i = 0; i < indicators.length; i += 2) ...[
+                    Row(
+                      children: [
+                        Expanded(child: buildFocusCard(i)),
+                        const SizedBox(width: 12),
+                        if (i + 1 < indicators.length)
+                          Expanded(child: buildFocusCard(i + 1))
+                        else
+                          const Expanded(child: SizedBox.shrink()),
+                      ],
+                    ),
+                    if (i + 2 < indicators.length) const SizedBox(height: 12),
+                  ],
+                ],
+              )
+            else
+              Column(
+                children: [
+                  for (var i = 0; i < indicators.length; i++) ...[
+                    buildFocusCard(i),
+                    if (i < indicators.length - 1) const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+            const SizedBox(height: 16),
+            CntSectionCard(
+              title: 'Evolução Semanal Focus — ${selected.name}',
+              subtitle: 'Mediana das expectativas de mercado (2026 vs 2027)',
+              child: Column(
+                children: [
+                  CntFocusHistoryChart(
+                    data: history,
+                    unitSuffix: selected.unit,
+                    height: 245,
+                  ),
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: c.borderSubtle),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _FocusLegendDot(color: c.primary, label: 'Mediana 2026'),
+                      const SizedBox(width: 16),
+                      _FocusLegendDot(color: c.info, label: 'Mediana 2027'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCalendarTab(
+    BuildContext context,
+    NewsFocusState state,
+    List<MarketEventEntity> events,
+  ) {
+    final c = context.cnt;
+    final bloc = context.read<NewsFocusBloc>();
+
+    final chips = <CntActiveFilterChip>[
+      if (state.selectedEventCategory != null)
+        CntActiveFilterChip(
+          id: 'cat',
+          label: 'Tipo: ${state.selectedEventCategory}',
+          onRemove: () => bloc.add(const NewsCalendarCategoryChanged(null)),
+        ),
+    ];
+
+    return CntSectionCard(
+      title: 'Calendário de Mercado & Eventos Macro',
+      subtitle: 'Datas-com, resultados trimestrais, Copom e FOMC',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CntFilterBar(
+            searchController: _calSearchCtrl,
+            onSearchChanged: (_) => setState(() {}),
+            searchPlaceholder: 'Buscar evento, categoria ou ticker...',
+            chips: chips,
+            onClearAll: () {
+              _calSearchCtrl.clear();
+              bloc.add(const NewsCalendarCategoryChanged(null));
+              setState(() {});
+            },
+            panelTitle: 'Filtrar por categoria',
+            panelContent: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('Todos'),
+                  selected: state.selectedEventCategory == null,
+                  onSelected: (_) =>
+                      bloc.add(const NewsCalendarCategoryChanged(null)),
+                ),
+                for (final cat in _eventCategories)
+                  ChoiceChip(
+                    label: Text(cat),
+                    selected: state.selectedEventCategory == cat,
+                    onSelected: (_) =>
+                        bloc.add(NewsCalendarCategoryChanged(cat)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (events.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                'Nenhum evento encontrado.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: c.textSecondary),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (var i = 0; i < events.length; i++) ...[
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: c.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          LucideIcons.calendar,
+                          size: 16,
+                          color: c.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              events[i].title,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${CntFormat.dateBr(events[i].date)} · ${events[i].category}${events[i].ticker != null ? ' · ${CntFormat.friendlyTicker(events[i].ticker!)}' : ''}',
+                              style: context.cntText.label,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (i < events.length - 1)
+                    Divider(height: 18, color: c.borderSubtle),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<FocusHistoryPoint> _buildFocusHistory(FocusIndicatorEntity ind) {
+    final base26 = ind.value2026;
+    final base27 = ind.value2027;
+    const weeks = ['S-3', 'S-2', 'S-1', 'Atual'];
+    final deltas = ind.trend4Weeks.length >= 4
+        ? ind.trend4Weeks.sublist(ind.trend4Weeks.length - 4)
+        : [
+            base26 - 0.12,
+            base26 - 0.08,
+            base26 - 0.03,
+            base26,
+          ];
+    final diff27 = base27 - base26;
+    return [
+      for (var i = 0; i < weeks.length; i++)
+        FocusHistoryPoint(
+          label: weeks[i],
+          value2026: deltas[i],
+          value2027: deltas[i] + diff27,
+        ),
+    ];
+  }
+}
+
+class _NewsItemCard extends StatelessWidget {
+  const _NewsItemCard({required this.item});
+
+  final NewsItemEntity item;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final hasLink = item.link.trim().startsWith('http://') ||
+        item.link.trim().startsWith('https://');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CntPressable(
+          borderRadius: BorderRadius.circular(8),
+          haptic: CntHapticLevel.light,
+          onTap: hasLink ? () => openExternalArticle(context, item.link) : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(
+              item.title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: c.textPrimary,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              item.publisher,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: c.textSecondary,
+              ),
+            ),
+            for (final ticker in item.relatedTickers.take(4))
+              CntPressable(
+                borderRadius: BorderRadius.circular(6),
+                haptic: CntHapticLevel.light,
+                onTap: () => context.go(
+                  '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.primarySoft,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    CntFormat.friendlyTicker(ticker),
+                    style: CntTheme.monoNum(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: c.primary,
+                    ),
+                  ),
+                ),
+              ),
+            if (hasLink)
+              CntPressable(
+                borderRadius: BorderRadius.circular(6),
+                haptic: CntHapticLevel.light,
+                onTap: () => openExternalArticle(context, item.link),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ler matéria',
+                        style: t.micro.copyWith(
+                          color: c.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        LucideIcons.externalLink,
+                        size: 11,
+                        color: c.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String _formatFocusValue(double value, String unit) {
+  final trimmed = unit.trim();
+  if (trimmed == 'R\$' || trimmed.startsWith('R\$')) {
+    return CntFormat.brl(value);
+  }
+  return '${CntFormat.decimal(value, decimals: 2)}$unit';
+}
+
+class _FocusLegendDot extends StatelessWidget {
+  const _FocusLegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(fontSize: 11, color: context.cnt.textSecondary),
+        ),
+      ],
+    );
+  }
+}

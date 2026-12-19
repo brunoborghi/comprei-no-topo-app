@@ -1,11 +1,11 @@
 {
-    "name": "comprei_no_topo_app",
-    "short_name": "comprei_no_topo_app",
+    "name": "Comprei no Topo",
+    "short_name": "Comprei no Topo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#120E20",
+    "theme_color": "#120E20",
+    "description": "Gestão Editorial de Carteira, Proventos, Risco e Mercado ao Vivo.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

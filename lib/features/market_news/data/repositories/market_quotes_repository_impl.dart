@@ -1,0 +1,61 @@
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/dio_client.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
+
+@LazySingleton(as: MarketQuotesRepository)
+class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
+  MarketQuotesRepositoryImpl(this._remoteDataSource);
+
+  final MarketRemoteDataSource _remoteDataSource;
+
+  @override
+  Future<Result<MarketQuotesBatchEntity>> fetchQuotes(
+    List<String> tickers,
+  ) async {
+    try {
+      final response = await _remoteDataSource.fetchQuotes(tickers);
+      return Success(
+        MarketQuotesBatchEntity(
+          quotes: {
+            for (final entry in response.quotes.entries)
+              entry.key: entry.value.toEntity(),
+          },
+          liveCount: response.liveCount,
+          requestedCount: response.requestedCount,
+          fetchedAt: response.fetchedAt,
+        ),
+      );
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(
+          message: 'Não foi possível obter as cotações ao vivo.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Result<List<MarketSearchItemEntity>>> searchSymbols(
+    String query,
+  ) async {
+    try {
+      final items = await _remoteDataSource.searchSymbols(query);
+      return Success(
+        items.map((m) => m.toEntity()).toList(growable: false),
+      );
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível buscar símbolos no mercado.'),
+      );
+    }
+  }
+}

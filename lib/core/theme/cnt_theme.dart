@@ -1,0 +1,661 @@
+import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Official Design Tokens for Comprei no Topo (Flutter Android, iOS & Web).
+/// Mapped 1:1 from `openspec/antigravity/reference/cnt_design_system.dart` and
+/// `openspec/contracts/design-tokens.json`.
+///
+/// Key guarantees:
+/// 1. 100% `IBM Plex Sans` + `FontFeature.tabularFigures()` for ALL KPIs, tables,
+///    prices, percentages, and legends. `IBM Plex Mono` is ONLY for `kbdShortcut` (`⌘K`).
+/// 2. Zero `GoogleFonts.*()` calls inside `Widget.build()` — all themes and
+///    `CntTextStyles` are statically cached.
+/// 3. Primary CTA contrast WCAG AA: `#7C3AED` + `#FFFFFF` in Dark (`#6335C9` in Light).
+@immutable
+class CntColors extends ThemeExtension<CntColors> {
+  const CntColors({
+    required this.canvas,
+    required this.surface,
+    required this.card,
+    required this.elevated,
+    required this.fieldWell,
+    required this.sidebar,
+    required this.primary,
+    required this.primaryButtonBg,
+    required this.primaryButtonFg,
+    required this.primaryHover,
+    required this.primarySoft,
+    required this.onPrimary,
+    required this.accent,
+    required this.info,
+    required this.infoSoft,
+    required this.positive,
+    required this.positiveSoft,
+    required this.negative,
+    required this.negativeSoft,
+    required this.warning,
+    required this.warningSoft,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.borderSubtle,
+    required this.borderStrong,
+    required this.heatLevels,
+  });
+
+  final Color canvas;
+  final Color surface;
+  final Color card;
+  final Color elevated;
+  final Color fieldWell;
+  final Color sidebar;
+  final Color primary;
+  final Color primaryButtonBg;
+  final Color primaryButtonFg;
+  final Color primaryHover;
+  final Color primarySoft;
+  final Color onPrimary;
+  final Color accent;
+  final Color info;
+  final Color infoSoft;
+  final Color positive;
+  final Color positiveSoft;
+  final Color negative;
+  final Color negativeSoft;
+  final Color warning;
+  final Color warningSoft;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color borderSubtle;
+  final Color borderStrong;
+  final List<Color> heatLevels;
+
+  /// Asset class palette matching `src/data/syntheticData.ts` (`CLASS_COLORS`).
+  static const Map<String, Color> assetClassColors = {
+    'Ações BR': Color(0xFF9D7BFF),
+    'FIIs': Color(0xFF38BDF8),
+    'Stocks EUA': Color(0xFF34D399),
+    'Tesouro': Color(0xFFFBBF24),
+    'Renda Fixa': Color(0xFF818CF8),
+    'Previdência / Outros': Color(0xFFF472B6),
+  };
+
+  /// Chart benchmark palette matching `src/views/PulsoView.tsx`.
+  static const Color chartPortfolioLine = Color(0xFFA78BFA);
+  static const Color chartPortfolioFill = Color(0xFF8B5CF6);
+  static const Color benchmarkCdi = Color(0xFF38BDF8);
+  static const Color benchmarkIpca = Color(0xFFFBBF24);
+  static const Color benchmarkIbov = Color(0xFF34D399);
+  static const Color benchmarkIfix = Color(0xFFF472B6);
+  static const Color benchmarkSp500 = Color(0xFF818CF8);
+
+  /// BrandMark gradient & peak dot tokens matching `DesignSystem.tsx`.
+  static const Color brandGradStart = Color(0xFF8B5CF6);
+  static const Color brandGradEnd = Color(0xFF5B21B6);
+  static const Color brandPeakDot = Color(0xFFE9D5FF);
+
+  /// TradingView indicator dot colors matching `LiveMarketView.tsx`.
+  static const Map<String, Color> tvIndicatorDotColors = {
+    'volume': Color(0xFF94A3B8),
+    'ema9': Color(0xFFF59E0B),
+    'ema21': Color(0xFF38BDF8),
+    'sma50': Color(0xFFA855F7),
+    'sma200': Color(0xFFFB7185),
+    'bollinger': Color(0xFF6366F1),
+    'rsi': Color(0xFF9D7BFF),
+    'macd': Color(0xFF34D399),
+  };
+
+  /// Obsidian Dark — Default Theme (1:1 with `.dark` in `src/index.css`).
+  static const CntColors dark = CntColors(
+    canvas: Color(0xFF120E20),
+    surface: Color(0xFF161126),
+    card: Color(0xFF1B152E),
+    elevated: Color(0xFF241C3B),
+    fieldWell: Color(0xFF100C1D),
+    sidebar: Color(0xFF0E0B1A),
+    primary: Color(0xFF9D7BFF),
+    primaryButtonBg: Color(0xFF7C3AED), // WCAG AA contrast with #FFFFFF
+    primaryButtonFg: Color(0xFFFFFFFF),
+    primaryHover: Color(0xFFAE90FF),
+    primarySoft: Color(0x249D7BFF), // rgba(157,123,255,0.14)
+    onPrimary: Color(0xFF120E20),
+    accent: Color(0xFFC4B5FD),
+    info: Color(0xFF38BDF8),
+    infoSoft: Color(0x2138BDF8),
+    positive: Color(0xFF34D399),
+    positiveSoft: Color(0x1F34D399),
+    negative: Color(0xFFFB7185),
+    negativeSoft: Color(0x1FFB7185),
+    warning: Color(0xFFFBBF24),
+    warningSoft: Color(0x1FFBBF24),
+    textPrimary: Color(0xFFF7F5FF),
+    textSecondary: Color(0xFFA99FC4),
+    borderSubtle: Color(0x12FFFFFF), // rgba(255,255,255,0.07)
+    borderStrong: Color(0x2EFFFFFF), // rgba(255,255,255,0.18)
+    heatLevels: [
+      Color(0xFF171227),
+      Color(0xFF2A2042),
+      Color(0xFF3E2D66),
+      Color(0xFF5D409B),
+      Color(0xFF7E55CE),
+      Color(0xFFB294FF),
+    ],
+  );
+
+  /// Editorial Light (1:1 with `:root` in `src/index.css`).
+  static const CntColors light = CntColors(
+    canvas: Color(0xFFF6F5FA),
+    surface: Color(0xFFFFFFFF),
+    card: Color(0xFFFFFFFF),
+    elevated: Color(0xFFF2EFFA),
+    fieldWell: Color(0xFFF3F1F9),
+    sidebar: Color(0xFF141024),
+    primary: Color(0xFF6335C9),
+    primaryButtonBg: Color(0xFF6335C9),
+    primaryButtonFg: Color(0xFFFFFFFF),
+    primaryHover: Color(0xFF5328B5),
+    primarySoft: Color(0x176335C9), // rgba(99,53,201,0.09)
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFF5933A6),
+    info: Color(0xFF0369A1),
+    infoSoft: Color(0x170369A1),
+    positive: Color(0xFF047857),
+    positiveSoft: Color(0x17047857),
+    negative: Color(0xFFBE123C),
+    negativeSoft: Color(0x17BE123C),
+    warning: Color(0xFFB45309),
+    warningSoft: Color(0x1AB45309),
+    textPrimary: Color(0xFF141024),
+    textSecondary: Color(0xFF5B5570),
+    borderSubtle: Color(0x14141024), // rgba(20,16,36,0.08)
+    borderStrong: Color(0x2E141024), // rgba(20,16,36,0.18)
+    heatLevels: [
+      Color(0xFFF5F3FA),
+      Color(0xFFECE4FC),
+      Color(0xFFDACAFB),
+      Color(0xFFB99CF5),
+      Color(0xFF8E63DE),
+      Color(0xFF6335C9),
+    ],
+  );
+
+  @override
+  CntColors copyWith({
+    Color? canvas,
+    Color? surface,
+    Color? card,
+    Color? elevated,
+    Color? fieldWell,
+    Color? sidebar,
+    Color? primary,
+    Color? primaryButtonBg,
+    Color? primaryButtonFg,
+    Color? primaryHover,
+    Color? primarySoft,
+    Color? onPrimary,
+    Color? accent,
+    Color? info,
+    Color? infoSoft,
+    Color? positive,
+    Color? positiveSoft,
+    Color? negative,
+    Color? negativeSoft,
+    Color? warning,
+    Color? warningSoft,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? borderSubtle,
+    Color? borderStrong,
+    List<Color>? heatLevels,
+  }) {
+    return CntColors(
+      canvas: canvas ?? this.canvas,
+      surface: surface ?? this.surface,
+      card: card ?? this.card,
+      elevated: elevated ?? this.elevated,
+      fieldWell: fieldWell ?? this.fieldWell,
+      sidebar: sidebar ?? this.sidebar,
+      primary: primary ?? this.primary,
+      primaryButtonBg: primaryButtonBg ?? this.primaryButtonBg,
+      primaryButtonFg: primaryButtonFg ?? this.primaryButtonFg,
+      primaryHover: primaryHover ?? this.primaryHover,
+      primarySoft: primarySoft ?? this.primarySoft,
+      onPrimary: onPrimary ?? this.onPrimary,
+      accent: accent ?? this.accent,
+      info: info ?? this.info,
+      infoSoft: infoSoft ?? this.infoSoft,
+      positive: positive ?? this.positive,
+      positiveSoft: positiveSoft ?? this.positiveSoft,
+      negative: negative ?? this.negative,
+      negativeSoft: negativeSoft ?? this.negativeSoft,
+      warning: warning ?? this.warning,
+      warningSoft: warningSoft ?? this.warningSoft,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+      borderStrong: borderStrong ?? this.borderStrong,
+      heatLevels: heatLevels ?? this.heatLevels,
+    );
+  }
+
+  @override
+  CntColors lerp(ThemeExtension<CntColors>? other, double t) {
+    if (other is! CntColors) return this;
+    return CntColors(
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      card: Color.lerp(card, other.card, t)!,
+      elevated: Color.lerp(elevated, other.elevated, t)!,
+      fieldWell: Color.lerp(fieldWell, other.fieldWell, t)!,
+      sidebar: Color.lerp(sidebar, other.sidebar, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
+      primaryButtonBg: Color.lerp(primaryButtonBg, other.primaryButtonBg, t)!,
+      primaryButtonFg: Color.lerp(primaryButtonFg, other.primaryButtonFg, t)!,
+      primaryHover: Color.lerp(primaryHover, other.primaryHover, t)!,
+      primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      info: Color.lerp(info, other.info, t)!,
+      infoSoft: Color.lerp(infoSoft, other.infoSoft, t)!,
+      positive: Color.lerp(positive, other.positive, t)!,
+      positiveSoft: Color.lerp(positiveSoft, other.positiveSoft, t)!,
+      negative: Color.lerp(negative, other.negative, t)!,
+      negativeSoft: Color.lerp(negativeSoft, other.negativeSoft, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      warningSoft: Color.lerp(warningSoft, other.warningSoft, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      heatLevels: [
+        for (var i = 0; i < heatLevels.length; i++)
+          Color.lerp(heatLevels[i], other.heatLevels[i], t)!,
+      ],
+    );
+  }
+}
+
+/// Pre-computed Typography Extension (ZERO `GoogleFonts.*()` calls inside `build()`).
+/// Uses `IBM Plex Sans` + `FontFeature.tabularFigures()` for ALL KPIs, values, and tables.
+@immutable
+class CntTextStyles extends ThemeExtension<CntTextStyles> {
+  const CntTextStyles({
+    required this.pageTitle,
+    required this.sectionTitle,
+    required this.kpiValue,
+    required this.kpiValueSm,
+    required this.body,
+    required this.bodySemiBold,
+    required this.tableValue,
+    required this.label,
+    required this.labelSemiBold,
+    required this.micro,
+    required this.kbdShortcut,
+  });
+
+  final TextStyle pageTitle;
+  final TextStyle sectionTitle;
+  final TextStyle kpiValue;
+  final TextStyle kpiValueSm;
+  final TextStyle body;
+  final TextStyle bodySemiBold;
+  final TextStyle tableValue;
+  final TextStyle label;
+  final TextStyle labelSemiBold;
+  final TextStyle micro;
+
+  /// ONLY place using `IBM Plex Mono` in Flutter UI (`⌘K` shortcut hint).
+  final TextStyle kbdShortcut;
+
+  static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
+
+  factory CntTextStyles.fromColors(
+    CntColors c, {
+    required String? sansFamily,
+    required String? monoFamily,
+    bool isMobile = false,
+  }) {
+    return CntTextStyles(
+      pageTitle: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.25,
+        color: c.textPrimary,
+      ),
+      sectionTitle: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 16 : 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        color: c.textPrimary,
+      ),
+      kpiValue: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 19 : 24,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.5,
+        fontFeatures: tabular,
+        color: c.textPrimary,
+      ),
+      kpiValueSm: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.3,
+        fontFeatures: tabular,
+        color: c.textPrimary,
+      ),
+      body: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 14.5 : 14,
+        fontWeight: FontWeight.w400,
+        color: c.textPrimary,
+      ),
+      bodySemiBold: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 14 : 13,
+        fontWeight: FontWeight.w600,
+        color: c.textPrimary,
+      ),
+      tableValue: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 13.5 : 13,
+        fontWeight: FontWeight.w600,
+        fontFeatures: tabular,
+        color: c.textPrimary,
+      ),
+      label: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 13 : 12,
+        fontWeight: FontWeight.w400,
+        color: c.textSecondary,
+      ),
+      labelSemiBold: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 13 : 12,
+        fontWeight: FontWeight.w600,
+        fontFeatures: tabular,
+        color: c.textPrimary,
+      ),
+      micro: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 12 : 11,
+        fontWeight: FontWeight.w500,
+        fontFeatures: tabular,
+        color: c.textSecondary,
+      ),
+      kbdShortcut: TextStyle(
+        fontFamily: monoFamily,
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        color: c.textSecondary,
+      ),
+    );
+  }
+
+  @override
+  CntTextStyles copyWith() => this;
+
+  @override
+  CntTextStyles lerp(ThemeExtension<CntTextStyles>? other, double t) =>
+      t < 0.5 ? this : (other as CntTextStyles? ?? this);
+}
+
+extension CntThemeContext on BuildContext {
+  CntColors get cnt => Theme.of(this).extension<CntColors>() ?? CntColors.dark;
+
+  /// Returns pre-computed responsive typography (`mobile` profile on `< 768px`,
+  /// desktop profile on `>= 768px`). Zero runtime font allocations.
+  CntTextStyles get cntText {
+    if (MediaQuery.sizeOf(this).width < 768) {
+      return Theme.of(this).brightness == Brightness.dark
+          ? CntTheme.darkMobileTextStyles
+          : CntTheme.lightMobileTextStyles;
+    }
+    return Theme.of(this).extension<CntTextStyles>() ?? CntTheme.darkTextStyles;
+  }
+}
+
+final class CntTheme {
+  const CntTheme._();
+
+  static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
+
+  static ThemeData? _darkCache;
+  static ThemeData? _lightCache;
+  static CntTextStyles? _darkTextsCache;
+  static CntTextStyles? _lightTextsCache;
+  static CntTextStyles? _darkMobileTextsCache;
+  static CntTextStyles? _lightMobileTextsCache;
+  static String? _sansFamilyCache;
+  static String? _monoFamilyCache;
+
+  static String? get sansFontFamily =>
+      _sansFamilyCache ??= GoogleFonts.ibmPlexSans().fontFamily;
+
+  static String? get monoFontFamily =>
+      _monoFamilyCache ??= GoogleFonts.ibmPlexMono().fontFamily;
+
+  static CntTextStyles get darkTextStyles => _darkTextsCache ??=
+      CntTextStyles.fromColors(
+        CntColors.dark,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+      );
+
+  static CntTextStyles get lightTextStyles => _lightTextsCache ??=
+      CntTextStyles.fromColors(
+        CntColors.light,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+      );
+
+  static CntTextStyles get darkMobileTextStyles => _darkMobileTextsCache ??=
+      CntTextStyles.fromColors(
+        CntColors.dark,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+        isMobile: true,
+      );
+
+  static CntTextStyles get lightMobileTextStyles => _lightMobileTextsCache ??=
+      CntTextStyles.fromColors(
+        CntColors.light,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+        isMobile: true,
+      );
+
+  /// Pre-computed tabular numeric style (`IBM Plex Sans` + `tabularFigures()`).
+  /// ZERO `GoogleFonts.*()` calls on rebuilds!
+  static TextStyle monoNum({
+    required Color color,
+    double fontSize = 14,
+    FontWeight fontWeight = FontWeight.w600,
+    double? letterSpacing,
+  }) {
+    return TextStyle(
+      fontFamily: _sansFamilyCache,
+      color: color,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      fontFeatures: tabular,
+    );
+  }
+
+  /// Cached ThemeData instances — zero re-allocation on rebuilds.
+  static ThemeData dark() => _darkCache ??= _build(
+        Brightness.dark,
+        CntColors.dark,
+        AppSemanticColors.dark,
+        darkTextStyles,
+      );
+
+  static ThemeData light() => _lightCache ??= _build(
+        Brightness.light,
+        CntColors.light,
+        AppSemanticColors.light,
+        lightTextStyles,
+      );
+
+  static ThemeData _build(
+    Brightness brightness,
+    CntColors c,
+    AppSemanticColors semantic,
+    CntTextStyles texts,
+  ) {
+    final baseText = GoogleFonts.ibmPlexSansTextTheme(
+      brightness == Brightness.dark
+          ? ThemeData.dark().textTheme
+          : ThemeData.light().textTheme,
+    ).apply(
+      bodyColor: c.textPrimary,
+      displayColor: c.textPrimary,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      scaffoldBackgroundColor: c.canvas,
+      canvasColor: c.canvas,
+      dividerColor: c.borderSubtle,
+      splashFactory: InkSparkle.splashFactory,
+      colorScheme: ColorScheme(
+        brightness: brightness,
+        primary: c.primaryButtonBg,
+        onPrimary: c.primaryButtonFg,
+        secondary: c.accent,
+        onSecondary: c.onPrimary,
+        error: c.negative,
+        onError: Colors.white,
+        surface: c.card,
+        onSurface: c.textPrimary,
+        surfaceContainerHighest: c.elevated,
+        outline: c.borderSubtle,
+        outlineVariant: c.borderStrong,
+      ),
+      textTheme: baseText,
+      extensions: [c, semantic, texts],
+      // Neutralize generic Material 3 elevation & surfaceTint washes
+      appBarTheme: AppBarTheme(
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: c.surface,
+        foregroundColor: c.textPrimary,
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        surfaceTintColor: Colors.transparent,
+        color: c.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: c.borderSubtle, width: 1),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: c.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: c.borderStrong, width: 1),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: c.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: c.card,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        hintStyle: texts.label,
+        labelStyle: texts.label,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: c.borderSubtle),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: c.borderSubtle),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: c.primary, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          backgroundColor: c.primaryButtonBg,
+          foregroundColor: c.primaryButtonFg,
+          minimumSize: const Size(40, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          textStyle: texts.labelSemiBold.copyWith(color: c.primaryButtonFg),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: c.card,
+          foregroundColor: c.textPrimary,
+          minimumSize: const Size(40, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          side: BorderSide(color: c.borderSubtle),
+          textStyle: texts.labelSemiBold,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: c.primary,
+        inactiveTrackColor: c.elevated,
+        thumbColor: c.primary,
+        overlayColor: c.primarySoft,
+        trackHeight: 4,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return c.primaryButtonFg;
+          return brightness == Brightness.dark
+              ? c.textSecondary
+              : c.surface;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return c.primaryButtonBg;
+          return brightness == Brightness.dark
+              ? c.elevated
+              : c.borderStrong;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.transparent;
+          return c.borderStrong;
+        }),
+        trackOutlineWidth: const WidgetStatePropertyAll(1.2),
+      ),
+      dividerTheme: DividerThemeData(
+        color: c.borderSubtle,
+        thickness: 1,
+        space: 1,
+      ),
+    );
+  }
+}

@@ -1,0 +1,1634 @@
+﻿import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Section 1: 4-KPI Executive Strip (1:1 with `ExecutiveKpiStrip` in `OverviewWidgets.tsx`).
+class ExecutiveKpiStrip extends StatelessWidget {
+  const ExecutiveKpiStrip({
+    super.key,
+    required this.summary,
+    required this.assetCount,
+    required this.activeAlertsCount,
+    required this.columns,
+  });
+
+  final PortfolioSummaryEntity summary;
+  final int assetCount;
+  final int activeAlertsCount;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final isPositive = summary.totalProfitBrl >= 0;
+    final profitColor = isPositive ? c.positive : c.negative;
+    final monthlyAvgDiv = summary.projectedAnnualDividendsBrl / 12;
+
+    final cards = [
+      _ExecutiveKpiCard(
+        label: 'Patrimônio total',
+        icon: LucideIcons.wallet,
+        iconColor: c.primary,
+        valueWidget: CntMaskedValue(
+          AppFormatters.brl(summary.totalBalanceBrl),
+          style: CntTheme.monoNum(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: c.textPrimary,
+          ),
+        ),
+        footerWidget: Row(
+          children: [
+            Text(
+              '$assetCount ativos · Aplicado ',
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
+            ),
+            Flexible(
+              child: CntMaskedValue(
+                AppFormatters.brl(summary.totalInvestedBrl),
+                placeholder: 'R\$ •••',
+                style: CntTheme.monoNum(
+                  fontSize: 12,
+                  color: c.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      _ExecutiveKpiCard(
+        label: 'Lucro acumulado',
+        icon: isPositive ? LucideIcons.trendingUp : LucideIcons.trendingDown,
+        iconColor: profitColor,
+        valueWidget: CntMaskedValue(
+          AppFormatters.brl(summary.totalProfitBrl),
+          style: CntTheme.monoNum(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: profitColor,
+          ),
+        ),
+        footerWidget: Row(
+          children: [
+            Text(
+              AppFormatters.percent(summary.totalProfitPct),
+              style: CntTheme.monoNum(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: profitColor,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'sobre custo médio',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      ),
+      _ExecutiveKpiCard(
+        label: 'Proventos projetados 12m',
+        icon: LucideIcons.coins,
+        iconColor: c.positive,
+        valueWidget: CntMaskedValue(
+          AppFormatters.brl(summary.projectedAnnualDividendsBrl),
+          style: CntTheme.monoNum(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: c.textPrimary,
+          ),
+        ),
+        footerWidget: Row(
+          children: [
+            Text(
+              'DY ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} · ',
+              style: CntTheme.monoNum(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: c.positive,
+              ),
+            ),
+            Flexible(
+              child: CntMaskedValue(
+                '${AppFormatters.brl(monthlyAvgDiv)}/mês',
+                placeholder: 'R\$ •••/mês',
+                style: CntTheme.monoNum(
+                  fontSize: 12,
+                  color: c.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      _ExecutiveKpiCard(
+        label: 'Score fundamentalista',
+        icon: LucideIcons.shieldCheck,
+        iconColor: c.info,
+        valueWidget: Text(
+          '${summary.weightedFundamentalScore.toStringAsFixed(0)} / 100',
+          style: CntTheme.monoNum(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: c.textPrimary,
+          ),
+        ),
+        footerWidget: Row(
+          children: [
+            Icon(LucideIcons.bellRing, size: 13, color: c.textSecondary),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                activeAlertsCount == 0
+                    ? 'Qualidade ponderada da carteira'
+                    : CntFormat.plural(
+                        activeAlertsCount,
+                        'alerta monitorado',
+                        'alertas monitorados',
+                      ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+
+    if (columns == 1) {
+      return Column(
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            cards[i],
+            if (i < cards.length - 1) const SizedBox(height: 12),
+          ],
+        ],
+      );
+    }
+
+    if (columns == 2) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[1]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: cards[2]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[3]),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          Expanded(child: cards[i]),
+          if (i < cards.length - 1) const SizedBox(width: 12),
+        ],
+      ],
+    );
+  }
+}
+
+class _ExecutiveKpiCard extends StatelessWidget {
+  const _ExecutiveKpiCard({
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+    required this.valueWidget,
+    required this.footerWidget,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+  final Widget valueWidget;
+  final Widget footerWidget;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final isMobile = MediaQuery.sizeOf(context).width < 768;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 14 : 18,
+        vertical: isMobile ? 14 : 16,
+      ),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.borderSubtle, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.cntText.label.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                width: isMobile ? 26 : 28,
+                height: isMobile ? 26 : 28,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: isMobile ? 14 : 15, color: iconColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: valueWidget,
+          ),
+          const SizedBox(height: 6),
+          footerWidget,
+        ],
+      ),
+    );
+  }
+}
+
+/// Section 2 (Right): Saúde e Risco da Carteira (1:1 with `PortfolioHealthRiskCard`).
+class PortfolioHealthRiskCard extends StatelessWidget {
+  const PortfolioHealthRiskCard({
+    super.key,
+    required this.summary,
+    required this.assets,
+  });
+
+  final PortfolioSummaryEntity summary;
+  final List<PortfolioAssetEntity> assets;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final metrics = _computeHealthMetrics(summary, assets);
+    final hhiColor = metrics.hhi < 1500
+        ? c.positive
+        : metrics.hhi < 2500
+            ? c.warning
+            : c.negative;
+    final hhiLabel = metrics.hhi < 1500
+        ? 'Diversificada'
+        : metrics.hhi < 2500
+            ? 'Moderada'
+            : 'Concentrada';
+
+    return CntSectionCard(
+      title: 'Saúde e Risco da Carteira',
+      subtitle: 'Diagnóstico quantitativo em tempo real',
+      action: _InlineNavButton(
+        label: 'Risco',
+        onTap: () => context.go(AppDestination.risco.path),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _RiskMetricCell(
+                  label: 'Volatilidade anual',
+                  value: CntFormat.percent(
+                    metrics.volatilityPct,
+                    decimals: 1,
+                  ),
+                  caption: 'Desvio padrão estimado',
+                  valueColor: c.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _RiskMetricCell(
+                  label: 'Índice de Sharpe',
+                  value: CntFormat.decimal(metrics.sharpe, decimals: 2),
+                  caption: metrics.sharpe >= 1
+                      ? 'Relação risco/retorno saudável'
+                      : 'Margem de otimização',
+                  valueColor: metrics.sharpe >= 1
+                      ? c.positive
+                      : metrics.sharpe >= 0.4
+                          ? c.warning
+                          : c.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _RiskMetricCell(
+                  label: 'Beta vs IBOV',
+                  value: CntFormat.decimal(metrics.beta, decimals: 2),
+                  caption: metrics.beta < 0.85
+                      ? 'Perfil defensivo'
+                      : 'Sensibilidade de mercado',
+                  valueColor: c.info,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _RiskMetricCell(
+                  label: 'Índice HHI',
+                  value: CntFormat.decimal(metrics.hhi, decimals: 0),
+                  caption: hhiLabel,
+                  valueColor: hhiColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: c.elevated.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.borderSubtle, width: 1),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'VaR Mensal (95%)',
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                    CntMaskedValue(
+                      '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
+                      placeholder: 'R\$ •••',
+                      style: CntTheme.monoNum(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.negative,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: c.borderSubtle),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Maior posição individual',
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                    Text(
+                      metrics.topAssetTicker != null
+                          ? '${metrics.topAssetTicker} (${CntFormat.percent(metrics.topAssetWeightPct, decimals: 1)})'
+                          : '—',
+                      style: CntTheme.monoNum(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RiskMetricCell extends StatelessWidget {
+  const _RiskMetricCell({
+    required this.label,
+    required this.value,
+    required this.caption,
+    required this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final String caption;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: c.elevated.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.borderSubtle, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: c.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: CntTheme.monoNum(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: valueColor,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: c.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HealthMetrics {
+  const _HealthMetrics({
+    required this.volatilityPct,
+    required this.sharpe,
+    required this.beta,
+    required this.hhi,
+    required this.varMonthly95Brl,
+    required this.topAssetTicker,
+    required this.topAssetWeightPct,
+  });
+
+  final double volatilityPct;
+  final double sharpe;
+  final double beta;
+  final double hhi;
+  final double varMonthly95Brl;
+  final String? topAssetTicker;
+  final double topAssetWeightPct;
+}
+
+_HealthMetrics _computeHealthMetrics(
+  PortfolioSummaryEntity summary,
+  List<PortfolioAssetEntity> assets,
+) {
+  final total = summary.totalBalanceBrl;
+  if (assets.isEmpty || total <= 0) {
+    return const _HealthMetrics(
+      volatilityPct: 0,
+      sharpe: 0,
+      beta: 0,
+      hhi: 0,
+      varMonthly95Brl: 0,
+      topAssetTicker: null,
+      topAssetWeightPct: 0,
+    );
+  }
+
+  // Single source of truth shared with `Risco e Metas` (`RiskCerradoService`).
+  final riskSummary = const RiskCerradoService().compute(
+    assets: assets,
+    cerradoNotes: const {},
+  );
+
+  double hhi = 0;
+  PortfolioAssetEntity? topAsset;
+
+  for (final a in assets) {
+    final weightFraction = a.balanceBrl / total;
+    final weightPct = weightFraction * 100;
+    hhi += weightPct * weightPct;
+    if (topAsset == null || a.balanceBrl > topAsset.balanceBrl) {
+      topAsset = a;
+    }
+  }
+
+  final monthlyVol = (riskSummary.weightedVolatilityPct / 100) / math.sqrt(12);
+  final var95 = total * monthlyVol * 1.645;
+
+  return _HealthMetrics(
+    volatilityPct: riskSummary.weightedVolatilityPct,
+    sharpe: riskSummary.estimatedSharpe,
+    beta: riskSummary.weightedBeta,
+    hhi: hhi,
+    varMonthly95Brl: var95,
+    topAssetTicker: topAsset?.ticker,
+    topAssetWeightPct:
+        topAsset != null ? (topAsset.balanceBrl / total) * 100 : 0,
+  );
+}
+
+/// Section 3: Maiores Altas e Baixas + Principais Posições (Top 5)
+/// (1:1 with `MoversAndTopPositionsGrid` in `OverviewWidgets.tsx`).
+class MoversAndTopPositionsGrid extends StatelessWidget {
+  const MoversAndTopPositionsGrid({
+    super.key,
+    required this.summary,
+    required this.isWide,
+  });
+
+  final PortfolioSummaryEntity summary;
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    final moversCard = _MoversCard(
+      gainers: summary.topGainers,
+      losers: summary.topLosers,
+    );
+    final topPositionsCard = _TopPositionsCard(
+      positions: summary.topPositions,
+    );
+
+    if (isWide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 5, child: moversCard),
+          const SizedBox(width: 16),
+          Expanded(flex: 6, child: topPositionsCard),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        moversCard,
+        const SizedBox(height: 16),
+        topPositionsCard,
+      ],
+    );
+  }
+}
+
+class _MoversCard extends StatelessWidget {
+  const _MoversCard({
+    required this.gainers,
+    required this.losers,
+  });
+
+  final List<PortfolioAssetEntity> gainers;
+  final List<PortfolioAssetEntity> losers;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    return CntSectionCard(
+      title: 'Maiores Altas e Baixas da Carteira',
+      subtitle: 'Oscilação diária dos ativos em custódia',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final twoCols = constraints.maxWidth >= 420;
+          final strictGainers = gainers
+              .where((a) => a.priceChangePct > 0)
+              .take(3)
+              .toList(growable: false);
+          final strictLosers = losers
+              .where((a) => a.priceChangePct < 0)
+              .take(3)
+              .toList(growable: false);
+          final gainersColumn = _MoverColumn(
+            title: 'Maiores altas',
+            icon: LucideIcons.arrowUpRight,
+            accentColor: c.positive,
+            items: strictGainers,
+            emptyText: 'Nenhum ativo em alta no pregão',
+          );
+          final losersColumn = _MoverColumn(
+            title: 'Maiores quedas',
+            icon: LucideIcons.arrowDownRight,
+            accentColor: c.negative,
+            items: strictLosers,
+            emptyText: 'Nenhum ativo em queda no pregão',
+          );
+
+          if (twoCols) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: gainersColumn),
+                const SizedBox(width: 14),
+                Expanded(child: losersColumn),
+              ],
+            );
+          }
+          return Column(
+            children: [
+              gainersColumn,
+              const SizedBox(height: 14),
+              losersColumn,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MoverColumn extends StatelessWidget {
+  const _MoverColumn({
+    required this.title,
+    required this.icon,
+    required this.accentColor,
+    required this.items,
+    required this.emptyText,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color accentColor;
+  final List<PortfolioAssetEntity> items;
+  final String emptyText;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 14, color: accentColor),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: c.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (items.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: c.elevated.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              emptyText,
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
+            ),
+          )
+        else
+          for (var i = 0; i < items.length; i++) ...[
+            _MoverItemTile(asset: items[i]),
+            if (i < items.length - 1) const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+}
+
+class _MoverItemTile extends StatelessWidget {
+  const _MoverItemTile({required this.asset});
+
+  final PortfolioAssetEntity asset;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final change = asset.priceChangePct;
+    final color = change >= 0 ? c.positive : c.negative;
+    final classColor =
+        CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
+
+    return CntPressable(
+      borderRadius: BorderRadius.circular(10),
+      haptic: CntHapticLevel.light,
+      onTap: () => context.go(
+        '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(asset.ticker)}',
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: c.elevated.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: c.borderSubtle, width: 1),
+        ),
+        child: Row(
+          children: [
+            CntAssetMonogram(
+              ticker: asset.ticker,
+              brandCode: asset.brandCode,
+              accentColor: classColor,
+              size: 30,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    asset.ticker,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    asset.sector,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              AppFormatters.percent(change),
+              style: CntTheme.monoNum(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopPositionsCard extends StatelessWidget {
+  const _TopPositionsCard({required this.positions});
+
+  final List<PortfolioAssetEntity> positions;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    return CntSectionCard(
+      title: 'Principais Posições (Top 5)',
+      subtitle: 'Maior representatividade patrimonial',
+      action: _InlineNavButton(
+        label: 'Ver todos',
+        onTap: () => context.go(AppDestination.ativos.path),
+      ),
+      child: positions.isEmpty
+          ? Text(
+              'Adicione ativos para acompanhar suas maiores posições.',
+              style: TextStyle(fontSize: 13, color: c.textSecondary),
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < positions.length && i < 5; i++) ...[
+                  _TopPositionRow(asset: positions[i]),
+                  if (i < math.min(positions.length, 5) - 1)
+                    Divider(height: 16, color: c.borderSubtle),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class _TopPositionRow extends StatelessWidget {
+  const _TopPositionRow({required this.asset});
+
+  final PortfolioAssetEntity asset;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final positive = asset.profitPct >= 0;
+    final classColor =
+        CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
+
+    return CntPressable(
+      borderRadius: BorderRadius.circular(10),
+      haptic: CntHapticLevel.light,
+      onTap: () => context.go(
+        '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(asset.ticker)}',
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            CntAssetMonogram(
+              ticker: asset.ticker,
+              brandCode: asset.brandCode,
+              accentColor: classColor,
+              size: 34,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          asset.ticker,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${asset.weightPct.toStringAsFixed(1)}%',
+                        style: CntTheme.monoNum(
+                          fontSize: 11,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    asset.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            CntMicroSparkline(
+              values: asset.sparkline,
+              positive: positive,
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                CntMaskedValue(
+                  AppFormatters.brl(asset.balanceBrl),
+                  placeholder: 'R\$ •••',
+                  style: CntTheme.monoNum(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  AppFormatters.percent(asset.profitPct),
+                  style: CntTheme.monoNum(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: positive ? c.positive : c.negative,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Section 4: Pulso de Mercado & Focus BCB (5 cols) + Últimas Notícias e Fatos Relevantes (7 cols)
+/// (1:1 with `MarketIndicesAndNewsRow` in `OverviewWidgets.tsx`).
+class MarketIndicesAndNewsRow extends StatelessWidget {
+  const MarketIndicesAndNewsRow({
+    super.key,
+    required this.liveQuotes,
+    required this.isWide,
+  });
+
+  final Map<String, LiveQuoteEntity> liveQuotes;
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    final indicesCard = _MarketPulseFocusCard(liveQuotes: liveQuotes);
+    const newsCard = _RecentNewsPreviewCard();
+
+    if (isWide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 5, child: indicesCard),
+          const SizedBox(width: 16),
+          Expanded(flex: 7, child: newsCard),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        indicesCard,
+        const SizedBox(height: 16),
+        newsCard,
+      ],
+    );
+  }
+}
+
+class _MarketPulseFocusCard extends StatelessWidget {
+  const _MarketPulseFocusCard({required this.liveQuotes});
+
+  final Map<String, LiveQuoteEntity> liveQuotes;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    final ibov = liveQuotes['^BVSP'];
+    final usd = liveQuotes['USDBRL=X'];
+    final sp500 = liveQuotes['^GSPC'];
+    final ifix = liveQuotes['IFIX.SA'];
+
+    final indices = [
+      (
+        label: 'IBOVESPA',
+        value: ibov != null
+            ? CntFormat.points(ibov.price)
+            : CntFormat.points(128400),
+        change: ibov?.changePct ?? 0.64,
+      ),
+      (
+        label: 'Dólar (USD/BRL)',
+        value: usd != null ? AppFormatters.brl(usd.price) : 'R\$ 5,68',
+        change: usd?.changePct ?? -0.28,
+      ),
+      (
+        label: 'S&P 500',
+        value: sp500 != null
+            ? CntFormat.points(sp500.price)
+            : CntFormat.points(5842),
+        change: sp500?.changePct ?? 0.42,
+      ),
+      (
+        label: 'IFIX',
+        value: ifix != null && ifix.price >= 100
+            ? CntFormat.points(ifix.price)
+            : CntFormat.points(3318),
+        change: ifix?.changePct ?? 0.19,
+      ),
+    ];
+
+    return CntSectionCard(
+      title: 'Pulso de Mercado & Focus BCB',
+      subtitle: 'Referências macro e índices globais',
+      action: _InlineNavButton(
+        label: 'Gráficos',
+        onTap: () => context.go(AppDestination.mercado.path),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: _IndexMiniTile(item: indices[0])),
+              const SizedBox(width: 10),
+              Expanded(child: _IndexMiniTile(item: indices[1])),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: _IndexMiniTile(item: indices[2])),
+              const SizedBox(width: 10),
+              Expanded(child: _IndexMiniTile(item: indices[3])),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: c.elevated.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.borderSubtle, width: 1),
+            ),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.landmark, size: 15, color: c.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Boletim Focus BCB',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      'Selic 26: 12,25%',
+                      style: CntTheme.monoNum(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: c.info,
+                      ),
+                    ),
+                    Text(
+                      'IPCA 26: 4,40%',
+                      style: CntTheme.monoNum(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: c.warning,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IndexMiniTile extends StatelessWidget {
+  const _IndexMiniTile({required this.item});
+
+  final ({String label, String value, double change}) item;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final positive = item.change >= 0;
+
+    final symbol = switch (item.label.toUpperCase()) {
+      'IBOV' || 'IBOVESPA' => '^BVSP',
+      'S&P 500' => '^GSPC',
+      'DÓLAR' || 'USD/BRL' => 'USDBRL=X',
+      'IFIX' => 'IFIX.SA',
+      'BTC' || 'BITCOIN' => 'BTC-USD',
+      _ => item.label,
+    };
+
+    return CntPressable(
+      borderRadius: BorderRadius.circular(12),
+      haptic: CntHapticLevel.light,
+      onTap: () => context.go(
+        '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(symbol)}',
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: c.elevated.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: c.borderSubtle, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: c.textSecondary),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              item.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CntTheme.monoNum(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: c.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              AppFormatters.percent(item.change),
+              style: CntTheme.monoNum(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: positive ? c.positive : c.negative,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecentNewsPreviewCard extends StatelessWidget {
+  const _RecentNewsPreviewCard();
+
+  static const _headlines = [
+    (
+      tag: 'Macro',
+      time: 'Hoje · 09:15',
+      title: 'Copom mantém postura cautelosa e curva DI precifica juro real acima de 7%',
+      source: 'Focus BCB / Mercado',
+    ),
+    (
+      tag: 'Proventos',
+      time: 'Hoje · 08:40',
+      title: 'Agenda de dividendos e FIIs concentra datas-com na segunda quinzena do mês',
+      source: 'Relações com Investidores',
+    ),
+    (
+      tag: 'EUA',
+      time: 'Ontem · 17:30',
+      title: 'Treasuries de 10 anos aliviam após leitura de inflação em linha com o consenso',
+      source: 'Global Markets',
+    ),
+    (
+      tag: 'Fato Relevante',
+      time: 'Ontem · 14:10',
+      title: 'Fundos imobiliários de logística reportam vacância mínima histórica em SP',
+      source: 'CVM / B3',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    final isMobile = MediaQuery.sizeOf(context).width < 768;
+
+    return CntSectionCard(
+      title: 'Últimas Notícias e Fatos Relevantes',
+      subtitle: 'Monitoramento contínuo da sua carteira e macroeconomia',
+      action: _InlineNavButton(
+        label: 'Notícias',
+        onTap: () => context.go(AppDestination.noticias.path),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < _headlines.length; i++) ...[
+            CntPressable(
+              borderRadius: BorderRadius.circular(10),
+              haptic: CntHapticLevel.light,
+              onTap: () => context.go(AppDestination.noticias.path),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: isMobile
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: c.primarySoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  _headlines[i].tag,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${_headlines[i].source} · ${_headlines[i].time}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _headlines[i].title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: c.textPrimary,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.primarySoft,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _headlines[i].tag,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: c.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _headlines[i].title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: c.textPrimary,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${_headlines[i].source} · ${_headlines[i].time}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+            if (i < _headlines.length - 1)
+              Divider(height: 14, color: c.borderSubtle),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Section 5: Tríade Operacional (Progresso FIRE + Próximos proventos + Alertas monitorados)
+/// (1:1 with `OperationalTriad` in `OverviewWidgets.tsx`).
+class OperationalTriad extends StatelessWidget {
+  const OperationalTriad({
+    super.key,
+    required this.summary,
+    required this.alerts,
+    required this.isWide,
+  });
+
+  final PortfolioSummaryEntity summary;
+  final List<PriceAlertEntity> alerts;
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    const monthlyFireTargetBrl = FireTargetDefaults.monthlyIncomeBrl;
+    const fireCapitalTargetBrl = FireTargetDefaults.targetPatrimonyBrl;
+    final fireProgress = (summary.totalBalanceBrl / fireCapitalTargetBrl)
+        .clamp(0.0, 1.0);
+    final upcomingDividendsBrl = summary.projectedAnnualDividendsBrl / 12;
+
+    final activeAlerts = alerts.where((a) => a.active).toList();
+    final tickersPreview = activeAlerts
+        .map((a) => a.ticker)
+        .toSet()
+        .take(3)
+        .join(', ');
+
+    final cards = [
+      _TriadCard(
+        icon: LucideIcons.flame,
+        iconColor: c.warning,
+        title: 'Progresso FIRE',
+        actionLabel: 'Simular',
+        onTap: () => context.go(AppDestination.fire.path),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${CntFormat.percent(fireProgress * 100, decimals: 1)} da meta',
+                  style: CntTheme.monoNum(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: c.textPrimary,
+                  ),
+                ),
+                Text(
+                  '${CntFormat.brlCompact(monthlyFireTargetBrl)}/mês',
+                  style: context.cntText.label,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: fireProgress,
+                minHeight: 7,
+                backgroundColor: c.elevated,
+                valueColor: AlwaysStoppedAnimation<Color>(c.primary),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Regra dos ${CntFormat.decimal(FireTargetDefaults.swrPct, decimals: 0)}% a.a. · Patrimônio alvo ${CntFormat.brlCompact(fireCapitalTargetBrl)}',
+              style: context.cntText.label,
+            ),
+          ],
+        ),
+      ),
+      _TriadCard(
+        icon: LucideIcons.calendarClock,
+        iconColor: c.positive,
+        title: 'Próximos proventos',
+        actionLabel: 'Agenda',
+        onTap: () => context.go(AppDestination.proventos.path),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CntMaskedValue(
+              AppFormatters.brl(upcomingDividendsBrl),
+              placeholder: 'R\$ ••••',
+              style: CntTheme.monoNum(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: c.positive,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Estimativa mensal média com base no DY ponderado da carteira',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: c.textSecondary,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ),
+      ),
+      _TriadCard(
+        icon: LucideIcons.bellRing,
+        iconColor: c.info,
+        title: 'Alertas monitorados',
+        actionLabel: 'Gerenciar',
+        onTap: () => context.go(AppDestination.explorar.path),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              CntFormat.plural(
+                activeAlerts.length,
+                'gatilho ativo',
+                'gatilhos ativos',
+              ),
+              style: CntTheme.monoNum(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: c.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              activeAlerts.isEmpty
+                  ? 'Crie alertas de preço-alvo em Explorar Mercado'
+                  : 'Monitorando: $tickersPreview',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: c.textSecondary,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+
+    if (isWide) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: cards[0]),
+          const SizedBox(width: 16),
+          Expanded(child: cards[1]),
+          const SizedBox(width: 16),
+          Expanded(child: cards[2]),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        cards[0],
+        const SizedBox(height: 12),
+        cards[1],
+        const SizedBox(height: 12),
+        cards[2],
+      ],
+    );
+  }
+}
+
+class _TriadCard extends StatelessWidget {
+  const _TriadCard({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.actionLabel,
+    required this.onTap,
+    required this.child,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String actionLabel;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+
+    return CntPressable(
+      borderRadius: BorderRadius.circular(16),
+      haptic: CntHapticLevel.light,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: c.borderSubtle, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, size: 15, color: iconColor),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(
+                  actionLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.primary,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(LucideIcons.chevronRight, size: 14, color: c.primary),
+              ],
+            ),
+            const SizedBox(height: 14),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InlineNavButton extends StatelessWidget {
+  const _InlineNavButton({
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return CntPressable(
+      borderRadius: BorderRadius.circular(8),
+      haptic: CntHapticLevel.light,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: c.primary,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Icon(LucideIcons.arrowRight, size: 13, color: c.primary),
+          ],
+        ),
+      ),
+    );
+  }
+}

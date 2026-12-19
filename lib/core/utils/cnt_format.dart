@@ -1,0 +1,129 @@
+import 'package:intl/intl.dart';
+
+/// Unified Brazilian Portuguese (`pt_BR`) formatter for currency, percentages,
+/// decimals, multiples, index points, dates (`dd/MM/yyyy`), and pluralization.
+///
+/// Replaces ad-hoc `.toStringAsFixed(...)` and raw ISO date strings in UI.
+final class CntFormat {
+  const CntFormat._();
+
+  static final NumberFormat _brl2 = NumberFormat.currency(
+    locale: 'pt_BR',
+    symbol: 'R\$',
+    decimalDigits: 2,
+  );
+
+  static final NumberFormat _brl0 = NumberFormat.currency(
+    locale: 'pt_BR',
+    symbol: 'R\$',
+    decimalDigits: 0,
+  );
+
+  static final NumberFormat _intPtBr = NumberFormat.decimalPattern('pt_BR');
+
+  static final NumberFormat _dec1 = NumberFormat.decimalPatternDigits(
+    locale: 'pt_BR',
+    decimalDigits: 1,
+  );
+
+  static final NumberFormat _dec2 = NumberFormat.decimalPatternDigits(
+    locale: 'pt_BR',
+    decimalDigits: 2,
+  );
+
+  static String brl(double value, {int decimals = 2}) {
+    if (decimals == 0) return _brl0.format(value);
+    return _brl2.format(value);
+  }
+
+  static String brlCompact(double value) {
+    final abs = value.abs();
+    final sign = value < 0 ? '-' : '';
+    if (abs >= 1000000) {
+      return '${sign}R\$ ${_dec1.format(abs / 1000000)}M';
+    }
+    if (abs >= 1000) {
+      final k = abs / 1000;
+      final formatted = k == k.roundToDouble()
+          ? _intPtBr.format(k.round())
+          : _dec1.format(k);
+      return '${sign}R\$ ${formatted}k';
+    }
+    return brl(value);
+  }
+
+  static String decimal(double value, {int decimals = 2}) {
+    if (decimals == 0) return _intPtBr.format(value.round());
+    if (decimals == 1) return _dec1.format(value);
+    if (decimals == 2) return _dec2.format(value);
+    return NumberFormat.decimalPatternDigits(
+      locale: 'pt_BR',
+      decimalDigits: decimals,
+    ).format(value);
+  }
+
+  static String percent(
+    double value, {
+    int decimals = 2,
+    bool showPlusSign = false,
+  }) {
+    final absStr = decimal(value.abs(), decimals: decimals);
+    if (value > 0 && showPlusSign) return '+$absStr%';
+    if (value < 0) return '-$absStr%';
+    return '$absStr%';
+  }
+
+  static String multiple(double value, {int decimals = 2}) {
+    return '${decimal(value, decimals: decimals)}x';
+  }
+
+  static String points(double value, {bool withSuffix = true}) {
+    final formatted = _intPtBr.format(value.round());
+    return withSuffix ? '$formatted pts' : formatted;
+  }
+
+  /// Formats an ISO date string (`YYYY-MM-DD` or ISO-8601) or [DateTime]
+  /// into `dd/MM/yyyy`. Returns the original string if unparseable.
+  static String dateBr(Object? input) {
+    if (input == null) return '—';
+    DateTime? parsed;
+    if (input is DateTime) {
+      parsed = input;
+    } else if (input is String) {
+      final trimmed = input.trim();
+      if (trimmed.isEmpty) return '—';
+      parsed = DateTime.tryParse(trimmed);
+      if (parsed == null) return trimmed;
+    } else {
+      return input.toString();
+    }
+    final d = parsed.day.toString().padLeft(2, '0');
+    final m = parsed.month.toString().padLeft(2, '0');
+    final y = parsed.year.toString().padLeft(4, '0');
+    return '$d/$m/$y';
+  }
+
+  /// Grammatically correct pt-BR singular/plural label (never `1 alerta(s)`).
+  static String plural(int count, String singular, String pluralForm) {
+    return '$count ${count == 1 ? singular : pluralForm}';
+  }
+
+  /// Maps raw exchange/Yahoo index symbols (`^GSPC`, `^IXIC`, `^BVSP`, `NG=F`)
+  /// into clean user-facing labels.
+  static String friendlyTicker(String raw) {
+    final upper = raw.trim().toUpperCase();
+    return switch (upper) {
+      '^GSPC' => 'S&P 500',
+      '^IXIC' => 'Nasdaq',
+      '^BVSP' => 'Ibovespa',
+      '^DJI' => 'Dow Jones',
+      '^VIX' => 'VIX',
+      'NG=F' => 'Gás Natural',
+      'CL=F' => 'Petróleo WTI',
+      'GC=F' => 'Ouro',
+      'USDBRL=X' => 'Dólar',
+      'IFIX.SA' => 'IFIX',
+      _ => upper.replaceFirst(RegExp(r'\.SA$'), ''),
+    };
+  }
+}

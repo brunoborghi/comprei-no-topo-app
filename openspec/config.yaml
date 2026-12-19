@@ -1,0 +1,24 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Escreva os artefatos em português (pt-BR), preservando termos técnicos e palavras-chave normativas (MUST, SHOULD, MAY, GIVEN/WHEN/THEN).
+  Contratos legíveis por máquina em openspec/contracts/ (firestore-contract.json, openapi.yaml, design-tokens.json) são a fonte de verdade para schema, API e tokens visuais.
+  Privacidade Inline: mascarar saldos, quantidades, custos e DARF pessoais nunca pode ocultar dados públicos de mercado (P/L, P/VP, DY, cotações, índices, Focus).
+  IA 100% server-side: GEMINI_API_KEY existe exclusivamente no backend Express no Cloud Run (/api/ai/*); nunca mascarar falhas de IA com análises falsas (manter retry, circuit breaker e fallback transparente).
+  Banco Firestore compartilhado 1:1 com o protótipo Web (Repo A): obedecer exatamente openspec/contracts/firestore-contract.json, incluindo o databaseId nomeado e ownerId == request.auth.uid.
+  Previdência Privada / Outros deve registrar curva anualizada (prefixado, pct_cdi, ipca_plus, cdi_plus) com capitalização composta diária consistente com o motor de domínio.
+  Multiplataforma obrigatória (Android, iOS e Web responsivo) cobrindo os breakpoints <768px (Mobile), 768px–1199px (Tablet) e >=1200px / >1440px (Desktop Wide).
+
+rules:
+  specs:
+    - Toda regra normativa usa MUST, SHOULD ou MAY acompanhada de cenários testáveis (#### Scenario:) em formato GIVEN / WHEN / THEN.
+    - Reutilizar as capabilities existentes em openspec/specs/ e referenciar openspec/contracts/ sempre que houver impacto em Firestore, API ou design tokens.
+  design:
+    - Cobrir comportamento nos 3 breakpoints (<768px, 768px–1199px, >=1200px) nos temas Obsidian Dark e Editorial Light, aplicando Contrato 1:1 (dados, domínio, identidade visual e paridade funcional) + UX Adaptativa por Dispositivo (espelho de openspec/_web_ref/src/ no Desktop e ergonomia nativa/legível no Mobile e Tablet).
+
+operations:
+  apply:
+    guidance:
+      - Inspecionar o equivalente em openspec/_web_ref/src/ e os contratos em openspec/contracts/ antes de implementar mudanças de UI ou dados.
+      - Validar com flutter analyze (zero erros/warnings) e flutter test antes de concluir.

@@ -1,0 +1,182 @@
+import 'package:comprei_no_topo_app/app/router/app_router.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+class CompreiNoTopoApp extends StatefulWidget {
+  const CompreiNoTopoApp({super.key});
+
+  @override
+  State<CompreiNoTopoApp> createState() => _CompreiNoTopoAppState();
+}
+
+class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
+  late final GoRouter _router;
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _router = AppRouter.createRouter();
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
+        BlocProvider<PrivacyCubit>.value(value: getIt<PrivacyCubit>()),
+        BlocProvider<AuthBloc>.value(
+          value: getIt<AuthBloc>()..add(const AuthStarted()),
+        ),
+        BlocProvider<PortfolioBloc>.value(
+          value: getIt<PortfolioBloc>()
+            ..add(
+              const PortfolioSubscriptionRequested(
+                ownerId: 'guest',
+                isAuthenticated: false,
+              ),
+            )
+            ..add(const PortfolioLiveQuotesRequested()),
+        ),
+        BlocProvider<ApiHealthCubit>.value(
+          value: getIt<ApiHealthCubit>()..checkHealth(),
+        ),
+        BlocProvider<PriceAlertsBloc>.value(
+          value: getIt<PriceAlertsBloc>()
+            ..add(
+              const PriceAlertsSubscriptionRequested(
+                ownerId: 'guest',
+                isAuthenticated: false,
+              ),
+            ),
+        ),
+      ],
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                previous.errorMessage != current.errorMessage ||
+                previous.session.profile.ownerId !=
+                    current.session.profile.ownerId ||
+                previous.isAuthenticated != current.isAuthenticated,
+            listener: (context, state) {
+              if (state.isAuthenticated) {
+                final profile = state.session.profile;
+                context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
+                context.read<PrivacyCubit>().setMasked(profile.startMasked);
+              }
+              context.read<PortfolioBloc>()
+                ..add(
+                  PortfolioSubscriptionRequested(
+                    ownerId: state.session.profile.ownerId,
+                    isAuthenticated: state.isAuthenticated,
+                  ),
+                )
+                ..add(const PortfolioLiveQuotesRequested());
+              context.read<PriceAlertsBloc>().add(
+                    PriceAlertsSubscriptionRequested(
+                      ownerId: state.session.profile.ownerId,
+                      isAuthenticated: state.isAuthenticated,
+                    ),
+                  );
+
+              final error = state.errorMessage;
+              if (error != null && error.isNotEmpty) {
+                _scaffoldMessengerKey.currentState
+                  ?..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(error),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                context.read<AuthBloc>().add(const AuthErrorDismissed());
+              }
+            },
+          ),
+          BlocListener<PortfolioBloc, PortfolioState>(
+            listenWhen: (previous, current) =>
+                previous.snapshot.assets != current.snapshot.assets ||
+                previous.liveQuotes != current.liveQuotes,
+            listener: (context, state) {
+              final prices = <String, double>{
+                for (final a in state.snapshot.assets)
+                  a.ticker.toUpperCase(): a.currentPrice,
+                for (final entry in state.liveQuotes.entries)
+                  entry.key.toUpperCase(): entry.value.price,
+              };
+              context
+                  .read<PriceAlertsBloc>()
+                  .add(PriceAlertsPricesUpdated(prices));
+            },
+          ),
+          BlocListener<PortfolioBloc, PortfolioState>(
+            listenWhen: (previous, current) =>
+                previous.feedbackMessage != current.feedbackMessage ||
+                previous.errorMessage != current.errorMessage,
+            listener: (context, state) {
+              final message = state.errorMessage ?? state.feedbackMessage;
+              if (message == null || message.isEmpty) return;
+
+              final showUndo = state.errorMessage == null && state.canUndo;
+              _scaffoldMessengerKey.currentState
+                ?..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(message),
+                    behavior: SnackBarBehavior.floating,
+                    action: showUndo
+                        ? SnackBarAction(
+                            label: 'Desfazer',
+                            onPressed: () {
+                              context.read<PortfolioBloc>().add(
+                                    const PortfolioUndoLastTransactionRequested(),
+                                  );
+                            },
+                          )
+                        : null,
+                  ),
+                );
+              context
+                  .read<PortfolioBloc>()
+                  .add(const PortfolioFeedbackCleared());
+            },
+          ),
+        ],
+        child: BlocBuilder<ThemeCubit, ThemeMode>(
+          builder: (context, themeMode) {
+            return MaterialApp.router(
+              title: 'Comprei no Topo',
+              debugShowCheckedModeBanner: false,
+              scaffoldMessengerKey: _scaffoldMessengerKey,
+              theme: CntTheme.light(),
+              darkTheme: CntTheme.dark(),
+              themeMode: themeMode,
+              routerConfig: _router,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

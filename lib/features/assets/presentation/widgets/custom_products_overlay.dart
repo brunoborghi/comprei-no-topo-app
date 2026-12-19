@@ -1,0 +1,586 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Responsive overlay for Custom Products & Previdência matching
+/// `openspec/_web_ref/src/components/CustomProductsModal.tsx` 1:1.
+class CustomProductsOverlay extends StatefulWidget {
+  const CustomProductsOverlay({super.key});
+
+  static Future<void> show(BuildContext context) {
+    final isDesktop = MediaQuery.sizeOf(context).width >= 768;
+    if (isDesktop) {
+      return showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'Fechar produtos customizados',
+        barrierColor: Colors.black.withValues(alpha: 0.55),
+        transitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (dialogCtx, _, _) => Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: Colors.transparent,
+            child: SizedBox(
+              width: 460,
+              height: double.infinity,
+              child: const CustomProductsOverlay(),
+            ),
+          ),
+        ),
+        transitionBuilder: (ctx, anim, _, child) {
+          final offset = Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
+          return SlideTransition(position: offset, child: child);
+        },
+      );
+    }
+
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const FractionallySizedBox(
+        heightFactor: 0.90,
+        child: CntBottomSheetContainer(
+          minBottomPadding: 8,
+          child: CustomProductsOverlay(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  State<CustomProductsOverlay> createState() => _CustomProductsOverlayState();
+}
+
+class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
+  static const _categories = [
+    'Previdência Privada (VGBL)',
+    'Previdência Privada (PGBL)',
+    'Renda Fixa Customizada',
+    'Fundo de Investimento',
+    'Outro',
+  ];
+
+  static const _taxRegimes = [
+    'Regressivo',
+    'Progressivo',
+    'Isento',
+    'Padrão',
+  ];
+
+  final _nameCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
+  final _institutionCtrl = TextEditingController();
+  final _rateCtrl = TextEditingController(text: '6.5');
+
+  String _category = _categories.first;
+  String _taxRegime = _taxRegimes.first;
+  YieldCurveType _curveType = YieldCurveType.ipcaPlus;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _codeCtrl.dispose();
+    _institutionCtrl.dispose();
+    _rateCtrl.dispose();
+    super.dispose();
+  }
+
+  double get _parsedRate {
+    final v = double.tryParse(_rateCtrl.text.replaceAll(',', '.')) ?? 0;
+    return v.clamp(0, 500).toDouble();
+  }
+
+  double _effectiveAnnualRatePct(YieldCurveType type, double rate) {
+    const cdiRef = 13.15;
+    const ipcaRef = 4.50;
+    return switch (type) {
+      YieldCurveType.prefixado => rate,
+      YieldCurveType.pctCdi => cdiRef * (rate / 100),
+      YieldCurveType.ipcaPlus => ((1 + ipcaRef / 100) * (1 + rate / 100) - 1) * 100,
+      YieldCurveType.cdiPlus => cdiRef + rate,
+    };
+  }
+
+  String _formatCurveLabel(YieldCurveType type, double rate) {
+    final f = rate.toStringAsFixed(2).replaceAll('.', ',');
+    return switch (type) {
+      YieldCurveType.prefixado => '$f% a.a. (Pré)',
+      YieldCurveType.pctCdi => '$f% do CDI',
+      YieldCurveType.ipcaPlus => 'IPCA + $f%',
+      YieldCurveType.cdiPlus => 'CDI + $f%',
+    };
+  }
+
+  void _handleCreate(BuildContext context, String ownerId) {
+    final cleanName = _nameCtrl.text.trim();
+    if (cleanName.length < 2) return;
+
+    final rawCode = _codeCtrl.text
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9_-]'), '');
+    final fallbackPrefix = cleanName
+        .substring(0, cleanName.length >= 4 ? 4 : cleanName.length)
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]'), 'X');
+    final finalCode =
+        (rawCode.isNotEmpty ? rawCode : 'PREV-$fallbackPrefix');
+    final now = DateTime.now();
+
+    final prod = CustomProductEntity(
+      id: 'custom-${now.millisecondsSinceEpoch}',
+      ownerId: ownerId,
+      code: finalCode.length > 18 ? finalCode.substring(0, 18) : finalCode,
+      name: cleanName.length > 120 ? cleanName.substring(0, 120) : cleanName,
+      category: _category,
+      institution: _institutionCtrl.text.trim().isEmpty
+          ? 'Instituição financeira'
+          : _institutionCtrl.text.trim(),
+      taxRegime: _taxRegime,
+      curveType: _curveType,
+      rateValue: _parsedRate,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    context.read<PortfolioBloc>().add(PortfolioCustomProductSaved(prod));
+    setState(() {
+      _nameCtrl.clear();
+      _codeCtrl.clear();
+      _institutionCtrl.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final isDesktop = MediaQuery.sizeOf(context).width >= 768;
+    final effRate = _effectiveAnnualRatePct(_curveType, _parsedRate);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: isDesktop
+            ? const BorderRadius.horizontal(left: Radius.circular(20))
+            : const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(color: c.borderSubtle, width: 1),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Produtos não mapeados e Previdência',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Cadastre Previdência Privada (PGBL/VGBL), CDBs ou fundos com curva de juros anualizada.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: c.textSecondary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: c.borderSubtle),
+          Expanded(
+            child: BlocBuilder<PortfolioBloc, PortfolioState>(
+              builder: (context, state) {
+                final products = state.snapshot.customProducts;
+
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    // Create Form
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: c.elevated.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: c.borderSubtle, width: 1),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(LucideIcons.briefcase,
+                                  size: 16, color: c.accent),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Cadastrar novo produto customizado',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          CntFieldWell(
+                            label: 'Nome do produto',
+                            child: TextField(
+                              controller: _nameCtrl,
+                              onChanged: (_) => setState(() {}),
+                              style: context.cntText.body,
+                              decoration: CntFieldWell.innerDecoration(
+                                context,
+                                hintText: 'Ex.: SulAmérica Prestige Prev VGBL',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Código / Apelido',
+                                  child: TextField(
+                                    controller: _codeCtrl,
+                                    textCapitalization:
+                                        TextCapitalization.characters,
+                                    style: context.cntText.bodySemiBold,
+                                    decoration: CntFieldWell.innerDecoration(
+                                      context,
+                                      hintText: 'PREV-SULA',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Instituição',
+                                  child: TextField(
+                                    controller: _institutionCtrl,
+                                    style: context.cntText.body,
+                                    decoration: CntFieldWell.innerDecoration(
+                                      context,
+                                      hintText: 'XP, BTG, Itaú...',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Categoria',
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: _category,
+                                      isExpanded: true,
+                                      dropdownColor: c.elevated,
+                                      style: context.cntText.body,
+                                      items: [
+                                        for (final cat in _categories)
+                                          DropdownMenuItem(
+                                            value: cat,
+                                            child: Text(
+                                              cat,
+                                              overflow: TextOverflow.ellipsis,
+                                              style:
+                                                  const TextStyle(fontSize: 12),
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (v) {
+                                        if (v != null) {
+                                          CntHaptics.selection();
+                                          setState(() => _category = v);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Regime tributário',
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: _taxRegime,
+                                      isExpanded: true,
+                                      dropdownColor: c.elevated,
+                                      style: context.cntText.body,
+                                      items: [
+                                        for (final tr in _taxRegimes)
+                                          DropdownMenuItem(
+                                            value: tr,
+                                            child: Text(
+                                              tr,
+                                              style:
+                                                  const TextStyle(fontSize: 12),
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (v) {
+                                        if (v != null) {
+                                          CntHaptics.selection();
+                                          setState(() => _taxRegime = v);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Curva de juros',
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<YieldCurveType>(
+                                      value: _curveType,
+                                      isExpanded: true,
+                                      dropdownColor: c.elevated,
+                                      style: context.cntText.body,
+                                      items: [
+                                        for (final ct in YieldCurveType.values)
+                                          DropdownMenuItem(
+                                            value: ct,
+                                            child: Text(
+                                              ct.label,
+                                              style:
+                                                  const TextStyle(fontSize: 12),
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (v) {
+                                        if (v != null) {
+                                          CntHaptics.selection();
+                                          setState(() => _curveType = v);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: _curveType == YieldCurveType.pctCdi
+                                      ? '% do CDI'
+                                      : 'Taxa anual',
+                                  suffixText:
+                                      _curveType == YieldCurveType.pctCdi
+                                          ? '% CDI'
+                                          : '% a.a.',
+                                  child: TextField(
+                                    controller: _rateCtrl,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'[0-9.,]'),
+                                      ),
+                                    ],
+                                    onChanged: (_) => setState(() {}),
+                                    style: context.cntText.tableValue,
+                                    decoration:
+                                        CntFieldWell.innerDecoration(context),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.card,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: c.borderSubtle),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Taxa anual efetiva estimada',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                                Text(
+                                  '${effRate.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
+                                  style: CntTheme.monoNum(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.positive,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                            onPressed: _nameCtrl.text.trim().length >= 2
+                                ? () => _handleCreate(context, state.ownerId)
+                                : null,
+                            icon: const Icon(LucideIcons.plus, size: 16),
+                            label: const Text('Salvar produto no catálogo'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Registered Custom Products List
+                    Text(
+                      'Produtos cadastrados (${products.length})',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (products.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: c.card,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: c.borderSubtle),
+                        ),
+                        child: Text(
+                          'Nenhum produto customizado cadastrado ainda.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, color: c.textSecondary),
+                        ),
+                      )
+                    else
+                      for (final prod in products) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: c.card,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: c.borderSubtle),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${prod.code} · ${prod.name}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${prod.category} · ${prod.institution} · ${prod.taxRegime}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Divider(height: 1, color: c.borderSubtle),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)} (${_effectiveAnnualRatePct(prod.curveType, prod.rateValue).toStringAsFixed(2)}% a.a.)',
+                                      style: CntTheme.monoNum(
+                                        fontSize: 11,
+                                        color: c.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  CntPressable(
+                                    borderRadius: BorderRadius.circular(6),
+                                    haptic: CntHapticLevel.medium,
+                                    onTap: () {
+                                      Navigator.of(context).pop();
+                                      QuickComposerSheet.show(
+                                        context,
+                                        initialTicker: prod.code,
+                                        initialAssetClass:
+                                            AssetClass.previdenciaOutros,
+                                      );
+                                    },
+                                    child: Text(
+                                      '+ Lançar aporte',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: c.accent,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

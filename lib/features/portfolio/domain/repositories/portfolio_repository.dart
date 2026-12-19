@@ -1,0 +1,46 @@
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+
+abstract interface class PortfolioRepository {
+  /// Streams real-time portfolio data (Firestore named DB when authenticated,
+  /// or local SharedPreferences store in guest mode).
+  Stream<PortfolioSnapshot> watchPortfolio({
+    required String ownerId,
+    required bool isAuthenticated,
+  });
+
+  /// Atomically records a transaction and updates affected assets (weights summing 100%).
+  Future<Result<PortfolioSnapshot>> saveTransactionAndAssets({
+    required String ownerId,
+    required bool isAuthenticated,
+    required PortfolioTransactionEntity transaction,
+    required List<PortfolioAssetEntity> updatedAssets,
+    String? deletedAssetId,
+  });
+
+  /// Restores a previous snapshot (used by the Undo action after recording a transaction).
+  Future<Result<PortfolioSnapshot>> restoreSnapshot({
+    required String ownerId,
+    required bool isAuthenticated,
+    required PortfolioSnapshot previousSnapshot,
+    required String transactionIdToRemove,
+  });
+
+  /// Persists target allocation percentages across the 6 asset classes.
+  Future<Result<Map<AssetClass, double>>> saveClassTargets({
+    required String ownerId,
+    required bool isAuthenticated,
+    required Map<AssetClass, double> targets,
+  });
+
+  /// Creates or updates a CustomProduct (Previdência / Outros).
+  Future<Result<CustomProductEntity>> upsertCustomProduct({
+    required String ownerId,
+    required bool isAuthenticated,
+    required CustomProductEntity product,
+  });
+}

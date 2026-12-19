@@ -1,0 +1,254 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Application router using `StatefulShellRoute.indexedStack` across all 9
+/// live destinations organized in 3 semantic groups (`Shell.tsx` 1:1 parity).
+final class AppRouter {
+  const AppRouter._();
+
+  static GoRouter createRouter({
+    GlobalKey<NavigatorState>? rootNavigatorKey,
+  }) {
+    final navKey = rootNavigatorKey ?? GlobalKey<NavigatorState>();
+
+    return GoRouter(
+      navigatorKey: navKey,
+      initialLocation: AppDestination.visaoGeral.path,
+      routes: [
+        // English deep-link aliases preserving query params (Rule 08)
+        GoRoute(
+          path: '/assets',
+          redirect: (_, state) {
+            final q = state.uri.query;
+            return q.isEmpty
+                ? AppDestination.ativos.path
+                : '${AppDestination.ativos.path}?$q';
+          },
+        ),
+        GoRoute(
+          path: '/market',
+          redirect: (_, state) {
+            final q = state.uri.query;
+            return q.isEmpty
+                ? AppDestination.mercado.path
+                : '${AppDestination.mercado.path}?$q';
+          },
+        ),
+        GoRoute(
+          path: '/explore',
+          redirect: (_, state) {
+            final q = state.uri.query;
+            return q.isEmpty
+                ? AppDestination.explorar.path
+                : '${AppDestination.explorar.path}?$q';
+          },
+        ),
+        GoRoute(
+          path: '/dividends',
+          redirect: (_, state) {
+            final q = state.uri.query;
+            return q.isEmpty
+                ? AppDestination.proventos.path
+                : '${AppDestination.proventos.path}?$q';
+          },
+        ),
+        StatefulShellRoute(
+          navigatorContainerBuilder: (context, navigationShell, children) {
+            return _LazyBranchStack(
+              currentIndex: navigationShell.currentIndex,
+              children: children,
+            );
+          },
+          builder: (context, state, navigationShell) {
+            final authState = context.watch<AuthBloc>().state;
+            final portfolioState = context.watch<PortfolioBloc>().state;
+            final triggeredAlertsCount = context.select(
+              (PriceAlertsBloc b) => b.state.triggeredCount,
+            );
+
+            return AppShell(
+              currentIndex: navigationShell.currentIndex,
+              profileName: authState.session.profile.displayName,
+              profileInitials: authState.session.profile.initials,
+              isCloudSynced: authState.isAuthenticated,
+              liveQuotesCount: portfolioState.liveQuotes.length,
+              quotesLoading:
+                  portfolioState.status == PortfolioLoadStatus.refreshing,
+              triggeredAlertsCount: triggeredAlertsCount,
+              onSelectDestination: (index) {
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+              onRefreshQuotes: () => context
+                  .read<PortfolioBloc>()
+                  .add(const PortfolioLiveQuotesRequested()),
+              onOpenComposer: () => QuickComposerSheet.show(context),
+              onOpenAccountSheet: () => AuthControlSheet.show(context),
+              onOpenCommandSearch: () => CntCommandBar.show(context),
+              body: navigationShell,
+            );
+          },
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.visaoGeral.path,
+                  name: AppDestination.visaoGeral.id,
+                  builder: (context, state) => const PortfolioOverviewPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.ativos.path,
+                  name: AppDestination.ativos.id,
+                  builder: (context, state) => AssetsPage(
+                    initialTicker: state.uri.queryParameters['ticker'],
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.proventos.path,
+                  name: AppDestination.proventos.id,
+                  builder: (context, state) => DividendsLedgerPage(
+                    initialMonth: state.uri.queryParameters['month'],
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.risco.path,
+                  name: AppDestination.risco.id,
+                  builder: (context, state) => const RiskCerradoPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.mercado.path,
+                  name: AppDestination.mercado.id,
+                  builder: (context, state) => LiveMarketPage(
+                    initialSymbol: state.uri.queryParameters['symbol'],
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.noticias.path,
+                  name: AppDestination.noticias.id,
+                  builder: (context, state) => const NewsFocusPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.explorar.path,
+                  name: AppDestination.explorar.id,
+                  builder: (context, state) => ExplorePage(
+                    initialTab: state.uri.queryParameters['tab'],
+                    initialTicker: state.uri.queryParameters['ticker'],
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.fire.path,
+                  name: AppDestination.fire.id,
+                  builder: (context, state) => const FireSimulatorPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.ir.path,
+                  name: AppDestination.ir.id,
+                  builder: (context, state) => const TaxReportPage(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Lazy-mounted IndexedStack for `StatefulShellRoute` (Lei P6):
+/// mounts each destination branch ONLY on its first visit and preserves state
+/// afterward, preventing all 9 heavy screens from mounting on startup.
+class _LazyBranchStack extends StatefulWidget {
+  const _LazyBranchStack({
+    required this.currentIndex,
+    required this.children,
+  });
+
+  final int currentIndex;
+  final List<Widget> children;
+
+  @override
+  State<_LazyBranchStack> createState() => _LazyBranchStackState();
+}
+
+class _LazyBranchStackState extends State<_LazyBranchStack> {
+  late final Set<int> _activatedBranches;
+
+  @override
+  void initState() {
+    super.initState();
+    _activatedBranches = {widget.currentIndex};
+  }
+
+  @override
+  void didUpdateWidget(covariant _LazyBranchStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _activatedBranches.add(widget.currentIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: widget.currentIndex,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          _activatedBranches.contains(i)
+              ? widget.children[i]
+              : const SizedBox.shrink(),
+      ],
+    );
+  }
+}

@@ -1,0 +1,158 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/config/env_config.dart';
+import 'package:comprei_no_topo_app/core/network/dio_client.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield_curve_usecase.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_preferences_usecase.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+@module
+abstract class RegisterModule {
+  @preResolve
+  @lazySingleton
+  Future<SharedPreferences> provideSharedPreferences() =>
+      SharedPreferences.getInstance();
+
+  @lazySingleton
+  FirebaseAuth provideFirebaseAuth() => FirebaseAuth.instance;
+
+  /// Named Firestore instance shared 1:1 with the Web prototype.
+  /// NEVER uses default `FirebaseFirestore.instance`.
+  @lazySingleton
+  FirebaseFirestore provideFirestore() {
+    final db = FirebaseFirestore.instanceFor(
+      app: Firebase.app(),
+      databaseId: EnvConfig.firestoreDatabaseId,
+    );
+    db.settings = const Settings(persistenceEnabled: true);
+    return db;
+  }
+
+  @lazySingleton
+  Dio provideDio() => DioClientFactory.create();
+
+  @lazySingleton
+  SignInWithGoogleUseCase provideSignInWithGoogleUseCase(
+    AuthRepository repository,
+  ) =>
+      SignInWithGoogleUseCase(repository);
+
+  @lazySingleton
+  ContinueAsGuestUseCase provideContinueAsGuestUseCase(
+    AuthRepository repository,
+  ) =>
+      ContinueAsGuestUseCase(repository);
+
+  @lazySingleton
+  SignOutUseCase provideSignOutUseCase(AuthRepository repository) =>
+      SignOutUseCase(repository);
+
+  @lazySingleton
+  UpdateUserPreferencesUseCase provideUpdateUserPreferencesUseCase(
+    AuthRepository repository,
+  ) =>
+      UpdateUserPreferencesUseCase(repository);
+
+  // Wave 1 Pure Domain Services & UseCases
+  @lazySingleton
+  CustomCurveEngine provideCustomCurveEngine() => const CustomCurveEngine();
+
+  @lazySingleton
+  SecurityValuationService provideSecurityValuationService() =>
+      const SecurityValuationService();
+
+  @lazySingleton
+  PortfolioValuationService providePortfolioValuationService() =>
+      const PortfolioValuationService();
+
+  @lazySingleton
+  DividendsAnalyticsService provideDividendsAnalyticsService() =>
+      const DividendsAnalyticsService();
+
+  @lazySingleton
+  ComputeValuationUseCase provideComputeValuationUseCase(
+    SecurityValuationService service,
+  ) =>
+      ComputeValuationUseCase(service);
+
+  @lazySingleton
+  AccrueYieldCurveUseCase provideAccrueYieldCurveUseCase(
+    CustomCurveEngine engine,
+  ) =>
+      AccrueYieldCurveUseCase(engine);
+
+  @lazySingleton
+  RecordTransactionUseCase provideRecordTransactionUseCase(
+    PortfolioRepository repository,
+    PortfolioValuationService valuationService,
+    CustomCurveEngine curveEngine,
+  ) =>
+      RecordTransactionUseCase(repository, valuationService, curveEngine);
+
+  @lazySingleton
+  SaveClassTargetsUseCase provideSaveClassTargetsUseCase(
+    PortfolioRepository repository,
+  ) =>
+      SaveClassTargetsUseCase(repository);
+
+  // Wave 2 Pure Domain Services & UseCases
+  @lazySingleton
+  RiskCerradoService provideRiskCerradoService() => const RiskCerradoService();
+
+  @lazySingleton
+  TechnicalIndicatorsService provideTechnicalIndicatorsService() =>
+      const TechnicalIndicatorsService();
+
+  @lazySingleton
+  PriceAlertEvaluatorService providePriceAlertEvaluatorService() =>
+      const PriceAlertEvaluatorService();
+
+  @lazySingleton
+  FireProjectionService provideFireProjectionService() =>
+      const FireProjectionService();
+
+  @lazySingleton
+  TaxCalculatorService provideTaxCalculatorService() =>
+      const TaxCalculatorService();
+
+  @lazySingleton
+  ComputeTaxReportUseCase provideComputeTaxReportUseCase(
+    TaxCalculatorService service,
+  ) =>
+      ComputeTaxReportUseCase(service);
+
+  @lazySingleton
+  ExploreCatalogService provideExploreCatalogService() =>
+      const ExploreCatalogService();
+
+  // Wave 3 Pure Domain Services
+  @lazySingleton
+  ImportDeduplicationService provideImportDeduplicationService() =>
+      const ImportDeduplicationService();
+
+  @lazySingleton
+  PortfolioExportService providePortfolioExportService() =>
+      const PortfolioExportService();
+}

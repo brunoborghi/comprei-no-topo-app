@@ -1,0 +1,153 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+
+@lazySingleton
+class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  AuthBloc(
+    this._authRepository,
+    this._signInWithGoogle,
+    this._continueAsGuest,
+    this._signOut,
+  ) : super(AuthState.initial()) {
+    on<AuthStarted>(_onStarted, transformer: restartable());
+    on<AuthSignInWithGoogleRequested>(
+      _onSignInWithGoogle,
+      transformer: droppable(),
+    );
+    on<AuthContinueAsGuestRequested>(
+      _onContinueAsGuest,
+      transformer: droppable(),
+    );
+    on<AuthSignOutRequested>(_onSignOut, transformer: droppable());
+    on<AuthErrorDismissed>(_onErrorDismissed);
+  }
+
+  final AuthRepository _authRepository;
+  final SignInWithGoogleUseCase _signInWithGoogle;
+  final ContinueAsGuestUseCase _continueAsGuest;
+  final SignOutUseCase _signOut;
+
+  Future<void> _onStarted(
+    AuthStarted event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(state.copyWith(status: AuthStatus.loading, clearError: true));
+
+    await emit.forEach<AuthSessionEntity>(
+      _authRepository.watchAuthSession(),
+      onData: (session) => state.copyWith(
+        status: session.isAuthenticated
+            ? AuthStatus.authenticated
+            : AuthStatus.guest,
+        session: session,
+        clearError: true,
+      ),
+      onError: (_, _) => state.copyWith(
+        status: AuthStatus.guest,
+        errorMessage:
+            'Não foi possível sincronizar a sessão. Continuando em modo visitante.',
+      ),
+    );
+  }
+
+  Future<void> _onSignInWithGoogle(
+    AuthSignInWithGoogleRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(state.copyWith(status: AuthStatus.authenticating, clearError: true));
+
+    final result = await _signInWithGoogle();
+    result.fold(
+      onSuccess: (session) {
+        emit(
+          state.copyWith(
+            status: AuthStatus.authenticated,
+            session: session,
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: state.isAuthenticated
+                ? AuthStatus.authenticated
+                : AuthStatus.guest,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onContinueAsGuest(
+    AuthContinueAsGuestRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final result = await _continueAsGuest();
+    result.fold(
+      onSuccess: (session) {
+        emit(
+          state.copyWith(
+            status: AuthStatus.guest,
+            session: session,
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: AuthStatus.guest,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onSignOut(
+    AuthSignOutRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(state.copyWith(status: AuthStatus.loading, clearError: true));
+
+    final result = await _signOut();
+    result.fold(
+      onSuccess: (_) {
+        emit(
+          state.copyWith(
+            status: AuthStatus.guest,
+            session: AuthSessionEntity.guest(),
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: state.isAuthenticated
+                ? AuthStatus.authenticated
+                : AuthStatus.guest,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
+  }
+
+  void _onErrorDismissed(
+    AuthErrorDismissed event,
+    Emitter<AuthState> emit,
+  ) {
+    emit(state.copyWith(clearError: true));
+  }
+}
