@@ -7,6 +7,7 @@ enum AuthStatus {
   guest,
   authenticated,
   authenticating,
+  forbidden,
 }
 
 final class AuthState extends Equatable {
@@ -27,6 +28,8 @@ final class AuthState extends Equatable {
 
   bool get isAuthenticated => session.isAuthenticated;
   bool get isGuest => session.isGuest;
+  bool get isForbidden =>
+      status == AuthStatus.forbidden || session.isForbidden;
   bool get isBusy =>
       status == AuthStatus.loading || status == AuthStatus.authenticating;
 

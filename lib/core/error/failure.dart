@@ -44,13 +44,17 @@ final class AuthFailure extends Failure {
   const AuthFailure({
     required super.message,
     this.isCancelled = false,
+    this.isForbidden = false,
+    this.email,
     super.code,
   });
 
   final bool isCancelled;
+  final bool isForbidden;
+  final String? email;
 
   @override
-  List<Object?> get props => [message, code, isCancelled];
+  List<Object?> get props => [message, code, isCancelled, isForbidden, email];
 }
 
 final class FirestoreFailure extends Failure {

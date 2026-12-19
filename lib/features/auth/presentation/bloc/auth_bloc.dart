@@ -1,4 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
@@ -43,13 +44,23 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     await emit.forEach<AuthSessionEntity>(
       _authRepository.watchAuthSession(),
-      onData: (session) => state.copyWith(
-        status: session.isAuthenticated
-            ? AuthStatus.authenticated
-            : AuthStatus.guest,
-        session: session,
-        clearError: true,
-      ),
+      onData: (session) {
+        if (session.isForbidden) {
+          return state.copyWith(
+            status: AuthStatus.forbidden,
+            session: session,
+            errorMessage: session.forbiddenReason ??
+                'Conta não autorizada na allowlist do servidor.',
+          );
+        }
+        return state.copyWith(
+          status: session.isAuthenticated
+              ? AuthStatus.authenticated
+              : AuthStatus.guest,
+          session: session,
+          clearError: true,
+        );
+      },
       onError: (_, _) => state.copyWith(
         status: AuthStatus.guest,
         errorMessage:
@@ -76,6 +87,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
       },
       onFailure: (failure) {
+        if (failure is AuthFailure && failure.isForbidden) {
+          emit(
+            state.copyWith(
+              status: AuthStatus.forbidden,
+              session: AuthSessionEntity.forbidden(
+                email: failure.email,
+                reason: failure.message,
+              ),
+              errorMessage: failure.message,
+            ),
+          );
+          return;
+        }
         emit(
           state.copyWith(
             status: state.isAuthenticated
@@ -132,6 +156,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
       },
       onFailure: (failure) {
+        if (failure is AuthFailure && failure.isForbidden) {
+          emit(
+            state.copyWith(
+              status: AuthStatus.forbidden,
+              session: AuthSessionEntity.forbidden(
+                email: failure.email,
+                reason: failure.message,
+              ),
+              errorMessage: failure.message,
+            ),
+          );
+          return;
+        }
         emit(
           state.copyWith(
             status: state.isAuthenticated

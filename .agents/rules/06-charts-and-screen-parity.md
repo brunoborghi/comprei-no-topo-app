@@ -51,7 +51,7 @@ Substitua `fl_chart` por **`syncfusion_flutter_charts`** em todos os gráficos a
 ## 3. Regra Anti-Cegueira: Ler `openspec/_web_ref/src/` Antes de Codar Qualquer Tela
 
 **NUNCA** implemente ou refatore uma tela adivinhando o layout apenas a partir do texto da spec.
-Antes de editar qualquer tela em `lib/features/<feature>/presentation/`, **LEIA o componente React correspondente em `openspec/_web_ref/src/`** como fonte de **paridade funcional e layout Desktop (`>= 1200px`)**; no **Mobile (`< 768px`)**, adapte ergonomia (headers empilhados, toolbars compactas com menu `⋯`, tabelas/cards sem recorte, escala tipográfica mobile e `SafeArea` nativo) sem omitir nenhuma capability:
+Antes de editar qualquer tela em `lib/features/<feature>/presentation/`, **LEIA o componente React correspondente em `openspec/_web_ref/src/`** e garanta paridade estrutural de todas as seções, KPIs, filtros, gráficos e modais:
 
 | Rota Flutter | Arquivo React de Referência (`openspec/_web_ref/src/`) |
 | :--- | :--- |

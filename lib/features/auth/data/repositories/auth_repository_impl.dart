@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
@@ -14,10 +15,12 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(
     this._remoteDataSource,
     this._localDataSource,
+    this._authClient,
   );
 
   final AuthRemoteDataSource _remoteDataSource;
   final AuthLocalDataSource _localDataSource;
+  final CntApiAuthClient _authClient;
 
   @override
   Stream<AuthSessionEntity> watchAuthSession() {
@@ -26,14 +29,28 @@ class AuthRepositoryImpl implements AuthRepository {
         return AuthSessionEntity.guest(_localDataSource.readGuestProfile());
       }
       try {
+        final verification = await _authClient.verifyBackendAccess();
+        if (verification.status == CntAuthGateStatus.forbidden) {
+          return AuthSessionEntity.forbidden(
+            email: verification.email ?? user.email,
+            reason: verification.errorMessage ??
+                'Conta não autorizada na allowlist do servidor.',
+            profile: _localDataSource.readGuestProfile(),
+          );
+        }
+        if (verification.status != CntAuthGateStatus.authorized) {
+          return AuthSessionEntity.guest(_localDataSource.readGuestProfile());
+        }
+
         final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
           user: user,
           localFallback: _localDataSource.readGuestProfile(),
         );
         return AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity(),
+          profile: resolution.profile.toEntity().copyWith(photoUrl: user.photoURL),
           hasExistingCloudProfile: resolution.existedBefore,
+          backendAuth: verification.profile,
         );
       } catch (_) {
         // Fallback safely without crashing stream; keep local preferences intact.
@@ -51,6 +68,28 @@ class AuthRepositoryImpl implements AuthRepository {
           AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
         );
       }
+
+      final verification = await _authClient.verifyBackendAccess();
+      if (verification.status == CntAuthGateStatus.forbidden) {
+        return Err(
+          AuthFailure(
+            message: verification.errorMessage ??
+                'Conta não autorizada na allowlist do servidor.',
+            isForbidden: true,
+            email: verification.email ?? user.email,
+            code: verification.code ?? 'EMAIL_NOT_ALLOWLISTED',
+          ),
+        );
+      }
+      if (verification.status != CntAuthGateStatus.authorized) {
+        return Err(
+          AuthFailure(
+            message: verification.errorMessage ?? 'Sessão expirada ou inválida.',
+            code: verification.code ?? 'UNAUTHENTICATED',
+          ),
+        );
+      }
+
       final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
         user: user,
         localFallback: _localDataSource.readGuestProfile(),
@@ -58,8 +97,9 @@ class AuthRepositoryImpl implements AuthRepository {
       return Success(
         AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity(),
+          profile: resolution.profile.toEntity().copyWith(photoUrl: user.photoURL),
           hasExistingCloudProfile: resolution.existedBefore,
+          backendAuth: verification.profile,
         ),
       );
     } on FirebaseException catch (e) {
@@ -77,6 +117,28 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<AuthSessionEntity>> signInWithGoogle() async {
     try {
       final user = await _remoteDataSource.signInWithGoogle();
+      final verification = await _authClient.verifyBackendAccess();
+      if (verification.status == CntAuthGateStatus.forbidden) {
+        return Err(
+          AuthFailure(
+            message: verification.errorMessage ??
+                'Conta não autorizada na allowlist do servidor.',
+            isForbidden: true,
+            email: verification.email ?? user.email,
+            code: verification.code ?? 'EMAIL_NOT_ALLOWLISTED',
+          ),
+        );
+      }
+      if (verification.status != CntAuthGateStatus.authorized) {
+        return Err(
+          AuthFailure(
+            message: verification.errorMessage ??
+                'Não foi possível validar sua conta no servidor.',
+            code: verification.code ?? 'UNAUTHENTICATED',
+          ),
+        );
+      }
+
       final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
         user: user,
         localFallback: _localDataSource.readGuestProfile(),
@@ -84,8 +146,9 @@ class AuthRepositoryImpl implements AuthRepository {
       return Success(
         AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity(),
+          profile: resolution.profile.toEntity().copyWith(photoUrl: user.photoURL),
           hasExistingCloudProfile: resolution.existedBefore,
+          backendAuth: verification.profile,
         ),
       );
     } on GoogleSignInException catch (e) {
@@ -124,8 +187,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<AuthSessionEntity>> continueAsGuest() async {
-    return Success(
-      AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
+    return const Err(
+      AuthFailure(
+        message:
+            'Acesso visitante desativado. Entre com uma conta Google autorizada.',
+        code: 'GUEST_DISABLED',
+      ),
     );
   }
 
@@ -167,7 +234,7 @@ class AuthRepositoryImpl implements AuthRepository {
         density: density,
         startMasked: startMasked,
       );
-      return Success(remoteModel.toEntity());
+      return Success(remoteModel.toEntity().copyWith(photoUrl: user.photoURL));
     } on FirebaseException catch (e) {
       return Err(_mapFirebaseException(e));
     } catch (_) {

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/auth/data/models/user_profile_model.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
@@ -74,7 +75,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
 
     if (!_googleSignInInitialized) {
-      await GoogleSignIn.instance.initialize();
+      await GoogleSignIn.instance.initialize(
+        serverClientId: EnvConfig.googleServerClientId,
+      );
       _googleSignInInitialized = true;
     }
 

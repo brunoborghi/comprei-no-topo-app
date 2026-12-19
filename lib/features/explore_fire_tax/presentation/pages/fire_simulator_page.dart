@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -195,21 +193,15 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       ),
                       const SizedBox(height: 16),
                       if (isDesktop)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        CntEqualHeightRow(
+                          flexes: const [4, 7],
                           children: [
-                            SizedBox(
-                              width: 340,
-                              child: _buildControlsCard(context, draft),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: _buildProjectionChartCard(
-                                context,
-                                chartPoints: chartPoints,
-                                fireTargetBrl: proj.fireNumberBrl,
-                                isMasked: isMasked,
-                              ),
+                            _buildControlsCard(context, draft),
+                            _buildProjectionChartCard(
+                              context,
+                              chartPoints: chartPoints,
+                              fireTargetBrl: proj.fireNumberBrl,
+                              isMasked: isMasked,
                             ),
                           ],
                         )
@@ -268,8 +260,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
       final pct = magicUnits > 0
           ? (a.quantity / magicUnits * 100).clamp(0.0, 100.0)
           : 0.0;
-      final classColor =
-          CntColors.assetClassColors[a.assetClass.label] ?? c.primary;
+      final classColor = c.assetClassColor(a.assetClass.label);
 
       return Container(
         padding: const EdgeInsets.all(14),
@@ -373,17 +364,13 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     return Column(
       children: [
         for (var i = 0; i < magicAssets.length; i += columns) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          CntEqualHeightRow(
+            gap: 12,
             children: [
-              for (var col = 0; col < columns; col++) ...[
-                Expanded(
-                  child: (i + col) < magicAssets.length
-                      ? buildCard(magicAssets[i + col])
-                      : const SizedBox.shrink(),
-                ),
-                if (col < columns - 1) const SizedBox(width: 12),
-              ],
+              for (var col = 0; col < columns; col++)
+                (i + col) < magicAssets.length
+                    ? buildCard(magicAssets[i + col])
+                    : const SizedBox.shrink(),
             ],
           ),
           if (i + columns < magicAssets.length) const SizedBox(height: 12),
@@ -407,17 +394,17 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 
     final cards = [
       _FireKpiCard(
-        label: 'Patrimônio FIRE Alvo',
+        label: 'Patrimônio FIRE',
         icon: LucideIcons.flame,
         iconColor: c.warning,
         valueWidget: CntMaskedValue(
           AppFormatters.brl(fireNumberBrl),
           style: t.kpiValue.copyWith(fontSize: 20, color: c.primary),
         ),
-        caption: 'Progresso atual: ${progressPct.toStringAsFixed(1)}%',
+        caption: 'Progresso: ${progressPct.toStringAsFixed(1)}%',
       ),
       _FireKpiCard(
-        label: 'Prazo Estimado (Base)',
+        label: 'Prazo Base',
         icon: LucideIcons.clock,
         iconColor: c.info,
         valueWidget: Text(
@@ -434,10 +421,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           optimisticTimeLabel,
           style: t.kpiValue.copyWith(fontSize: 20, color: c.positive),
         ),
-        caption: '+2,0 pp de retorno real',
+        caption: '+2,0 pp retorno real',
       ),
       _FireKpiCard(
-        label: 'Renda Passiva Projetada',
+        label: 'Renda Passiva',
         icon: LucideIcons.coins,
         iconColor: c.accent,
         valueWidget: CntMaskedValue(
@@ -445,30 +432,19 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           placeholder: 'R\$ •••/mês',
           style: t.kpiValue.copyWith(fontSize: 19),
         ),
-        caption: 'Ao final do horizonte simulado',
+        caption: 'Ao fim do horizonte',
       ),
     ];
 
     if (width >= 1040) {
-      return Row(
-        children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            Expanded(child: cards[i]),
-            if (i < cards.length - 1) const SizedBox(width: 12),
-          ],
-        ],
-      );
+      return CntEqualHeightRow(gap: 12, children: cards);
     }
 
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+    return Column(
       children: [
-        for (final card in cards)
-          SizedBox(
-            width: math.max(160, (width - 48) / 2),
-            child: card,
-          ),
+        CntEqualHeightRow(gap: 12, children: [cards[0], cards[1]]),
+        const SizedBox(height: 12),
+        CntEqualHeightRow(gap: 12, children: [cards[2], cards[3]]),
       ],
     );
   }
@@ -658,7 +634,11 @@ class _FireKpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          valueWidget,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: valueWidget,
+          ),
           const SizedBox(height: 4),
           Text(
             caption,
@@ -708,8 +688,8 @@ class _FireSliderControl extends StatelessWidget {
               Text(valueText, style: t.labelSemiBold),
             ],
           ),
-          Slider(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+          const SizedBox(height: 4),
+          CntSlider(
             min: min,
             max: max,
             divisions: divisions,

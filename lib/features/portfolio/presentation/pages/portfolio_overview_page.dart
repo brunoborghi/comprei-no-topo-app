@@ -211,24 +211,17 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
                     // 2. EVOLUÇÃO PATRIMONIAL (8) + SAÚDE & RISCO (4)
                     if (isDesktop)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      CntEqualHeightRow(
+                        flexes: const [8, 4],
                         children: [
-                          Expanded(
-                            flex: 8,
-                            child: _buildWealthEvolutionCard(
-                              context,
-                              summary,
-                              isMasked: isMasked,
-                            ),
+                          _buildWealthEvolutionCard(
+                            context,
+                            summary,
+                            isMasked: isMasked,
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            flex: 4,
-                            child: PortfolioHealthRiskCard(
-                              summary: summary,
-                              assets: state.snapshot.assets,
-                            ),
+                          PortfolioHealthRiskCard(
+                            summary: summary,
+                            assets: state.snapshot.assets,
                           ),
                         ],
                       )
@@ -859,7 +852,9 @@ class _BenchmarkToggleChip extends StatelessWidget {
               width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: benchmark.color.withValues(alpha: selected ? 1.0 : 0.35),
+                color: benchmark
+                    .colorFor(c)
+                    .withValues(alpha: selected ? 1.0 : 0.35),
                 shape: BoxShape.circle,
               ),
             ),
@@ -1030,24 +1025,12 @@ class _RebalanceClassCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 4,
-                      activeTrackColor: c.primary,
-                      inactiveTrackColor: c.borderStrong,
-                      thumbColor: c.primary,
-                      overlayColor: c.primarySoft,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 7,
-                      ),
-                    ),
-                    child: Slider(
-                      min: 0,
-                      max: 60,
-                      divisions: 60,
-                      value: item.targetPct.clamp(0, 60),
-                      onChanged: onTargetChanged,
-                    ),
+                  child: CntSlider(
+                    min: 0,
+                    max: 60,
+                    divisions: 60,
+                    value: item.targetPct.clamp(0, 60),
+                    onChanged: onTargetChanged,
                   ),
                 ),
                 SizedBox(

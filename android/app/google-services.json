@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "652103854523-tl1vs0r5b19it45hkh9d9608709rh15v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.compreinotopo.comprei_no_topo_app",
+            "certificate_hash": "a6a31ad8b8fa037c4814fe96d151e7f406494223"
+          }
+        },
+        {
           "client_id": "652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "652103854523-ga0rv6gtl6lhnr22og0tn8tutdnc88kg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.compreinotopo.compreiNoTopoApp"
+              }
             }
           ]
         }

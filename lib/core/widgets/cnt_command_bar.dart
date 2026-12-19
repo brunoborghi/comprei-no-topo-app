@@ -86,8 +86,8 @@ class _CntCommandBarState extends State<CntCommandBar> {
       ),
       (
         icon: LucideIcons.landmark,
-        title: 'Previdência / Produtos Customizados',
-        subtitle: 'Cadastrar curvas CDI, IPCA+ ou Prefixado',
+        title: 'Outros Ativos',
+        subtitle: 'Previdência e curvas CDI, IPCA+ ou Prefixado',
         onTap: () {
           Navigator.of(context).pop();
           CustomProductsOverlay.show(context);

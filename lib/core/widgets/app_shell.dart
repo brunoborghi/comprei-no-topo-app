@@ -22,6 +22,7 @@ class AppShell extends StatefulWidget {
     required this.body,
     this.profileName = 'Modo Visitante',
     this.profileInitials = 'MV',
+    this.profilePhotoUrl,
     this.isCloudSynced = false,
     this.liveQuotesCount = 0,
     this.quotesLoading = false,
@@ -37,6 +38,7 @@ class AppShell extends StatefulWidget {
   final Widget body;
   final String profileName;
   final String profileInitials;
+  final String? profilePhotoUrl;
   final bool isCloudSynced;
   final int liveQuotesCount;
   final bool quotesLoading;
@@ -114,6 +116,7 @@ class _AppShellState extends State<AppShell> {
             isTablet: isTablet,
             profileName: widget.profileName,
             profileInitials: widget.profileInitials,
+            profilePhotoUrl: widget.profilePhotoUrl,
             isCloudSynced: widget.isCloudSynced,
             triggeredAlertsCount: widget.triggeredAlertsCount,
             onToggleCollapsed: () =>
@@ -408,6 +411,7 @@ class CntDesktopSidebar extends StatelessWidget {
     required this.isTablet,
     required this.profileName,
     required this.profileInitials,
+    this.profilePhotoUrl,
     required this.isCloudSynced,
     required this.triggeredAlertsCount,
     required this.onToggleCollapsed,
@@ -420,6 +424,7 @@ class CntDesktopSidebar extends StatelessWidget {
   final bool isTablet;
   final String profileName;
   final String profileInitials;
+  final String? profilePhotoUrl;
   final bool isCloudSynced;
   final int triggeredAlertsCount;
   final VoidCallback onToggleCollapsed;
@@ -577,26 +582,10 @@ class CntDesktopSidebar extends StatelessWidget {
                         ? MainAxisAlignment.center
                         : MainAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: c.primary.withValues(alpha: 0.20),
-                          border: Border.all(
-                            color: c.primary.withValues(alpha: 0.35),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          profileInitials,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.accent,
-                          ),
-                        ),
+                      CntUserAvatar(
+                        initials: profileInitials,
+                        photoUrl: profilePhotoUrl,
+                        size: 32,
                       ),
                       if (!showRailOnly) ...[
                         const SizedBox(width: 10),

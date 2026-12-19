@@ -43,10 +43,14 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
 
   @override
   Future<Result<List<MarketSearchItemEntity>>> searchSymbols(
-    String query,
-  ) async {
+    String query, {
+    String? market,
+  }) async {
     try {
-      final items = await _remoteDataSource.searchSymbols(query);
+      final items = await _remoteDataSource.searchSymbols(
+        query,
+        market: market,
+      );
       return Success(
         items.map((m) => m.toEntity()).toList(growable: false),
       );
@@ -55,6 +59,70 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
     } catch (_) {
       return const Err(
         ServerFailure(message: 'Não foi possível buscar símbolos no mercado.'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<MarketCatalogPageEntity>> fetchCatalog({
+    String market = 'todos',
+    String? search,
+    String? sector,
+    int limit = 40,
+    int page = 1,
+  }) async {
+    try {
+      final catalog = await _remoteDataSource.fetchCatalog(
+        market: market,
+        search: search,
+        sector: sector,
+        limit: limit,
+        page: page,
+      );
+      return Success(catalog.toEntity());
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível carregar o catálogo de ativos.'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
+    String ticker,
+  ) async {
+    try {
+      final profile = await _remoteDataSource.fetchAssetProfile(ticker);
+      return Success(profile.entity);
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível obter o perfil do ativo.'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<CorporateEventsBatchEntity>> fetchCorporateEvents(
+    List<String> tickers, {
+    String range = '5y',
+  }) async {
+    try {
+      final batch = await _remoteDataSource.fetchCorporateEvents(
+        tickers,
+        range: range,
+      );
+      return Success(batch.toEntity());
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(
+          message: 'Não foi possível carregar os eventos corporativos.',
+        ),
       );
     }
   }

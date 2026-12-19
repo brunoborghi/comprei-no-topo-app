@@ -7,14 +7,16 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _NewsMainTab { noticias, focus, calendario }
+enum _NewsMainTab { noticias, focus, tesouroFluxo, dumps, calendario }
 
 /// Notícias Reais, Boletim Focus BCB & Calendário (`noticias`) aligned 1:1 with
 /// `openspec/_web_ref/src/views/NoticiasFocusView.tsx`.
@@ -23,18 +25,25 @@ class NewsFocusPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<NewsFocusBloc>(
-      create: (context) {
-        final tickers = context
-            .read<PortfolioBloc>()
-            .state
-            .snapshot
-            .assets
-            .map((a) => a.ticker)
-            .toList(growable: false);
-        return getIt<NewsFocusBloc>()
-          ..add(NewsFocusLoaded(portfolioTickers: tickers));
-      },
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<NewsFocusBloc>(
+          create: (context) {
+            final tickers = context
+                .read<PortfolioBloc>()
+                .state
+                .snapshot
+                .assets
+                .map((a) => a.ticker)
+                .toList(growable: false);
+            return getIt<NewsFocusBloc>()
+              ..add(NewsFocusLoaded(portfolioTickers: tickers));
+          },
+        ),
+        BlocProvider<MarketIntelligenceCubit>(
+          create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+        ),
+      ],
       child: const _NewsFocusView(),
     );
   }
@@ -125,6 +134,16 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     label: 'Boletim Focus BCB',
                     count: null,
                   ),
+                  const (
+                    id: _NewsMainTab.tesouroFluxo,
+                    label: 'Tesouro & Fluxo B3',
+                    count: null,
+                  ),
+                  const (
+                    id: _NewsMainTab.dumps,
+                    label: 'Central de Dumps',
+                    count: null,
+                  ),
                   (
                     id: _NewsMainTab.calendario,
                     label: 'Calendário de Mercado',
@@ -137,7 +156,18 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               if (_tab == _NewsMainTab.noticias)
                 _buildNewsTab(context, state, filteredNews)
               else if (_tab == _NewsMainTab.focus)
-                _buildFocusTab(context, state)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const BcbMacroAndEttjSection(),
+                    const SizedBox(height: 16),
+                    _buildFocusTab(context, state),
+                  ],
+                )
+              else if (_tab == _NewsMainTab.tesouroFluxo)
+                const TreasuryAndInvestorFlowTab()
+              else if (_tab == _NewsMainTab.dumps)
+                const DumpsHubTab()
               else
                 _buildCalendarTab(context, state, filteredEvents),
               const SizedBox(height: 24),

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
@@ -17,7 +18,7 @@ class _MockPrefs extends Mock implements SharedPreferences {}
 void main() {
   group('mobile-ux-layout-and-data-polish', () {
     test(
-      'LiveMarketRepositoryImpl fallback offline respeita escala realista para IFIX, IBOV e BTC',
+      'LiveMarketRepositoryImpl propaga NetworkFailure em timeout sem fallback sintético',
       () async {
         final dio = _MockDio();
         final firestore = _MockFirestore();
@@ -39,19 +40,8 @@ void main() {
         final repo = LiveMarketRepositoryImpl(dio, firestore, prefs);
 
         final ifixRes = await repo.fetchCandles(symbol: 'IFIX');
-        expect(ifixRes.isSuccess, isTrue);
-        final ifix = ifixRes.dataOrNull!;
-        expect(ifix.regularMarketPrice, greaterThan(2000));
-        expect(ifix.regularMarketPrice, lessThan(5000));
-
-        final ibovRes = await repo.fetchCandles(symbol: 'IBOV');
-        expect(ibovRes.isSuccess, isTrue);
-        expect(ibovRes.dataOrNull!.regularMarketPrice, greaterThan(80000));
-
-        final btcRes = await repo.fetchCandles(symbol: 'BTC');
-        expect(btcRes.isSuccess, isTrue);
-        expect(btcRes.dataOrNull!.regularMarketPrice, greaterThan(50000));
-        expect(btcRes.dataOrNull!.currency, 'USD');
+        expect(ifixRes.isSuccess, isFalse);
+        expect(ifixRes.failureOrNull, isA<NetworkFailure>());
       },
     );
 

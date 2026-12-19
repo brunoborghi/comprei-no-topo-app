@@ -24,7 +24,7 @@ final class AuthControlSheet {
     return showCntRightDrawer<void>(
       context: context,
       title: 'Conta, Nuvem & Preferências',
-      subtitle: 'Sincronização Firestore, tema visual, privacidade e atalhos',
+      subtitle: 'Sincronização na nuvem, tema visual, privacidade e atalhos',
       body: const _ControlSheetBody(),
     );
   }
@@ -63,21 +63,10 @@ class _ControlSheetBody extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: c.primarySoft,
-                          border: Border.all(
-                            color: c.primary.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Text(
-                          profile.initials,
-                          style: t.bodySemiBold.copyWith(color: c.accent),
-                        ),
+                      CntUserAvatar(
+                        initials: profile.initials,
+                        photoUrl: profile.photoUrl,
+                        size: 42,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -164,39 +153,42 @@ class _ControlSheetBody extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: c.borderSubtle),
               ),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Tema Obsidian Escuro', style: t.bodySemiBold),
-                    subtitle: Text(
-                      isDark
-                          ? 'Obsidian Violet Dark ativo'
-                          : 'Editorial Light ativo',
-                      style: t.micro,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Tema Obsidian Escuro', style: t.bodySemiBold),
+                      subtitle: Text(
+                        isDark
+                            ? 'Obsidian Violet Dark ativo'
+                            : 'Editorial Light ativo',
+                        style: t.micro,
+                      ),
+                      value: isDark,
+                      onChanged: (_) =>
+                          context.read<ThemeCubit>().toggleTheme(),
                     ),
-                    value: isDark,
-                    onChanged: (_) =>
-                        context.read<ThemeCubit>().toggleTheme(),
-                  ),
-                  Divider(height: 1, color: c.borderSubtle),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Modo Privacidade', style: t.bodySemiBold),
-                    subtitle: Text(
-                      'Oculta saldos pessoais mantendo cotações públicas visíveis',
-                      style: t.micro,
+                    Divider(height: 1, color: c.borderSubtle),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Modo Privacidade', style: t.bodySemiBold),
+                      subtitle: Text(
+                        'Oculta saldos pessoais mantendo cotações públicas visíveis',
+                        style: t.micro,
+                      ),
+                      value: isMasked,
+                      onChanged: (_) => context.read<PrivacyCubit>().toggle(),
                     ),
-                    value: isMasked,
-                    onChanged: (_) => context.read<PrivacyCubit>().toggle(),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
 
-            // 3. Infrastructure Status (Cloud Run API + Named Firestore)
-            Text('Infraestrutura & Sincronização', style: t.labelSemiBold),
+            // 3. Cloud & Services Status
+            Text('Conexão & Nuvem', style: t.labelSemiBold),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(14),
@@ -210,7 +202,7 @@ class _ControlSheetBody extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Backend Cloud Run API', style: t.label),
+                      Text('Cotações e IA', style: t.label),
                       Row(
                         children: [
                           Container(
@@ -239,9 +231,9 @@ class _ControlSheetBody extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Banco Firestore Nomeado', style: t.label),
+                      Text('Carteira na Nuvem', style: t.label),
                       Text(
-                        isCloud ? 'Conectado' : 'Local (Guest)',
+                        isCloud ? 'Sincronizada' : 'Local',
                         style: t.micro.copyWith(
                           fontWeight: FontWeight.w600,
                           color: isCloud ? c.positive : c.textSecondary,
@@ -272,7 +264,7 @@ class _ControlSheetBody extends StatelessWidget {
                 CustomProductsOverlay.show(context);
               },
               icon: const Icon(LucideIcons.landmark, size: 15),
-              label: const Text('Previdência / Produtos Customizados'),
+              label: const Text('Outros Ativos'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

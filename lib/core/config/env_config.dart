@@ -1,35 +1,40 @@
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
-
 /// Centralized compile-time environment configuration via `--dart-define`.
 final class EnvConfig {
   const EnvConfig._();
 
   static const String firebaseProjectId = 'manifest-camera-vlhpf';
 
+  /// Web OAuth 2.0 Client ID (`client_type: 3` in `google-services.json`),
+  /// required by `google_sign_in` v7 on Android Credential Manager to mint
+  /// an `idToken` accepted by Firebase Auth.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue:
+        '652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com',
+  );
+
   static const String firestoreDatabaseId = String.fromEnvironment(
     'FIRESTORE_DATABASE_ID',
     defaultValue: 'ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8',
   );
 
+  static const String defaultApiBaseUrl =
+      'https://comprei-no-topo-api-dotnet10-213953763714.us-west2.run.app';
+
   static const String _definedApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
+    defaultValue: defaultApiBaseUrl,
   );
 
-  /// Cloud Run Express backend base URL.
+  /// Cloud Run backend base URL (`.NET 10` or `Node.js`).
   ///
-  /// Defaults to `http://10.0.2.2:3000` on Android emulator and
-  /// `http://localhost:3000` on Web, iOS, and Desktop when `--dart-define=API_BASE_URL`
+  /// Defaults to [defaultApiBaseUrl] when `--dart-define=API_BASE_URL`
   /// is not provided.
   static String get apiBaseUrl {
-    if (_definedApiBaseUrl.isNotEmpty) {
-      return _definedApiBaseUrl.endsWith('/')
-          ? _definedApiBaseUrl.substring(0, _definedApiBaseUrl.length - 1)
-          : _definedApiBaseUrl;
+    final raw = _definedApiBaseUrl.trim();
+    if (raw.isEmpty) {
+      return defaultApiBaseUrl;
     }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000';
-    }
-    return 'http://localhost:3000';
+    return raw.replaceAll(RegExp(r'/+$'), '');
   }
 }

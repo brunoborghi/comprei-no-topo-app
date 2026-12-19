@@ -501,15 +501,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     ];
 
     if (width >= 1260) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            Expanded(child: cards[i]),
-            if (i < cards.length - 1) const SizedBox(width: 12),
-          ],
-        ],
-      );
+      return CntEqualHeightRow(gap: 12, children: cards);
     }
 
     if (width >= 680) {
@@ -767,13 +759,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isDesktop)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 8, child: yoyCard),
-              const SizedBox(width: 16),
-              Expanded(flex: 4, child: classBreakdownCard),
-            ],
+          CntEqualHeightRow(
+            flexes: const [8, 4],
+            children: [yoyCard, classBreakdownCard],
           )
         else ...[
           yoyCard,

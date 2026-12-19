@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
+import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -73,6 +74,10 @@ class CntAssetLogo extends StatefulWidget {
     'LC-',
   ];
 
+  /// Optional bearer token provider override (for testing).
+  @visibleForTesting
+  static Future<String?> Function({bool forceRefresh})? tokenProviderOverride;
+
   /// Clears caches (for unit tests).
   @visibleForTesting
   static void clearCache() {
@@ -104,6 +109,18 @@ class CntAssetLogo extends StatefulWidget {
         head.startsWith('<?xml') && head.contains('<svg');
   }
 
+  static Future<String?> _resolveBearerToken({
+    bool forceRefresh = false,
+  }) async {
+    final override = tokenProviderOverride;
+    if (override != null) {
+      return override(forceRefresh: forceRefresh);
+    }
+    return CntApiAuthClient.tryGetCurrentBearerToken(
+      forceRefresh: forceRefresh,
+    );
+  }
+
   static Future<_CachedLogoPayload?> _fetchLogo(
     String key,
     String baseUrl,
@@ -117,13 +134,40 @@ class CntAssetLogo extends StatefulWidget {
 
     final future = () async {
       try {
+        final token = await _resolveBearerToken(forceRefresh: false);
+        if (token == null || token.isEmpty) {
+          // Wait for authenticated session without permanently poisoning cache.
+          return null;
+        }
+
         final cleanBase = baseUrl.endsWith('/')
             ? baseUrl.substring(0, baseUrl.length - 1)
             : baseUrl;
         final url = '$cleanBase/api/market/logo/${Uri.encodeComponent(key)}';
-        final res = await _dio.get<List<int>>(url);
+        var res = await _dio.get<List<int>>(
+          url,
+          options: Options(
+            headers: {'Authorization': 'Bearer $token'},
+          ),
+        );
+
+        if (res.statusCode == 401) {
+          final refreshed = await _resolveBearerToken(forceRefresh: true);
+          if (refreshed != null && refreshed.isNotEmpty && refreshed != token) {
+            res = await _dio.get<List<int>>(
+              url,
+              options: Options(
+                headers: {'Authorization': 'Bearer $refreshed'},
+              ),
+            );
+          }
+        }
+
         final status = res.statusCode ?? 0;
         final data = res.data;
+        if (status == 401 || status == 403) {
+          return null;
+        }
         if (status != 200 || data == null || data.isEmpty) {
           _failedTickers.add(key);
           return null;

@@ -70,24 +70,60 @@ class CntColors extends ThemeExtension<CntColors> {
   final Color borderStrong;
   final List<Color> heatLevels;
 
-  /// Asset class palette matching `src/data/syntheticData.ts` (`CLASS_COLORS`).
+  /// Harmonized asset class palette (Obsidian Dark default).
+  /// For theme-aware charts, prefer `context.cnt.assetClassColor(label)`.
   static const Map<String, Color> assetClassColors = {
-    'Ações BR': Color(0xFF9D7BFF),
-    'FIIs': Color(0xFF38BDF8),
-    'Stocks EUA': Color(0xFF34D399),
-    'Tesouro': Color(0xFFFBBF24),
+    'Ações BR': Color(0xFFA78BFA),
+    'FIIs': Color(0xFF2DD4BF),
+    'Stocks EUA': Color(0xFF60A5FA),
+    'Tesouro': Color(0xFFF59E0B),
     'Renda Fixa': Color(0xFF818CF8),
-    'Previdência / Outros': Color(0xFFF472B6),
+    'Previdência / Outros': Color(0xFFFB7185),
+    'Outros Ativos': Color(0xFFFB7185),
   };
 
-  /// Chart benchmark palette matching `src/views/PulsoView.tsx`.
+  /// Harmonized asset class palette calibrated for Editorial Light surfaces.
+  static const Map<String, Color> lightAssetClassColors = {
+    'Ações BR': Color(0xFF6D28D9),
+    'FIIs': Color(0xFF0D9488),
+    'Stocks EUA': Color(0xFF2563EB),
+    'Tesouro': Color(0xFFD97706),
+    'Renda Fixa': Color(0xFF4F46E5),
+    'Previdência / Outros': Color(0xFFE11D48),
+    'Outros Ativos': Color(0xFFE11D48),
+  };
+
+  /// Chart benchmark palette calibrated for Obsidian Dark.
   static const Color chartPortfolioLine = Color(0xFFA78BFA);
   static const Color chartPortfolioFill = Color(0xFF8B5CF6);
-  static const Color benchmarkCdi = Color(0xFF38BDF8);
-  static const Color benchmarkIpca = Color(0xFFFBBF24);
+  static const Color benchmarkCdi = Color(0xFF2DD4BF);
+  static const Color benchmarkIpca = Color(0xFFF59E0B);
   static const Color benchmarkIbov = Color(0xFF34D399);
-  static const Color benchmarkIfix = Color(0xFFF472B6);
-  static const Color benchmarkSp500 = Color(0xFF818CF8);
+  static const Color benchmarkIfix = Color(0xFFFB7185);
+  static const Color benchmarkSp500 = Color(0xFF60A5FA);
+
+  /// Returns whether this token set represents Obsidian Dark.
+  bool get isDarkPalette => canvas.computeLuminance() < 0.25;
+
+  /// Theme-calibrated asset class color harmonized with Obsidian Violet.
+  Color assetClassColor(String label) {
+    final map = isDarkPalette ? assetClassColors : lightAssetClassColors;
+    return map[label] ?? primary;
+  }
+
+  /// Theme-calibrated benchmark series color harmonized with Obsidian Violet.
+  Color benchmarkColor(String key) {
+    final dark = isDarkPalette;
+    return switch (key.toLowerCase()) {
+      'cdi' => dark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488),
+      'ipca' => dark ? const Color(0xFFF59E0B) : const Color(0xFFD97706),
+      'ibov' => dark ? const Color(0xFF34D399) : const Color(0xFF059669),
+      'ifix' => dark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
+      'sp500' || 's&p 500' =>
+        dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+      _ => primary,
+    };
+  }
 
   /// BrandMark gradient & peak dot tokens matching `DesignSystem.tsx`.
   static const Color brandGradStart = Color(0xFF8B5CF6);
@@ -625,12 +661,25 @@ final class CntTheme {
           ),
         ),
       ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: c.primary,
+        linearTrackColor: c.primarySoft,
+        circularTrackColor: c.primarySoft,
+        refreshBackgroundColor: c.card,
+      ),
       sliderTheme: SliderThemeData(
         activeTrackColor: c.primary,
-        inactiveTrackColor: c.elevated,
+        inactiveTrackColor: c.borderStrong,
         thumbColor: c.primary,
         overlayColor: c.primarySoft,
-        trackHeight: 4,
+        trackHeight: 3,
+        thumbShape: const RoundSliderThumbShape(
+          enabledThumbRadius: 7,
+          elevation: 1,
+          pressedElevation: 2,
+        ),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+        tickMarkShape: SliderTickMarkShape.noTickMark,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
