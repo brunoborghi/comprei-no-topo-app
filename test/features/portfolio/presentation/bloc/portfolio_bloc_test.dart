@@ -56,6 +56,16 @@ void main() {
   setUp(() {
     portfolioRepo = _MockPortfolioRepository();
     marketRepo = _MockMarketQuotesRepository();
+    when(() => marketRepo.fetchQuotes(any())).thenAnswer(
+      (_) async => Success(
+        MarketQuotesBatchEntity(
+          quotes: const {},
+          liveCount: 0,
+          requestedCount: 0,
+          fetchedAt: now,
+        ),
+      ),
+    );
   });
 
   PortfolioBloc buildPortfolioBloc() => PortfolioBloc(
@@ -87,6 +97,15 @@ void main() {
       expect: () => [
         isA<PortfolioState>()
             .having((s) => s.status, 'status', PortfolioLoadStatus.loading),
+        isA<PortfolioState>()
+            .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
+            .having(
+              (s) => s.summary?.totalBalanceBrl,
+              'totalBalanceBrl',
+              closeTo(3000.0, 0.01),
+            ),
+        isA<PortfolioState>()
+            .having((s) => s.status, 'status', PortfolioLoadStatus.refreshing),
         isA<PortfolioState>()
             .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
             .having(

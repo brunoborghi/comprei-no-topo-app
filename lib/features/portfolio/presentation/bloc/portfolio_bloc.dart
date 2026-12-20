@@ -1,6 +1,7 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -60,12 +61,35 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
   }
 
   static const List<String> _benchmarkTickers = ['^BVSP', 'USDBRL=X', '^GSPC'];
+  static const int _quoteChunkSize = 25;
+  static const List<String> _nonListedPrefixes = [
+    'RDB-',
+    'PREV-',
+    'TESOURO-',
+    'TD-',
+    'CDB-',
+    'LCI-',
+    'LCA-',
+  ];
 
   final PortfolioRepository _portfolioRepository;
   final MarketQuotesRepository _marketQuotesRepository;
   final PortfolioValuationService _valuationService;
   final RecordTransactionUseCase _recordTransactionUseCase;
   final SaveClassTargetsUseCase _saveClassTargetsUseCase;
+
+  String _lastAutoQuotesKey = '';
+
+  static bool _isListedQuoteAsset(AssetClass assetClass, String ticker) {
+    if (assetClass == AssetClass.rendaFixa ||
+        assetClass == AssetClass.tesouro ||
+        assetClass == AssetClass.previdenciaOutros) {
+      return false;
+    }
+    final upper = ticker.trim().toUpperCase();
+    if (upper.isEmpty) return false;
+    return !_nonListedPrefixes.any(upper.startsWith);
+  }
 
   Future<void> _onSubscriptionRequested(
     PortfolioSubscriptionRequested event,
@@ -88,6 +112,19 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       onData: (rawSnapshot) {
         final enriched = _applyQuotesToSnapshot(rawSnapshot, state.liveQuotes);
         final summary = _valuationService.computeSummary(enriched);
+
+        final listedTickers = rawSnapshot.assets
+            .where((a) => !a.isCustomCurveAsset && _isListedQuoteAsset(a.assetClass, a.ticker))
+            .map((a) => a.ticker.trim().toUpperCase())
+            .toSet()
+            .toList()
+          ..sort();
+        final autoKey = '${event.ownerId}|${listedTickers.join(',')}';
+        if (listedTickers.isNotEmpty && autoKey != _lastAutoQuotesKey) {
+          _lastAutoQuotesKey = autoKey;
+          add(const PortfolioLiveQuotesRequested());
+        }
+
         return state.copyWith(
           status: PortfolioLoadStatus.ready,
           snapshot: enriched,
@@ -116,8 +153,13 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     );
 
     final listedTickers = state.snapshot.assets
-        .where((a) => !a.isCustomCurveAsset)
-        .map((a) => a.ticker.toUpperCase())
+        .where(
+          (a) =>
+              !a.isCustomCurveAsset &&
+              _isListedQuoteAsset(a.assetClass, a.ticker),
+        )
+        .map((a) => a.ticker.trim().toUpperCase())
+        .toSet()
         .toList(growable: false);
 
     final requestTickers = <String>{
@@ -125,37 +167,49 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       ..._benchmarkTickers,
     }.toList(growable: false);
 
-    final result = await _marketQuotesRepository.fetchQuotes(requestTickers);
-    result.fold(
-      onSuccess: (batch) {
-        final mergedQuotes = <String, LiveQuoteEntity>{
-          ...state.liveQuotes,
-          ...batch.quotes,
-        };
-        final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
-        final summary = _valuationService.computeSummary(enriched);
+    final mergedQuotes = <String, LiveQuoteEntity>{...state.liveQuotes};
+    var totalLiveCount = 0;
+    DateTime? latestFetchedAt;
+    var anySuccess = false;
 
-        emit(
-          state.copyWith(
-            status: PortfolioLoadStatus.ready,
-            snapshot: enriched,
-            summary: summary,
-            liveQuotes: mergedQuotes,
-            isLiveMarketConnected: batch.liveCount > 0,
-            lastQuotesUpdatedAt: batch.fetchedAt,
-            clearError: true,
-          ),
-        );
-      },
-      onFailure: (_) {
-        emit(
-          state.copyWith(
-            status: PortfolioLoadStatus.ready,
-            isLiveMarketConnected: false,
-          ),
-        );
-      },
-    );
+    for (var i = 0; i < requestTickers.length; i += _quoteChunkSize) {
+      final end = (i + _quoteChunkSize).clamp(0, requestTickers.length);
+      final chunk = requestTickers.sublist(i, end);
+      final result = await _marketQuotesRepository.fetchQuotes(chunk);
+      result.fold(
+        onSuccess: (batch) {
+          anySuccess = true;
+          mergedQuotes.addAll(batch.quotes);
+          totalLiveCount += batch.liveCount;
+          latestFetchedAt = batch.fetchedAt;
+        },
+        onFailure: (_) {},
+      );
+    }
+
+    if (anySuccess) {
+      final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
+      final summary = _valuationService.computeSummary(enriched);
+
+      emit(
+        state.copyWith(
+          status: PortfolioLoadStatus.ready,
+          snapshot: enriched,
+          summary: summary,
+          liveQuotes: mergedQuotes,
+          isLiveMarketConnected: totalLiveCount > 0,
+          lastQuotesUpdatedAt: latestFetchedAt,
+          clearError: true,
+        ),
+      );
+    } else {
+      emit(
+        state.copyWith(
+          status: PortfolioLoadStatus.ready,
+          isLiveMarketConnected: false,
+        ),
+      );
+    }
   }
 
   Future<void> _onTransactionRecorded(
@@ -471,6 +525,7 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
         entry.key.toUpperCase(): QuoteUpdateInput(
           price: entry.value.price,
           changePct: entry.value.changePct,
+          currency: entry.value.currency,
           label: 'Ao vivo (${entry.value.source})',
         ),
     };

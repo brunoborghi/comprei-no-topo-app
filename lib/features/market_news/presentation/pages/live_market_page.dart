@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -599,6 +600,10 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                   for (final item in searchState.results.take(6))
                     ListTile(
                       dense: true,
+                      leading: CntAssetMonogram(
+                        ticker: item.displayTicker,
+                        size: 28,
+                      ),
                       title: Text(
                         item.displayTicker,
                         style: t.tableValue.copyWith(fontWeight: FontWeight.w700),
@@ -664,6 +669,11 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                CntAssetMonogram(
+                  ticker: state.displayTicker,
+                  size: 34,
+                ),
+                const SizedBox(width: 10),
                 Text(
                   state.displayTicker,
                   style: t.kpiValueSm.copyWith(fontWeight: FontWeight.w700),

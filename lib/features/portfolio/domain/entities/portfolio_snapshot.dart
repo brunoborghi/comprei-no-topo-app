@@ -35,12 +35,14 @@ final class PortfolioSnapshot extends Equatable {
   });
 
   static const Map<AssetClass, double> defaultClassTargets = {
-    AssetClass.acoesBr: 30.0,
+    AssetClass.acoesBr: 25.0,
     AssetClass.fiis: 25.0,
+    AssetClass.bdrs: 5.0,
     AssetClass.stocksEua: 15.0,
+    AssetClass.cripto: 5.0,
     AssetClass.tesouro: 10.0,
     AssetClass.rendaFixa: 10.0,
-    AssetClass.previdenciaOutros: 10.0,
+    AssetClass.previdenciaOutros: 5.0,
   };
 
   final List<PortfolioAssetEntity> assets;

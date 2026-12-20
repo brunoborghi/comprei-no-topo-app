@@ -248,7 +248,9 @@ final class TaxCalculatorService {
   double _taxRatePct(AssetClass assetClass) => switch (assetClass) {
         AssetClass.fiis => 20.0,
         AssetClass.acoesBr => 15.0,
+        AssetClass.bdrs => 15.0,
         AssetClass.stocksEua => 15.0,
+        AssetClass.cripto => 15.0,
         AssetClass.tesouro => 15.0,
         AssetClass.rendaFixa => 15.0,
         AssetClass.previdenciaOutros => 10.0,
