@@ -25,6 +25,8 @@ final class CntAuthMe extends Equatable {
     required this.scalarUrl,
     this.picture,
     this.scopes = const [],
+    this.roles = const ['investor'],
+    this.isAdmin = false,
   });
 
   final String uid;
@@ -33,12 +35,19 @@ final class CntAuthMe extends Equatable {
   final String? picture;
   final String authProvider;
   final List<String> scopes;
+  final List<String> roles;
+  final bool isAdmin;
   final String serverRuntime;
   final String serverVersion;
   final String scalarUrl;
 
   factory CntAuthMe.fromJson(Map<String, dynamic> json) {
     final rawScopes = json['scopes'];
+    final rawRoles = json['roles'];
+    final parsedRoles = rawRoles is List
+        ? rawRoles.map((e) => e.toString().toLowerCase()).toList(growable: false)
+        : const ['investor'];
+    final parsedIsAdmin = json['isAdmin'] == true || parsedRoles.contains('admin');
     return CntAuthMe(
       uid: (json['uid'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
@@ -48,8 +57,10 @@ final class CntAuthMe extends Equatable {
       scopes: rawScopes is List
           ? rawScopes.map((e) => e.toString()).toList(growable: false)
           : const [],
+      roles: parsedRoles,
+      isAdmin: parsedIsAdmin,
       serverRuntime: (json['serverRuntime'] ?? 'dotnet-10').toString(),
-      serverVersion: (json['serverVersion'] ?? '2.5.0').toString(),
+      serverVersion: (json['serverVersion'] ?? '3.0.0').toString(),
       scalarUrl: (json['scalarUrl'] ?? '/scalar').toString(),
     );
   }
@@ -62,6 +73,8 @@ final class CntAuthMe extends Equatable {
         picture,
         authProvider,
         scopes,
+        roles,
+        isAdmin,
         serverRuntime,
         serverVersion,
         scalarUrl,

@@ -9,7 +9,10 @@ import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -562,7 +565,137 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab> {
                 ),
           ),
         ],
+        const SizedBox(height: 24),
+        const PortfolioResetDangerCard(),
       ],
+    );
+  }
+}
+
+/// Seção segura para limpar toda a carteira e iniciar com dados reais (`POST /api/v1/portfolio/reset`).
+class PortfolioResetDangerCard extends StatefulWidget {
+  const PortfolioResetDangerCard({super.key});
+
+  @override
+  State<PortfolioResetDangerCard> createState() =>
+      _PortfolioResetDangerCardState();
+}
+
+class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
+  final TextEditingController _confirmController = TextEditingController();
+  bool _canConfirm = false;
+
+  @override
+  void dispose() {
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    final valid = value.trim() == 'ZERAR';
+    if (valid != _canConfirm) {
+      setState(() => _canConfirm = valid);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+
+    return BlocBuilder<PortfolioBloc, PortfolioState>(
+      builder: (context, state) {
+        final busy = state.status == PortfolioLoadStatus.refreshing;
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: c.negativeSoft,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: c.negative.withValues(alpha: 0.35)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(LucideIcons.trash2, size: 16, color: c.negative),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Zerar Carteira (Modo Dados Reais)',
+                      style: t.bodySemiBold.copyWith(color: c.negative),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Remove todos os ativos, transações e produtos customizados da sua carteira na nuvem após gerar um backup JSON automático. Digite ZERAR para liberar.',
+                style: t.micro.copyWith(color: c.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('portfolio_reset_confirm_field'),
+                      controller: _confirmController,
+                      onChanged: _onChanged,
+                      decoration: InputDecoration(
+                        hintText: 'Digite ZERAR',
+                        isDense: true,
+                        filled: true,
+                        fillColor: c.card,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: c.borderStrong),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  FilledButton(
+                    key: const Key('portfolio_reset_confirm_button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: c.negative,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: (_canConfirm && !busy)
+                        ? () {
+                            context.read<PortfolioBloc>().add(
+                                  PortfolioResetRequested(
+                                    confirmPhrase: _confirmController.text.trim(),
+                                  ),
+                                );
+                            _confirmController.clear();
+                            setState(() => _canConfirm = false);
+                          }
+                        : null,
+                    child: Text(busy ? 'Limpando...' : 'Zerar Carteira'),
+                  ),
+                ],
+              ),
+              if (state.lastResetBackupJson != null) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(
+                      ClipboardData(text: state.lastResetBackupJson!),
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Backup JSON copiado para a área de transferência.'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(LucideIcons.copy, size: 14),
+                  label: const Text('Copiar Backup JSON Gerado'),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -1,0 +1,326 @@
+import 'dart:convert';
+
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
+import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
+
+final class PortfolioImportApiResponse {
+  const PortfolioImportApiResponse({
+    required this.importedCount,
+    required this.skippedDuplicatesCount,
+    required this.consolidatedAssetsCount,
+    required this.importedAt,
+  });
+
+  final int importedCount;
+  final int skippedDuplicatesCount;
+  final int consolidatedAssetsCount;
+  final String importedAt;
+}
+
+final class PortfolioResetApiResponse {
+  const PortfolioResetApiResponse({
+    required this.cleared,
+    required this.deletedCounts,
+    required this.backupJson,
+    required this.resetAt,
+  });
+
+  final bool cleared;
+  final Map<String, int> deletedCounts;
+  final String backupJson;
+  final String resetAt;
+}
+
+abstract interface class PortfolioApiDataSource {
+  Future<PortfolioSnapshot> fetchPortfolio();
+  Future<void> addTransaction(PortfolioTransactionEntity transaction);
+  Future<void> deleteTransaction(String transactionId);
+  Future<void> updateClassTargets(Map<AssetClass, double> targets);
+  Future<PortfolioImportApiResponse> importTransactions(
+    List<PortfolioTransactionEntity> transactions,
+  );
+  Future<String> exportPortfolio({String format = 'json'});
+  Future<PortfolioResetApiResponse> resetPortfolio({
+    required String confirmPhrase,
+  });
+}
+
+@LazySingleton(as: PortfolioApiDataSource)
+class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
+  PortfolioApiDataSourceImpl(this._dio);
+
+  final Dio _dio;
+
+  @override
+  Future<PortfolioSnapshot> fetchPortfolio() async {
+    final res = await _dio.get<Map<String, dynamic>>('/api/v1/portfolio');
+    final data = res.data ?? const <String, dynamic>{};
+    return _parseSnapshot(data);
+  }
+
+  @override
+  Future<void> addTransaction(PortfolioTransactionEntity tx) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/portfolio/transactions',
+      data: _toTransactionPayload(tx),
+    );
+  }
+
+  @override
+  Future<void> deleteTransaction(String transactionId) async {
+    await _dio.delete<Map<String, dynamic>>(
+      '/api/v1/portfolio/transactions/${Uri.encodeComponent(transactionId)}',
+    );
+  }
+
+  @override
+  Future<void> updateClassTargets(Map<AssetClass, double> targets) async {
+    await _dio.put<Map<String, dynamic>>(
+      '/api/v1/portfolio/targets',
+      data: {
+        'classTargets': {
+          for (final entry in targets.entries) entry.key.label: entry.value,
+        },
+      },
+    );
+  }
+
+  @override
+  Future<PortfolioImportApiResponse> importTransactions(
+    List<PortfolioTransactionEntity> transactions,
+  ) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/portfolio/import',
+      data: {
+        'transactions': transactions.map(_toTransactionPayload).toList(),
+      },
+    );
+    final data = res.data ?? const <String, dynamic>{};
+    return PortfolioImportApiResponse(
+      importedCount: _toInt(data['importedCount']),
+      skippedDuplicatesCount: _toInt(data['skippedDuplicatesCount']),
+      consolidatedAssetsCount: _toInt(data['consolidatedAssetsCount']),
+      importedAt: (data['importedAt'] ?? '').toString(),
+    );
+  }
+
+  @override
+  Future<String> exportPortfolio({String format = 'json'}) async {
+    final res = await _dio.get<String>(
+      '/api/v1/portfolio/export',
+      queryParameters: {'format': format},
+      options: Options(responseType: ResponseType.plain),
+    );
+    return res.data ?? '';
+  }
+
+  @override
+  Future<PortfolioResetApiResponse> resetPortfolio({
+    required String confirmPhrase,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/portfolio/reset',
+      data: {'confirmPhrase': confirmPhrase},
+    );
+    final data = res.data ?? const <String, dynamic>{};
+    final rawCounts = data['deletedCounts'];
+    final counts = <String, int>{};
+    if (rawCounts is Map) {
+      for (final entry in rawCounts.entries) {
+        counts[entry.key.toString()] = _toInt(entry.value);
+      }
+    }
+    final backupRaw = data['backup'];
+    final backupJson = backupRaw != null
+        ? const JsonEncoder.withIndent('  ').convert(backupRaw)
+        : '{}';
+
+    return PortfolioResetApiResponse(
+      cleared: data['cleared'] == true,
+      deletedCounts: counts,
+      backupJson: backupJson,
+      resetAt: (data['resetAt'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> _toTransactionPayload(PortfolioTransactionEntity tx) => {
+        'date': tx.date,
+        'group': tx.group.label,
+        'type': tx.type.label,
+        'ticker': tx.ticker,
+        'assetClass': tx.assetClass.label,
+        'quantity': tx.quantity,
+        'unitPrice': tx.unitPrice,
+        'totalBrl': tx.totalBrl,
+        'feesBrl': tx.feesBrl,
+        'status': tx.status,
+        'notes': tx.notes,
+        if (tx.customProductId != null) 'customProductId': tx.customProductId,
+        if (tx.yieldCurve != null)
+          'yieldCurve': {
+            'curveType': tx.yieldCurve!.curveType.contractValue,
+            'rateValue': tx.yieldCurve!.rateValue,
+          },
+      };
+
+  PortfolioSnapshot _parseSnapshot(Map<String, dynamic> data) {
+    final ownerId = (data['ownerId'] ?? '').toString();
+    final rawAssets = data['assets'];
+    final assets = <PortfolioAssetEntity>[];
+    if (rawAssets is List) {
+      for (final item in rawAssets) {
+        if (item is Map<String, dynamic>) {
+          assets.add(_parseAsset(item, ownerId));
+        }
+      }
+    }
+
+    final rawTxs = data['transactions'];
+    final transactions = <PortfolioTransactionEntity>[];
+    if (rawTxs is List) {
+      for (final item in rawTxs) {
+        if (item is Map<String, dynamic>) {
+          transactions.add(_parseTransaction(item, ownerId));
+        }
+      }
+    }
+
+    final rawProducts = data['customProducts'];
+    final customProducts = <CustomProductEntity>[];
+    if (rawProducts is List) {
+      for (final item in rawProducts) {
+        if (item is Map<String, dynamic>) {
+          customProducts.add(_parseCustomProduct(item, ownerId));
+        }
+      }
+    }
+
+    final rawTargets = data['classTargets'];
+    final classTargets = <AssetClass, double>{
+      ...PortfolioSnapshot.defaultClassTargets,
+    };
+    if (rawTargets is Map) {
+      for (final entry in rawTargets.entries) {
+        final ac = AssetClass.fromContract(entry.key.toString());
+        classTargets[ac] = _toDouble(entry.value);
+      }
+    }
+
+    return PortfolioSnapshot(
+      assets: assets,
+      transactions: transactions,
+      customProducts: customProducts,
+      classTargets: classTargets,
+    );
+  }
+
+  PortfolioAssetEntity _parseAsset(Map<String, dynamic> m, String fallbackUid) {
+    final ticker = (m['ticker'] ?? '').toString().toUpperCase();
+    final balance = _toDouble(m['balanceBrl']);
+    final invested = _toDouble(m['investedBrl']);
+    final rawCurve = m['yieldCurve'];
+    YieldCurveConfig? curve;
+    if (rawCurve is Map) {
+      curve = YieldCurveConfig(
+        curveType: YieldCurveType.fromContract(
+          (rawCurve['curveType'] ?? 'pct_cdi').toString(),
+        ),
+        rateValue: _toDouble(rawCurve['rateValue']),
+      );
+    }
+
+    return PortfolioAssetEntity(
+      id: (m['id'] ?? ticker).toString(),
+      ownerId: (m['ownerId'] ?? fallbackUid).toString(),
+      ticker: ticker,
+      name: (m['name'] ?? ticker).toString(),
+      assetClass: AssetClass.fromContract((m['assetClass'] ?? 'Ações BR').toString()),
+      sector: (m['sector'] ?? 'Outros').toString(),
+      currency: CurrencyCode.fromContract((m['currency'] ?? 'BRL').toString()),
+      quantity: _toDouble(m['quantity']),
+      avgPrice: _toDouble(m['avgPrice']),
+      currentPrice: _toDouble(m['currentPrice']),
+      fxRate: _toDouble(m['fxRate'], fallback: 1.0),
+      balanceBrl: balance,
+      investedBrl: invested,
+      targetPct: _toDouble(m['targetPct']),
+      customProductId: m['customProductId']?.toString(),
+      yieldCurve: curve,
+      createdAt: _parseDate(m['createdAt']),
+      updatedAt: _parseDate(m['updatedAt']),
+    );
+  }
+
+  PortfolioTransactionEntity _parseTransaction(
+    Map<String, dynamic> m,
+    String fallbackUid,
+  ) {
+    return PortfolioTransactionEntity(
+      id: (m['id'] ?? '').toString(),
+      ownerId: (m['ownerId'] ?? fallbackUid).toString(),
+      date: (m['date'] ?? '').toString(),
+      group: TransactionGroup.fromContract((m['group'] ?? 'Negociação').toString()),
+      type: TransactionType.fromContract((m['type'] ?? 'Compra').toString()),
+      ticker: m['ticker']?.toString(),
+      assetClass: AssetClass.fromContract((m['assetClass'] ?? 'Ações BR').toString()),
+      quantity: m['quantity'] != null ? _toDouble(m['quantity']) : null,
+      unitPrice: m['unitPrice'] != null ? _toDouble(m['unitPrice']) : null,
+      totalBrl: _toDouble(m['totalBrl']),
+      feesBrl: _toDouble(m['feesBrl']),
+      status: (m['status'] ?? 'Confirmado').toString(),
+      notes: (m['notes'] ?? '').toString(),
+      customProductId: m['customProductId']?.toString(),
+      createdAt: _parseDate(m['createdAt']),
+      updatedAt: _parseDate(m['updatedAt']),
+    );
+  }
+
+  CustomProductEntity _parseCustomProduct(
+    Map<String, dynamic> m,
+    String fallbackUid,
+  ) {
+    return CustomProductEntity(
+      id: (m['id'] ?? '').toString(),
+      ownerId: (m['ownerId'] ?? fallbackUid).toString(),
+      code: (m['code'] ?? '').toString(),
+      name: (m['name'] ?? '').toString(),
+      category: (m['category'] ?? 'Renda Fixa').toString(),
+      institution: (m['institution'] ?? '').toString(),
+      taxRegime: (m['taxRegime'] ?? '').toString(),
+      curveType: YieldCurveType.fromContract(
+        (m['curveType'] ?? 'pct_cdi').toString(),
+      ),
+      rateValue: _toDouble(m['rateValue']),
+      notes: (m['notes'] ?? '').toString(),
+      createdAt: _parseDate(m['createdAt']),
+      updatedAt: _parseDate(m['updatedAt']),
+    );
+  }
+
+  static DateTime _parseDate(Object? v) {
+    if (v is DateTime) return v;
+    if (v is String && v.isNotEmpty) {
+      return DateTime.tryParse(v) ?? DateTime.now().toUtc();
+    }
+    return DateTime.now().toUtc();
+  }
+
+  static double _toDouble(Object? v, {double fallback = 0.0}) {
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v) ?? fallback;
+    return fallback;
+  }
+
+  static int _toInt(Object? v) {
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v) ?? 0;
+    return 0;
+  }
+}

@@ -609,8 +609,8 @@ class DumpsHubTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final uid = context.select<AuthBloc, String>(
-      (b) => b.state.session.profile.ownerId,
+    final isAdmin = context.select<AuthBloc, bool>(
+      (b) => b.state.isAdmin,
     );
 
     return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
@@ -618,52 +618,74 @@ class DumpsHubTab extends StatelessWidget {
         final status = state.dumpStatus;
 
         return CntSectionCard(
-          title: 'Central de Dumps (.jsonl.zip)',
+          title: isAdmin
+              ? 'Central de Dumps · ADMIN (.jsonl.zip)'
+              : 'Central de Dumps (.jsonl.zip)',
           subtitle: status != null
               ? '${status.loadedCount} de ${status.totalSupported} datasets carregados · ${status.totalRecordsIndexed} registros indexados'
-              : 'Ingestão local em streaming (até 50 MB comprimido)',
-          action: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: state.syncingCloud || uid == 'guest'
-                    ? null
-                    : () => context
-                        .read<MarketIntelligenceCubit>()
-                        .syncToCloud(uid),
-                icon: state.syncingCloud
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(LucideIcons.cloudUpload, size: 15),
-                label: const Text('Sincronizar Snapshots na Nuvem'),
-              ),
-              FilledButton.icon(
-                onPressed: state.uploading
-                    ? null
-                    : () => _pickAndUpload(context),
-                icon: state.uploading
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(LucideIcons.upload, size: 15),
-                label: Text(
-                  state.uploading ? 'Enviando...' : 'Enviar Dump (.zip)',
-                ),
-              ),
-            ],
-          ),
+              : 'Dados compartilhados de mercado gerenciados pela API',
+          action: isAdmin
+              ? Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('admin_refresh_snapshots_button'),
+                      onPressed: state.syncingCloud
+                          ? null
+                          : () => context
+                              .read<MarketIntelligenceCubit>()
+                              .refreshAdminSnapshots(),
+                      icon: state.syncingCloud
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(LucideIcons.cloudUpload, size: 15),
+                      label: const Text('Atualizar Snapshots Globais'),
+                    ),
+                    FilledButton.icon(
+                      key: const Key('admin_upload_dump_button'),
+                      onPressed: state.uploading
+                          ? null
+                          : () => _pickAndUpload(context),
+                      icon: state.uploading
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(LucideIcons.upload, size: 15),
+                      label: Text(
+                        state.uploading ? 'Enviando...' : 'Enviar Dump (.zip)',
+                      ),
+                    ),
+                  ],
+                )
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!isAdmin) ...[
+                Container(
+                  key: const Key('admin_restricted_notice'),
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: c.borderSubtle),
+                  ),
+                  child: Text(
+                    'A ingestão de dumps e atualização de snapshots globais é restrita a administradores.',
+                    style: t.micro.copyWith(color: c.textSecondary),
+                  ),
+                ),
+              ],
               if (state.feedbackMessage != null) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -718,10 +740,12 @@ class DumpsHubTab extends StatelessWidget {
                       _DumpDatasetRow(
                         meta: status.datasets[i],
                         uploading: state.uploading,
-                        onUpload: () => _pickAndUpload(
-                          context,
-                          datasetType: status.datasets[i].key,
-                        ),
+                        onUpload: isAdmin
+                            ? () => _pickAndUpload(
+                                  context,
+                                  datasetType: status.datasets[i].key,
+                                )
+                            : null,
                       ),
                       if (i < status.datasets.length - 1)
                         Divider(height: 1, color: c.borderSubtle),
@@ -876,7 +900,7 @@ class _DumpDatasetRow extends StatelessWidget {
 
   final DumpDatasetMetaEntity meta;
   final bool uploading;
-  final VoidCallback onUpload;
+  final VoidCallback? onUpload;
 
   @override
   Widget build(BuildContext context) {
@@ -912,11 +936,13 @@ class _DumpDatasetRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          OutlinedButton(
-            onPressed: uploading ? null : onUpload,
-            child: Text(meta.loaded ? 'Atualizar' : 'Importar'),
-          ),
+          if (onUpload != null) ...[
+            const SizedBox(width: 10),
+            OutlinedButton(
+              onPressed: uploading ? null : onUpload,
+              child: Text(meta.loaded ? 'Atualizar' : 'Importar'),
+            ),
+          ],
         ],
       ),
     );

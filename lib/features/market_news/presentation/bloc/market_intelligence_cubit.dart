@@ -168,6 +168,37 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
     }
   }
 
+  Future<void> refreshAdminSnapshots() async {
+    emit(
+      state.copyWith(
+        syncingCloud: true,
+        clearError: true,
+        clearFeedback: true,
+      ),
+    );
+    try {
+      final ok = await _remoteDataSource.refreshAdminSnapshots();
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          syncingCloud: false,
+          feedbackMessage: ok
+              ? 'Snapshots globais de mercado atualizados no servidor.'
+              : 'Atualização concluída sem persistência remota.',
+        ),
+      );
+      await loadAll();
+    } catch (_) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          syncingCloud: false,
+          error: 'Acesso negado ou falha ao atualizar snapshots globais.',
+        ),
+      );
+    }
+  }
+
   Future<void> syncToCloud(String uid) async {
     if (uid.trim().isEmpty) return;
     emit(
