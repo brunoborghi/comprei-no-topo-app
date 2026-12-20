@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -92,6 +93,7 @@ final class AppRouter {
               profileInitials: authState.session.profile.initials,
               profilePhotoUrl: authState.session.profile.photoUrl,
               isCloudSynced: authState.isAuthenticated,
+              isAdmin: authState.isAdmin,
               liveQuotesCount: portfolioState.liveQuotes.length,
               quotesLoading:
                   portfolioState.status == PortfolioLoadStatus.refreshing,
@@ -199,6 +201,15 @@ final class AppRouter {
                   path: AppDestination.ir.path,
                   name: AppDestination.ir.id,
                   builder: (context, state) => const TaxReportPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.administracao.path,
+                  name: AppDestination.administracao.id,
+                  builder: (context, state) => const AdminPanelPage(),
                 ),
               ],
             ),

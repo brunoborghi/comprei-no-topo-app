@@ -55,6 +55,31 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   List<PortfolioTransactionEntity> _transactions = const [];
   String _lastFetchedTickersKey = '';
 
+  static const int eventsChunkSize = 12;
+
+  static const _nonExchangePrefixes = [
+    'RDB-',
+    'PREV-',
+    'TESOURO-',
+    'TD-',
+    'CDB-',
+    'LCI-',
+    'LCA-',
+    'VGBL',
+    'PGBL',
+  ];
+
+  static bool isListedTicker(String ticker, {AssetClass? assetClass}) {
+    if (assetClass == AssetClass.rendaFixa ||
+        assetClass == AssetClass.tesouro ||
+        assetClass == AssetClass.previdenciaOutros) {
+      return false;
+    }
+    final upper = ticker.trim().toUpperCase();
+    if (upper.isEmpty) return false;
+    return !_nonExchangePrefixes.any(upper.startsWith);
+  }
+
   void syncPortfolioData({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
@@ -64,30 +89,41 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     _transactions = transactions;
     _recompute(now: now);
 
-    final tickers = assets
-        .map((a) => a.ticker.trim().toUpperCase())
-        .where((t) => t.isNotEmpty)
-        .toSet()
-        .toList()
+    final listedTickers = <String>{
+      for (final a in assets)
+        if (isListedTicker(a.ticker, assetClass: a.assetClass))
+          a.ticker.trim().toUpperCase(),
+      for (final tx in transactions)
+        if (tx.ticker != null &&
+            isListedTicker(tx.ticker!, assetClass: tx.assetClass))
+          tx.ticker!.trim().toUpperCase(),
+    }.toList()
       ..sort();
-    final key = tickers.join(',');
+
+    final bounded = listedTickers.take(60).toList(growable: false);
+    final key = bounded.join(',');
     if (_marketQuotesRepository != null &&
-        tickers.isNotEmpty &&
+        bounded.isNotEmpty &&
         key != _lastFetchedTickersKey) {
       _lastFetchedTickersKey = key;
-      unawaited(loadCorporateEvents(tickers, now: now));
+      unawaited(loadCorporateEvents(bounded, now: now));
     }
   }
 
   /// Fetches real dividends, JCP, splits, and bonuses from `GET /api/market/events`
-  /// through the authenticated `DioClient` (`.NET 10` API).
+  /// in resilient chunks of up to 12 listed tickers through the `.NET 10` API.
   Future<void> loadCorporateEvents(
     List<String> tickers, {
     String range = '5y',
     DateTime? now,
   }) async {
     final repo = _marketQuotesRepository;
-    if (repo == null || tickers.isEmpty) return;
+    final cleanTickers = tickers
+        .map((t) => t.trim().toUpperCase())
+        .where((t) => isListedTicker(t))
+        .toSet()
+        .toList(growable: false);
+    if (repo == null || cleanTickers.isEmpty) return;
 
     emit(
       DividendsLedgerState(
@@ -100,32 +136,51 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
       ),
     );
 
-    final result = await repo.fetchCorporateEvents(tickers, range: range);
-    if (isClosed) return;
+    final merged = <String, List<CorporateEventEntity>>{
+      ...state.corporateEventsByTicker,
+    };
+    String? lastError;
+    var anySuccess = false;
 
-    result.fold(
-      onSuccess: (batch) {
-        _recompute(
-          now: now,
-          corporateEventsByTicker: batch.eventsByTicker,
+    for (var i = 0; i < cleanTickers.length; i += eventsChunkSize) {
+      if (isClosed) return;
+      final end = (i + eventsChunkSize).clamp(0, cleanTickers.length);
+      final chunk = cleanTickers.sublist(i, end);
+      final result = await repo.fetchCorporateEvents(chunk, range: range);
+      if (isClosed) return;
+
+      result.fold(
+        onSuccess: (batch) {
+          anySuccess = true;
+          merged.addAll(batch.eventsByTicker);
+        },
+        onFailure: (failure) {
+          lastError = failure.message;
+        },
+      );
+    }
+
+    if (anySuccess) {
+      _recompute(
+        now: now,
+        corporateEventsByTicker: merged,
+        isLoadingEvents: false,
+        clearEventsError: true,
+      );
+    } else {
+      emit(
+        DividendsLedgerState(
+          selectedGroup: state.selectedGroup,
+          searchQuery: state.searchQuery,
+          filteredTransactions: state.filteredTransactions,
+          summary: state.summary,
+          corporateEventsByTicker: state.corporateEventsByTicker,
           isLoadingEvents: false,
-          clearEventsError: true,
-        );
-      },
-      onFailure: (failure) {
-        emit(
-          DividendsLedgerState(
-            selectedGroup: state.selectedGroup,
-            searchQuery: state.searchQuery,
-            filteredTransactions: state.filteredTransactions,
-            summary: state.summary,
-            corporateEventsByTicker: state.corporateEventsByTicker,
-            isLoadingEvents: false,
-            eventsErrorMessage: failure.message,
-          ),
-        );
-      },
-    );
+          eventsErrorMessage:
+              lastError ?? 'Não foi possível carregar proventos agora.',
+        ),
+      );
+    }
   }
 
   void setGroupFilter(TransactionGroup? group) {
@@ -217,13 +272,30 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
           '${tx.ticker!.toUpperCase()}_${tx.date}',
     };
 
+    final txTickers = <String>{
+      for (final tx in _transactions)
+        if (tx.ticker != null && tx.ticker!.trim().isNotEmpty)
+          tx.ticker!.trim().toUpperCase(),
+    };
+    final txAssetClassByTicker = <String, AssetClass>{
+      for (final tx in _transactions)
+        if (tx.ticker != null && tx.ticker!.trim().isNotEmpty)
+          tx.ticker!.trim().toUpperCase(): tx.assetClass,
+    };
+
     final derived = <PortfolioTransactionEntity>[];
     final nowUtc = DateTime.now().toUtc();
 
     for (final entry in eventsMap.entries) {
       final ticker = entry.key.toUpperCase();
       final asset = assetByTicker[ticker];
-      if (asset == null || asset.quantity <= 0) continue;
+      final hasTxHistory = txTickers.contains(ticker);
+      if (asset == null && !hasTxHistory) continue;
+
+      final assetClass =
+          asset?.assetClass ?? txAssetClassByTicker[ticker] ?? AssetClass.acoesBr;
+      final ownerId = asset?.ownerId ??
+          (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
 
       for (final ev in entry.value) {
         if (ev.kind != CorporateEventKind.dividend &&
@@ -233,6 +305,16 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         final amountPerShare = ev.amountPerShare ?? 0.0;
         if (amountPerShare <= 0) continue;
 
+        // Calculate exact eligible quantity held on the historical exDate (`data-com`).
+        final qtyOnExDate = hasTxHistory
+            ? _analyticsService.quantityHeldOnDate(
+                transactions: _transactions,
+                ticker: ticker,
+                exDate: ev.exDate,
+              )
+            : (asset?.quantity ?? 0.0);
+        if (qtyOnExDate <= 1e-6) continue;
+
         final date = (ev.paymentDate != null && ev.paymentDate!.isNotEmpty)
             ? ev.paymentDate!
             : ev.exDate;
@@ -240,23 +322,23 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         if (existingKeys.contains(dedupKey)) continue;
         existingKeys.add(dedupKey);
 
-        final total = amountPerShare * asset.quantity;
+        final total = amountPerShare * qtyOnExDate;
         final txType = ev.kind == CorporateEventKind.jcp
             ? TransactionType.jcp
-            : (asset.assetClass == AssetClass.fiis
+            : (assetClass == AssetClass.fiis
                 ? TransactionType.rendimento
                 : TransactionType.dividendo);
 
         derived.add(
           PortfolioTransactionEntity(
             id: 'api_ev_${ev.id}',
-            ownerId: asset.ownerId,
+            ownerId: ownerId,
             date: date,
             group: TransactionGroup.renda,
             type: txType,
             ticker: ticker,
-            assetClass: asset.assetClass,
-            quantity: asset.quantity,
+            assetClass: assetClass,
+            quantity: qtyOnExDate,
             unitPrice: amountPerShare,
             totalBrl: total,
             feesBrl: 0.0,

@@ -24,6 +24,7 @@ class AppShell extends StatefulWidget {
     this.profileInitials = 'MV',
     this.profilePhotoUrl,
     this.isCloudSynced = false,
+    this.isAdmin = false,
     this.liveQuotesCount = 0,
     this.quotesLoading = false,
     this.triggeredAlertsCount = 0,
@@ -40,6 +41,7 @@ class AppShell extends StatefulWidget {
   final String profileInitials;
   final String? profilePhotoUrl;
   final bool isCloudSynced;
+  final bool isAdmin;
   final int liveQuotesCount;
   final bool quotesLoading;
   final int triggeredAlertsCount;
@@ -118,6 +120,7 @@ class _AppShellState extends State<AppShell> {
             profileInitials: widget.profileInitials,
             profilePhotoUrl: widget.profilePhotoUrl,
             isCloudSynced: widget.isCloudSynced,
+            isAdmin: widget.isAdmin,
             triggeredAlertsCount: widget.triggeredAlertsCount,
             onToggleCollapsed: () =>
                 setState(() => _sidebarCollapsed = !_sidebarCollapsed),
@@ -314,7 +317,8 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
               const SizedBox(height: 14),
-              for (final item in AppDestination.mobileOverflow) ...[
+              for (final item
+                  in AppDestination.mobileOverflowFor(isAdmin: widget.isAdmin)) ...[
                 _MoreSheetSectionCard(
                   destination: item,
                   active: item == _activeDestination,
@@ -413,6 +417,7 @@ class CntDesktopSidebar extends StatelessWidget {
     required this.profileInitials,
     this.profilePhotoUrl,
     required this.isCloudSynced,
+    this.isAdmin = false,
     required this.triggeredAlertsCount,
     required this.onToggleCollapsed,
     required this.onSelectDestination,
@@ -426,6 +431,7 @@ class CntDesktopSidebar extends StatelessWidget {
   final String profileInitials;
   final String? profilePhotoUrl;
   final bool isCloudSynced;
+  final bool isAdmin;
   final int triggeredAlertsCount;
   final VoidCallback onToggleCollapsed;
   final ValueChanged<int> onSelectDestination;
@@ -532,31 +538,38 @@ class CntDesktopSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
               children: [
                 for (var g = 0; g < AppNavGroup.values.length; g++) ...[
-                  if (g > 0) const SizedBox(height: 20),
-                  if (!showRailOnly)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-                      child: Text(
-                        AppNavGroup.values[g].label,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.2,
-                          color: c.textSecondary.withValues(alpha: 0.85),
+                  if (AppDestination.byGroup(
+                    AppNavGroup.values[g],
+                    includeAdmin: isAdmin,
+                  ).isNotEmpty) ...[
+                    if (g > 0) const SizedBox(height: 20),
+                    if (!showRailOnly)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                        child: Text(
+                          AppNavGroup.values[g].label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.2,
+                            color: c.textSecondary.withValues(alpha: 0.85),
+                          ),
                         ),
                       ),
-                    ),
-                  for (final item
-                      in AppDestination.byGroup(AppNavGroup.values[g]))
-                    _SidebarNavItem(
-                      destination: item,
-                      active: item == activeDestination,
-                      railOnly: showRailOnly,
-                      badgeCount: item == AppDestination.explorar
-                          ? triggeredAlertsCount
-                          : 0,
-                      onTap: () => onSelectDestination(item.index),
-                    ),
+                    for (final item in AppDestination.byGroup(
+                      AppNavGroup.values[g],
+                      includeAdmin: isAdmin,
+                    ))
+                      _SidebarNavItem(
+                        destination: item,
+                        active: item == activeDestination,
+                        railOnly: showRailOnly,
+                        badgeCount: item == AppDestination.explorar
+                            ? triggeredAlertsCount
+                            : 0,
+                        onTap: () => onSelectDestination(item.index),
+                      ),
+                  ],
                 ],
               ],
             ),

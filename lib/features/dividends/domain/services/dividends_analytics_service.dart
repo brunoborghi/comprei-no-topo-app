@@ -110,6 +110,83 @@ final class DividendsSummaryEntity extends Equatable {
 final class DividendsAnalyticsService {
   const DividendsAnalyticsService();
 
+  /// Computes the exact quantity of [ticker] held on or before [exDate]
+  /// (`YYYY-MM-DD`) by replaying buys, sells, splits, reverse splits, and bonuses.
+  double quantityHeldOnDate({
+    required List<PortfolioTransactionEntity> transactions,
+    required String ticker,
+    required String exDate,
+  }) {
+    final cleanTicker = ticker.trim().toUpperCase();
+    if (cleanTicker.isEmpty || exDate.trim().isEmpty) return 0.0;
+
+    final eligible = transactions
+        .where(
+          (tx) =>
+              (tx.ticker ?? '').trim().toUpperCase() == cleanTicker &&
+              tx.date.isNotEmpty &&
+              tx.date.compareTo(exDate) <= 0,
+        )
+        .toList()
+      ..sort((a, b) {
+        final cmp = a.date.compareTo(b.date);
+        if (cmp != 0) return cmp;
+        return _sameDayRank(a.type).compareTo(_sameDayRank(b.type));
+      });
+
+    var qty = 0.0;
+    for (final tx in eligible) {
+      final q = (tx.quantity ?? 0.0).abs();
+      switch (tx.type) {
+        case TransactionType.compra:
+        case TransactionType.aporte:
+          qty += q;
+        case TransactionType.venda:
+        case TransactionType.retirada:
+          qty = (qty - q).clamp(0.0, double.infinity);
+        case TransactionType.desdobramento:
+          if (qty > 0) {
+            final f = tx.eventFactor;
+            if (f != null && f > 0) {
+              qty *= f;
+            } else if (q > 0) {
+              qty += q;
+            }
+          }
+        case TransactionType.grupamento:
+          if (qty > 0) {
+            final f = tx.eventFactor;
+            if (f != null && f > 0 && f < 1) {
+              qty *= f;
+            } else if (f != null && f > 1) {
+              qty /= f;
+            } else if (q > 0) {
+              qty = (qty - q).clamp(0.0, double.infinity);
+            }
+          }
+        case TransactionType.bonificacao:
+          qty += q;
+        case TransactionType.dividendo:
+        case TransactionType.rendimento:
+        case TransactionType.jcp:
+        case TransactionType.taxaCorretagem:
+          break;
+      }
+    }
+
+    return qty;
+  }
+
+  static int _sameDayRank(TransactionType type) => switch (type) {
+        TransactionType.compra || TransactionType.aporte => 0,
+        TransactionType.bonificacao ||
+        TransactionType.desdobramento ||
+        TransactionType.grupamento =>
+          1,
+        TransactionType.venda || TransactionType.retirada => 2,
+        _ => 3,
+      };
+
   DividendsSummaryEntity computeSummary({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,

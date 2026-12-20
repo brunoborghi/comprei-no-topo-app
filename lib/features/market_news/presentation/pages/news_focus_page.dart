@@ -16,7 +16,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _NewsMainTab { noticias, focus, tesouroFluxo, dumps, calendario }
+enum _NewsMainTab { noticias, focus, tesouroFluxo, calendario }
 
 /// Notícias Reais, Boletim Focus BCB & Calendário (`noticias`) aligned 1:1 with
 /// `openspec/_web_ref/src/views/NoticiasFocusView.tsx`.
@@ -139,11 +139,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     label: 'Tesouro & Fluxo B3',
                     count: null,
                   ),
-                  const (
-                    id: _NewsMainTab.dumps,
-                    label: 'Central de Dumps',
-                    count: null,
-                  ),
                   (
                     id: _NewsMainTab.calendario,
                     label: 'Calendário de Mercado',
@@ -166,8 +161,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                 )
               else if (_tab == _NewsMainTab.tesouroFluxo)
                 const TreasuryAndInvestorFlowTab()
-              else if (_tab == _NewsMainTab.dumps)
-                const DumpsHubTab()
               else
                 _buildCalendarTab(context, state, filteredEvents),
               const SizedBox(height: 24),
