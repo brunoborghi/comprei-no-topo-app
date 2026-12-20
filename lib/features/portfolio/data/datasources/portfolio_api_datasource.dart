@@ -161,6 +161,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         'feesBrl': tx.feesBrl,
         'status': tx.status,
         'notes': tx.notes,
+        'currency': tx.currency.code,
+        if (tx.externalId != null && tx.externalId!.isNotEmpty)
+          'externalId': tx.externalId,
+        if (tx.eventFactor != null) 'eventFactor': tx.eventFactor,
         if (tx.customProductId != null) 'customProductId': tx.customProductId,
         if (tx.yieldCurve != null)
           'yieldCurve': {
@@ -276,6 +280,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       status: (m['status'] ?? 'Confirmado').toString(),
       notes: (m['notes'] ?? '').toString(),
       customProductId: m['customProductId']?.toString(),
+      currency: CurrencyCode.fromContract((m['currency'] ?? 'BRL').toString()),
+      externalId: m['externalId']?.toString(),
+      eventFactor:
+          m['eventFactor'] != null ? _toDouble(m['eventFactor']) : null,
       createdAt: _parseDate(m['createdAt']),
       updatedAt: _parseDate(m['updatedAt']),
     );

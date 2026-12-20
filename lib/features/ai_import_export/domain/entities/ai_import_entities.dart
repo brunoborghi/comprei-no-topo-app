@@ -231,6 +231,9 @@ final class ImportPreviewRowEntity extends Equatable {
     required this.action,
     required this.reason,
     this.yieldCurve,
+    this.currency = CurrencyCode.brl,
+    this.externalId,
+    this.eventFactor,
   });
 
   final String rowId;
@@ -247,6 +250,9 @@ final class ImportPreviewRowEntity extends Equatable {
   final double feesBrl;
   final String notes;
   final YieldCurveConfig? yieldCurve;
+  final CurrencyCode currency;
+  final String? externalId;
+  final double? eventFactor;
   final ImportMatchStatus matchStatus;
   final ImportRowAction action;
   final String reason;
@@ -263,6 +269,9 @@ final class ImportPreviewRowEntity extends Equatable {
     double? feesBrl,
     String? notes,
     YieldCurveConfig? yieldCurve,
+    CurrencyCode? currency,
+    String? externalId,
+    double? eventFactor,
     ImportMatchStatus? matchStatus,
     ImportRowAction? action,
     String? reason,
@@ -282,6 +291,9 @@ final class ImportPreviewRowEntity extends Equatable {
       feesBrl: feesBrl ?? this.feesBrl,
       notes: notes ?? this.notes,
       yieldCurve: yieldCurve ?? this.yieldCurve,
+      currency: currency ?? this.currency,
+      externalId: externalId ?? this.externalId,
+      eventFactor: eventFactor ?? this.eventFactor,
       matchStatus: matchStatus ?? this.matchStatus,
       action: action ?? this.action,
       reason: reason ?? this.reason,
@@ -304,6 +316,9 @@ final class ImportPreviewRowEntity extends Equatable {
         feesBrl,
         notes,
         yieldCurve,
+        currency,
+        externalId,
+        eventFactor,
         matchStatus,
         action,
         reason,

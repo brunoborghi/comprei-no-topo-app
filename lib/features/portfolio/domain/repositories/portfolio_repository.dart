@@ -51,6 +51,26 @@ abstract interface class PortfolioRepository {
     required bool isAuthenticated,
     required String confirmPhrase,
   });
+
+  /// Imports a batch of transactions via `POST /api/v1/portfolio/import`
+  /// with server-side deduplication and position consolidation.
+  Future<Result<PortfolioBatchImportResultEntity>> importTransactionsBatch({
+    required String ownerId,
+    required bool isAuthenticated,
+    required List<PortfolioTransactionEntity> transactions,
+  });
+}
+
+final class PortfolioBatchImportResultEntity {
+  const PortfolioBatchImportResultEntity({
+    required this.importedCount,
+    required this.skippedDuplicatesCount,
+    required this.consolidatedAssetsCount,
+  });
+
+  final int importedCount;
+  final int skippedDuplicatesCount;
+  final int consolidatedAssetsCount;
 }
 
 final class PortfolioResetResultEntity {

@@ -243,4 +243,50 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       );
     }
   }
+
+  @override
+  Future<Result<PortfolioBatchImportResultEntity>> importTransactionsBatch({
+    required String ownerId,
+    required bool isAuthenticated,
+    required List<PortfolioTransactionEntity> transactions,
+  }) async {
+    if (transactions.isEmpty) {
+      return const Success(
+        PortfolioBatchImportResultEntity(
+          importedCount: 0,
+          skippedDuplicatesCount: 0,
+          consolidatedAssetsCount: 0,
+        ),
+      );
+    }
+
+    try {
+      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+        final res = await _apiDataSource.importTransactions(transactions);
+        return Success(
+          PortfolioBatchImportResultEntity(
+            importedCount: res.importedCount,
+            skippedDuplicatesCount: res.skippedDuplicatesCount,
+            consolidatedAssetsCount: res.consolidatedAssetsCount,
+          ),
+        );
+      }
+
+      return const Err(
+        ServerFailure(
+          message: 'Autenticação necessária para importação em lote na API.',
+        ),
+      );
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error']?.toString() ??
+              'Falha ao importar lote de transações na API.')
+          : 'Falha de conexão ao importar lote de transações.';
+      return Err(ServerFailure(message: msg, statusCode: e.response?.statusCode));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível importar o lote agora.'),
+      );
+    }
+  }
 }

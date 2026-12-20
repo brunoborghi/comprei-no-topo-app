@@ -23,6 +23,9 @@ final class PortfolioTransactionEntity extends Equatable {
     this.unitPrice,
     this.customProductId,
     this.yieldCurve,
+    this.currency = CurrencyCode.brl,
+    this.externalId,
+    this.eventFactor,
   });
 
   final String id;
@@ -42,6 +45,9 @@ final class PortfolioTransactionEntity extends Equatable {
   final String notes;
   final String? customProductId;
   final YieldCurveConfig? yieldCurve;
+  final CurrencyCode currency;
+  final String? externalId;
+  final double? eventFactor;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -64,6 +70,9 @@ final class PortfolioTransactionEntity extends Equatable {
         notes,
         customProductId,
         yieldCurve,
+        currency,
+        externalId,
+        eventFactor,
         createdAt,
         updatedAt,
       ];

@@ -384,6 +384,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i595.AiImportExportRepository>(),
         gh<_i579.ImportDeduplicationService>(),
         gh<_i816.RecordTransactionUseCase>(),
+        gh<_i15.PortfolioRepository>(),
       ),
     );
     gh.factory<_i557.MarketSearchBloc>(
