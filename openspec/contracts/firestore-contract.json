@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -7,7 +7,8 @@
     "flutterInitializationNote": "Use FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: firestoreDatabaseId) — NEVER default instance, because the provisioned database is a named Firestore database."
   },
   "securityInvariants": {
-    "ownerIsolation": "Every document MUST include ownerId == FirebaseAuth.instance.currentUser!.uid.",
+    "ownerIsolation": "Every document under /users/{userId}/** MUST include ownerId == FirebaseAuth.instance.currentUser!.uid.",
+    "sharedWriteRestriction": "Global collections under /system/** and /market/** are read-only for clients (allow write: if false) and writable ONLY by the .NET 10 API after verifying AdminInvestor RBAC policy.",
     "boundedReads": {
       "assets": 150,
       "transactions": 250,
@@ -189,16 +190,55 @@
       }
     },
     "marketSnapshots": {
-      "path": "/users/{userId}/marketSnapshots/{snapshotId}",
+      "path": "/market/snapshots/{snapshotId}",
+      "legacyPath": "/users/{userId}/marketSnapshots/{snapshotId}",
+      "scope": "shared",
       "dartEntity": "MarketSnapshotEntity",
-      "notes": "snapshotId MUST equal snapshotKey (macro | treasury | investor_flow | dump_manifest). Native Firestore Map in summary (max 24 keys, never JSON string).",
+      "notes": "Global shared market snapshots (writable ONLY by .NET 10 API with AdminInvestor role). snapshotId MUST equal snapshotKey (macro | treasury | investor_flow | dump_manifest). Native Firestore Map in summary (max 24 keys, never JSON string).",
       "fields": {
-        "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
         "snapshotKey": { "dart": "String", "enum": "MarketSnapshotKey", "required": true, "maxLength": 32 },
         "source": { "dart": "String", "enum": "MarketDataSource", "required": true, "maxLength": 32 },
         "summary": { "dart": "Map<String, dynamic>", "required": true, "maxKeys": 24 },
         "recordCount": { "dart": "int", "min": 0, "required": true },
+        "updatedBy": { "dart": "String?", "required": false, "maxLength": 160 },
         "createdAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
+    "systemConfig": {
+      "path": "/system/config",
+      "scope": "shared",
+      "notes": "Global system flags and metadata (read-only for authenticated users, writable ONLY by .NET 10 API AdminInvestor).",
+      "fields": {
+        "schemaVersion": { "dart": "String", "required": true, "maxLength": 24 },
+        "maintenanceMode": { "dart": "bool", "required": true },
+        "updatedBy": { "dart": "String?", "required": false, "maxLength": 160 },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
+    "sharedCatalog": {
+      "path": "/market/catalog/{ticker}",
+      "scope": "shared",
+      "notes": "Normalized shared asset catalog metadata curated by AdminInvestor via .NET 10 API.",
+      "fields": {
+        "ticker": { "dart": "String", "required": true, "maxLength": 24 },
+        "name": { "dart": "String", "required": true, "maxLength": 120 },
+        "assetClass": { "dart": "String", "enum": "AssetClass", "required": true },
+        "sector": { "dart": "String", "required": true, "maxLength": 80 },
+        "currency": { "dart": "String", "enum": "Currency", "required": true },
+        "updatedBy": { "dart": "String?", "required": false, "maxLength": 160 },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
+    "sharedFinancials": {
+      "path": "/market/financials/{ticker}",
+      "scope": "shared",
+      "notes": "Shared 10-year CVM financials ingested via AdminInvestor dump endpoint.",
+      "fields": {
+        "ticker": { "dart": "String", "required": true, "maxLength": 24 },
+        "companyName": { "dart": "String", "required": true, "maxLength": 160 },
+        "cvmCode": { "dart": "int?", "required": false },
+        "source": { "dart": "String", "enum": "MarketDataSource", "required": true, "maxLength": 32 },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
     }

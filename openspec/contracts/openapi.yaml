@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Comprei no Topo — Shared Cloud Run Backend API
-  version: 2.5.0
+  version: 3.0.0
   description: >
     API REST compartilhada 1:1 entre o protótipo Web (AI Studio), o app Flutter
     (Android, iOS e Web) e os runtimes Node.js (Preview) e .NET 10 (Cloud Run).
@@ -695,6 +695,126 @@ paths:
         '503':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/portfolio:
+    get:
+      operationId: getPortfolioV1
+      tags: [Carteira]
+      summary: Retorna o snapshot consolidado da carteira do investidor autenticado
+      responses:
+        '200':
+          description: Snapshot consolidado da carteira (assets, transactions, customProducts, priceAlerts, corporateEventOverrides, classTargets)
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/portfolio/transactions:
+    post:
+      operationId: addPortfolioTransactionV1
+      tags: [Carteira]
+      summary: Registra uma nova transação e reconsolida posição e preço médio no Firestore
+      responses:
+        '201':
+          description: Transação criada e posição reconsolidada
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/portfolio/transactions/{id}:
+    delete:
+      operationId: deletePortfolioTransactionV1
+      tags: [Carteira]
+      summary: Remove uma transação da carteira e reconsolida os ativos afetados
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Transação removida e carteira reconsolidada
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/portfolio/targets:
+    put:
+      operationId: updatePortfolioTargetsV1
+      tags: [Carteira]
+      summary: Atualiza as metas de alocação por classe de ativo
+      responses:
+        '200':
+          description: Metas atualizadas com sucesso
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/portfolio/import:
+    post:
+      operationId: importPortfolioTransactionsV1
+      tags: [Carteira]
+      summary: Importa transações em lote com deduplicação determinística e reconsolidação
+      responses:
+        '200':
+          description: Resumo de importados, duplicados ignorados e ativos consolidados
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/portfolio/export:
+    get:
+      operationId: exportPortfolioV1
+      tags: [Carteira]
+      summary: Exporta a carteira em formato canônico JSON ou CSV
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema: { type: string, enum: [json, csv], default: json }
+      responses:
+        '200':
+          description: Snapshot exportado
+
+  /api/v1/portfolio/reset:
+    post:
+      operationId: resetPortfolioV1
+      tags: [Carteira]
+      summary: Limpa toda a carteira do investidor mediante confirmação explícita (confirmPhrase = ZERAR) retornando backup prévio
+      responses:
+        '200':
+          description: Backup gerado e carteira zerada
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/admin/market/dumps/ingest:
+    post:
+      operationId: adminIngestMarketDumpV1
+      tags: [Administração]
+      summary: Ingestão administrativa de dumps de Dados de Mercado / CVM no escopo compartilhado (requer role admin)
+      responses:
+        '200':
+          description: Dump ingerido e persistido no escopo global /market/*
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/admin/market/snapshots/refresh:
+    post:
+      operationId: adminRefreshMarketSnapshotsV1
+      tags: [Administração]
+      summary: Atualiza snapshots compartilhados de mercado em /market/snapshots/* (requer role admin)
+      responses:
+        '200':
+          description: Snapshots globais atualizados
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/admin/system/status:
+    get:
+      operationId: adminGetSystemStatusV1
+      tags: [Administração]
+      summary: Diagnóstico administrativo completo (dumps, snapshots globais, IA e Firestore)
+      responses:
+        '200':
+          description: Status administrativo do sistema
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
 components:
   responses:
     ErrorResponse:
@@ -891,8 +1011,12 @@ components:
         scopes:
           type: array
           items: { type: string }
-        serverRuntime: { type: string, example: node-express }
-        serverVersion: { type: string, example: 2.5.0 }
+        roles:
+          type: array
+          items: { type: string, enum: [investor, admin] }
+        isAdmin: { type: boolean }
+        serverRuntime: { type: string, example: dotnet-10 }
+        serverVersion: { type: string, example: 3.0.0 }
         scalarUrl: { type: string, example: /scalar }
 
     OAuthTokenResponse:
