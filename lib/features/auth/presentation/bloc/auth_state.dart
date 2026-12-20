@@ -32,6 +32,8 @@ final class AuthState extends Equatable {
       status == AuthStatus.forbidden || session.isForbidden;
   bool get isBusy =>
       status == AuthStatus.loading || status == AuthStatus.authenticating;
+  List<String> get roles => session.roles;
+  bool get isAdmin => session.isAdmin;
 
   AuthState copyWith({
     AuthStatus? status,

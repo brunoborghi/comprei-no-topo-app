@@ -43,4 +43,26 @@ abstract interface class PortfolioRepository {
     required bool isAuthenticated,
     required CustomProductEntity product,
   });
+
+  /// Clears all portfolio collections via the .NET 10 API (`POST /api/v1/portfolio/reset`)
+  /// after explicit confirmation ("ZERAR"), returning the pre-reset JSON backup.
+  Future<Result<PortfolioResetResultEntity>> resetPortfolio({
+    required String ownerId,
+    required bool isAuthenticated,
+    required String confirmPhrase,
+  });
+}
+
+final class PortfolioResetResultEntity {
+  const PortfolioResetResultEntity({
+    required this.cleared,
+    required this.deletedCounts,
+    required this.backupJson,
+    required this.resetAt,
+  });
+
+  final bool cleared;
+  final Map<String, int> deletedCounts;
+  final String backupJson;
+  final String resetAt;
 }

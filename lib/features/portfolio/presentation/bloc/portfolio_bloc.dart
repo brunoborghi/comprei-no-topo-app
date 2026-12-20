@@ -44,6 +44,10 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       _onCustomProductSaved,
       transformer: droppable(),
     );
+    on<PortfolioResetRequested>(
+      _onResetRequested,
+      transformer: droppable(),
+    );
     on<PortfolioFeedbackCleared>(_onFeedbackCleared);
   }
 
@@ -296,11 +300,63 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     );
   }
 
+  Future<void> _onResetRequested(
+    PortfolioResetRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: PortfolioLoadStatus.refreshing,
+        clearError: true,
+        clearFeedback: true,
+      ),
+    );
+
+    final result = await _portfolioRepository.resetPortfolio(
+      ownerId: state.ownerId,
+      isAuthenticated: state.isAuthenticated,
+      confirmPhrase: event.confirmPhrase,
+    );
+
+    result.fold(
+      onSuccess: (resetRes) {
+        const emptySnapshot = PortfolioSnapshot();
+        final emptySummary = _valuationService.computeSummary(emptySnapshot);
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            snapshot: emptySnapshot,
+            summary: emptySummary,
+            clearUndo: true,
+            lastResetBackupJson: resetRes.backupJson,
+            feedbackMessage:
+                'Carteira zerada com sucesso. Backup JSON pronto para download.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
+  }
+
   void _onFeedbackCleared(
     PortfolioFeedbackCleared event,
     Emitter<PortfolioState> emit,
   ) {
-    emit(state.copyWith(clearFeedback: true, clearError: true));
+    emit(
+      state.copyWith(
+        clearFeedback: true,
+        clearError: true,
+        clearResetBackup: true,
+      ),
+    );
   }
 
   PortfolioSnapshot _applyQuotesToSnapshot(

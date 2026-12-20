@@ -74,6 +74,8 @@ abstract interface class MarketRemoteDataSource {
     String? datasetType,
     CancelToken? cancelToken,
   });
+
+  Future<bool> refreshAdminSnapshots({CancelToken? cancelToken});
 }
 
 @LazySingleton(as: MarketRemoteDataSource)
@@ -337,7 +339,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     };
 
     final response = await _dio.post<Map<String, dynamic>>(
-      '/api/market/dumps/ingest',
+      '/api/v1/admin/market/dumps/ingest',
       data: Stream<List<int>>.fromIterable([bytes]),
       options: Options(
         headers: headers,
@@ -353,5 +355,14 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
       fallbackFileName: fileName,
       fallbackDatasetType: datasetType,
     );
+  }
+
+  @override
+  Future<bool> refreshAdminSnapshots({CancelToken? cancelToken}) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/admin/market/snapshots/refresh',
+      cancelToken: cancelToken,
+    );
+    return response.data?['refreshed'] == true;
   }
 }

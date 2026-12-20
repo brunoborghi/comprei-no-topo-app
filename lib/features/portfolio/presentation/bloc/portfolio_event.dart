@@ -107,3 +107,12 @@ final class PortfolioCustomProductSaved extends PortfolioEvent {
 final class PortfolioFeedbackCleared extends PortfolioEvent {
   const PortfolioFeedbackCleared();
 }
+
+final class PortfolioResetRequested extends PortfolioEvent {
+  const PortfolioResetRequested({required this.confirmPhrase});
+
+  final String confirmPhrase;
+
+  @override
+  List<Object?> get props => [confirmPhrase];
+}

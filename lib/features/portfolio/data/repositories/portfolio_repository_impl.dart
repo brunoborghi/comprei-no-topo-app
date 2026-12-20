@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
@@ -8,6 +9,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:injectable/injectable.dart';
 
@@ -15,21 +17,34 @@ import 'package:injectable/injectable.dart';
 class PortfolioRepositoryImpl implements PortfolioRepository {
   PortfolioRepositoryImpl(
     this._localDataSource,
-    this._remoteDataSource,
-  );
+    this._remoteDataSource, [
+    this._apiDataSource,
+  ]);
 
   final PortfolioLocalDataSource _localDataSource;
   final PortfolioRemoteDataSource _remoteDataSource;
+  final PortfolioApiDataSource? _apiDataSource;
 
   @override
   Stream<PortfolioSnapshot> watchPortfolio({
     required String ownerId,
     required bool isAuthenticated,
-  }) {
+  }) async* {
     if (!isAuthenticated || ownerId == 'guest') {
-      return _localDataSource.watchLocalSnapshot();
+      yield* _localDataSource.watchLocalSnapshot();
+      return;
     }
-    return _remoteDataSource.watchCloudPortfolio(ownerId);
+    if (_apiDataSource != null) {
+      try {
+        final snapshot = await _apiDataSource.fetchPortfolio();
+        await _localDataSource.saveSnapshot(snapshot);
+        yield snapshot;
+        return;
+      } catch (_) {
+        // Fallback to direct Firestore stream if API is temporarily unreachable.
+      }
+    }
+    yield* _remoteDataSource.watchCloudPortfolio(ownerId);
   }
 
   @override
@@ -42,12 +57,16 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        await _remoteDataSource.saveTransactionAndAssets(
-          uid: ownerId,
-          transaction: transaction,
-          updatedAssets: updatedAssets,
-          deletedAssetId: deletedAssetId,
-        );
+        if (_apiDataSource != null) {
+          await _apiDataSource.addTransaction(transaction);
+        } else {
+          await _remoteDataSource.saveTransactionAndAssets(
+            uid: ownerId,
+            transaction: transaction,
+            updatedAssets: updatedAssets,
+            deletedAssetId: deletedAssetId,
+          );
+        }
       }
 
       final current = _localDataSource.readSnapshot();
@@ -112,7 +131,11 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        await _remoteDataSource.saveClassTargets(uid: ownerId, targets: targets);
+        if (_apiDataSource != null) {
+          await _apiDataSource.updateClassTargets(targets);
+        } else {
+          await _remoteDataSource.saveClassTargets(uid: ownerId, targets: targets);
+        }
       }
       final current = _localDataSource.readSnapshot();
       await _localDataSource.saveSnapshot(
@@ -165,6 +188,58 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     } catch (_) {
       return const Err(
         FirestoreFailure(message: 'Não foi possível salvar o produto.'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<PortfolioResetResultEntity>> resetPortfolio({
+    required String ownerId,
+    required bool isAuthenticated,
+    required String confirmPhrase,
+  }) async {
+    if (confirmPhrase.trim() != 'ZERAR') {
+      return const Err(
+        ValidationFailure(
+          message: 'Confirmação inválida. Digite exatamente "ZERAR".',
+        ),
+      );
+    }
+
+    try {
+      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+        final res = await _apiDataSource.resetPortfolio(
+          confirmPhrase: confirmPhrase.trim(),
+        );
+        await _localDataSource.saveSnapshot(const PortfolioSnapshot());
+        return Success(
+          PortfolioResetResultEntity(
+            cleared: res.cleared,
+            deletedCounts: res.deletedCounts,
+            backupJson: res.backupJson,
+            resetAt: res.resetAt,
+          ),
+        );
+      }
+
+      await _localDataSource.saveSnapshot(const PortfolioSnapshot());
+      return Success(
+        PortfolioResetResultEntity(
+          cleared: true,
+          deletedCounts: const {'assets': 0, 'transactions': 0},
+          backupJson: '{}',
+          resetAt: DateTime.now().toUtc().toIso8601String(),
+        ),
+      );
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error']?.toString() ??
+              'Falha ao zerar a carteira na API.')
+          : 'Falha de conexão ao zerar a carteira.';
+      return Err(ServerFailure(message: msg, statusCode: e.response?.statusCode));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível zerar a carteira agora.'),
       );
     }
   }

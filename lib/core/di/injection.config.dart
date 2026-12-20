@@ -103,6 +103,8 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_
     as _i1022;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart'
     as _i996;
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
+    as _i716;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart'
     as _i312;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_remote_datasource.dart'
@@ -278,10 +280,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1067.PriceAlertEvaluatorService>(),
       ),
     );
+    gh.lazySingleton<_i716.PortfolioApiDataSource>(
+      () => _i716.PortfolioApiDataSourceImpl(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
         gh<_i312.PortfolioLocalDataSource>(),
         gh<_i715.PortfolioRemoteDataSource>(),
+        gh<_i716.PortfolioApiDataSource>(),
       ),
     );
     gh.lazySingleton<_i990.SaveClassTargetsUseCase>(

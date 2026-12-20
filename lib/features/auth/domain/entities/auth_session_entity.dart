@@ -47,6 +47,8 @@ final class AuthSessionEntity extends Equatable {
   bool get isAuthenticated => mode == AuthSessionMode.authenticated;
   bool get isGuest => mode == AuthSessionMode.guest;
   bool get isForbidden => mode == AuthSessionMode.forbidden;
+  List<String> get roles => backendAuth?.roles ?? const ['investor'];
+  bool get isAdmin => backendAuth?.isAdmin ?? false;
 
   @override
   List<Object?> get props => [
