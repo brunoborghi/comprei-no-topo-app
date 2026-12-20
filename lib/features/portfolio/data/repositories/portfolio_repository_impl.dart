@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -286,6 +287,71 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     } catch (_) {
       return const Err(
         ServerFailure(message: 'Não foi possível importar o lote agora.'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<PortfolioSnapshot>> reconcilePortfolio({
+    required String ownerId,
+    required bool isAuthenticated,
+  }) async {
+    try {
+      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+        await _apiDataSource.reconcilePortfolio();
+        final snapshot = await _apiDataSource.fetchPortfolio();
+        await _localDataSource.saveSnapshot(snapshot);
+        return Success(snapshot);
+      }
+      return Success(_localDataSource.readSnapshot());
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error']?.toString() ??
+              'Falha ao recalcular a consolidação da carteira.')
+          : 'Falha de conexão ao recalcular a carteira.';
+      return Err(ServerFailure(message: msg, statusCode: e.response?.statusCode));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível recalcular a carteira agora.'),
+      );
+    }
+  }
+
+  @override
+  Future<Result<PortfolioSnapshot>> updateAssetValuation({
+    required String ownerId,
+    required bool isAuthenticated,
+    required String ticker,
+    double? manualBalanceBrl,
+    YieldCurveConfig? yieldCurve,
+    String? name,
+  }) async {
+    try {
+      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+        await _apiDataSource.updateAssetValuation(
+          ticker: ticker,
+          manualBalanceBrl: manualBalanceBrl,
+          yieldCurve: yieldCurve,
+          name: name,
+        );
+        final snapshot = await _apiDataSource.fetchPortfolio();
+        await _localDataSource.saveSnapshot(snapshot);
+        return Success(snapshot);
+      }
+      return const Err(
+        ServerFailure(
+          message: 'Autenticação necessária para atualizar valuation na API.',
+        ),
+      );
+    } on DioException catch (e) {
+      final msg = e.response?.data is Map
+          ? (e.response!.data['error']?.toString() ??
+              'Falha ao atualizar valuation do ativo.')
+          : 'Falha de conexão ao atualizar valuation.';
+      return Err(ServerFailure(message: msg, statusCode: e.response?.statusCode));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível atualizar o ativo agora.'),
       );
     }
   }

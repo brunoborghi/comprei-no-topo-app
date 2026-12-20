@@ -116,3 +116,24 @@ final class PortfolioResetRequested extends PortfolioEvent {
   @override
   List<Object?> get props => [confirmPhrase];
 }
+
+final class PortfolioReconcileRequested extends PortfolioEvent {
+  const PortfolioReconcileRequested();
+}
+
+final class PortfolioAssetValuationUpdated extends PortfolioEvent {
+  const PortfolioAssetValuationUpdated({
+    required this.ticker,
+    this.manualBalanceBrl,
+    this.yieldCurve,
+    this.name,
+  });
+
+  final String ticker;
+  final double? manualBalanceBrl;
+  final YieldCurveConfig? yieldCurve;
+  final String? name;
+
+  @override
+  List<Object?> get props => [ticker, manualBalanceBrl, yieldCurve, name];
+}

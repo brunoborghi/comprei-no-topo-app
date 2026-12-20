@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
 abstract interface class PortfolioRepository {
   /// Streams real-time portfolio data (Firestore named DB when authenticated,
@@ -58,6 +59,24 @@ abstract interface class PortfolioRepository {
     required String ownerId,
     required bool isAuthenticated,
     required List<PortfolioTransactionEntity> transactions,
+  });
+
+  /// Recomputes consolidated positions, fixed income curves, Tesouro PU,
+  /// and real monthly wealth history via `POST /api/v1/portfolio/reconcile`.
+  Future<Result<PortfolioSnapshot>> reconcilePortfolio({
+    required String ownerId,
+    required bool isAuthenticated,
+  });
+
+  /// Updates manual current balance and/or yield curve for a non-listed asset
+  /// via `PUT /api/v1/portfolio/assets/{ticker}/valuation`.
+  Future<Result<PortfolioSnapshot>> updateAssetValuation({
+    required String ownerId,
+    required bool isAuthenticated,
+    required String ticker,
+    double? manualBalanceBrl,
+    YieldCurveConfig? yieldCurve,
+    String? name,
   });
 }
 

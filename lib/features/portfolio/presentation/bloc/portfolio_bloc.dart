@@ -48,6 +48,14 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       _onResetRequested,
       transformer: droppable(),
     );
+    on<PortfolioReconcileRequested>(
+      _onReconcileRequested,
+      transformer: droppable(),
+    );
+    on<PortfolioAssetValuationUpdated>(
+      _onAssetValuationUpdated,
+      transformer: droppable(),
+    );
     on<PortfolioFeedbackCleared>(_onFeedbackCleared);
   }
 
@@ -331,6 +339,95 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
             lastResetBackupJson: resetRes.backupJson,
             feedbackMessage:
                 'Carteira zerada com sucesso. Backup JSON pronto para download.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onReconcileRequested(
+    PortfolioReconcileRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: PortfolioLoadStatus.refreshing,
+        clearError: true,
+        clearFeedback: true,
+      ),
+    );
+
+    final result = await _portfolioRepository.reconcilePortfolio(
+      ownerId: state.ownerId,
+      isAuthenticated: state.isAuthenticated,
+    );
+
+    result.fold(
+      onSuccess: (rawSnapshot) {
+        final enriched = _applyQuotesToSnapshot(rawSnapshot, state.liveQuotes);
+        final summary = _valuationService.computeSummary(enriched);
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            snapshot: enriched,
+            summary: summary,
+            feedbackMessage:
+                'Consolidação recalculada com curvas de Renda Fixa, Tesouro e histórico completo.',
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onAssetValuationUpdated(
+    PortfolioAssetValuationUpdated event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: PortfolioLoadStatus.refreshing,
+        clearError: true,
+        clearFeedback: true,
+      ),
+    );
+
+    final result = await _portfolioRepository.updateAssetValuation(
+      ownerId: state.ownerId,
+      isAuthenticated: state.isAuthenticated,
+      ticker: event.ticker,
+      manualBalanceBrl: event.manualBalanceBrl,
+      yieldCurve: event.yieldCurve,
+      name: event.name,
+    );
+
+    result.fold(
+      onSuccess: (rawSnapshot) {
+        final enriched = _applyQuotesToSnapshot(rawSnapshot, state.liveQuotes);
+        final summary = _valuationService.computeSummary(enriched);
+        emit(
+          state.copyWith(
+            status: PortfolioLoadStatus.ready,
+            snapshot: enriched,
+            summary: summary,
+            feedbackMessage: 'Saldo/curva de ${event.ticker.toUpperCase()} atualizado.',
             clearError: true,
           ),
         );
