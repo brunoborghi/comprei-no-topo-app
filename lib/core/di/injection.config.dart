@@ -85,10 +85,14 @@ import 'package:comprei_no_topo_app/features/market_news/data/datasources/market
     as _i1063;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
     as _i313;
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_intelligence_repository_impl.dart'
+    as _i932;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_quotes_repository_impl.dart'
     as _i931;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart'
     as _i277;
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart'
+    as _i707;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart'
     as _i706;
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart'
@@ -307,10 +311,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i412.ApiHealthService>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
     );
-    gh.factory<_i577.MarketIntelligenceCubit>(
-      () => _i577.MarketIntelligenceCubit(
+    gh.lazySingleton<_i707.MarketIntelligenceRepository>(
+      () => _i932.MarketIntelligenceRepositoryImpl(
         gh<_i242.MarketRemoteDataSource>(),
         gh<_i1063.MarketSnapshotsFirestoreDataSource>(),
+      ),
+    );
+    gh.factory<_i577.MarketIntelligenceCubit>(
+      () => _i577.MarketIntelligenceCubit(
+        gh<_i707.MarketIntelligenceRepository>(),
       ),
     );
     gh.lazySingleton<_i706.MarketQuotesRepository>(
@@ -328,7 +337,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
     );
     gh.factory<_i11.CvmFinancialsCubit>(
-      () => _i11.CvmFinancialsCubit(gh<_i242.MarketRemoteDataSource>()),
+      () => _i11.CvmFinancialsCubit(gh<_i707.MarketIntelligenceRepository>()),
     );
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i412.ApiHealthService>()),

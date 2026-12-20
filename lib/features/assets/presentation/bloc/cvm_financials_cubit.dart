@@ -1,5 +1,5 @@
-import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -43,10 +43,10 @@ final class CvmFinancialsState extends Equatable {
 
 @injectable
 class CvmFinancialsCubit extends Cubit<CvmFinancialsState> {
-  CvmFinancialsCubit(this._remoteDataSource)
+  CvmFinancialsCubit(this._repository)
       : super(const CvmFinancialsState());
 
-  final MarketRemoteDataSource _remoteDataSource;
+  final MarketIntelligenceRepository _repository;
 
   static final RegExp b3TickerPattern = RegExp(r'^[A-Z]{4}\d{1,2}$');
 
@@ -79,7 +79,7 @@ class CvmFinancialsCubit extends Cubit<CvmFinancialsState> {
     );
 
     try {
-      final result = await _remoteDataSource.getCvmFinancials(clean);
+      final result = await _repository.getCvmFinancials(clean);
       if (isClosed) return;
       if (result == null) {
         emit(

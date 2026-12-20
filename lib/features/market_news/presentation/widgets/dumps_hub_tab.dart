@@ -1,0 +1,241 @@
+part of 'dados_de_mercado_widgets.dart';
+
+/// Sub-aba `Central de Dumps` (8 datasets `.jsonl.zip` + upload + Cloud Sync).
+class DumpsHubTab extends StatelessWidget {
+  const DumpsHubTab({super.key});
+
+  Future<void> _pickAndUpload(
+    BuildContext context, {
+    String? datasetType,
+  }) async {
+    final cubit = context.read<MarketIntelligenceCubit>();
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['zip', 'jsonl'],
+    );
+    if (files.isEmpty) return;
+    final file = files.first;
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) return;
+
+    await cubit.uploadDump(
+      fileName: file.name,
+      bytes: bytes,
+      datasetType: datasetType,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final isAdmin = context.select<AuthBloc, bool>(
+      (b) => b.state.isAdmin,
+    );
+
+    return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
+      builder: (context, state) {
+        final status = state.dumpStatus;
+
+        return CntSectionCard(
+          title: isAdmin
+              ? 'Central de Dumps · ADMIN (.jsonl.zip)'
+              : 'Central de Dumps (.jsonl.zip)',
+          subtitle: status != null
+              ? '${status.loadedCount} de ${status.totalSupported} datasets carregados · ${status.totalRecordsIndexed} registros indexados'
+              : 'Dados compartilhados de mercado gerenciados pela API',
+          action: isAdmin
+              ? Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('admin_refresh_snapshots_button'),
+                      onPressed: state.syncingCloud
+                          ? null
+                          : () => context
+                              .read<MarketIntelligenceCubit>()
+                              .refreshAdminSnapshots(),
+                      icon: state.syncingCloud
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(LucideIcons.cloudUpload, size: 15),
+                      label: const Text('Atualizar Snapshots Globais'),
+                    ),
+                    FilledButton.icon(
+                      key: const Key('admin_upload_dump_button'),
+                      onPressed: state.uploading
+                          ? null
+                          : () => _pickAndUpload(context),
+                      icon: state.uploading
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(LucideIcons.upload, size: 15),
+                      label: Text(
+                        state.uploading ? 'Enviando...' : 'Enviar Dump (.zip)',
+                      ),
+                    ),
+                  ],
+                )
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!isAdmin) ...[
+                Container(
+                  key: const Key('admin_restricted_notice'),
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: c.borderSubtle),
+                  ),
+                  child: Text(
+                    'A ingestão de dumps e atualização de snapshots globais é restrita a administradores.',
+                    style: t.micro.copyWith(color: c.textSecondary),
+                  ),
+                ),
+              ],
+              if (state.feedbackMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: c.positiveSoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: c.positive.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    state.feedbackMessage!,
+                    style: t.micro.copyWith(color: c.positive),
+                  ),
+                ),
+              ],
+              if (state.error != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: c.negativeSoft,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: c.negative.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    state.error!,
+                    style: t.micro.copyWith(color: c.negative),
+                  ),
+                ),
+              ],
+              if (state.loading && status == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (status == null || status.datasets.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'Nenhum status de dump retornado pelo servidor.',
+                    style: t.label.copyWith(color: c.textSecondary),
+                  ),
+                )
+              else
+                Column(
+                  children: [
+                    for (var i = 0; i < status.datasets.length; i++) ...[
+                      _DumpDatasetRow(
+                        meta: status.datasets[i],
+                        uploading: state.uploading,
+                        onUpload: isAdmin
+                            ? () => _pickAndUpload(
+                                  context,
+                                  datasetType: status.datasets[i].key,
+                                )
+                            : null,
+                      ),
+                      if (i < status.datasets.length - 1)
+                        Divider(height: 1, color: c.borderSubtle),
+                    ],
+                  ],
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+class _DumpDatasetRow extends StatelessWidget {
+  const _DumpDatasetRow({
+    required this.meta,
+    required this.uploading,
+    required this.onUpload,
+  });
+
+  final DumpDatasetMetaEntity meta;
+  final bool uploading;
+  final VoidCallback? onUpload;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: meta.loaded ? c.positive : c.borderStrong,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(meta.label, style: t.bodySemiBold),
+                const SizedBox(height: 2),
+                Text(
+                  meta.loaded
+                      ? '${meta.recordCount} registros · ${meta.tickersIndexed} tickers · ${meta.fileName ?? meta.expectedFilePrefix}'
+                      : meta.description.isNotEmpty
+                          ? meta.description
+                          : 'Aguardando ${meta.expectedFilePrefix}.jsonl.zip',
+                  style: t.micro.copyWith(color: c.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          if (onUpload != null) ...[
+            const SizedBox(width: 10),
+            OutlinedButton(
+              onPressed: uploading ? null : onUpload,
+              child: Text(meta.loaded ? 'Atualizar' : 'Importar'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
