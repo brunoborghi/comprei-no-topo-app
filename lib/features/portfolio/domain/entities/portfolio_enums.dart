@@ -11,10 +11,27 @@ enum AssetClass {
   final String label;
 
   static AssetClass fromContract(String? raw) {
-    return values.firstWhere(
-      (e) => e.label == raw,
-      orElse: () => AssetClass.acoesBr,
-    );
+    if (raw == null || raw.trim().isEmpty) return AssetClass.acoesBr;
+    final trimmed = raw.trim();
+    for (final value in values) {
+      if (value.label.toLowerCase() == trimmed.toLowerCase()) {
+        return value;
+      }
+    }
+    return switch (trimmed.toLowerCase()) {
+      'ações br' || 'acoes br' || 'ações' || 'acoes' || 'etfs' || 'etf' || 'bdrs' || 'bdr' =>
+        AssetClass.acoesBr,
+      'fiis' || 'fii' || 'fundos imobiliários' || 'fundos imobiliarios' =>
+        AssetClass.fiis,
+      'stocks eua' || 'stocks' || 'ações eua' || 'acoes eua' || 'reits' || 'reit' || 'etfs internacionais' || 'etf internacional' =>
+        AssetClass.stocksEua,
+      'tesouro' || 'tesouro direto' => AssetClass.tesouro,
+      'renda fixa' || 'cdb' || 'lci' || 'lca' || 'rdb' || 'debêntures' || 'debentures' =>
+        AssetClass.rendaFixa,
+      'previdência / outros' || 'previdencia / outros' || 'previdência' || 'previdencia' || 'previdência privada' || 'previdencia privada' || 'outros' || 'cripto' || 'criptomoedas' || 'crypto' =>
+        AssetClass.previdenciaOutros,
+      _ => AssetClass.acoesBr,
+    };
   }
 }
 
@@ -50,14 +67,17 @@ enum TransactionGroup {
   negociacao('Negociação'),
   fluxoExterno('Fluxo externo'),
   renda('Renda'),
-  custo('Custo');
+  custo('Custo'),
+  eventoCorporativo('Evento corporativo');
 
   const TransactionGroup(this.label);
   final String label;
 
   static TransactionGroup fromContract(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return TransactionGroup.negociacao;
+    final lower = raw.trim().toLowerCase();
     return values.firstWhere(
-      (e) => e.label == raw,
+      (e) => e.label.toLowerCase() == lower,
       orElse: () => TransactionGroup.negociacao,
     );
   }
@@ -71,19 +91,32 @@ enum TransactionType {
   dividendo('Dividendo', TransactionGroup.renda),
   rendimento('Rendimento', TransactionGroup.renda),
   jcp('JCP', TransactionGroup.renda),
-  taxaCorretagem('Taxa/Corretagem', TransactionGroup.custo);
+  taxaCorretagem('Taxa/Corretagem', TransactionGroup.custo),
+  desdobramento('Desdobramento', TransactionGroup.eventoCorporativo),
+  grupamento('Grupamento', TransactionGroup.eventoCorporativo),
+  bonificacao('Bonificação', TransactionGroup.eventoCorporativo);
 
   const TransactionType(this.label, this.defaultGroup);
   final String label;
   final TransactionGroup defaultGroup;
 
   bool get isIncome => defaultGroup == TransactionGroup.renda;
+  bool get isCorporateEvent =>
+      defaultGroup == TransactionGroup.eventoCorporativo;
 
   static TransactionType fromContract(String? raw) {
-    return values.firstWhere(
-      (e) => e.label == raw,
-      orElse: () => TransactionType.compra,
-    );
+    if (raw == null || raw.trim().isEmpty) return TransactionType.compra;
+    final lower = raw.trim().toLowerCase();
+    for (final value in values) {
+      if (value.label.toLowerCase() == lower) return value;
+    }
+    return switch (lower) {
+      'bonificacao' || 'bonificação' || 'bonus' || 'bônus' =>
+        TransactionType.bonificacao,
+      'desdobramento' || 'split' => TransactionType.desdobramento,
+      'grupamento' || 'inplit' || 'reverse split' => TransactionType.grupamento,
+      _ => TransactionType.compra,
+    };
   }
 }
 

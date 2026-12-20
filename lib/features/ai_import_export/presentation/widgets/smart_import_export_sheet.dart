@@ -253,13 +253,22 @@ class _SmartImportTab extends StatelessWidget {
               ),
             ),
           SmartImportReviewingProposal() => _buildReviewView(context, state),
-          SmartImportApplyingBatch(:final totalRows) => Center(
+          SmartImportApplyingBatch(
+            :final totalRows,
+            :final currentChunk,
+            :final totalChunks,
+          ) =>
+            Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const CircularProgressIndicator(),
                   const SizedBox(height: 14),
-                  Text('Gravando $totalRows registros em lote...'),
+                  Text(
+                    totalChunks > 1
+                        ? 'Gravando $totalRows registros (Lote $currentChunk/$totalChunks)...'
+                        : 'Gravando $totalRows registros em lote...',
+                  ),
                 ],
               ),
             ),
@@ -287,7 +296,16 @@ class _SmartImportTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () {
+                        final pState = context.read<PortfolioBloc>().state;
+                        context.read<PortfolioBloc>().add(
+                              PortfolioSubscriptionRequested(
+                                ownerId: pState.ownerId,
+                                isAuthenticated: pState.isAuthenticated,
+                              ),
+                            );
+                        Navigator.of(context).pop();
+                      },
                       child: const Text('Fechar'),
                     ),
                   ],

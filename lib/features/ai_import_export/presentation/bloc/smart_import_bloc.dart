@@ -4,8 +4,10 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -153,11 +155,18 @@ final class SmartImportReviewingProposal extends SmartImportState {
 }
 
 final class SmartImportApplyingBatch extends SmartImportState {
-  const SmartImportApplyingBatch(this.totalRows);
+  const SmartImportApplyingBatch(
+    this.totalRows, {
+    this.currentChunk = 1,
+    this.totalChunks = 1,
+  });
+
   final int totalRows;
+  final int currentChunk;
+  final int totalChunks;
 
   @override
-  List<Object?> get props => [totalRows];
+  List<Object?> get props => [totalRows, currentChunk, totalChunks];
 }
 
 final class SmartImportCompleted extends SmartImportState {
@@ -186,8 +195,10 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   SmartImportBloc(
     this._repository,
     this._deduplicationService,
-    this._recordTransactionUseCase,
-  ) : super(const SmartImportIdle()) {
+    this._recordTransactionUseCase, [
+    this._portfolioRepository,
+    this._presetRegistry = const ImportPresetRegistry(),
+  ]) : super(const SmartImportIdle()) {
     on<SmartImportFileSelected>(_onFileSelected, transformer: droppable());
     on<SmartImportRetryAiRequested>(_onRetryAi, transformer: droppable());
     on<SmartImportFallbackLocalRequested>(_onFallbackLocal);
@@ -196,9 +207,13 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     on<SmartImportReset>((_, emit) => emit(const SmartImportIdle()));
   }
 
+  static const int batchChunkSize = 400;
+
   final AiImportExportRepository _repository;
   final ImportDeduplicationService _deduplicationService;
   final RecordTransactionUseCase _recordTransactionUseCase;
+  final PortfolioRepository? _portfolioRepository;
+  final ImportPresetRegistry _presetRegistry;
 
   Future<void> _onFileSelected(
     SmartImportFileSelected event,
@@ -231,6 +246,29 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           return;
         }
 
+        // Level 1: Deterministic pluggable presets (zero AI calls)
+        final presetOutcome = _presetRegistry.tryDetect(
+          sheets: parsed.sheets,
+          existingSnapshot: event.existingSnapshot,
+        );
+        if (presetOutcome is PresetRejectedFile) {
+          emit(SmartImportError(presetOutcome.reason));
+          return;
+        }
+        if (presetOutcome is PresetMatched) {
+          emit(
+            SmartImportReviewingProposal(
+              fileName: event.fileName,
+              sourceLabel: presetOutcome.sourceLabel,
+              usedAi: false,
+              usedFallback: false,
+              rows: presetOutcome.rows,
+            ),
+          );
+          return;
+        }
+
+        // Level 2: Universal Gemini AI + local heuristic fallback for any CSV/XLSX
         await _analyzeExternalSheetsWithAi(
           fileName: parsed.fileName,
           fileType: parsed.fileType,
@@ -320,8 +358,90 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
 
     final toApply = current.rows
         .where((r) => r.action != ImportRowAction.ignorar)
+        .where((r) => r.type.isCorporateEvent || r.totalBrl > 0 || r.quantity > 0)
         .toList(growable: false);
     final ignoredCount = current.rows.length - toApply.length;
+
+    if (event.isAuthenticated &&
+        event.ownerId != 'guest' &&
+        _portfolioRepository != null) {
+      final now = DateTime.now().toUtc();
+      final entities = toApply
+          .map(
+            (row) => PortfolioTransactionEntity(
+              id: row.rowId,
+              ownerId: event.ownerId,
+              date: row.date,
+              group: row.type.defaultGroup,
+              type: row.type,
+              ticker: row.ticker,
+              assetClass: row.assetClass,
+              quantity: row.quantity,
+              unitPrice: row.unitPrice,
+              totalBrl: row.totalBrl,
+              feesBrl: row.feesBrl,
+              status: 'Confirmado',
+              notes: row.notes,
+              yieldCurve: row.yieldCurve,
+              currency: row.currency,
+              externalId: row.externalId,
+              eventFactor: row.eventFactor,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          )
+          .toList(growable: false);
+
+      final totalChunks =
+          entities.isEmpty ? 1 : (entities.length / batchChunkSize).ceil();
+      var imported = 0;
+      var skippedByServer = 0;
+
+      for (var chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+        final start = chunkIndex * batchChunkSize;
+        final end = (start + batchChunkSize).clamp(0, entities.length);
+        final chunk = entities.sublist(start, end);
+        if (chunk.isEmpty) continue;
+
+        emit(
+          SmartImportApplyingBatch(
+            toApply.length,
+            currentChunk: chunkIndex + 1,
+            totalChunks: totalChunks,
+          ),
+        );
+
+        final res = await _portfolioRepository.importTransactionsBatch(
+          ownerId: event.ownerId,
+          isAuthenticated: event.isAuthenticated,
+          transactions: chunk,
+        );
+
+        String? chunkError;
+        res.fold(
+          onSuccess: (outcome) {
+            imported += outcome.importedCount;
+            skippedByServer += outcome.skippedDuplicatesCount;
+          },
+          onFailure: (failure) {
+            chunkError = failure.message;
+          },
+        );
+
+        if (chunkError != null) {
+          emit(SmartImportError(chunkError!));
+          return;
+        }
+      }
+
+      emit(
+        SmartImportCompleted(
+          importedCount: imported,
+          ignoredCount: ignoredCount + skippedByServer,
+        ),
+      );
+      return;
+    }
 
     emit(SmartImportApplyingBatch(toApply.length));
 
@@ -329,7 +449,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     var imported = 0;
 
     for (final row in toApply) {
-      if (row.totalBrl <= 0) continue;
+      if (!row.type.isCorporateEvent && row.totalBrl <= 0) continue;
       final res = await _recordTransactionUseCase(
         RecordTransactionParams(
           ownerId: event.ownerId,
@@ -341,7 +461,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           assetName: row.name,
           assetClass: row.assetClass,
           sector: 'Importado',
-          currency: CurrencyCode.brl,
+          currency: row.currency,
           quantity: row.quantity,
           unitPrice: row.unitPrice,
           totalBrl: row.totalBrl,

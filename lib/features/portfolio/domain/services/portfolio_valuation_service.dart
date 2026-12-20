@@ -167,6 +167,33 @@ final class PortfolioValuationService {
           updatedAt: timestamp,
         );
 
+      case TransactionType.desdobramento:
+      case TransactionType.bonificacao:
+        final newQty = existing.quantity + quantity;
+        if (newQty <= 0.000001) return existing;
+        final newInvested = existing.investedBrl + totalBrl;
+        final newAvgPrice = newInvested / newQty;
+        final newBalance = newQty * existing.currentPrice * existing.fxRate;
+        return existing.copyWith(
+          quantity: newQty,
+          avgPrice: newAvgPrice,
+          investedBrl: newInvested,
+          balanceBrl: newBalance,
+          updatedAt: timestamp,
+        );
+
+      case TransactionType.grupamento:
+        final newQty = (existing.quantity - quantity).clamp(0.0, double.infinity);
+        if (newQty <= 0.000001) return existing;
+        final newAvgPrice = existing.investedBrl / newQty;
+        final newBalance = newQty * existing.currentPrice * existing.fxRate;
+        return existing.copyWith(
+          quantity: newQty,
+          avgPrice: newAvgPrice,
+          balanceBrl: newBalance,
+          updatedAt: timestamp,
+        );
+
       case TransactionType.dividendo:
       case TransactionType.rendimento:
       case TransactionType.jcp:
