@@ -1,0 +1,62 @@
+name: Deploy Flutter Web to Render (deploy/web)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-web-render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish-web:
+    name: Analyze, Test & Publish Flutter Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate API_BASE_URL variable
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::Repository Variable API_BASE_URL não configurada (ex.: https://comprei-no-topo-api-dotnet10-xxxx.run.app)."
+            exit 1
+          fi
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis (flutter analyze)
+        run: flutter analyze
+
+      - name: Run unit & widget tests (flutter test)
+        run: flutter test
+
+      - name: Build Flutter Web (Release)
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          flutter build web --release \
+            --dart-define=API_BASE_URL="${API_BASE_URL}"
+
+      - name: Publish build/web to deploy/web branch (Render Static Site)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: deploy/web
+          publish_dir: ./build/web
+          force_orphan: true
+          commit_message: "chore(deploy): publish Flutter Web build (${{ github.sha }})"
