@@ -1,8 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
-import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_snapshots_firestore_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -78,22 +77,19 @@ final class MarketIntelligenceState extends Equatable {
 
 @injectable
 class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
-  MarketIntelligenceCubit(
-    this._remoteDataSource,
-    this._snapshotsDataSource,
-  ) : super(const MarketIntelligenceState());
+  MarketIntelligenceCubit(this._repository)
+      : super(const MarketIntelligenceState());
 
-  final MarketRemoteDataSource _remoteDataSource;
-  final MarketSnapshotsFirestoreDataSource _snapshotsDataSource;
+  final MarketIntelligenceRepository _repository;
 
   Future<void> loadAll() async {
     emit(state.copyWith(loading: true, clearError: true));
     try {
       final results = await Future.wait<Object?>([
-        _safe(() => _remoteDataSource.getMacroSnapshot()),
-        _safe(() => _remoteDataSource.getTreasurySnapshot()),
-        _safe(() => _remoteDataSource.getInvestorFlow(state.flowRange)),
-        _safe(() => _remoteDataSource.getDumpStatus()),
+        _safe(() => _repository.getMacroSnapshot()),
+        _safe(() => _repository.getTreasurySnapshot()),
+        _safe(() => _repository.getInvestorFlow(state.flowRange)),
+        _safe(() => _repository.getDumpStatus()),
       ]);
       if (isClosed) return;
       emit(
@@ -120,7 +116,7 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
     if (range == state.flowRange && state.investorFlow != null) return;
     emit(state.copyWith(flowRange: range, clearError: true));
     try {
-      final flow = await _remoteDataSource.getInvestorFlow(range);
+      final flow = await _repository.getInvestorFlow(range);
       if (isClosed) return;
       emit(state.copyWith(investorFlow: flow));
     } catch (_) {
@@ -142,7 +138,7 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
       ),
     );
     try {
-      final result = await _remoteDataSource.uploadDumpBytes(
+      final result = await _repository.uploadDumpBytes(
         fileName: fileName,
         bytes: bytes,
         datasetType: datasetType,
@@ -177,7 +173,7 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
       ),
     );
     try {
-      final ok = await _remoteDataSource.refreshAdminSnapshots();
+      final ok = await _repository.refreshAdminSnapshots();
       if (isClosed) return;
       emit(
         state.copyWith(
@@ -209,7 +205,7 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
       ),
     );
     try {
-      final count = await _snapshotsDataSource.syncBundle(
+      final count = await _repository.syncSnapshotsToCloud(
         uid: uid,
         macro: state.macro,
         treasury: state.treasury,
