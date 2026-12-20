@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 enum AppNavGroup {
   carteira('Carteira'),
   mercadoENoticias('Mercado e Notícias'),
-  planejamento('Planejamento');
+  planejamento('Planejamento'),
+  administracao('Administração');
 
   const AppNavGroup(this.label);
 
@@ -103,6 +104,17 @@ enum AppDestination {
     group: AppNavGroup.planejamento,
     icon: LucideIcons.receiptText,
     isMobilePrimary: false,
+  ),
+  administracao(
+    id: 'admin',
+    path: '/admin',
+    label: 'Administração',
+    mobileLabel: 'Admin',
+    subtitle: 'Central de Dumps (.jsonl.zip), snapshots globais e saúde da API',
+    group: AppNavGroup.administracao,
+    icon: LucideIcons.shield,
+    isMobilePrimary: false,
+    adminOnly: true,
   );
 
   const AppDestination({
@@ -114,6 +126,7 @@ enum AppDestination {
     required this.group,
     required this.icon,
     required this.isMobilePrimary,
+    this.adminOnly = false,
   });
 
   final String id;
@@ -124,6 +137,7 @@ enum AppDestination {
   final AppNavGroup group;
   final IconData icon;
   final bool isMobilePrimary;
+  final bool adminOnly;
 
   /// Alias kept for any screen referencing `selectedIcon`.
   IconData get selectedIcon => icon;
@@ -139,7 +153,7 @@ enum AppDestination {
         AppDestination.explorar,
       ];
 
-  /// Exact 5 overflow sections shown inside the mobile "Mais" BottomSheet.
+  /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
         AppDestination.proventos,
         AppDestination.risco,
@@ -148,6 +162,16 @@ enum AppDestination {
         AppDestination.ir,
       ];
 
-  static List<AppDestination> byGroup(AppNavGroup group) =>
-      values.where((d) => d.group == group).toList(growable: false);
+  static List<AppDestination> mobileOverflowFor({required bool isAdmin}) => [
+        ...mobileOverflow,
+        if (isAdmin) AppDestination.administracao,
+      ];
+
+  static List<AppDestination> byGroup(
+    AppNavGroup group, {
+    bool includeAdmin = false,
+  }) =>
+      values
+          .where((d) => d.group == group && (includeAdmin || !d.adminOnly))
+          .toList(growable: false);
 }
