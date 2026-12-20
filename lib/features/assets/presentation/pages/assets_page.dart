@@ -574,7 +574,10 @@ class _AssetsPageState extends State<AssetsPage> {
   }) {
     final c = context.cnt;
     final isSelected = isDesktopMasterDetail && asset.id == selectedAsset?.id;
-    final positive = asset.priceChangePct >= 0;
+    final returnPct = asset.investedBrl > 0
+        ? ((asset.balanceBrl - asset.investedBrl) / asset.investedBrl) * 100.0
+        : (asset.personalReturnPct ?? 0.0);
+    final positive = returnPct >= 0;
     final classColor = c.assetClassColor(asset.assetClass.label);
 
     return CntPressable(
@@ -677,7 +680,7 @@ class _AssetsPageState extends State<AssetsPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  AppFormatters.percent(asset.priceChangePct),
+                  AppFormatters.percent(returnPct),
                   style: CntTheme.monoNum(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

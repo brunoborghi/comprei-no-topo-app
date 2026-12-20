@@ -526,7 +526,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     return switch (cls) {
       AssetClass.acoesBr => 'Ações',
       AssetClass.fiis => 'FIIs',
+      AssetClass.bdrs => 'BDRs',
       AssetClass.stocksEua => 'EUA',
+      AssetClass.cripto => 'Cripto',
       AssetClass.tesouro => 'Tesouro',
       AssetClass.rendaFixa => 'RF',
       AssetClass.previdenciaOutros => 'Prev.',

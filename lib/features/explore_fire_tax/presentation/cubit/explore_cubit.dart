@@ -234,7 +234,9 @@ class ExploreCubit extends Cubit<ExploreState> {
     return switch (assetClass) {
       AssetClass.acoesBr => 'acoes',
       AssetClass.fiis => 'fiis',
+      AssetClass.bdrs => 'bdrs',
       AssetClass.stocksEua => 'eua',
+      AssetClass.cripto => 'cripto',
       AssetClass.tesouro ||
       AssetClass.rendaFixa ||
       AssetClass.previdenciaOutros =>

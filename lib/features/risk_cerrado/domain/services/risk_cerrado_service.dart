@@ -223,7 +223,9 @@ final class RiskCerradoService {
   double _classVolatility(AssetClass assetClass) => switch (assetClass) {
         AssetClass.acoesBr => 22.0,
         AssetClass.fiis => 11.5,
+        AssetClass.bdrs => 20.0,
         AssetClass.stocksEua => 19.0,
+        AssetClass.cripto => 55.0,
         AssetClass.tesouro => 4.5,
         AssetClass.rendaFixa => 2.5,
         AssetClass.previdenciaOutros => 5.0,
@@ -232,7 +234,9 @@ final class RiskCerradoService {
   double _classBeta(AssetClass assetClass) => switch (assetClass) {
         AssetClass.acoesBr => 1.05,
         AssetClass.fiis => 0.45,
+        AssetClass.bdrs => 0.78,
         AssetClass.stocksEua => 0.72,
+        AssetClass.cripto => 1.65,
         AssetClass.tesouro => 0.08,
         AssetClass.rendaFixa => 0.04,
         AssetClass.previdenciaOutros => 0.15,

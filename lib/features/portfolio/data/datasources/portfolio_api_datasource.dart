@@ -293,6 +293,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       );
     }
 
+    final personalReturnPct = invested > 0
+        ? ((balance - invested) / invested) * 100.0
+        : 0.0;
+
     return PortfolioAssetEntity(
       id: (m['id'] ?? ticker).toString(),
       ownerId: (m['ownerId'] ?? fallbackUid).toString(),
@@ -307,6 +311,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       fxRate: _toDouble(m['fxRate'], fallback: 1.0),
       balanceBrl: balance,
       investedBrl: invested,
+      personalReturnPct: personalReturnPct,
       targetPct: _toDouble(m['targetPct']),
       customProductId: m['customProductId']?.toString(),
       yieldCurve: curve,

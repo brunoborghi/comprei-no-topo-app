@@ -15,7 +15,9 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_c
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -205,6 +207,17 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        if (isFixedOrPrev)
+                          OutlinedButton.icon(
+                            key: const Key('configure_valuation_button'),
+                            onPressed: () =>
+                                _openValuationEditor(context, asset),
+                            icon: const Icon(
+                              LucideIcons.slidersHorizontal,
+                              size: 15,
+                            ),
+                            label: const Text('Curva / Saldo'),
+                          ),
                         if (!isFixedOrPrev)
                           OutlinedButton.icon(
                             onPressed: () {
@@ -303,6 +316,167 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         ],
       ),
     );
+  }
+
+  Future<void> _openValuationEditor(
+    BuildContext context,
+    PortfolioAssetEntity asset,
+  ) async {
+    final c = context.cnt;
+    final t = context.cntText;
+    final bloc = context.read<PortfolioBloc>();
+
+    var selectedCurve = asset.yieldCurve?.curveType ?? YieldCurveType.pctCdi;
+    final rateCtrl = TextEditingController(
+      text: asset.yieldCurve != null
+          ? asset.yieldCurve!.rateValue.toStringAsFixed(2).replaceAll('.', ',')
+          : '',
+    );
+    final balanceCtrl = TextEditingController(
+      text: asset.balanceBrl > 0
+          ? asset.balanceBrl.toStringAsFixed(2).replaceAll('.', ',')
+          : '',
+    );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: c.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + bottomInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Curva / Saldo · ${asset.ticker}',
+                      style: t.sectionTitle,
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetCtx).pop(),
+                      icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Configure a curva anual contratada ou informe o saldo atual real (útil para Previdência e Renda Fixa).',
+                  style: t.micro.copyWith(color: c.textSecondary),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final ct in YieldCurveType.values)
+                      CntPressable(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => setModalState(() => selectedCurve = ct),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selectedCurve == ct
+                                ? c.primarySoft
+                                : c.surface,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selectedCurve == ct
+                                  ? c.primary
+                                  : c.borderSubtle,
+                            ),
+                          ),
+                          child: Text(
+                            ct.label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: selectedCurve == ct
+                                  ? c.primary
+                                  : c.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: rateCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Taxa da curva (ex.: 100 para 100% CDI ou 12,5)',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: balanceCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Saldo atual manual em R\$ (opcional)',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    final parsedRate = double.tryParse(
+                      rateCtrl.text.trim().replaceAll('.', '').replaceAll(',', '.'),
+                    );
+                    final parsedBal = double.tryParse(
+                      balanceCtrl.text
+                          .trim()
+                          .replaceAll('.', '')
+                          .replaceAll(',', '.'),
+                    );
+                    bloc.add(
+                      PortfolioAssetValuationUpdated(
+                        ticker: asset.ticker,
+                        manualBalanceBrl:
+                            parsedBal != null && parsedBal > 0 ? parsedBal : null,
+                        yieldCurve: parsedRate != null && parsedRate > 0
+                            ? YieldCurveConfig(
+                                curveType: selectedCurve,
+                                rateValue: parsedRate,
+                              )
+                            : null,
+                      ),
+                    );
+                    Navigator.of(sheetCtx).pop();
+                  },
+                  icon: const Icon(LucideIcons.check, size: 16),
+                  label: const Text('Salvar e Recalcular'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    rateCtrl.dispose();
+    balanceCtrl.dispose();
   }
 
   Widget _buildOwnedPositionStrip(

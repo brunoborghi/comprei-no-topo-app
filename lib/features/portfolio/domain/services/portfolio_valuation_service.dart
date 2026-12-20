@@ -8,11 +8,13 @@ final class QuoteUpdateInput {
   const QuoteUpdateInput({
     required this.price,
     this.changePct,
+    this.currency,
     this.label = 'Ao vivo',
   });
 
   final double price;
   final double? changePct;
+  final String? currency;
   final String label;
 }
 
@@ -52,7 +54,10 @@ final class PortfolioValuationService {
     double? usdBrlRate,
   }) {
     final updated = assets.map((asset) {
-      if (asset.isCustomCurveAsset) {
+      if (asset.isCustomCurveAsset ||
+          asset.assetClass == AssetClass.rendaFixa ||
+          asset.assetClass == AssetClass.tesouro ||
+          asset.assetClass == AssetClass.previdenciaOutros) {
         return asset;
       }
 
@@ -66,7 +71,14 @@ final class PortfolioValuationService {
         return asset;
       }
 
-      final newPrice = quote?.price ?? asset.currentPrice;
+      final isCryptoUsdToBrl = asset.assetClass == AssetClass.cripto &&
+          asset.currency == CurrencyCode.brl &&
+          quote?.currency?.toUpperCase() == 'USD';
+      final newPrice = quote != null
+          ? (isCryptoUsdToBrl
+              ? quote.price * (usdBrlRate ?? 5.72)
+              : quote.price)
+          : asset.currentPrice;
       final newBalanceBrl = asset.quantity * newPrice * effectiveFx;
       final personalReturn = asset.investedBrl > 0
           ? ((newBalanceBrl - asset.investedBrl) / asset.investedBrl) * 100.0
@@ -309,7 +321,9 @@ final class PortfolioValuationService {
     return switch (assetClass) {
       AssetClass.acoesBr => 22.0,
       AssetClass.fiis => 11.5,
+      AssetClass.bdrs => 20.0,
       AssetClass.stocksEua => 19.0,
+      AssetClass.cripto => 55.0,
       AssetClass.tesouro => 4.5,
       AssetClass.rendaFixa => 2.5,
       AssetClass.previdenciaOutros => 5.0,

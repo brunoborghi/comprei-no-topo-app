@@ -75,7 +75,9 @@ class CntColors extends ThemeExtension<CntColors> {
   static const Map<String, Color> assetClassColors = {
     'Ações BR': Color(0xFFA78BFA),
     'FIIs': Color(0xFF2DD4BF),
+    'BDRs': Color(0xFF38BDF8),
     'Stocks EUA': Color(0xFF60A5FA),
+    'Cripto': Color(0xFFF97316),
     'Tesouro': Color(0xFFF59E0B),
     'Renda Fixa': Color(0xFF818CF8),
     'Previdência / Outros': Color(0xFFFB7185),
@@ -86,7 +88,9 @@ class CntColors extends ThemeExtension<CntColors> {
   static const Map<String, Color> lightAssetClassColors = {
     'Ações BR': Color(0xFF6D28D9),
     'FIIs': Color(0xFF0D9488),
+    'BDRs': Color(0xFF0284C7),
     'Stocks EUA': Color(0xFF2563EB),
+    'Cripto': Color(0xFFEA580C),
     'Tesouro': Color(0xFFD97706),
     'Renda Fixa': Color(0xFF4F46E5),
     'Previdência / Outros': Color(0xFFE11D48),
