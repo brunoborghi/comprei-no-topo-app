@@ -4,6 +4,26 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:equatable/equatable.dart';
 
+final class MonthlyWealthPointEntity extends Equatable {
+  const MonthlyWealthPointEntity({
+    required this.month,
+    required this.label,
+    required this.wealthBrl,
+    required this.investedBrl,
+  });
+
+  /// ISO year-month (`YYYY-MM`), e.g. `2020-04`.
+  final String month;
+
+  /// Human label in pt-BR, e.g. `Abr/20`.
+  final String label;
+  final double wealthBrl;
+  final double investedBrl;
+
+  @override
+  List<Object?> get props => [month, label, wealthBrl, investedBrl];
+}
+
 /// Full reactive snapshot of a user's portfolio state.
 final class PortfolioSnapshot extends Equatable {
   const PortfolioSnapshot({
@@ -11,6 +31,7 @@ final class PortfolioSnapshot extends Equatable {
     this.transactions = const [],
     this.customProducts = const [],
     this.classTargets = defaultClassTargets,
+    this.consolidatedHistory = const [],
   });
 
   static const Map<AssetClass, double> defaultClassTargets = {
@@ -26,18 +47,21 @@ final class PortfolioSnapshot extends Equatable {
   final List<PortfolioTransactionEntity> transactions;
   final List<CustomProductEntity> customProducts;
   final Map<AssetClass, double> classTargets;
+  final List<MonthlyWealthPointEntity> consolidatedHistory;
 
   PortfolioSnapshot copyWith({
     List<PortfolioAssetEntity>? assets,
     List<PortfolioTransactionEntity>? transactions,
     List<CustomProductEntity>? customProducts,
     Map<AssetClass, double>? classTargets,
+    List<MonthlyWealthPointEntity>? consolidatedHistory,
   }) {
     return PortfolioSnapshot(
       assets: assets ?? this.assets,
       transactions: transactions ?? this.transactions,
       customProducts: customProducts ?? this.customProducts,
       classTargets: classTargets ?? this.classTargets,
+      consolidatedHistory: consolidatedHistory ?? this.consolidatedHistory,
     );
   }
 
@@ -47,6 +71,7 @@ final class PortfolioSnapshot extends Equatable {
         transactions,
         customProducts,
         classTargets,
+        consolidatedHistory,
       ];
 }
 

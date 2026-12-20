@@ -49,6 +49,13 @@ abstract interface class PortfolioApiDataSource {
   Future<PortfolioResetApiResponse> resetPortfolio({
     required String confirmPhrase,
   });
+  Future<void> reconcilePortfolio();
+  Future<void> updateAssetValuation({
+    required String ticker,
+    double? manualBalanceBrl,
+    YieldCurveConfig? yieldCurve,
+    String? name,
+  });
 }
 
 @LazySingleton(as: PortfolioApiDataSource)
@@ -149,6 +156,32 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     );
   }
 
+  @override
+  Future<void> reconcilePortfolio() async {
+    await _dio.post<Map<String, dynamic>>('/api/v1/portfolio/reconcile');
+  }
+
+  @override
+  Future<void> updateAssetValuation({
+    required String ticker,
+    double? manualBalanceBrl,
+    YieldCurveConfig? yieldCurve,
+    String? name,
+  }) async {
+    await _dio.put<Map<String, dynamic>>(
+      '/api/v1/portfolio/assets/${Uri.encodeComponent(ticker.trim().toUpperCase())}/valuation',
+      data: {
+        'manualBalanceBrl': ?manualBalanceBrl,
+        if (yieldCurve != null)
+          'yieldCurve': {
+            'curveType': yieldCurve.curveType.contractValue,
+            'rateValue': yieldCurve.rateValue,
+          },
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      },
+    );
+  }
+
   Map<String, dynamic> _toTransactionPayload(PortfolioTransactionEntity tx) => {
         'date': tx.date,
         'group': tx.group.label,
@@ -216,11 +249,32 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       }
     }
 
+    final consolidatedHistory = <MonthlyWealthPointEntity>[];
+    final rawSummary = data['consolidatedSummary'];
+    if (rawSummary is Map && rawSummary['monthlyHistory'] is List) {
+      for (final item in rawSummary['monthlyHistory'] as List) {
+        if (item is Map) {
+          final month = (item['month'] ?? '').toString();
+          if (month.isEmpty) continue;
+          final label = (item['label'] ?? month).toString();
+          consolidatedHistory.add(
+            MonthlyWealthPointEntity(
+              month: month,
+              label: label,
+              wealthBrl: _toDouble(item['wealthBrl']),
+              investedBrl: _toDouble(item['investedBrl']),
+            ),
+          );
+        }
+      }
+    }
+
     return PortfolioSnapshot(
       assets: assets,
       transactions: transactions,
       customProducts: customProducts,
       classTargets: classTargets,
+      consolidatedHistory: consolidatedHistory,
     );
   }
 

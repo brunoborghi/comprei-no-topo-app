@@ -21,14 +21,15 @@ import 'package:material_ui/material_ui.dart';
 enum _ChartMode { patrimonio, retorno }
 
 enum _ChartHorizon {
-  m3('3M', 4),
   m6('6M', 6),
-  m12('12M', 12),
-  all('Tudo', 18);
+  m12('1A', 12),
+  m24('2A', 24),
+  m60('5A', 60),
+  all('Tudo', null);
 
   const _ChartHorizon(this.label, this.points);
   final String label;
-  final int points;
+  final int? points;
 }
 
 /// Executive Portfolio Overview (`visao-geral`) aligned 1:1 with
@@ -46,7 +47,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       TextEditingController(text: '5000');
 
   _ChartMode _chartMode = _ChartMode.patrimonio;
-  _ChartHorizon _horizon = _ChartHorizon.m12;
+  _ChartHorizon _horizon = _ChartHorizon.all;
   final Set<BenchmarkSeriesKey> _activeBenchmarks = {
     BenchmarkSeriesKey.cdi,
     BenchmarkSeriesKey.ibov,
@@ -217,7 +218,11 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           _buildWealthEvolutionCard(
                             context,
                             summary,
+                            consolidatedHistory:
+                                state.snapshot.consolidatedHistory,
                             isMasked: isMasked,
+                            isRefreshing: state.status ==
+                                PortfolioLoadStatus.refreshing,
                           ),
                           PortfolioHealthRiskCard(
                             summary: summary,
@@ -229,7 +234,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       _buildWealthEvolutionCard(
                         context,
                         summary,
+                        consolidatedHistory: state.snapshot.consolidatedHistory,
                         isMasked: isMasked,
+                        isRefreshing:
+                            state.status == PortfolioLoadStatus.refreshing,
                       ),
                       const SizedBox(height: 16),
                       PortfolioHealthRiskCard(
@@ -286,19 +294,26 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   Widget _buildWealthEvolutionCard(
     BuildContext context,
     PortfolioSummaryEntity summary, {
+    required List<MonthlyWealthPointEntity> consolidatedHistory,
     required bool isMasked,
+    required bool isRefreshing,
   }) {
     final c = context.cnt;
     // Privacy rule 1:1 with PulsoView.tsx: auto-force Retorno % when masked.
     final effectiveMode = isMasked ? _ChartMode.retorno : _chartMode;
 
-    final fullSeries = _buildHistoricalSeries(summary);
-    final slicedWealth = fullSeries.wealth
-        .sublist(math.max(0, fullSeries.wealth.length - _horizon.points));
+    final fullSeries = _buildHistoricalSeries(summary, consolidatedHistory);
+    final limit = _horizon.points;
+    final slicedWealth = limit == null
+        ? fullSeries.wealth
+        : fullSeries.wealth
+            .sublist(math.max(0, fullSeries.wealth.length - limit));
     final slicedReturns = _rebaseBenchmarkReturns(
-      fullSeries.returns.sublist(
-        math.max(0, fullSeries.returns.length - _horizon.points),
-      ),
+      limit == null
+          ? fullSeries.returns
+          : fullSeries.returns.sublist(
+              math.max(0, fullSeries.returns.length - limit),
+            ),
     );
 
     final largestDrift = _findLargestUnderweight(summary);
@@ -342,18 +357,54 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       );
     }
 
+    final reconcilePill = CntPressable(
+      borderRadius: BorderRadius.circular(9),
+      haptic: CntHapticLevel.light,
+      onTap: isRefreshing
+          ? null
+          : () => context
+              .read<PortfolioBloc>()
+              .add(const PortfolioReconcileRequested()),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: c.borderSubtle, width: 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.refreshCw, size: 12, color: c.textSecondary),
+            const SizedBox(width: 5),
+            Text(
+              isRefreshing ? 'Recalculando...' : 'Recalcular',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: c.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return CntSectionCard(
       title: 'Evolução Patrimonial',
       subtitle: effectiveMode == _ChartMode.patrimonio
-          ? 'Curva de patrimônio consolidado vs capital líquido aplicado'
+          ? (consolidatedHistory.length >= 2
+              ? 'Histórico consolidado real (${consolidatedHistory.first.label} – ${consolidatedHistory.last.label})'
+              : 'Curva de patrimônio consolidado vs capital líquido aplicado')
           : 'Rentabilidade acumulada comparada aos principais benchmarks',
       action: isMobile
-          ? driftPill
+          ? driftPill ?? reconcilePill
           : Wrap(
               spacing: 8,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                reconcilePill,
                 ?driftPill,
                 CntSegmentedTabs<_ChartMode>(
                   selected: effectiveMode,
@@ -1119,7 +1170,53 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
 }
 
 ({List<WealthPoint> wealth, List<BenchmarkReturnPoint> returns})
-    _buildHistoricalSeries(PortfolioSummaryEntity summary) {
+    _buildHistoricalSeries(
+  PortfolioSummaryEntity summary,
+  List<MonthlyWealthPointEntity> consolidatedHistory,
+) {
+  if (consolidatedHistory.length >= 2) {
+    final wealthPoints = <WealthPoint>[];
+    final returnPoints = <BenchmarkReturnPoint>[];
+    final count = consolidatedHistory.length;
+
+    for (var i = 0; i < count; i++) {
+      final p = consolidatedHistory[i];
+      wealthPoints.add(
+        WealthPoint(
+          label: p.label,
+          wealth: p.wealthBrl,
+          invested: p.investedBrl,
+        ),
+      );
+
+      final profitPct = p.investedBrl > 0
+          ? ((p.wealthBrl - p.investedBrl) / p.investedBrl) * 100.0
+          : 0.0;
+      final personalIdx = 100.0 + profitPct;
+
+      // Monthly compound benchmark baselines from month 0
+      final cdi = 100.0 * math.pow(1.0092, i);
+      final ipca = 100.0 * math.pow(1.0042, i);
+      final ibov = 100.0 * math.pow(1.0078, i) * (1 + math.sin(i * 0.55) * 0.02);
+      final ifix = 100.0 * math.pow(1.0058, i) * (1 + math.cos(i * 0.45) * 0.01);
+      final sp500 = 100.0 * math.pow(1.0105, i) * (1 + math.sin(i * 0.4) * 0.018);
+
+      returnPoints.add(
+        BenchmarkReturnPoint(
+          label: p.label,
+          personalPct: personalIdx,
+          cdiPct: cdi,
+          ipcaPct: ipca,
+          ibovPct: ibov,
+          ifixPct: ifix,
+          sp500Pct: sp500,
+        ),
+      );
+    }
+
+    return (wealth: wealthPoints, returns: returnPoints);
+  }
+
   const labels = [
     'Nov/24', 'Dez/24', 'Jan/25', 'Fev/25', 'Mar/25', 'Abr/25',
     'Mai/25', 'Jun/25', 'Jul/25', 'Ago/25', 'Set/25', 'Out/25',
