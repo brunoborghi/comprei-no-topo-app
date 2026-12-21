@@ -259,8 +259,18 @@ final class DividendsAnalyticsService {
       projectedAnnual += asset.balanceBrl * (dy / 100.0);
     }
 
+    final effectiveWeightedDy = weightedDy > 0.01
+        ? weightedDy
+        : (totalBalance > 0 && total12m > 0
+            ? (total12m / totalBalance) * 100.0
+            : 0.0);
+    final effectiveProjectedAnnual =
+        projectedAnnual > 0.01 ? projectedAnnual : total12m;
+
     final averageYoc = totalInvested > 0
-        ? ((total12m > 0 ? total12m : projectedAnnual) / totalInvested) * 100.0
+        ? ((total12m > 0 ? total12m : effectiveProjectedAnnual) /
+                totalInvested) *
+            100.0
         : 0.0;
 
     final monthlyComparison = List<MonthlyDividendComparison>.generate(
@@ -320,9 +330,9 @@ final class DividendsAnalyticsService {
       total12mBrl: total12m,
       monthlyAverageBrl: monthlyAvg,
       yoyGrowthPct: yoyGrowth,
-      averageDyPct: weightedDy,
+      averageDyPct: effectiveWeightedDy,
       averageYocPct: averageYoc,
-      projectedAnnualBrl: projectedAnnual > 0 ? projectedAnnual : total12m,
+      projectedAnnualBrl: effectiveProjectedAnnual,
       monthlyComparison: monthlyComparison,
       topPayers: payers.take(8).toList(growable: false),
       distributionByClass: byClass,
