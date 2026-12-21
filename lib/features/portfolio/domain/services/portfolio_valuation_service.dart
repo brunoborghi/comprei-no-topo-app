@@ -285,13 +285,31 @@ final class PortfolioValuationService {
         ? ((totalProfitPct - 11.25) / estimatedVol).clamp(-3.0, 5.0)
         : 0.0;
 
+    final bffDivs = snapshot.dividendsSummary;
+    final effectiveProjectedDividends =
+        (bffDivs != null && bffDivs.projectedAnnualBrl > 0)
+            ? bffDivs.projectedAnnualBrl
+            : projectedDividends;
+    final effectiveWeightedDy = (bffDivs != null &&
+            bffDivs.projectedAnnualBrl > 0 &&
+            totalBalance > 0)
+        ? (bffDivs.projectedAnnualBrl / totalBalance) * 100.0
+        : weightedDySum;
+    final effectiveUpcomingDividends =
+        (bffDivs != null && bffDivs.upcomingTotalBrl > 0)
+            ? bffDivs.upcomingTotalBrl
+            : (bffDivs != null && bffDivs.monthlyAverage12mBrl > 0
+                ? bffDivs.monthlyAverage12mBrl
+                : effectiveProjectedDividends / 12.0);
+
     return PortfolioSummaryEntity(
       totalBalanceBrl: totalBalance,
       totalInvestedBrl: totalInvested,
       totalProfitBrl: totalProfit,
       totalProfitPct: totalProfitPct,
-      weightedDy12mPct: weightedDySum,
-      projectedAnnualDividendsBrl: projectedDividends,
+      weightedDy12mPct: effectiveWeightedDy,
+      projectedAnnualDividendsBrl: effectiveProjectedDividends,
+      upcomingDividendsBrl: effectiveUpcomingDividends,
       weightedFundamentalScore:
           normalizedAssets.isEmpty ? 0.0 : weightedScoreSum.clamp(0.0, 100.0),
       estimatedVolatilityPct: estimatedVol,

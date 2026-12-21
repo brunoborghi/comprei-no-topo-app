@@ -87,6 +87,7 @@ final class ConsolidatedDividendEntryEntity extends Equatable {
     required this.netTotalBrl,
     required this.source,
     required this.label,
+    this.status = 'Pago',
   });
 
   final String id;
@@ -102,6 +103,7 @@ final class ConsolidatedDividendEntryEntity extends Equatable {
   final double netTotalBrl;
   final String source;
   final String label;
+  final String status;
 
   @override
   List<Object?> get props => [
@@ -118,6 +120,7 @@ final class ConsolidatedDividendEntryEntity extends Equatable {
         netTotalBrl,
         source,
         label,
+        status,
       ];
 }
 
@@ -174,6 +177,7 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
     required this.monthlySeries,
     required this.byTicker,
     required this.entries,
+    this.upcomingTotalBrl = 0.0,
   });
 
   final double totalAllTimeBrl;
@@ -184,6 +188,7 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
   final List<ConsolidatedMonthlyDividendEntity> monthlySeries;
   final List<ConsolidatedDividendsByTickerEntity> byTicker;
   final List<ConsolidatedDividendEntryEntity> entries;
+  final double upcomingTotalBrl;
 
   @override
   List<Object?> get props => [
@@ -195,6 +200,7 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
         monthlySeries,
         byTicker,
         entries,
+        upcomingTotalBrl,
       ];
 }
 
@@ -310,6 +316,7 @@ final class PortfolioSummaryEntity extends Equatable {
     required this.totalProfitPct,
     required this.weightedDy12mPct,
     required this.projectedAnnualDividendsBrl,
+    this.upcomingDividendsBrl = 0.0,
     required this.weightedFundamentalScore,
     required this.estimatedVolatilityPct,
     required this.estimatedSharpe,
@@ -326,6 +333,7 @@ final class PortfolioSummaryEntity extends Equatable {
   final double totalProfitPct;
   final double weightedDy12mPct;
   final double projectedAnnualDividendsBrl;
+  final double upcomingDividendsBrl;
   final double weightedFundamentalScore;
   final double estimatedVolatilityPct;
   final double estimatedSharpe;
@@ -343,6 +351,7 @@ final class PortfolioSummaryEntity extends Equatable {
         totalProfitPct,
         weightedDy12mPct,
         projectedAnnualDividendsBrl,
+        upcomingDividendsBrl,
         weightedFundamentalScore,
         estimatedVolatilityPct,
         estimatedSharpe,
