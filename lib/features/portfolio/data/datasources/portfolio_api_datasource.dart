@@ -322,6 +322,96 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       }
     }
 
+    DividendsConsolidatedSummaryEntity? dividendsSummary;
+    if (rawSummary is Map && rawSummary['dividendsSummary'] is Map) {
+      final rawDiv = rawSummary['dividendsSummary'] as Map;
+      final monthlySeries = <ConsolidatedMonthlyDividendEntity>[];
+      if (rawDiv['monthlySeries'] is List) {
+        for (final item in rawDiv['monthlySeries'] as List) {
+          if (item is Map) {
+            final month = (item['month'] ?? '').toString();
+            if (month.isEmpty) continue;
+            final byClass = <AssetClass, double>{};
+            if (item['byClass'] is Map) {
+              for (final e in (item['byClass'] as Map).entries) {
+                byClass[AssetClass.fromContract(e.key.toString())] =
+                    _toDouble(e.value);
+              }
+            }
+            monthlySeries.add(
+              ConsolidatedMonthlyDividendEntity(
+                month: month,
+                totalBrl: _toDouble(item['totalBrl']),
+                byClass: byClass,
+              ),
+            );
+          }
+        }
+      }
+
+      final byTicker = <ConsolidatedDividendsByTickerEntity>[];
+      if (rawDiv['byTicker'] is List) {
+        for (final item in rawDiv['byTicker'] as List) {
+          if (item is Map) {
+            final ticker = (item['ticker'] ?? '').toString().toUpperCase();
+            if (ticker.isEmpty) continue;
+            byTicker.add(
+              ConsolidatedDividendsByTickerEntity(
+                ticker: ticker,
+                assetClass: AssetClass.fromContract(
+                  (item['assetClass'] ?? '').toString(),
+                ),
+                totalAllTimeBrl: _toDouble(item['totalAllTimeBrl']),
+                total12mBrl: _toDouble(item['total12mBrl']),
+                sharePct: _toDouble(item['sharePct']),
+                eventsCount: _toInt(item['eventsCount']),
+              ),
+            );
+          }
+        }
+      }
+
+      final entries = <ConsolidatedDividendEntryEntity>[];
+      if (rawDiv['entries'] is List) {
+        for (final item in rawDiv['entries'] as List) {
+          if (item is Map) {
+            final ticker = (item['ticker'] ?? '').toString().toUpperCase();
+            if (ticker.isEmpty) continue;
+            entries.add(
+              ConsolidatedDividendEntryEntity(
+                id: (item['id'] ?? '').toString(),
+                date: (item['date'] ?? '').toString(),
+                exDate: (item['exDate'] ?? '').toString(),
+                ticker: ticker,
+                assetClass: AssetClass.fromContract(
+                  (item['assetClass'] ?? '').toString(),
+                ),
+                type: (item['type'] ?? 'Dividendo').toString(),
+                quantity: _toDouble(item['quantity']),
+                unitAmountNative: _toDouble(item['unitAmountNative']),
+                currency: (item['currency'] ?? 'BRL').toString(),
+                fxRate: _toDouble(item['fxRate'], fallback: 1.0),
+                netTotalBrl: _toDouble(item['netTotalBrl']),
+                source: (item['source'] ?? 'market').toString(),
+                label: (item['label'] ?? '').toString(),
+              ),
+            );
+          }
+        }
+      }
+
+      dividendsSummary = DividendsConsolidatedSummaryEntity(
+        totalAllTimeBrl: _toDouble(rawDiv['totalAllTimeBrl']),
+        total12mBrl: _toDouble(rawDiv['total12mBrl']),
+        monthlyAverage12mBrl: _toDouble(rawDiv['monthlyAverage12mBrl']),
+        yoyGrowthPct: _toDouble(rawDiv['yoyGrowthPct']),
+        projectedAnnualBrl: _toDouble(rawDiv['projectedAnnualBrl']),
+        monthlySeries: monthlySeries,
+        byTicker: byTicker,
+        entries: entries,
+      );
+    }
+
     return PortfolioSnapshot(
       assets: assets,
       transactions: transactions,
@@ -332,6 +422,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       totalProfitabilityPct: totalProfitabilityPct,
       classSummaries: classSummaries,
       monthlyProfitability: monthlyProfitability,
+      dividendsSummary: dividendsSummary,
     );
   }
 

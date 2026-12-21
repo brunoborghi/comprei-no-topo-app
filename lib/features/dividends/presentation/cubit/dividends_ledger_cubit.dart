@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_qu
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -53,6 +54,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
 
   List<PortfolioAssetEntity> _assets = const [];
   List<PortfolioTransactionEntity> _transactions = const [];
+  DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
 
   static const int eventsChunkSize = 12;
@@ -83,11 +85,19 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   void syncPortfolioData({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
+    DividendsConsolidatedSummaryEntity? bffDividendsSummary,
     DateTime? now,
   }) {
     _assets = assets;
     _transactions = transactions;
+    _bffDividendsSummary = bffDividendsSummary;
     _recompute(now: now);
+
+    // When the BFF already provides the pre-computed consolidated dividends summary
+    // (persisted in Firestore consolidated/summary), skip chunked /api/market/events calls.
+    if (bffDividendsSummary != null && bffDividendsSummary.entries.isNotEmpty) {
+      return;
+    }
 
     final listedTickers = <String>{
       for (final a in assets)
@@ -261,6 +271,41 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   List<PortfolioTransactionEntity> _mergeEventsIntoTransactions(
     Map<String, List<CorporateEventEntity>> eventsMap,
   ) {
+    final bffDivs = _bffDividendsSummary;
+    if (bffDivs != null && bffDivs.entries.isNotEmpty) {
+      final nowUtc = DateTime.now().toUtc();
+      final ownerId = _assets.isNotEmpty
+          ? _assets.first.ownerId
+          : (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
+      final nonIncomeTxs =
+          _transactions.where((tx) => !tx.type.isIncome).toList();
+      final bffEntries = bffDivs.entries.map((e) {
+        final txType = switch (e.type.toUpperCase()) {
+          'JCP' => TransactionType.jcp,
+          'RENDIMENTO' => TransactionType.rendimento,
+          _ => TransactionType.dividendo,
+        };
+        return PortfolioTransactionEntity(
+          id: e.id.isNotEmpty ? e.id : 'bff_div_${e.ticker}_${e.date}',
+          ownerId: ownerId,
+          date: e.date,
+          group: TransactionGroup.renda,
+          type: txType,
+          ticker: e.ticker,
+          assetClass: e.assetClass,
+          quantity: e.quantity,
+          unitPrice: e.unitAmountNative,
+          totalBrl: e.netTotalBrl,
+          feesBrl: 0.0,
+          status: 'Pago',
+          notes: e.label.isNotEmpty ? e.label : 'Provento consolidado BFF',
+          createdAt: nowUtc,
+          updatedAt: nowUtc,
+        );
+      });
+      return [...nonIncomeTxs, ...bffEntries];
+    }
+
     if (eventsMap.isEmpty) return _transactions;
 
     final assetByTicker = <String, PortfolioAssetEntity>{
