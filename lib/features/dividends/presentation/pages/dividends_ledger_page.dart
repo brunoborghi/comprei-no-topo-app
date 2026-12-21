@@ -1705,13 +1705,20 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           final rawPrev = i < comp.length ? comp[i].previousYearBrl : 0.0;
           final rawVal = targetYear == 2026 ? rawCurr : rawPrev;
           final scaled = rawVal * taxFactor;
-          final upcoming = (upcomingByMonth[monthNum] ?? 0.0) * taxFactor;
+          final upcomingFromSummary = targetYear == summary.referenceYear &&
+                  monthNum - 1 < summary.announcedByMonth.length
+              ? summary.announcedByMonth[monthNum - 1]
+              : 0.0;
+          final upcoming = ((upcomingFromSummary > 0
+                      ? upcomingFromSummary
+                      : (upcomingByMonth[monthNum] ?? 0.0)) *
+                  taxFactor);
           final isFutureMonth =
               targetYear > now.year || (targetYear == now.year && monthNum > now.month);
 
-          final received = isFutureMonth
-              ? 0.0
-              : (scaled - upcoming).clamp(0.0, double.infinity);
+          // `computeSummary` already excludes `A Receber` and future dates from
+          // received monthly totals. Do not subtract announced amounts again.
+          final received = isFutureMonth ? 0.0 : scaled;
 
           return MonthlyDividendBarPoint(
             monthLabel: _months[i],

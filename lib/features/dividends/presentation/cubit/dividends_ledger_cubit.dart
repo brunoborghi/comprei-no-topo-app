@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/dividends/domain/services/corporate_dividend_canonicalizer.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
@@ -56,6 +57,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   List<PortfolioTransactionEntity> _transactions = const [];
   DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
+  DateTime _asOf = DateTime.now().toUtc();
+  static const _canonicalizer = CorporateDividendCanonicalizer();
 
   static const int eventsChunkSize = 12;
 
@@ -91,6 +94,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     _assets = assets;
     _transactions = transactions;
     _bffDividendsSummary = bffDividendsSummary;
+    _asOf = now ?? DateTime.now().toUtc();
     _recompute(now: now);
 
     // When the BFF already provides the pre-computed consolidated dividends summary
@@ -297,7 +301,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
           unitPrice: e.unitAmountNative,
           totalBrl: e.netTotalBrl,
           feesBrl: 0.0,
-          status: 'Pago',
+          status: e.status.trim().isEmpty ? 'Pago' : e.status,
           notes: e.label.isNotEmpty ? e.label : 'Provento consolidado BFF',
           createdAt: nowUtc,
           updatedAt: nowUtc,
@@ -342,7 +346,12 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
       final ownerId = asset?.ownerId ??
           (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
 
-      for (final ev in entry.value) {
+      final cashEvents = _canonicalizer.canonicalize(
+        events: entry.value,
+        assetClass: assetClass,
+      );
+
+      for (final ev in cashEvents) {
         if (ev.kind != CorporateEventKind.dividend &&
             ev.kind != CorporateEventKind.jcp) {
           continue;
@@ -387,7 +396,10 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
             unitPrice: amountPerShare,
             totalBrl: total,
             feesBrl: 0.0,
-            status: 'Pago',
+            status: CorporateDividendCanonicalizer.paymentStatus(
+              paymentDate: date,
+              asOf: _asOf,
+            ),
             notes: ev.label.isNotEmpty ? ev.label : 'Provento via API .NET 10',
             createdAt: nowUtc,
             updatedAt: nowUtc,

@@ -76,6 +76,10 @@ final class DividendsSummaryEntity extends Equatable {
     required this.topPayers,
     required this.distributionByClass,
     required this.heatmapRows,
+    this.announcedByMonth = const [
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ],
+    this.announcedYearBrl = 0,
   });
 
   final int referenceYear;
@@ -89,6 +93,8 @@ final class DividendsSummaryEntity extends Equatable {
   final List<DividendPayerRank> topPayers;
   final Map<AssetClass, double> distributionByClass;
   final List<DividendHeatmapRow> heatmapRows;
+  final List<double> announcedByMonth;
+  final double announcedYearBrl;
 
   @override
   List<Object?> get props => [
@@ -103,6 +109,8 @@ final class DividendsSummaryEntity extends Equatable {
         topPayers,
         distributionByClass,
         heatmapRows,
+        announcedByMonth,
+        announcedYearBrl,
       ];
 }
 
@@ -207,17 +215,29 @@ final class DividendsAnalyticsService {
 
     final currentYearByMonth = List<double>.filled(12, 0.0);
     final previousYearByMonth = List<double>.filled(12, 0.0);
+    final announcedByMonth = List<double>.filled(12, 0.0);
     final byTicker = <String, double>{};
     final tickerClass = <String, AssetClass>{};
     final byClass = <AssetClass, double>{};
     final heatmapByTicker = <String, List<double>>{};
+    final today = DateTime(refNow.year, refNow.month, refNow.day);
 
     for (final tx in incomeTxs) {
       final parsed = tx.parsedDate;
       if (parsed == null) continue;
       final value = tx.totalBrl;
+      final txDay = DateTime(parsed.year, parsed.month, parsed.day);
+      final isUpcoming = _isUpcomingIncome(tx, txDay, today);
 
-      if (!parsed.isBefore(twelveMonthsAgo) && !parsed.isAfter(refNow)) {
+      if (isUpcoming) {
+        if (parsed.year == currentYear &&
+            tx.status.trim().toLowerCase() == 'a receber') {
+          announcedByMonth[parsed.month - 1] += value;
+        }
+        continue;
+      }
+
+      if (!parsed.isBefore(twelveMonthsAgo) && !txDay.isAfter(today)) {
         total12m += value;
       }
 
@@ -240,6 +260,9 @@ final class DividendsAnalyticsService {
         previousYearByMonth[parsed.month - 1] += value;
       }
     }
+
+    final announcedYearTotal =
+        announcedByMonth.fold<double>(0.0, (s, v) => s + v);
 
     final monthlyAvg = total12m / 12.0;
     final yoyGrowth = previousYearTotal > 0
@@ -337,7 +360,18 @@ final class DividendsAnalyticsService {
       topPayers: payers.take(8).toList(growable: false),
       distributionByClass: byClass,
       heatmapRows: heatmapRows,
+      announcedByMonth: announcedByMonth,
+      announcedYearBrl: announcedYearTotal,
     );
+  }
+
+  static bool _isUpcomingIncome(
+    PortfolioTransactionEntity tx,
+    DateTime txDay,
+    DateTime today,
+  ) {
+    if (tx.status.trim().toLowerCase() == 'a receber') return true;
+    return txDay.isAfter(today);
   }
 
   /// Synchronously filters ledger transactions by [group] and free-text [query].
