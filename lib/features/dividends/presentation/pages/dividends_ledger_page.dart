@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends
 import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -155,8 +156,12 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final mult = _year.factor * _taxBasis.factor;
-        final monthlyBars = _buildMonthlyBars(summary, mult);
+        final bffDivs = portfolioState.snapshot.dividendsSummary;
+        final monthlyBars = _buildMonthlyBars(
+          summary,
+          _taxBasis.factor,
+          bffDivs: bffDivs,
+        );
         final receivedTotal = monthlyBars.fold<double>(
           0,
           (s, p) => s + p.received,
@@ -1670,24 +1675,50 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   List<MonthlyDividendBarPoint> _buildMonthlyBars(
     DividendsSummaryEntity summary,
-    double mult,
-  ) {
+    double taxFactor, {
+    DividendsConsolidatedSummaryEntity? bffDivs,
+  }) {
     final comp = summary.monthlyComparison;
+    final now = DateTime.now();
+    final targetYear = _year == _DividendYear.y2026 ? 2026 : 2025;
+
+    // Real announced ('A Receber') totals by month (1..12) from BFF
+    final upcomingByMonth = <int, double>{};
+    if (bffDivs != null) {
+      for (final e in bffDivs.entries) {
+        if (e.status.toLowerCase() != 'a receber') continue;
+        final parts = e.date.split('-');
+        if (parts.length < 2) continue;
+        final y = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        if (y == targetYear && m != null && m >= 1 && m <= 12) {
+          upcomingByMonth[m] = (upcomingByMonth[m] ?? 0.0) + e.netTotalBrl;
+        }
+      }
+    }
+
     return [
       for (var i = 0; i < 12; i++)
         () {
+          final monthNum = i + 1;
           final rawCurr = i < comp.length ? comp[i].currentYearBrl : 0.0;
           final rawPrev = i < comp.length ? comp[i].previousYearBrl : 0.0;
-          final scaled = rawCurr * mult;
-          final isFuture = _year == _DividendYear.y2026 && i >= 9;
-          final isCurrent = _year == _DividendYear.y2026 && i == 8;
+          final rawVal = targetYear == 2026 ? rawCurr : rawPrev;
+          final scaled = rawVal * taxFactor;
+          final upcoming = (upcomingByMonth[monthNum] ?? 0.0) * taxFactor;
+          final isFutureMonth =
+              targetYear > now.year || (targetYear == now.year && monthNum > now.month);
+
+          final received = isFutureMonth
+              ? 0.0
+              : (scaled - upcoming).clamp(0.0, double.infinity);
 
           return MonthlyDividendBarPoint(
             monthLabel: _months[i],
-            received: isFuture ? 0 : (isCurrent ? scaled * 0.65 : scaled),
-            announced: isCurrent ? scaled * 0.35 : 0,
-            estimated: isFuture ? scaled : 0,
-            prevYear: rawPrev * _taxBasis.factor,
+            received: received,
+            announced: upcoming,
+            estimated: isFutureMonth ? scaled : 0.0,
+            prevYear: rawPrev * taxFactor,
           );
         }(),
     ];
@@ -1697,22 +1728,55 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     DividendsSummaryEntity summary,
     double taxFactor,
   ) {
-    final base2026 = math.max(1200.0, summary.total12mBrl) * taxFactor;
-    const factors = [
-      (year: '2023', scale: 0.54),
-      (year: '2024', scale: 0.69),
-      (year: '2025', scale: 0.84),
-      (year: '2026', scale: 1.00),
-    ];
+    final bffDivs = context.read<PortfolioBloc>().state.snapshot.dividendsSummary;
+    if (bffDivs != null && bffDivs.monthlySeries.isNotEmpty) {
+      final byYear = <int, ({double acoes, double fiis, double stocks})>{};
+      for (final m in bffDivs.monthlySeries) {
+        final parts = m.month.split('-');
+        final y = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
+        if (y == null || y < 2023) continue;
+        final cur = byYear[y] ?? (acoes: 0.0, fiis: 0.0, stocks: 0.0);
+        var acoes = cur.acoes;
+        var fiis = cur.fiis;
+        var stocks = cur.stocks;
+        for (final entry in m.byClass.entries) {
+          final v = entry.value * taxFactor;
+          switch (entry.key) {
+            case AssetClass.fiis:
+              fiis += v;
+            case AssetClass.stocksEua:
+            case AssetClass.bdrs:
+            case AssetClass.cripto:
+              stocks += v;
+            default:
+              acoes += v;
+          }
+        }
+        byYear[y] = (acoes: acoes, fiis: fiis, stocks: stocks);
+      }
 
+      if (byYear.isNotEmpty) {
+        final years = byYear.keys.toList()..sort();
+        return [
+          for (final y in years)
+            AnnualDividendBarPoint(
+              yearLabel: '$y',
+              acoesBr: byYear[y]!.acoes,
+              fiis: byYear[y]!.fiis,
+              stocksEua: byYear[y]!.stocks,
+            ),
+        ];
+      }
+    }
+
+    final base2026 = math.max(1200.0, summary.total12mBrl) * taxFactor;
     return [
-      for (final f in factors)
-        AnnualDividendBarPoint(
-          yearLabel: f.year,
-          acoesBr: base2026 * f.scale * 0.48,
-          fiis: base2026 * f.scale * 0.40,
-          stocksEua: base2026 * f.scale * 0.12,
-        ),
+      AnnualDividendBarPoint(
+        yearLabel: '2026',
+        acoesBr: base2026 * 0.48,
+        fiis: base2026 * 0.40,
+        stocksEua: base2026 * 0.12,
+      ),
     ];
   }
 }
