@@ -49,6 +49,10 @@ final class PortfolioAssetEntity extends Equatable {
     this.netBalanceBrl,
     this.netProfitBrl,
     this.netProfitPct,
+    this.variationPct,
+    this.profitabilityPct,
+    this.totalDividendsBrl,
+    this.profitabilityMethod,
   });
 
   final String id;
@@ -91,8 +95,19 @@ final class PortfolioAssetEntity extends Equatable {
   final double? netBalanceBrl;
   final double? netProfitBrl;
   final double? netProfitPct;
+  final double? variationPct;
+  final double? profitabilityPct;
+  final double? totalDividendsBrl;
+  final String? profitabilityMethod;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Simple Variation over remaining cost basis (from BFF or computed fallback).
+  double get effectiveVariationPct => variationPct ?? profitPct;
+
+  /// Cumulative Profitability (TWR / Total Return from BFF, fallback to Variation).
+  double get effectiveProfitabilityPct =>
+      profitabilityPct ?? effectiveVariationPct;
 
   /// Effective BFF display profile (with deterministic fallback for cached docs).
   AssetDisplayProfileEntity get effectiveDisplayProfile =>
@@ -154,6 +169,10 @@ final class PortfolioAssetEntity extends Equatable {
     double? netBalanceBrl,
     double? netProfitBrl,
     double? netProfitPct,
+    double? variationPct,
+    double? profitabilityPct,
+    double? totalDividendsBrl,
+    String? profitabilityMethod,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -198,6 +217,10 @@ final class PortfolioAssetEntity extends Equatable {
       netBalanceBrl: netBalanceBrl ?? this.netBalanceBrl,
       netProfitBrl: netProfitBrl ?? this.netProfitBrl,
       netProfitPct: netProfitPct ?? this.netProfitPct,
+      variationPct: variationPct ?? this.variationPct,
+      profitabilityPct: profitabilityPct ?? this.profitabilityPct,
+      totalDividendsBrl: totalDividendsBrl ?? this.totalDividendsBrl,
+      profitabilityMethod: profitabilityMethod ?? this.profitabilityMethod,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

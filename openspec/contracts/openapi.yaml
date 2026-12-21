@@ -1075,8 +1075,33 @@ components:
         netBalanceBrl: { type: [number, 'null'] }
         netProfitBrl: { type: [number, 'null'] }
         netProfitPct: { type: [number, 'null'] }
+        variationPct: { type: [number, 'null'] }
+        profitabilityPct: { type: [number, 'null'] }
+        totalDividendsBrl: { type: [number, 'null'] }
+        profitabilityMethod: { type: [string, 'null'], enum: [twr_daily, twr_treasury, modified_dietz, null] }
         manualBalanceBrl: { type: [number, 'null'] }
         displayProfile: { $ref: '#/components/schemas/AssetDisplayProfile' }
+
+    AssetClassPerformanceSummary:
+      type: object
+      required: [assetClass, assetCount, balanceBrl, investedBrl, weightPct, variationPct, profitabilityPct]
+      properties:
+        assetClass: { type: string }
+        assetCount: { type: integer }
+        balanceBrl: { type: number }
+        investedBrl: { type: number }
+        weightPct: { type: number }
+        variationPct: { type: number }
+        profitabilityPct: { type: number }
+
+    MonthlyProfitabilityPoint:
+      type: object
+      required: [month, label, portfolioTwrPct, cdiTwrPct]
+      properties:
+        month: { type: string }
+        label: { type: string }
+        portfolioTwrPct: { type: number }
+        cdiTwrPct: { type: number }
 
     UpdateAssetValuationRequest:
       type: object

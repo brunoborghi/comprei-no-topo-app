@@ -24,12 +24,14 @@ class ExecutiveKpiStrip extends StatelessWidget {
     required this.assetCount,
     required this.activeAlertsCount,
     required this.columns,
+    this.totalProfitabilityPct,
   });
 
   final PortfolioSummaryEntity summary;
   final int assetCount;
   final int activeAlertsCount;
   final int columns;
+  final double? totalProfitabilityPct;
 
   @override
   Widget build(BuildContext context) {
@@ -85,22 +87,40 @@ class ExecutiveKpiStrip extends StatelessWidget {
         footerWidget: Row(
           children: [
             Text(
-              AppFormatters.percent(summary.totalProfitPct),
+              'Var. ${AppFormatters.percent(summary.totalProfitPct)}',
               style: CntTheme.monoNum(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: profitColor,
               ),
             ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'sobre custo médio',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
+            if (totalProfitabilityPct != null) ...[
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '· Rent. ${AppFormatters.percent(totalProfitabilityPct!)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CntTheme.monoNum(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: totalProfitabilityPct! >= 0
+                        ? c.positive
+                        : c.negative,
+                  ),
+                ),
               ),
-            ),
+            ] else ...[
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'sobre custo médio',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                ),
+              ),
+            ],
           ],
         ),
       ),

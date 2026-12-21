@@ -24,6 +24,54 @@ final class MonthlyWealthPointEntity extends Equatable {
   List<Object?> get props => [month, label, wealthBrl, investedBrl];
 }
 
+final class AssetClassPerformanceSummaryEntity extends Equatable {
+  const AssetClassPerformanceSummaryEntity({
+    required this.assetClass,
+    required this.assetCount,
+    required this.balanceBrl,
+    required this.investedBrl,
+    required this.weightPct,
+    required this.variationPct,
+    required this.profitabilityPct,
+  });
+
+  final AssetClass assetClass;
+  final int assetCount;
+  final double balanceBrl;
+  final double investedBrl;
+  final double weightPct;
+  final double variationPct;
+  final double profitabilityPct;
+
+  @override
+  List<Object?> get props => [
+        assetClass,
+        assetCount,
+        balanceBrl,
+        investedBrl,
+        weightPct,
+        variationPct,
+        profitabilityPct,
+      ];
+}
+
+final class MonthlyProfitabilityPointEntity extends Equatable {
+  const MonthlyProfitabilityPointEntity({
+    required this.month,
+    required this.label,
+    required this.portfolioTwrPct,
+    required this.cdiTwrPct,
+  });
+
+  final String month;
+  final String label;
+  final double portfolioTwrPct;
+  final double cdiTwrPct;
+
+  @override
+  List<Object?> get props => [month, label, portfolioTwrPct, cdiTwrPct];
+}
+
 /// Full reactive snapshot of a user's portfolio state.
 final class PortfolioSnapshot extends Equatable {
   const PortfolioSnapshot({
@@ -32,6 +80,10 @@ final class PortfolioSnapshot extends Equatable {
     this.customProducts = const [],
     this.classTargets = defaultClassTargets,
     this.consolidatedHistory = const [],
+    this.totalVariationPct,
+    this.totalProfitabilityPct,
+    this.classSummaries = const [],
+    this.monthlyProfitability = const [],
   });
 
   static const Map<AssetClass, double> defaultClassTargets = {
@@ -50,6 +102,10 @@ final class PortfolioSnapshot extends Equatable {
   final List<CustomProductEntity> customProducts;
   final Map<AssetClass, double> classTargets;
   final List<MonthlyWealthPointEntity> consolidatedHistory;
+  final double? totalVariationPct;
+  final double? totalProfitabilityPct;
+  final List<AssetClassPerformanceSummaryEntity> classSummaries;
+  final List<MonthlyProfitabilityPointEntity> monthlyProfitability;
 
   PortfolioSnapshot copyWith({
     List<PortfolioAssetEntity>? assets,
@@ -57,6 +113,10 @@ final class PortfolioSnapshot extends Equatable {
     List<CustomProductEntity>? customProducts,
     Map<AssetClass, double>? classTargets,
     List<MonthlyWealthPointEntity>? consolidatedHistory,
+    double? totalVariationPct,
+    double? totalProfitabilityPct,
+    List<AssetClassPerformanceSummaryEntity>? classSummaries,
+    List<MonthlyProfitabilityPointEntity>? monthlyProfitability,
   }) {
     return PortfolioSnapshot(
       assets: assets ?? this.assets,
@@ -64,6 +124,11 @@ final class PortfolioSnapshot extends Equatable {
       customProducts: customProducts ?? this.customProducts,
       classTargets: classTargets ?? this.classTargets,
       consolidatedHistory: consolidatedHistory ?? this.consolidatedHistory,
+      totalVariationPct: totalVariationPct ?? this.totalVariationPct,
+      totalProfitabilityPct:
+          totalProfitabilityPct ?? this.totalProfitabilityPct,
+      classSummaries: classSummaries ?? this.classSummaries,
+      monthlyProfitability: monthlyProfitability ?? this.monthlyProfitability,
     );
   }
 
@@ -74,6 +139,10 @@ final class PortfolioSnapshot extends Equatable {
         customProducts,
         classTargets,
         consolidatedHistory,
+        totalVariationPct,
+        totalProfitabilityPct,
+        classSummaries,
+        monthlyProfitability,
       ];
 }
 

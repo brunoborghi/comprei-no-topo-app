@@ -207,6 +207,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       assetCount: state.snapshot.assets.length,
                       activeAlertsCount: activeAlertsCount,
                       columns: isDesktop ? 4 : 2,
+                      totalProfitabilityPct:
+                          state.snapshot.totalProfitabilityPct,
                     ),
                     const SizedBox(height: 16),
 
@@ -220,6 +222,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             summary,
                             consolidatedHistory:
                                 state.snapshot.consolidatedHistory,
+                            monthlyProfitability:
+                                state.snapshot.monthlyProfitability,
                             isMasked: isMasked,
                             isRefreshing: state.status ==
                                 PortfolioLoadStatus.refreshing,
@@ -235,6 +239,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         context,
                         summary,
                         consolidatedHistory: state.snapshot.consolidatedHistory,
+                        monthlyProfitability:
+                            state.snapshot.monthlyProfitability,
                         isMasked: isMasked,
                         isRefreshing:
                             state.status == PortfolioLoadStatus.refreshing,
@@ -295,6 +301,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     BuildContext context,
     PortfolioSummaryEntity summary, {
     required List<MonthlyWealthPointEntity> consolidatedHistory,
+    List<MonthlyProfitabilityPointEntity> monthlyProfitability = const [],
     required bool isMasked,
     required bool isRefreshing,
   }) {
@@ -302,7 +309,11 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     // Privacy rule 1:1 with PulsoView.tsx: auto-force Retorno % when masked.
     final effectiveMode = isMasked ? _ChartMode.retorno : _chartMode;
 
-    final fullSeries = _buildHistoricalSeries(summary, consolidatedHistory);
+    final fullSeries = _buildHistoricalSeries(
+      summary,
+      consolidatedHistory,
+      monthlyProfitability: monthlyProfitability,
+    );
     final limit = _horizon.points;
     final slicedWealth = limit == null
         ? fullSeries.wealth
@@ -1172,12 +1183,16 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
 ({List<WealthPoint> wealth, List<BenchmarkReturnPoint> returns})
     _buildHistoricalSeries(
   PortfolioSummaryEntity summary,
-  List<MonthlyWealthPointEntity> consolidatedHistory,
-) {
+  List<MonthlyWealthPointEntity> consolidatedHistory, {
+  List<MonthlyProfitabilityPointEntity> monthlyProfitability = const [],
+}) {
   if (consolidatedHistory.length >= 2) {
     final wealthPoints = <WealthPoint>[];
     final returnPoints = <BenchmarkReturnPoint>[];
     final count = consolidatedHistory.length;
+    final twrByMonth = <String, MonthlyProfitabilityPointEntity>{
+      for (final mp in monthlyProfitability) mp.month: mp,
+    };
 
     for (var i = 0; i < count; i++) {
       final p = consolidatedHistory[i];
@@ -1189,13 +1204,16 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
         ),
       );
 
+      final bffTwr = twrByMonth[p.month];
       final profitPct = p.investedBrl > 0
           ? ((p.wealthBrl - p.investedBrl) / p.investedBrl) * 100.0
           : 0.0;
-      final personalIdx = 100.0 + profitPct;
+      final personalIdx = 100.0 + (bffTwr?.portfolioTwrPct ?? profitPct);
 
-      // Monthly compound benchmark baselines from month 0
-      final cdi = 100.0 * math.pow(1.0092, i);
+      // Prefer real BCB SGS 12 CDI from BFF when available
+      final cdi = bffTwr != null
+          ? 100.0 + bffTwr.cdiTwrPct
+          : 100.0 * math.pow(1.0092, i);
       final ipca = 100.0 * math.pow(1.0042, i);
       final ibov = 100.0 * math.pow(1.0078, i) * (1 + math.sin(i * 0.55) * 0.02);
       final ifix = 100.0 * math.pow(1.0058, i) * (1 + math.cos(i * 0.45) * 0.01);

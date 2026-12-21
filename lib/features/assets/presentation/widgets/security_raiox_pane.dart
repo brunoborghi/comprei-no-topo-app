@@ -723,25 +723,28 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Rendimento bruto',
+            'Rentabilidade (TWR)',
             style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
-          CntMaskedValue(
-            AppFormatters.brl(grossProfit),
+          Text(
+            AppFormatters.percent(asset.effectiveProfitabilityPct),
+            key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: grossProfit >= 0 ? c.positive : c.negative,
+              color: asset.effectiveProfitabilityPct >= 0
+                  ? c.positive
+                  : c.negative,
             ),
           ),
           const SizedBox(height: 2),
           Text(
-            AppFormatters.percent(grossProfitPct),
+            'Var. ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
             style: CntTheme.monoNum(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: grossProfitPct >= 0 ? c.positive : c.negative,
+              color: grossProfit >= 0 ? c.positive : c.negative,
             ),
           ),
         ],
@@ -858,21 +861,24 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Rendimento bruto',
+            'Rentabilidade (TWR)',
             style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
-            AppFormatters.percent(grossProfitPct),
+            AppFormatters.percent(asset.effectiveProfitabilityPct),
+            key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: grossProfitPct >= 0 ? c.positive : c.negative,
+              color: asset.effectiveProfitabilityPct >= 0
+                  ? c.positive
+                  : c.negative,
             ),
           ),
           const SizedBox(height: 2),
-          CntMaskedValue(
-            AppFormatters.brl(grossProfit),
+          Text(
+            'Var. ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
             style: CntTheme.monoNum(
               fontSize: 11,
               color: grossProfit >= 0 ? c.positive : c.negative,
@@ -1013,25 +1019,28 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Retorno pessoal',
+            'Variação · Rentabilidade',
             style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
-            AppFormatters.percent(asset.profitPct),
+            'Var. ${AppFormatters.percent(asset.effectiveVariationPct)}',
             style: CntTheme.monoNum(
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: asset.profitPct >= 0 ? c.positive : c.negative,
+              color: asset.effectiveVariationPct >= 0 ? c.positive : c.negative,
             ),
           ),
           const SizedBox(height: 2),
-          CntMaskedValue(
-            AppFormatters.brl(asset.profitBrl),
+          Text(
+            'Rent. ${AppFormatters.percent(asset.effectiveProfitabilityPct)}',
+            key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: asset.profitBrl >= 0 ? c.positive : c.negative,
+              fontWeight: FontWeight.w700,
+              color: asset.effectiveProfitabilityPct >= 0
+                  ? c.positive
+                  : c.negative,
             ),
           ),
         ],
