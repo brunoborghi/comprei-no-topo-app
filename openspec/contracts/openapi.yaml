@@ -804,6 +804,33 @@ paths:
         '403':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/admin/market/sync-official:
+    post:
+      operationId: adminSyncOfficialMarketDataV1
+      tags: [Administração]
+      summary: Sincroniza fontes oficiais gratuitas (BCB PTAX SGS 1, B3 COTAHIST mensal e proventos oficiais B3) no cache compartilhado do Firestore (requer role admin ou header X-Sync-Secret)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tickers:
+                  type: array
+                  items: { type: string }
+                years:
+                  type: array
+                  items: { type: integer }
+                syncCotahist: { type: boolean, default: true }
+                syncDividends: { type: boolean, default: true }
+                syncPtax: { type: boolean, default: true }
+      responses:
+        '200':
+          description: Resumo da sincronização oficial (meses PTAX, anos COTAHIST e tickers sincronizados)
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
   /api/v1/admin/system/status:
     get:
       operationId: adminGetSystemStatusV1
@@ -836,7 +863,7 @@ components:
         price: { type: number }
         changePct: { type: [number, 'null'] }
         currency: { type: string, enum: [BRL, USD] }
-        source: { type: string, enum: [yahoo, brapi] }
+        source: { type: string, enum: [yahoo, brapi, b3] }
         updatedAt: { type: string, format: date-time }
 
     CandleBar:
@@ -901,7 +928,7 @@ components:
         denominator: { type: [number, 'null'] }
         currency: { type: string, enum: [BRL, USD] }
         label: { type: string }
-        source: { type: string, enum: [yahoo, brapi] }
+        source: { type: string, enum: [yahoo, brapi, b3] }
 
     DynamicAssetProfile:
       type: object

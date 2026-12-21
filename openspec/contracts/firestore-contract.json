@@ -257,6 +257,16 @@
         "source": { "dart": "String", "enum": "MarketDataSource", "required": true, "maxLength": 32 },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
+    },
+    "marketMonthlyCloses": {
+      "path": "/market/shared/monthlyCloses/{ticker}",
+      "scope": "shared",
+      "notes": "Shared monthly closing prices per ticker (yyyy-MM -> close) ingested from B3 COTAHIST or Yahoo Finance and read by ReconcilePortfolioUseCase.",
+      "fields": {
+        "ticker": { "dart": "String", "required": true, "maxLength": 24 },
+        "closes": { "dart": "Map<String, double>", "required": true },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
     }
   }
 }
