@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:equatable/equatable.dart';
@@ -36,6 +37,18 @@ final class PortfolioAssetEntity extends Equatable {
     this.sparkline = const [],
     this.customProductId,
     this.yieldCurve,
+    this.manualBalanceBrl,
+    this.displayProfile,
+    this.dailyChangePct,
+    this.investedNative,
+    this.balanceNative,
+    this.grossProfitBrl,
+    this.grossProfitPct,
+    this.estimatedIrRatePct,
+    this.estimatedIrBrl,
+    this.netBalanceBrl,
+    this.netProfitBrl,
+    this.netProfitPct,
   });
 
   final String id;
@@ -66,8 +79,28 @@ final class PortfolioAssetEntity extends Equatable {
   final List<double> sparkline;
   final String? customProductId;
   final YieldCurveConfig? yieldCurve;
+  final double? manualBalanceBrl;
+  final AssetDisplayProfileEntity? displayProfile;
+  final double? dailyChangePct;
+  final double? investedNative;
+  final double? balanceNative;
+  final double? grossProfitBrl;
+  final double? grossProfitPct;
+  final double? estimatedIrRatePct;
+  final double? estimatedIrBrl;
+  final double? netBalanceBrl;
+  final double? netProfitBrl;
+  final double? netProfitPct;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Effective BFF display profile (with deterministic fallback for cached docs).
+  AssetDisplayProfileEntity get effectiveDisplayProfile =>
+      displayProfile ??
+      AssetDisplayProfileEntity.fallbackForAssetClass(assetClass);
+
+  /// Effective daily change percentage from BFF or live quote.
+  double get effectiveDailyChangePct => dailyChangePct ?? priceChangePct;
 
   /// True for custom-curve / non-exchange assets (never overwritten by exchange quotes).
   bool get isCustomCurveAsset =>
@@ -109,6 +142,18 @@ final class PortfolioAssetEntity extends Equatable {
     List<double>? sparkline,
     String? customProductId,
     YieldCurveConfig? yieldCurve,
+    double? manualBalanceBrl,
+    AssetDisplayProfileEntity? displayProfile,
+    double? dailyChangePct,
+    double? investedNative,
+    double? balanceNative,
+    double? grossProfitBrl,
+    double? grossProfitPct,
+    double? estimatedIrRatePct,
+    double? estimatedIrBrl,
+    double? netBalanceBrl,
+    double? netProfitBrl,
+    double? netProfitPct,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -141,6 +186,18 @@ final class PortfolioAssetEntity extends Equatable {
       sparkline: sparkline ?? this.sparkline,
       customProductId: customProductId ?? this.customProductId,
       yieldCurve: yieldCurve ?? this.yieldCurve,
+      manualBalanceBrl: manualBalanceBrl ?? this.manualBalanceBrl,
+      displayProfile: displayProfile ?? this.displayProfile,
+      dailyChangePct: dailyChangePct ?? this.dailyChangePct,
+      investedNative: investedNative ?? this.investedNative,
+      balanceNative: balanceNative ?? this.balanceNative,
+      grossProfitBrl: grossProfitBrl ?? this.grossProfitBrl,
+      grossProfitPct: grossProfitPct ?? this.grossProfitPct,
+      estimatedIrRatePct: estimatedIrRatePct ?? this.estimatedIrRatePct,
+      estimatedIrBrl: estimatedIrBrl ?? this.estimatedIrBrl,
+      netBalanceBrl: netBalanceBrl ?? this.netBalanceBrl,
+      netProfitBrl: netProfitBrl ?? this.netProfitBrl,
+      netProfitPct: netProfitPct ?? this.netProfitPct,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

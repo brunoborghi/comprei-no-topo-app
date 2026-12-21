@@ -77,6 +77,7 @@ abstract interface class PortfolioRepository {
     double? manualBalanceBrl,
     YieldCurveConfig? yieldCurve,
     String? name,
+    bool clearManualBalance = false,
   });
 }
 

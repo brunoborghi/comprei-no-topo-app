@@ -470,6 +470,7 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       manualBalanceBrl: event.manualBalanceBrl,
       yieldCurve: event.yieldCurve,
       name: event.name,
+      clearManualBalance: event.clearManualBalance,
     );
 
     result.fold(

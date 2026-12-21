@@ -127,13 +127,21 @@ final class PortfolioAssetValuationUpdated extends PortfolioEvent {
     this.manualBalanceBrl,
     this.yieldCurve,
     this.name,
+    this.clearManualBalance = false,
   });
 
   final String ticker;
   final double? manualBalanceBrl;
   final YieldCurveConfig? yieldCurve;
   final String? name;
+  final bool clearManualBalance;
 
   @override
-  List<Object?> get props => [ticker, manualBalanceBrl, yieldCurve, name];
+  List<Object?> get props => [
+        ticker,
+        manualBalanceBrl,
+        yieldCurve,
+        name,
+        clearManualBalance,
+      ];
 }

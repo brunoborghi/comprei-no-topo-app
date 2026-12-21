@@ -325,6 +325,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     double? manualBalanceBrl,
     YieldCurveConfig? yieldCurve,
     String? name,
+    bool clearManualBalance = false,
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
@@ -333,6 +334,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
           manualBalanceBrl: manualBalanceBrl,
           yieldCurve: yieldCurve,
           name: name,
+          clearManualBalance: clearManualBalance,
         );
         final snapshot = await _apiDataSource.fetchPortfolio();
         await _localDataSource.saveSnapshot(snapshot);
