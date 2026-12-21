@@ -160,7 +160,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
 
   @override
   Future<void> reconcilePortfolio() async {
-    await _dio.post<Map<String, dynamic>>('/api/v1/portfolio/reconcile');
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/portfolio/reconcile',
+      options: Options(receiveTimeout: const Duration(seconds: 45)),
+    );
   }
 
   @override

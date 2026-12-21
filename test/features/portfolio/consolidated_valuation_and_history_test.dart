@@ -97,8 +97,12 @@ void main() {
 
     test('calls POST /api/v1/portfolio/reconcile and PUT /api/v1/portfolio/assets/{ticker}/valuation', () async {
       final dio = _MockDio();
-      when(() => dio.post<Map<String, dynamic>>('/api/v1/portfolio/reconcile'))
-          .thenAnswer(
+      when(
+        () => dio.post<Map<String, dynamic>>(
+          '/api/v1/portfolio/reconcile',
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
         (_) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(path: '/api/v1/portfolio/reconcile'),
           statusCode: 200,
@@ -128,7 +132,10 @@ void main() {
       );
 
       verify(
-        () => dio.post<Map<String, dynamic>>('/api/v1/portfolio/reconcile'),
+        () => dio.post<Map<String, dynamic>>(
+          '/api/v1/portfolio/reconcile',
+          options: any(named: 'options'),
+        ),
       ).called(1);
       verify(
         () => dio.put<Map<String, dynamic>>(
