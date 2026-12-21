@@ -1358,7 +1358,9 @@ class OperationalTriad extends StatelessWidget {
     const fireCapitalTargetBrl = FireTargetDefaults.targetPatrimonyBrl;
     final fireProgress = (summary.totalBalanceBrl / fireCapitalTargetBrl)
         .clamp(0.0, 1.0);
-    final upcomingDividendsBrl = summary.projectedAnnualDividendsBrl / 12;
+    final upcomingDividendsBrl = summary.upcomingDividendsBrl > 0
+        ? summary.upcomingDividendsBrl
+        : summary.projectedAnnualDividendsBrl / 12;
 
     final activeAlerts = alerts.where((a) => a.active).toList();
     final tickersPreview = activeAlerts

@@ -394,6 +394,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
                 netTotalBrl: _toDouble(item['netTotalBrl']),
                 source: (item['source'] ?? 'market').toString(),
                 label: (item['label'] ?? '').toString(),
+                status: (item['status'] ?? 'Pago').toString(),
               ),
             );
           }
@@ -409,6 +410,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         monthlySeries: monthlySeries,
         byTicker: byTicker,
         entries: entries,
+        upcomingTotalBrl: _toDouble(rawDiv['upcomingTotalBrl']),
       );
     }
 
