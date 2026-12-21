@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -55,6 +56,7 @@ abstract interface class PortfolioApiDataSource {
     double? manualBalanceBrl,
     YieldCurveConfig? yieldCurve,
     String? name,
+    bool clearManualBalance = false,
   });
 }
 
@@ -167,11 +169,13 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     double? manualBalanceBrl,
     YieldCurveConfig? yieldCurve,
     String? name,
+    bool clearManualBalance = false,
   }) async {
     await _dio.put<Map<String, dynamic>>(
       '/api/v1/portfolio/assets/${Uri.encodeComponent(ticker.trim().toUpperCase())}/valuation',
       data: {
         'manualBalanceBrl': ?manualBalanceBrl,
+        if (clearManualBalance) 'clearManualBalance': true,
         if (yieldCurve != null)
           'yieldCurve': {
             'curveType': yieldCurve.curveType.contractValue,
@@ -297,12 +301,24 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         ? ((balance - invested) / invested) * 100.0
         : 0.0;
 
+    final assetClass = AssetClass.fromContract(
+      (m['assetClass'] ?? 'Ações BR').toString(),
+    );
+    final rawProfile = m['displayProfile'];
+    final displayProfile = rawProfile is Map<String, dynamic>
+        ? AssetDisplayProfileEntity.fromJson(
+            rawProfile,
+            fallbackClass: assetClass,
+          )
+        : AssetDisplayProfileEntity.fallbackForAssetClass(assetClass);
+    final dailyChange = _toNullableDouble(m['dailyChangePct']);
+
     return PortfolioAssetEntity(
       id: (m['id'] ?? ticker).toString(),
       ownerId: (m['ownerId'] ?? fallbackUid).toString(),
       ticker: ticker,
       name: (m['name'] ?? ticker).toString(),
-      assetClass: AssetClass.fromContract((m['assetClass'] ?? 'Ações BR').toString()),
+      assetClass: assetClass,
       sector: (m['sector'] ?? 'Outros').toString(),
       currency: CurrencyCode.fromContract((m['currency'] ?? 'BRL').toString()),
       quantity: _toDouble(m['quantity']),
@@ -311,13 +327,32 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       fxRate: _toDouble(m['fxRate'], fallback: 1.0),
       balanceBrl: balance,
       investedBrl: invested,
+      priceChangePct: dailyChange ?? _toDouble(m['priceChangePct']),
       personalReturnPct: personalReturnPct,
       targetPct: _toDouble(m['targetPct']),
       customProductId: m['customProductId']?.toString(),
       yieldCurve: curve,
+      manualBalanceBrl: _toNullableDouble(m['manualBalanceBrl']),
+      displayProfile: displayProfile,
+      dailyChangePct: dailyChange,
+      investedNative: _toNullableDouble(m['investedNative']),
+      balanceNative: _toNullableDouble(m['balanceNative']),
+      grossProfitBrl: _toNullableDouble(m['grossProfitBrl']),
+      grossProfitPct: _toNullableDouble(m['grossProfitPct']),
+      estimatedIrRatePct: _toNullableDouble(m['estimatedIrRatePct']),
+      estimatedIrBrl: _toNullableDouble(m['estimatedIrBrl']),
+      netBalanceBrl: _toNullableDouble(m['netBalanceBrl']),
+      netProfitBrl: _toNullableDouble(m['netProfitBrl']),
+      netProfitPct: _toNullableDouble(m['netProfitPct']),
       createdAt: _parseDate(m['createdAt']),
       updatedAt: _parseDate(m['updatedAt']),
     );
+  }
+
+  double? _toNullableDouble(Object? raw) {
+    if (raw == null) return null;
+    if (raw is num) return raw.toDouble();
+    return double.tryParse(raw.toString().replaceAll(',', '.'));
   }
 
   PortfolioTransactionEntity _parseTransaction(

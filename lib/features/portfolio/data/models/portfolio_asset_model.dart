@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
@@ -35,6 +36,18 @@ final class PortfolioAssetModel {
     required this.sparkline,
     required this.customProductId,
     required this.yieldCurve,
+    this.manualBalanceBrl,
+    this.displayProfile,
+    this.dailyChangePct,
+    this.investedNative,
+    this.balanceNative,
+    this.grossProfitBrl,
+    this.grossProfitPct,
+    this.estimatedIrRatePct,
+    this.estimatedIrBrl,
+    this.netBalanceBrl,
+    this.netProfitBrl,
+    this.netProfitPct,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -67,6 +80,18 @@ final class PortfolioAssetModel {
   final List<double> sparkline;
   final String? customProductId;
   final YieldCurveConfig? yieldCurve;
+  final double? manualBalanceBrl;
+  final AssetDisplayProfileEntity? displayProfile;
+  final double? dailyChangePct;
+  final double? investedNative;
+  final double? balanceNative;
+  final double? grossProfitBrl;
+  final double? grossProfitPct;
+  final double? estimatedIrRatePct;
+  final double? estimatedIrBrl;
+  final double? netBalanceBrl;
+  final double? netProfitBrl;
+  final double? netProfitPct;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -101,6 +126,18 @@ final class PortfolioAssetModel {
       customProductId:
           e.customProductId != null ? _clamp(e.customProductId!, 64) : null,
       yieldCurve: e.yieldCurve,
+      manualBalanceBrl: e.manualBalanceBrl,
+      displayProfile: e.displayProfile,
+      dailyChangePct: e.dailyChangePct,
+      investedNative: e.investedNative,
+      balanceNative: e.balanceNative,
+      grossProfitBrl: e.grossProfitBrl,
+      grossProfitPct: e.grossProfitPct,
+      estimatedIrRatePct: e.estimatedIrRatePct,
+      estimatedIrBrl: e.estimatedIrBrl,
+      netBalanceBrl: e.netBalanceBrl,
+      netProfitBrl: e.netProfitBrl,
+      netProfitPct: e.netProfitPct,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
     );
@@ -175,6 +212,23 @@ final class PortfolioAssetModel {
           ? _clamp(map['customProductId'] as String, 64)
           : null,
       yieldCurve: _parseYieldCurve(map['yieldCurve']),
+      manualBalanceBrl: _readNullableDouble(map['manualBalanceBrl']),
+      displayProfile: map['displayProfile'] is Map<String, dynamic>
+          ? AssetDisplayProfileEntity.fromJson(
+              map['displayProfile'] as Map<String, dynamic>,
+              fallbackClass: AssetClass.fromContract(map['assetClass'] as String?),
+            )
+          : null,
+      dailyChangePct: _readNullableDouble(map['dailyChangePct']),
+      investedNative: _readNullableDouble(map['investedNative']),
+      balanceNative: _readNullableDouble(map['balanceNative']),
+      grossProfitBrl: _readNullableDouble(map['grossProfitBrl']),
+      grossProfitPct: _readNullableDouble(map['grossProfitPct']),
+      estimatedIrRatePct: _readNullableDouble(map['estimatedIrRatePct']),
+      estimatedIrBrl: _readNullableDouble(map['estimatedIrBrl']),
+      netBalanceBrl: _readNullableDouble(map['netBalanceBrl']),
+      netProfitBrl: _readNullableDouble(map['netProfitBrl']),
+      netProfitPct: _readNullableDouble(map['netProfitPct']),
       createdAt: _parseDate(map['createdAt']),
       updatedAt: _parseDate(map['updatedAt']),
     );
@@ -245,6 +299,18 @@ final class PortfolioAssetModel {
         'sparkline': sparkline,
         'customProductId': customProductId,
         'yieldCurve': yieldCurve != null ? yieldCurveToMap(yieldCurve!) : null,
+        'manualBalanceBrl': manualBalanceBrl,
+        'displayProfile': displayProfile?.toJson(),
+        'dailyChangePct': dailyChangePct,
+        'investedNative': investedNative,
+        'balanceNative': balanceNative,
+        'grossProfitBrl': grossProfitBrl,
+        'grossProfitPct': grossProfitPct,
+        'estimatedIrRatePct': estimatedIrRatePct,
+        'estimatedIrBrl': estimatedIrBrl,
+        'netBalanceBrl': netBalanceBrl,
+        'netProfitBrl': netProfitBrl,
+        'netProfitPct': netProfitPct,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -279,6 +345,18 @@ final class PortfolioAssetModel {
       sparkline: sparkline,
       customProductId: customProductId,
       yieldCurve: yieldCurve,
+      manualBalanceBrl: manualBalanceBrl,
+      displayProfile: displayProfile,
+      dailyChangePct: dailyChangePct,
+      investedNative: investedNative,
+      balanceNative: balanceNative,
+      grossProfitBrl: grossProfitBrl,
+      grossProfitPct: grossProfitPct,
+      estimatedIrRatePct: estimatedIrRatePct,
+      estimatedIrBrl: estimatedIrBrl,
+      netBalanceBrl: netBalanceBrl,
+      netProfitBrl: netProfitBrl,
+      netProfitPct: netProfitPct,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

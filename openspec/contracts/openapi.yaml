@@ -1028,6 +1028,69 @@ components:
         expires_in: { type: integer, example: 3600 }
         scope: { type: string }
 
+    AssetDisplayProfile:
+      type: object
+      required: [profileKind, hasUnitPrice, hasQuantity, hasAvgPrice, hasDailyChange, hasGrossAndNetYield, hasScore, hasValuation, hasMultiples, hasDividends, hasAiAnalysis, hasLiveChart, tabs]
+      properties:
+        profileKind: { type: string, enum: [equities_br, fii, equities_intl, etf, fixed_income, treasury, crypto] }
+        hasUnitPrice: { type: boolean }
+        hasQuantity: { type: boolean }
+        hasAvgPrice: { type: boolean }
+        hasDailyChange: { type: boolean }
+        hasGrossAndNetYield: { type: boolean }
+        hasScore: { type: boolean }
+        hasValuation: { type: boolean }
+        hasMultiples: { type: boolean }
+        hasDividends: { type: boolean }
+        hasAiAnalysis: { type: boolean }
+        hasLiveChart: { type: boolean }
+        tabs:
+          type: array
+          items: { type: string }
+
+    PortfolioAsset:
+      type: object
+      required: [id, ownerId, ticker, name, assetClass, sector, currency, quantity, avgPrice, currentPrice, fxRate, balanceBrl, investedBrl]
+      properties:
+        id: { type: string }
+        ownerId: { type: string }
+        ticker: { type: string }
+        name: { type: string }
+        assetClass: { type: string }
+        sector: { type: string }
+        currency: { type: string, enum: [BRL, USD] }
+        quantity: { type: number }
+        avgPrice: { type: number }
+        currentPrice: { type: number }
+        fxRate: { type: number }
+        balanceBrl: { type: number }
+        investedBrl: { type: number }
+        investedNative: { type: [number, 'null'] }
+        balanceNative: { type: [number, 'null'] }
+        dailyChangePct: { type: [number, 'null'] }
+        grossProfitBrl: { type: [number, 'null'] }
+        grossProfitPct: { type: [number, 'null'] }
+        estimatedIrRatePct: { type: [number, 'null'] }
+        estimatedIrBrl: { type: [number, 'null'] }
+        netBalanceBrl: { type: [number, 'null'] }
+        netProfitBrl: { type: [number, 'null'] }
+        netProfitPct: { type: [number, 'null'] }
+        manualBalanceBrl: { type: [number, 'null'] }
+        displayProfile: { $ref: '#/components/schemas/AssetDisplayProfile' }
+
+    UpdateAssetValuationRequest:
+      type: object
+      properties:
+        manualBalanceBrl: { type: [number, 'null'] }
+        clearManualBalance: { type: boolean, default: false }
+        name: { type: [string, 'null'] }
+        yieldCurve:
+          type: object
+          properties:
+            curveType: { type: string, enum: [prefixado, pct_cdi, ipca_plus, cdi_plus] }
+            rateValue: { type: number }
+            benchmark: { type: [string, 'null'] }
+
   securitySchemes:
     oauth2Pkce:
       type: oauth2
