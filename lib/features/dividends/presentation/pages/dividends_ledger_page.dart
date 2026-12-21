@@ -55,6 +55,7 @@ class DividendsLedgerPage extends StatelessWidget {
         cubit.syncPortfolioData(
           assets: snap.assets,
           transactions: snap.transactions,
+          bffDividendsSummary: snap.dividendsSummary,
         );
         return cubit;
       },
@@ -64,6 +65,7 @@ class DividendsLedgerPage extends StatelessWidget {
           context.read<DividendsLedgerCubit>().syncPortfolioData(
                 assets: state.snapshot.assets,
                 transactions: state.snapshot.transactions,
+                bffDividendsSummary: state.snapshot.dividendsSummary,
               );
         },
         child: _DividendsLedgerView(initialMonth: initialMonth),

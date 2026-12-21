@@ -72,6 +72,132 @@ final class MonthlyProfitabilityPointEntity extends Equatable {
   List<Object?> get props => [month, label, portfolioTwrPct, cdiTwrPct];
 }
 
+final class ConsolidatedDividendEntryEntity extends Equatable {
+  const ConsolidatedDividendEntryEntity({
+    required this.id,
+    required this.date,
+    required this.exDate,
+    required this.ticker,
+    required this.assetClass,
+    required this.type,
+    required this.quantity,
+    required this.unitAmountNative,
+    required this.currency,
+    required this.fxRate,
+    required this.netTotalBrl,
+    required this.source,
+    required this.label,
+  });
+
+  final String id;
+  final String date;
+  final String exDate;
+  final String ticker;
+  final AssetClass assetClass;
+  final String type;
+  final double quantity;
+  final double unitAmountNative;
+  final String currency;
+  final double fxRate;
+  final double netTotalBrl;
+  final String source;
+  final String label;
+
+  @override
+  List<Object?> get props => [
+        id,
+        date,
+        exDate,
+        ticker,
+        assetClass,
+        type,
+        quantity,
+        unitAmountNative,
+        currency,
+        fxRate,
+        netTotalBrl,
+        source,
+        label,
+      ];
+}
+
+final class ConsolidatedDividendsByTickerEntity extends Equatable {
+  const ConsolidatedDividendsByTickerEntity({
+    required this.ticker,
+    required this.assetClass,
+    required this.totalAllTimeBrl,
+    required this.total12mBrl,
+    required this.sharePct,
+    required this.eventsCount,
+  });
+
+  final String ticker;
+  final AssetClass assetClass;
+  final double totalAllTimeBrl;
+  final double total12mBrl;
+  final double sharePct;
+  final int eventsCount;
+
+  @override
+  List<Object?> get props => [
+        ticker,
+        assetClass,
+        totalAllTimeBrl,
+        total12mBrl,
+        sharePct,
+        eventsCount,
+      ];
+}
+
+final class ConsolidatedMonthlyDividendEntity extends Equatable {
+  const ConsolidatedMonthlyDividendEntity({
+    required this.month,
+    required this.totalBrl,
+    required this.byClass,
+  });
+
+  final String month;
+  final double totalBrl;
+  final Map<AssetClass, double> byClass;
+
+  @override
+  List<Object?> get props => [month, totalBrl, byClass];
+}
+
+final class DividendsConsolidatedSummaryEntity extends Equatable {
+  const DividendsConsolidatedSummaryEntity({
+    required this.totalAllTimeBrl,
+    required this.total12mBrl,
+    required this.monthlyAverage12mBrl,
+    required this.yoyGrowthPct,
+    required this.projectedAnnualBrl,
+    required this.monthlySeries,
+    required this.byTicker,
+    required this.entries,
+  });
+
+  final double totalAllTimeBrl;
+  final double total12mBrl;
+  final double monthlyAverage12mBrl;
+  final double yoyGrowthPct;
+  final double projectedAnnualBrl;
+  final List<ConsolidatedMonthlyDividendEntity> monthlySeries;
+  final List<ConsolidatedDividendsByTickerEntity> byTicker;
+  final List<ConsolidatedDividendEntryEntity> entries;
+
+  @override
+  List<Object?> get props => [
+        totalAllTimeBrl,
+        total12mBrl,
+        monthlyAverage12mBrl,
+        yoyGrowthPct,
+        projectedAnnualBrl,
+        monthlySeries,
+        byTicker,
+        entries,
+      ];
+}
+
 /// Full reactive snapshot of a user's portfolio state.
 final class PortfolioSnapshot extends Equatable {
   const PortfolioSnapshot({
@@ -84,6 +210,7 @@ final class PortfolioSnapshot extends Equatable {
     this.totalProfitabilityPct,
     this.classSummaries = const [],
     this.monthlyProfitability = const [],
+    this.dividendsSummary,
   });
 
   static const Map<AssetClass, double> defaultClassTargets = {
@@ -106,6 +233,7 @@ final class PortfolioSnapshot extends Equatable {
   final double? totalProfitabilityPct;
   final List<AssetClassPerformanceSummaryEntity> classSummaries;
   final List<MonthlyProfitabilityPointEntity> monthlyProfitability;
+  final DividendsConsolidatedSummaryEntity? dividendsSummary;
 
   PortfolioSnapshot copyWith({
     List<PortfolioAssetEntity>? assets,
@@ -117,6 +245,7 @@ final class PortfolioSnapshot extends Equatable {
     double? totalProfitabilityPct,
     List<AssetClassPerformanceSummaryEntity>? classSummaries,
     List<MonthlyProfitabilityPointEntity>? monthlyProfitability,
+    DividendsConsolidatedSummaryEntity? dividendsSummary,
   }) {
     return PortfolioSnapshot(
       assets: assets ?? this.assets,
@@ -129,6 +258,7 @@ final class PortfolioSnapshot extends Equatable {
           totalProfitabilityPct ?? this.totalProfitabilityPct,
       classSummaries: classSummaries ?? this.classSummaries,
       monthlyProfitability: monthlyProfitability ?? this.monthlyProfitability,
+      dividendsSummary: dividendsSummary ?? this.dividendsSummary,
     );
   }
 
@@ -143,6 +273,7 @@ final class PortfolioSnapshot extends Equatable {
         totalProfitabilityPct,
         classSummaries,
         monthlyProfitability,
+        dividendsSummary,
       ];
 }
 
