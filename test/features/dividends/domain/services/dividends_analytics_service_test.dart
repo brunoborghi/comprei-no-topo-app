@@ -93,6 +93,73 @@ void main() {
       expect(itubRow.monthlyLevels[0], 0); // January = 0 -> level 0
     });
 
+    test('excludes PETR4 and BTLG11 A Receber from received totals and heatmap', () {
+      final asOf = DateTime.utc(2026, 12, 21);
+      final paid = PortfolioTransactionEntity(
+        id: 'paid',
+        ownerId: 'u',
+        date: '2026-11-14',
+        group: TransactionGroup.renda,
+        type: TransactionType.rendimento,
+        ticker: 'HGRU11',
+        assetClass: AssetClass.fiis,
+        totalBrl: 361.0,
+        feesBrl: 0.0,
+        status: 'Pago',
+        notes: 'Rendimento',
+        createdAt: asOf,
+        updatedAt: asOf,
+      );
+      final petr4 = PortfolioTransactionEntity(
+        id: 'petr4',
+        ownerId: 'u',
+        date: '2026-12-23',
+        group: TransactionGroup.renda,
+        type: TransactionType.dividendo,
+        ticker: 'PETR4',
+        assetClass: AssetClass.acoesBr,
+        totalBrl: 1210.0,
+        feesBrl: 0.0,
+        status: 'A Receber',
+        notes: 'Dividendo',
+        createdAt: asOf,
+        updatedAt: asOf,
+      );
+      final btlg11 = PortfolioTransactionEntity(
+        id: 'btlg11',
+        ownerId: 'u',
+        date: '2026-12-15',
+        group: TransactionGroup.renda,
+        type: TransactionType.rendimento,
+        ticker: 'BTLG11',
+        assetClass: AssetClass.fiis,
+        totalBrl: 280.0,
+        feesBrl: 0.0,
+        status: 'A Receber',
+        notes: 'Rendimento',
+        createdAt: asOf,
+        updatedAt: asOf,
+      );
+
+      final summary = service.computeSummary(
+        assets: const [],
+        transactions: [paid, petr4, btlg11],
+        now: asOf,
+      );
+
+      expect(summary.total12mBrl, closeTo(361.0, 0.01));
+      expect(summary.monthlyComparison[10].currentYearBrl, closeTo(361.0, 0.01));
+      expect(summary.monthlyComparison[11].currentYearBrl, closeTo(0.0, 0.01));
+      expect(summary.announcedYearBrl, closeTo(1490.0, 0.01));
+      expect(summary.announcedByMonth[11], closeTo(1490.0, 0.01));
+      expect(summary.heatmapRows.any((r) => r.ticker == 'PETR4'), isFalse);
+      expect(summary.heatmapRows.any((r) => r.ticker == 'BTLG11'), isFalse);
+      expect(
+        summary.heatmapRows.firstWhere((r) => r.ticker == 'HGRU11').annualTotalBrl,
+        closeTo(361.0, 0.01),
+      );
+    });
+
     test('filterLedger filters synchronously by group and text query', () {
       final incomeOnly = service.filterLedger(
         transactions: txs,
