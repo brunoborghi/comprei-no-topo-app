@@ -1,9 +1,10 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:equatable/equatable.dart';
 
 /// Consolidated summary for a single [AssetClass] group in the portfolio
-/// (Status Invest-style class breakdown computed 100% client-side).
+/// carrying both simple Variation (`profitPct`) and cumulative TWR (`profitabilityPct`).
 final class AssetClassGroupSummary extends Equatable {
   const AssetClassGroupSummary({
     required this.assetClass,
@@ -12,6 +13,7 @@ final class AssetClassGroupSummary extends Equatable {
     required this.totalInvestedBrl,
     required this.profitBrl,
     required this.profitPct,
+    required this.profitabilityPct,
     required this.portfolioWeightPct,
     required this.weightedDy12mPct,
   });
@@ -22,6 +24,7 @@ final class AssetClassGroupSummary extends Equatable {
   final double totalInvestedBrl;
   final double profitBrl;
   final double profitPct;
+  final double profitabilityPct;
   final double portfolioWeightPct;
   final double weightedDy12mPct;
 
@@ -35,21 +38,27 @@ final class AssetClassGroupSummary extends Equatable {
         totalInvestedBrl,
         profitBrl,
         profitPct,
+        profitabilityPct,
         portfolioWeightPct,
         weightedDy12mPct,
       ];
 }
 
 /// Pure domain service that aggregates portfolio assets by [AssetClass]
-/// and computes class-level financial summaries.
+/// and consumes BFF class-level performance summaries when available.
 final class AssetClassSummaryService {
   const AssetClassSummaryService();
 
   List<AssetClassGroupSummary> groupByClass(
     List<PortfolioAssetEntity> assets, {
     double? portfolioTotalBrl,
+    List<AssetClassPerformanceSummaryEntity> bffClassSummaries = const [],
   }) {
     if (assets.isEmpty) return const [];
+
+    final bffByClass = <AssetClass, AssetClassPerformanceSummaryEntity>{
+      for (final s in bffClassSummaries) s.assetClass: s,
+    };
 
     final grouped = <AssetClass, List<PortfolioAssetEntity>>{};
     double computedTotal = 0;
@@ -73,16 +82,24 @@ final class AssetClassSummaryService {
       double classBalance = 0;
       double classInvested = 0;
       double dyWeightedSum = 0;
+      double profWeightedSum = 0;
+      double profWeightBase = 0;
 
       for (final a in sortedAssets) {
         classBalance += a.balanceBrl;
         classInvested += a.investedBrl;
         dyWeightedSum += a.balanceBrl * (a.dy12m ?? 0);
+        final w = a.balanceBrl > a.investedBrl ? a.balanceBrl : a.investedBrl;
+        profWeightedSum += w * a.effectiveProfitabilityPct;
+        profWeightBase += w;
       }
 
       final profitBrl = classBalance - classInvested;
-      final profitPct =
-          classInvested > 0 ? (profitBrl / classInvested) * 100 : 0.0;
+      final bff = bffByClass[entry.key];
+      final profitPct = bff?.variationPct ??
+          (classInvested > 0 ? (profitBrl / classInvested) * 100 : 0.0);
+      final profitabilityPct = bff?.profitabilityPct ??
+          (profWeightBase > 0 ? profWeightedSum / profWeightBase : profitPct);
       final weightPct =
           denominator > 0 ? (classBalance / denominator) * 100 : 0.0;
       final weightedDy = classBalance > 0 ? dyWeightedSum / classBalance : 0.0;
@@ -95,6 +112,7 @@ final class AssetClassSummaryService {
           totalInvestedBrl: classInvested,
           profitBrl: profitBrl,
           profitPct: profitPct,
+          profitabilityPct: profitabilityPct,
           portfolioWeightPct: weightPct,
           weightedDy12mPct: weightedDy,
         ),

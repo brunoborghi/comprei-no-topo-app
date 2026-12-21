@@ -132,6 +132,9 @@ void main() {
         ),
         grossProfitBrl: 1106.61,
         grossProfitPct: 1.21,
+        variationPct: 1.21,
+        profitabilityPct: 68.42,
+        profitabilityMethod: 'twr_daily',
         estimatedIrRatePct: 15.0,
         estimatedIrBrl: 165.99,
         netBalanceBrl: 92432.95,
@@ -149,7 +152,9 @@ void main() {
 
       expect(find.text('Saldo bruto'), findsOneWidget);
       expect(find.text('Valor aplicado'), findsOneWidget);
-      expect(find.text('Rendimento bruto'), findsOneWidget);
+      expect(find.text('Rentabilidade (TWR)'), findsOneWidget);
+      expect(find.byKey(const Key('raiox_twr_profitability')), findsOneWidget);
+      expect(find.textContaining('+68,42%'), findsOneWidget);
       expect(find.text('Rendimento líquido'), findsOneWidget);
       expect(find.text('Extrato de Movimentações'), findsOneWidget);
       expect(find.text('Valuation, Checklist & IA'), findsNothing);

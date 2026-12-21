@@ -154,6 +154,7 @@ class _AssetsPageState extends State<AssetsPage> {
             final classGroups = _classSummaryService.groupByClass(
               filtered,
               portfolioTotalBrl: portfolioTotalBrl,
+              bffClassSummaries: state.snapshot.classSummaries,
             );
 
             final masterPane = _buildMasterCard(
@@ -409,7 +410,8 @@ class _AssetsPageState extends State<AssetsPage> {
     final c = context.cnt;
     final t = context.cntText;
     final classColor = c.assetClassColor(group.assetClass.label);
-    final positive = group.profitBrl >= 0;
+    final varPositive = group.profitPct >= 0;
+    final rentPositive = group.profitabilityPct >= 0;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
@@ -513,13 +515,33 @@ class _AssetsPageState extends State<AssetsPage> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
-                              AppFormatters.percent(group.profitPct),
-                              style: CntTheme.monoNum(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: positive ? c.positive : c.negative,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Var. ${AppFormatters.percent(group.profitPct)}',
+                                  style: CntTheme.monoNum(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: varPositive ? c.positive : c.negative,
+                                  ),
+                                ),
+                                Text(
+                                  ' · ',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                                Text(
+                                  'Rent. ${AppFormatters.percent(group.profitabilityPct)}',
+                                  style: CntTheme.monoNum(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: rentPositive ? c.positive : c.negative,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -574,10 +596,10 @@ class _AssetsPageState extends State<AssetsPage> {
   }) {
     final c = context.cnt;
     final isSelected = isDesktopMasterDetail && asset.id == selectedAsset?.id;
-    final returnPct = asset.investedBrl > 0
-        ? ((asset.balanceBrl - asset.investedBrl) / asset.investedBrl) * 100.0
-        : (asset.personalReturnPct ?? 0.0);
-    final positive = returnPct >= 0;
+    final variationPct = asset.effectiveVariationPct;
+    final profitabilityPct = asset.effectiveProfitabilityPct;
+    final positive = variationPct >= 0;
+    final rentPositive = profitabilityPct >= 0;
     final classColor = c.assetClassColor(asset.assetClass.label);
 
     return CntPressable(
@@ -680,11 +702,19 @@ class _AssetsPageState extends State<AssetsPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  AppFormatters.percent(returnPct),
+                  'Var. ${AppFormatters.percent(variationPct)}',
                   style: CntTheme.monoNum(
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: positive ? c.positive : c.negative,
+                  ),
+                ),
+                Text(
+                  'Rent. ${AppFormatters.percent(profitabilityPct)}',
+                  style: CntTheme.monoNum(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: rentPositive ? c.positive : c.negative,
                   ),
                 ),
               ],

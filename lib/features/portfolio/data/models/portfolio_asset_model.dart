@@ -48,6 +48,10 @@ final class PortfolioAssetModel {
     this.netBalanceBrl,
     this.netProfitBrl,
     this.netProfitPct,
+    this.variationPct,
+    this.profitabilityPct,
+    this.totalDividendsBrl,
+    this.profitabilityMethod,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -92,6 +96,10 @@ final class PortfolioAssetModel {
   final double? netBalanceBrl;
   final double? netProfitBrl;
   final double? netProfitPct;
+  final double? variationPct;
+  final double? profitabilityPct;
+  final double? totalDividendsBrl;
+  final String? profitabilityMethod;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -138,6 +146,10 @@ final class PortfolioAssetModel {
       netBalanceBrl: e.netBalanceBrl,
       netProfitBrl: e.netProfitBrl,
       netProfitPct: e.netProfitPct,
+      variationPct: e.variationPct,
+      profitabilityPct: e.profitabilityPct,
+      totalDividendsBrl: e.totalDividendsBrl,
+      profitabilityMethod: e.profitabilityMethod,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
     );
@@ -229,6 +241,12 @@ final class PortfolioAssetModel {
       netBalanceBrl: _readNullableDouble(map['netBalanceBrl']),
       netProfitBrl: _readNullableDouble(map['netProfitBrl']),
       netProfitPct: _readNullableDouble(map['netProfitPct']),
+      variationPct: _readNullableDouble(map['variationPct']),
+      profitabilityPct: _readNullableDouble(map['profitabilityPct']),
+      totalDividendsBrl: _readNullableDouble(map['totalDividendsBrl']),
+      profitabilityMethod: map['profitabilityMethod'] is String
+          ? (map['profitabilityMethod'] as String).trim()
+          : null,
       createdAt: _parseDate(map['createdAt']),
       updatedAt: _parseDate(map['updatedAt']),
     );
@@ -311,6 +329,10 @@ final class PortfolioAssetModel {
         'netBalanceBrl': netBalanceBrl,
         'netProfitBrl': netProfitBrl,
         'netProfitPct': netProfitPct,
+        'variationPct': variationPct,
+        'profitabilityPct': profitabilityPct,
+        'totalDividendsBrl': totalDividendsBrl,
+        'profitabilityMethod': profitabilityMethod,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -357,6 +379,10 @@ final class PortfolioAssetModel {
       netBalanceBrl: netBalanceBrl,
       netProfitBrl: netProfitBrl,
       netProfitPct: netProfitPct,
+      variationPct: variationPct,
+      profitabilityPct: profitabilityPct,
+      totalDividendsBrl: totalDividendsBrl,
+      profitabilityMethod: profitabilityMethod,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

@@ -254,21 +254,67 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     }
 
     final consolidatedHistory = <MonthlyWealthPointEntity>[];
+    final classSummaries = <AssetClassPerformanceSummaryEntity>[];
+    final monthlyProfitability = <MonthlyProfitabilityPointEntity>[];
+    double? totalVariationPct;
+    double? totalProfitabilityPct;
     final rawSummary = data['consolidatedSummary'];
-    if (rawSummary is Map && rawSummary['monthlyHistory'] is List) {
-      for (final item in rawSummary['monthlyHistory'] as List) {
-        if (item is Map) {
-          final month = (item['month'] ?? '').toString();
-          if (month.isEmpty) continue;
-          final label = (item['label'] ?? month).toString();
-          consolidatedHistory.add(
-            MonthlyWealthPointEntity(
-              month: month,
-              label: label,
-              wealthBrl: _toDouble(item['wealthBrl']),
-              investedBrl: _toDouble(item['investedBrl']),
-            ),
-          );
+    if (rawSummary is Map) {
+      totalVariationPct = _toNullableDouble(rawSummary['totalVariationPct']);
+      totalProfitabilityPct = _toNullableDouble(
+        rawSummary['totalProfitabilityPct'],
+      );
+      if (rawSummary['monthlyHistory'] is List) {
+        for (final item in rawSummary['monthlyHistory'] as List) {
+          if (item is Map) {
+            final month = (item['month'] ?? '').toString();
+            if (month.isEmpty) continue;
+            final label = (item['label'] ?? month).toString();
+            consolidatedHistory.add(
+              MonthlyWealthPointEntity(
+                month: month,
+                label: label,
+                wealthBrl: _toDouble(item['wealthBrl']),
+                investedBrl: _toDouble(item['investedBrl']),
+              ),
+            );
+          }
+        }
+      }
+      if (rawSummary['classSummaries'] is List) {
+        for (final item in rawSummary['classSummaries'] as List) {
+          if (item is Map) {
+            classSummaries.add(
+              AssetClassPerformanceSummaryEntity(
+                assetClass: AssetClass.fromContract(
+                  (item['assetClass'] ?? '').toString(),
+                ),
+                assetCount: _toInt(item['assetCount']),
+                balanceBrl: _toDouble(item['balanceBrl']),
+                investedBrl: _toDouble(item['investedBrl']),
+                weightPct: _toDouble(item['weightPct']),
+                variationPct: _toDouble(item['variationPct']),
+                profitabilityPct: _toDouble(item['profitabilityPct']),
+              ),
+            );
+          }
+        }
+      }
+      if (rawSummary['monthlyProfitability'] is List) {
+        for (final item in rawSummary['monthlyProfitability'] as List) {
+          if (item is Map) {
+            final month = (item['month'] ?? '').toString();
+            if (month.isEmpty) continue;
+            final label = (item['label'] ?? month).toString();
+            monthlyProfitability.add(
+              MonthlyProfitabilityPointEntity(
+                month: month,
+                label: label,
+                portfolioTwrPct: _toDouble(item['portfolioTwrPct']),
+                cdiTwrPct: _toDouble(item['cdiTwrPct']),
+              ),
+            );
+          }
         }
       }
     }
@@ -279,6 +325,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       customProducts: customProducts,
       classTargets: classTargets,
       consolidatedHistory: consolidatedHistory,
+      totalVariationPct: totalVariationPct,
+      totalProfitabilityPct: totalProfitabilityPct,
+      classSummaries: classSummaries,
+      monthlyProfitability: monthlyProfitability,
     );
   }
 
@@ -344,6 +394,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       netBalanceBrl: _toNullableDouble(m['netBalanceBrl']),
       netProfitBrl: _toNullableDouble(m['netProfitBrl']),
       netProfitPct: _toNullableDouble(m['netProfitPct']),
+      variationPct: _toNullableDouble(m['variationPct']),
+      profitabilityPct: _toNullableDouble(m['profitabilityPct']),
+      totalDividendsBrl: _toNullableDouble(m['totalDividendsBrl']),
+      profitabilityMethod: m['profitabilityMethod']?.toString(),
       createdAt: _parseDate(m['createdAt']),
       updatedAt: _parseDate(m['updatedAt']),
     );
