@@ -90,6 +90,41 @@ void main() {
     expect(scaffold.backgroundColor, const Color(0xFFF4F1EA));
   });
 
+  testWidgets('light desktop header and brand row have no hairline', (
+    tester,
+  ) async {
+    await pumpShell(tester, const Size(1200, 900));
+
+    final header = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(CntTopHeader),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final headerDecoration = header.decoration! as BoxDecoration;
+    expect(headerDecoration.border, isNull);
+
+    final brandRow = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(CntDesktopSidebar),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Container &&
+                  widget.constraints?.maxHeight == 64,
+            ),
+          )
+          .first,
+    );
+    final brandDecoration = brandRow.decoration;
+    expect(
+      brandDecoration is BoxDecoration ? brandDecoration.border : null,
+      isNull,
+    );
+  });
+
   testWidgets('light mobile chrome is graphite and content stays paper', (
     tester,
   ) async {

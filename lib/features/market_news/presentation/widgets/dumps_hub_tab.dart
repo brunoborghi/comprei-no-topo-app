@@ -142,8 +142,8 @@ class DumpsHubTab extends StatelessWidget {
               ],
               if (state.loading && status == null)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: CntListSkeleton(label: 'Carregando dumps'),
                 )
               else if (status == null || status.datasets.isEmpty)
                 Padding(

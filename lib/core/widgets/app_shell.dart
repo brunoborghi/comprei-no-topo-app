@@ -459,10 +459,7 @@ class CntDesktopSidebar extends StatelessWidget {
           Container(
             height: AppLayoutTokens.headerHeightDesktop,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              border:
-                  Border(bottom: BorderSide(color: c.chromeBorder, width: 1)),
-            ),
+            decoration: const BoxDecoration(),
             child: Row(
               mainAxisAlignment: showRailOnly
                   ? MainAxisAlignment.center
@@ -708,10 +705,7 @@ class CntTopHeader extends StatelessWidget {
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? 14 : (width >= 1280 ? 32 : 24),
       ),
-      decoration: BoxDecoration(
-        color: c.chrome,
-        border: Border(bottom: BorderSide(color: c.chromeBorder, width: 1)),
-      ),
+      decoration: BoxDecoration(color: c.chrome),
       child: Row(
         children: [
           if (isMobile) ...[

@@ -4,18 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final items = List<int>.generate(47, (i) => i + 1);
 
-  test('47 itens geram 3 páginas de lote 20', () {
+  test('47 itens geram 5 páginas de lote 10', () {
     final collection = CntPagedCollection<int>(items: items);
 
     expect(collection.total, 47);
-    expect(collection.totalPages, 3);
-    expect(collection.pageItems, List<int>.generate(20, (i) => i + 1));
+    expect(collection.pageSize, 10);
+    expect(collection.totalPages, 5);
+    expect(collection.pageItems, List<int>.generate(10, (i) => i + 1));
 
     final page2 = collection.goToPage(2);
-    expect(page2.pageItems, List<int>.generate(20, (i) => i + 21));
+    expect(page2.pageItems, List<int>.generate(10, (i) => i + 11));
 
-    final page3 = collection.goToPage(3);
-    expect(page3.pageItems, [41, 42, 43, 44, 45, 46, 47]);
+    final page5 = collection.goToPage(5);
+    expect(page5.pageItems, [41, 42, 43, 44, 45, 46, 47]);
   });
 
   test('troca de filtro reinicia para a primeira página', () {

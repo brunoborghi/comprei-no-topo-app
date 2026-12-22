@@ -119,8 +119,27 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         .where((t) => t.isNotEmpty)
         .toList(growable: false);
 
+    emit(
+      NewsFocusState(
+        status: NewsFocusStatus.loading,
+        portfolioTickers: normalizedTickers,
+        allNews: state.allNews,
+        visibleNews: state.visibleNews,
+        onlyPortfolio: state.onlyPortfolio,
+        focusIndicators: state.focusIndicators,
+        focusSource: state.focusSource,
+        focusUpdatedAt: state.focusUpdatedAt,
+        allEvents: state.allEvents,
+        visibleEvents: state.visibleEvents,
+        selectedEventCategory: state.selectedEventCategory,
+        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
+      ),
+    );
+
     final focusResult = await _repository.fetchFocusIndicators();
-    final calendarResult = await _repository.fetchMarketCalendar();
+    final calendarResult = await _repository.fetchMarketCalendar(
+      tickers: normalizedTickers,
+    );
     final bulletin = focusResult.dataOrNull;
     final focus = bulletin?.indicators ?? const <FocusIndicatorEntity>[];
     final focusSource = bulletin?.source ?? '';
@@ -183,6 +202,9 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
           NewsFocusState(
             status: NewsFocusStatus.failure,
             portfolioTickers: normalizedTickers,
+            allNews: state.allNews,
+            visibleNews: state.visibleNews,
+            onlyPortfolio: state.onlyPortfolio,
             focusIndicators: focus,
             focusSource: focusSource,
             focusUpdatedAt: focusUpdatedAt,

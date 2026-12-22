@@ -1555,11 +1555,15 @@ class FocusHistoryPoint {
     required this.label,
     required this.value2026,
     required this.value2027,
+    this.value2028,
+    this.value2029,
   });
 
   final String label;
   final double value2026;
   final double value2027;
+  final double? value2028;
+  final double? value2029;
 }
 
 /// Focus BCB Expectations Line Chart (1:1 with `NoticiasFocusView.tsx`).
@@ -1585,6 +1589,14 @@ class CntFocusHistoryChart extends StatelessWidget {
     for (final p in data) {
       minY = math.min(minY, math.min(p.value2026, p.value2027));
       maxY = math.max(maxY, math.max(p.value2026, p.value2027));
+      if (p.value2028 != null) {
+        minY = math.min(minY, p.value2028!);
+        maxY = math.max(maxY, p.value2028!);
+      }
+      if (p.value2029 != null) {
+        minY = math.min(minY, p.value2029!);
+        maxY = math.max(maxY, p.value2029!);
+      }
     }
     final span = (maxY - minY).abs();
     final pad = span < 0.2 ? 0.5 : span * 0.2;
@@ -1697,14 +1709,19 @@ class CntFocusHistoryChart extends StatelessWidget {
                   tooltipBorderRadius: BorderRadius.circular(10),
                   getTooltipItems: (spots) => spots.map((spot) {
                     final idx = spot.x.round().clamp(0, data.length - 1);
-                    final is2026 = spot.barIndex == 0;
-                    final prefix = is2026 ? '${data[idx].label}\n' : '';
+                    final year = switch (spot.barIndex) {
+                      0 => '2026',
+                      1 => '2027',
+                      2 => data[idx].value2028 != null ? '2028' : '2029',
+                      _ => '2029',
+                    };
+                    final prefix = spot.barIndex == 0 ? '${data[idx].label}\n' : '';
                     return LineTooltipItem(
-                      '$prefix${is2026 ? '2026' : '2027'}: ${spot.y.toStringAsFixed(2)}$unitSuffix',
+                      '$prefix$year: ${spot.y.toStringAsFixed(2)}$unitSuffix',
                       CntTheme.monoNum(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: is2026 ? c.primary : c.info,
+                        color: spot.barIndex == 0 ? c.primary : c.info,
                       ),
                       textAlign: TextAlign.left,
                     );
@@ -1744,6 +1761,32 @@ class CntFocusHistoryChart extends StatelessWidget {
                   dashArray: const [5, 4],
                   dotData: const FlDotData(show: false),
                 ),
+                if (data.any((p) => p.value2028 != null))
+                  LineChartBarData(
+                    spots: [
+                      for (var i = 0; i < data.length; i++)
+                        if (data[i].value2028 != null)
+                          FlSpot(i.toDouble(), data[i].value2028!),
+                    ],
+                    isCurved: true,
+                    color: c.positive,
+                    barWidth: 2.0,
+                    dashArray: const [2, 3],
+                    dotData: const FlDotData(show: false),
+                  ),
+                if (data.any((p) => p.value2029 != null))
+                  LineChartBarData(
+                    spots: [
+                      for (var i = 0; i < data.length; i++)
+                        if (data[i].value2029 != null)
+                          FlSpot(i.toDouble(), data[i].value2029!),
+                    ],
+                    isCurved: true,
+                    color: c.warning,
+                    barWidth: 2.0,
+                    dashArray: const [8, 3],
+                    dotData: const FlDotData(show: false),
+                  ),
               ],
             ),
             duration: Duration.zero,

@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
@@ -158,7 +160,10 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
       builder: (context, state) {
         final summary = state.summary;
         if (summary == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: CntListSkeleton(label: 'Carregando proventos'),
+          );
         }
         if (state.selectedYear != _year || state.compareYear != _compareYear) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1390,7 +1395,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     final isMobile = MediaQuery.sizeOf(context).width < 768;
     final allRows = summary.heatmapRows;
     final usePager = MediaQuery.sizeOf(context).width >= 768;
-    final pageSize = 20;
+    final pageSize = watchPageSize(context);
     final totalPages =
         allRows.isEmpty ? 0 : ((allRows.length + pageSize - 1) ~/ pageSize);
     final safePage = _heatmapPage.clamp(1, totalPages == 0 ? 1 : totalPages);
@@ -1624,6 +1629,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     page: safePage,
                     totalPages: totalPages,
                     totalItems: allRows.length,
+                    pageSize: pageSize,
+                    onPageSizeChanged: (size) {
+                      try {
+                        context.read<PageSizeCubit>().setPageSize(size);
+                      } catch (_) {}
+                      setState(() => _heatmapPage = 1);
+                    },
                     onPageChanged: (page) => setState(() => _heatmapPage = page),
                   )
                 else if (!usePager && rows.length < allRows.length)

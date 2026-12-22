@@ -70,7 +70,8 @@ final class MacroSnapshotModel {
         unit: _toStr(m['unit'], fallback: '%'),
         y2026: _toDouble(m['y2026']),
         y2027: _toDouble(m['y2027']),
-        y2028: _toDouble(m['y2028']),
+        y2028: _toNullableDouble(m['y2028']),
+        y2029: _toNullableDouble(m['y2029']),
         weeklyDelta: _toDouble(m['weeklyDelta']),
         trend4w: _toStr(m['trend4w'], fallback: 'Estável'),
       );

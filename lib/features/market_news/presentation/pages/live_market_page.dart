@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -367,6 +368,10 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                   LiveMarketMacroStrip(
                     isMobile: isMobile,
                     onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+                    onPickerVisibilityChanged: (open) {
+                      if (!mounted) return;
+                      setState(() => _modalOverlayOpen = open);
+                    },
                   ),
                   const SizedBox(height: 16),
 
@@ -1125,7 +1130,13 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
       child: series == null || series.bars.isEmpty
           ? Center(
               child: state.status == LiveMarketStatus.loading
-                  ? const CircularProgressIndicator()
+                  ? const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CntListSkeleton(
+                        rows: 4,
+                        label: 'Carregando gráfico',
+                      ),
+                    )
                   : Text(
                       state.errorMessage ?? 'Sem candles disponíveis.',
                       style: t.label,

@@ -131,6 +131,8 @@ final class FocusIndicatorEntity extends Equatable {
     required this.unit,
     required this.value2026,
     required this.value2027,
+    this.value2028,
+    this.value2029,
     required this.trend4Weeks,
   });
 
@@ -138,10 +140,20 @@ final class FocusIndicatorEntity extends Equatable {
   final String unit;
   final double value2026;
   final double value2027;
+  final double? value2028;
+  final double? value2029;
   final List<double> trend4Weeks;
 
+  List<({String year, double value})> get visibleHorizons => [
+        (year: '2026', value: value2026),
+        (year: '2027', value: value2027),
+        if (value2028 != null) (year: '2028', value: value2028!),
+        if (value2029 != null) (year: '2029', value: value2029!),
+      ];
+
   @override
-  List<Object?> get props => [name, unit, value2026, value2027, trend4Weeks];
+  List<Object?> get props =>
+      [name, unit, value2026, value2027, value2028, value2029, trend4Weeks];
 }
 
 final class MarketEventEntity extends Equatable {
@@ -275,7 +287,8 @@ final class MacroFocusRowEntity extends Equatable {
     required this.unit,
     required this.y2026,
     required this.y2027,
-    required this.y2028,
+    this.y2028,
+    this.y2029,
     required this.weeklyDelta,
     required this.trend4w,
   });
@@ -285,13 +298,14 @@ final class MacroFocusRowEntity extends Equatable {
   final String unit;
   final double y2026;
   final double y2027;
-  final double y2028;
+  final double? y2028;
+  final double? y2029;
   final double weeklyDelta;
   final String trend4w;
 
   @override
   List<Object?> get props =>
-      [id, indicator, unit, y2026, y2027, y2028, weeklyDelta, trend4w];
+      [id, indicator, unit, y2026, y2027, y2028, y2029, weeklyDelta, trend4w];
 }
 
 final class YieldCurvePointEntity extends Equatable {

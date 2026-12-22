@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/pagination/cnt_paged_collection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,12 +30,16 @@ class CntPager extends StatelessWidget {
     required this.totalPages,
     required this.totalItems,
     required this.onPageChanged,
+    this.pageSize,
+    this.onPageSizeChanged,
   });
 
   final int page;
   final int totalPages;
   final int totalItems;
   final ValueChanged<int> onPageChanged;
+  final int? pageSize;
+  final ValueChanged<int>? onPageSizeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +53,15 @@ class CntPager extends StatelessWidget {
     final canNext = page < totalPages;
 
     final density = context.cntDensity;
+    final pagerStyle = t.micro.copyWith(color: c.textPrimary);
     return Padding(
       padding: EdgeInsets.only(top: density.compact ? 8 : 12),
-      child: Row(
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        runSpacing: 4,
         children: [
           Text('$totalItems itens', style: t.micro),
-          const Spacer(),
           _PagerButton(
             icon: LucideIcons.chevronLeft,
             enabled: canPrev,
@@ -60,41 +69,38 @@ class CntPager extends StatelessWidget {
             onTap: canPrev ? () => onPageChanged(page - 1) : null,
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
               'Página $page de $totalPages',
-              style: t.tableValue.copyWith(color: c.textPrimary),
+              style: pagerStyle,
             ),
           ),
           for (final n in _visiblePages(page, totalPages))
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Semantics(
-                button: true,
-                selected: n == page,
-                label: 'Página $n',
-                child: CntPressable(
-                  onTap: n == page ? null : () => onPageChanged(n),
-                  enabled: n != page,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
+            Semantics(
+              button: true,
+              selected: n == page,
+              label: 'Página $n',
+              child: CntPressable(
+                onTap: n == page ? null : () => onPageChanged(n),
+                enabled: n != page,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: n == page ? c.primarySoft : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: n == page ? c.primary : c.borderSubtle,
                     ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: n == page ? c.primarySoft : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: n == page ? c.primary : c.borderSubtle,
-                      ),
-                    ),
-                    child: Text(
-                      '$n',
-                      style: t.tableValue.copyWith(
-                        color: n == page ? c.primary : c.textPrimary,
-                      ),
+                  ),
+                  child: Text(
+                    '$n',
+                    style: pagerStyle.copyWith(
+                      color: n == page ? c.primary : c.textPrimary,
                     ),
                   ),
                 ),
@@ -106,6 +112,34 @@ class CntPager extends StatelessWidget {
             tooltip: 'Próxima página',
             onTap: canNext ? () => onPageChanged(page + 1) : null,
           ),
+          if (pageSize != null && onPageSizeChanged != null)
+            for (final size in PageSizeCubit.options)
+              CntPressable(
+                onTap: size == pageSize ? null : () => onPageSizeChanged!(size),
+                enabled: size != pageSize,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: size == pageSize ? c.primarySoft : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: size == pageSize ? c.primary : c.borderSubtle,
+                    ),
+                  ),
+                  child: Text(
+                    '$size',
+                    style: pagerStyle.copyWith(
+                      color: size == pageSize ? c.primary : c.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
         ],
       ),
     );
@@ -218,7 +252,7 @@ class CntPagedList<T> extends StatefulWidget {
     required this.items,
     required this.itemBuilder,
     this.filterKey = '',
-    this.pageSize = CntPagedCollection.defaultPageSize,
+    this.pageSize,
     this.onClearFilters,
     this.emptyMessage = 'Nenhum item encontrado para os filtros atuais.',
     this.shrinkWrap = false,
@@ -230,7 +264,7 @@ class CntPagedList<T> extends StatefulWidget {
   final List<T> items;
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
   final String filterKey;
-  final int pageSize;
+  final int? pageSize;
   final VoidCallback? onClearFilters;
   final String emptyMessage;
   final bool shrinkWrap;
@@ -253,7 +287,7 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
     super.initState();
     _collection = CntPagedCollection<T>(
       items: widget.items,
-      pageSize: widget.pageSize,
+      pageSize: widget.pageSize ?? CntPagedCollection.defaultPageSize,
       filterKey: widget.filterKey,
     );
     _scrollController.addListener(_onScroll);
@@ -321,18 +355,28 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
       );
     }
 
+    final resolvedSize = widget.pageSize ?? watchPageSize(context);
+    if (_collection.pageSize != resolvedSize) {
+      _collection = CntPagedCollection<T>(
+        items: widget.items,
+        pageSize: resolvedSize,
+        filterKey: widget.filterKey,
+      );
+      _loadedLots = 1;
+    }
+
     final width = MediaQuery.sizeOf(context).width;
     final usePager = width >= AppLayoutTokens.tabletMinWidth;
     if (usePager) {
-      return _buildPaged(context);
+      return _buildPaged(context, resolvedSize);
     }
     return _buildLazy(context);
   }
 
-  Widget _buildPaged(BuildContext context) {
+  Widget _buildPaged(BuildContext context, int pageSize) {
     final items = _collection.pageItems;
     _notifyVisible(items);
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListView.builder(
@@ -352,11 +396,33 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
           page: _collection.safePage,
           totalPages: _collection.totalPages,
           totalItems: _collection.total,
+          pageSize: pageSize,
+          onPageSizeChanged: (size) {
+            try {
+              context.read<PageSizeCubit>().setPageSize(size);
+            } catch (_) {}
+            setState(() {
+              _collection = CntPagedCollection<T>(
+                items: widget.items,
+                pageSize: size,
+                filterKey: widget.filterKey,
+              );
+              _loadedLots = 1;
+            });
+          },
           onPageChanged: (page) {
             setState(() => _collection = _collection.goToPage(page));
           },
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.hasBoundedHeight) {
+          return SingleChildScrollView(child: column);
+        }
+        return column;
+      },
     );
   }
 

@@ -321,7 +321,7 @@ void main() {
     await tester.tap(find.text('Proventos & Extrato'));
     await tester.pumpAndSettle();
     expect(find.text('Movimentações em ITUB4 (35)'), findsOneWidget);
-    expect(find.text('Página 1 de 2'), findsOneWidget);
+    expect(find.text('Página 1 de 4'), findsOneWidget);
     expect(find.textContaining('Lote 0'), findsOneWidget);
     expect(txs, isNotEmpty);
   });
@@ -438,7 +438,7 @@ void main() {
     await tester.tap(find.text('Extrato & Fluxos'));
     await tester.pumpAndSettle();
     expect(find.text('47 itens'), findsOneWidget);
-    expect(find.text('Página 1 de 3'), findsOneWidget);
+    expect(find.text('Página 1 de 5'), findsOneWidget);
   });
 
   blocTest<PortfolioBloc, PortfolioState>(

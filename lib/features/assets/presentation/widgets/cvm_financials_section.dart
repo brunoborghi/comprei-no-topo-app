@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -76,10 +77,10 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           subtitle: state.data != null
               ? '${state.data!.companyName} · Série histórica contábil CVM'
               : 'DRE, Balanço Patrimonial, Fluxo de Caixa e documentos CVM',
-          child: state.loading
+          child: state.loading && state.data == null
               ? const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: CntListSkeleton(label: 'Carregando CVM'),
                 )
               : state.notFound || state.data == null
                   ? Container(

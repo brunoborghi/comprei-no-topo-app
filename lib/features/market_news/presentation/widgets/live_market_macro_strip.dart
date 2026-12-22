@@ -16,10 +16,12 @@ class LiveMarketMacroStrip extends StatelessWidget {
     super.key,
     required this.isMobile,
     required this.onSelectSymbol,
+    this.onPickerVisibilityChanged,
   });
 
   final bool isMobile;
   final ValueChanged<String> onSelectSymbol;
+  final ValueChanged<bool>? onPickerVisibilityChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,7 @@ class LiveMarketMacroStrip extends StatelessWidget {
           selectedSymbol: data.selected,
           isMobile: isMobile,
           onSelectSymbol: onSelectSymbol,
+          onPickerVisibilityChanged: onPickerVisibilityChanged,
         );
       },
     );
@@ -50,6 +53,7 @@ class _MacroStripBody extends StatefulWidget {
     required this.selectedSymbol,
     required this.isMobile,
     required this.onSelectSymbol,
+    this.onPickerVisibilityChanged,
   });
 
   final List<String> symbols;
@@ -57,6 +61,7 @@ class _MacroStripBody extends StatefulWidget {
   final String selectedSymbol;
   final bool isMobile;
   final ValueChanged<String> onSelectSymbol;
+  final ValueChanged<bool>? onPickerVisibilityChanged;
 
   @override
   State<_MacroStripBody> createState() => _MacroStripBodyState();
@@ -98,7 +103,8 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
       for (final spec in specs)
         _MacroStripTile(
           spec: spec,
-          quote: widget.quotes[spec.symbol],
+          quote: widget.quotes[spec.symbol] ??
+              widget.quotes[spec.symbol.toUpperCase()],
           selected: widget.selectedSymbol.toUpperCase() ==
               spec.symbol.toUpperCase(),
           flashDir: _flashDir[spec.symbol] ?? 0,
@@ -158,6 +164,8 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
 
   Future<void> _openPicker(BuildContext context) async {
     final selected = {...widget.symbols};
+    widget.onPickerVisibilityChanged?.call(true);
+    try {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.cnt.card,
@@ -239,6 +247,9 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         );
       },
     );
+    } finally {
+      widget.onPickerVisibilityChanged?.call(false);
+    }
   }
 }
 

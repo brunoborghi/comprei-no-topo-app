@@ -81,7 +81,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
           queryParameters: {
             if (tickersParam.isNotEmpty) 'tickers': tickersParam,
             'page': page,
-            'limit': 100,
+            'limit': 50,
           },
           options: Options(receiveTimeout: const Duration(seconds: 25)),
         );
@@ -93,7 +93,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
         total = (response.data?['total'] as num?)?.toInt() ?? items.length;
         if (batch.isEmpty) break;
         page += 1;
-      } while (items.length < total && page <= 10);
+      } while (items.length < total && page <= 40);
       return Success(items);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
@@ -124,6 +124,10 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
               unit: unit,
               value2026: y2026,
               value2027: y2027,
+              value2028: (row['y2028'] as num?)?.toDouble() ??
+                  (row['value2028'] as num?)?.toDouble(),
+              value2029: (row['y2029'] as num?)?.toDouble() ??
+                  (row['value2029'] as num?)?.toDouble(),
               trend4Weeks: const [],
             );
           })

@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
@@ -139,7 +140,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   (
                     id: _NewsMainTab.noticias,
                     label: 'Notícias',
-                    count: state.status == NewsFocusStatus.loading
+                    count: state.status == NewsFocusStatus.loading &&
+                            state.allNews.isEmpty
                         ? null
                         : filteredNews.length,
                   ),
@@ -273,10 +275,10 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             ),
           ),
           const SizedBox(height: 14),
-          if (state.status == NewsFocusStatus.loading)
+          if (state.status == NewsFocusStatus.loading && items.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: CntListSkeleton(label: 'Carregando notícias'),
             )
           else if (state.status == NewsFocusStatus.failure)
             Padding(
@@ -300,21 +302,28 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               ),
             )
           else
-            CntPagedList<NewsItemEntity>(
-              items: items,
-              filterKey: '${state.onlyPortfolio}|${_newsSearchCtrl.text}',
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (_, item, i) => SizedBox(
-                width: double.infinity,
-                child: Column(
-                  children: [
-                    _NewsItemCard(item: item),
-                    if (i < items.length - 1)
-                      Divider(height: 18, color: c.borderSubtle),
-                  ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.status == NewsFocusStatus.loading)
+                  const CntRefreshMark(),
+                CntPagedList<NewsItemEntity>(
+                  items: items,
+                  filterKey: '${state.onlyPortfolio}|${_newsSearchCtrl.text}',
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemBuilder: (_, item, i) => SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      children: [
+                        _NewsItemCard(item: item),
+                        if (i < items.length - 1)
+                          Divider(height: 18, color: c.borderSubtle),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
         ],
       ),
@@ -324,6 +333,9 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   Widget _buildFocusTab(BuildContext context, NewsFocusState state) {
     final c = context.cnt;
     final indicators = state.focusIndicators;
+    if (state.status == NewsFocusStatus.loading && indicators.isEmpty) {
+      return const CntListSkeleton(label: 'Carregando Boletim Focus');
+    }
     if (indicators.isEmpty) {
       return CntSectionCard(
         title: 'Boletim Focus BCB',
@@ -385,40 +397,31 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     style: context.cntText.labelSemiBold,
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('2026', style: context.cntText.micro),
-                          Text(
-                            _formatFocusValue(
-                              indicators[i].value2026,
-                              indicators[i].unit,
-                            ),
-                            style: context.cntText.kpiValueSm.copyWith(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                            ),
+                      for (final horizon in indicators[i].visibleHorizons)
+                        SizedBox(
+                          width: 72,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(horizon.year, style: context.cntText.micro),
+                              Text(
+                                _formatFocusValue(
+                                  horizon.value,
+                                  indicators[i].unit,
+                                ),
+                                style: context.cntText.tableValue.copyWith(
+                                  color: horizon.year == '2026'
+                                      ? c.textPrimary
+                                      : c.info,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('2027', style: context.cntText.micro),
-                          Text(
-                            _formatFocusValue(
-                              indicators[i].value2027,
-                              indicators[i].unit,
-                            ),
-                            style: context.cntText.tableValue.copyWith(
-                              color: c.info,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                 ],
@@ -491,7 +494,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             const SizedBox(height: 16),
             CntSectionCard(
               title: 'Evolução Semanal Focus — ${selected.name}',
-              subtitle: 'Mediana das expectativas de mercado (2026 vs 2027)',
+              subtitle:
+                  'Mediana das expectativas de mercado (2026–2029)',
               child: Column(
                 children: [
                   CntFocusHistoryChart(
@@ -502,11 +506,22 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   const SizedBox(height: 12),
                   Divider(height: 1, color: c.borderSubtle),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 8,
                     children: [
                       _FocusLegendDot(color: c.primary, label: 'Mediana 2026'),
-                      const SizedBox(width: 16),
                       _FocusLegendDot(color: c.info, label: 'Mediana 2027'),
+                      if (selected.value2028 != null)
+                        _FocusLegendDot(
+                          color: c.positive,
+                          label: 'Mediana 2028',
+                        ),
+                      if (selected.value2029 != null)
+                        _FocusLegendDot(
+                          color: c.warning,
+                          label: 'Mediana 2029',
+                        ),
                     ],
                   ),
                 ],
@@ -610,7 +625,12 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             ),
           ),
           const SizedBox(height: 14),
-          if (events.isEmpty)
+          if (state.status == NewsFocusStatus.loading && events.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: CntListSkeleton(label: 'Carregando calendário'),
+            )
+          else if (events.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
@@ -690,24 +710,25 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   }
 
   List<FocusHistoryPoint> _buildFocusHistory(FocusIndicatorEntity ind) {
+    if (ind.trend4Weeks.isEmpty) return const [];
     final base26 = ind.value2026;
-    final base27 = ind.value2027;
     const weeks = ['S-3', 'S-2', 'S-1', 'Atual'];
     final deltas = ind.trend4Weeks.length >= 4
         ? ind.trend4Weeks.sublist(ind.trend4Weeks.length - 4)
-        : [
-            base26 - 0.12,
-            base26 - 0.08,
-            base26 - 0.03,
-            base26,
-          ];
-    final diff27 = base27 - base26;
+        : ind.trend4Weeks;
+    final labels = weeks.sublist(weeks.length - deltas.length);
     return [
-      for (var i = 0; i < weeks.length; i++)
+      for (var i = 0; i < deltas.length; i++)
         FocusHistoryPoint(
-          label: weeks[i],
+          label: labels[i],
           value2026: deltas[i],
-          value2027: deltas[i] + diff27,
+          value2027: deltas[i] + (ind.value2027 - base26),
+          value2028: ind.value2028 == null
+              ? null
+              : deltas[i] + (ind.value2028! - base26),
+          value2029: ind.value2029 == null
+              ? null
+              : deltas[i] + (ind.value2029! - base26),
         ),
     ];
   }

@@ -84,9 +84,11 @@ void main() {
     );
     registerFallbackValue(const NewsFocusLoaded(portfolioTickers: []));
     registerFallbackValue(const NewsCalendarPortfolioOnlyToggled(true));
+    registerFallbackValue(const NewsCalendarCategoryChanged(null));
   });
 
-  testWidgets('FIIs escondem ações e cada FII mostra preço', (tester) async {
+  testWidgets('FIIs escondem ações e cada FII mostra só ticker e variação',
+      (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -121,6 +123,7 @@ void main() {
             body: LiveMarketPortfolioChips(
               selectedSymbol: 'PETR4',
               onSelectSymbol: (_) {},
+              nowUtc: DateTime.utc(2026, 12, 18, 15),
             ),
           ),
         ),
@@ -136,7 +139,49 @@ void main() {
 
     expect(find.textContaining('PETR4'), findsNothing);
     expect(find.textContaining('HGLG11'), findsOneWidget);
-    expect(find.textContaining(AppFormatters.brl(162.3)), findsOneWidget);
+    expect(find.textContaining(AppFormatters.brl(162.3)), findsNothing);
+    expect(find.text('dia'), findsWidgets);
+  });
+
+  testWidgets('chip da carteira rotula fechamento com mercado fechado',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final bloc = _MockPortfolioBloc();
+    when(() => bloc.state).thenReturn(
+      PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        snapshot: PortfolioSnapshot(
+          assets: [asset(ticker: 'PETR4', price: 38.4, daily: 1.5)],
+        ),
+      ),
+    );
+    when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+    when(() => bloc.close()).thenAnswer((_) async {});
+    when(() => bloc.add(any())).thenReturn(null);
+
+    await tester.pumpWidget(
+      BlocProvider<PortfolioBloc>.value(
+        value: bloc,
+        child: MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(
+            body: LiveMarketPortfolioChips(
+              selectedSymbol: 'PETR4',
+              onSelectSymbol: (_) {},
+              nowUtc: DateTime.utc(2026, 12, 19, 18),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('PETR4'), findsOneWidget);
+    expect(find.text('fech.'), findsOneWidget);
+    expect(find.textContaining(AppFormatters.brl(38.4)), findsNothing);
   });
 
   test('Nasdaq substitui BTC e a faixa permanece ao reabrir', () async {
@@ -186,6 +231,95 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(reopened.state.macroStripSymbols.last, '^IXIC');
     await reopened.close();
+  });
+
+  testWidgets('aplicar Nasdaq na faixa com o gráfico aberto atualiza o strip',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final liveRepo = _MockLiveMarketRepo();
+    final quotesRepo = _MockQuotesRepo();
+    when(() => quotesRepo.fetchQuotes(any())).thenAnswer((invocation) async {
+      final tickers = invocation.positionalArguments.first as List<String>;
+      return Success(
+        MarketQuotesBatchEntity(
+          quotes: {
+            for (final ticker in tickers)
+              ticker: LiveQuoteEntity(
+                ticker: ticker,
+                price: 100,
+                changePct: 0.4,
+                currency: 'USD',
+                source: 'yahoo',
+                updatedAt: now,
+              ),
+          },
+          liveCount: tickers.length,
+          requestedCount: tickers.length,
+          fetchedAt: now,
+        ),
+      );
+    });
+    when(
+      () => liveRepo.fetchCandles(
+        symbol: any(named: 'symbol'),
+        range: any(named: 'range'),
+        interval: any(named: 'interval'),
+      ),
+    ).thenAnswer(
+      (_) async => const Err(ServerFailure(message: 'offline')),
+    );
+
+    final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
+      ..add(const LiveMarketStarted());
+    await tester.pump();
+
+    await tester.pumpWidget(
+      BlocProvider<LiveMarketBloc>.value(
+        value: bloc,
+        child: MaterialApp(
+          theme: CntTheme.light(),
+          home: const Scaffold(
+            body: LiveMarketMacroStrip(
+              isMobile: false,
+              onSelectSymbol: _noopSymbol,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+
+    expect(find.text('BTC'), findsWidgets);
+    expect(find.text('Nasdaq'), findsNothing);
+
+    await tester.tap(find.text('Personalizar faixa'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Nasdaq'));
+    await tester.pump();
+    await tester.tap(find.text('BTC').last);
+    await tester.pump();
+    await tester.tap(find.text('Aplicar'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Nasdaq'), findsWidgets);
+    expect(bloc.state.macroStripSymbols, contains('^IXIC'));
+    expect(bloc.state.macroStripSymbols, isNot(contains('BTC-USD')));
+    expect(bloc.state.indexQuotes.containsKey('^IXIC'), isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('cotação nova anima só o strip', (tester) async {
@@ -266,14 +400,17 @@ void main() {
 
     expect(find.text('Notícias'), findsWidgets);
     expect(find.text('Manchete 1'), findsOneWidget);
-    expect(find.text('Manchete 21'), findsNothing);
+    expect(find.text('Manchete 11'), findsNothing);
     expect(find.text('45 itens'), findsOneWidget);
+    expect(find.text('45'), findsWidgets);
+    expect(find.text('Página 1 de 5'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Próxima página'));
     await tester.pump();
     await tester.tap(find.byTooltip('Próxima página'));
     await tester.pump();
-    expect(find.text('Manchete 21'), findsOneWidget);
+    expect(find.text('Manchete 11'), findsOneWidget);
+    expect(find.text('Manchete 1'), findsNothing);
   });
 
   testWidgets('Focus mostra Selic do snapshot e some 12,25', (tester) async {
@@ -305,6 +442,108 @@ void main() {
     expect(find.textContaining('11,50'), findsWidgets);
     expect(find.textContaining('12,25'), findsNothing);
     expect(find.text('Atualizar'), findsWidgets);
+  });
+
+  testWidgets('Focus mostra os quatro horizontes do snapshot', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await _pumpNewsPage(
+      tester,
+      const NewsFocusState(
+        status: NewsFocusStatus.ready,
+        focusSource: 'bcb_public',
+        focusUpdatedAt: '2026-12-18T12:00:00Z',
+        focusIndicators: [
+          FocusIndicatorEntity(
+            name: 'Selic',
+            unit: '%',
+            value2026: 11.5,
+            value2027: 10.0,
+            value2028: 9.5,
+            value2029: 9.0,
+            trend4Weeks: [],
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('Boletim Focus BCB'));
+    await tester.pump();
+
+    expect(find.text('2026'), findsWidgets);
+    expect(find.text('2027'), findsWidgets);
+    expect(find.text('2028'), findsWidgets);
+    expect(find.text('2029'), findsWidgets);
+    expect(find.textContaining('9,50'), findsWidgets);
+    expect(find.textContaining('9,00'), findsWidgets);
+  });
+
+  testWidgets('primeira carga de notícias mostra skeleton e o refresh preserva a manchete',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final headline = NewsItemEntity(
+      id: '1',
+      title: 'Manchete preservada',
+      publisher: 'B3',
+      link: '',
+      publishedAt: now,
+      category: 'Macro',
+      relatedTickers: const [],
+      source: 'rss',
+    );
+    final repo = _MockLiveMarketRepo();
+    final firstNews = Completer<Result<List<NewsItemEntity>>>();
+    final refreshNews = Completer<Result<List<NewsItemEntity>>>();
+    var newsCalls = 0;
+    when(
+      () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+    ).thenAnswer((_) {
+      newsCalls += 1;
+      return newsCalls == 1 ? firstNews.future : refreshNews.future;
+    });
+    when(() => repo.fetchFocusIndicators()).thenAnswer(
+      (_) async => const Success(
+        FocusBulletinEntity(indicators: [], source: 'bcb', updatedAt: ''),
+      ),
+    );
+    when(
+      () => repo.fetchMarketCalendar(
+        tickers: any(named: 'tickers'),
+        from: any(named: 'from'),
+        to: any(named: 'to'),
+        category: any(named: 'category'),
+      ),
+    ).thenAnswer((_) async => const Success(<MarketEventEntity>[]));
+
+    final newsBloc = NewsFocusBloc(repo);
+    await _pumpNewsPage(
+      tester,
+      const NewsFocusState(),
+      newsBloc: newsBloc,
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('cnt-list-skeleton')), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Manchete preservada'), findsNothing);
+
+    firstNews.complete(Success([headline]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.text('Manchete preservada'), findsOneWidget);
+
+    await tester.tap(find.text('Atualizar').first);
+    await tester.pump();
+    expect(find.text('Manchete preservada'), findsOneWidget);
+    expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
+
+    refreshNews.complete(Success([headline]));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('abrir Fluxo não lista títulos do Tesouro', (tester) async {
@@ -456,7 +695,113 @@ void main() {
     expect(find.text('Reunião do Copom'), findsOneWidget);
     expect(find.text('Provento ITUB4'), findsNothing);
   });
+
+  testWidgets('calendário filtra Copom, Fed, balanços e datas-com',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    const events = [
+      MarketEventEntity(
+        id: 'copom',
+        date: '2026-12-08',
+        title: 'Reunião do Copom',
+        category: 'Copom',
+      ),
+      MarketEventEntity(
+        id: 'fed',
+        date: '2026-12-10',
+        title: 'Reunião do FOMC',
+        category: 'Fed',
+      ),
+      MarketEventEntity(
+        id: 'balanco',
+        date: '2026-12-12',
+        title: 'Balanço WEGE3',
+        category: 'Balanços',
+        ticker: 'WEGE3',
+      ),
+      MarketEventEntity(
+        id: 'datacom',
+        date: '2026-12-15',
+        title: 'Provento WEGE3',
+        category: 'Datas-Com',
+        ticker: 'WEGE3',
+      ),
+    ];
+
+    var current = const NewsFocusState(
+      status: NewsFocusStatus.ready,
+      portfolioTickers: ['WEGE3'],
+      allEvents: events,
+      visibleEvents: events,
+    );
+    final states = StreamController<NewsFocusState>.broadcast();
+    addTearDown(states.close);
+
+    final newsBloc = _MockNewsFocusBloc();
+    when(() => newsBloc.state).thenAnswer((_) => current);
+    when(() => newsBloc.stream).thenAnswer((_) => states.stream);
+    when(() => newsBloc.close()).thenAnswer((_) async {});
+    when(() => newsBloc.add(any())).thenAnswer((invocation) {
+      final event = invocation.positionalArguments.first;
+      if (event is NewsCalendarCategoryChanged) {
+        final visible = event.category == null
+            ? events
+            : events
+                .where((e) => e.category == event.category)
+                .toList(growable: false);
+        current = NewsFocusState(
+          status: NewsFocusStatus.ready,
+          portfolioTickers: const ['WEGE3'],
+          allEvents: events,
+          visibleEvents: visible,
+          selectedEventCategory: event.category,
+        );
+        states.add(current);
+      }
+    });
+
+    await _pumpNewsPage(
+      tester,
+      current,
+      newsBloc: newsBloc,
+      portfolioTickers: const ['WEGE3'],
+    );
+
+    await tester.tap(find.text('Calendário de Mercado'));
+    await tester.pump();
+    expect(find.text('Reunião do Copom'), findsOneWidget);
+    expect(find.text('Reunião do FOMC'), findsOneWidget);
+    expect(find.text('Balanço WEGE3'), findsOneWidget);
+    expect(find.text('Provento WEGE3'), findsOneWidget);
+
+    await tester.tap(find.text('Filtros'));
+    await tester.pump();
+    await tester.tap(find.text('Fed'));
+    await tester.pump();
+    expect(find.text('Reunião do FOMC'), findsOneWidget);
+    expect(find.text('Reunião do Copom'), findsNothing);
+
+    await tester.tap(find.text('Balanços'));
+    await tester.pump();
+    expect(find.text('Balanço WEGE3'), findsOneWidget);
+    expect(find.text('Reunião do FOMC'), findsNothing);
+
+    await tester.tap(find.text('Datas-Com'));
+    await tester.pump();
+    expect(find.text('Provento WEGE3'), findsOneWidget);
+    expect(find.text('Balanço WEGE3'), findsNothing);
+
+    await tester.tap(find.text('Copom'));
+    await tester.pump();
+    expect(find.text('Reunião do Copom'), findsOneWidget);
+    expect(find.text('Provento WEGE3'), findsNothing);
+  });
 }
+
+void _noopSymbol(String _) {}
 
 class _ChartProbe extends StatelessWidget {
   const _ChartProbe({required this.onBuild});
