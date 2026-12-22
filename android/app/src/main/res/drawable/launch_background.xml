@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="#FF120E20" />
+        <color android:color="#FF101114" />
     </item>
     <item
         android:width="180dp"

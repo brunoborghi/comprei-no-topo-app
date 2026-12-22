@@ -9,24 +9,21 @@ void main() {
       final created = DateTime.utc(2026, 1, 10, 12, 0, 0);
       final updated = DateTime.utc(2026, 12, 18, 10, 0, 0);
 
-      final model = UserProfileModel.fromFirestore(
-        {
-          'ownerId': 'uid_123',
-          'displayName': 'Bruno Investidor',
-          'email': 'bruno@example.com',
-          'initials': 'BI',
-          'theme': 'light',
-          'density': 'compacta',
-          'startMasked': true,
-          'classTargets': {'Ações BR': 40, 'FIIs': 30.5},
-          'cerradoNotes': {'WEGE3': 14},
-          'watchlistIds': ['ITUB4', 'NVDA'],
-          'compareTickers': ['WEGE3', 'ITUB4'],
-          'createdAt': Timestamp.fromDate(created),
-          'updatedAt': Timestamp.fromDate(updated),
-        },
-        documentId: 'uid_123',
-      );
+      final model = UserProfileModel.fromFirestore({
+        'ownerId': 'uid_123',
+        'displayName': 'Bruno Investidor',
+        'email': 'bruno@example.com',
+        'initials': 'BI',
+        'theme': 'light',
+        'density': 'compacta',
+        'startMasked': true,
+        'classTargets': {'Ações BR': 40, 'FIIs': 30.5},
+        'cerradoNotes': {'WEGE3': 14},
+        'watchlistIds': ['ITUB4', 'NVDA'],
+        'compareTickers': ['WEGE3', 'ITUB4'],
+        'createdAt': Timestamp.fromDate(created),
+        'updatedAt': Timestamp.fromDate(updated),
+      }, documentId: 'uid_123');
 
       final entity = model.toEntity();
       expect(entity.ownerId, 'uid_123');
@@ -36,6 +33,9 @@ void main() {
       expect(entity.theme, AppThemePreference.light);
       expect(entity.density, AppDensityPreference.compacta);
       expect(entity.startMasked, isTrue);
+      expect(entity.textScale, 100);
+      expect(entity.highContrast, isFalse);
+      expect(entity.reduceMotion, isFalse);
       expect(entity.classTargets, {'Ações BR': 40.0, 'FIIs': 30.5});
       expect(entity.cerradoNotes, {'WEGE3': 14});
       expect(entity.watchlistIds, ['ITUB4', 'NVDA']);
@@ -45,22 +45,55 @@ void main() {
       expect(entity.isGuest, isFalse);
     });
 
-    test('tolerates legacy Firestore documents with missing optional fields', () {
-      final model = UserProfileModel.fromFirestore(
-        const <String, dynamic>{
+    test(
+      'tolerates legacy Firestore documents with missing optional fields',
+      () {
+        final model = UserProfileModel.fromFirestore(const <String, dynamic>{
           'email': 'legacy@example.com',
-        },
-        documentId: 'uid_legacy',
-      );
+        }, documentId: 'uid_legacy');
 
-      expect(model.ownerId, 'uid_legacy');
-      expect(model.displayName, 'legacy');
-      expect(model.initials, 'LE');
-      expect(model.theme, 'dark');
-      expect(model.density, 'confortavel');
-      expect(model.startMasked, isFalse);
-      expect(model.classTargets, isEmpty);
-      expect(model.watchlistIds, isEmpty);
+        expect(model.ownerId, 'uid_legacy');
+        expect(model.displayName, 'legacy');
+        expect(model.initials, 'LE');
+        expect(model.theme, 'dark');
+        expect(model.density, 'confortavel');
+        expect(model.startMasked, isFalse);
+        expect(model.textScale, 100);
+        expect(model.highContrast, isFalse);
+        expect(model.reduceMotion, isFalse);
+        expect(model.classTargets, isEmpty);
+        expect(model.watchlistIds, isEmpty);
+
+        final entity = model.toEntity();
+        expect(entity.textScale, 100);
+        expect(entity.highContrast, isFalse);
+        expect(entity.reduceMotion, isFalse);
+        expect(entity.theme, AppThemePreference.dark);
+        expect(entity.density, AppDensityPreference.confortavel);
+      },
+    );
+
+    test('hydrates accessibility fields from a complete profile document', () {
+      final model = UserProfileModel.fromFirestore({
+        'ownerId': 'uid_a11y',
+        'displayName': 'Bruno',
+        'email': 'bruno@example.com',
+        'initials': 'BR',
+        'theme': 'light',
+        'density': 'compacta',
+        'startMasked': true,
+        'textScale': 150,
+        'highContrast': true,
+        'reduceMotion': true,
+      }, documentId: 'uid_a11y');
+
+      final entity = model.toEntity();
+      expect(entity.theme, AppThemePreference.light);
+      expect(entity.density, AppDensityPreference.compacta);
+      expect(entity.startMasked, isTrue);
+      expect(entity.textScale, 150);
+      expect(entity.highContrast, isTrue);
+      expect(entity.reduceMotion, isTrue);
     });
 
     test('toFirestore stamps serverTimestamp on create and omits createdAt on update', () {

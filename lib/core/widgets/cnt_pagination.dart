@@ -5,6 +5,21 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Density-aware list row. Compact and comfortable both keep the 44dp floor.
+class CntDensityListRow extends StatelessWidget {
+  const CntDensityListRow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: context.cntDensity.rowMinHeight),
+      child: child,
+    );
+  }
+}
+
 /// Numbered pager for viewports `>= 768px`.
 class CntPager extends StatelessWidget {
   const CntPager({
@@ -31,8 +46,9 @@ class CntPager extends StatelessWidget {
     final canPrev = page > 1;
     final canNext = page < totalPages;
 
+    final density = context.cntDensity;
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: density.compact ? 8 : 12),
       child: Row(
         children: [
           Text('$totalItems itens', style: t.micro),
@@ -53,24 +69,32 @@ class CntPager extends StatelessWidget {
           for (final n in _visiblePages(page, totalPages))
             Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: CntPressable(
-                onTap: n == page ? null : () => onPageChanged(n),
-                enabled: n != page,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: n == page ? c.primarySoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: n == page ? c.primary : c.borderSubtle,
+              child: Semantics(
+                button: true,
+                selected: n == page,
+                label: 'Página $n',
+                child: CntPressable(
+                  onTap: n == page ? null : () => onPageChanged(n),
+                  enabled: n != page,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
                     ),
-                  ),
-                  child: Text(
-                    '$n',
-                    style: t.tableValue.copyWith(
-                      color: n == page ? c.primary : c.textPrimary,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: n == page ? c.primarySoft : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: n == page ? c.primary : c.borderSubtle,
+                      ),
+                    ),
+                    child: Text(
+                      '$n',
+                      style: t.tableValue.copyWith(
+                        color: n == page ? c.primary : c.textPrimary,
+                      ),
                     ),
                   ),
                 ),
@@ -113,21 +137,26 @@ class _PagerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    return Tooltip(
-      message: tooltip,
-      child: CntPressable(
-        onTap: onTap,
-        enabled: enabled,
-        borderRadius: BorderRadius.circular(AppLayoutTokens.radiusMd),
-        child: SizedBox(
-          width: AppLayoutTokens.touchTargetMin,
-          height: AppLayoutTokens.touchTargetMin,
-          child: Icon(
-            icon,
-            size: 18,
-            color: enabled
-                ? c.textPrimary
-                : c.textSecondary.withValues(alpha: 0.4),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: CntPressable(
+          onTap: onTap,
+          enabled: enabled,
+          borderRadius: BorderRadius.circular(AppLayoutTokens.radiusMd),
+          child: SizedBox(
+            width: AppLayoutTokens.touchTargetMin,
+            height: AppLayoutTokens.touchTargetMin,
+            child: Icon(
+              icon,
+              size: 18,
+              color: enabled
+                  ? c.textPrimary
+                  : c.textSecondary.withValues(alpha: 0.4),
+            ),
           ),
         ),
       ),
@@ -314,7 +343,9 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
           itemBuilder: (context, index) {
             final absoluteIndex =
                 (_collection.safePage - 1) * _collection.pageSize + index;
-            return widget.itemBuilder(context, items[index], absoluteIndex);
+            return CntDensityListRow(
+              child: widget.itemBuilder(context, items[index], absoluteIndex),
+            );
           },
         ),
         CntPager(
@@ -343,7 +374,9 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
         if (index >= items.length) {
           return _LazyLoadSentinel(onVisible: _loadNextLot);
         }
-        return widget.itemBuilder(context, items[index], index);
+        return CntDensityListRow(
+          child: widget.itemBuilder(context, items[index], index),
+        );
       },
     );
   }

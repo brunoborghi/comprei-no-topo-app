@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:equatable/equatable.dart';
 
 sealed class AuthEvent extends Equatable {
@@ -25,4 +26,32 @@ final class AuthSignOutRequested extends AuthEvent {
 
 final class AuthErrorDismissed extends AuthEvent {
   const AuthErrorDismissed();
+}
+
+final class AuthPreferencesRequested extends AuthEvent {
+  const AuthPreferencesRequested({
+    this.theme,
+    this.density,
+    this.startMasked,
+    this.textScale,
+    this.highContrast,
+    this.reduceMotion,
+  });
+
+  final AppThemePreference? theme;
+  final AppDensityPreference? density;
+  final bool? startMasked;
+  final int? textScale;
+  final bool? highContrast;
+  final bool? reduceMotion;
+
+  @override
+  List<Object?> get props => [
+    theme,
+    density,
+    startMasked,
+    textScale,
+    highContrast,
+    reduceMotion,
+  ];
 }

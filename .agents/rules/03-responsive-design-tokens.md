@@ -1,11 +1,11 @@
 ---
 name: responsive-design-tokens
-description: Paridade visual 1:1 com o protótipo web Comprei no Topo (Obsidian Violet Dark & Editorial Light, tipografia IBM Plex Sans + tabularFigures em todos os números/KPIs, contraste AA, zero Material 3 genérico, ícones Lucide e responsividade Android/iOS/Web).
+description: Identidade visual Flutter do Comprei no Topo (Grafite Sóbrio & Papel Quente, design-tokens.json publicado pelo Flutter, IBM Plex Sans + tabularFigures, contraste AA, zero Material 3 genérico, ícones Lucide e responsividade Android/iOS/Web).
 ---
 
-# Regra 03 — Paridade Visual 1:1, Tipografia, Contraste e Responsividade
+# Regra 03 — Identidade Visual Flutter, Tipografia, Contraste e Responsividade
 
-> **ATENÇÃO CRÍTICA:** O app Flutter DEVE ser visualmente **consistente e praticamente idêntico** ao protótipo web do AI Studio. **NUNCA** misture widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog` estreito, `NavigationBar` com pílula) nem aplique fonte monospace (`IBM Plex Mono`) em KPIs, tabelas ou legendas.
+> **ATENÇÃO CRÍTICA:** O Flutter lidera a identidade visual. Cores, tipografia, chrome e acessibilidade MUST ser lidos de `openspec/contracts/design-tokens.json` publicado pelo Flutter. O protótipo web não dita mais a paleta. **NUNCA** misture widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog` estreito, `NavigationBar` com pílula) nem aplique fonte monospace (`IBM Plex Mono`) em KPIs, tabelas ou legendas.
 
 ---
 
@@ -18,26 +18,22 @@ description: Paridade visual 1:1 com o protótipo web Comprei no Topo (Obsidian 
 
 ---
 
-## 2. Paleta Exata & Contraste WCAG AA (1:1 com `design-tokens.json`)
+## 2. Paleta Exata & Contraste WCAG AA (`design-tokens.json` publicado pelo Flutter)
 
-### Obsidian Escuro (`dark` — Padrão)
-- `canvas` / `bg`: `#120E20` (fundo profundo ameixa-obsidiana)
-- `surface`: `#161126` (Sidebar desktop, Header superior e Barra inferior mobile)
-- `card`: `#1B152E` (Cards de KPI, `CntSectionCard`, inputs e botões secundários)
-- `elevated`: `#241C3B` (Segmented control track, hover de itens, tooltips, sub-blocos)
-- `primary`: `#9D7BFF` (bordas ativas, indicadores, acentos sobre fundo escuro)
-- `primaryButtonBg`: `#7C3AED` + `primaryButtonFg`: `#FFFFFF` (**Contraste WCAG AA garantido em CTAs primários no Dark!** Evita texto branco sobre `#9D7BFF` claro)
-- `primarySoft`: `rgba(157, 123, 255, 0.14)` (fundo do item ativo na sidebar e botões toggle ativos)
-- `accent`: `#C4B5FD` (ícones ativos na sidebar/bottom bar, links de ação, DY)
+### Grafite Sóbrio (`dark` — Padrão)
+- `canvas` / `bg`: `#101114`
+- `surface`: `#16171C` | `card`: `#1C1D24` | `elevated`: `#262830`
+- chrome dark: `#0C0D10` com `chromeText` `#F4F4F5`
+- `primary`: `#A78BFA` | `primaryButtonBg`: `#7C3AED` + `primaryButtonFg`: `#FFFFFF`
+- `accent`: `#C4B5FD` | `textPrimary`: `#F4F4F5` | `textSecondary`: `#B4B4BE`
 - `info`: `#38BDF8` | `positive`: `#34D399` | `negative`: `#FB7185` | `warning`: `#FBBF24`
-- `textPrimary`: `#F7F5FF` | `textSecondary`: `#A99FC4`
-- `borderSubtle`: `rgba(255, 255, 255, 0.07)` | `borderStrong`: `rgba(255, 255, 255, 0.18)`
 
-### Editorial Claro (`light`)
-- `canvas` / `bg`: `#F6F5FA` | `surface` / `card`: `#FFFFFF` | `elevated`: `#F2EFFA`
-- `primary`: `#6335C9` | `primaryButtonBg`: `#6335C9` | `primaryButtonFg`: `#FFFFFF` | `accent`: `#5933A6`
+### Papel Quente (`light`)
+- `canvas` / `bg`: `#F4F1EA` | `surface`: `#FBF8F2` | `card`: `#FFFCF7` | `elevated`: `#EBE6DC`
+- chrome claro (sidebar, header e bottom bar): `#16141A`, texto `#F4F4F5`, CTA `Lançar` `#7C3AED`
+- conteúdo permanece em papel: `textPrimary` `#1C1915` | `textSecondary` `#5C564E`
+- `primary` / CTA de conteúdo: `#5B2BB8` | `primaryButtonFg`: `#FFFFFF`
 - `positive`: `#047857` | `negative`: `#BE123C` | `warning`: `#B45309` | `info`: `#0369A1`
-- `textPrimary`: `#141024` | `textSecondary`: `#5B5570`
 - `borderSubtle`: `rgba(20, 16, 36, 0.08)` | `borderStrong`: `rgba(20, 16, 36, 0.18)`
 
 ### Cores de Classes de Ativos & Gráficos
@@ -68,8 +64,8 @@ description: Paridade visual 1:1 com o protótipo web Comprei no Topo (Obsidian 
 
 | Breakpoint | Navegação | Header | Conteúdo Principal |
 | :--- | :--- | :--- | :--- |
-| `< 768px` (Mobile) | `CntMobileBottomBar` `64px` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) | `56px` `cnt.surface`, `CntBrandMark(24)` + título `15px` + `[Buscar] [Olho] [+]` | Padding `12px H`, `14px V`, cards empilhados |
-| `768px – 1199px` (Tablet) | `CntDesktopSidebar` recolhida (`76px`) | `64px` `cnt.surface`, título + subtítulo + ações | Padding `24px H`, grid 2 colunas |
-| `>= 1200px` (Desktop / Wide) | `CntDesktopSidebar` `252px` (recolhível `76px`), 3 grupos, rodapé Perfil + Nuvem | `64px` `cnt.surface`, título + `· Grupo` + subtítulo + `[Buscar... ⌘K] [Cotações] [Olho] [+ Lançar]` (sem duplicar barra de ações dentro da página!) | Full-width fluido (inclusive `>1440px`), padding `24–40px H` |
+| `< 768px` (Mobile) | `CntMobileBottomBar` `64px` em chrome grafite (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) | `56px` `cnt.chrome`, `CntBrandMark(24)` + título `20px` + `[Buscar] [Olho] [+]` | Padding `12px H`, `14px V`, cards empilhados em papel/grafite de conteúdo |
+| `768px – 1199px` (Tablet) | `CntDesktopSidebar` recolhida (`76px`) em chrome | `64px` `cnt.chrome`, título + subtítulo + ações | Padding `24px H`, grid 2 colunas |
+| `>= 1200px` (Desktop / Wide) | `CntDesktopSidebar` `252px` (recolhível `76px`) em chrome, 3 grupos, rodapé Perfil + Nuvem | `64px` `cnt.chrome`, título + `· Grupo` + subtítulo + `[Buscar... ⌘K] [Cotações] [Olho] [+ Lançar]` (sem duplicar barra de ações dentro da página!) | Full-width fluido (inclusive `>1440px`), padding `24–40px H` |
 
 - `CntMaskedValue` mascara exclusivamente valores patrimoniais/pessoais (`R$ •••••`) mantendo cotações, P/L, P/VP, DY, gráficos `%` e Focus 100% visíveis.

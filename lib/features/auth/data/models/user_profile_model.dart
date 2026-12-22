@@ -13,6 +13,9 @@ final class UserProfileModel {
     required this.theme,
     required this.density,
     required this.startMasked,
+    this.textScale = 100,
+    this.highContrast = false,
+    this.reduceMotion = false,
     required this.createdAt,
     required this.updatedAt,
     this.classTargets = const {},
@@ -28,6 +31,9 @@ final class UserProfileModel {
   final String theme;
   final String density;
   final bool startMasked;
+  final int textScale;
+  final bool highContrast;
+  final bool reduceMotion;
   final Map<String, double> classTargets;
   final Map<String, int> cerradoNotes;
   final List<String> watchlistIds;
@@ -44,6 +50,9 @@ final class UserProfileModel {
       theme: entity.theme.value,
       density: entity.density.value,
       startMasked: entity.startMasked,
+      textScale: _parseTextScale(entity.textScale),
+      highContrast: entity.highContrast,
+      reduceMotion: entity.reduceMotion,
       classTargets: Map<String, double>.from(entity.classTargets),
       cerradoNotes: Map<String, int>.from(entity.cerradoNotes),
       watchlistIds: entity.watchlistIds.take(100).toList(growable: false),
@@ -75,9 +84,18 @@ final class UserProfileModel {
       email: _clamp(email, 160),
       initials: _clamp(initials, 4),
       theme: AppThemePreference.fromContract(map['theme'] as String?).value,
-      density:
-          AppDensityPreference.fromContract(map['density'] as String?).value,
-      startMasked: map['startMasked'] is bool ? map['startMasked'] as bool : false,
+      density: AppDensityPreference.fromContract(map['density'] as String?)
+          .value,
+      startMasked: map['startMasked'] is bool
+          ? map['startMasked'] as bool
+          : false,
+      textScale: _parseTextScale(map['textScale']),
+      highContrast: map['highContrast'] is bool
+          ? map['highContrast'] as bool
+          : false,
+      reduceMotion: map['reduceMotion'] is bool
+          ? map['reduceMotion'] as bool
+          : false,
       classTargets: _parseDoubleMap(map['classTargets']),
       cerradoNotes: _parseIntMap(map['cerradoNotes']),
       watchlistIds: _parseStringList(map['watchlistIds'], maxItems: 100),
@@ -97,6 +115,9 @@ final class UserProfileModel {
       'theme': AppThemePreference.fromContract(theme).value,
       'density': AppDensityPreference.fromContract(density).value,
       'startMasked': startMasked,
+      'textScale': _parseTextScale(textScale),
+      'highContrast': highContrast,
+      'reduceMotion': reduceMotion,
       if (classTargets.isNotEmpty) 'classTargets': classTargets,
       if (cerradoNotes.isNotEmpty) 'cerradoNotes': cerradoNotes,
       if (watchlistIds.isNotEmpty)
@@ -117,6 +138,9 @@ final class UserProfileModel {
       theme: AppThemePreference.fromContract(theme),
       density: AppDensityPreference.fromContract(density),
       startMasked: startMasked,
+      textScale: _parseTextScale(textScale),
+      highContrast: highContrast,
+      reduceMotion: reduceMotion,
       classTargets: classTargets,
       cerradoNotes: cerradoNotes,
       watchlistIds: watchlistIds,
@@ -127,9 +151,21 @@ final class UserProfileModel {
     );
   }
 
+  static int _parseTextScale(Object? raw) {
+    final value = raw is int
+        ? raw
+        : raw is num
+        ? raw.toInt()
+        : 100;
+    const steps = {100, 115, 130, 150, 200};
+    return steps.contains(value) ? value : 100;
+  }
+
   static String _clamp(String value, int maxLength) {
     final trimmed = value.trim();
-    return trimmed.length > maxLength ? trimmed.substring(0, maxLength) : trimmed;
+    return trimmed.length > maxLength
+        ? trimmed.substring(0, maxLength)
+        : trimmed;
   }
 
   static String _readString(Object? raw, {required String fallback}) {

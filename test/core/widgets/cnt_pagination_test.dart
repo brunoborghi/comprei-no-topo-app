@@ -17,7 +17,7 @@ void main() {
   }
 
   testWidgets('pager desktop mostra página 1 de 3 e avança', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(1200, 1300);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -28,7 +28,7 @@ void main() {
           itemBuilder: (context, item, index) =>
               SizedBox(height: 36, child: Text(item)),
         ),
-        size: const Size(1200, 900),
+        size: const Size(1200, 1300),
       ),
     );
 
@@ -47,7 +47,7 @@ void main() {
   });
 
   testWidgets('pager permanece legível no tema escuro', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(1200, 1300);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -57,7 +57,7 @@ void main() {
           items: items,
           itemBuilder: (context, item, index) => Text(item),
         ),
-        size: const Size(1200, 900),
+        size: const Size(1200, 1300),
         theme: CntTheme.dark(),
       ),
     );

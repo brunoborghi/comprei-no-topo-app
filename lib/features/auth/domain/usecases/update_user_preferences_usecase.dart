@@ -11,11 +11,17 @@ class UpdateUserPreferencesUseCase {
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
+    int? textScale,
+    bool? highContrast,
+    bool? reduceMotion,
   }) {
     return _repository.updatePreferences(
       theme: theme,
       density: density,
       startMasked: startMasked,
+      textScale: textScale,
+      highContrast: highContrast,
+      reduceMotion: reduceMotion,
     );
   }
 }

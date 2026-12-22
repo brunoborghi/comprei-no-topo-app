@@ -19,7 +19,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Comprei no Topo — Gestão de Carteira, Proventos, Risco e Mercado ao Vivo.">
-  <meta name="theme-color" content="#120E20">
+  <meta name="theme-color" content="#101114">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -51,7 +51,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background-color: #120E20;
+      background-color: #101114;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -64,8 +64,8 @@
       align-items: center;
       justify-content: center;
       background:
-        radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.22), rgba(18, 14, 32, 0) 58%),
-        #120E20;
+        radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.22), rgba(16, 17, 20, 0) 58%),
+        #101114;
       transition: opacity 280ms ease-out;
     }
     #cnt-preloader.cnt-fade-out {
@@ -113,6 +113,15 @@
       0% { transform: translateX(-110%); }
       100% { transform: translateX(250%); }
     }
+    html.cnt-light, html.cnt-light body {
+      background-color: #F4F1EA;
+    }
+    html.cnt-light #cnt-preloader {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(91, 43, 184, 0.12), rgba(244, 241, 234, 0) 58%),
+        #F4F1EA;
+    }
+    html.cnt-light .cnt-wordmark { color: #1C1915; }
     @media (prefers-reduced-motion: reduce) {
       .cnt-logo-pulse, .cnt-bar-fill { animation: none; }
       .cnt-bar-fill { width: 100%; }
@@ -140,6 +149,14 @@
   </div>
   <script>
     (function () {
+      try {
+        var stored = window.localStorage.getItem('flutter.comprei_no_topo_theme_mode');
+        if (stored && stored.indexOf('light') !== -1) {
+          document.documentElement.classList.add('cnt-light');
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', '#F4F1EA');
+        }
+      } catch (_) {}
       var removed = false;
       function dismissPreloader() {
         if (removed) return;

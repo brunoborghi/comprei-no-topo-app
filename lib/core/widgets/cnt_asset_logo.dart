@@ -9,10 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _CachedLogoPayload {
-  const _CachedLogoPayload({
-    required this.bytes,
-    required this.isSvg,
-  });
+  const _CachedLogoPayload({required this.bytes, required this.isSvg});
 
   final Uint8List bytes;
   final bool isSvg;
@@ -77,6 +74,9 @@ class CntAssetLogo extends StatefulWidget {
   /// Optional bearer token provider override (for testing).
   @visibleForTesting
   static Future<String?> Function({bool forceRefresh})? tokenProviderOverride;
+
+  /// When true, skips the logo proxy and renders the monogram immediately.
+  static bool offlineMonogramOnly = false;
 
   /// Clears caches (for unit tests).
   @visibleForTesting
@@ -146,9 +146,7 @@ class CntAssetLogo extends StatefulWidget {
         final url = '$cleanBase/api/market/logo/${Uri.encodeComponent(key)}';
         var res = await _dio.get<List<int>>(
           url,
-          options: Options(
-            headers: {'Authorization': 'Bearer $token'},
-          ),
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
         );
 
         if (res.statusCode == 401) {
@@ -156,9 +154,7 @@ class CntAssetLogo extends StatefulWidget {
           if (refreshed != null && refreshed.isNotEmpty && refreshed != token) {
             res = await _dio.get<List<int>>(
               url,
-              options: Options(
-                headers: {'Authorization': 'Bearer $refreshed'},
-              ),
+              options: Options(headers: {'Authorization': 'Bearer $refreshed'}),
             );
           }
         }
@@ -173,8 +169,7 @@ class CntAssetLogo extends StatefulWidget {
           return null;
         }
         final bytes = Uint8List.fromList(data);
-        final contentType =
-            res.headers.value(Headers.contentTypeHeader) ?? '';
+        final contentType = res.headers.value(Headers.contentTypeHeader) ?? '';
         final isSvg = _looksLikeSvg(bytes, contentType);
         final payload = _CachedLogoPayload(bytes: bytes, isSvg: isSvg);
         _cache[key] = payload;
@@ -222,6 +217,10 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
   }
 
   void _loadIfEligible() {
+    if (CntAssetLogo.offlineMonogramOnly) {
+      _payload = null;
+      return;
+    }
     final key = _lookupKey;
     final cached = CntAssetLogo._cache[key];
     if (cached != null) {
@@ -245,37 +244,35 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final radius = BorderRadius.circular(10);
-    final code = (widget.brandCode.isNotEmpty
-            ? widget.brandCode
-            : widget.ticker.replaceAll(RegExp(r'[^A-Za-z0-9]'), ''))
-        .toUpperCase();
+    final code =
+        (widget.brandCode.isNotEmpty
+                ? widget.brandCode
+                : widget.ticker.replaceAll(RegExp(r'[^A-Za-z0-9]'), ''))
+            .toUpperCase();
     final label = code.length > 4 ? code.substring(0, 4) : code;
     final tint = widget.accentColor ?? c.primary;
 
     Widget buildMonogram() => Container(
-          key: const ValueKey('monogram'),
-          width: widget.size,
-          height: widget.size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: tint.withValues(alpha: 0.14),
-            borderRadius: radius,
-            border: Border.all(
-              color: tint.withValues(alpha: 0.28),
-              width: 1,
-            ),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.clip,
-            style: CntTheme.monoNum(
-              fontSize: widget.size <= 32 ? 10 : 11,
-              fontWeight: FontWeight.w700,
-              color: tint,
-            ),
-          ),
-        );
+      key: const ValueKey('monogram'),
+      width: widget.size,
+      height: widget.size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.14),
+        borderRadius: radius,
+        border: Border.all(color: tint.withValues(alpha: 0.28), width: 1),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.clip,
+        style: CntTheme.monoNum(
+          fontSize: widget.size <= 32 ? 10 : 11,
+          fontWeight: FontWeight.w700,
+          color: tint,
+        ),
+      ),
+    );
 
     final payload = _payload;
     if (payload == null || _renderFailed) {

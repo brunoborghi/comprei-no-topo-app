@@ -1,9 +1,11 @@
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
@@ -46,18 +48,15 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
       providers: [
         BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
         BlocProvider<PrivacyCubit>.value(value: getIt<PrivacyCubit>()),
+        BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
         BlocProvider<AuthBloc>.value(
           value: getIt<AuthBloc>()..add(const AuthStarted()),
         ),
-        BlocProvider<PortfolioBloc>.value(
-          value: getIt<PortfolioBloc>(),
-        ),
+        BlocProvider<PortfolioBloc>.value(value: getIt<PortfolioBloc>()),
         BlocProvider<ApiHealthCubit>.value(
           value: getIt<ApiHealthCubit>()..checkHealth(),
         ),
-        BlocProvider<PriceAlertsBloc>.value(
-          value: getIt<PriceAlertsBloc>(),
-        ),
+        BlocProvider<PriceAlertsBloc>.value(value: getIt<PriceAlertsBloc>()),
       ],
       child: MultiBlocListener(
         listeners: [
@@ -72,6 +71,12 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 final profile = state.session.profile;
                 context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
                 context.read<PrivacyCubit>().setMasked(profile.startMasked);
+                context.read<A11yCubit>().syncFromProfile(
+                  textScale: profile.textScale,
+                  highContrast: profile.highContrast,
+                  reduceMotion: profile.reduceMotion,
+                  density: profile.density,
+                );
                 context.read<PortfolioBloc>()
                   ..add(
                     PortfolioSubscriptionRequested(
@@ -81,11 +86,11 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                   )
                   ..add(const PortfolioLiveQuotesRequested());
                 context.read<PriceAlertsBloc>().add(
-                      PriceAlertsSubscriptionRequested(
-                        ownerId: profile.ownerId,
-                        isAuthenticated: true,
-                      ),
-                    );
+                  PriceAlertsSubscriptionRequested(
+                    ownerId: profile.ownerId,
+                    isAuthenticated: true,
+                  ),
+                );
               }
 
               final error = state.errorMessage;
@@ -113,9 +118,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 for (final entry in state.liveQuotes.entries)
                   entry.key.toUpperCase(): entry.value.price,
               };
-              context
-                  .read<PriceAlertsBloc>()
-                  .add(PriceAlertsPricesUpdated(prices));
+              context.read<PriceAlertsBloc>().add(
+                PriceAlertsPricesUpdated(prices),
+              );
             },
           ),
           BlocListener<PortfolioBloc, PortfolioState>(
@@ -138,32 +143,65 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                             label: 'Desfazer',
                             onPressed: () {
                               context.read<PortfolioBloc>().add(
-                                    const PortfolioUndoLastTransactionRequested(),
-                                  );
+                                const PortfolioUndoLastTransactionRequested(),
+                              );
                             },
                           )
                         : null,
                   ),
                 );
-              context
-                  .read<PortfolioBloc>()
-                  .add(const PortfolioFeedbackCleared());
+              context.read<PortfolioBloc>().add(
+                const PortfolioFeedbackCleared(),
+              );
             },
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeMode>(
           builder: (context, themeMode) {
-            return MaterialApp.router(
-              title: 'Comprei no Topo',
-              debugShowCheckedModeBanner: false,
-              scaffoldMessengerKey: _scaffoldMessengerKey,
-              theme: CntTheme.light(),
-              darkTheme: CntTheme.dark(),
-              themeMode: themeMode,
-              routerConfig: _router,
-              builder: (context, child) => AuthLoginGate(
-                child: child ?? const SizedBox.shrink(),
-              ),
+            return BlocBuilder<A11yCubit, A11yState>(
+              builder: (context, a11y) {
+                return MaterialApp.router(
+                  title: 'Comprei no Topo',
+                  debugShowCheckedModeBanner: false,
+                  scaffoldMessengerKey: _scaffoldMessengerKey,
+                  theme: CntTheme.light(highContrast: a11y.highContrast),
+                  darkTheme: CntTheme.dark(highContrast: a11y.highContrast),
+                  themeMode: themeMode,
+                  routerConfig: _router,
+                  builder: (context, child) {
+                    final media = MediaQuery.of(context);
+                    final highContrast =
+                        media.highContrast || a11y.highContrast;
+                    final reduceMotion =
+                        media.disableAnimations || a11y.reduceMotion;
+                    final scale = effectiveTextScale(
+                      systemScale: media.textScaler.scale(1),
+                      userTextScale: a11y.textScale,
+                    );
+                    final baseTheme =
+                        themeMode == ThemeMode.light ||
+                            (themeMode == ThemeMode.system &&
+                                media.platformBrightness == Brightness.light)
+                        ? CntTheme.light(highContrast: highContrast)
+                        : CntTheme.dark(highContrast: highContrast);
+                    final themed = Theme(
+                      data: CntTheme.withDensity(
+                        baseTheme,
+                        compact: a11y.density == AppDensityPreference.compacta,
+                      ),
+                      child: child ?? const SizedBox.shrink(),
+                    );
+                    return MediaQuery(
+                      data: media.copyWith(
+                        textScaler: TextScaler.linear(scale),
+                        disableAnimations: reduceMotion,
+                        highContrast: highContrast,
+                      ),
+                      child: AuthLoginGate(child: themed),
+                    );
+                  },
+                );
+              },
             );
           },
         ),

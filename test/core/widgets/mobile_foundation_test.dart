@@ -104,7 +104,7 @@ void main() {
         expect(mobileTexts.body.fontSize, greaterThanOrEqualTo(14.5));
         expect(mobileTexts.label.fontSize, greaterThanOrEqualTo(13));
         expect(mobileTexts.micro.fontSize, greaterThanOrEqualTo(12));
-        expect(desktopTexts.label.fontSize, equals(12));
+        expect(desktopTexts.label.fontSize, greaterThanOrEqualTo(13));
       },
     );
 

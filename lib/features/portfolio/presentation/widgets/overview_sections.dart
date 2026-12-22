@@ -51,11 +51,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         iconColor: c.primary,
         valueWidget: CntMaskedValue(
           AppFormatters.brl(summary.totalBalanceBrl),
-          style: CntTheme.monoNum(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: c.textPrimary,
-          ),
+          style: context.cntText.kpiValue,
         ),
         footerWidget: Row(
           children: [
@@ -82,11 +78,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         iconColor: profitColor,
         valueWidget: CntMaskedValue(
           AppFormatters.brl(summary.totalProfitBrl),
-          style: CntTheme.monoNum(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: profitColor,
-          ),
+          style: context.cntText.kpiValue.copyWith(color: profitColor),
         ),
         footerWidget: Row(
           children: [
@@ -134,11 +126,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         iconColor: c.positive,
         valueWidget: CntMaskedValue(
           AppFormatters.brl(summary.projectedAnnualDividendsBrl),
-          style: CntTheme.monoNum(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: c.textPrimary,
-          ),
+          style: context.cntText.kpiValue,
         ),
         footerWidget: Row(
           children: [
@@ -169,11 +157,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         iconColor: c.info,
         valueWidget: Text(
           '${summary.weightedFundamentalScore.toStringAsFixed(0)} / 100',
-          style: CntTheme.monoNum(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: c.textPrimary,
-          ),
+          style: context.cntText.kpiValue,
         ),
         footerWidget: Row(
           children: [
@@ -282,9 +266,9 @@ class _ExecutiveKpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+          DefaultTextStyle.merge(
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             child: valueWidget,
           ),
           const SizedBox(height: 6),

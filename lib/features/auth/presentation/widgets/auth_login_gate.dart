@@ -20,10 +20,7 @@ const String _googleMarkSvg = '''
 /// Mandatory Login Gate & Allowlist Forbidden Screen aligned 1:1 with
 /// `openspec/specs/auth-and-security/spec.md` (Zero Acesso Visitante).
 class AuthLoginGate extends StatelessWidget {
-  const AuthLoginGate({
-    super.key,
-    required this.child,
-  });
+  const AuthLoginGate({super.key, required this.child});
 
   final Widget child;
 
@@ -48,9 +45,7 @@ class AuthLoginGate extends StatelessWidget {
           activeView = _ForbiddenGateScreen(
             key: const ValueKey<String>('auth_forbidden'),
             email: state.session.forbiddenEmail,
-            reason: state.session.forbiddenReason ??
-                state.errorMessage ??
-                'Esta conta Google não está autorizada a acessar esta carteira.',
+            reason: state.session.forbiddenReason ?? state.errorMessage ?? 'Esta conta Google não está autorizada a acessar esta carteira.',
             isBusy: state.isBusy,
           );
         } else {
@@ -92,10 +87,23 @@ class _CheckingGateScreenState extends State<_CheckingGateScreen>
     _pulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
-    _scaleAnim = Tween<double>(begin: 0.98, end: 1.04).animate(
-      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOutSine),
     );
+    _scaleAnim = Tween<double>(
+      begin: 0.98,
+      end: 1.04,
+    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOutSine));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _pulseCtrl.stop();
+      _pulseCtrl.value = 0;
+    } else if (!_pulseCtrl.isAnimating) {
+      _pulseCtrl.repeat(reverse: true);
+    }
   }
 
   @override
@@ -177,11 +185,7 @@ class _CheckingGateScreenState extends State<_CheckingGateScreen>
 }
 
 class _SignInGateScreen extends StatelessWidget {
-  const _SignInGateScreen({
-    super.key,
-    required this.isBusy,
-    this.errorMessage,
-  });
+  const _SignInGateScreen({super.key, required this.isBusy, this.errorMessage});
 
   final bool isBusy;
   final String? errorMessage;
@@ -207,9 +211,7 @@ class _SignInGateScreen extends StatelessWidget {
                   vertical: isDesktop ? 32 : 24,
                 ),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: isDesktop ? 1080 : 460,
-                  ),
+                  constraints: BoxConstraints(maxWidth: isDesktop ? 1080 : 460),
                   child: isDesktop
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -390,25 +392,16 @@ class _FintechShowcaseCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: c.positiveSoft,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: c.positive.withValues(alpha: 0.30),
-                  ),
+                  border: Border.all(color: c.positive.withValues(alpha: 0.30)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      LucideIcons.trendingUp,
-                      size: 12,
-                      color: c.positive,
-                    ),
+                    Icon(LucideIcons.trendingUp, size: 12, color: c.positive),
                     const SizedBox(width: 4),
                     Text(
                       '+24,8% 12M',
@@ -553,10 +546,7 @@ class _ShowcaseCurvePainter extends CustomPainter {
 }
 
 class _CapabilityPill extends StatelessWidget {
-  const _CapabilityPill({
-    required this.icon,
-    required this.label,
-  });
+  const _CapabilityPill({required this.icon, required this.label});
 
   final IconData icon;
   final String label;
@@ -591,10 +581,7 @@ class _CapabilityPill extends StatelessWidget {
 }
 
 class _AuthActionCard extends StatelessWidget {
-  const _AuthActionCard({
-    required this.isBusy,
-    this.errorMessage,
-  });
+  const _AuthActionCard({required this.isBusy, this.errorMessage});
 
   final bool isBusy;
   final String? errorMessage;
@@ -622,10 +609,7 @@ class _AuthActionCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Entre com sua conta Google autorizada para sincronizar seus investimentos, proventos e alertas em tempo real.',
-            style: t.body.copyWith(
-              color: c.textSecondary,
-              height: 1.45,
-            ),
+            style: t.body.copyWith(color: c.textSecondary, height: 1.45),
           ),
           if (errorMessage != null && errorMessage!.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -634,18 +618,12 @@ class _AuthActionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.negativeSoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: c.negative.withValues(alpha: 0.35),
-                ),
+                border: Border.all(color: c.negative.withValues(alpha: 0.35)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    LucideIcons.circleAlert,
-                    size: 16,
-                    color: c.negative,
-                  ),
+                  Icon(LucideIcons.circleAlert, size: 16, color: c.negative),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -660,9 +638,9 @@ class _AuthActionCard extends StatelessWidget {
           const SizedBox(height: 22),
           _GoogleSignInButton(
             isBusy: isBusy,
-            onTap: () => context
-                .read<AuthBloc>()
-                .add(const AuthSignInWithGoogleRequested()),
+            onTap: () => context.read<AuthBloc>().add(
+              const AuthSignInWithGoogleRequested(),
+            ),
           ),
           const SizedBox(height: 16),
           Container(
@@ -674,11 +652,7 @@ class _AuthActionCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(
-                  LucideIcons.shieldCheck,
-                  size: 16,
-                  color: c.positive,
-                ),
+                Icon(LucideIcons.shieldCheck, size: 16, color: c.positive),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -699,10 +673,7 @@ class _AuthActionCard extends StatelessWidget {
 }
 
 class _GoogleSignInButton extends StatelessWidget {
-  const _GoogleSignInButton({
-    required this.isBusy,
-    required this.onTap,
-  });
+  const _GoogleSignInButton({required this.isBusy, required this.onTap});
 
   final bool isBusy;
   final VoidCallback onTap;
@@ -748,11 +719,7 @@ class _GoogleSignInButton extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: SvgPicture.string(
-                  _googleMarkSvg,
-                  width: 16,
-                  height: 16,
-                ),
+                child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
               ),
             const SizedBox(width: 12),
             Flexible(
@@ -841,7 +808,9 @@ class _ForbiddenGateScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Acesso Restrito',
-                                    style: t.sectionTitle.copyWith(fontSize: 19),
+                                    style: t.sectionTitle.copyWith(
+                                      fontSize: 19,
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -900,9 +869,9 @@ class _ForbiddenGateScreen extends StatelessWidget {
                         CntPressable(
                           onTap: isBusy
                               ? null
-                              : () => context
-                                  .read<AuthBloc>()
-                                  .add(const AuthSignOutRequested()),
+                              : () => context.read<AuthBloc>().add(
+                                  const AuthSignOutRequested(),
+                                ),
                           enabled: !isBusy,
                           haptic: CntHapticLevel.light,
                           borderRadius: BorderRadius.circular(14),
@@ -945,10 +914,7 @@ class _ForbiddenGateScreen extends StatelessWidget {
 }
 
 class _AmbientAuthBackdrop extends StatelessWidget {
-  const _AmbientAuthBackdrop({
-    required this.isDark,
-    required this.primary,
-  });
+  const _AmbientAuthBackdrop({required this.isDark, required this.primary});
 
   final bool isDark;
   final Color primary;
