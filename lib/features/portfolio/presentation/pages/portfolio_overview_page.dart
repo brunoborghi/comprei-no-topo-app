@@ -1,12 +1,16 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -165,7 +169,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     );
     final activeAlertsCount = allAlerts.where((a) => a.active).length;
 
-    return PortfolioQuotePulse(
+    final pulse = PortfolioQuotePulse(
       child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
           final summary = state.summary;
@@ -175,12 +179,19 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
               child: CntListSkeleton(label: 'Carregando visão geral'),
             );
           }
+          if (state.snapshot.assets.isEmpty &&
+              state.status != PortfolioLoadStatus.loading) {
+            return const CntEmptyPortfolioState(
+              title: 'Sua carteira ainda está vazia',
+              message:
+                  'Importe um arquivo, lance a primeira operação ou explore o mercado para começar.',
+            );
+          }
+
           if (summary == null) {
-            return Center(
-              child: Text(
-                'Carregando carteira...',
-                style: TextStyle(color: context.cnt.textSecondary),
-              ),
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: CntListSkeleton(label: 'Carregando visão geral'),
             );
           }
 
@@ -300,6 +311,14 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
         },
       ),
     );
+
+    if (!getIt.isRegistered<MarketIntelligenceCubit>()) {
+      return pulse;
+    }
+    return BlocProvider<MarketIntelligenceCubit>(
+      create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+      child: pulse,
+    );
   }
 
   Widget _buildWealthEvolutionCard(
@@ -359,7 +378,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
               Text(
                 'Rebalancear (${largestDrift.assetClass.label} ${largestDrift.deviationPp.toStringAsFixed(1).replaceAll('.', ',')} pp)',
                 style: CntTheme.monoNum(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: c.primary,
                 ),
@@ -432,7 +451,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   const SizedBox(width: 4),
                   Text(
                     'Modo privacidade: exibindo retorno %',
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
                   ),
                 ],
               ),
@@ -464,7 +483,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       const SizedBox(width: 5),
                       Text(
                         'Privacidade ativa · exibindo Retorno %',
-                        style: TextStyle(fontSize: 11, color: c.textSecondary),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                     ],
                   ),
@@ -618,7 +637,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 Text(
                   'Aporte planejado (R\$)',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: c.textSecondary,
                   ),
@@ -895,7 +914,7 @@ class _BenchmarkToggleChip extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 AppFormatters.percent(periodReturnPct),
-                style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
               ),
             ],
           ],
@@ -991,8 +1010,9 @@ class _RebalanceClassCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      '${item.currentPct.toStringAsFixed(1)}%',
+                    CntMaskedValue(
+                      CntFormat.percent(item.currentPct, decimals: 1),
+                      placeholder: '•••%',
                       style: CntTheme.monoNum(
                         fontSize: 12,
                         color: c.textSecondary,
@@ -1000,9 +1020,9 @@ class _RebalanceClassCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '(${item.diffPp > 0 ? '+' : ''}${item.diffPp.toStringAsFixed(1)} pp)',
+                      '(${item.diffPp > 0 ? '+' : ''}${CntFormat.decimal(item.diffPp, decimals: 1)} pp)',
                       style: CntTheme.monoNum(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: diffColor,
                       ),
@@ -1057,7 +1077,7 @@ class _RebalanceClassCard extends StatelessWidget {
                 SizedBox(
                   width: 40,
                   child: Text(
-                    '${item.targetPct.toStringAsFixed(0)}%',
+                    CntFormat.percent(item.targetPct, decimals: 0),
                     textAlign: TextAlign.right,
                     style: CntTheme.monoNum(
                       fontSize: 12,

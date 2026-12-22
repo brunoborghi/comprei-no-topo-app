@@ -20,7 +20,7 @@ class AppShell extends StatefulWidget {
     required this.currentIndex,
     required this.onSelectDestination,
     required this.body,
-    this.profileName = 'Modo Visitante',
+    this.profileName = 'Conta',
     this.profileInitials = 'MV',
     this.profilePhotoUrl,
     this.isCloudSynced = false,
@@ -224,7 +224,7 @@ class _AppShellState extends State<AppShell> {
                           subtitle: Text(
                             dest.group.label,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: c.textSecondary,
                             ),
                           ),
@@ -303,10 +303,11 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                   _FlatSquareButton(
-                    size: 36,
+                    size: 44,
                     radius: 10,
                     backgroundColor: c.surface,
                     borderColor: c.borderSubtle,
+                    tooltip: 'Fechar',
                     onTap: () => Navigator.of(sheetContext).pop(),
                     child: Icon(
                       LucideIcons.x,
@@ -762,21 +763,28 @@ class CntTopHeader extends StatelessWidget {
                 Icon(LucideIcons.search, size: 16, color: c.chromeMuted),
                 if (showSearchText) ...[
                   const SizedBox(width: 8),
-                  Text(
-                    'Buscar ativo ou seção...',
-                    style: context.cntText.label.copyWith(color: c.chromeMuted),
+                  ExcludeSemantics(
+                    child: Text(
+                      'Buscar ativo ou seção...',
+                      style:
+                          context.cntText.label.copyWith(color: c.chromeMuted),
+                    ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: c.chromeElevated,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      '⌘K',
-                      style: context.cntText.kbdShortcut,
+                  ExcludeSemantics(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.chromeElevated,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '⌘K',
+                        style: context.cntText.kbdShortcut,
+                      ),
                     ),
                   ),
                 ],
@@ -840,8 +848,8 @@ class CntTopHeader extends StatelessWidget {
             haptic: CntHapticLevel.medium,
             onTap: onOpenComposer,
             child: Container(
-              height: 40,
-              constraints: const BoxConstraints(minWidth: 40),
+              height: 44,
+              constraints: const BoxConstraints(minWidth: 44),
               padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
               decoration: BoxDecoration(
                 color: c.chromeButtonBg,
@@ -916,7 +924,7 @@ class CntMobileBottomBar extends StatelessWidget {
                   icon: tab.icon,
                   label: tab.mobileLabel,
                   active: tab == activeDestination,
-                  showGreenDot: tab == AppDestination.explorar &&
+                  showGreenDot: tab == AppDestination.mercado &&
                       triggeredAlertsCount > 0,
                   onTap: () => onSelectDestination(tab.index),
                 ),
@@ -994,7 +1002,7 @@ class _SidebarNavItem extends StatelessWidget {
                     Text(
                       '$badgeCount',
                       style: CntTheme.monoNum(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: c.positive,
                       ),
@@ -1164,7 +1172,7 @@ class _MoreSheetSectionCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: c.textSecondary,
                       ),
                     ),
@@ -1273,8 +1281,8 @@ class _HeaderControlButton extends StatelessWidget {
         haptic: CntHapticLevel.light,
         onTap: onTap,
         child: Container(
-          height: 40,
-          constraints: const BoxConstraints(minWidth: 40),
+          height: 44,
+          constraints: const BoxConstraints(minWidth: 44),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.center,
           child: child,
@@ -1337,9 +1345,15 @@ class _FlatSquareButton extends StatelessWidget {
       ),
     );
 
+    final labeled = Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: tooltip,
+      child: btn,
+    );
     if (tooltip != null) {
-      return Tooltip(message: tooltip!, child: btn);
+      return Tooltip(message: tooltip!, child: labeled);
     }
-    return btn;
+    return labeled;
   }
 }

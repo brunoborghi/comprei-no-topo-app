@@ -1,0 +1,238 @@
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
+
+class _MockLiveRepo extends Mock implements LiveMarketRepository {}
+
+class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
+
+void main() {
+  final now = DateTime.utc(2026, 12, 18);
+
+  setUpAll(() async {
+    await initializeDateFormatting('pt_BR');
+    registerFallbackValue(const PortfolioLiveQuotesRequested());
+  });
+
+  PortfolioAssetEntity listed({
+    required String ticker,
+    required double weightPct,
+  }) {
+    return PortfolioAssetEntity(
+      id: 'asset_$ticker',
+      ownerId: 'uid',
+      ticker: ticker,
+      name: ticker,
+      assetClass: AssetClass.acoesBr,
+      sector: 'Teste',
+      currency: CurrencyCode.brl,
+      quantity: 10,
+      avgPrice: 10,
+      currentPrice: 12,
+      fxRate: 1,
+      balanceBrl: 120,
+      investedBrl: 100,
+      weightPct: weightPct,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  Future<void> registerMarket() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final liveRepo = _MockLiveRepo();
+    final quotesRepo = _MockQuotesRepo();
+    when(
+      () => liveRepo.fetchCandles(
+        symbol: any(named: 'symbol'),
+        range: any(named: 'range'),
+        interval: any(named: 'interval'),
+      ),
+    ).thenAnswer((invocation) async {
+      final symbol = invocation.namedArguments[#symbol] as String;
+      return Success(
+        CandleSeriesEntity(
+          symbol: symbol,
+          resolvedSymbol: symbol,
+          name: symbol,
+          exchange: 'B3',
+          currency: 'BRL',
+          range: '6mo',
+          interval: '1d',
+          isIntraday: false,
+          fetchedAt: now,
+          bars: [
+            CandleBarEntity(
+              time: now.millisecondsSinceEpoch ~/ 1000,
+              open: 10,
+              high: 11,
+              low: 9,
+              close: 10.5,
+              volume: 1000,
+            ),
+          ],
+        ),
+      );
+    });
+    when(() => quotesRepo.fetchQuotes(any())).thenAnswer(
+      (_) async => Success(
+        MarketQuotesBatchEntity(
+          quotes: const {},
+          liveCount: 0,
+          requestedCount: 0,
+          fetchedAt: now,
+        ),
+      ),
+    );
+
+    if (getIt.isRegistered<LiveMarketBloc>()) {
+      await getIt.unregister<LiveMarketBloc>();
+    }
+    if (getIt.isRegistered<MarketSearchBloc>()) {
+      await getIt.unregister<MarketSearchBloc>();
+    }
+    getIt.registerFactory<LiveMarketBloc>(
+      () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+    );
+    getIt.registerFactory<MarketSearchBloc>(
+      () => MarketSearchBloc(quotesRepo),
+    );
+  }
+
+  Future<LiveMarketBloc> pumpMarket(
+    WidgetTester tester, {
+    required List<PortfolioAssetEntity> assets,
+    required Size size,
+    Key? pageKey,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final prefs = await SharedPreferences.getInstance();
+    final portfolio = _MockPortfolioBloc();
+    when(() => portfolio.state).thenReturn(
+      PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        snapshot: PortfolioSnapshot(assets: assets),
+      ),
+    );
+    when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
+    when(() => portfolio.close()).thenAnswer((_) async {});
+    when(() => portfolio.add(any())).thenReturn(null);
+
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
+          BlocProvider<ThemeCubit>.value(value: ThemeCubit(prefs)),
+        ],
+        child: MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(body: LiveMarketPage(key: pageKey)),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    return BlocProvider.of<LiveMarketBloc>(
+      tester.element(find.byType(LiveMarketMacroStrip)),
+    );
+  }
+
+  test('símbolo inicial usa o maior peso listado ou o índice', () {
+    expect(
+      resolveLiveMarketStartSymbol(
+        routeSymbol: null,
+        assets: [
+          listed(ticker: 'ITUB4', weightPct: 20),
+          listed(ticker: 'VALE3', weightPct: 80),
+        ],
+      ),
+      'VALE3',
+    );
+    expect(
+      resolveLiveMarketStartSymbol(routeSymbol: null, assets: const []),
+      '^BVSP',
+    );
+    expect(
+      resolveLiveMarketStartSymbol(
+        routeSymbol: 'PETR4',
+        assets: [listed(ticker: 'VALE3', weightPct: 80)],
+      ),
+      'PETR4',
+    );
+  });
+
+  testWidgets('Mercado abre no maior peso e no índice sem carteira', (
+    tester,
+  ) async {
+    await registerMarket();
+    final withWallet = await pumpMarket(
+      tester,
+      assets: [
+        listed(ticker: 'ITUB4', weightPct: 25),
+        listed(ticker: 'VALE3', weightPct: 75),
+      ],
+      size: const Size(1200, 900),
+      pageKey: const ValueKey('wallet'),
+    );
+    expect(withWallet.state.symbol, 'VALE3');
+    expect(find.textContaining('VALE3'), findsWidgets);
+
+    await registerMarket();
+    final empty = await pumpMarket(
+      tester,
+      assets: const [],
+      size: const Size(1200, 900),
+      pageKey: const ValueKey('empty'),
+    );
+    expect(empty.state.symbol, '^BVSP');
+  });
+
+  testWidgets('candlestick mobile aparece sem rolagem longa', (tester) async {
+    await registerMarket();
+    await pumpMarket(
+      tester,
+      assets: [listed(ticker: 'VALE3', weightPct: 100)],
+      size: const Size(390, 844),
+    );
+
+    final chart = tester.getRect(
+      find.byKey(const ValueKey<String>('live-market-candlestick')),
+    );
+    expect(chart.top, lessThan(220));
+    expect(chart.bottom, lessThanOrEqualTo(844));
+    expect(chart.height, greaterThan(200));
+
+    final search = tester.getRect(find.byType(TextField));
+    expect(search.top, greaterThan(chart.top));
+  });
+}

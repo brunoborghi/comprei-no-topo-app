@@ -1,6 +1,4 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -140,34 +138,29 @@ List<WidgetbookNode> get catalogDirectories => [
   WidgetbookFolder(
     name: 'Sections',
     children: [
-      for (final section in _sections)
+      for (final section in CatalogSection.values)
         WidgetbookFolder(
-          name: section.$1,
+          name: section.label,
           children: [
             WidgetbookUseCase(
               name: 'Populado',
               builder: (context) => CatalogSectionCanvas(
-                title: section.$1,
-                subtitle: section.$2,
+                section: section,
                 state: CatalogSectionState.populated,
-                chart: section.$3,
               ),
             ),
             WidgetbookUseCase(
               name: 'Vazio',
               builder: (context) => CatalogSectionCanvas(
-                title: section.$1,
-                subtitle: section.$2,
+                section: section,
                 state: CatalogSectionState.empty,
               ),
             ),
             WidgetbookUseCase(
               name: 'Privacidade',
               builder: (context) => CatalogSectionCanvas(
-                title: section.$1,
-                subtitle: section.$2,
+                section: section,
                 state: CatalogSectionState.privacy,
-                chart: section.$3,
               ),
             ),
           ],
@@ -237,54 +230,4 @@ List<WidgetbookNode> get catalogDirectories => [
       ),
     ],
   ),
-];
-
-final _sections = <(String, String, Widget?)>[
-  (
-    'Visão Geral',
-    'KPIs, patrimônio e alocação fictícios',
-    CntSectionCard(
-      title: 'Evolução',
-      child: CntWealthEvolutionChart(data: catalogWealth, isMasked: false),
-    ),
-  ),
-  ('Meus Ativos', 'Posições e logos em monograma', null),
-  ('Proventos e Extrato', 'Agenda e pagadores fictícios', null),
-  ('Risco e Metas', 'Sharpe, volatilidade e Cerrado fictícios', null),
-  ('Mercado ao Vivo', 'Cotações e busca com fixtures', null),
-  ('Notícias', 'Feed, Focus e calendário fictícios', null),
-  ('Explorar Ativos', 'Screener e comparador fictícios', null),
-  (
-    'Simulador FIRE',
-    'Projeção de independência com dados fictícios',
-    CntSectionCard(
-      title: 'Projeção',
-      child: CntFireProjectionChart(
-        data: const [
-          FireChartPoint(
-            yearLabel: '2026',
-            baseBrl: 428750,
-            conservativeBrl: 390000,
-            optimisticBrl: 470000,
-          ),
-          FireChartPoint(
-            yearLabel: '2030',
-            baseBrl: 890000,
-            conservativeBrl: 760000,
-            optimisticBrl: 1020000,
-          ),
-          FireChartPoint(
-            yearLabel: '2035',
-            baseBrl: 1620000,
-            conservativeBrl: 1310000,
-            optimisticBrl: 1980000,
-          ),
-        ],
-        fireTargetBrl: 1800000,
-        isMasked: false,
-        showScenarios: true,
-      ),
-    ),
-  ),
-  ('Imposto de Renda', 'DARF, isenções e compensações fictícias', null),
 ];

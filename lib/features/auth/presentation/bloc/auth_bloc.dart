@@ -62,7 +62,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       },
       onError: (_, _) => state.copyWith(
         status: AuthStatus.guest,
-        errorMessage: 'Não foi possível sincronizar a sessão. Continuando em modo visitante.',
+        errorMessage:
+            'Não foi possível sincronizar a sessão. Entre com uma conta Google autorizada.',
       ),
     );
   }

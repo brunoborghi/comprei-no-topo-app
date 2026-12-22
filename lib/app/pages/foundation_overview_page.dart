@@ -89,7 +89,7 @@ class FoundationOverviewPage extends StatelessWidget {
                       child: Text(
                         isCloud
                             ? 'Sincronizado com Firestore Compartilhado'
-                            : 'Modo Visitante Local (Sem Login Obrigatório)',
+                            : 'Sessão não iniciada',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
@@ -104,7 +104,7 @@ class FoundationOverviewPage extends StatelessWidget {
                       label: 'CONTA',
                       value: isCloud
                           ? '${profile.displayName} (${profile.email})'
-                          : 'Visitante local',
+                          : 'Sessão não iniciada',
                     ),
                     _KeyValueInfo(
                       label: 'DOCUMENTO FIRESTORE',
@@ -145,7 +145,7 @@ class FoundationOverviewPage extends StatelessWidget {
                                 .read<AuthBloc>()
                                 .add(const AuthSignOutRequested()),
                         icon: const Icon(Icons.logout_rounded, size: 18),
-                        label: const Text('Sair para Modo Visitante'),
+                        label: const Text('Sair da conta Google'),
                       ),
                   ],
                 ),

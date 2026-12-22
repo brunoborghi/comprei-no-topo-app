@@ -56,14 +56,20 @@ class _CatalogScopeState extends State<CatalogScope> {
     _privacyCubit = PrivacyCubit(_prefs);
     _a11yCubit = A11yCubit(_prefs);
     _authBloc = createCatalogAuthBloc();
-    if (widget.masked) {
-      await _privacyCubit.setMasked(true);
-    }
+    await _privacyCubit.setMasked(widget.masked);
     if (widget.compact) {
       await _a11yCubit.setDensity(AppDensityPreference.compacta);
     }
     if (!mounted) return;
     setState(() => _ready = true);
+  }
+
+  @override
+  void didUpdateWidget(covariant CatalogScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_ready && oldWidget.masked != widget.masked) {
+      _privacyCubit.setMasked(widget.masked);
+    }
   }
 
   @override

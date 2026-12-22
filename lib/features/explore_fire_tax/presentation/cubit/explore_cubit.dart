@@ -14,13 +14,15 @@ final class ExploreState extends Equatable {
     this.query = '',
     this.minDy = 0.0,
     this.maxPvp = 50.0,
+    this.maxPl = 50.0,
+    this.minRoe = 0.0,
     this.filteredItems = const [],
     this.allCatalogItems = const [],
     this.compareTickers = const [],
     this.sectors = const [],
     this.totalCount = 0,
     this.fiiItems = const [],
-    this.isLoading = false,
+    this.isLoading = true,
     this.errorMessage,
   });
 
@@ -28,6 +30,8 @@ final class ExploreState extends Equatable {
   final String query;
   final double minDy;
   final double maxPvp;
+  final double maxPl;
+  final double minRoe;
   final List<ScreenerSecurityEntity> filteredItems;
   final List<ScreenerSecurityEntity> allCatalogItems;
   final List<String> compareTickers;
@@ -50,6 +54,8 @@ final class ExploreState extends Equatable {
         query,
         minDy,
         maxPvp,
+        maxPl,
+        minRoe,
         filteredItems,
         allCatalogItems,
         compareTickers,
@@ -59,6 +65,42 @@ final class ExploreState extends Equatable {
         isLoading,
         errorMessage,
       ];
+
+  ExploreState copyWith({
+    AssetClass? selectedClass,
+    bool clearClass = false,
+    String? query,
+    double? minDy,
+    double? maxPvp,
+    double? maxPl,
+    double? minRoe,
+    List<ScreenerSecurityEntity>? filteredItems,
+    List<ScreenerSecurityEntity>? allCatalogItems,
+    List<String>? compareTickers,
+    List<String>? sectors,
+    int? totalCount,
+    List<ScreenerSecurityEntity>? fiiItems,
+    bool? isLoading,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return ExploreState(
+      selectedClass: clearClass ? null : (selectedClass ?? this.selectedClass),
+      query: query ?? this.query,
+      minDy: minDy ?? this.minDy,
+      maxPvp: maxPvp ?? this.maxPvp,
+      maxPl: maxPl ?? this.maxPl,
+      minRoe: minRoe ?? this.minRoe,
+      filteredItems: filteredItems ?? this.filteredItems,
+      allCatalogItems: allCatalogItems ?? this.allCatalogItems,
+      compareTickers: compareTickers ?? this.compareTickers,
+      sectors: sectors ?? this.sectors,
+      totalCount: totalCount ?? this.totalCount,
+      fiiItems: fiiItems ?? this.fiiItems,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
 }
 
 @injectable
@@ -75,6 +117,8 @@ class ExploreCubit extends Cubit<ExploreState> {
     String? query,
     double? minDy,
     double? maxPvp,
+    double? maxPl,
+    double? minRoe,
     int page = 1,
     int limit = 60,
   }) async {
@@ -82,20 +126,20 @@ class ExploreCubit extends Cubit<ExploreState> {
     final nextQuery = query ?? state.query;
     final nextMinDy = minDy ?? state.minDy;
     final nextMaxPvp = maxPvp ?? state.maxPvp;
+    final nextMaxPl = maxPl ?? state.maxPl;
+    final nextMinRoe = minRoe ?? state.minRoe;
 
     emit(
-      ExploreState(
+      state.copyWith(
         selectedClass: nextClass,
+        clearClass: clearClass,
         query: nextQuery,
         minDy: nextMinDy,
         maxPvp: nextMaxPvp,
-        filteredItems: state.filteredItems,
-        allCatalogItems: state.allCatalogItems,
-        compareTickers: state.compareTickers,
-        sectors: state.sectors,
-        totalCount: state.totalCount,
-        fiiItems: state.fiiItems,
+        maxPl: nextMaxPl,
+        minRoe: nextMinRoe,
         isLoading: true,
+        clearError: true,
       ),
     );
 
@@ -131,17 +175,8 @@ class ExploreCubit extends Cubit<ExploreState> {
 
     if (error != null && collected.isEmpty) {
       emit(
-        ExploreState(
-          selectedClass: nextClass,
-          query: nextQuery,
-          minDy: nextMinDy,
-          maxPvp: nextMaxPvp,
+        state.copyWith(
           filteredItems: const [],
-          allCatalogItems: state.allCatalogItems,
-          compareTickers: state.compareTickers,
-          sectors: state.sectors,
-          totalCount: state.totalCount,
-          fiiItems: state.fiiItems,
           isLoading: false,
           errorMessage: error,
         ),
@@ -153,25 +188,23 @@ class ExploreCubit extends Cubit<ExploreState> {
       collected,
       minDy: nextMinDy,
       maxPvp: nextMaxPvp,
+      maxPl: nextMaxPl,
+      minRoe: nextMinRoe,
     );
     emit(
-      ExploreState(
-        selectedClass: nextClass,
-        query: nextQuery,
-        minDy: nextMinDy,
-        maxPvp: nextMaxPvp,
+      state.copyWith(
         filteredItems: filtered,
         allCatalogItems: _mergeCatalogPool(state.allCatalogItems, collected),
-        compareTickers: state.compareTickers,
         sectors: sectors,
         totalCount: totalCount == 0 ? collected.length : totalCount,
-        fiiItems: state.fiiItems,
         isLoading: false,
+        clearError: true,
       ),
     );
   }
 
   Future<void> loadFiis() async {
+    emit(state.copyWith(isLoading: true));
     final collected = <ScreenerSecurityEntity>[];
     var page = 1;
     var total = 0;
@@ -196,19 +229,10 @@ class ExploreCubit extends Cubit<ExploreState> {
     } while (collected.length < total && page <= 10);
 
     emit(
-      ExploreState(
-        selectedClass: state.selectedClass,
-        query: state.query,
-        minDy: state.minDy,
-        maxPvp: state.maxPvp,
-        filteredItems: state.filteredItems,
+      state.copyWith(
         allCatalogItems: _mergeCatalogPool(state.allCatalogItems, collected),
-        compareTickers: state.compareTickers,
-        sectors: state.sectors,
-        totalCount: state.totalCount,
         fiiItems: collected,
         isLoading: false,
-        errorMessage: state.errorMessage,
       ),
     );
   }
@@ -224,7 +248,33 @@ class ExploreCubit extends Cubit<ExploreState> {
     String? query,
     double? minDy,
     double? maxPvp,
+    double? maxPl,
+    double? minRoe,
   }) {
+    final metricsOnly = assetClass == null &&
+        !clearClass &&
+        query == null &&
+        (minDy != null || maxPvp != null || maxPl != null || minRoe != null);
+    if (metricsOnly && state.allCatalogItems.isNotEmpty && !state.isLoading) {
+      final next = state.copyWith(
+        minDy: minDy,
+        maxPvp: maxPvp,
+        maxPl: maxPl,
+        minRoe: minRoe,
+      );
+      emit(
+        next.copyWith(
+          filteredItems: _applyClientMetricsFilter(
+            _currentUniverse(next),
+            minDy: next.minDy,
+            maxPvp: next.maxPvp,
+            maxPl: next.maxPl,
+            minRoe: next.minRoe,
+          ),
+        ),
+      );
+      return;
+    }
     unawaited(
       loadCatalog(
         assetClass: assetClass,
@@ -232,8 +282,24 @@ class ExploreCubit extends Cubit<ExploreState> {
         query: query,
         minDy: minDy,
         maxPvp: maxPvp,
+        maxPl: maxPl,
+        minRoe: minRoe,
       ),
     );
+  }
+
+  List<ScreenerSecurityEntity> _currentUniverse(ExploreState current) {
+    return current.allCatalogItems.where((item) {
+      if (current.selectedClass != null &&
+          item.assetClass != current.selectedClass) {
+        return false;
+      }
+      final q = current.query.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return item.ticker.toLowerCase().contains(q) ||
+          item.name.toLowerCase().contains(q) ||
+          item.sector.toLowerCase().contains(q);
+    }).toList(growable: false);
   }
 
   void toggleCompareTicker(String ticker) {
@@ -245,22 +311,7 @@ class ExploreCubit extends Cubit<ExploreState> {
       current.add(upper);
     }
 
-    emit(
-      ExploreState(
-        selectedClass: state.selectedClass,
-        query: state.query,
-        minDy: state.minDy,
-        maxPvp: state.maxPvp,
-        filteredItems: state.filteredItems,
-        allCatalogItems: state.allCatalogItems,
-        compareTickers: current,
-        sectors: state.sectors,
-        totalCount: state.totalCount,
-        fiiItems: state.fiiItems,
-        isLoading: state.isLoading,
-        errorMessage: state.errorMessage,
-      ),
-    );
+    emit(state.copyWith(compareTickers: current));
     unawaited(hydrateProfiles(current));
   }
 
@@ -272,22 +323,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         .take(4)
         .toList(growable: false);
 
-    emit(
-      ExploreState(
-        selectedClass: state.selectedClass,
-        query: state.query,
-        minDy: state.minDy,
-        maxPvp: state.maxPvp,
-        filteredItems: state.filteredItems,
-        allCatalogItems: state.allCatalogItems,
-        compareTickers: clean,
-        sectors: state.sectors,
-        totalCount: state.totalCount,
-        fiiItems: state.fiiItems,
-        isLoading: state.isLoading,
-        errorMessage: state.errorMessage,
-      ),
-    );
+    emit(state.copyWith(compareTickers: clean));
     unawaited(hydrateProfiles(clean));
   }
 
@@ -419,21 +455,20 @@ class ExploreCubit extends Cubit<ExploreState> {
     if (updates.isEmpty || isClosed) return;
     ScreenerSecurityEntity apply(ScreenerSecurityEntity item) =>
         updates[item.ticker] ?? item;
+    final merged = state.copyWith(
+      filteredItems: state.filteredItems.map(apply).toList(growable: false),
+      allCatalogItems: state.allCatalogItems.map(apply).toList(growable: false),
+      fiiItems: state.fiiItems.map(apply).toList(growable: false),
+    );
     emit(
-      ExploreState(
-        selectedClass: state.selectedClass,
-        query: state.query,
-        minDy: state.minDy,
-        maxPvp: state.maxPvp,
-        filteredItems: state.filteredItems.map(apply).toList(growable: false),
-        allCatalogItems:
-            state.allCatalogItems.map(apply).toList(growable: false),
-        compareTickers: state.compareTickers,
-        sectors: state.sectors,
-        totalCount: state.totalCount,
-        fiiItems: state.fiiItems.map(apply).toList(growable: false),
-        isLoading: state.isLoading,
-        errorMessage: state.errorMessage,
+      merged.copyWith(
+        filteredItems: _applyClientMetricsFilter(
+          _currentUniverse(merged),
+          minDy: merged.minDy,
+          maxPvp: merged.maxPvp,
+          maxPl: merged.maxPl,
+          minRoe: merged.minRoe,
+        ),
       ),
     );
   }
@@ -442,11 +477,17 @@ class ExploreCubit extends Cubit<ExploreState> {
     List<ScreenerSecurityEntity> items, {
     required double minDy,
     required double maxPvp,
+    required double maxPl,
+    required double minRoe,
   }) {
-    if (minDy <= 0 && maxPvp >= 50) return items;
+    if (minDy <= 0 && maxPvp >= 50 && maxPl >= 50 && minRoe <= 0) {
+      return items;
+    }
     return items.where((item) {
       if (minDy > 0 && item.dyPct < minDy) return false;
       if (maxPvp < 50 && item.pvp > 0 && item.pvp > maxPvp) return false;
+      if (maxPl < 50 && item.pl > 0 && item.pl > maxPl) return false;
+      if (minRoe > 0 && item.roePct > 0 && item.roePct < minRoe) return false;
       return true;
     }).toList(growable: false);
   }

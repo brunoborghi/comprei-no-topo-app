@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 
 /// Lightweight quote payload accepted by [PortfolioValuationService] so the
 /// portfolio domain stays decoupled from external network models.
@@ -234,17 +235,12 @@ final class PortfolioValuationService {
     // Weighted DY 12m & projected annual dividends
     var weightedDySum = 0.0;
     var projectedDividends = 0.0;
-    var weightedScoreSum = 0.0;
-    var weightedVolSum = 0.0;
-
     for (final asset in normalizedAssets) {
       final weightFraction =
           totalBalance > 0 ? asset.balanceBrl / totalBalance : 0.0;
       final dy = asset.dy12m ?? 0.0;
       weightedDySum += dy * weightFraction;
       projectedDividends += asset.balanceBrl * (dy / 100.0);
-      weightedScoreSum += _estimateAssetFundamentalScore(asset) * weightFraction;
-      weightedVolSum += _classEstimatedVolatility(asset.assetClass) * weightFraction;
     }
 
     // Class allocations vs targets
@@ -283,11 +279,12 @@ final class PortfolioValuationService {
         .take(3)
         .fold<double>(0.0, (sum, a) => sum + a.weightPct);
 
-    // Estimated Sharpe using Selic/CDI 11.25% reference
-    final estimatedVol = normalizedAssets.isEmpty ? 0.0 : weightedVolSum;
-    final estimatedSharpe = estimatedVol > 0
-        ? ((totalProfitPct - 11.25) / estimatedVol).clamp(-3.0, 5.0)
-        : 0.0;
+    final risk = const RiskCerradoService().compute(
+      assets: normalizedAssets,
+      cerradoNotes: const {},
+    );
+    final estimatedVol = risk.weightedVolatilityPct;
+    final estimatedSharpe = risk.estimatedSharpe;
 
     final bffDivs = snapshot.dividendsSummary;
     final effectiveProjectedDividends =
@@ -314,8 +311,7 @@ final class PortfolioValuationService {
       weightedDy12mPct: effectiveWeightedDy,
       projectedAnnualDividendsBrl: effectiveProjectedDividends,
       upcomingDividendsBrl: effectiveUpcomingDividends,
-      weightedFundamentalScore:
-          normalizedAssets.isEmpty ? 0.0 : weightedScoreSum.clamp(0.0, 100.0),
+      weightedFundamentalScore: null,
       estimatedVolatilityPct: estimatedVol,
       estimatedSharpe: estimatedSharpe,
       top3ConcentrationPct: top3Concentration,
@@ -330,31 +326,5 @@ final class PortfolioValuationService {
           .toList(growable: false),
       topPositions: topPositions.take(5).toList(growable: false),
     );
-  }
-
-  double _estimateAssetFundamentalScore(PortfolioAssetEntity asset) {
-    var score = 70.0;
-    if ((asset.dy12m ?? 0) >= 6.0) score += 10.0;
-    if (asset.profitPct > 0) score += 8.0;
-    if (asset.assetClass == AssetClass.tesouro ||
-        asset.assetClass == AssetClass.rendaFixa) {
-      score = 84.0;
-    } else if (asset.assetClass == AssetClass.previdenciaOutros) {
-      score = 78.0;
-    }
-    return score.clamp(0.0, 100.0);
-  }
-
-  double _classEstimatedVolatility(AssetClass assetClass) {
-    return switch (assetClass) {
-      AssetClass.acoesBr => 22.0,
-      AssetClass.fiis => 11.5,
-      AssetClass.bdrs => 20.0,
-      AssetClass.stocksEua => 19.0,
-      AssetClass.cripto => 55.0,
-      AssetClass.tesouro => 4.5,
-      AssetClass.rendaFixa => 2.5,
-      AssetClass.previdenciaOutros => 5.0,
-    };
   }
 }

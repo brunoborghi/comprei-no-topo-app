@@ -4,7 +4,12 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -22,6 +27,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
+
+class _MockMarketQuotesRepository extends Mock
+    implements MarketQuotesRepository {}
+
+class _MockCvmFinancialsCubit extends Mock implements CvmFinancialsCubit {}
 
 void main() {
   late _MockPortfolioBloc portfolioBloc;
@@ -268,6 +278,85 @@ void main() {
       expect(find.textContaining('US\$'), findsWidgets);
       expect(find.textContaining('R\$ 8,31'), findsNothing);
       expect(find.textContaining('R\$ 11,76'), findsNothing);
+    });
+
+    testWidgets('BBAS3 sem perfil não inventa DY, P/L, Graham ou Bazin',
+        (tester) async {
+      final market = _MockMarketQuotesRepository();
+      when(() => market.fetchAssetProfile('BBAS3')).thenAnswer(
+        (_) async => const Err<DynamicAssetProfileEntity>(
+          NetworkFailure(message: 'perfil ausente'),
+        ),
+      );
+      if (getIt.isRegistered<MarketQuotesRepository>()) {
+        getIt.unregister<MarketQuotesRepository>();
+      }
+      getIt.registerSingleton<MarketQuotesRepository>(market);
+
+      final cvm = _MockCvmFinancialsCubit();
+      when(() => cvm.state).thenReturn(
+        const CvmFinancialsState(notFound: true, ticker: 'BBAS3'),
+      );
+      when(() => cvm.stream)
+          .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
+      when(() => cvm.loadForTicker(any())).thenAnswer((_) async {});
+      when(() => cvm.close()).thenAnswer((_) async {});
+      if (getIt.isRegistered<CvmFinancialsCubit>()) {
+        getIt.unregister<CvmFinancialsCubit>();
+      }
+      getIt.registerFactory<CvmFinancialsCubit>(() => cvm);
+
+      addTearDown(() {
+        if (getIt.isRegistered<MarketQuotesRepository>()) {
+          getIt.unregister<MarketQuotesRepository>();
+        }
+        if (getIt.isRegistered<CvmFinancialsCubit>()) {
+          getIt.unregister<CvmFinancialsCubit>();
+        }
+      });
+
+      final bbas = PortfolioAssetEntity(
+        id: 'BBAS3',
+        ownerId: 'uid-1',
+        ticker: 'BBAS3',
+        name: 'Banco do Brasil',
+        assetClass: AssetClass.acoesBr,
+        sector: 'Financeiro',
+        currency: CurrencyCode.brl,
+        quantity: 100,
+        avgPrice: 14,
+        currentPrice: 15.02,
+        fxRate: 1,
+        balanceBrl: 1502,
+        investedBrl: 1400,
+        displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+          AssetClass.acoesBr,
+        ),
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.pumpWidget(wrap(SecurityRaioXPane(asset: bbas)));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('5,5'), findsNothing);
+      expect(find.textContaining('5.5'), findsNothing);
+      expect(find.textContaining('9,2'), findsNothing);
+      expect(find.textContaining('1,38'), findsNothing);
+      expect(find.textContaining('1.38'), findsNothing);
+      expect(
+        find.textContaining('Valuation indisponível'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Múltiplos & DRE 5 Anos'));
+      await tester.pumpAndSettle();
+      expect(find.text('—'), findsWidgets);
+      expect(find.textContaining('8,5x'), findsNothing);
+      expect(
+        find.textContaining('Sem série de DRE'),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -19,6 +19,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.d
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -380,8 +381,27 @@ void main() {
       when(() => portfolioBloc.state).thenReturn(
         PortfolioState(
           status: PortfolioLoadStatus.ready,
-          snapshot: const PortfolioSnapshot(
-            consolidatedHistory: [
+          snapshot: PortfolioSnapshot(
+            assets: [
+              PortfolioAssetEntity(
+                id: 'wege3',
+                ownerId: 'uid',
+                ticker: 'WEGE3',
+                name: 'WEG',
+                assetClass: AssetClass.acoesBr,
+                sector: 'Bens Industriais',
+                currency: CurrencyCode.brl,
+                quantity: 10,
+                avgPrice: 30,
+                currentPrice: 38.4,
+                fxRate: 1,
+                balanceBrl: 384,
+                investedBrl: 300,
+                createdAt: DateTime(2026, 1, 1),
+                updatedAt: DateTime(2026, 12, 1),
+              ),
+            ],
+            consolidatedHistory: const [
               MonthlyWealthPointEntity(
                 month: '2026-11',
                 label: 'Nov/26',

@@ -198,10 +198,11 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         final bestMonth = monthlyBars.reduce(
           (a, b) => a.received >= b.received ? a : b,
         );
-        final fireCoveragePct = ((monthlyAvg /
-                    FireTargetDefaults.monthlyIncomeBrl) *
-                100)
-            .clamp(0.0, 100.0);
+        final walletBalanceBrl = assets.fold<double>(
+          0,
+          (sum, asset) => sum + asset.balanceBrl,
+        );
+        final fireCoveragePct = FireTargetDefaults.progressPct(walletBalanceBrl);
 
         final monthFilteredTx = _selectedMonthIdx == null
             ? state.filteredTransactions
@@ -307,6 +308,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       summary: summary,
                       assets: assets,
                       transactions: allTransactions,
+                      isMasked: isMasked,
                     ),
                   const SizedBox(height: 24),
                 ],
@@ -341,12 +343,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         topLeft: isMobile
             ? 'Recebido (${'$_year'})'
             : 'Recebido em ${'$_year'} (${_taxBasis.label})',
-        topRight: Text(
+        topRight: CntMaskedValue(
           isMobile
               ? AppFormatters.percent(summary.yoyGrowthPct, decimals: 1)
               : '${AppFormatters.percent(summary.yoyGrowthPct)} YoY',
+          placeholder: '••• YoY',
           style: CntTheme.monoNum(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: summary.yoyGrowthPct >= 0 ? c.positive : c.negative,
           ),
@@ -363,7 +366,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           'Projeção: ${CntFormat.percent(summary.averageDyPct, decimals: 2)} DY',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11, color: c.textSecondary),
+          style: TextStyle(fontSize: 12, color: c.textSecondary),
         ),
       ),
       _DivKpiCard(
@@ -371,7 +374,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         topLeft: 'Média mensal',
         topRight: Text(
           isMobile ? bestMonth.monthLabel : 'Recorde: ${bestMonth.monthLabel}',
-          style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+          style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
         ),
         mainWidget: CntMaskedValue(
           AppFormatters.brl(monthlyAvg),
@@ -385,14 +388,14 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           children: [
             Text(
               'Melhor: ',
-              style: TextStyle(fontSize: 11, color: c.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             Flexible(
               child: CntMaskedValue(
                 AppFormatters.brl(bestMonth.received),
                 placeholder: 'R\$ •••',
                 style: CntTheme.monoNum(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: c.textPrimary,
                 ),
@@ -406,7 +409,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         topLeft: isMobile ? 'YoC' : 'Yield on Cost (YoC)',
         topRight: Text(
           'DY ${CntFormat.percent(summary.averageDyPct, decimals: 2)}',
-          style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+          style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
         ),
         mainWidget: Text(
           CntFormat.percent(summary.averageYocPct, decimals: 2),
@@ -422,16 +425,17 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               : 'Proventos isentos · ref. CDI líq. ~11,7%',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11, color: c.textSecondary),
+          style: TextStyle(fontSize: 12, color: c.textSecondary),
         ),
       ),
       _DivKpiCard(
         compact: isMobile,
         topLeft: isMobile ? 'Renda diária' : 'Renda diária média',
-        topRight: Text(
-          '${CntFormat.percent(fireCoveragePct, decimals: 1)} FIRE',
+        topRight: CntMaskedValue(
+          '${CntFormat.percent(fireCoveragePct, decimals: 1)} · Progresso FIRE',
+          placeholder: '•••% · Progresso FIRE',
           style: CntTheme.monoNum(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: c.accent,
           ),
@@ -454,7 +458,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             ),
             Text(
               '/dia',
-              style: TextStyle(fontSize: 11, color: c.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
           ],
         ),
@@ -464,7 +468,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               : 'Cobertura sobre meta de ${CntFormat.brlCompact(FireTargetDefaults.monthlyIncomeBrl)}/mês',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 11, color: c.textSecondary),
+          style: TextStyle(fontSize: 12, color: c.textSecondary),
         ),
       ),
       _DivKpiCard(
@@ -521,7 +525,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         ),
         bottomWidget: Text(
           'Nunca somados ao Recebido',
-          style: TextStyle(fontSize: 11, color: c.textSecondary),
+          style: TextStyle(fontSize: 12, color: c.textSecondary),
         ),
       ),
     ];
@@ -729,7 +733,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   const SizedBox(width: 5),
                   Text(
                     'Toque em um mês para filtrar o extrato',
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
                   ),
                 ],
               ),
@@ -789,7 +793,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                 child: Text(
                   '$year',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight:
                         year == _compareYear ? FontWeight.w700 : FontWeight.w500,
                     color: year == _compareYear ? c.accent : c.textSecondary,
@@ -944,7 +948,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                                 Text(
                                   '${pct.toStringAsFixed(0)}%',
                                   style: CntTheme.monoNum(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: c.textSecondary,
                                   ),
                                 ),
@@ -1038,7 +1042,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           Text(
             'Classe',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: c.textSecondary,
             ),
@@ -1065,7 +1069,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           Text(
             'Status',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: c.textSecondary,
             ),
@@ -1092,7 +1096,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           Text(
             'Ordenar',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: c.textSecondary,
             ),
@@ -1161,7 +1165,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                                 Text(
                                   payer.assetClass.label,
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: c.textSecondary,
                                   ),
                                 ),
@@ -1197,7 +1201,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                           Text(
                             '${share.toStringAsFixed(1)}% do total',
                             style: CntTheme.monoNum(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: c.textSecondary,
                             ),
                           ),
@@ -1389,6 +1393,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     required DividendsSummaryEntity summary,
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
+    required bool isMasked,
   }) {
     final c = context.cnt;
     final t = context.cntText;
@@ -1560,11 +1565,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                             ),
                             child: v > 0
                                 ? Text(
-                                    CntFormat.decimal(v, decimals: 0),
+                                    isMasked
+                                        ? '•••'
+                                        : CntFormat.decimal(v, decimals: 0),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: CntTheme.monoNum(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: level >= 4
                                           ? FontWeight.w700
                                           : FontWeight.w600,
@@ -2107,11 +2114,11 @@ class _DivKpiCard extends StatelessWidget {
                   topLeft,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
               ),
               const SizedBox(width: 4),
-              topRight,
+              Flexible(child: topRight),
             ],
           ),
           SizedBox(height: compact ? 6 : 8),
@@ -2159,7 +2166,7 @@ class _FlowMiniCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 6),
           FittedBox(
@@ -2244,7 +2251,7 @@ class _LedgerRow extends StatelessWidget {
                 '${CntFormat.dateBr(tx.date)} · ${tx.group.label}${tx.notes.isNotEmpty ? ' · ${tx.notes}' : ''}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: c.textSecondary),
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
               ),
             ],
           ),
@@ -2286,7 +2293,7 @@ class _LegendSwatch extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: context.cnt.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.cnt.textSecondary),
         ),
       ],
     );

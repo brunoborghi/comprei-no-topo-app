@@ -163,7 +163,81 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Acesse sua carteira'), findsOneWidget);
-      expect(find.text('Evolução consolidada'), findsOneWidget);
+      expect(find.text('Evolução consolidada'), findsNothing);
+      expect(find.text('+24,8%'), findsNothing);
+      expect(find.textContaining('12M'), findsNothing);
+      expect(find.text('Continuar com Google'), findsOneWidget);
+    });
+
+    testWidgets('Google aparece no primeiro viewport no mobile e no split 768', (
+      tester,
+    ) async {
+      Future<void> pumpAt(Size size) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        final state = AuthState(
+          status: AuthStatus.guest,
+          session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+        );
+        whenListen(
+          authBloc,
+          Stream<AuthState>.value(state),
+          initialState: state,
+        );
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            BlocProvider<AuthBloc>.value(
+              value: authBloc,
+              child: const AuthLoginGate(child: Text('Workspace')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final google = tester.getRect(find.text('Continuar com Google'));
+        expect(google.top, greaterThanOrEqualTo(0));
+        expect(google.bottom, lessThanOrEqualTo(size.height));
+        expect(find.text('Continuar com Google'), findsOneWidget);
+      }
+
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await pumpAt(const Size(390, 844));
+      await pumpAt(const Size(800, 900));
+      expect(
+        find.text('Patrimônio, risco e proventos sob controle.'),
+        findsOneWidget,
+      );
+      expect(find.text('Acesse sua carteira'), findsOneWidget);
+    });
+
+    testWidgets('login gate não mostra retorno nem curva de vitrine', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final state = AuthState(
+        status: AuthStatus.guest,
+        session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+      );
+      whenListen(authBloc, Stream<AuthState>.value(state), initialState: state);
+
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          BlocProvider<AuthBloc>.value(
+            value: authBloc,
+            child: const AuthLoginGate(child: Text('Workspace')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('+24,8%'), findsNothing);
+      expect(find.text('+24,8% 12M'), findsNothing);
+      expect(find.textContaining('12M'), findsNothing);
+      expect(find.text('Carteira vs CDI'), findsNothing);
       expect(find.text('Continuar com Google'), findsOneWidget);
     });
 

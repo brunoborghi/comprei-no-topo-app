@@ -43,7 +43,7 @@ enum AppDestination {
     subtitle: 'Comparativo anual, YoC vs DY, top pagadores e movimentações',
     group: AppNavGroup.carteira,
     icon: LucideIcons.coins,
-    isMobilePrimary: false,
+    isMobilePrimary: true,
   ),
   risco(
     id: 'risco',
@@ -83,7 +83,7 @@ enum AppDestination {
     subtitle: 'Buscador fundamentalista, FIIs, comparador e alertas de preço',
     group: AppNavGroup.mercadoENoticias,
     icon: LucideIcons.compass,
-    isMobilePrimary: true,
+    isMobilePrimary: false,
   ),
   fire(
     id: 'fire',
@@ -145,19 +145,19 @@ enum AppDestination {
   /// Alias kept for any screen referencing `shortLabel`.
   String get shortLabel => mobileLabel;
 
-  /// Exact 4 primary mobile bottom bar tabs matching `Shell.tsx` lines 505–510.
+  /// Four primary mobile bottom bar tabs: Início, Ativos, Proventos, Mercado.
   static List<AppDestination> get mobilePrimary => const [
         AppDestination.visaoGeral,
         AppDestination.ativos,
+        AppDestination.proventos,
         AppDestination.mercado,
-        AppDestination.explorar,
       ];
 
   /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
-        AppDestination.proventos,
         AppDestination.risco,
         AppDestination.noticias,
+        AppDestination.explorar,
         AppDestination.fire,
         AppDestination.ir,
       ];

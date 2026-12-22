@@ -79,6 +79,44 @@ void main() {
 
   group('AppShell 1:1 parity with Shell.tsx', () {
     testWidgets(
+      'barra mobile em 390px mostra Início Ativos Proventos Mercado e Explorar em Mais',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          wrapWithProviders(
+            AppShell(
+              currentIndex: 0,
+              onSelectDestination: (_) {},
+              body: const Center(child: Text('Conteúdo Mobile')),
+            ),
+            size: const Size(390, 844),
+          ),
+        );
+
+        expect(find.text('Início'), findsOneWidget);
+        expect(find.text('Ativos'), findsOneWidget);
+        expect(find.text('Proventos'), findsOneWidget);
+        expect(find.text('Mercado'), findsOneWidget);
+        expect(find.text('Mais'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(CntMobileBottomBar),
+            matching: find.text('Explorar'),
+          ),
+          findsNothing,
+        );
+
+        await tester.tap(find.text('Mais'));
+        await tester.pumpAndSettle();
+        expect(find.text('Explorar Ativos'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'Mobile 360x800 renders flat CntMobileBottomBar (no Material NavigationBar) + Mais sheet',
       (tester) async {
         tester.view.physicalSize = const Size(360, 800);
@@ -105,15 +143,16 @@ void main() {
         expect(find.byType(NavigationBar), findsNothing);
         expect(find.text('Início'), findsOneWidget);
         expect(find.text('Ativos'), findsOneWidget);
+        expect(find.text('Proventos'), findsOneWidget);
         expect(find.text('Mercado'), findsOneWidget);
-        expect(find.text('Explorar'), findsOneWidget);
+        expect(find.text('Explorar'), findsNothing);
         expect(find.text('Mais'), findsOneWidget);
 
         await tester.tap(find.text('Mais'));
         await tester.pumpAndSettle();
 
         expect(find.text('Mais seções'), findsOneWidget);
-        expect(find.text('Proventos e Extrato'), findsOneWidget);
+        expect(find.text('Explorar Ativos'), findsOneWidget);
         expect(find.text('Risco e Metas'), findsOneWidget);
         expect(find.text('Notícias'), findsWidgets);
         expect(find.text('Simulador FIRE'), findsOneWidget);

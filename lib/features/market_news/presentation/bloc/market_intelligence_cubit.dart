@@ -3,8 +3,23 @@ import 'dart:typed_data';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+
+/// Selic do snapshot macro já carregado. Ausente quando o cubit não está no
+/// ancestral ou a fonte ainda não trouxe a taxa.
+double? macroSelicPctOf(BuildContext context) {
+  final MarketIntelligenceState state;
+  try {
+    state = context.watch<MarketIntelligenceCubit>().state;
+  } catch (_) {
+    return null;
+  }
+  final selic = state.macro?.currentRates.selicPct;
+  if (selic == null || selic <= 0) return null;
+  return selic;
+}
 
 final class MarketIntelligenceState extends Equatable {
   const MarketIntelligenceState({

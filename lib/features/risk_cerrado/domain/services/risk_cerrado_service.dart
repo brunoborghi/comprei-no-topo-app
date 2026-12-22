@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:equatable/equatable.dart';
@@ -45,18 +47,18 @@ final class CerradoAssetAllocation extends Equatable {
 
 final class RiskMetricsSummary extends Equatable {
   const RiskMetricsSummary({
-    required this.weightedVolatilityPct,
-    required this.weightedBeta,
-    required this.estimatedSharpe,
+    this.weightedVolatilityPct,
+    this.weightedBeta,
+    this.estimatedSharpe,
     required this.top3ConcentrationPct,
     required this.correlationClasses,
     required this.correlationMatrix,
     required this.cerradoAllocations,
   });
 
-  final double weightedVolatilityPct;
-  final double weightedBeta;
-  final double estimatedSharpe;
+  final double? weightedVolatilityPct;
+  final double? weightedBeta;
+  final double? estimatedSharpe;
   final double top3ConcentrationPct;
   final List<AssetClass> correlationClasses;
   final List<List<double>> correlationMatrix;
@@ -96,22 +98,17 @@ final class RiskCerradoService {
       (sum, a) => sum + (a.investedBrl > 0 ? a.investedBrl : 0.0),
     );
 
-    var weightedVol = 0.0;
-    var weightedBeta = 0.0;
-
-    for (final asset in assets) {
-      final w = totalBalance > 0 ? asset.balanceBrl / totalBalance : 0.0;
-      weightedVol += _classVolatility(asset.assetClass) * w;
-      weightedBeta += _classBeta(asset.assetClass) * w;
-    }
+    final weightedVol = _weightedRealizedVolatility(assets, totalBalance);
+    // Beta vs IBOV needs the index series. Without it the metric stays unavailable.
+    const double? weightedBeta = null;
 
     final portfolioReturnPct = totalInvested > 0
         ? ((totalBalance - totalInvested) / totalInvested) * 100.0
         : 0.0;
 
-    final sharpe = weightedVol > 0
+    final sharpe = weightedVol != null && weightedVol > 0
         ? ((portfolioReturnPct - selicRefPct) / weightedVol).clamp(-3.0, 5.0)
-        : 0.0;
+        : null;
 
     final sortedByBalance = [...assets]
       ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
@@ -137,9 +134,9 @@ final class RiskCerradoService {
     );
 
     return RiskMetricsSummary(
-      weightedVolatilityPct: assets.isEmpty ? 0.0 : weightedVol,
-      weightedBeta: assets.isEmpty ? 0.0 : weightedBeta,
-      estimatedSharpe: assets.isEmpty ? 0.0 : sharpe,
+      weightedVolatilityPct: weightedVol,
+      weightedBeta: weightedBeta,
+      estimatedSharpe: sharpe,
       top3ConcentrationPct: top3Conc,
       correlationClasses: classes,
       correlationMatrix: matrix,
@@ -220,27 +217,42 @@ final class RiskCerradoService {
     return result;
   }
 
-  double _classVolatility(AssetClass assetClass) => switch (assetClass) {
-        AssetClass.acoesBr => 22.0,
-        AssetClass.fiis => 11.5,
-        AssetClass.bdrs => 20.0,
-        AssetClass.stocksEua => 19.0,
-        AssetClass.cripto => 55.0,
-        AssetClass.tesouro => 4.5,
-        AssetClass.rendaFixa => 2.5,
-        AssetClass.previdenciaOutros => 5.0,
-      };
+  /// Annualized realized volatility from the stored price series.
+  /// Returns null when any funded position lacks at least 5 positive prices.
+  double? _weightedRealizedVolatility(
+    List<PortfolioAssetEntity> assets,
+    double totalBalance,
+  ) {
+    if (assets.isEmpty || totalBalance <= 0) return null;
+    var weighted = 0.0;
+    for (final asset in assets) {
+      if (asset.balanceBrl <= 0) continue;
+      final vol = _realizedVolatilityPct(asset.sparkline);
+      if (vol == null) return null;
+      weighted += vol * (asset.balanceBrl / totalBalance);
+    }
+    return weighted;
+  }
 
-  double _classBeta(AssetClass assetClass) => switch (assetClass) {
-        AssetClass.acoesBr => 1.05,
-        AssetClass.fiis => 0.45,
-        AssetClass.bdrs => 0.78,
-        AssetClass.stocksEua => 0.72,
-        AssetClass.cripto => 1.65,
-        AssetClass.tesouro => 0.08,
-        AssetClass.rendaFixa => 0.04,
-        AssetClass.previdenciaOutros => 0.15,
-      };
+  double? _realizedVolatilityPct(List<double> prices) {
+    if (prices.length < 5) return null;
+    final returns = <double>[];
+    for (var i = 1; i < prices.length; i++) {
+      final previous = prices[i - 1];
+      final current = prices[i];
+      if (previous <= 0 || current <= 0) return null;
+      returns.add(math.log(current / previous));
+    }
+    if (returns.length < 2) return null;
+    final mean = returns.reduce((a, b) => a + b) / returns.length;
+    var variance = 0.0;
+    for (final value in returns) {
+      final delta = value - mean;
+      variance += delta * delta;
+    }
+    final stdev = math.sqrt(variance / (returns.length - 1));
+    return stdev * math.sqrt(252) * 100;
+  }
 
   double _correlationBetween(AssetClass a, AssetClass b) {
     if (a == b) return 1.0;

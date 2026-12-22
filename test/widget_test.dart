@@ -6,7 +6,13 @@ void main() {
     expect(AppDestination.values.length, 10);
     expect(AppDestination.values.where((d) => !d.adminOnly).length, 9);
     expect(AppNavGroup.values.length, 4);
-    expect(AppDestination.mobilePrimary.length, 4);
+    expect(AppDestination.mobilePrimary, [
+      AppDestination.visaoGeral,
+      AppDestination.ativos,
+      AppDestination.proventos,
+      AppDestination.mercado,
+    ]);
+    expect(AppDestination.mobileOverflow.contains(AppDestination.explorar), isTrue);
     expect(AppDestination.mobileOverflow.length, 5);
     expect(AppDestination.mobileOverflowFor(isAdmin: true).length, 6);
   });

@@ -84,23 +84,24 @@ class CntPager extends StatelessWidget {
                 onTap: n == page ? null : () => onPageChanged(n),
                 enabled: n != page,
                 borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: n == page ? c.primarySoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: n == page ? c.primary : c.borderSubtle,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: n == page ? c.primarySoft : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: n == page ? c.primary : c.borderSubtle,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '$n',
-                    style: pagerStyle.copyWith(
-                      color: n == page ? c.primary : c.textPrimary,
+                    child: Center(
+                      child: Text(
+                        '$n',
+                        style: pagerStyle.copyWith(
+                          color: n == page ? c.primary : c.textPrimary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -118,24 +119,24 @@ class CntPager extends StatelessWidget {
                 onTap: size == pageSize ? null : () => onPageSizeChanged!(size),
                 enabled: size != pageSize,
                 borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: size == pageSize ? c.primarySoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: size == pageSize ? c.primary : c.borderSubtle,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: size == pageSize ? c.primarySoft : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: size == pageSize ? c.primary : c.borderSubtle,
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    '$size',
-                    style: pagerStyle.copyWith(
-                      color: size == pageSize ? c.primary : c.textPrimary,
+                    child: Center(
+                      child: Text(
+                        '$size',
+                        style: pagerStyle.copyWith(
+                          color: size == pageSize ? c.primary : c.textPrimary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -388,7 +389,17 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
             final absoluteIndex =
                 (_collection.safePage - 1) * _collection.pageSize + index;
             return CntDensityListRow(
-              child: widget.itemBuilder(context, items[index], absoluteIndex),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: widget.itemBuilder(
+                    context,
+                    items[index],
+                    absoluteIndex,
+                  ),
+                ),
+              ),
             );
           },
         ),
@@ -440,9 +451,15 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
         if (index >= items.length) {
           return _LazyLoadSentinel(onVisible: _loadNextLot);
         }
-        return CntDensityListRow(
-          child: widget.itemBuilder(context, items[index], index),
-        );
+            return CntDensityListRow(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: widget.itemBuilder(context, items[index], index),
+                ),
+              ),
+            );
       },
     );
   }

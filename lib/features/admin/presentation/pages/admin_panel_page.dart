@@ -187,7 +187,7 @@ class _AdminMetricPill extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(fontSize: 11, color: c.textSecondary),
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
               ),
               const SizedBox(height: 2),
               Text(

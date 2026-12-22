@@ -78,9 +78,7 @@ void main() {
       final pageNode = tester.getSemantics(find.text('2'));
       expect(pageNode.label, contains('Página 2'));
       final pageTarget = tester.getSize(
-        find
-            .ancestor(of: find.text('2'), matching: find.byType(ConstrainedBox))
-            .first,
+        find.ancestor(of: find.text('2'), matching: find.byType(SizedBox)).first,
       );
       expect(pageTarget.width, greaterThanOrEqualTo(44));
       expect(pageTarget.height, greaterThanOrEqualTo(44));

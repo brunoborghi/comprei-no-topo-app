@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
@@ -41,32 +44,63 @@ class RiskCerradoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<RiskCerradoCubit>(
-      create: (context) {
-        final cubit = getIt<RiskCerradoCubit>();
-        final pState = context.read<PortfolioBloc>().state;
-        cubit.syncPortfolio(
-          assets: pState.snapshot.assets,
-          ownerId: pState.ownerId,
-          isAuthenticated: pState.isAuthenticated,
-        );
-        return cubit;
+    final riskBody = BlocListener<PortfolioBloc, PortfolioState>(
+      listenWhen: (prev, curr) =>
+          prev.snapshot.assets != curr.snapshot.assets ||
+          prev.ownerId != curr.ownerId,
+      listener: (context, pState) {
+        context.read<RiskCerradoCubit>().syncPortfolio(
+              assets: pState.snapshot.assets,
+              ownerId: pState.ownerId,
+              isAuthenticated: pState.isAuthenticated,
+            );
       },
-      child: BlocListener<PortfolioBloc, PortfolioState>(
-        listenWhen: (prev, curr) =>
-            prev.snapshot.assets != curr.snapshot.assets ||
-            prev.ownerId != curr.ownerId,
-        listener: (context, pState) {
-          context.read<RiskCerradoCubit>().syncPortfolio(
-                assets: pState.snapshot.assets,
-                ownerId: pState.ownerId,
-                isAuthenticated: pState.isAuthenticated,
-              );
-        },
-        child: const _RiskCerradoView(),
-      ),
+      child: const _RiskSelicSync(child: _RiskCerradoView()),
+    );
+
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<RiskCerradoCubit>(
+          create: (context) {
+            final cubit = getIt<RiskCerradoCubit>();
+            final pState = context.read<PortfolioBloc>().state;
+            cubit.syncPortfolio(
+              assets: pState.snapshot.assets,
+              ownerId: pState.ownerId,
+              isAuthenticated: pState.isAuthenticated,
+            );
+            return cubit;
+          },
+        ),
+        if (getIt.isRegistered<MarketIntelligenceCubit>())
+          BlocProvider<MarketIntelligenceCubit>(
+            create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+          ),
+      ],
+      child: riskBody,
     );
   }
+}
+
+class _RiskSelicSync extends StatefulWidget {
+  const _RiskSelicSync({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_RiskSelicSync> createState() => _RiskSelicSyncState();
+}
+
+class _RiskSelicSyncState extends State<_RiskSelicSync> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final selic = macroSelicPctOf(context);
+    context.read<RiskCerradoCubit>().setSelicRef(selic);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _RiskCerradoView extends StatefulWidget {
@@ -164,6 +198,8 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const CntPortfolioBackLinks(),
+                  const SizedBox(height: 12),
                   // 1. QUANTITATIVE RISK STRIP (5 KPIs full-width)
                   _buildRiskKpiStrip(
                     context,
@@ -268,7 +304,17 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                   const SizedBox(width: 10),
                                   SizedBox(
                                     width: 136,
-                                    child: TextField(
+                                    child: context.select<PrivacyCubit, bool>(
+                                          (c) => c.state,
+                                        )
+                                        ? const Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: CntMaskedValue(
+                                              'R\$ 0,00',
+                                              placeholder: 'R\$ •••',
+                                            ),
+                                          )
+                                        : TextField(
                                       controller: _contributionCtrl,
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
@@ -458,6 +504,12 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
         letterSpacing: 0.6,
       );
 
+  String summarySelicCaption(BuildContext context) {
+    final selic = context.read<RiskCerradoCubit>().state.selicRefPct;
+    if (selic == null) return 'Base Selic —';
+    return 'Base Selic ${CntFormat.percent(selic, decimals: 2)} a.a.';
+  }
+
   Widget _buildRiskKpiStrip(
     BuildContext context, {
     required RiskMetricsSummary summary,
@@ -468,24 +520,37 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     final cards = [
       _RiskKpiTile(
         label: 'Índice de Sharpe',
-        value: CntFormat.decimal(summary.estimatedSharpe, decimals: 2),
-        caption: 'Base Selic 11,75% a.a.',
-        valueColor: summary.estimatedSharpe >= 0.8 ? c.positive : c.textPrimary,
+        value: summary.estimatedSharpe == null
+            ? '—'
+            : CntFormat.decimal(summary.estimatedSharpe!, decimals: 2),
+        caption: summarySelicCaption(context),
+        valueColor: summary.estimatedSharpe != null &&
+                summary.estimatedSharpe! >= 0.8
+            ? c.positive
+            : c.textPrimary,
       ),
       _RiskKpiTile(
         label: 'Volatilidade Anual',
-        value: CntFormat.percent(summary.weightedVolatilityPct, decimals: 1),
-        caption: summary.weightedVolatilityPct <= 16
-            ? 'Risco moderado-equilibrado'
-            : 'Volatilidade elevada',
+        value: summary.weightedVolatilityPct == null
+            ? '—'
+            : CntFormat.percent(summary.weightedVolatilityPct!, decimals: 1),
+        caption: summary.weightedVolatilityPct == null
+            ? 'Série de preços insuficiente'
+            : summary.weightedVolatilityPct! <= 16
+                ? 'Risco moderado-equilibrado'
+                : 'Volatilidade elevada',
         valueColor: c.textPrimary,
       ),
       _RiskKpiTile(
         label: 'Beta vs IBOV',
-        value: CntFormat.decimal(summary.weightedBeta, decimals: 2),
-        caption: summary.weightedBeta < 0.85
-            ? 'Mais defensiva que o índice'
-            : 'Sensibilidade próxima ao IBOV',
+        value: summary.weightedBeta == null
+            ? '—'
+            : CntFormat.decimal(summary.weightedBeta!, decimals: 2),
+        caption: summary.weightedBeta == null
+            ? 'Série do índice indisponível'
+            : summary.weightedBeta! < 0.85
+                ? 'Mais defensiva que o índice'
+                : 'Sensibilidade próxima ao IBOV',
         valueColor: c.info,
       ),
       _RiskKpiTile(
@@ -668,10 +733,15 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   }) {
     final c = context.cnt;
     final t = context.cntText;
-    final beta = summary.weightedBeta.clamp(0.15, 1.8);
-    final portfolioShockPct = _stressScenario.equityShock * beta * 100;
-    final impactBrl = totalBalanceBrl * (portfolioShockPct / 100);
-    final projectedBrl = math.max(0.0, totalBalanceBrl + impactBrl);
+    final beta = summary.weightedBeta;
+    final portfolioShockPct =
+        beta == null ? null : _stressScenario.equityShock * beta.clamp(0.15, 1.8) * 100;
+    final impactBrl = portfolioShockPct == null
+        ? null
+        : totalBalanceBrl * (portfolioShockPct / 100);
+    final projectedBrl = impactBrl == null
+        ? null
+        : math.max(0.0, totalBalanceBrl + impactBrl);
 
     return CntSectionCard(
       title: 'Simulador de Estresse (Stress Test)',
@@ -701,7 +771,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                   children: [
                     Text('Choque estimado na carteira', style: t.label),
                     Text(
-                      AppFormatters.percent(portfolioShockPct),
+                      portfolioShockPct == null
+                          ? '—'
+                          : AppFormatters.percent(portfolioShockPct),
                       style: t.tableValue.copyWith(color: c.negative),
                     ),
                   ],
@@ -714,7 +786,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                   children: [
                     Text('Impacto financeiro', style: t.label),
                     CntMaskedValue(
-                      AppFormatters.brl(impactBrl),
+                      impactBrl == null ? '—' : AppFormatters.brl(impactBrl),
                       placeholder: 'R\$ •••',
                       style: t.tableValue.copyWith(color: c.negative),
                     ),
@@ -726,9 +798,16 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Patrimônio pós-choque', style: t.labelSemiBold),
+                    Flexible(
+                      child: Text(
+                        'Patrimônio pós-choque',
+                        style: t.labelSemiBold,
+                      ),
+                    ),
                     CntMaskedValue(
-                      AppFormatters.brl(projectedBrl),
+                      projectedBrl == null
+                          ? '—'
+                          : AppFormatters.brl(projectedBrl),
                       placeholder: 'R\$ •••••',
                       style: t.kpiValueSm,
                     ),
