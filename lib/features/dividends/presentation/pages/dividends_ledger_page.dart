@@ -1030,70 +1030,83 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Classe',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              CntPressable(
+              CntFilterChip(
+                label: 'Todas as classes',
+                selected: _payerClassFilter == null,
                 onTap: () => setState(() => _payerClassFilter = null),
-                child: Text(
-                  'Todas as classes',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _payerClassFilter == null ? c.accent : c.textSecondary,
-                  ),
-                ),
               ),
               for (final cls in AssetClass.values)
-                CntPressable(
+                CntFilterChip(
+                  label: cls.label,
+                  selected: _payerClassFilter == cls,
                   onTap: () => setState(() => _payerClassFilter = cls),
-                  child: Text(
-                    cls.label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _payerClassFilter == cls ? c.accent : c.textSecondary,
-                    ),
-                  ),
                 ),
-              CntPressable(
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Status',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              CntFilterChip(
+                label: 'Recebido',
+                selected: _payerStatus == _PayerStatus.recebido,
                 onTap: () => setState(() => _payerStatus = _PayerStatus.recebido),
-                child: Text(
-                  'Recebido',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _payerStatus == _PayerStatus.recebido
-                        ? c.accent
-                        : c.textSecondary,
-                  ),
-                ),
               ),
-              CntPressable(
-                onTap: () => setState(() => _payerStatus = _PayerStatus.anunciado),
-                child: Text(
-                  'Anunciado',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _payerStatus == _PayerStatus.anunciado
-                        ? c.accent
-                        : c.textSecondary,
-                  ),
-                ),
+              CntFilterChip(
+                label: 'Anunciado',
+                selected: _payerStatus == _PayerStatus.anunciado,
+                onTap: () =>
+                    setState(() => _payerStatus = _PayerStatus.anunciado),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Ordenar',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
               for (final sort in _PayerSort.values)
-                CntPressable(
+                CntFilterChip(
+                  label: switch (sort) {
+                    _PayerSort.valor => 'Valor',
+                    _PayerSort.participacao => 'Participação',
+                    _PayerSort.dy => 'DY',
+                    _PayerSort.yoc => 'YoC',
+                  },
+                  selected: _payerSort == sort,
                   onTap: () => setState(() => _payerSort = sort),
-                  child: Text(
-                    switch (sort) {
-                      _PayerSort.valor => 'Valor',
-                      _PayerSort.participacao => 'Participação',
-                      _PayerSort.dy => 'DY',
-                      _PayerSort.yoc => 'YoC',
-                    },
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _payerSort == sort ? c.accent : c.textSecondary,
-                    ),
-                  ),
                 ),
             ],
           ),
@@ -1320,16 +1333,16 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ChoiceChip(
-                      label: const Text('Todos'),
+                    CntFilterChip(
+                      label: 'Todos',
                       selected: cubitState.selectedGroup == null,
-                      onSelected: (_) => cubit.setGroupFilter(null),
+                      onTap: () => cubit.setGroupFilter(null),
                     ),
                     for (final group in TransactionGroup.values)
-                      ChoiceChip(
-                        label: Text(group.label),
+                      CntFilterChip(
+                        label: group.label,
                         selected: cubitState.selectedGroup == group,
-                        onSelected: (_) => cubit.setGroupFilter(group),
+                        onTap: () => cubit.setGroupFilter(group),
                       ),
                   ],
                 ),

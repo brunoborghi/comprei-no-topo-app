@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/pagination/cnt_paged_collection.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
@@ -40,6 +42,8 @@ class _AssetsPageState extends State<AssetsPage> {
   String? _selectedAssetId;
   String? _deepLinkTicker;
   bool _deepLinkOpened = false;
+  int _page = 1;
+  int _loadedLots = 1;
 
   @override
   void initState() {
@@ -71,7 +75,9 @@ class _AssetsPageState extends State<AssetsPage> {
         context: context,
         title: asset.ticker,
         subtitle: asset.name,
-        body: SecurityRaioXPane(asset: asset),
+        width: 640,
+        scrollBody: false,
+        body: SecurityRaioXPane(asset: asset, embedInDrawer: true),
       );
       return;
     }
@@ -130,7 +136,14 @@ class _AssetsPageState extends State<AssetsPage> {
       _classFilter = null;
       _onlyDiscounted = false;
       _onlyDividendPayers = false;
+      _page = 1;
+      _loadedLots = 1;
     });
+  }
+
+  void _resetPaging() {
+    _page = 1;
+    _loadedLots = 1;
   }
 
   @override
@@ -140,8 +153,18 @@ class _AssetsPageState extends State<AssetsPage> {
         final allAssets = state.snapshot.assets;
         final query = _searchCtrl.text.trim().toLowerCase();
 
+        final incomeTickers = state.snapshot.transactions
+            .where(
+              (tx) =>
+                  tx.type.isIncome && (tx.ticker ?? '').trim().isNotEmpty,
+            )
+            .map((tx) => tx.ticker!.trim().toUpperCase())
+            .toSet();
         final filtered = allAssets.where((asset) {
-          if (_onlyDividendPayers && (asset.dy12m ?? 0) <= 0) {
+          final paysIncome = (asset.dy12m ?? 0) > 0 ||
+              (asset.totalDividendsBrl ?? 0) > 0 ||
+              incomeTickers.contains(asset.ticker.toUpperCase());
+          if (_onlyDividendPayers && !paysIncome) {
             return false;
           }
           if (_classFilter != null && asset.assetClass != _classFilter) {
@@ -186,6 +209,18 @@ class _AssetsPageState extends State<AssetsPage> {
               0,
               (acc, a) => acc + a.balanceBrl,
             );
+            final filterKey =
+                '${_searchCtrl.text}|$_classFilter|$_onlyDiscounted|$_onlyDividendPayers|$_viewMode';
+            final isDesktopPager = constraints.maxWidth >= 768;
+            final collection = CntPagedCollection<PortfolioAssetEntity>(
+              items: filtered,
+              page: _page,
+              filterKey: filterKey,
+            );
+            final pageAssets = isDesktopPager
+                ? collection.pageItems
+                : collection.visibleLots(_loadedLots);
+            final pageIds = pageAssets.map((a) => a.id).toSet();
             final classGroups = _classSummaryService.groupByClass(
               filtered,
               portfolioTotalBrl: portfolioTotalBrl,
@@ -195,6 +230,10 @@ class _AssetsPageState extends State<AssetsPage> {
             final masterPane = _buildMasterCard(
               context,
               filtered: filtered,
+              pageAssets: pageAssets,
+              pageIds: pageIds,
+              collection: collection,
+              isDesktopPager: isDesktopPager,
               classGroups: classGroups,
               selectedAsset: selectedAsset,
               isDesktopMasterDetail: false,
@@ -214,6 +253,10 @@ class _AssetsPageState extends State<AssetsPage> {
   Widget _buildMasterCard(
     BuildContext context, {
     required List<PortfolioAssetEntity> filtered,
+    required List<PortfolioAssetEntity> pageAssets,
+    required Set<String> pageIds,
+    required CntPagedCollection<PortfolioAssetEntity> collection,
+    required bool isDesktopPager,
     required List<AssetClassGroupSummary> classGroups,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
@@ -225,19 +268,28 @@ class _AssetsPageState extends State<AssetsPage> {
         CntActiveFilterChip(
           id: 'class',
           label: 'Classe: ${_classFilter!.label}',
-          onRemove: () => setState(() => _classFilter = null),
+          onRemove: () => setState(() {
+            _classFilter = null;
+            _resetPaging();
+          }),
         ),
       if (_onlyDiscounted)
         CntActiveFilterChip(
           id: 'discount',
           label: 'Com margem',
-          onRemove: () => setState(() => _onlyDiscounted = false),
+          onRemove: () => setState(() {
+            _onlyDiscounted = false;
+            _resetPaging();
+          }),
         ),
       if (_onlyDividendPayers)
         CntActiveFilterChip(
           id: 'payers',
           label: 'Pagadores',
-          onRemove: () => setState(() => _onlyDividendPayers = false),
+          onRemove: () => setState(() {
+            _onlyDividendPayers = false;
+            _resetPaging();
+          }),
         ),
     ];
 
@@ -258,7 +310,10 @@ class _AssetsPageState extends State<AssetsPage> {
                 CntSegmentedTabs<_AssetsViewMode>(
                   selected: _viewMode,
                   expand: true,
-                  onChanged: (mode) => setState(() => _viewMode = mode),
+                  onChanged: (mode) => setState(() {
+                    _viewMode = mode;
+                    _resetPaging();
+                  }),
                   items: [
                     (
                       id: _AssetsViewMode.byClass,
@@ -289,7 +344,7 @@ class _AssetsPageState extends State<AssetsPage> {
                 const SizedBox(height: 10),
                 CntFilterBar(
                   searchController: _searchCtrl,
-                  onSearchChanged: (_) => setState(() {}),
+                  onSearchChanged: (_) => setState(_resetPaging),
                   searchPlaceholder: 'Ticker, empresa ou setor...',
                   chips: activeChips,
                   onClearAll: _clearFilters,
@@ -301,58 +356,56 @@ class _AssetsPageState extends State<AssetsPage> {
                         'Classe de ativo',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: c.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 5),
-                      DropdownButtonFormField<AssetClass?>(
-                        initialValue: _classFilter,
-                        isExpanded: true,
-                        decoration: const InputDecoration(isDense: true),
-                        items: [
-                          const DropdownMenuItem<AssetClass?>(
-                            value: null,
-                            child: Text(
-                              'Todas as classes',
-                              style: TextStyle(fontSize: 12),
-                            ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          CntFilterChip(
+                            label: 'Todas as classes',
+                            selected: _classFilter == null,
+                            onTap: () => setState(() {
+                              _classFilter = null;
+                              _resetPaging();
+                            }),
                           ),
                           for (final cls in AssetClass.values)
-                            DropdownMenuItem<AssetClass?>(
-                              value: cls,
-                              child: Text(
-                                cls.label,
-                                style: const TextStyle(fontSize: 12),
-                              ),
+                            CntFilterChip(
+                              label: cls.label,
+                              selected: _classFilter == cls,
+                              onTap: () => setState(() {
+                                _classFilter = cls;
+                                _resetPaging();
+                              }),
                             ),
                         ],
-                        onChanged: (v) => setState(() => _classFilter = v),
                       ),
-                      const SizedBox(height: 10),
-                      CheckboxListTile(
-                        value: _onlyDiscounted,
-                        onChanged: (v) =>
-                            setState(() => _onlyDiscounted = v ?? false),
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: Text(
-                          'Apenas com margem de segurança',
-                          style: TextStyle(fontSize: 12, color: c.textPrimary),
-                        ),
-                      ),
-                      CheckboxListTile(
-                        value: _onlyDividendPayers,
-                        onChanged: (v) =>
-                            setState(() => _onlyDividendPayers = v ?? false),
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: Text(
-                          'Somente pagadores de proventos',
-                          style: TextStyle(fontSize: 12, color: c.textPrimary),
-                        ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          CntFilterChip(
+                            label: 'Margem de segurança',
+                            selected: _onlyDiscounted,
+                            onTap: () => setState(() {
+                              _onlyDiscounted = !_onlyDiscounted;
+                              _resetPaging();
+                            }),
+                          ),
+                          CntFilterChip(
+                            label: 'Pagadores de proventos',
+                            selected: _onlyDividendPayers,
+                            onTap: () => setState(() {
+                              _onlyDividendPayers = !_onlyDividendPayers;
+                              _resetPaging();
+                            }),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -372,37 +425,66 @@ class _AssetsPageState extends State<AssetsPage> {
                       ),
                     ),
                   )
-                : _viewMode == _AssetsViewMode.byClass
-                    ? ListView.builder(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        itemCount: classGroups.length,
-                        itemBuilder: (context, index) {
-                          final group = classGroups[index];
-                          final collapsed =
-                              _collapsedClasses.contains(group.assetClass);
-                          return _buildClassGroupSection(
-                            context,
-                            group: group,
-                            collapsed: collapsed,
-                            selectedAsset: selectedAsset,
-                            isDesktopMasterDetail: isDesktopMasterDetail,
-                            hydratingTickers: hydratingTickers,
-                          );
-                        },
-                      )
-                    : ListView.separated(
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) =>
-                            Divider(height: 1, color: c.borderSubtle),
-                        itemBuilder: (context, index) => _buildAssetRow(
-                          context,
-                          asset: filtered[index],
-                          selectedAsset: selectedAsset,
-                          isDesktopMasterDetail: isDesktopMasterDetail,
-                          hydratingTickers: hydratingTickers,
-                        ),
-                      ),
+                : NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (isDesktopPager) return false;
+                      if (notification.metrics.pixels >=
+                          notification.metrics.maxScrollExtent - 80) {
+                        if (pageAssets.length < filtered.length) {
+                          setState(() => _loadedLots += 1);
+                        }
+                      }
+                      return false;
+                    },
+                    child: _viewMode == _AssetsViewMode.byClass
+                        ? ListView.builder(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            itemCount: classGroups.length,
+                            itemBuilder: (context, index) {
+                              final group = classGroups[index];
+                              final visibleAssets = group.assets
+                                  .where((a) => pageIds.contains(a.id))
+                                  .toList(growable: false);
+                              if (visibleAssets.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              final collapsed =
+                                  _collapsedClasses.contains(group.assetClass);
+                              return _buildClassGroupSection(
+                                context,
+                                group: group,
+                                visibleAssets: visibleAssets,
+                                collapsed: collapsed,
+                                selectedAsset: selectedAsset,
+                                isDesktopMasterDetail: isDesktopMasterDetail,
+                                hydratingTickers: hydratingTickers,
+                              );
+                            },
+                          )
+                        : ListView.separated(
+                            itemCount: pageAssets.length,
+                            separatorBuilder: (_, _) =>
+                                Divider(height: 1, color: c.borderSubtle),
+                            itemBuilder: (context, index) => _buildAssetRow(
+                              context,
+                              asset: pageAssets[index],
+                              selectedAsset: selectedAsset,
+                              isDesktopMasterDetail: isDesktopMasterDetail,
+                              hydratingTickers: hydratingTickers,
+                            ),
+                          ),
+                  ),
           ),
+          if (isDesktopPager && collection.totalPages > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: CntPager(
+                page: collection.safePage,
+                totalPages: collection.totalPages,
+                totalItems: collection.total,
+                onPageChanged: (page) => setState(() => _page = page),
+              ),
+            ),
         ],
       ),
     );
@@ -411,6 +493,7 @@ class _AssetsPageState extends State<AssetsPage> {
   Widget _buildClassGroupSection(
     BuildContext context, {
     required AssetClassGroupSummary group,
+    required List<PortfolioAssetEntity> visibleAssets,
     required bool collapsed,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
@@ -512,7 +595,9 @@ class _AssetsPageState extends State<AssetsPage> {
                         ),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Column(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             CntMaskedValue(
@@ -555,7 +640,8 @@ class _AssetsPageState extends State<AssetsPage> {
                             ),
                           ],
                         ),
-                        ),
+                          ),
+                          ),
                         const SizedBox(width: 6),
                         Icon(
                           collapsed
@@ -582,15 +668,15 @@ class _AssetsPageState extends State<AssetsPage> {
             ),
             if (!collapsed) ...[
               Divider(height: 1, color: c.borderSubtle),
-              for (var i = 0; i < group.assets.length; i++) ...[
+              for (var i = 0; i < visibleAssets.length; i++) ...[
                 _buildAssetRow(
                   context,
-                  asset: group.assets[i],
+                  asset: visibleAssets[i],
                   selectedAsset: selectedAsset,
                   isDesktopMasterDetail: isDesktopMasterDetail,
                   hydratingTickers: hydratingTickers,
                 ),
-                if (i < group.assets.length - 1)
+                if (i < visibleAssets.length - 1)
                   Divider(height: 1, color: c.borderSubtle),
               ],
             ],
@@ -685,14 +771,16 @@ class _AssetsPageState extends State<AssetsPage> {
             if (MediaQuery.sizeOf(context).width >= 420)
               CntMicroSparkline(
                 values: asset.sparkline,
-                positive: positive,
+                positive: rentPositive,
                 width: 44,
                 height: 20,
               ),
             if (MediaQuery.sizeOf(context).width >= 420)
               const SizedBox(width: 10),
             Flexible(
-              child: Column(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 CntMaskedValue(
@@ -722,7 +810,8 @@ class _AssetsPageState extends State<AssetsPage> {
                   ),
                 ),
               ],
-            ),
+                ),
+              ),
             ),
           ],
         ),

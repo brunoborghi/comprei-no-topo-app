@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/marke
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -77,7 +78,19 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
-    return BlocBuilder<NewsFocusBloc, NewsFocusState>(
+    return BlocListener<PortfolioBloc, PortfolioState>(
+      listenWhen: (prev, next) =>
+          prev.snapshot.assets.length != next.snapshot.assets.length,
+      listener: (context, portfolio) {
+        final tickers = portfolio.snapshot.assets
+            .map((a) => a.ticker)
+            .toList(growable: false);
+        if (tickers.isEmpty) return;
+        context.read<NewsFocusBloc>().add(
+              NewsFocusLoaded(portfolioTickers: tickers),
+            );
+      },
+      child: BlocBuilder<NewsFocusBloc, NewsFocusState>(
       builder: (context, state) {
         final newsQ = _newsSearchCtrl.text.trim().toLowerCase();
         final filteredNews = newsQ.isEmpty
@@ -180,6 +193,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
           ),
         );
       },
+    ),
     );
   }
 
@@ -231,15 +245,30 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               setState(() {});
             },
             panelTitle: 'Filtrar notícias',
-            panelContent: CheckboxListTile(
-              value: state.onlyPortfolio,
-              onChanged: (v) => bloc.add(NewsPortfolioOnlyToggled(v ?? false)),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                'Somente ativos da minha carteira',
-                style: TextStyle(fontSize: 12, color: c.textPrimary),
+            panelContent: CntPressable(
+              borderRadius: BorderRadius.circular(8),
+              haptic: CntHapticLevel.selection,
+              onTap: () => bloc.add(
+                NewsPortfolioOnlyToggled(!state.onlyPortfolio),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      state.onlyPortfolio
+                          ? LucideIcons.checkSquare
+                          : LucideIcons.square,
+                      size: 16,
+                      color: state.onlyPortfolio ? c.primary : c.textSecondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Somente ativos da minha carteira',
+                      style: TextStyle(fontSize: 12, color: c.textPrimary),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -249,11 +278,23 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Center(child: CircularProgressIndicator()),
             )
+          else if (state.status == NewsFocusStatus.failure)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                state.errorMessage ??
+                    'Não foi possível carregar as notícias do mercado.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: c.textSecondary),
+              ),
+            )
           else if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
-                'Nenhuma notícia encontrada para os filtros selecionados.',
+                state.onlyPortfolio || _newsSearchCtrl.text.trim().isNotEmpty
+                    ? 'Nenhuma notícia encontrada para os filtros selecionados.'
+                    : 'Nenhuma notícia disponível no momento.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
@@ -553,18 +594,17 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     ),
                   ),
                 ),
-                ChoiceChip(
-                  label: const Text('Todos'),
+                _CalendarCategoryChip(
+                  label: 'Todos',
                   selected: state.selectedEventCategory == null,
-                  onSelected: (_) =>
+                  onTap: () =>
                       bloc.add(const NewsCalendarCategoryChanged(null)),
                 ),
                 for (final cat in _eventCategories)
-                  ChoiceChip(
-                    label: Text(cat),
+                  _CalendarCategoryChip(
+                    label: cat,
                     selected: state.selectedEventCategory == cat,
-                    onSelected: (_) =>
-                        bloc.add(NewsCalendarCategoryChanged(cat)),
+                    onTap: () => bloc.add(NewsCalendarCategoryChanged(cat)),
                   ),
               ],
             ),
@@ -611,7 +651,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                e.title,
+                                _calendarTitle(e.title),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -778,6 +818,53 @@ class _NewsItemCard extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+String _calendarTitle(String title) {
+  return title.replaceAll(
+    RegExp(r'\bDividend\b', caseSensitive: false),
+    'Dividendo',
+  );
+}
+
+class _CalendarCategoryChip extends StatelessWidget {
+  const _CalendarCategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    return CntPressable(
+      borderRadius: BorderRadius.circular(999),
+      haptic: CntHapticLevel.selection,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? c.primarySoft : c.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? c.primary.withValues(alpha: 0.45) : c.borderSubtle,
+          ),
+        ),
+        child: Text(
+          label,
+          style: t.micro.copyWith(
+            fontWeight: FontWeight.w600,
+            color: selected ? c.accent : c.textSecondary,
+          ),
+        ),
+      ),
     );
   }
 }

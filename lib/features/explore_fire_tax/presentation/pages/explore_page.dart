@@ -300,20 +300,20 @@ class _ExploreViewState extends State<_ExploreView> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    ChoiceChip(
-                      label: const Text('Todas'),
+                    CntFilterChip(
+                      label: 'Todas',
                       selected: state.selectedClass == null,
-                      onSelected: (_) => cubit.setFilters(clearClass: true),
+                      onTap: () => cubit.setFilters(clearClass: true),
                     ),
                     for (final cls in const [
                       AssetClass.acoesBr,
                       AssetClass.fiis,
                       AssetClass.stocksEua,
                     ])
-                      ChoiceChip(
-                        label: Text(cls.label),
+                      CntFilterChip(
+                        label: cls.label,
                         selected: state.selectedClass == cls,
-                        onSelected: (_) => cubit.setFilters(assetClass: cls),
+                        onTap: () => cubit.setFilters(assetClass: cls),
                       ),
                   ],
                 ),
@@ -415,6 +415,9 @@ class _ExploreViewState extends State<_ExploreView> {
                   '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}|$_sortColumn|$_sortAsc',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              onVisibleItems: (visible) => cubit.hydrateProfiles(
+                visible.map((item) => item.ticker),
+              ),
               itemBuilder: (_, sec, i) {
                 final isCompared = state.compareTickers.contains(sec.ticker);
                 return Column(
@@ -444,6 +447,9 @@ class _ExploreViewState extends State<_ExploreView> {
                   '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              onVisibleItems: (visible) => cubit.hydrateProfiles(
+                visible.map((item) => item.ticker),
+              ),
               itemBuilder: (_, sec, i) {
                 return _ScreenerMobileCard(
                   sec: sec,
@@ -554,6 +560,9 @@ class _ExploreViewState extends State<_ExploreView> {
               filterKey: '$_fiiSegmentFilter|$_sortColumn|$_sortAsc',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              onVisibleItems: (visible) => cubit.hydrateProfiles(
+                visible.map((item) => item.ticker),
+              ),
               itemBuilder: (_, fii, i) {
                 final isCompared = state.compareTickers.contains(fii.ticker);
                 return Padding(
@@ -577,7 +586,22 @@ class _ExploreViewState extends State<_ExploreView> {
                                 children: [
                                   Text(fii.ticker, style: t.bodySemiBold),
                                   Text(
-                                    '${fii.fiiSegment ?? 'FII'} · ${fii.sector}',
+                                    () {
+                                      final parts = <String>[
+                                        if ((fii.fiiSegment ?? '')
+                                            .trim()
+                                            .isNotEmpty)
+                                          fii.fiiSegment!.trim(),
+                                        if (fii.sector.trim().isNotEmpty &&
+                                            !fii.sector
+                                                .toLowerCase()
+                                                .contains('miscellaneous'))
+                                          fii.sector.trim(),
+                                      ];
+                                      return parts.isEmpty
+                                          ? 'FII'
+                                          : parts.join(' · ');
+                                    }(),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: t.micro,
@@ -599,17 +623,21 @@ class _ExploreViewState extends State<_ExploreView> {
                       Expanded(
                         flex: 2,
                         child: Text(
-                          '${fii.pvp.toStringAsFixed(2)}x',
+                          fii.pvp > 0 ? '${fii.pvp.toStringAsFixed(2)}x' : 'N/A',
                           textAlign: TextAlign.right,
                           style: t.tableValue.copyWith(
-                            color: fii.pvp <= 1.0 ? c.positive : c.warning,
+                            color: fii.pvp > 0 && fii.pvp <= 1.0
+                                ? c.positive
+                                : c.textPrimary,
                           ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Text(
-                          '${fii.dyPct.toStringAsFixed(2)}%',
+                          fii.dyPct > 0
+                              ? '${fii.dyPct.toStringAsFixed(2)}%'
+                              : 'N/A',
                           textAlign: TextAlign.right,
                           style: t.tableValue.copyWith(color: c.positive),
                         ),
@@ -677,6 +705,9 @@ class _ExploreViewState extends State<_ExploreView> {
               filterKey: _fiiSegmentFilter,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              onVisibleItems: (visible) => cubit.hydrateProfiles(
+                visible.map((item) => item.ticker),
+              ),
               itemBuilder: (_, fii, i) => _ScreenerMobileCard(
                 sec: fii,
                 isCompared: state.compareTickers.contains(fii.ticker),
@@ -701,7 +732,9 @@ class _ExploreViewState extends State<_ExploreView> {
         group: 'Qualidade & Valuation',
         label: 'Score Fundamentalista (0–100)',
         higherIsBetter: true,
-        extract: (s) => s.fundamentalScore.toDouble(),
+        extract: (s) => s.pl > 0 || s.pvp > 0 || s.dyPct > 0 || s.roePct > 0
+            ? s.fundamentalScore.toDouble()
+            : null,
         format: (v) => '${v.round()} pts',
       ),
       _CompareMetricSpec(
@@ -743,7 +776,7 @@ class _ExploreViewState extends State<_ExploreView> {
         group: 'Proventos & Rentabilidade',
         label: 'Dividend Yield (12m)',
         higherIsBetter: true,
-        extract: (s) => s.dyPct,
+        extract: (s) => s.dyPct > 0 ? s.dyPct : null,
         format: (v) => '${v.toStringAsFixed(2)}%',
       ),
       _CompareMetricSpec(
@@ -837,33 +870,6 @@ class _ExploreViewState extends State<_ExploreView> {
     final availableToAdd = state.allCatalogItems
         .where((s) => !state.compareTickers.contains(s.ticker))
         .toList(growable: false);
-
-    Widget buildPresetButton(String label, List<String> tickers) {
-      final isActive = tickers.length == state.compareTickers.length &&
-          tickers.every(state.compareTickers.contains);
-      return CntPressable(
-        borderRadius: BorderRadius.circular(8),
-        haptic: CntHapticLevel.selection,
-        onTap: () => cubit.setCompareTickers(tickers),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: isActive ? c.primarySoft : c.elevated.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isActive ? c.primary : c.borderSubtle,
-            ),
-          ),
-          child: Text(
-            label,
-            style: t.micro.copyWith(
-              fontWeight: FontWeight.w600,
-              color: isActive ? c.primary : c.textSecondary,
-            ),
-          ),
-        ),
-      );
-    }
 
     Widget buildMatrixTable() {
       if (MediaQuery.sizeOf(context).width < 768) {
@@ -1210,24 +1216,6 @@ class _ExploreViewState extends State<_ExploreView> {
       title: 'Comparador Lado a Lado (até 4 ativos)',
       subtitle:
           'O melhor indicador em cada linha é destacado automaticamente com troféu para acelerar sua decisão.',
-      action: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          buildPresetButton(
-            'Bancos & Seguros',
-            const ['ITUB4', 'BBAS3', 'BBSE3'],
-          ),
-          buildPresetButton(
-            'Top FIIs',
-            const ['HGLG11', 'BTLG11', 'XPML11', 'MXRF11'],
-          ),
-          buildPresetButton(
-            'Exterior EUA',
-            const ['AAPL', 'MSFT', 'VOO', 'SCHD'],
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1789,25 +1777,27 @@ class _ScreenerDesktopRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              '${sec.pvp.toStringAsFixed(2)}x',
+              sec.pvp > 0 ? '${sec.pvp.toStringAsFixed(2)}x' : 'N/A',
               textAlign: TextAlign.right,
               style: t.tableValue.copyWith(
-                color: sec.pvp <= 1.0 ? c.positive : c.textPrimary,
+                color: sec.pvp > 0 && sec.pvp <= 1.0 ? c.positive : c.textPrimary,
               ),
             ),
           ),
           Expanded(
             flex: 2,
             child: Text(
-              '${sec.dyPct.toStringAsFixed(1)}%',
+              sec.dyPct > 0 ? '${sec.dyPct.toStringAsFixed(1)}%' : 'N/A',
               textAlign: TextAlign.right,
-              style: t.tableValue.copyWith(color: c.positive),
+              style: t.tableValue.copyWith(
+                color: sec.dyPct > 0 ? c.positive : c.textSecondary,
+              ),
             ),
           ),
           Expanded(
             flex: 2,
             child: Text(
-              '${sec.roePct.toStringAsFixed(1)}%',
+              sec.roePct > 0 ? '${sec.roePct.toStringAsFixed(1)}%' : 'N/A',
               textAlign: TextAlign.right,
               style: t.label.copyWith(fontFeatures: CntTheme.tabular),
             ),

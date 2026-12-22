@@ -120,9 +120,7 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         .toList(growable: false);
 
     final focusResult = await _repository.fetchFocusIndicators();
-    final calendarResult = await _repository.fetchMarketCalendar(
-      tickers: normalizedTickers,
-    );
+    final calendarResult = await _repository.fetchMarketCalendar();
     final bulletin = focusResult.dataOrNull;
     final focus = bulletin?.indicators ?? const <FocusIndicatorEntity>[];
     final focusSource = bulletin?.source ?? '';

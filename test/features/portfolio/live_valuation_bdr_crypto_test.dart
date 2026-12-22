@@ -155,7 +155,10 @@ void main() {
 
       await Future<void>.delayed(const Duration(milliseconds: 80));
 
-      expect(requested, containsAll(['B3SA3', 'ROXO34', 'BTC', 'USDBRL=X']));
+      expect(
+        requested,
+        containsAll(['B3SA3', 'ROXO34', 'BTC', 'USDBRL=X', 'IFIX.SA']),
+      );
       expect(requested, isNot(contains('RDB-NU-CLT')));
       expect(requested, isNot(contains('PREV-IFM-B3')));
 

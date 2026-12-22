@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,12 +56,35 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: CntTheme.dark(),
-            home: const Scaffold(
+            home: Scaffold(
               body: SingleChildScrollView(
                 padding: EdgeInsets.all(16),
                 child: MarketIndicesAndNewsRow(
                   liveQuotes: {},
                   isWide: false,
+                  news: [
+                    NewsItemEntity(
+                      id: '1',
+                      title: 'Copom mantém postura cautelosa e curva DI',
+                      publisher: 'Focus BCB',
+                      link: 'https://example.com/1',
+                      publishedAt: DateTime.utc(2026, 12, 22, 12),
+                      category: 'Macro',
+                      relatedTickers: [],
+                      source: 'rss',
+                    ),
+                    NewsItemEntity(
+                      id: '2',
+                      title: 'Fundos imobiliários de logística reportam vacância',
+                      publisher: 'CVM / B3',
+                      link: 'https://example.com/2',
+                      publishedAt: DateTime.utc(2026, 12, 21, 17),
+                      category: 'FIIs',
+                      relatedTickers: [],
+                      source: 'rss',
+                    ),
+                  ],
+                  focusIndicators: [],
                 ),
               ),
             ),

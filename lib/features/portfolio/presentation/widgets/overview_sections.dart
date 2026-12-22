@@ -1,5 +1,6 @@
 ﻿import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -9,6 +10,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
@@ -941,20 +945,83 @@ class _TopPositionRow extends StatelessWidget {
 
 /// Section 4: Pulso de Mercado & Focus BCB (5 cols) + Últimas Notícias e Fatos Relevantes (7 cols)
 /// (1:1 with `MarketIndicesAndNewsRow` in `OverviewWidgets.tsx`).
-class MarketIndicesAndNewsRow extends StatelessWidget {
+class MarketIndicesAndNewsRow extends StatefulWidget {
   const MarketIndicesAndNewsRow({
     super.key,
     required this.liveQuotes,
     required this.isWide,
+    this.news,
+    this.focusIndicators,
   });
 
   final Map<String, LiveQuoteEntity> liveQuotes;
   final bool isWide;
+  final List<NewsItemEntity>? news;
+  final List<FocusIndicatorEntity>? focusIndicators;
+
+  @override
+  State<MarketIndicesAndNewsRow> createState() => _MarketIndicesAndNewsRowState();
+}
+
+class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
+  List<NewsItemEntity> _news = const [];
+  List<FocusIndicatorEntity> _focus = const [];
+  bool _loadingNews = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _news = widget.news ?? const [];
+    _focus = widget.focusIndicators ?? const [];
+    _loadingNews = widget.news == null;
+    if (widget.news == null || widget.focusIndicators == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadMarketPreview();
+      });
+    }
+  }
+
+  Future<void> _loadMarketPreview() async {
+    if (!getIt.isRegistered<LiveMarketRepository>()) {
+      if (mounted) setState(() => _loadingNews = false);
+      return;
+    }
+    final repo = getIt<LiveMarketRepository>();
+    List<String> tickers = const [];
+    try {
+      tickers = context
+          .read<PortfolioBloc>()
+          .state
+          .snapshot
+          .assets
+          .map((a) => a.ticker)
+          .toList(growable: false);
+    } catch (_) {}
+    if (widget.focusIndicators == null) {
+      final focus = await repo.fetchFocusIndicators();
+      if (!mounted) return;
+      _focus = focus.dataOrNull?.indicators ?? const [];
+    }
+    if (widget.news == null) {
+      final news = await repo.fetchNews(portfolioTickers: tickers);
+      if (!mounted) return;
+      _news = news.dataOrNull ?? const [];
+    }
+    if (!mounted) return;
+    setState(() => _loadingNews = false);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final indicesCard = _MarketPulseFocusCard(liveQuotes: liveQuotes);
-    const newsCard = _RecentNewsPreviewCard();
+    final indicesCard = _MarketPulseFocusCard(
+      liveQuotes: widget.liveQuotes,
+      focusIndicators: _focus,
+    );
+    final newsCard = _RecentNewsPreviewCard(
+      news: _news,
+      loading: _loadingNews,
+    );
+    final isWide = widget.isWide;
 
     if (isWide) {
       return CntEqualHeightRow(
@@ -975,9 +1042,13 @@ class MarketIndicesAndNewsRow extends StatelessWidget {
 }
 
 class _MarketPulseFocusCard extends StatelessWidget {
-  const _MarketPulseFocusCard({required this.liveQuotes});
+  const _MarketPulseFocusCard({
+    required this.liveQuotes,
+    required this.focusIndicators,
+  });
 
   final Map<String, LiveQuoteEntity> liveQuotes;
+  final List<FocusIndicatorEntity> focusIndicators;
 
   @override
   Widget build(BuildContext context) {
@@ -986,34 +1057,34 @@ class _MarketPulseFocusCard extends StatelessWidget {
     final ibov = liveQuotes['^BVSP'];
     final usd = liveQuotes['USDBRL=X'];
     final sp500 = liveQuotes['^GSPC'];
-    final ifix = liveQuotes['IFIX.SA'];
+    final ifix = liveQuotes['IFIX.SA'] ?? liveQuotes['IFIX'] ?? liveQuotes['^IFIX'];
 
     final indices = [
       (
         label: 'IBOVESPA',
-        value: ibov != null
-            ? CntFormat.points(ibov.price)
-            : CntFormat.points(128400),
-        change: ibov?.changePct ?? 0.64,
+        value: ibov != null ? CntFormat.points(ibov.price) : '—',
+        change: ibov?.changePct,
       ),
       (
         label: 'Dólar (USD/BRL)',
-        value: usd != null ? AppFormatters.brl(usd.price) : 'R\$ 5,68',
-        change: usd?.changePct ?? -0.28,
+        value: usd != null ? AppFormatters.brl(usd.price) : '—',
+        change: usd?.changePct,
       ),
       (
         label: 'S&P 500',
-        value: sp500 != null
-            ? CntFormat.points(sp500.price)
-            : CntFormat.points(5842),
-        change: sp500?.changePct ?? 0.42,
+        value: sp500 != null ? CntFormat.points(sp500.price) : '—',
+        change: sp500?.changePct,
       ),
       (
         label: 'IFIX',
-        value: ifix != null && ifix.price >= 100
+        value: ifix != null &&
+                CntFormat.isPlausibleMarketPrice('IFIX', ifix.price)
             ? CntFormat.points(ifix.price)
-            : CntFormat.points(3318),
-        change: ifix?.changePct ?? 0.19,
+            : '—',
+        change: ifix != null &&
+                CntFormat.isPlausibleMarketPrice('IFIX', ifix.price)
+            ? ifix.changePct
+            : null,
       ),
     ];
 
@@ -1077,7 +1148,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     Text(
-                      'Selic 26: 12,25%',
+                      _focusLabel('Selic'),
                       style: CntTheme.monoNum(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -1085,7 +1156,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'IPCA 26: 4,40%',
+                      _focusLabel('IPCA'),
                       style: CntTheme.monoNum(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -1101,17 +1172,28 @@ class _MarketPulseFocusCard extends StatelessWidget {
       ),
     );
   }
+
+  String _focusLabel(String needle) {
+    for (final row in focusIndicators) {
+      if (row.name.toLowerCase().contains(needle.toLowerCase()) &&
+          row.value2026 > 0) {
+        return '$needle 26: ${CntFormat.percent(row.value2026)}';
+      }
+    }
+    return '$needle 26: —';
+  }
 }
 
 class _IndexMiniTile extends StatelessWidget {
   const _IndexMiniTile({required this.item});
 
-  final ({String label, String value, double change}) item;
+  final ({String label, String value, double? change}) item;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final positive = item.change >= 0;
+    final change = item.change;
+    final positive = (change ?? 0) >= 0;
 
     final symbol = switch (item.label.toUpperCase()) {
       'IBOV' || 'IBOVESPA' => '^BVSP',
@@ -1157,7 +1239,7 @@ class _IndexMiniTile extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              AppFormatters.percent(item.change),
+              change == null ? '—' : AppFormatters.percent(change),
               style: CntTheme.monoNum(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -1172,40 +1254,20 @@ class _IndexMiniTile extends StatelessWidget {
 }
 
 class _RecentNewsPreviewCard extends StatelessWidget {
-  const _RecentNewsPreviewCard();
+  const _RecentNewsPreviewCard({
+    required this.news,
+    required this.loading,
+  });
 
-  static const _headlines = [
-    (
-      tag: 'Macro',
-      time: 'Hoje · 09:15',
-      title: 'Copom mantém postura cautelosa e curva DI precifica juro real acima de 7%',
-      source: 'Focus BCB / Mercado',
-    ),
-    (
-      tag: 'Proventos',
-      time: 'Hoje · 08:40',
-      title: 'Agenda de dividendos e FIIs concentra datas-com na segunda quinzena do mês',
-      source: 'Relações com Investidores',
-    ),
-    (
-      tag: 'EUA',
-      time: 'Ontem · 17:30',
-      title: 'Treasuries de 10 anos aliviam após leitura de inflação em linha com o consenso',
-      source: 'Global Markets',
-    ),
-    (
-      tag: 'Fato Relevante',
-      time: 'Ontem · 14:10',
-      title: 'Fundos imobiliários de logística reportam vacância mínima histórica em SP',
-      source: 'CVM / B3',
-    ),
-  ];
+  final List<NewsItemEntity> news;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
 
     final isMobile = MediaQuery.sizeOf(context).width < 768;
+    final headlines = news.take(4).toList(growable: false);
 
     return CntSectionCard(
       title: 'Últimas Notícias e Fatos Relevantes',
@@ -1214,9 +1276,22 @@ class _RecentNewsPreviewCard extends StatelessWidget {
         label: 'Notícias',
         onTap: () => context.go(AppDestination.noticias.path),
       ),
-      child: Column(
+      child: loading
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : headlines.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'Nenhuma notícia disponível no momento.',
+                    style: TextStyle(fontSize: 13, color: c.textSecondary),
+                  ),
+                )
+              : Column(
         children: [
-          for (var i = 0; i < _headlines.length; i++) ...[
+          for (var i = 0; i < headlines.length; i++) ...[
             CntPressable(
               borderRadius: BorderRadius.circular(10),
               haptic: CntHapticLevel.light,
@@ -1239,7 +1314,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  _headlines[i].tag,
+                                  headlines[i].category,
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
@@ -1250,7 +1325,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '${_headlines[i].source} · ${_headlines[i].time}',
+                                  '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -1263,7 +1338,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            _headlines[i].title,
+                            headlines[i].title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1288,7 +1363,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              _headlines[i].tag,
+                              headlines[i].category,
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
@@ -1302,7 +1377,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  _headlines[i].title,
+                                  headlines[i].title,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -1314,7 +1389,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${_headlines[i].source} · ${_headlines[i].time}',
+                                  '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: c.textSecondary,
@@ -1327,7 +1402,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                       ),
               ),
             ),
-            if (i < _headlines.length - 1)
+            if (i < headlines.length - 1)
               Divider(height: 14, color: c.borderSubtle),
           ],
         ],

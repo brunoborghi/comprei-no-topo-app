@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -13,6 +14,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/marke
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -529,8 +531,23 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     final c = context.cnt;
     final t = context.cntText;
     final series = state.series;
-    final price = series?.regularMarketPrice;
-    final change = series?.changePct;
+    final live = context.read<PortfolioBloc>().state.liveQuotes;
+    final isIfix = state.symbol.toUpperCase().contains('IFIX') ||
+        state.displayTicker.toUpperCase().contains('IFIX');
+    final liveQuote = live[state.symbol] ??
+        live[state.displayTicker] ??
+        live['${state.displayTicker}.SA'] ??
+        (isIfix ? (live['IFIX.SA'] ?? live['IFIX']) : null);
+    final livePrice = liveQuote?.price;
+    final seriesPrice = series?.regularMarketPrice;
+    final price = livePrice != null &&
+            CntFormat.isPlausibleMarketPrice(state.symbol, livePrice)
+        ? livePrice
+        : (seriesPrice != null &&
+                CntFormat.isPlausibleMarketPrice(state.symbol, seriesPrice)
+            ? seriesPrice
+            : null);
+    final change = liveQuote?.changePct ?? series?.changePct;
     final isLoading = state.status == LiveMarketStatus.loading;
 
     return Wrap(

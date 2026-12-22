@@ -115,7 +115,7 @@ void main() {
         expect(find.text('Mais seções'), findsOneWidget);
         expect(find.text('Proventos e Extrato'), findsOneWidget);
         expect(find.text('Risco e Metas'), findsOneWidget);
-        expect(find.text('Notícias e Focus BCB'), findsOneWidget);
+        expect(find.text('Notícias'), findsWidgets);
         expect(find.text('Simulador FIRE'), findsOneWidget);
         expect(find.text('Imposto de Renda'), findsOneWidget);
         expect(find.text('Lançar operação'), findsOneWidget);

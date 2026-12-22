@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -260,17 +261,22 @@ class _MacroStripTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final price = quote?.price;
-    final change = quote?.changePct ?? 0;
+    final rawPrice = quote?.price;
+    final price = rawPrice != null &&
+            CntFormat.isPlausibleMarketPrice(spec.symbol, rawPrice)
+        ? rawPrice
+        : null;
+    final change = price == null ? 0.0 : (quote?.changePct ?? 0);
     final deltaColor = change >= 0 ? c.positive : c.negative;
     final flashColor = flashDir > 0
         ? c.positive.withValues(alpha: 0.16)
         : flashDir < 0
             ? c.negative.withValues(alpha: 0.16)
             : (selected ? c.primarySoft : c.card);
-    final formattedPrice = price == null || price <= 0
-        ? '—'
-        : CntLiveMarketHelpers.formatBenchmarkPrice(spec.symbol, price);
+    final formattedPrice =
+        price == null || !CntFormat.isPlausibleMarketPrice(spec.symbol, price)
+            ? '—'
+            : CntLiveMarketHelpers.formatBenchmarkPrice(spec.symbol, price);
 
     return AnimatedContainer(
       key: ValueKey('macro-flash-${spec.symbol}-$flashDir-${price ?? 0}'),

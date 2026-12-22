@@ -103,9 +103,44 @@ final class CntFormat {
     return '$d/$m/$y';
   }
 
+  /// Formats an ISO timestamp as `dd/MM/yyyy HH:mm` in local time.
+  static String dateTimeBr(Object? input) {
+    if (input == null) return '—';
+    DateTime? parsed;
+    var hasClock = input is DateTime;
+    if (input is DateTime) {
+      parsed = input;
+    } else if (input is String) {
+      final trimmed = input.trim();
+      if (trimmed.isEmpty) return '—';
+      hasClock = trimmed.contains('T') || trimmed.contains(':');
+      parsed = DateTime.tryParse(trimmed);
+      if (parsed == null) return trimmed;
+    } else {
+      return input.toString();
+    }
+    final local = hasClock ? parsed.toLocal() : parsed;
+    final d = local.day.toString().padLeft(2, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final y = local.year.toString().padLeft(4, '0');
+    if (!hasClock) return '$d/$m/$y';
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$d/$m/$y $hh:$mm';
+  }
+
   /// Grammatically correct pt-BR singular/plural label (never `1 alerta(s)`).
   static String plural(int count, String singular, String pluralForm) {
     return '$count ${count == 1 ? singular : pluralForm}';
+  }
+
+  /// IFIX is quoted in index points. Values below 500 are ETF/share prices,
+  /// not the official index, and must stay hidden.
+  static bool isPlausibleMarketPrice(String symbol, double price) {
+    if (price <= 0) return false;
+    final upper = symbol.trim().toUpperCase();
+    if (upper.contains('IFIX')) return price >= 500;
+    return true;
   }
 
   /// Maps raw exchange/Yahoo index symbols (`^GSPC`, `^IXIC`, `^BVSP`, `NG=F`)

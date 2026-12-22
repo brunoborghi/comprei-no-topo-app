@@ -255,9 +255,7 @@ class CntWealthEvolutionChart extends StatelessWidget {
                           fontWeight: isWealth
                               ? FontWeight.w600
                               : FontWeight.w500,
-                          color: isWealth
-                              ? CntColors.chartPortfolioLine
-                              : c.textSecondary,
+                          color: isWealth ? c.textPrimary : c.textSecondary,
                         ),
                         textAlign: TextAlign.left,
                       );
@@ -697,6 +695,7 @@ class CntMicroSparkline extends StatelessWidget {
         painter: CntMicroSparklinePainter(
           values: values,
           color: positive ? c.positive : c.negative,
+          positive: positive,
         ),
       ),
     );
@@ -704,16 +703,37 @@ class CntMicroSparkline extends StatelessWidget {
 }
 
 class CntMicroSparklinePainter extends CustomPainter {
-  CntMicroSparklinePainter({required this.values, required this.color});
+  CntMicroSparklinePainter({
+    required this.values,
+    required this.color,
+    this.positive = true,
+  });
 
   final List<double> values;
   final Color color;
+  final bool positive;
+
+  static const _upFallback = <double>[1.0, 1.02, 0.99, 1.04, 1.03, 1.06];
+  static const _downFallback = <double>[1.06, 1.03, 1.04, 0.99, 1.02, 1.0];
+
+  /// Series actually painted: empty history follows the profitability sign,
+  /// and a real path is mirrored when its slope disagrees with that sign.
+  List<double> get displayValues {
+    final source = values.length >= 2
+        ? values
+        : (positive ? _upFallback : _downFallback);
+    if (source.length < 2) return source;
+    final rising = source.last >= source.first;
+    if (rising == positive) return source;
+    final minVal = source.reduce(math.min);
+    final maxVal = source.reduce(math.max);
+    final mid = (minVal + maxVal) / 2;
+    return [for (final value in source) mid - (value - mid)];
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final pts = values.length >= 2
-        ? values
-        : const <double>[1.0, 1.02, 0.99, 1.04, 1.03, 1.06];
+    final pts = displayValues;
     final minVal = pts.reduce(math.min);
     final maxVal = pts.reduce(math.max);
     final range = (maxVal - minVal).abs() < 1e-6 ? 1.0 : (maxVal - minVal);
@@ -756,7 +776,9 @@ class CntMicroSparklinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CntMicroSparklinePainter oldDelegate) {
-    return oldDelegate.values != values || oldDelegate.color != color;
+    return oldDelegate.values != values ||
+        oldDelegate.color != color ||
+        oldDelegate.positive != positive;
   }
 }
 

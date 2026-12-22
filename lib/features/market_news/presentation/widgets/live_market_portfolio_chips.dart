@@ -84,11 +84,13 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text('Classe', style: context.cntText.micro),
+            const SizedBox(height: 8),
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                _ClassChip(
+                CntFilterChip(
                   label: 'Todas',
                   selected: _classFilter == null,
                   onTap: () => setState(() {
@@ -98,33 +100,48 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                   }),
                 ),
                 for (final assetClass in classes)
-                  _ClassChip(
+                  CntFilterChip(
                     label: assetClass.label,
                     selected: _classFilter == assetClass,
-                    onTap: () => setState(() {
-                      _classFilter = assetClass;
-                      _page = 1;
-                      _loadedLots = 1;
-                    }),
+                    onTap: () {
+                      final next = listed
+                          .where((asset) => asset.assetClass == assetClass)
+                          .toList(growable: false);
+                      setState(() {
+                        _classFilter = assetClass;
+                        _page = 1;
+                        _loadedLots = 1;
+                      });
+                      final selected = widget.selectedSymbol.toUpperCase();
+                      final stillVisible = next.any(
+                        (asset) => asset.ticker.toUpperCase() == selected,
+                      );
+                      if (!stillVisible && next.isNotEmpty) {
+                        widget.onSelectSymbol(next.first.ticker);
+                      }
+                    },
                   ),
               ],
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('Carteira:', style: context.cntText.micro),
-                for (final asset in visible)
-                  _QuoteChip(
-                    asset: asset,
-                    quote: _quoteFor(state.liveQuotes, asset.ticker),
-                    selected: widget.selectedSymbol.toUpperCase() ==
-                        asset.ticker.toUpperCase(),
-                    onTap: () => widget.onSelectSymbol(asset.ticker),
-                  ),
-              ],
+            const SizedBox(height: 12),
+            Text('Carteira', style: context.cntText.micro),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < visible.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    _QuoteChip(
+                      asset: visible[i],
+                      quote: _quoteFor(state.liveQuotes, visible[i].ticker),
+                      selected: widget.selectedSymbol.toUpperCase() ==
+                          visible[i].ticker.toUpperCase(),
+                      onTap: () => widget.onSelectSymbol(visible[i].ticker),
+                    ),
+                  ],
+                ],
+              ),
             ),
             if (isDesktop && collection.totalPages > 1)
               CntPager(
@@ -150,37 +167,6 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
   ) {
     final key = ticker.trim().toUpperCase();
     return quotes[key] ?? quotes['$key.SA'];
-  }
-}
-
-class _ClassChip extends StatelessWidget {
-  const _ClassChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    return CntPressable(
-      borderRadius: BorderRadius.circular(8),
-      haptic: CntHapticLevel.selection,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? c.primarySoft : c.elevated.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: selected ? c.primary : c.borderSubtle),
-        ),
-        child: Text(label, style: context.cntText.micro),
-      ),
-    );
   }
 }
 
@@ -218,12 +204,33 @@ class _QuoteChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: selected ? c.primary : c.borderSubtle),
         ),
-        child: Text(
-          '${asset.ticker}  $priceLabel  ${AppFormatters.percent(change)}',
-          style: t.micro.copyWith(
-            fontWeight: FontWeight.w600,
-            color: selected ? c.accent : c.textPrimary,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              asset.ticker,
+              style: t.micro.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selected ? c.accent : c.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              priceLabel,
+              style: t.micro.copyWith(
+                fontWeight: FontWeight.w600,
+                color: c.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              AppFormatters.percent(change),
+              style: t.micro.copyWith(
+                fontWeight: FontWeight.w700,
+                color: change >= 0 ? c.positive : c.negative,
+              ),
+            ),
+          ],
         ),
       ),
     );

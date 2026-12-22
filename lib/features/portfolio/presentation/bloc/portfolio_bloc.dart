@@ -64,7 +64,12 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     on<PortfolioFeedbackCleared>(_onFeedbackCleared);
   }
 
-  static const List<String> _benchmarkTickers = ['^BVSP', 'USDBRL=X', '^GSPC'];
+  static const List<String> _benchmarkTickers = [
+    '^BVSP',
+    'USDBRL=X',
+    '^GSPC',
+    'IFIX.SA',
+  ];
   static const int _quoteChunkSize = 25;
   static const List<String> _nonListedPrefixes = [
     'RDB-',
