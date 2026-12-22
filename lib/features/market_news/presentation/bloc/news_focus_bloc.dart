@@ -30,6 +30,15 @@ final class NewsPortfolioOnlyToggled extends NewsFocusEvent {
   List<Object?> get props => [onlyPortfolio];
 }
 
+final class NewsCalendarPortfolioOnlyToggled extends NewsFocusEvent {
+  const NewsCalendarPortfolioOnlyToggled(this.onlyPortfolio);
+
+  final bool onlyPortfolio;
+
+  @override
+  List<Object?> get props => [onlyPortfolio];
+}
+
 final class NewsCalendarCategoryChanged extends NewsFocusEvent {
   const NewsCalendarCategoryChanged(this.category);
 
@@ -49,9 +58,12 @@ final class NewsFocusState extends Equatable {
     this.visibleNews = const [],
     this.onlyPortfolio = false,
     this.focusIndicators = const [],
+    this.focusSource = '',
+    this.focusUpdatedAt = '',
     this.allEvents = const [],
     this.visibleEvents = const [],
     this.selectedEventCategory,
+    this.calendarOnlyPortfolio = false,
     this.errorMessage,
   });
 
@@ -61,9 +73,12 @@ final class NewsFocusState extends Equatable {
   final List<NewsItemEntity> visibleNews;
   final bool onlyPortfolio;
   final List<FocusIndicatorEntity> focusIndicators;
+  final String focusSource;
+  final String focusUpdatedAt;
   final List<MarketEventEntity> allEvents;
   final List<MarketEventEntity> visibleEvents;
   final String? selectedEventCategory;
+  final bool calendarOnlyPortfolio;
   final String? errorMessage;
 
   @override
@@ -74,9 +89,12 @@ final class NewsFocusState extends Equatable {
         visibleNews,
         onlyPortfolio,
         focusIndicators,
+        focusSource,
+        focusUpdatedAt,
         allEvents,
         visibleEvents,
         selectedEventCategory,
+        calendarOnlyPortfolio,
         errorMessage,
       ];
 }
@@ -87,6 +105,7 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     on<NewsFocusLoaded>(_onLoaded, transformer: restartable());
     on<NewsPortfolioOnlyToggled>(_onPortfolioOnlyToggled);
     on<NewsCalendarCategoryChanged>(_onCalendarCategoryChanged);
+    on<NewsCalendarPortfolioOnlyToggled>(_onCalendarPortfolioOnlyToggled);
   }
 
   final LiveMarketRepository _repository;
@@ -100,8 +119,15 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         .where((t) => t.isNotEmpty)
         .toList(growable: false);
 
-    final focus = _repository.getFocusIndicators();
-    final events = _repository.getMarketCalendar();
+    final focusResult = await _repository.fetchFocusIndicators();
+    final calendarResult = await _repository.fetchMarketCalendar(
+      tickers: normalizedTickers,
+    );
+    final bulletin = focusResult.dataOrNull;
+    final focus = bulletin?.indicators ?? const <FocusIndicatorEntity>[];
+    final focusSource = bulletin?.source ?? '';
+    final focusUpdatedAt = bulletin?.updatedAt ?? '';
+    final events = calendarResult.dataOrNull ?? const <MarketEventEntity>[];
 
     emit(
       NewsFocusState(
@@ -111,9 +137,17 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         visibleNews: state.visibleNews,
         onlyPortfolio: state.onlyPortfolio,
         focusIndicators: focus,
+        focusSource: focusSource,
+        focusUpdatedAt: focusUpdatedAt,
         allEvents: events,
-        visibleEvents: _filterEvents(events, state.selectedEventCategory),
+        visibleEvents: _filterEvents(
+          events,
+          state.selectedEventCategory,
+          state.portfolioTickers,
+          state.calendarOnlyPortfolio,
+        ),
         selectedEventCategory: state.selectedEventCategory,
+        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
       ),
     );
 
@@ -132,9 +166,17 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
                 _filterNews(items, normalizedTickers, state.onlyPortfolio),
             onlyPortfolio: state.onlyPortfolio,
             focusIndicators: focus,
+            focusSource: focusSource,
+            focusUpdatedAt: focusUpdatedAt,
             allEvents: events,
-            visibleEvents: _filterEvents(events, state.selectedEventCategory),
+            visibleEvents: _filterEvents(
+              events,
+              state.selectedEventCategory,
+              normalizedTickers,
+              state.calendarOnlyPortfolio,
+            ),
             selectedEventCategory: state.selectedEventCategory,
+            calendarOnlyPortfolio: state.calendarOnlyPortfolio,
           ),
         );
       },
@@ -144,9 +186,17 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
             status: NewsFocusStatus.failure,
             portfolioTickers: normalizedTickers,
             focusIndicators: focus,
+            focusSource: focusSource,
+            focusUpdatedAt: focusUpdatedAt,
             allEvents: events,
-            visibleEvents: _filterEvents(events, state.selectedEventCategory),
+            visibleEvents: _filterEvents(
+              events,
+              state.selectedEventCategory,
+              normalizedTickers,
+              state.calendarOnlyPortfolio,
+            ),
             selectedEventCategory: state.selectedEventCategory,
+            calendarOnlyPortfolio: state.calendarOnlyPortfolio,
             errorMessage: failure.message,
           ),
         );
@@ -170,9 +220,12 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         ),
         onlyPortfolio: event.onlyPortfolio,
         focusIndicators: state.focusIndicators,
+        focusSource: state.focusSource,
+        focusUpdatedAt: state.focusUpdatedAt,
         allEvents: state.allEvents,
         visibleEvents: state.visibleEvents,
         selectedEventCategory: state.selectedEventCategory,
+        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
       ),
     );
   }
@@ -189,9 +242,45 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         visibleNews: state.visibleNews,
         onlyPortfolio: state.onlyPortfolio,
         focusIndicators: state.focusIndicators,
+        focusSource: state.focusSource,
+        focusUpdatedAt: state.focusUpdatedAt,
         allEvents: state.allEvents,
-        visibleEvents: _filterEvents(state.allEvents, event.category),
+        visibleEvents: _filterEvents(
+          state.allEvents,
+          event.category,
+          state.portfolioTickers,
+          state.calendarOnlyPortfolio,
+        ),
         selectedEventCategory: event.category,
+        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
+      ),
+    );
+  }
+
+  void _onCalendarPortfolioOnlyToggled(
+    NewsCalendarPortfolioOnlyToggled event,
+    Emitter<NewsFocusState> emit,
+  ) {
+    emit(
+      NewsFocusState(
+        status: state.status,
+        portfolioTickers: state.portfolioTickers,
+        allNews: state.allNews,
+        visibleNews: state.visibleNews,
+        onlyPortfolio: state.onlyPortfolio,
+        focusIndicators: state.focusIndicators,
+        focusSource: state.focusSource,
+        focusUpdatedAt: state.focusUpdatedAt,
+        allEvents: state.allEvents,
+        visibleEvents: _filterEvents(
+          state.allEvents,
+          state.selectedEventCategory,
+          state.portfolioTickers,
+          event.onlyPortfolio,
+        ),
+        selectedEventCategory: state.selectedEventCategory,
+        calendarOnlyPortfolio: event.onlyPortfolio,
+        errorMessage: state.errorMessage,
       ),
     );
   }
@@ -215,8 +304,18 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
   List<MarketEventEntity> _filterEvents(
     List<MarketEventEntity> events,
     String? category,
+    List<String> portfolioTickers,
+    bool onlyPortfolio,
   ) {
-    if (category == null || category.isEmpty) return events;
-    return events.where((e) => e.category == category).toList(growable: false);
+    final owned = portfolioTickers.map((t) => t.toUpperCase()).toSet();
+    return events.where((e) {
+      if (category != null && category.isNotEmpty && e.category != category) {
+        return false;
+      }
+      if (!onlyPortfolio) return true;
+      final ticker = e.ticker?.trim().toUpperCase();
+      if (ticker == null || ticker.isEmpty) return true;
+      return owned.contains(ticker);
+    }).toList(growable: false);
   }
 }

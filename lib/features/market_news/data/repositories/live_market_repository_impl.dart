@@ -69,19 +69,30 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       final tickersParam = portfolioTickers
           .map((t) => t.trim().toUpperCase())
           .where((t) => t.isNotEmpty)
-          .take(8)
+          .take(35)
           .join(',');
 
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/api/market/news',
-        queryParameters: {
-          if (tickersParam.isNotEmpty) 'tickers': tickersParam,
-        },
-      );
-      final items = (response.data?['items'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map((m) => NewsItemModel.fromJson(m).entity)
-          .toList(growable: false);
+      final items = <NewsItemEntity>[];
+      var page = 1;
+      var total = 0;
+      do {
+        final response = await _dio.get<Map<String, dynamic>>(
+          '/api/market/news',
+          queryParameters: {
+            if (tickersParam.isNotEmpty) 'tickers': tickersParam,
+            'page': page,
+            'limit': 100,
+          },
+        );
+        final batch = (response.data?['items'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map((m) => NewsItemModel.fromJson(m).entity)
+            .toList(growable: false);
+        items.addAll(batch);
+        total = (response.data?['total'] as num?)?.toInt() ?? items.length;
+        if (batch.isEmpty) break;
+        page += 1;
+      } while (items.length < total && page <= 10);
       return Success(items);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
@@ -93,69 +104,99 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
   }
 
   @override
-  List<FocusIndicatorEntity> getFocusIndicators() {
-    return const [
-      FocusIndicatorEntity(
-        name: 'Selic',
-        unit: '% a.a.',
-        value2026: 12.25,
-        value2027: 10.50,
-        trend4Weeks: [11.75, 12.00, 12.25, 12.25],
-      ),
-      FocusIndicatorEntity(
-        name: 'IPCA',
-        unit: '%',
-        value2026: 4.55,
-        value2027: 4.00,
-        trend4Weeks: [4.42, 4.48, 4.52, 4.55],
-      ),
-      FocusIndicatorEntity(
-        name: 'PIB',
-        unit: '%',
-        value2026: 2.10,
-        value2027: 2.00,
-        trend4Weeks: [2.00, 2.05, 2.08, 2.10],
-      ),
-      FocusIndicatorEntity(
-        name: 'Câmbio (USD)',
-        unit: 'R\$',
-        value2026: 5.70,
-        value2027: 5.65,
-        trend4Weeks: [5.60, 5.65, 5.68, 5.70],
-      ),
-    ];
+  Future<Result<FocusBulletinEntity>> fetchFocusIndicators() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/api/market/macro');
+      final rows = (response.data?['focus'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((row) {
+            final indicator = (row['indicator'] ?? row['name'] ?? '').toString();
+            final unit = (row['unit'] ?? '').toString();
+            final y2026 = (row['y2026'] as num?)?.toDouble() ??
+                (row['value2026'] as num?)?.toDouble() ??
+                0;
+            final y2027 = (row['y2027'] as num?)?.toDouble() ??
+                (row['value2027'] as num?)?.toDouble() ??
+                0;
+            return FocusIndicatorEntity(
+              name: indicator,
+              unit: unit,
+              value2026: y2026,
+              value2027: y2027,
+              trend4Weeks: const [],
+            );
+          })
+          .where((row) => row.name.isNotEmpty)
+          .toList(growable: false);
+      return Success(
+        FocusBulletinEntity(
+          indicators: rows,
+          source: (response.data?['source'] ?? '').toString(),
+          updatedAt: (response.data?['updatedAt'] ?? '').toString(),
+        ),
+      );
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível carregar o Boletim Focus.'),
+      );
+    }
   }
 
   @override
-  List<MarketEventEntity> getMarketCalendar() {
-    return const [
-      MarketEventEntity(
-        id: 'ev_copom',
-        date: '2026-12-22',
-        title: 'Ata do Copom — Banco Central do Brasil',
-        category: 'Copom',
-      ),
-      MarketEventEntity(
-        id: 'ev_fed',
-        date: '2026-12-28',
-        title: 'Decisão de Juros FOMC / Federal Reserve',
-        category: 'Fed',
-      ),
-      MarketEventEntity(
-        id: 'ev_itub',
-        date: '2026-12-30',
-        title: 'Data-Com JCP Mensal Itaú Unibanco',
-        category: 'Datas-Com',
-        ticker: 'ITUB4',
-      ),
-      MarketEventEntity(
-        id: 'ev_wege',
-        date: '2027-01-18',
-        title: 'Divulgação de Resultados 4T26 WEG',
-        category: 'Balanços',
-        ticker: 'WEGE3',
-      ),
-    ];
+  Future<Result<List<MarketEventEntity>>> fetchMarketCalendar({
+    List<String> tickers = const [],
+    String? from,
+    String? to,
+    String? category,
+  }) async {
+    try {
+      final tickerParam = tickers
+          .map((t) => t.trim().toUpperCase())
+          .where((t) => t.isNotEmpty)
+          .take(35)
+          .join(',');
+      final items = <MarketEventEntity>[];
+      var page = 1;
+      var total = 0;
+      do {
+        final response = await _dio.get<Map<String, dynamic>>(
+          '/api/market/calendar',
+          queryParameters: {
+            if (tickerParam.isNotEmpty) 'tickers': tickerParam,
+            'from': ?from,
+            'to': ?to,
+            if (category != null && category.isNotEmpty) 'category': category,
+            'page': page,
+            'limit': 100,
+          },
+        );
+        final batch = (response.data?['items'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(
+              (m) => MarketEventEntity(
+                id: (m['id'] ?? '').toString(),
+                date: (m['date'] ?? '').toString(),
+                title: (m['title'] ?? '').toString(),
+                category: (m['category'] ?? '').toString(),
+                ticker: m['ticker']?.toString(),
+              ),
+            )
+            .toList(growable: false);
+        items.addAll(batch);
+        total = (response.data?['total'] as num?)?.toInt() ?? items.length;
+        if (batch.isEmpty) break;
+        page += 1;
+      } while (items.length < total && page <= 10);
+      return Success(items);
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível carregar o calendário.'),
+      );
+    }
   }
 
   @override

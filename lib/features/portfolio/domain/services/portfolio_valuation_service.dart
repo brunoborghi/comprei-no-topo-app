@@ -269,9 +269,13 @@ final class PortfolioValuationService {
         .where((a) => !a.isCustomCurveAsset)
         .toList();
     final gainers = [...listedAssets]
-      ..sort((a, b) => b.priceChangePct.compareTo(a.priceChangePct));
+      ..sort(
+        (a, b) => b.effectiveDailyChangePct.compareTo(a.effectiveDailyChangePct),
+      );
     final losers = [...listedAssets]
-      ..sort((a, b) => a.priceChangePct.compareTo(b.priceChangePct));
+      ..sort(
+        (a, b) => a.effectiveDailyChangePct.compareTo(b.effectiveDailyChangePct),
+      );
     final topPositions = [...normalizedAssets]
       ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
 
@@ -316,8 +320,14 @@ final class PortfolioValuationService {
       estimatedSharpe: estimatedSharpe,
       top3ConcentrationPct: top3Concentration,
       allocations: allocations,
-      topGainers: gainers.take(3).toList(growable: false),
-      topLosers: losers.take(3).toList(growable: false),
+      topGainers: gainers
+          .where((a) => a.effectiveDailyChangePct > 0)
+          .take(5)
+          .toList(growable: false),
+      topLosers: losers
+          .where((a) => a.effectiveDailyChangePct < 0)
+          .take(5)
+          .toList(growable: false),
       topPositions: topPositions.take(5).toList(growable: false),
     );
   }

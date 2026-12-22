@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -16,7 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _NewsMainTab { noticias, focus, tesouroFluxo, calendario }
+enum _NewsMainTab { noticias, focus, tesouro, fluxo, calendario }
 
 /// Notícias Reais, Boletim Focus BCB & Calendário (`noticias`) aligned 1:1 with
 /// `openspec/_web_ref/src/views/NoticiasFocusView.tsx`.
@@ -124,7 +125,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                 items: [
                   (
                     id: _NewsMainTab.noticias,
-                    label: 'Notícias Reais',
+                    label: 'Notícias',
                     count: state.status == NewsFocusStatus.loading
                         ? null
                         : filteredNews.length,
@@ -135,8 +136,13 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     count: null,
                   ),
                   const (
-                    id: _NewsMainTab.tesouroFluxo,
-                    label: 'Tesouro & Fluxo B3',
+                    id: _NewsMainTab.tesouro,
+                    label: 'Tesouro',
+                    count: null,
+                  ),
+                  const (
+                    id: _NewsMainTab.fluxo,
+                    label: 'Fluxo B3',
                     count: null,
                   ),
                   (
@@ -159,8 +165,14 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     _buildFocusTab(context, state),
                   ],
                 )
-              else if (_tab == _NewsMainTab.tesouroFluxo)
-                const TreasuryAndInvestorFlowTab()
+              else if (_tab == _NewsMainTab.tesouro)
+                const TreasuryAndInvestorFlowTab(
+                  section: TreasuryFlowSection.treasury,
+                )
+              else if (_tab == _NewsMainTab.fluxo)
+                const TreasuryAndInvestorFlowTab(
+                  section: TreasuryFlowSection.flow,
+                )
               else
                 _buildCalendarTab(context, state, filteredEvents),
               const SizedBox(height: 24),
@@ -247,15 +259,20 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               ),
             )
           else
-            ListView.separated(
+            CntPagedList<NewsItemEntity>(
+              items: items,
+              filterKey: '${state.onlyPortfolio}|${_newsSearchCtrl.text}',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: items.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 18, color: c.borderSubtle),
-              itemBuilder: (_, i) => SizedBox(
+              itemBuilder: (_, item, i) => SizedBox(
                 width: double.infinity,
-                child: _NewsItemCard(item: items[i]),
+                child: Column(
+                  children: [
+                    _NewsItemCard(item: item),
+                    if (i < items.length - 1)
+                      Divider(height: 18, color: c.borderSubtle),
+                  ],
+                ),
               ),
             ),
         ],
@@ -269,8 +286,25 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
     if (indicators.isEmpty) {
       return CntSectionCard(
         title: 'Boletim Focus BCB',
+        subtitle: _focusMetaLabel(state),
+        action: OutlinedButton.icon(
+          onPressed: () {
+            final tickers = context
+                .read<PortfolioBloc>()
+                .state
+                .snapshot
+                .assets
+                .map((a) => a.ticker)
+                .toList(growable: false);
+            context
+                .read<NewsFocusBloc>()
+                .add(NewsFocusLoaded(portfolioTickers: tickers));
+          },
+          icon: const Icon(LucideIcons.refreshCw, size: 14),
+          label: const Text('Atualizar'),
+        ),
         child: Text(
-          'Carregando projeções macroeconômicas...',
+          'Sem projeções Focus no snapshot macro atual.',
           style: TextStyle(color: c.textSecondary),
         ),
       );
@@ -355,6 +389,28 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            CntSectionCard(
+              title: 'Boletim Focus BCB',
+              subtitle: _focusMetaLabel(state),
+              action: OutlinedButton.icon(
+                onPressed: () {
+                  final tickers = context
+                      .read<PortfolioBloc>()
+                      .state
+                      .snapshot
+                      .assets
+                      .map((a) => a.ticker)
+                      .toList(growable: false);
+                  context
+                      .read<NewsFocusBloc>()
+                      .add(NewsFocusLoaded(portfolioTickers: tickers));
+                },
+                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                label: const Text('Atualizar'),
+              ),
+              child: const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 12),
             if (isRowGrid)
               Row(
                 children: [
@@ -430,6 +486,13 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
     final bloc = context.read<NewsFocusBloc>();
 
     final chips = <CntActiveFilterChip>[
+      if (state.calendarOnlyPortfolio)
+        CntActiveFilterChip(
+          id: 'mine',
+          label: 'Somente minha carteira',
+          onRemove: () =>
+              bloc.add(const NewsCalendarPortfolioOnlyToggled(false)),
+        ),
       if (state.selectedEventCategory != null)
         CntActiveFilterChip(
           id: 'cat',
@@ -454,11 +517,42 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               bloc.add(const NewsCalendarCategoryChanged(null));
               setState(() {});
             },
-            panelTitle: 'Filtrar por categoria',
+            panelTitle: 'Filtrar calendário',
             panelContent: Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
+                CntPressable(
+                  borderRadius: BorderRadius.circular(8),
+                  haptic: CntHapticLevel.selection,
+                  onTap: () => bloc.add(
+                    NewsCalendarPortfolioOnlyToggled(
+                      !state.calendarOnlyPortfolio,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          state.calendarOnlyPortfolio
+                              ? LucideIcons.checkSquare
+                              : LucideIcons.square,
+                          size: 16,
+                          color: state.calendarOnlyPortfolio
+                              ? c.primary
+                              : c.textSecondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Somente minha carteira',
+                          style: TextStyle(fontSize: 12, color: c.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 ChoiceChip(
                   label: const Text('Todos'),
                   selected: state.selectedEventCategory == null,
@@ -486,56 +580,73 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               ),
             )
           else
-            Column(
-              children: [
-                for (var i = 0; i < events.length; i++) ...[
-                  Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: c.primarySoft,
-                          borderRadius: BorderRadius.circular(10),
+            CntPagedList<MarketEventEntity>(
+              items: events,
+              filterKey:
+                  '${state.calendarOnlyPortfolio}|${state.selectedEventCategory}|${_calSearchCtrl.text}',
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, e, i) {
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: c.primarySoft,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            LucideIcons.calendar,
+                            size: 16,
+                            color: c.primary,
+                          ),
                         ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          LucideIcons.calendar,
-                          size: 16,
-                          color: c.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              events[i].title,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                e.title,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${CntFormat.dateBr(events[i].date)} · ${events[i].category}${events[i].ticker != null ? ' · ${CntFormat.friendlyTicker(events[i].ticker!)}' : ''}',
-                              style: context.cntText.label,
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                '${CntFormat.dateBr(e.date)} · ${e.category}${e.ticker != null ? ' · ${CntFormat.friendlyTicker(e.ticker!)}' : ''}',
+                                style: context.cntText.label,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (i < events.length - 1)
-                    Divider(height: 18, color: c.borderSubtle),
-                ],
-              ],
+                      ],
+                    ),
+                    if (i < events.length - 1)
+                      Divider(height: 18, color: c.borderSubtle),
+                  ],
+                );
+              },
             ),
         ],
       ),
     );
+  }
+
+  String _focusMetaLabel(NewsFocusState state) {
+    final origin = state.focusSource.trim().isEmpty
+        ? 'GET /api/market/macro'
+        : state.focusSource.trim();
+    final when = state.focusUpdatedAt.trim().isEmpty
+        ? 'horário indisponível'
+        : CntFormat.dateBr(state.focusUpdatedAt);
+    return 'Origem: $origin · Atualizado em $when';
   }
 
   List<FocusHistoryPoint> _buildFocusHistory(FocusIndicatorEntity ind) {

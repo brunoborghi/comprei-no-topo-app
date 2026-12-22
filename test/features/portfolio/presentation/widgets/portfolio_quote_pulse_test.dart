@@ -1,0 +1,163 @@
+import 'dart:async';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockPortfolioRepository extends Mock implements PortfolioRepository {}
+
+class _MockMarketQuotesRepository extends Mock
+    implements MarketQuotesRepository {}
+
+class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
+
+void main() {
+  late _MockPortfolioRepository portfolioRepo;
+  late _MockMarketQuotesRepository marketRepo;
+  const valuationService = PortfolioValuationService();
+  const curveEngine = CustomCurveEngine();
+  final now = DateTime.utc(2026, 12, 18);
+  var fetchCount = 0;
+  var nextPrice = 40.0;
+  var nextChange = 3.2;
+
+  final sampleAsset = PortfolioAssetEntity(
+    id: 'asset_ITUB4',
+    ownerId: 'guest',
+    ticker: 'ITUB4',
+    name: 'Itaú Unibanco',
+    assetClass: AssetClass.acoesBr,
+    sector: 'Financeiro',
+    currency: CurrencyCode.brl,
+    quantity: 100,
+    avgPrice: 30.0,
+    currentPrice: 30.0,
+    fxRate: 1.0,
+    balanceBrl: 3000.0,
+    investedBrl: 3000.0,
+    dy12m: 7.0,
+    createdAt: now,
+    updatedAt: now,
+  );
+  final sampleSnapshot = PortfolioSnapshot(assets: [sampleAsset]);
+
+  PortfolioBloc buildBloc() => PortfolioBloc(
+        portfolioRepo,
+        marketRepo,
+        valuationService,
+        RecordTransactionUseCase(portfolioRepo, valuationService, curveEngine),
+        SaveClassTargetsUseCase(portfolioRepo),
+      );
+
+  setUpAll(() {
+    registerFallbackValue(const PortfolioLiveQuotesRequested());
+  });
+
+  setUp(() {
+    fetchCount = 0;
+    nextPrice = 40.0;
+    nextChange = 3.2;
+    portfolioRepo = _MockPortfolioRepository();
+    marketRepo = _MockMarketQuotesRepository();
+    when(() => marketRepo.fetchQuotes(any())).thenAnswer((_) async {
+      fetchCount += 1;
+      return Success(
+        MarketQuotesBatchEntity(
+          quotes: {
+            'ITUB4': LiveQuoteEntity(
+              ticker: 'ITUB4',
+              price: nextPrice,
+              changePct: nextChange,
+              currency: 'BRL',
+              source: 'brapi',
+              updatedAt: now,
+            ),
+          },
+          liveCount: 1,
+          requestedCount: 1,
+          fetchedAt: now,
+        ),
+      );
+    });
+  });
+
+  blocTest<PortfolioBloc, PortfolioState>(
+    'segundo tick de cotação reaplica preço e variação diária',
+    build: buildBloc,
+    seed: () => PortfolioState(
+      status: PortfolioLoadStatus.ready,
+      snapshot: sampleSnapshot,
+      summary: valuationService.computeSummary(sampleSnapshot),
+    ),
+    act: (bloc) async {
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await Future<void>.delayed(Duration.zero);
+      nextPrice = 42.5;
+      nextChange = 5.1;
+      bloc.add(const PortfolioLiveQuotesRequested());
+    },
+    verify: (bloc) {
+      expect(fetchCount, 2);
+      expect(bloc.state.snapshot.assets.first.currentPrice, closeTo(42.5, 0.01));
+      expect(bloc.state.snapshot.assets.first.priceChangePct, closeTo(5.1, 0.01));
+    },
+  );
+
+  testWidgets('pulse dispara cotação no intervalo e pausa em background', (
+    tester,
+  ) async {
+    final bloc = _MockPortfolioBloc();
+    final controller = StreamController<PortfolioState>.broadcast();
+    addTearDown(controller.close);
+    when(() => bloc.state).thenReturn(const PortfolioState());
+    when(() => bloc.stream).thenAnswer((_) => controller.stream);
+    when(() => bloc.close()).thenAnswer((_) async {});
+    var quoteRequests = 0;
+    when(() => bloc.add(any())).thenAnswer((invocation) {
+      if (invocation.positionalArguments.first is PortfolioLiveQuotesRequested) {
+        quoteRequests += 1;
+      }
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider<PortfolioBloc>.value(
+          value: bloc,
+          child: const PortfolioQuotePulse(
+            interval: Duration(milliseconds: 40),
+            child: SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(quoteRequests, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(quoteRequests, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(quoteRequests, 2);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

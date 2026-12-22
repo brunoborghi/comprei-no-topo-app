@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
@@ -119,6 +120,13 @@ class _ExploreViewState extends State<_ExploreView> {
       setState(apply);
     }
 
+    if (_tab == _ExploreSubTab.fiis) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<ExploreCubit>().loadFiis();
+      });
+    }
+
     if (ticker != null && ticker.isNotEmpty && _tab == _ExploreSubTab.comparador) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -185,7 +193,12 @@ class _ExploreViewState extends State<_ExploreView> {
                 children: [
                   CntUnderlineTabs<_ExploreSubTab>(
                     selected: _tab,
-                    onChanged: (t) => setState(() => _tab = t),
+                    onChanged: (t) {
+                      setState(() => _tab = t);
+                      if (t == _ExploreSubTab.fiis) {
+                        context.read<ExploreCubit>().loadFiis();
+                      }
+                    },
                     items: [
                       const (
                         id: _ExploreSubTab.buscador,
@@ -394,39 +407,44 @@ class _ExploreViewState extends State<_ExploreView> {
                 ),
                 (flex: 2, label: 'ROE', alignRight: true, sort: null),
               ],
-              trailingWidth: 196,
+              trailingWidth: 272,
             ),
-            ListView.separated(
+            CntPagedList<ScreenerSecurityEntity>(
+              items: items,
+              filterKey:
+                  '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}|$_sortColumn|$_sortAsc',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: items.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, color: c.borderSubtle),
-              itemBuilder: (_, i) {
-                final sec = items[i];
+              itemBuilder: (_, sec, i) {
                 final isCompared = state.compareTickers.contains(sec.ticker);
-                return _ScreenerDesktopRow(
-                  sec: sec,
-                  isCompared: isCompared,
-                  onToggleCompare: () => cubit.toggleCompareTicker(sec.ticker),
-                  onQuickAlert: () {
-                    _alertTickerCtrl.text = sec.ticker;
-                    _alertPriceCtrl.text =
-                        (sec.price * 0.95).toStringAsFixed(2);
-                    setState(() => _tab = _ExploreSubTab.alertas);
-                  },
+                return Column(
+                  children: [
+                    _ScreenerDesktopRow(
+                      sec: sec,
+                      isCompared: isCompared,
+                      onToggleCompare: () =>
+                          cubit.toggleCompareTicker(sec.ticker),
+                      onQuickAlert: () {
+                        _alertTickerCtrl.text = sec.ticker;
+                        _alertPriceCtrl.text =
+                            (sec.price * 0.95).toStringAsFixed(2);
+                        setState(() => _tab = _ExploreSubTab.alertas);
+                      },
+                    ),
+                    if (i < items.length - 1)
+                      Divider(height: 1, color: c.borderSubtle),
+                  ],
                 );
               },
             ),
           ] else
-            ListView.separated(
+            CntPagedList<ScreenerSecurityEntity>(
+              items: items,
+              filterKey:
+                  '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: items.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 16, color: c.borderSubtle),
-              itemBuilder: (_, i) {
-                final sec = items[i];
+              itemBuilder: (_, sec, i) {
                 return _ScreenerMobileCard(
                   sec: sec,
                   isCompared: state.compareTickers.contains(sec.ticker),
@@ -447,9 +465,7 @@ class _ExploreViewState extends State<_ExploreView> {
     final c = context.cnt;
     final t = context.cntText;
     final cubit = context.read<ExploreCubit>();
-    final allFiis = ExploreCatalogService.catalog
-        .where((s) => s.assetClass == AssetClass.fiis)
-        .toList();
+    final allFiis = state.fiiItems;
     final fiis = _sorted(
       _fiiSegmentFilter == 'Todos'
           ? allFiis
@@ -531,16 +547,14 @@ class _ExploreViewState extends State<_ExploreView> {
                 (flex: 2, label: 'VACÂNCIA', alignRight: true, sort: null),
                 (flex: 2, label: 'ÚLT. REND.', alignRight: true, sort: null),
               ],
-              trailingWidth: 164,
+              trailingWidth: 196,
             ),
-            ListView.separated(
+            CntPagedList<ScreenerSecurityEntity>(
+              items: fiis,
+              filterKey: '$_fiiSegmentFilter|$_sortColumn|$_sortAsc',
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: fiis.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, color: c.borderSubtle),
-              itemBuilder: (_, i) {
-                final fii = fiis[i];
+              itemBuilder: (_, fii, i) {
                 final isCompared = state.compareTickers.contains(fii.ticker);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 11),
@@ -624,7 +638,7 @@ class _ExploreViewState extends State<_ExploreView> {
                       ),
                       const SizedBox(width: 12),
                       SizedBox(
-                        width: 152,
+                        width: 196,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
@@ -658,17 +672,15 @@ class _ExploreViewState extends State<_ExploreView> {
               },
             ),
           ] else
-            ListView.separated(
+            CntPagedList<ScreenerSecurityEntity>(
+              items: fiis,
+              filterKey: _fiiSegmentFilter,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: fiis.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 16, color: c.borderSubtle),
-              itemBuilder: (_, i) => _ScreenerMobileCard(
-                sec: fiis[i],
-                isCompared: state.compareTickers.contains(fiis[i].ticker),
-                onToggleCompare: () =>
-                    cubit.toggleCompareTicker(fiis[i].ticker),
+              itemBuilder: (_, fii, i) => _ScreenerMobileCard(
+                sec: fii,
+                isCompared: state.compareTickers.contains(fii.ticker),
+                onToggleCompare: () => cubit.toggleCompareTicker(fii.ticker),
               ),
             ),
         ],
@@ -822,7 +834,7 @@ class _ExploreViewState extends State<_ExploreView> {
       }
     }
 
-    final availableToAdd = ExploreCatalogService.catalog
+    final availableToAdd = state.allCatalogItems
         .where((s) => !state.compareTickers.contains(s.ticker))
         .toList(growable: false);
 
@@ -1278,8 +1290,7 @@ class _ExploreViewState extends State<_ExploreView> {
                                 ),
                               ),
                             ),
-                            if (items.length > 1)
-                              CntPressable(
+                            CntPressable(
                                 borderRadius: BorderRadius.circular(6),
                                 haptic: CntHapticLevel.selection,
                                 onTap: () => cubit.toggleCompareTicker(s.ticker),
@@ -1386,7 +1397,7 @@ class _ExploreViewState extends State<_ExploreView> {
           const SizedBox(height: 18),
           if (items.isEmpty)
             Text(
-              'Selecione pelo menos 1 ativo para comparar.',
+              'Adicione de 1 a 4 ativos para comparar. A mesa começa vazia até a sua escolha.',
               style: t.label,
             )
           else ...[
@@ -1803,7 +1814,7 @@ class _ScreenerDesktopRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 184,
+            width: 272,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

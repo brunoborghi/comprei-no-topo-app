@@ -116,8 +116,17 @@ void main() {
 
     setUp(() {
       repo = _MockLiveMarketRepository();
-      when(() => repo.getFocusIndicators()).thenReturn(const []);
-      when(() => repo.getMarketCalendar()).thenReturn(const []);
+      when(() => repo.fetchFocusIndicators()).thenAnswer(
+        (_) async => const Success(
+          FocusBulletinEntity(
+            indicators: [],
+            source: 'bcb_public',
+            updatedAt: '2026-12-18T12:00:00Z',
+          ),
+        ),
+      );
+      when(() => repo.fetchMarketCalendar(tickers: any(named: 'tickers')))
+          .thenAnswer((_) async => const Success([]));
       when(() => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')))
           .thenAnswer(
         (_) async => Success([
@@ -164,6 +173,54 @@ void main() {
             .having((s) => s.visibleNews.length, 'visibleNews.length', 1)
             .having((s) => s.visibleNews.first.id, 'first.id', '1'),
       ],
+    );
+
+    blocTest<NewsFocusBloc, NewsFocusState>(
+      'calendar portfolio filter keeps owned tickers and macro events',
+      build: () {
+        when(
+          () => repo.fetchMarketCalendar(tickers: any(named: 'tickers')),
+        ).thenAnswer(
+          (_) async => const Success([
+            MarketEventEntity(
+              id: 'copom',
+              date: '2026-12-08',
+              title: 'Reunião do Copom',
+              category: 'Copom',
+            ),
+            MarketEventEntity(
+              id: 'wege',
+              date: '2026-12-15',
+              title: 'Provento WEGE3',
+              category: 'Datas-Com',
+              ticker: 'WEGE3',
+            ),
+            MarketEventEntity(
+              id: 'itub',
+              date: '2026-12-16',
+              title: 'Provento ITUB4',
+              category: 'Datas-Com',
+              ticker: 'ITUB4',
+            ),
+          ]),
+        );
+        return NewsFocusBloc(repo);
+      },
+      act: (bloc) async {
+        bloc.add(const NewsFocusLoaded(portfolioTickers: ['WEGE3']));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        bloc.add(const NewsCalendarPortfolioOnlyToggled(true));
+      },
+      verify: (bloc) {
+        expect(
+          bloc.state.visibleEvents.map((e) => e.id),
+          containsAll(['copom', 'wege']),
+        );
+        expect(
+          bloc.state.visibleEvents.map((e) => e.id),
+          isNot(contains('itub')),
+        );
+      },
     );
   });
 }

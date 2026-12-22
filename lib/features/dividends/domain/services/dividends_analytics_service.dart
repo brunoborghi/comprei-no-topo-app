@@ -80,6 +80,8 @@ final class DividendsSummaryEntity extends Equatable {
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     ],
     this.announcedYearBrl = 0,
+    this.compareYear,
+    this.availableYears = const [],
   });
 
   final int referenceYear;
@@ -95,6 +97,8 @@ final class DividendsSummaryEntity extends Equatable {
   final List<DividendHeatmapRow> heatmapRows;
   final List<double> announcedByMonth;
   final double announcedYearBrl;
+  final int? compareYear;
+  final List<int> availableYears;
 
   @override
   List<Object?> get props => [
@@ -111,6 +115,8 @@ final class DividendsSummaryEntity extends Equatable {
         heatmapRows,
         announcedByMonth,
         announcedYearBrl,
+        compareYear,
+        availableYears,
       ];
 }
 
@@ -199,15 +205,23 @@ final class DividendsAnalyticsService {
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
     DateTime? now,
+    int? year,
+    int? compareYear,
   }) {
     final refNow = (now ?? DateTime.now().toUtc());
-    final currentYear = refNow.year;
-    final previousYear = currentYear - 1;
+    final currentYear = year ?? refNow.year;
+    final previousYear = compareYear ?? (currentYear - 1);
     final twelveMonthsAgo = DateTime.utc(refNow.year - 1, refNow.month, refNow.day);
 
     final incomeTxs = transactions
         .where((tx) => tx.group == TransactionGroup.renda || tx.type.isIncome)
         .toList(growable: false);
+    final availableYears = <int>{
+      for (final tx in incomeTxs)
+        if (tx.parsedDate != null) tx.parsedDate!.year,
+      currentYear,
+    }.toList()
+      ..sort((a, b) => b.compareTo(a));
 
     var total12m = 0.0;
     var currentYearTotal = 0.0;
@@ -357,11 +371,13 @@ final class DividendsAnalyticsService {
       averageYocPct: averageYoc,
       projectedAnnualBrl: effectiveProjectedAnnual,
       monthlyComparison: monthlyComparison,
-      topPayers: payers.take(8).toList(growable: false),
+      topPayers: payers,
       distributionByClass: byClass,
       heatmapRows: heatmapRows,
       announcedByMonth: announcedByMonth,
       announcedYearBrl: announcedYearTotal,
+      compareYear: previousYear,
+      availableYears: availableYears,
     );
   }
 

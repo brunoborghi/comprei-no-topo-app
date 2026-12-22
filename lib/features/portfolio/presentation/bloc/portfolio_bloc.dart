@@ -53,6 +53,10 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       _onReconcileRequested,
       transformer: droppable(),
     );
+    on<PortfolioListedAssetsHydrationRequested>(
+      _onListedAssetsHydrationRequested,
+      transformer: sequential(),
+    );
     on<PortfolioAssetValuationUpdated>(
       _onAssetValuationUpdated,
       transformer: droppable(),
@@ -79,6 +83,8 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
   final SaveClassTargetsUseCase _saveClassTargetsUseCase;
 
   String _lastAutoQuotesKey = '';
+  bool _hydrationPrimed = false;
+  final Set<String> _knownListedTickers = <String>{};
 
   static bool _isListedQuoteAsset(AssetClass assetClass, String ticker) {
     if (assetClass == AssetClass.rendaFixa ||
@@ -95,6 +101,8 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     PortfolioSubscriptionRequested event,
     Emitter<PortfolioState> emit,
   ) async {
+    _hydrationPrimed = false;
+    _knownListedTickers.clear();
     emit(
       state.copyWith(
         status: PortfolioLoadStatus.loading,
@@ -125,10 +133,27 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
           add(const PortfolioLiveQuotesRequested());
         }
 
+        final listedSet = listedTickers.toSet();
+        var hydrating = state.hydratingTickers;
+        if (!_hydrationPrimed) {
+          _hydrationPrimed = true;
+          _knownListedTickers
+            ..clear()
+            ..addAll(listedSet);
+        } else {
+          final fresh = listedSet.difference(_knownListedTickers).toList();
+          _knownListedTickers.addAll(listedSet);
+          if (fresh.isNotEmpty) {
+            hydrating = {...hydrating, ...fresh};
+            add(PortfolioListedAssetsHydrationRequested(fresh));
+          }
+        }
+
         return state.copyWith(
           status: PortfolioLoadStatus.ready,
           snapshot: enriched,
           summary: summary,
+          hydratingTickers: hydrating,
           clearError: true,
         );
       },
@@ -247,6 +272,18 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
           state.liveQuotes,
         );
         final summary = _valuationService.computeSummary(enriched);
+        final ticker = event.ticker.trim().toUpperCase();
+        final wasKnown = previousSnapshot.assets.any(
+          (a) => a.ticker.trim().toUpperCase() == ticker,
+        );
+        final shouldHydrate = !wasKnown &&
+            _isListedQuoteAsset(event.assetClass, ticker) &&
+            (event.type == TransactionType.compra ||
+                event.type == TransactionType.aporte);
+        if (shouldHydrate) {
+          _knownListedTickers.add(ticker);
+          add(PortfolioListedAssetsHydrationRequested([ticker]));
+        }
         emit(
           state.copyWith(
             status: PortfolioLoadStatus.ready,
@@ -256,6 +293,9 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
             undoTransactionId: outcome.recordedTransaction.id,
             feedbackMessage:
                 '${event.type.label} de ${event.ticker.toUpperCase()} registrada.',
+            hydratingTickers: shouldHydrate
+                ? {...state.hydratingTickers, ticker}
+                : state.hydratingTickers,
             clearError: true,
           ),
         );
@@ -406,6 +446,92 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
         );
       },
     );
+  }
+
+  Future<void> _onListedAssetsHydrationRequested(
+    PortfolioListedAssetsHydrationRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final tickers = event.tickers
+        .map((t) => t.trim().toUpperCase())
+        .where((t) => t.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (tickers.isEmpty) return;
+
+    emit(
+      state.copyWith(
+        hydratingTickers: {...state.hydratingTickers, ...tickers},
+      ),
+    );
+
+    final quotesResult = await _marketQuotesRepository.fetchQuotes(tickers);
+    var quotesLanded = false;
+    quotesResult.fold(
+      onSuccess: (batch) {
+        quotesLanded = batch.quotes.isNotEmpty;
+        final merged = <String, LiveQuoteEntity>{
+          ...state.liveQuotes,
+          ...batch.quotes,
+        };
+        final enriched = _applyQuotesToSnapshot(state.snapshot, merged);
+        emit(
+          state.copyWith(
+            snapshot: enriched,
+            summary: _valuationService.computeSummary(enriched),
+            liveQuotes: merged,
+            lastQuotesUpdatedAt: batch.fetchedAt,
+          ),
+        );
+      },
+      onFailure: (_) {},
+    );
+
+    var profileLanded = false;
+    var assets = [...state.snapshot.assets];
+    for (final ticker in tickers) {
+      final profileResult =
+          await _marketQuotesRepository.fetchAssetProfile(ticker);
+      profileResult.fold(
+        onSuccess: (profile) {
+          profileLanded = true;
+          assets = [
+            for (final asset in assets)
+              if (asset.ticker.trim().toUpperCase() == ticker)
+                asset.copyWith(
+                  name: asset.name.trim().isEmpty ? profile.name : asset.name,
+                  sector: asset.sector.trim().isEmpty || asset.sector == 'Importado'
+                      ? profile.sector
+                      : asset.sector,
+                  dy12m: asset.dy12m ?? profile.dy12m,
+                  currentPrice:
+                      asset.currentPrice > 0 ? asset.currentPrice : profile.price,
+                )
+              else
+                asset,
+          ];
+        },
+        onFailure: (_) {},
+      );
+    }
+    if (profileLanded) {
+      final snapshot = state.snapshot.copyWith(assets: assets);
+      emit(
+        state.copyWith(
+          snapshot: snapshot,
+          summary: _valuationService.computeSummary(snapshot),
+        ),
+      );
+    }
+
+    await _marketQuotesRepository.fetchCorporateEvents(tickers);
+
+    final remaining = {...state.hydratingTickers}..removeWhere(
+        (ticker) =>
+            tickers.contains(ticker) && (quotesLanded || profileLanded),
+      );
+    emit(state.copyWith(hydratingTickers: remaining));
+    add(const PortfolioReconcileRequested());
   }
 
   Future<void> _onReconcileRequested(

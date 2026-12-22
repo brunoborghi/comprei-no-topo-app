@@ -344,7 +344,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i635.ExploreCubit>(
       () => _i635.ExploreCubit(
-        gh<_i976.ExploreCatalogService>(),
         gh<_i706.MarketQuotesRepository>(),
       ),
     );
@@ -359,6 +358,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i114.LiveMarketBloc(
         gh<_i277.LiveMarketRepository>(),
         gh<_i706.MarketQuotesRepository>(),
+        gh<_i460.SharedPreferences>(),
       ),
     );
     gh.lazySingleton<_i100.SignInWithGoogleUseCase>(

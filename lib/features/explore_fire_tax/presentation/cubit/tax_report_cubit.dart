@@ -18,10 +18,20 @@ class TaxReportCubit extends Cubit<TaxReportResult> {
 
   final ComputeTaxReportUseCase _computeTaxReport;
 
+  int selectedYear = DateTime.now().year;
+
   void syncPortfolio({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
+    int? year,
   }) {
-    emit(_computeTaxReport(assets: assets, transactions: transactions));
+    selectedYear = year ?? selectedYear;
+    emit(
+      _computeTaxReport(
+        assets: assets,
+        transactions: transactions,
+        year: selectedYear,
+      ),
+    );
   }
 }

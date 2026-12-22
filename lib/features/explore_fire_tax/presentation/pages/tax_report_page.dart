@@ -4,11 +4,13 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/services.dart';
@@ -58,8 +60,18 @@ class _TaxReportView extends StatefulWidget {
 
 class _TaxReportViewState extends State<_TaxReportView> {
   _TaxSubTab _subTab = _TaxSubTab.darf;
-  String _selectedYear = '2026';
   String? _copiedTicker;
+
+  List<String> _yearOptions(List<PortfolioTransactionEntity> transactions) {
+    final years = <int>{DateTime.now().year};
+    for (final tx in transactions) {
+      if (tx.date.length < 4) continue;
+      final year = int.tryParse(tx.date.substring(0, 4));
+      if (year != null) years.add(year);
+    }
+    final sorted = years.toList()..sort((a, b) => b.compareTo(a));
+    return [for (final year in sorted) '$year'];
+  }
 
   void _copyDiscrimination(String ticker, String text) {
     CntHaptics.medium();
@@ -82,6 +94,14 @@ class _TaxReportViewState extends State<_TaxReportView> {
 
     return BlocBuilder<TaxReportCubit, TaxReportResult>(
       builder: (context, report) {
+        final cubit = context.read<TaxReportCubit>();
+        final selectedYear = '${cubit.selectedYear}';
+        final transactions =
+            context.read<PortfolioBloc>().state.snapshot.transactions;
+        final yearItems = [
+          for (final year in _yearOptions(transactions))
+            (id: year, label: year),
+        ];
         final acoesRows = report.monthlyRows
             .where((r) => r.assetClass == AssetClass.acoesBr)
             .toList();
@@ -99,6 +119,35 @@ class _TaxReportViewState extends State<_TaxReportView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              CntSectionCard(
+                title: 'Premissas da simulação de Imposto de Renda',
+                subtitle:
+                    'Este resultado é um cálculo/simulação com premissas visíveis. Não é parecer fiscal nem substitui a declaração oficial.',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ações BR: isenção de R\$ 20.000 em vendas no mês (swing trade) e alíquota de 15% acima desse teto, após compensação de prejuízo da mesma classe.',
+                      style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.4),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'FIIs: alíquota de 20% sobre o lucro realizado, sem isenção de R\$ 20 mil. Exterior, BDRs e cripto: 15%. Prejuízos compensam lucros futuros da mesma classe no ano selecionado.',
+                      style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.4),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'A apuração, a isenção e Bens e Direitos consideram apenas o ano $selectedYear.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
               // 1. 20K MONTHLY EXEMPTION METER + CARRIED LOSSES
               CntSectionCard(
                 title: 'Controle Mensal de Isenção — Ações BR (R\$ 20.000/mês)',
@@ -110,12 +159,17 @@ class _TaxReportViewState extends State<_TaxReportView> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     CntSegmentedTabs<String>(
-                      selected: _selectedYear,
-                      onChanged: (y) => setState(() => _selectedYear = y),
-                      items: const [
-                        (id: '2026', label: '2026'),
-                        (id: '2025', label: '2025'),
-                      ],
+                      selected: selectedYear,
+                      onChanged: (y) {
+                        final snap = context.read<PortfolioBloc>().state.snapshot;
+                        cubit.syncPortfolio(
+                          assets: snap.assets,
+                          transactions: snap.transactions,
+                          year: int.parse(y),
+                        );
+                        setState(() {});
+                      },
+                      items: yearItems,
                     ),
                     FilledButton.icon(
                       onPressed: () => QuickComposerSheet.show(
@@ -222,7 +276,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                         children: [
                           Expanded(
                             child: _TaxMiniStat(
-                              label: 'DARF Total Apurado ($_selectedYear)',
+                              label: 'DARF Total Apurado ($selectedYear)',
                               value: AppFormatters.brl(report.totalDarfYearBrl),
                               color: report.totalDarfYearBrl > 0
                                   ? c.warning
@@ -252,7 +306,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _TaxMiniStat(
-                            label: 'DARF Total Apurado ($_selectedYear)',
+                            label: 'DARF Total Apurado ($selectedYear)',
                             value: AppFormatters.brl(report.totalDarfYearBrl),
                             color: report.totalDarfYearBrl > 0
                                 ? c.warning
@@ -323,13 +377,16 @@ class _TaxReportViewState extends State<_TaxReportView> {
                 style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
             )
-          : Column(
-              children: [
-                for (var i = 0; i < report.monthlyRows.length; i++) ...[
-                  () {
-                    final row = report.monthlyRows[i];
-                    final hasDarf = row.darfDueBrl > 0;
-                    return Wrap(
+          : CntPagedList<MonthlyTaxSummary>(
+              items: report.monthlyRows,
+              filterKey: 'darf-${report.monthlyRows.length}-${report.totalDarfYearBrl}',
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, row, i) {
+                final hasDarf = row.darfDueBrl > 0;
+                return Column(
+                  children: [
+                    Wrap(
                       spacing: 14,
                       runSpacing: 8,
                       alignment: WrapAlignment.spaceBetween,
@@ -378,17 +435,16 @@ class _TaxReportViewState extends State<_TaxReportView> {
                             ),
                           ],
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (hasDarf) ...[
+                            if (hasDarf)
                               Icon(
                                 LucideIcons.receipt,
                                 size: 15,
                                 color: c.warning,
                               ),
-                              const SizedBox(width: 6),
-                            ],
                             CntMaskedValue(
                               AppFormatters.brl(row.darfDueBrl),
                               placeholder: 'R\$ •••',
@@ -401,12 +457,12 @@ class _TaxReportViewState extends State<_TaxReportView> {
                           ],
                         ),
                       ],
-                    );
-                  }(),
-                  if (i < report.monthlyRows.length - 1)
-                    Divider(height: 18, color: c.borderSubtle),
-                ],
-              ],
+                    ),
+                    if (i < report.monthlyRows.length - 1)
+                      Divider(height: 18, color: c.borderSubtle),
+                  ],
+                );
+              },
             ),
     );
   }
@@ -423,93 +479,92 @@ class _TaxReportViewState extends State<_TaxReportView> {
               'Nenhum ativo em custódia para declaração anual.',
               style: TextStyle(fontSize: 13, color: c.textSecondary),
             )
-          : Column(
-              children: [
-                for (var i = 0; i < report.bensEDireitos.length; i++) ...[
-                  () {
-                    final item = report.bensEDireitos[i];
-                    final qtyLabel = item.quantity == 1
-                        ? '1 cota/ação'
-                        : '${item.quantity.toStringAsFixed(item.quantity == item.quantity.roundToDouble() ? 0 : 4).replaceAll('.', ',')} cotas/ações';
-                    final discrimination =
-                        '$qtyLabel de ${item.ticker} (${item.name}) - ${item.assetClass.label}. Preço médio de aquisição: ${AppFormatters.brl(item.avgPrice)}. Custo total: ${AppFormatters.brl(item.totalCostBrl)}.';
-                    final copied = _copiedTicker == item.ticker;
-                    final classColor =
-                        CntColors.assetClassColors[item.assetClass.label] ??
-                            c.primary;
+          : CntPagedList<BensEDireitosEntry>(
+              items: report.bensEDireitos,
+              filterKey: 'bens-${report.bensEDireitos.length}',
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, item, i) {
+                final qtyLabel = item.quantity == 1
+                    ? '1 cota/ação'
+                    : '${item.quantity.toStringAsFixed(item.quantity == item.quantity.roundToDouble() ? 0 : 4).replaceAll('.', ',')} cotas/ações';
+                final discrimination =
+                    '$qtyLabel de ${item.ticker} (${item.name}) - ${item.assetClass.label}. Preço médio de aquisição: ${AppFormatters.brl(item.avgPrice)}. Custo total: ${AppFormatters.brl(item.totalCostBrl)}.';
+                final copied = _copiedTicker == item.ticker;
+                final classColor =
+                    CntColors.assetClassColors[item.assetClass.label] ??
+                        c.primary;
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            CntAssetMonogram(
-                              ticker: item.ticker,
-                              accentColor: classColor,
-                              size: 32,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${item.ticker} · ${item.name}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: c.textPrimary,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Custo total: ${AppFormatters.brl(item.totalCostBrl)}',
-                                    style: CntTheme.monoNum(
-                                      fontSize: 11,
-                                      color: c.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  _copyDiscrimination(item.ticker, discrimination),
-                              icon: Icon(
-                                copied ? LucideIcons.check : LucideIcons.copy,
-                                size: 13,
-                                color: copied ? c.positive : c.textSecondary,
-                              ),
-                              label: Text(copied ? 'Copiado' : 'Copiar'),
-                            ),
-                          ],
+                        CntAssetMonogram(
+                          ticker: item.ticker,
+                          accentColor: classColor,
+                          size: 32,
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: c.elevated.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: c.borderSubtle),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${item.ticker} · ${item.name}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Custo total: ${AppFormatters.brl(item.totalCostBrl)}',
+                                style: CntTheme.monoNum(
+                                  fontSize: 11,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            discrimination,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: c.textSecondary,
-                              height: 1.4,
-                            ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              _copyDiscrimination(item.ticker, discrimination),
+                          icon: Icon(
+                            copied ? LucideIcons.check : LucideIcons.copy,
+                            size: 13,
+                            color: copied ? c.positive : c.textSecondary,
                           ),
+                          label: Text(copied ? 'Copiado' : 'Copiar'),
                         ),
                       ],
-                    );
-                  }(),
-                  if (i < report.bensEDireitos.length - 1)
-                    Divider(height: 20, color: c.borderSubtle),
-                ],
-              ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: c.elevated.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: c.borderSubtle),
+                      ),
+                      child: Text(
+                        discrimination,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: c.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                    if (i < report.bensEDireitos.length - 1)
+                      Divider(height: 20, color: c.borderSubtle),
+                  ],
+                );
+              },
             ),
     );
   }

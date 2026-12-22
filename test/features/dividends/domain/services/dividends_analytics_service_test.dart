@@ -174,5 +174,81 @@ void main() {
       expect(wegeSearch.length, 1);
       expect(wegeSearch.first.ticker, 'WEGE3');
     });
+
+    test('selecting 2023 recalculates received totals and exposes the year', () {
+      final with2023 = [
+        ...txs,
+        PortfolioTransactionEntity(
+          id: 'y2023',
+          ownerId: 'u',
+          date: '2023-04-10',
+          group: TransactionGroup.renda,
+          type: TransactionType.dividendo,
+          ticker: 'ITUB4',
+          assetClass: AssetClass.acoesBr,
+          totalBrl: 80,
+          feesBrl: 0,
+          status: 'Confirmado',
+          notes: '2023',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+      final summary = service.computeSummary(
+        assets: const [],
+        transactions: with2023,
+        now: now,
+        year: 2023,
+        compareYear: 2022,
+      );
+      expect(summary.availableYears, contains(2023));
+      expect(summary.referenceYear, 2023);
+      expect(summary.distributionByClass[AssetClass.acoesBr], closeTo(80, 0.01));
+      expect(summary.heatmapRows.single.annualTotalBrl, closeTo(80, 0.01));
+    });
+
+    test('compares 2022 against 2025 with real monthly series', () {
+      final series = [
+        PortfolioTransactionEntity(
+          id: 'y2022',
+          ownerId: 'u',
+          date: '2022-03-10',
+          group: TransactionGroup.renda,
+          type: TransactionType.dividendo,
+          ticker: 'ITUB4',
+          assetClass: AssetClass.acoesBr,
+          totalBrl: 40,
+          feesBrl: 0,
+          status: 'Confirmado',
+          notes: '2022',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        PortfolioTransactionEntity(
+          id: 'y2025b',
+          ownerId: 'u',
+          date: '2025-03-10',
+          group: TransactionGroup.renda,
+          type: TransactionType.dividendo,
+          ticker: 'ITUB4',
+          assetClass: AssetClass.acoesBr,
+          totalBrl: 90,
+          feesBrl: 0,
+          status: 'Confirmado',
+          notes: '2025',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+      final summary = service.computeSummary(
+        assets: const [],
+        transactions: series,
+        now: now,
+        year: 2025,
+        compareYear: 2022,
+      );
+      expect(summary.monthlyComparison[2].currentYearBrl, closeTo(90, 0.01));
+      expect(summary.monthlyComparison[2].previousYearBrl, closeTo(40, 0.01));
+    });
   });
 }
