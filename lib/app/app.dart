@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
@@ -61,50 +62,62 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
       child: MultiBlocListener(
         listeners: [
           BlocListener<AuthBloc, AuthState>(
-            listenWhen: (previous, current) =>
-                previous.errorMessage != current.errorMessage ||
-                previous.session.profile.ownerId !=
-                    current.session.profile.ownerId ||
-                previous.isAuthenticated != current.isAuthenticated,
+            listenWhen: shouldHydrateAuthenticatedProfile,
             listener: (context, state) {
-              if (state.isAuthenticated) {
-                final profile = state.session.profile;
-                context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
-                context.read<PrivacyCubit>().setMasked(profile.startMasked);
-                context.read<A11yCubit>().syncFromProfile(
-                  textScale: profile.textScale,
-                  highContrast: profile.highContrast,
-                  reduceMotion: profile.reduceMotion,
-                  density: profile.density,
-                );
-                context.read<PortfolioBloc>()
-                  ..add(
-                    PortfolioSubscriptionRequested(
-                      ownerId: profile.ownerId,
-                      isAuthenticated: true,
-                    ),
-                  )
-                  ..add(const PortfolioLiveQuotesRequested());
-                context.read<PriceAlertsBloc>().add(
-                  PriceAlertsSubscriptionRequested(
+              final profile = state.session.profile;
+              context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
+              context.read<PrivacyCubit>().setMasked(profile.startMasked);
+              context.read<A11yCubit>().syncFromProfile(
+                textScale: profile.textScale,
+                highContrast: profile.highContrast,
+                reduceMotion: profile.reduceMotion,
+                density: profile.density,
+              );
+              context.read<PortfolioBloc>()
+                ..add(
+                  PortfolioSubscriptionRequested(
                     ownerId: profile.ownerId,
                     isAuthenticated: true,
                   ),
-                );
-              }
-
+                )
+                ..add(const PortfolioLiveQuotesRequested());
+              context.read<PriceAlertsBloc>().add(
+                PriceAlertsSubscriptionRequested(
+                  ownerId: profile.ownerId,
+                  isAuthenticated: true,
+                ),
+              );
+            },
+          ),
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: shouldApplyAuthenticatedPreferences,
+            listener: (context, state) {
+              final profile = state.session.profile;
+              context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
+              context.read<PrivacyCubit>().setMasked(profile.startMasked);
+              context.read<A11yCubit>().syncFromProfile(
+                textScale: profile.textScale,
+                highContrast: profile.highContrast,
+                reduceMotion: profile.reduceMotion,
+                density: profile.density,
+              );
+            },
+          ),
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                previous.errorMessage != current.errorMessage,
+            listener: (context, state) {
               final error = state.errorMessage;
-              if (error != null && error.isNotEmpty) {
-                _scaffoldMessengerKey.currentState
-                  ?..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(error),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                context.read<AuthBloc>().add(const AuthErrorDismissed());
-              }
+              if (error == null || error.isEmpty) return;
+              _scaffoldMessengerKey.currentState
+                ?..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(error),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              context.read<AuthBloc>().add(const AuthErrorDismissed());
             },
           ),
           BlocListener<PortfolioBloc, PortfolioState>(

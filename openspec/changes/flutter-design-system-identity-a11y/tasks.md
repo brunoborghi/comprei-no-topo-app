@@ -20,6 +20,7 @@
 - [x] 3.3 Acrescentar ao menu `Conta, Nuvem & Preferências` tamanho de texto, alto contraste, reduzir movimento e densidade, com controles do DS; verificar com widget test desktop e mobile de que as quatro opções aparecem e alteram o tema/layout.
 - [x] 3.4 Aplicar densidade `confortavel`/`compacta` em padding e linhas sem reduzir alvo abaixo de `44x44dp`; verificar com widget test do pager e de uma lista nos dois modos.
 - [x] 3.5 Persistir `textScale`, `highContrast` e `reduceMotion` no dispositivo e no perfil autenticado, com defaults para documento antigo; verificar com teste de hidratação de perfil sem os campos novos e com `firestore-contract.json` atualizado.
+- [x] 3.6 Aceitar `textScale`, `highContrast` e `reduceMotion` nas regras publicadas do Firestore e preservar a preferência local quando a gravação na nuvem falhar; verificar com teste de que um erro de preferência não reaplica o perfil anterior.
 
 ## 4. Catálogo Widgetbook
 

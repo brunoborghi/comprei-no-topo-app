@@ -15,3 +15,15 @@ O perfil do usuário MUST persistir `textScale`, `highContrast` e `reduceMotion`
 - **GIVEN** o usuário autenticado altera o tamanho de texto para `150` no dispositivo A
 - **WHEN** a mesma conta hidrata o perfil no dispositivo B
 - **THEN** o dispositivo B aplica escala de texto `150`, respeitando ainda o máximo com a escala do sistema
+
+#### Scenario: Regras aceitam os campos opcionais de acessibilidade
+- **GIVEN** um `/users/{uid}` já existente, com ou sem `textScale`, `highContrast` e `reduceMotion`
+- **WHEN** o cliente autenticado grava `textScale` em `{100, 115, 130, 150, 200}`, `highContrast` booleano ou `reduceMotion` booleano
+- **THEN** as regras do Firestore nomeado aceitam a criação e a atualização desses campos
+- **AND** documento antigo sem os campos continua válido na leitura
+
+#### Scenario: Falha de nuvem preserva a preferência local
+- **GIVEN** o usuário autenticado altera tamanho de texto, alto contraste ou reduzir movimento
+- **WHEN** a gravação no Firestore falha
+- **THEN** a preferência local permanece aplicada
+- **AND** o app informa a falha sem reaplicar o perfil anterior da nuvem

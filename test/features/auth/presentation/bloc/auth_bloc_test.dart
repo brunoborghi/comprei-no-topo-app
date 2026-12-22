@@ -116,6 +116,44 @@ void main() {
     );
 
     blocTest<AuthBloc, AuthState>(
+      'keeps the authenticated profile when preference sync fails',
+      build: () {
+        when(
+          () => repository.updatePreferences(
+            theme: any(named: 'theme'),
+            density: any(named: 'density'),
+            startMasked: any(named: 'startMasked'),
+            textScale: any(named: 'textScale'),
+            highContrast: any(named: 'highContrast'),
+            reduceMotion: any(named: 'reduceMotion'),
+          ),
+        ).thenAnswer(
+          (_) async => const Err(
+            FirestoreFailure(
+              message:
+                  'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
+            ),
+          ),
+        );
+        return buildBloc();
+      },
+      seed: () => AuthState(
+        status: AuthStatus.authenticated,
+        session: authenticatedSession,
+      ),
+      act: (bloc) => bloc.add(const AuthPreferencesRequested(textScale: 150)),
+      expect: () => [
+        isA<AuthState>()
+            .having((s) => s.session.profile.textScale, 'textScale', 100)
+            .having(
+              (s) => s.errorMessage,
+              'errorMessage',
+              'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
+            ),
+      ],
+    );
+
+    blocTest<AuthBloc, AuthState>(
       'returns to guest mode on AuthSignOutRequested success',
       build: () {
         when(() => repository.signOut())
