@@ -39,15 +39,15 @@ abstract interface class AuthRemoteDataSource {
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
+    int? textScale,
+    bool? highContrast,
+    bool? reduceMotion,
   });
 }
 
 @LazySingleton(as: AuthRemoteDataSource)
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
-  AuthRemoteDataSourceImpl(
-    this._firebaseAuth,
-    this._firestore,
-  );
+  AuthRemoteDataSourceImpl(this._firebaseAuth, this._firestore);
 
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
@@ -133,8 +133,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
 
     final email = user.email ?? '';
-    final displayName = (user.displayName != null &&
-            user.displayName!.trim().isNotEmpty)
+    final displayName =
+        (user.displayName != null && user.displayName!.trim().isNotEmpty)
         ? user.displayName!.trim()
         : (email.isNotEmpty ? email.split('@').first : 'Investidor');
 
@@ -147,6 +147,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       theme: localFallback.theme.value,
       density: localFallback.density.value,
       startMasked: localFallback.startMasked,
+      textScale: localFallback.textScale,
+      highContrast: localFallback.highContrast,
+      reduceMotion: localFallback.reduceMotion,
       createdAt: now,
       updatedAt: now,
     );
@@ -155,10 +158,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     batch.set(docRef, newModel.toFirestore(isCreate: true));
     await batch.commit();
 
-    return CloudProfileResolution(
-      profile: newModel,
-      existedBefore: false,
-    );
+    return CloudProfileResolution(profile: newModel, existedBefore: false);
   }
 
   @override
@@ -167,6 +167,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
+    int? textScale,
+    bool? highContrast,
+    bool? reduceMotion,
   }) async {
     final docRef = _firestore.collection('users').doc(uid);
     final updates = <String, dynamic>{
@@ -175,6 +178,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (theme != null) 'theme': theme.value,
       if (density != null) 'density': density.value,
       'startMasked': ?startMasked,
+      'textScale': ?textScale,
+      'highContrast': ?highContrast,
+      'reduceMotion': ?reduceMotion,
     };
 
     await docRef.set(updates, SetOptions(merge: true));

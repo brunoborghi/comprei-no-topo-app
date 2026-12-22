@@ -449,8 +449,8 @@ class CntDesktopSidebar extends StatelessWidget {
       curve: Curves.easeOutCubic,
       width: targetWidth,
       decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(right: BorderSide(color: c.borderSubtle, width: 1)),
+        color: c.chrome,
+        border: Border(right: BorderSide(color: c.chromeBorder, width: 1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -461,7 +461,7 @@ class CntDesktopSidebar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               border:
-                  Border(bottom: BorderSide(color: c.borderSubtle, width: 1)),
+                  Border(bottom: BorderSide(color: c.chromeBorder, width: 1)),
             ),
             child: Row(
               mainAxisAlignment: showRailOnly
@@ -489,7 +489,7 @@ class CntDesktopSidebar extends StatelessWidget {
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: -0.2,
-                                color: c.textPrimary,
+                                color: c.chromeText,
                               ),
                             ),
                           ),
@@ -507,7 +507,7 @@ class CntDesktopSidebar extends StatelessWidget {
                     child: Icon(
                       LucideIcons.chevronLeft,
                       size: 16,
-                      color: c.textSecondary,
+                      color: c.chromeMuted,
                     ),
                   ),
               ],
@@ -526,7 +526,7 @@ class CntDesktopSidebar extends StatelessWidget {
                   child: Icon(
                     LucideIcons.chevronRight,
                     size: 16,
-                    color: c.textSecondary,
+                    color: c.chromeMuted,
                   ),
                 ),
               ),
@@ -549,10 +549,10 @@ class CntDesktopSidebar extends StatelessWidget {
                         child: Text(
                           AppNavGroup.values[g].label,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
                             letterSpacing: 0.2,
-                            color: c.textSecondary.withValues(alpha: 0.85),
+                            color: c.chromeMuted,
                           ),
                         ),
                       ),
@@ -579,7 +579,7 @@ class CntDesktopSidebar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
+              border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
             ),
             child: Tooltip(
               message: 'Conta, Nuvem Firebase e Ajustes',
@@ -614,7 +614,7 @@ class CntDesktopSidebar extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
+                                  color: c.chromeText,
                                 ),
                               ),
                               const SizedBox(height: 1),
@@ -627,7 +627,7 @@ class CntDesktopSidebar extends StatelessWidget {
                                     size: 12,
                                     color: isCloudSynced
                                         ? c.positive
-                                        : c.textSecondary,
+                                        : c.chromeMuted,
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
@@ -638,10 +638,10 @@ class CntDesktopSidebar extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         color: isCloudSynced
                                             ? c.positive
-                                            : c.textSecondary,
+                                            : c.chromeMuted,
                                       ),
                                     ),
                                   ),
@@ -653,7 +653,7 @@ class CntDesktopSidebar extends StatelessWidget {
                         Icon(
                           LucideIcons.settings,
                           size: 16,
-                          color: c.textSecondary,
+                          color: c.chromeMuted,
                         ),
                       ],
                     ],
@@ -697,16 +697,20 @@ class CntTopHeader extends StatelessWidget {
     final showSearchText = width >= 960;
     final showQuotesText = width >= 1280;
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final headerHeight = (isMobile
+            ? AppLayoutTokens.headerHeightMobile
+            : AppLayoutTokens.headerHeightDesktop) *
+        (textScale > 1.15 ? textScale.clamp(1.0, 1.45) : 1.0);
+
     return Container(
-      height: isMobile
-          ? AppLayoutTokens.headerHeightMobile
-          : AppLayoutTokens.headerHeightDesktop,
+      height: headerHeight,
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? 14 : (width >= 1280 ? 32 : 24),
       ),
       decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(bottom: BorderSide(color: c.borderSubtle, width: 1)),
+        color: c.chrome,
+        border: Border(bottom: BorderSide(color: c.chromeBorder, width: 1)),
       ),
       child: Row(
         children: [
@@ -726,21 +730,15 @@ class CntTopHeader extends StatelessWidget {
                         destination.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: isMobile ? 15 : 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.25,
-                          color: c.textPrimary,
-                        ),
+                        style: context.cntText.headerTitle,
                       ),
                     ),
                     if (!isMobile && width >= 1024) ...[
                       const SizedBox(width: 8),
                       Text(
                         '· ${destination.group.label}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: c.textSecondary,
+                        style: context.cntText.label.copyWith(
+                          color: c.chromeMuted,
                         ),
                       ),
                     ],
@@ -752,10 +750,7 @@ class CntTopHeader extends StatelessWidget {
                     destination.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: c.textSecondary,
-                    ),
+                    style: context.cntText.label.copyWith(color: c.chromeMuted),
                   ),
                 ],
               ],
@@ -770,19 +765,19 @@ class CntTopHeader extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.search, size: 16, color: c.textSecondary),
+                Icon(LucideIcons.search, size: 16, color: c.chromeMuted),
                 if (showSearchText) ...[
                   const SizedBox(width: 8),
                   Text(
                     'Buscar ativo ou seção...',
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    style: context.cntText.label.copyWith(color: c.chromeMuted),
                   ),
                   const SizedBox(width: 8),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: c.elevated,
+                      color: c.chromeElevated,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -809,7 +804,7 @@ class CntTopHeader extends StatelessWidget {
                   Icon(
                     LucideIcons.refreshCw,
                     size: 14,
-                    color: quotesLoading ? c.accent : c.textSecondary,
+                    color: quotesLoading ? c.chromeAccent : c.chromeMuted,
                   ),
                   if (showQuotesText) ...[
                     const SizedBox(width: 6),
@@ -822,7 +817,7 @@ class CntTopHeader extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontFeatures: CntTheme.tabular,
-                        color: c.textSecondary,
+                        color: c.chromeMuted,
                       ),
                     ),
                   ],
@@ -840,7 +835,7 @@ class CntTopHeader extends StatelessWidget {
             child: Icon(
               isMasked ? LucideIcons.eyeOff : LucideIcons.eye,
               size: 16,
-              color: isMasked ? c.accent : c.textSecondary,
+              color: isMasked ? c.chromeAccent : c.chromeMuted,
             ),
           ),
 
@@ -855,7 +850,7 @@ class CntTopHeader extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 40),
               padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
               decoration: BoxDecoration(
-                color: c.primaryButtonBg,
+                color: c.chromeButtonBg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -907,14 +902,18 @@ class CntMobileBottomBar extends StatelessWidget {
     final isMoreActive =
         AppDestination.mobileOverflow.contains(activeDestination);
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final barHeight = AppLayoutTokens.mobileBottomBarHeight *
+        (textScale > 1.15 ? textScale.clamp(1.0, 1.4) : 1.0);
+
     return Container(
       padding: EdgeInsets.only(left: 4, right: 4, bottom: bottomInset),
       decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(top: BorderSide(color: c.borderSubtle, width: 1)),
+        color: c.chrome,
+        border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
       ),
       child: SizedBox(
-        height: AppLayoutTokens.mobileBottomBarHeight,
+        height: barHeight,
         child: Row(
           children: [
             for (final tab in AppDestination.mobilePrimary)
@@ -981,7 +980,7 @@ class _SidebarNavItem extends StatelessWidget {
                 Icon(
                   destination.icon,
                   size: 17,
-                  color: active ? c.accent : c.textSecondary,
+                  color: active ? c.chromeAccent : c.chromeMuted,
                 ),
                 if (!railOnly) ...[
                   const SizedBox(width: 10),
@@ -993,7 +992,7 @@ class _SidebarNavItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: active ? c.textPrimary : c.textSecondary,
+                        color: active ? c.chromeText : c.chromeMuted,
                       ),
                     ),
                   ),
@@ -1014,13 +1013,19 @@ class _SidebarNavItem extends StatelessWidget {
       ),
     );
 
+    final labeled = Semantics(
+      button: true,
+      selected: active,
+      label: destination.label,
+      child: item,
+    );
     if (railOnly) {
       return Tooltip(
         message: '${destination.label} — ${destination.group.label}',
-        child: item,
+        child: labeled,
       );
     }
-    return item;
+    return labeled;
   }
 }
 
@@ -1042,14 +1047,21 @@ class _MobileBarTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final fg = active ? c.accent : c.textSecondary;
+    final fg = active ? c.chromeAccent : c.chromeMuted;
 
-    return CntPressable(
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: CntPressable(
       borderRadius: BorderRadius.circular(10),
       haptic: CntHapticLevel.selection,
       onTap: onTap,
       child: SizedBox(
-        height: 56,
+        height: 56 *
+            (MediaQuery.textScalerOf(context).scale(1) > 1.15
+                ? MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4)
+                : 1.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1077,9 +1089,7 @@ class _MobileBarTab extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.0,
+              style: context.cntText.bottomBarLabel.copyWith(
                 fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                 color: fg,
               ),
@@ -1087,6 +1097,7 @@ class _MobileBarTab extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -1255,11 +1266,11 @@ class _HeaderControlButton extends StatelessWidget {
     final c = context.cnt;
 
     final button = Material(
-      color: active ? c.primary.withValues(alpha: 0.15) : c.card,
+      color: active ? c.chromeAccent.withValues(alpha: 0.15) : c.chromeElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-          color: active ? c.primary : c.borderSubtle,
+          color: active ? c.chromeAccent : c.chromeBorder,
           width: 1,
         ),
       ),
@@ -1277,10 +1288,17 @@ class _HeaderControlButton extends StatelessWidget {
       ),
     );
 
+    final labeled = Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: tooltip,
+      selected: active,
+      child: button,
+    );
     if (tooltip != null) {
-      return Tooltip(message: tooltip!, child: button);
+      return Tooltip(message: tooltip!, child: labeled);
     }
-    return button;
+    return labeled;
   }
 }
 

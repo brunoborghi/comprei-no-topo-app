@@ -80,8 +80,9 @@ class _CntPressableState extends State<CntPressable> {
 
     return AnimatedScale(
       scale: (_pressed && active && !reduceMotion) ? widget.pressedScale : 1.0,
-      duration:
-          reduceMotion ? Duration.zero : const Duration(milliseconds: 140),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 140),
       curve: Curves.easeOutCubic,
       child: ClipRRect(
         borderRadius: widget.borderRadius,
@@ -272,7 +273,8 @@ class CntUserAvatar extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final trimmedUrl = photoUrl?.trim();
-    final hasValidPhoto = trimmedUrl != null &&
+    final hasValidPhoto =
+        trimmedUrl != null &&
         (trimmedUrl.startsWith('https://') || trimmedUrl.startsWith('http://'));
 
     final fallback = Center(
@@ -291,10 +293,7 @@ class CntUserAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: c.primarySoft,
-        border: Border.all(
-          color: c.primary.withValues(alpha: 0.35),
-          width: 1,
-        ),
+        border: Border.all(color: c.primary.withValues(alpha: 0.35), width: 1),
       ),
       child: ClipOval(
         child: hasValidPhoto
@@ -394,22 +393,16 @@ class CntSectionCard extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
-    final isCompactPadding = width < 640;
+    final density = context.cntDensity;
+    final isCompactPadding = width < 640 || density.compact;
 
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (title != null)
-          Text(
-            title!,
-            style: t.sectionTitle,
-          ),
+        if (title != null) Text(title!, style: t.sectionTitle),
         if (subtitle != null) ...[
           const SizedBox(height: 3),
-          Text(
-            subtitle!,
-            style: t.label.copyWith(height: 1.4),
-          ),
+          Text(subtitle!, style: t.label.copyWith(height: 1.4)),
         ],
       ],
     );
@@ -420,7 +413,11 @@ class CntSectionCard extends StatelessWidget {
             (width < 768 || constraints.maxWidth < 560) && action != null;
 
         return Container(
-          padding: padding ?? EdgeInsets.all(isCompactPadding ? 16 : 24),
+          padding:
+              padding ??
+              EdgeInsets.all(
+                isCompactPadding ? density.cardPadding : density.sectionPadding,
+              ),
           decoration: BoxDecoration(
             color: c.card,
             borderRadius: BorderRadius.circular(18),
@@ -492,7 +489,7 @@ class CntSegmentedTabs<T> extends StatelessWidget {
               ? Duration.zero
               : const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 34),
+          constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -566,8 +563,9 @@ class CntMaskedValue extends StatelessWidget {
       style: isMasked
           ? baseStyle.copyWith(
               letterSpacing: 1.2,
-              color: (baseStyle.color ?? context.cnt.textPrimary)
-                  .withValues(alpha: 0.75),
+              color: (baseStyle.color ?? context.cnt.textPrimary).withValues(
+                alpha: 0.75,
+              ),
             )
           : baseStyle,
     );
@@ -593,11 +591,7 @@ class CntStatusText extends StatelessWidget {
 
     return Text(
       status,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: color,
-      ),
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color),
     );
   }
 }
@@ -749,9 +743,7 @@ class CntFilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? c.primarySoft : c.elevated.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? c.primary : c.borderSubtle,
-          ),
+          border: Border.all(color: selected ? c.primary : c.borderSubtle),
         ),
         child: Text(
           label,
@@ -1019,11 +1011,7 @@ class _CntFilterBarState extends State<CntFilterBar> {
                         borderRadius: BorderRadius.circular(4),
                         haptic: CntHapticLevel.selection,
                         onTap: chip.onRemove,
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 12,
-                          color: c.primary,
-                        ),
+                        child: Icon(LucideIcons.x, size: 12, color: c.primary),
                       ),
                     ],
                   ),
@@ -1056,7 +1044,6 @@ class _CntFilterBarState extends State<CntFilterBar> {
   }
 }
 
-
 /// Safe-area wrapper for modal bottom sheets on Android (3-button & edge-to-edge)
 /// and iOS, ensuring the bottom-most controls are never obscured by OS bars or keyboard.
 class CntBottomSheetContainer extends StatelessWidget {
@@ -1078,7 +1065,9 @@ class CntBottomSheetContainer extends StatelessWidget {
     final keyboardBottom = mq.viewInsets.bottom;
     final extraBottom = keyboardBottom > 0
         ? keyboardBottom + 12
-        : (systemBottom > 0 ? systemBottom + minBottomPadding : minBottomPadding);
+        : (systemBottom > 0
+              ? systemBottom + minBottomPadding
+              : minBottomPadding);
 
     return Padding(
       padding: EdgeInsets.only(bottom: extraBottom),
@@ -1314,8 +1303,8 @@ Future<T?> showCntRightDrawer<T>({
     final mq = MediaQuery.of(sheetCtx);
     final bottomInset = isMobile
         ? (mq.viewPadding.bottom > mq.padding.bottom
-            ? mq.viewPadding.bottom
-            : mq.padding.bottom)
+              ? mq.viewPadding.bottom
+              : mq.padding.bottom)
         : 0.0;
 
     return Container(
@@ -1340,10 +1329,7 @@ Future<T?> showCntRightDrawer<T>({
                       Text(title, style: t.pageTitle),
                       if (subtitle != null) ...[
                         const SizedBox(height: 3),
-                        Text(
-                          subtitle,
-                          style: t.label.copyWith(height: 1.35),
-                        ),
+                        Text(subtitle, style: t.label.copyWith(height: 1.35)),
                       ],
                     ],
                   ),

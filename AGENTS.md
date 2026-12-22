@@ -12,7 +12,7 @@ Este repositório Flutter (Repo B) é alimentado continuamente pelo protótipo w
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
 2. `openspec/contracts/openapi.yaml` (contratos HTTP 1:1 do backend **.NET 10 Cloud Run** e Node.js Preview)
-3. `openspec/contracts/design-tokens.json` (cores Obsidian Dark / Editorial Light, tipografia, breakpoints)
+3. `openspec/contracts/design-tokens.json` (identidade grafite sóbrio / papel quente publicada pelo Flutter, tipografia, chrome e breakpoints)
 4. `openspec/specs/<capability>/spec.md` (requisitos e cenários Given/When/Then, incluindo `auth-and-security`)
 5. `openspec/flutter-baseline.md` e `openspec/flutter-overrides.md` (baseline real do Flutter e customizações Categoria A protegidas)
 6. `openspec/changes/<change-id>/` (deltas ainda não arquivados vindos do protótipo)
@@ -96,10 +96,11 @@ features/<feature>/
 2. **Backend `.NET 10` Cloud Run + IA 100% Server-Side:** Nunca colocar `GEMINI_API_KEY` ou `BRAPI_TOKEN` no código Flutter. Toda chamada `/api/*` (mercado, catálogo, proventos, logos e IA) passa pelo backend `.NET 10` no Cloud Run (`https://comprei-no-topo-api-dotnet10-213953763714.us-west2.run.app`, configurável via `--dart-define=API_BASE_URL`) autenticada com `Authorization: Bearer <Firebase ID Token>`.
 3. **Login Gate Obrigatório (Zero Modo Visitante):** Toda sessão deve autenticar via Google/Firebase Auth e validar `GET /api/auth/me` (`200 OK`) na allowlist do servidor antes de disparar chamadas `/api/*` ou leituras Firestore. Contas fora da allowlist (`403`) devem permanecer bloqueadas na tela de Acesso Restrito.
 4. **Preservação de Overrides Manuais do Flutter (Categoria A):** Melhorias manuais de UI/UX, responsividade mobile/tablet/desktop, gestos e animações registradas em `openspec/flutter-overrides.md` (`lib/features/**/presentation/pages/`, `lib/features/**/presentation/widgets/`, `lib/core/widgets/app_shell.dart`, `lib/core/theme/`) **DEVEM** ser preservadas durante reconciliações de contrato/rede.
-5. **Paridade Visual 1:1, Tipografia & Leitura Obrigatória de `openspec/_web_ref/src/`:**
-   - **ANTES** de criar uma tela nova, leia o componente React equivalente em `openspec/_web_ref/src/views/*.tsx` e `components/*.tsx`. Nunca simplifique, centralize tabelas ou omita funções.
+5. **Identidade visual Flutter, Tipografia & leitura funcional de `openspec/_web_ref/src/`:**
+   - O Flutter lidera a identidade visual. `openspec/contracts/design-tokens.json` é publicado a partir do app; o protótipo web não dita mais paleta nem escala tipográfica.
+   - **ANTES** de criar uma tela nova, leia o componente React equivalente em `openspec/_web_ref/src/views/*.tsx` e `components/*.tsx` para não omitir função. A paridade 1:1 de pixels com o protótipo web não é obrigatória.
    - **Tipografia Unificada:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em 100% dos KPIs, tabelas, moedas, porcentagens e legendas (via `context.cntText` pré-computado). **`IBM Plex Mono` é PROIBIDA** em KPIs, tabelas e legendas — usada APENAS no atalho `⌘K` e no eixo interno do TradingView.
-   - Paleta **Obsidian Violet Dark** (`#120E20`, `#161126`, `#1B152E`, CTA primário `#7C3AED` + texto `#FFFFFF`, `#9D7BFF`, `#34D399`, `#FB7185`) e **Editorial Light** (`#F6F5FA`, `#FFFFFF`, `#6335C9`).
+   - Paleta **Grafite Sóbrio** (`#101114`, `#16171C`, `#1C1D24`, CTA `#7C3AED` + texto `#FFFFFF`, acento `#A78BFA`) e **Papel Quente** (`#F4F1EA`, `#FFFCF7`, CTA `#5B2BB8`), com chrome grafite `#16141A` no tema claro.
    - Superfícies flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`), ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
    - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`syncfusion_flutter_charts`** (`animationDuration: 0` em gráficos reativos, envolvido em `RepaintBoundary`).
 6. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
@@ -119,7 +120,7 @@ features/<feature>/
 Consulte as regras detalhadas em `.agents/rules/`:
 - `01-clean-architecture.md` — Fronteiras de dependência, Result/Failure e organização feature-first.
 - `02-bloc-state-management.md` — Convenções de `Bloc` vs `Cubit`, estados selados e reatividade Firestore.
-- `03-responsive-design-tokens.md` — Paridade visual 1:1 (Obsidian Violet / Editorial Light), política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
+- `03-responsive-design-tokens.md` — Identidade Flutter (Grafite Sóbrio / Papel Quente), `design-tokens.json` publicado pelo Flutter, política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
 - `04-firebase-and-cloudrun-api.md` — Contratos Firestore, `databaseId` nomeado, `Dio` e resiliência IA.
 - `05-testing-and-quality.md` — Pirâmide de testes (`domain`, `bloc_test`, widget) e critérios de aceite.
 - `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, Syncfusion Charts e mapa tela-a-tela `openspec/_web_ref/src/`.

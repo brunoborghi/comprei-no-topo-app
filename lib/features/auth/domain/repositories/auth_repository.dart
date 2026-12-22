@@ -24,5 +24,8 @@ abstract interface class AuthRepository {
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
+    int? textScale,
+    bool? highContrast,
+    bool? reduceMotion,
   });
 }

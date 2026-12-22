@@ -1,0 +1,60 @@
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  late SharedPreferences prefs;
+
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
+  });
+
+  testWidgets(
+    'mobile 390px header title and bottom bar labels honor the typography floor',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => ThemeCubit(prefs)),
+            BlocProvider(create: (_) => PrivacyCubit(prefs)),
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(390, 844)),
+            child: MaterialApp(
+              theme: CntTheme.light(),
+              darkTheme: CntTheme.dark(),
+              themeMode: ThemeMode.light,
+              home: AppShell(
+                currentIndex: 0,
+                onSelectDestination: (_) {},
+                body: const Center(child: Text('Conteúdo')),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final headerTitle = tester.widget<Text>(find.text('Visão Geral'));
+      expect(headerTitle.style?.fontSize, greaterThanOrEqualTo(20));
+
+      final bottomLabel = tester.widget<Text>(find.text('Início'));
+      expect(bottomLabel.style?.fontSize, greaterThanOrEqualTo(13));
+    },
+  );
+}

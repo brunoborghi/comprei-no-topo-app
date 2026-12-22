@@ -39,6 +39,9 @@ final class UserProfileEntity extends Equatable {
     required this.theme,
     required this.density,
     required this.startMasked,
+    this.textScale = 100,
+    this.highContrast = false,
+    this.reduceMotion = false,
     required this.createdAt,
     required this.updatedAt,
     this.classTargets = const {},
@@ -52,6 +55,9 @@ final class UserProfileEntity extends Equatable {
     AppThemePreference theme = AppThemePreference.dark,
     AppDensityPreference density = AppDensityPreference.confortavel,
     bool startMasked = false,
+    int textScale = 100,
+    bool highContrast = false,
+    bool reduceMotion = false,
   }) {
     final now = DateTime.now().toUtc();
     return UserProfileEntity(
@@ -62,6 +68,9 @@ final class UserProfileEntity extends Equatable {
       theme: theme,
       density: density,
       startMasked: startMasked,
+      textScale: textScale,
+      highContrast: highContrast,
+      reduceMotion: reduceMotion,
       createdAt: now,
       updatedAt: now,
       isGuest: true,
@@ -76,6 +85,9 @@ final class UserProfileEntity extends Equatable {
   final AppThemePreference theme;
   final AppDensityPreference density;
   final bool startMasked;
+  final int textScale;
+  final bool highContrast;
+  final bool reduceMotion;
   final Map<String, double> classTargets;
   final Map<String, int> cerradoNotes;
   final List<String> watchlistIds;
@@ -93,6 +105,9 @@ final class UserProfileEntity extends Equatable {
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
+    int? textScale,
+    bool? highContrast,
+    bool? reduceMotion,
     Map<String, double>? classTargets,
     Map<String, int>? cerradoNotes,
     List<String>? watchlistIds,
@@ -110,6 +125,9 @@ final class UserProfileEntity extends Equatable {
       theme: theme ?? this.theme,
       density: density ?? this.density,
       startMasked: startMasked ?? this.startMasked,
+      textScale: textScale ?? this.textScale,
+      highContrast: highContrast ?? this.highContrast,
+      reduceMotion: reduceMotion ?? this.reduceMotion,
       classTargets: classTargets ?? this.classTargets,
       cerradoNotes: cerradoNotes ?? this.cerradoNotes,
       watchlistIds: watchlistIds ?? this.watchlistIds,
@@ -122,20 +140,23 @@ final class UserProfileEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        ownerId,
-        displayName,
-        email,
-        initials,
-        photoUrl,
-        theme,
-        density,
-        startMasked,
-        classTargets,
-        cerradoNotes,
-        watchlistIds,
-        compareTickers,
-        createdAt,
-        updatedAt,
-        isGuest,
-      ];
+    ownerId,
+    displayName,
+    email,
+    initials,
+    photoUrl,
+    theme,
+    density,
+    startMasked,
+    textScale,
+    highContrast,
+    reduceMotion,
+    classTargets,
+    cerradoNotes,
+    watchlistIds,
+    compareTickers,
+    createdAt,
+    updatedAt,
+    isGuest,
+  ];
 }

@@ -3,15 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Official Design Tokens for Comprei no Topo (Flutter Android, iOS & Web).
-/// Mapped 1:1 from `openspec/antigravity/reference/cnt_design_system.dart` and
-/// `openspec/contracts/design-tokens.json`.
+/// Published from Flutter into `openspec/contracts/design-tokens.json`.
 ///
 /// Key guarantees:
 /// 1. 100% `IBM Plex Sans` + `FontFeature.tabularFigures()` for ALL KPIs, tables,
 ///    prices, percentages, and legends. `IBM Plex Mono` is ONLY for `kbdShortcut` (`⌘K`).
 /// 2. Zero `GoogleFonts.*()` calls inside `Widget.build()` — all themes and
 ///    `CntTextStyles` are statically cached.
-/// 3. Primary CTA contrast WCAG AA: `#7C3AED` + `#FFFFFF` in Dark (`#6335C9` in Light).
+/// 3. Primary CTA contrast WCAG AA: `#7C3AED` + `#FFFFFF` in Dark (`#5B2BB8` in Light).
 @immutable
 class CntColors extends ThemeExtension<CntColors> {
   const CntColors({
@@ -21,6 +20,13 @@ class CntColors extends ThemeExtension<CntColors> {
     required this.elevated,
     required this.fieldWell,
     required this.sidebar,
+    required this.chrome,
+    required this.chromeText,
+    required this.chromeMuted,
+    required this.chromeAccent,
+    required this.chromeElevated,
+    required this.chromeBorder,
+    required this.chromeButtonBg,
     required this.primary,
     required this.primaryButtonBg,
     required this.primaryButtonFg,
@@ -40,7 +46,9 @@ class CntColors extends ThemeExtension<CntColors> {
     required this.textSecondary,
     required this.borderSubtle,
     required this.borderStrong,
+    required this.focus,
     required this.heatLevels,
+    this.highContrast = false,
   });
 
   final Color canvas;
@@ -49,6 +57,13 @@ class CntColors extends ThemeExtension<CntColors> {
   final Color elevated;
   final Color fieldWell;
   final Color sidebar;
+  final Color chrome;
+  final Color chromeText;
+  final Color chromeMuted;
+  final Color chromeAccent;
+  final Color chromeElevated;
+  final Color chromeBorder;
+  final Color chromeButtonBg;
   final Color primary;
   final Color primaryButtonBg;
   final Color primaryButtonFg;
@@ -68,7 +83,9 @@ class CntColors extends ThemeExtension<CntColors> {
   final Color textSecondary;
   final Color borderSubtle;
   final Color borderStrong;
+  final Color focus;
   final List<Color> heatLevels;
+  final bool highContrast;
 
   /// Harmonized asset class palette (Obsidian Dark default).
   /// For theme-aware charts, prefer `context.cnt.assetClassColor(label)`.
@@ -106,7 +123,7 @@ class CntColors extends ThemeExtension<CntColors> {
   static const Color benchmarkIfix = Color(0xFFFB7185);
   static const Color benchmarkSp500 = Color(0xFF60A5FA);
 
-  /// Returns whether this token set represents Obsidian Dark.
+  /// Returns whether this token set represents the sober graphite dark theme.
   bool get isDarkPalette => canvas.computeLuminance() < 0.25;
 
   /// Theme-calibrated asset class color harmonized with Obsidian Violet.
@@ -123,8 +140,8 @@ class CntColors extends ThemeExtension<CntColors> {
       'ipca' => dark ? const Color(0xFFF59E0B) : const Color(0xFFD97706),
       'ibov' => dark ? const Color(0xFF34D399) : const Color(0xFF059669),
       'ifix' => dark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
-      'sp500' || 's&p 500' =>
-        dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+      'sp500' ||
+      's&p 500' => dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
       _ => primary,
     };
   }
@@ -146,20 +163,27 @@ class CntColors extends ThemeExtension<CntColors> {
     'macd': Color(0xFF34D399),
   };
 
-  /// Obsidian Dark — Default Theme (1:1 with `.dark` in `src/index.css`).
+  /// Grafite Sóbrio — default dark theme.
   static const CntColors dark = CntColors(
-    canvas: Color(0xFF120E20),
-    surface: Color(0xFF161126),
-    card: Color(0xFF1B152E),
-    elevated: Color(0xFF241C3B),
-    fieldWell: Color(0xFF100C1D),
-    sidebar: Color(0xFF0E0B1A),
-    primary: Color(0xFF9D7BFF),
-    primaryButtonBg: Color(0xFF7C3AED), // WCAG AA contrast with #FFFFFF
+    canvas: Color(0xFF101114),
+    surface: Color(0xFF16171C),
+    card: Color(0xFF1C1D24),
+    elevated: Color(0xFF262830),
+    fieldWell: Color(0xFF0C0D10),
+    sidebar: Color(0xFF0C0D10),
+    chrome: Color(0xFF0C0D10),
+    chromeText: Color(0xFFF4F4F5),
+    chromeMuted: Color(0xFFB4B4BE),
+    chromeAccent: Color(0xFFC4B5FD),
+    chromeElevated: Color(0xFF1C1D24),
+    chromeBorder: Color(0x14FFFFFF),
+    chromeButtonBg: Color(0xFF7C3AED),
+    primary: Color(0xFFA78BFA),
+    primaryButtonBg: Color(0xFF7C3AED),
     primaryButtonFg: Color(0xFFFFFFFF),
-    primaryHover: Color(0xFFAE90FF),
-    primarySoft: Color(0x249D7BFF), // rgba(157,123,255,0.14)
-    onPrimary: Color(0xFF120E20),
+    primaryHover: Color(0xFFC4B5FD),
+    primarySoft: Color(0x29A78BFA),
+    onPrimary: Color(0xFF101114),
     accent: Color(0xFFC4B5FD),
     info: Color(0xFF38BDF8),
     infoSoft: Color(0x2138BDF8),
@@ -169,35 +193,43 @@ class CntColors extends ThemeExtension<CntColors> {
     negativeSoft: Color(0x1FFB7185),
     warning: Color(0xFFFBBF24),
     warningSoft: Color(0x1FFBBF24),
-    textPrimary: Color(0xFFF7F5FF),
-    textSecondary: Color(0xFFA99FC4),
-    borderSubtle: Color(0x12FFFFFF), // rgba(255,255,255,0.07)
-    borderStrong: Color(0x2EFFFFFF), // rgba(255,255,255,0.18)
+    textPrimary: Color(0xFFF4F4F5),
+    textSecondary: Color(0xFFB4B4BE),
+    borderSubtle: Color(0x1AFFFFFF),
+    borderStrong: Color(0x38FFFFFF),
+    focus: Color(0xFFC4B5FD),
     heatLevels: [
-      Color(0xFF171227),
-      Color(0xFF2A2042),
-      Color(0xFF3E2D66),
-      Color(0xFF5D409B),
-      Color(0xFF7E55CE),
-      Color(0xFFB294FF),
+      Color(0xFF16171C),
+      Color(0xFF24252E),
+      Color(0xFF3A2A5C),
+      Color(0xFF5B3A9A),
+      Color(0xFF7C4FD4),
+      Color(0xFFC4B5FD),
     ],
   );
 
-  /// Editorial Light (1:1 with `:root` in `src/index.css`).
+  /// Papel Quente — light content theme with graphite chrome.
   static const CntColors light = CntColors(
-    canvas: Color(0xFFF6F5FA),
-    surface: Color(0xFFFFFFFF),
-    card: Color(0xFFFFFFFF),
-    elevated: Color(0xFFF2EFFA),
-    fieldWell: Color(0xFFF3F1F9),
-    sidebar: Color(0xFF141024),
-    primary: Color(0xFF6335C9),
-    primaryButtonBg: Color(0xFF6335C9),
+    canvas: Color(0xFFF4F1EA),
+    surface: Color(0xFFFBF8F2),
+    card: Color(0xFFFFFCF7),
+    elevated: Color(0xFFEBE6DC),
+    fieldWell: Color(0xFFF0EBE3),
+    sidebar: Color(0xFF16141A),
+    chrome: Color(0xFF16141A),
+    chromeText: Color(0xFFF4F4F5),
+    chromeMuted: Color(0xFFB4B4BE),
+    chromeAccent: Color(0xFFC4B5FD),
+    chromeElevated: Color(0xFF221F28),
+    chromeBorder: Color(0x14FFFFFF),
+    chromeButtonBg: Color(0xFF7C3AED),
+    primary: Color(0xFF5B2BB8),
+    primaryButtonBg: Color(0xFF5B2BB8),
     primaryButtonFg: Color(0xFFFFFFFF),
-    primaryHover: Color(0xFF5328B5),
-    primarySoft: Color(0x176335C9), // rgba(99,53,201,0.09)
+    primaryHover: Color(0xFF4C2399),
+    primarySoft: Color(0x1A5B2BB8),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFF5933A6),
+    accent: Color(0xFF5B2BB8),
     info: Color(0xFF0369A1),
     infoSoft: Color(0x170369A1),
     positive: Color(0xFF047857),
@@ -206,18 +238,39 @@ class CntColors extends ThemeExtension<CntColors> {
     negativeSoft: Color(0x17BE123C),
     warning: Color(0xFFB45309),
     warningSoft: Color(0x1AB45309),
-    textPrimary: Color(0xFF141024),
-    textSecondary: Color(0xFF5B5570),
-    borderSubtle: Color(0x14141024), // rgba(20,16,36,0.08)
-    borderStrong: Color(0x2E141024), // rgba(20,16,36,0.18)
+    textPrimary: Color(0xFF1C1915),
+    textSecondary: Color(0xFF5C564E),
+    borderSubtle: Color(0x1F1C1915),
+    borderStrong: Color(0x3D1C1915),
+    focus: Color(0xFF5B2BB8),
     heatLevels: [
-      Color(0xFFF5F3FA),
-      Color(0xFFECE4FC),
-      Color(0xFFDACAFB),
-      Color(0xFFB99CF5),
-      Color(0xFF8E63DE),
-      Color(0xFF6335C9),
+      Color(0xFFEBE6DC),
+      Color(0xFFDDD4F0),
+      Color(0xFFC4B5FD),
+      Color(0xFFA78BFA),
+      Color(0xFF7C3AED),
+      Color(0xFF5B2BB8),
     ],
+  );
+
+  static final CntColors darkHighContrast = dark.copyWith(
+    textSecondary: const Color(0xFFE8E8EE),
+    chromeMuted: const Color(0xFFE8E8EE),
+    borderSubtle: const Color(0x52FFFFFF),
+    borderStrong: const Color(0x85FFFFFF),
+    chromeBorder: const Color(0x52FFFFFF),
+    focus: const Color(0xFFE9D5FF),
+    highContrast: true,
+  );
+
+  static final CntColors lightHighContrast = light.copyWith(
+    textSecondary: const Color(0xFF2F2B26),
+    chromeMuted: const Color(0xFFE8E8EE),
+    borderSubtle: const Color(0x5C1C1915),
+    borderStrong: const Color(0x8F1C1915),
+    chromeBorder: const Color(0x52FFFFFF),
+    focus: const Color(0xFF3B1A7A),
+    highContrast: true,
   );
 
   @override
@@ -228,6 +281,13 @@ class CntColors extends ThemeExtension<CntColors> {
     Color? elevated,
     Color? fieldWell,
     Color? sidebar,
+    Color? chrome,
+    Color? chromeText,
+    Color? chromeMuted,
+    Color? chromeAccent,
+    Color? chromeElevated,
+    Color? chromeBorder,
+    Color? chromeButtonBg,
     Color? primary,
     Color? primaryButtonBg,
     Color? primaryButtonFg,
@@ -247,7 +307,9 @@ class CntColors extends ThemeExtension<CntColors> {
     Color? textSecondary,
     Color? borderSubtle,
     Color? borderStrong,
+    Color? focus,
     List<Color>? heatLevels,
+    bool? highContrast,
   }) {
     return CntColors(
       canvas: canvas ?? this.canvas,
@@ -256,6 +318,13 @@ class CntColors extends ThemeExtension<CntColors> {
       elevated: elevated ?? this.elevated,
       fieldWell: fieldWell ?? this.fieldWell,
       sidebar: sidebar ?? this.sidebar,
+      chrome: chrome ?? this.chrome,
+      chromeText: chromeText ?? this.chromeText,
+      chromeMuted: chromeMuted ?? this.chromeMuted,
+      chromeAccent: chromeAccent ?? this.chromeAccent,
+      chromeElevated: chromeElevated ?? this.chromeElevated,
+      chromeBorder: chromeBorder ?? this.chromeBorder,
+      chromeButtonBg: chromeButtonBg ?? this.chromeButtonBg,
       primary: primary ?? this.primary,
       primaryButtonBg: primaryButtonBg ?? this.primaryButtonBg,
       primaryButtonFg: primaryButtonFg ?? this.primaryButtonFg,
@@ -275,7 +344,9 @@ class CntColors extends ThemeExtension<CntColors> {
       textSecondary: textSecondary ?? this.textSecondary,
       borderSubtle: borderSubtle ?? this.borderSubtle,
       borderStrong: borderStrong ?? this.borderStrong,
+      focus: focus ?? this.focus,
       heatLevels: heatLevels ?? this.heatLevels,
+      highContrast: highContrast ?? this.highContrast,
     );
   }
 
@@ -289,6 +360,13 @@ class CntColors extends ThemeExtension<CntColors> {
       elevated: Color.lerp(elevated, other.elevated, t)!,
       fieldWell: Color.lerp(fieldWell, other.fieldWell, t)!,
       sidebar: Color.lerp(sidebar, other.sidebar, t)!,
+      chrome: Color.lerp(chrome, other.chrome, t)!,
+      chromeText: Color.lerp(chromeText, other.chromeText, t)!,
+      chromeMuted: Color.lerp(chromeMuted, other.chromeMuted, t)!,
+      chromeAccent: Color.lerp(chromeAccent, other.chromeAccent, t)!,
+      chromeElevated: Color.lerp(chromeElevated, other.chromeElevated, t)!,
+      chromeBorder: Color.lerp(chromeBorder, other.chromeBorder, t)!,
+      chromeButtonBg: Color.lerp(chromeButtonBg, other.chromeButtonBg, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
       primaryButtonBg: Color.lerp(primaryButtonBg, other.primaryButtonBg, t)!,
       primaryButtonFg: Color.lerp(primaryButtonFg, other.primaryButtonFg, t)!,
@@ -308,6 +386,8 @@ class CntColors extends ThemeExtension<CntColors> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
       borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      focus: Color.lerp(focus, other.focus, t)!,
+      highContrast: t < 0.5 ? highContrast : other.highContrast,
       heatLevels: [
         for (var i = 0; i < heatLevels.length; i++)
           Color.lerp(heatLevels[i], other.heatLevels[i], t)!,
@@ -322,6 +402,7 @@ class CntColors extends ThemeExtension<CntColors> {
 class CntTextStyles extends ThemeExtension<CntTextStyles> {
   const CntTextStyles({
     required this.pageTitle,
+    required this.headerTitle,
     required this.sectionTitle,
     required this.kpiValue,
     required this.kpiValueSm,
@@ -331,10 +412,13 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     required this.label,
     required this.labelSemiBold,
     required this.micro,
+    required this.bottomBarLabel,
+    required this.chartAxis,
     required this.kbdShortcut,
   });
 
   final TextStyle pageTitle;
+  final TextStyle headerTitle;
   final TextStyle sectionTitle;
   final TextStyle kpiValue;
   final TextStyle kpiValueSm;
@@ -344,6 +428,8 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
   final TextStyle label;
   final TextStyle labelSemiBold;
   final TextStyle micro;
+  final TextStyle bottomBarLabel;
+  final TextStyle chartAxis;
 
   /// ONLY place using `IBM Plex Mono` in Flutter UI (`⌘K` shortcut hint).
   final TextStyle kbdShortcut;
@@ -359,21 +445,28 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     return CntTextStyles(
       pageTitle: TextStyle(
         fontFamily: sansFamily,
-        fontSize: 16,
+        fontSize: 22,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.25,
         color: c.textPrimary,
       ),
+      headerTitle: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: isMobile ? 20 : 22,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.25,
+        color: c.chromeText,
+      ),
       sectionTitle: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 16 : 15,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
         color: c.textPrimary,
       ),
       kpiValue: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 19 : 24,
+        fontSize: isMobile ? 24 : 28,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.5,
         fontFeatures: tabular,
@@ -381,7 +474,7 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
       ),
       kpiValueSm: TextStyle(
         fontFamily: sansFamily,
-        fontSize: 18,
+        fontSize: isMobile ? 24 : 28,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
         fontFeatures: tabular,
@@ -389,39 +482,53 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
       ),
       body: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 14.5 : 14,
+        fontSize: isMobile ? 16 : 15,
         fontWeight: FontWeight.w400,
         color: c.textPrimary,
       ),
       bodySemiBold: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 14 : 13,
+        fontSize: isMobile ? 16 : 15,
         fontWeight: FontWeight.w600,
         color: c.textPrimary,
       ),
       tableValue: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 13.5 : 13,
+        fontSize: isMobile ? 16 : 15,
         fontWeight: FontWeight.w600,
         fontFeatures: tabular,
         color: c.textPrimary,
       ),
       label: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 13 : 12,
+        fontSize: isMobile ? 14 : 13,
         fontWeight: FontWeight.w400,
         color: c.textSecondary,
       ),
       labelSemiBold: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 13 : 12,
+        fontSize: isMobile ? 14 : 13,
         fontWeight: FontWeight.w600,
         fontFeatures: tabular,
         color: c.textPrimary,
       ),
       micro: TextStyle(
         fontFamily: sansFamily,
-        fontSize: isMobile ? 12 : 11,
+        fontSize: isMobile ? 14 : 12,
+        fontWeight: FontWeight.w500,
+        fontFeatures: tabular,
+        color: c.textSecondary,
+      ),
+      bottomBarLabel: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: 13,
+        height: 1.0,
+        fontWeight: FontWeight.w500,
+        color: c.chromeMuted,
+      ),
+      chartAxis: TextStyle(
+        fontFamily: sansFamily,
+        fontSize: 11,
         fontWeight: FontWeight.w500,
         fontFeatures: tabular,
         color: c.textSecondary,
@@ -430,7 +537,7 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
         fontFamily: monoFamily,
         fontSize: 10,
         fontWeight: FontWeight.w500,
-        color: c.textSecondary,
+        color: c.chromeMuted,
       ),
     );
   }
@@ -443,18 +550,47 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
       t < 0.5 ? this : (other as CntTextStyles? ?? this);
 }
 
+@immutable
+class CntDensity extends ThemeExtension<CntDensity> {
+  const CntDensity({this.compact = false});
+
+  final bool compact;
+
+  double get cardPadding => compact ? 12 : 16;
+  double get sectionPadding => compact ? 16 : 24;
+  double get rowMinHeight => compact ? 44 : 52;
+  double get listGap => compact ? 6 : 10;
+
+  @override
+  CntDensity copyWith({bool? compact}) =>
+      CntDensity(compact: compact ?? this.compact);
+
+  @override
+  CntDensity lerp(ThemeExtension<CntDensity>? other, double t) {
+    if (other is! CntDensity) return this;
+    return t < 0.5 ? this : other;
+  }
+}
+
 extension CntThemeContext on BuildContext {
   CntColors get cnt => Theme.of(this).extension<CntColors>() ?? CntColors.dark;
+
+  CntDensity get cntDensity =>
+      Theme.of(this).extension<CntDensity>() ?? const CntDensity();
 
   /// Returns pre-computed responsive typography (`mobile` profile on `< 768px`,
   /// desktop profile on `>= 768px`). Zero runtime font allocations.
   CntTextStyles get cntText {
-    if (MediaQuery.sizeOf(this).width < 768) {
-      return Theme.of(this).brightness == Brightness.dark
-          ? CntTheme.darkMobileTextStyles
-          : CntTheme.lightMobileTextStyles;
-    }
-    return Theme.of(this).extension<CntTextStyles>() ?? CntTheme.darkTextStyles;
+    final colors = cnt;
+    final isMobile = MediaQuery.sizeOf(this).width < 768;
+    return CntTheme.textStylesFor(colors, isMobile: isMobile);
+  }
+
+  /// Desktop text styles for the active brightness, used by catalog stories.
+  CntTextStyles get cntDesktopText {
+    return Theme.of(this).brightness == Brightness.dark
+        ? CntTheme.darkTextStyles
+        : CntTheme.lightTextStyles;
   }
 }
 
@@ -465,10 +601,16 @@ final class CntTheme {
 
   static ThemeData? _darkCache;
   static ThemeData? _lightCache;
+  static ThemeData? _darkHighContrastCache;
+  static ThemeData? _lightHighContrastCache;
   static CntTextStyles? _darkTextsCache;
   static CntTextStyles? _lightTextsCache;
   static CntTextStyles? _darkMobileTextsCache;
   static CntTextStyles? _lightMobileTextsCache;
+  static CntTextStyles? _darkHighContrastTextsCache;
+  static CntTextStyles? _lightHighContrastTextsCache;
+  static CntTextStyles? _darkHighContrastMobileTextsCache;
+  static CntTextStyles? _lightHighContrastMobileTextsCache;
   static String? _sansFamilyCache;
   static String? _monoFamilyCache;
 
@@ -478,35 +620,85 @@ final class CntTheme {
   static String? get monoFontFamily =>
       _monoFamilyCache ??= GoogleFonts.ibmPlexMono().fontFamily;
 
-  static CntTextStyles get darkTextStyles => _darkTextsCache ??=
-      CntTextStyles.fromColors(
+  static CntTextStyles get darkTextStyles =>
+      _darkTextsCache ??= CntTextStyles.fromColors(
         CntColors.dark,
         sansFamily: sansFontFamily,
         monoFamily: monoFontFamily,
       );
 
-  static CntTextStyles get lightTextStyles => _lightTextsCache ??=
-      CntTextStyles.fromColors(
+  static CntTextStyles get lightTextStyles =>
+      _lightTextsCache ??= CntTextStyles.fromColors(
         CntColors.light,
         sansFamily: sansFontFamily,
         monoFamily: monoFontFamily,
       );
 
-  static CntTextStyles get darkMobileTextStyles => _darkMobileTextsCache ??=
-      CntTextStyles.fromColors(
+  static CntTextStyles get darkMobileTextStyles =>
+      _darkMobileTextsCache ??= CntTextStyles.fromColors(
         CntColors.dark,
         sansFamily: sansFontFamily,
         monoFamily: monoFontFamily,
         isMobile: true,
       );
 
-  static CntTextStyles get lightMobileTextStyles => _lightMobileTextsCache ??=
-      CntTextStyles.fromColors(
+  static CntTextStyles get lightMobileTextStyles =>
+      _lightMobileTextsCache ??= CntTextStyles.fromColors(
         CntColors.light,
         sansFamily: sansFontFamily,
         monoFamily: monoFontFamily,
         isMobile: true,
       );
+
+  static CntTextStyles get darkHighContrastTextStyles =>
+      _darkHighContrastTextsCache ??= CntTextStyles.fromColors(
+        CntColors.darkHighContrast,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+      );
+
+  static CntTextStyles get lightHighContrastTextStyles =>
+      _lightHighContrastTextsCache ??= CntTextStyles.fromColors(
+        CntColors.lightHighContrast,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+      );
+
+  static CntTextStyles get darkHighContrastMobileTextStyles =>
+      _darkHighContrastMobileTextsCache ??= CntTextStyles.fromColors(
+        CntColors.darkHighContrast,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+        isMobile: true,
+      );
+
+  static CntTextStyles get lightHighContrastMobileTextStyles =>
+      _lightHighContrastMobileTextsCache ??= CntTextStyles.fromColors(
+        CntColors.lightHighContrast,
+        sansFamily: sansFontFamily,
+        monoFamily: monoFontFamily,
+        isMobile: true,
+      );
+
+  static CntTextStyles textStylesFor(
+    CntColors colors, {
+    required bool isMobile,
+  }) {
+    if (colors.highContrast) {
+      if (colors.isDarkPalette) {
+        return isMobile
+            ? darkHighContrastMobileTextStyles
+            : darkHighContrastTextStyles;
+      }
+      return isMobile
+          ? lightHighContrastMobileTextStyles
+          : lightHighContrastTextStyles;
+    }
+    if (colors.isDarkPalette) {
+      return isMobile ? darkMobileTextStyles : darkTextStyles;
+    }
+    return isMobile ? lightMobileTextStyles : lightTextStyles;
+  }
 
   /// Pre-computed tabular numeric style (`IBM Plex Sans` + `tabularFigures()`).
   /// ZERO `GoogleFonts.*()` calls on rebuilds!
@@ -527,19 +719,51 @@ final class CntTheme {
   }
 
   /// Cached ThemeData instances — zero re-allocation on rebuilds.
-  static ThemeData dark() => _darkCache ??= _build(
+  static ThemeData dark({bool highContrast = false}) {
+    if (highContrast) {
+      return _darkHighContrastCache ??= _build(
         Brightness.dark,
-        CntColors.dark,
-        AppSemanticColors.dark,
-        darkTextStyles,
+        CntColors.darkHighContrast,
+        AppSemanticColors.darkHighContrast,
+        darkHighContrastTextStyles,
       );
+    }
+    return _darkCache ??= _build(
+      Brightness.dark,
+      CntColors.dark,
+      AppSemanticColors.dark,
+      darkTextStyles,
+    );
+  }
 
-  static ThemeData light() => _lightCache ??= _build(
+  static ThemeData light({bool highContrast = false}) {
+    if (highContrast) {
+      return _lightHighContrastCache ??= _build(
         Brightness.light,
-        CntColors.light,
-        AppSemanticColors.light,
-        lightTextStyles,
+        CntColors.lightHighContrast,
+        AppSemanticColors.lightHighContrast,
+        lightHighContrastTextStyles,
       );
+    }
+    return _lightCache ??= _build(
+      Brightness.light,
+      CntColors.light,
+      AppSemanticColors.light,
+      lightTextStyles,
+    );
+  }
+
+  static ThemeData withDensity(ThemeData theme, {required bool compact}) {
+    final extensions = theme.extensions.values
+        .where((extension) => extension is! CntDensity)
+        .toList();
+    return theme.copyWith(
+      extensions: [
+        ...extensions,
+        CntDensity(compact: compact),
+      ],
+    );
+  }
 
   static ThemeData _build(
     Brightness brightness,
@@ -551,10 +775,7 @@ final class CntTheme {
       brightness == Brightness.dark
           ? ThemeData.dark().textTheme
           : ThemeData.light().textTheme,
-    ).apply(
-      bodyColor: c.textPrimary,
-      displayColor: c.textPrimary,
-    );
+    ).apply(bodyColor: c.textPrimary, displayColor: c.textPrimary);
 
     return ThemeData(
       useMaterial3: true,
@@ -578,14 +799,14 @@ final class CntTheme {
         outlineVariant: c.borderStrong,
       ),
       textTheme: baseText,
-      extensions: [c, semantic, texts],
+      extensions: [c, semantic, texts, const CntDensity()],
       // Neutralize generic Material 3 elevation & surfaceTint washes
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        backgroundColor: c.surface,
-        foregroundColor: c.textPrimary,
+        backgroundColor: c.chrome,
+        foregroundColor: c.chromeText,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -688,15 +909,11 @@ final class CntTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return c.primaryButtonFg;
-          return brightness == Brightness.dark
-              ? c.textSecondary
-              : c.surface;
+          return brightness == Brightness.dark ? c.textSecondary : c.surface;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return c.primaryButtonBg;
-          return brightness == Brightness.dark
-              ? c.elevated
-              : c.borderStrong;
+          return brightness == Brightness.dark ? c.elevated : c.borderStrong;
         }),
         trackOutlineColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.transparent;

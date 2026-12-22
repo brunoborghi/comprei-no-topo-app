@@ -28,10 +28,12 @@ final class AppLayoutTokens {
   static const double spacingUnit = 4;
 }
 
-/// Delegates directly to [CntTheme] (`Obsidian Escuro` default & `Editorial Claro`).
+/// Delegates directly to [CntTheme] (`Grafite Sóbrio` default & `Papel Quente`).
 final class AppTheme {
   const AppTheme._();
 
-  static ThemeData dark() => CntTheme.dark();
-  static ThemeData light() => CntTheme.light();
+  static ThemeData dark({bool highContrast = false}) =>
+      CntTheme.dark(highContrast: highContrast);
+  static ThemeData light({bool highContrast = false}) =>
+      CntTheme.light(highContrast: highContrast);
 }

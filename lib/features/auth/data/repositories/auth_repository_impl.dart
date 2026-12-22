@@ -33,7 +33,8 @@ class AuthRepositoryImpl implements AuthRepository {
         if (verification.status == CntAuthGateStatus.forbidden) {
           return AuthSessionEntity.forbidden(
             email: verification.email ?? user.email,
-            reason: verification.errorMessage ??
+            reason:
+                verification.errorMessage ??
                 'Conta não autorizada na allowlist do servidor.',
             profile: _localDataSource.readGuestProfile(),
           );
@@ -48,7 +49,9 @@ class AuthRepositoryImpl implements AuthRepository {
         );
         return AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity().copyWith(photoUrl: user.photoURL),
+          profile: resolution.profile.toEntity().copyWith(
+            photoUrl: user.photoURL,
+          ),
           hasExistingCloudProfile: resolution.existedBefore,
           backendAuth: verification.profile,
         );
@@ -73,7 +76,8 @@ class AuthRepositoryImpl implements AuthRepository {
       if (verification.status == CntAuthGateStatus.forbidden) {
         return Err(
           AuthFailure(
-            message: verification.errorMessage ??
+            message:
+                verification.errorMessage ??
                 'Conta não autorizada na allowlist do servidor.',
             isForbidden: true,
             email: verification.email ?? user.email,
@@ -84,7 +88,8 @@ class AuthRepositoryImpl implements AuthRepository {
       if (verification.status != CntAuthGateStatus.authorized) {
         return Err(
           AuthFailure(
-            message: verification.errorMessage ?? 'Sessão expirada ou inválida.',
+            message:
+                verification.errorMessage ?? 'Sessão expirada ou inválida.',
             code: verification.code ?? 'UNAUTHENTICATED',
           ),
         );
@@ -97,7 +102,9 @@ class AuthRepositoryImpl implements AuthRepository {
       return Success(
         AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity().copyWith(photoUrl: user.photoURL),
+          profile: resolution.profile.toEntity().copyWith(
+            photoUrl: user.photoURL,
+          ),
           hasExistingCloudProfile: resolution.existedBefore,
           backendAuth: verification.profile,
         ),
@@ -106,9 +113,7 @@ class AuthRepositoryImpl implements AuthRepository {
       return Err(_mapFirebaseException(e));
     } catch (_) {
       return const Err(
-        AuthFailure(
-          message: 'Não foi possível carregar sua sessão atual.',
-        ),
+        AuthFailure(message: 'Não foi possível carregar sua sessão atual.'),
       );
     }
   }
@@ -121,7 +126,8 @@ class AuthRepositoryImpl implements AuthRepository {
       if (verification.status == CntAuthGateStatus.forbidden) {
         return Err(
           AuthFailure(
-            message: verification.errorMessage ??
+            message:
+                verification.errorMessage ??
                 'Conta não autorizada na allowlist do servidor.',
             isForbidden: true,
             email: verification.email ?? user.email,
@@ -132,7 +138,8 @@ class AuthRepositoryImpl implements AuthRepository {
       if (verification.status != CntAuthGateStatus.authorized) {
         return Err(
           AuthFailure(
-            message: verification.errorMessage ??
+            message:
+                verification.errorMessage ??
                 'Não foi possível validar sua conta no servidor.',
             code: verification.code ?? 'UNAUTHENTICATED',
           ),
@@ -146,7 +153,9 @@ class AuthRepositoryImpl implements AuthRepository {
       return Success(
         AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity().copyWith(photoUrl: user.photoURL),
+          profile: resolution.profile.toEntity().copyWith(
+            photoUrl: user.photoURL,
+          ),
           hasExistingCloudProfile: resolution.existedBefore,
           backendAuth: verification.profile,
         ),
@@ -163,7 +172,8 @@ class AuthRepositoryImpl implements AuthRepository {
         ),
       );
     } on FirebaseAuthException catch (e) {
-      final isCancelled = e.code == 'popup-closed-by-user' ||
+      final isCancelled =
+          e.code == 'popup-closed-by-user' ||
           e.code == 'cancelled-popup-request';
       return Err(
         AuthFailure(
@@ -189,8 +199,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<AuthSessionEntity>> continueAsGuest() async {
     return const Err(
       AuthFailure(
-        message:
-            'Acesso visitante desativado. Entre com uma conta Google autorizada.',
+        message: 'Acesso visitante desativado. Entre com uma conta Google autorizada.',
         code: 'GUEST_DISABLED',
       ),
     );
@@ -215,12 +224,18 @@ class AuthRepositoryImpl implements AuthRepository {
     AppThemePreference? theme,
     AppDensityPreference? density,
     bool? startMasked,
+    int? textScale,
+    bool? highContrast,
+    bool? reduceMotion,
   }) async {
     try {
       final localProfile = await _localDataSource.savePreferences(
         theme: theme,
         density: density,
         startMasked: startMasked,
+        textScale: textScale,
+        highContrast: highContrast,
+        reduceMotion: reduceMotion,
       );
 
       final user = _remoteDataSource.currentUser;
@@ -233,15 +248,16 @@ class AuthRepositoryImpl implements AuthRepository {
         theme: theme,
         density: density,
         startMasked: startMasked,
+        textScale: textScale,
+        highContrast: highContrast,
+        reduceMotion: reduceMotion,
       );
       return Success(remoteModel.toEntity().copyWith(photoUrl: user.photoURL));
     } on FirebaseException catch (e) {
       return Err(_mapFirebaseException(e));
     } catch (_) {
       return const Err(
-        FirestoreFailure(
-          message: 'Não foi possível salvar suas preferências.',
-        ),
+        FirestoreFailure(message: 'Não foi possível salvar suas preferências.'),
       );
     }
   }
@@ -249,8 +265,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Failure _mapFirebaseException(FirebaseException e) {
     if (e.code == 'permission-denied') {
       return FirestoreFailure(
-        message:
-            'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
+        message: 'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
         code: e.code,
       );
     }
@@ -270,8 +285,7 @@ class AuthRepositoryImpl implements AuthRepository {
     return switch (code) {
       'network-request-failed' =>
         'Sem conexão com a internet para autenticar com o Google.',
-      'popup-blocked' =>
-        'O navegador bloqueou a janela de login. Permita pop-ups e tente novamente.',
+      'popup-blocked' => 'O navegador bloqueou a janela de login. Permita pop-ups e tente novamente.',
       'account-exists-with-different-credential' =>
         'Esta conta já está associada a outro método de login.',
       _ => 'Não foi possível concluir o login com o Google ($code).',

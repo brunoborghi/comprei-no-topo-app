@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -72,6 +72,9 @@
         "theme": { "dart": "String", "enum": "ThemeMode", "required": true },
         "density": { "dart": "String", "enum": "DensityMode", "required": true },
         "startMasked": { "dart": "bool", "required": true },
+        "textScale": { "dart": "int", "required": false, "enumValues": [100, 115, 130, 150, 200], "default": 100 },
+        "highContrast": { "dart": "bool", "required": false, "default": false },
+        "reduceMotion": { "dart": "bool", "required": false, "default": false },
         "classTargets": { "dart": "Map<String, double>", "required": false },
         "cerradoNotes": { "dart": "Map<String, int>", "required": false },
         "watchlistIds": { "dart": "List<String>", "required": false, "maxItems": 100 },

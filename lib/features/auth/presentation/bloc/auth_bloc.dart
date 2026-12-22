@@ -29,6 +29,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     on<AuthSignOutRequested>(_onSignOut, transformer: droppable());
     on<AuthErrorDismissed>(_onErrorDismissed);
+    on<AuthPreferencesRequested>(_onPreferencesRequested);
   }
 
   final AuthRepository _authRepository;
@@ -36,10 +37,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final ContinueAsGuestUseCase _continueAsGuest;
   final SignOutUseCase _signOut;
 
-  Future<void> _onStarted(
-    AuthStarted event,
-    Emitter<AuthState> emit,
-  ) async {
+  Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     emit(state.copyWith(status: AuthStatus.loading, clearError: true));
 
     await emit.forEach<AuthSessionEntity>(
@@ -49,7 +47,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           return state.copyWith(
             status: AuthStatus.forbidden,
             session: session,
-            errorMessage: session.forbiddenReason ??
+            errorMessage:
+                session.forbiddenReason ??
                 'Conta não autorizada na allowlist do servidor.',
           );
         }
@@ -63,8 +62,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       },
       onError: (_, _) => state.copyWith(
         status: AuthStatus.guest,
-        errorMessage:
-            'Não foi possível sincronizar a sessão. Continuando em modo visitante.',
+        errorMessage: 'Não foi possível sincronizar a sessão. Continuando em modo visitante.',
       ),
     );
   }
@@ -181,10 +179,48 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
-  void _onErrorDismissed(
-    AuthErrorDismissed event,
-    Emitter<AuthState> emit,
-  ) {
+  void _onErrorDismissed(AuthErrorDismissed event, Emitter<AuthState> emit) {
     emit(state.copyWith(clearError: true));
+  }
+
+  Future<void> _onPreferencesRequested(
+    AuthPreferencesRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final result = await _authRepository.updatePreferences(
+      theme: event.theme,
+      density: event.density,
+      startMasked: event.startMasked,
+      textScale: event.textScale,
+      highContrast: event.highContrast,
+      reduceMotion: event.reduceMotion,
+    );
+    result.fold(
+      onSuccess: (profile) {
+        emit(
+          state.copyWith(
+            session: AuthSessionEntity(
+              mode: state.session.mode,
+              profile: profile.copyWith(
+                ownerId: state.session.profile.ownerId,
+                displayName: state.session.profile.displayName,
+                email: state.session.profile.email,
+                initials: state.session.profile.initials,
+                photoUrl: state.session.profile.photoUrl,
+                isGuest: state.session.profile.isGuest,
+              ),
+              hasExistingCloudProfile: state.session.hasExistingCloudProfile,
+              backendAuth: state.session.backendAuth,
+              forbiddenEmail: state.session.forbiddenEmail,
+              forbiddenReason: state.session.forbiddenReason,
+            ),
+            clearError: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(state.copyWith(errorMessage: failure.message));
+      },
+    );
   }
 }

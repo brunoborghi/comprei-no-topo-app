@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Design tokens mapped 1:1 from `openspec/contracts/design-tokens.json` (v2.3.0).
+/// Design tokens mapped from `openspec/contracts/design-tokens.json` (v3.0.0).
 @immutable
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   const AppSemanticColors({
@@ -85,88 +85,104 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   final Color heat4Text;
   final Color heat5Text;
 
-  /// Obsidian Escuro (Default)
+  /// Grafite Sóbrio (Default)
   static const AppSemanticColors dark = AppSemanticColors(
-    canvas: Color(0xFF120E20),
-    bg: Color(0xFF120E20),
-    surface: Color(0xFF161126),
-    card: Color(0xFF1B152E),
-    elevated: Color(0xFF241C3B),
-    sidebar: Color(0xFF0E0B1A),
-    sidebarElevated: Color(0xFF1B152E),
-    sidebarText: Color(0xFFF7F5FF),
-    sidebarMuted: Color(0xFF9E94BC),
-    sidebarBorder: Color(0x0FFFFFFF), // rgba(255, 255, 255, 0.06)
-    primary: Color(0xFF9D7BFF),
-    primaryHover: Color(0xFFAE90FF),
-    primarySoft: Color(0x249D7BFF), // rgba(157, 123, 255, 0.14)
-    onPrimary: Color(0xFF120E20),
+    canvas: Color(0xFF101114),
+    bg: Color(0xFF101114),
+    surface: Color(0xFF16171C),
+    card: Color(0xFF1C1D24),
+    elevated: Color(0xFF262830),
+    sidebar: Color(0xFF0C0D10),
+    sidebarElevated: Color(0xFF1C1D24),
+    sidebarText: Color(0xFFF4F4F5),
+    sidebarMuted: Color(0xFFB4B4BE),
+    sidebarBorder: Color(0x14FFFFFF),
+    primary: Color(0xFFA78BFA),
+    primaryHover: Color(0xFFC4B5FD),
+    primarySoft: Color(0x29A78BFA),
+    onPrimary: Color(0xFF101114),
     accent: Color(0xFFC4B5FD),
     info: Color(0xFF38BDF8),
-    infoSoft: Color(0x2138BDF8), // rgba(56, 189, 248, 0.13)
+    infoSoft: Color(0x2138BDF8),
     positive: Color(0xFF34D399),
-    positiveSoft: Color(0x1F34D399), // rgba(52, 211, 153, 0.12)
+    positiveSoft: Color(0x1F34D399),
     negative: Color(0xFFFB7185),
-    negativeSoft: Color(0x1FFB7185), // rgba(251, 113, 133, 0.12)
+    negativeSoft: Color(0x1FFB7185),
     warning: Color(0xFFFBBF24),
-    warningSoft: Color(0x1FFBBF24), // rgba(251, 191, 36, 0.12)
-    textPrimary: Color(0xFFF7F5FF),
-    textSecondary: Color(0xFFA99FC4),
-    borderSubtle: Color(0x12FFFFFF), // rgba(255, 255, 255, 0.07)
-    borderStrong: Color(0x2EFFFFFF), // rgba(255, 255, 255, 0.18)
-    heat0: Color(0xFF171227),
-    heat1: Color(0xFF2A2042),
-    heat2: Color(0xFF3E2D66),
-    heat3: Color(0xFF5D409B),
-    heat4: Color(0xFF7E55CE),
-    heat5: Color(0xFFB294FF),
-    heat1Text: Color(0xFFF7F5FF),
-    heat2Text: Color(0xFFF7F5FF),
-    heat3Text: Color(0xFFF7F5FF),
+    warningSoft: Color(0x1FFBBF24),
+    textPrimary: Color(0xFFF4F4F5),
+    textSecondary: Color(0xFFB4B4BE),
+    borderSubtle: Color(0x1AFFFFFF),
+    borderStrong: Color(0x38FFFFFF),
+    heat0: Color(0xFF16171C),
+    heat1: Color(0xFF24252E),
+    heat2: Color(0xFF3A2A5C),
+    heat3: Color(0xFF5B3A9A),
+    heat4: Color(0xFF7C4FD4),
+    heat5: Color(0xFFC4B5FD),
+    heat1Text: Color(0xFFF4F4F5),
+    heat2Text: Color(0xFFF4F4F5),
+    heat3Text: Color(0xFFF4F4F5),
     heat4Text: Color(0xFFFFFFFF),
-    heat5Text: Color(0xFF120E20),
+    heat5Text: Color(0xFF101114),
   );
 
-  /// Editorial Claro
+  /// Papel Quente
   static const AppSemanticColors light = AppSemanticColors(
-    canvas: Color(0xFFF6F5FA),
-    bg: Color(0xFFF6F5FA),
-    surface: Color(0xFFFFFFFF),
-    card: Color(0xFFFFFFFF),
-    elevated: Color(0xFFF2EFFA),
-    sidebar: Color(0xFF141024),
-    sidebarElevated: Color(0xFF211A36),
-    sidebarText: Color(0xFFF7F5FF),
-    sidebarMuted: Color(0xFFA99FC4),
-    sidebarBorder: Color(0x12FFFFFF), // rgba(255, 255, 255, 0.07)
-    primary: Color(0xFF6335C9),
-    primaryHover: Color(0xFF5328B5),
-    primarySoft: Color(0x176335C9), // rgba(99, 53, 201, 0.09)
+    canvas: Color(0xFFF4F1EA),
+    bg: Color(0xFFF4F1EA),
+    surface: Color(0xFFFBF8F2),
+    card: Color(0xFFFFFCF7),
+    elevated: Color(0xFFEBE6DC),
+    sidebar: Color(0xFF16141A),
+    sidebarElevated: Color(0xFF221F28),
+    sidebarText: Color(0xFFF4F4F5),
+    sidebarMuted: Color(0xFFB4B4BE),
+    sidebarBorder: Color(0x14FFFFFF),
+    primary: Color(0xFF5B2BB8),
+    primaryHover: Color(0xFF4C2399),
+    primarySoft: Color(0x1A5B2BB8),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFF5933A6),
+    accent: Color(0xFF5B2BB8),
     info: Color(0xFF0369A1),
-    infoSoft: Color(0x170369A1), // rgba(3, 105, 161, 0.09)
+    infoSoft: Color(0x170369A1),
     positive: Color(0xFF047857),
-    positiveSoft: Color(0x17047857), // rgba(4, 120, 87, 0.09)
+    positiveSoft: Color(0x17047857),
     negative: Color(0xFFBE123C),
-    negativeSoft: Color(0x17BE123C), // rgba(190, 18, 60, 0.09)
+    negativeSoft: Color(0x17BE123C),
     warning: Color(0xFFB45309),
-    warningSoft: Color(0x1AB45309), // rgba(180, 83, 9, 0.10)
-    textPrimary: Color(0xFF141024),
-    textSecondary: Color(0xFF5B5570),
-    borderSubtle: Color(0x14141024), // rgba(20, 16, 36, 0.08)
-    borderStrong: Color(0x2E141024), // rgba(20, 16, 36, 0.18)
-    heat0: Color(0xFFF5F3FA),
-    heat1: Color(0xFFECE4FC),
-    heat2: Color(0xFFDACAFB),
-    heat3: Color(0xFFB99CF5),
-    heat4: Color(0xFF8E63DE),
-    heat5: Color(0xFF6335C9),
-    heat1Text: Color(0xFF141024),
-    heat2Text: Color(0xFF141024),
-    heat3Text: Color(0xFF141024),
+    warningSoft: Color(0x1AB45309),
+    textPrimary: Color(0xFF1C1915),
+    textSecondary: Color(0xFF5C564E),
+    borderSubtle: Color(0x1F1C1915),
+    borderStrong: Color(0x3D1C1915),
+    heat0: Color(0xFFEBE6DC),
+    heat1: Color(0xFFDDD4F0),
+    heat2: Color(0xFFC4B5FD),
+    heat3: Color(0xFFA78BFA),
+    heat4: Color(0xFF7C3AED),
+    heat5: Color(0xFF5B2BB8),
+    heat1Text: Color(0xFF1C1915),
+    heat2Text: Color(0xFF1C1915),
+    heat3Text: Color(0xFF1C1915),
     heat4Text: Color(0xFFFFFFFF),
     heat5Text: Color(0xFFFFFFFF),
+  );
+
+  static final AppSemanticColors darkHighContrast = dark.copyWith(
+    sidebarMuted: const Color(0xFFE8E8EE),
+    textSecondary: const Color(0xFFE8E8EE),
+    borderSubtle: const Color(0x52FFFFFF),
+    borderStrong: const Color(0x85FFFFFF),
+    sidebarBorder: const Color(0x52FFFFFF),
+  );
+
+  static final AppSemanticColors lightHighContrast = light.copyWith(
+    sidebarMuted: const Color(0xFFE8E8EE),
+    textSecondary: const Color(0xFF2F2B26),
+    borderSubtle: const Color(0x5C1C1915),
+    borderStrong: const Color(0x8F1C1915),
+    sidebarBorder: const Color(0x52FFFFFF),
   );
 
   @override
