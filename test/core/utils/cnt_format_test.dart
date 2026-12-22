@@ -29,6 +29,12 @@ void main() {
       expect(CntFormat.plural(1, 'cota/ação', 'cotas/ações'), '1 cota/ação');
     });
 
+    test('rejeita IFIX com preço de ETF e aceita pontos do índice', () {
+      expect(CntFormat.isPlausibleMarketPrice('IFIX.SA', 13), isFalse);
+      expect(CntFormat.isPlausibleMarketPrice('IFIX', 3318), isTrue);
+      expect(CntFormat.isPlausibleMarketPrice('PETR4', 13), isTrue);
+    });
+
     test('traduz símbolos crus de índices para nomes legíveis', () {
       expect(CntFormat.friendlyTicker('^GSPC'), 'S&P 500');
       expect(CntFormat.friendlyTicker('^IXIC'), 'Nasdaq');

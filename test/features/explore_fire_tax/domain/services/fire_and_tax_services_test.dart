@@ -191,6 +191,224 @@ void main() {
       expect(report.bensEDireitos.length, 2);
     });
 
+    test('venda de FII usa custo das compras anteriores e reconhece prejuízo', () {
+      final report = taxService.compute(
+        assets: const [],
+        year: 2026,
+        transactions: [
+          PortfolioTransactionEntity(
+            id: 'buy_fii_2025',
+            ownerId: 'u',
+            date: '2025-11-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.compra,
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            quantity: 300,
+            unitPrice: 160.0,
+            totalBrl: 48000.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Compra 2025',
+            createdAt: now,
+            updatedAt: now,
+          ),
+          PortfolioTransactionEntity(
+            id: 'sell_fii_2026',
+            ownerId: 'u',
+            date: '2026-12-08',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.venda,
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            quantity: 280,
+            unitPrice: 120.0,
+            totalBrl: 33600.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Venda com prejuízo',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
+      );
+
+      final row = report.monthlyRows.single;
+      expect(row.monthKey, '2026-12');
+      expect(row.assetClass, AssetClass.fiis);
+      expect(row.grossSalesBrl, closeTo(33600.0, 0.01));
+      expect(row.realizedProfitBrl, closeTo(-11200.0, 0.01));
+      expect(row.darfDueBrl, closeTo(0.0, 0.01));
+      expect(row.statusLabel, 'Prejuízo acumulado');
+      expect(
+        report.accumulatedLossByClass[AssetClass.fiis],
+        closeTo(11200.0, 0.01),
+      );
+    });
+
+    test('prejuízo de FII de ano anterior compensa lucro do ano selecionado', () {
+      final report = taxService.compute(
+        assets: const [],
+        year: 2026,
+        transactions: [
+          PortfolioTransactionEntity(
+            id: 'buy_2024',
+            ownerId: 'u',
+            date: '2024-02-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.compra,
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            quantity: 100,
+            unitPrice: 150.0,
+            totalBrl: 15000.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Compra',
+            createdAt: now,
+            updatedAt: now,
+          ),
+          PortfolioTransactionEntity(
+            id: 'loss_2025',
+            ownerId: 'u',
+            date: '2025-06-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.venda,
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            quantity: 40,
+            unitPrice: 100.0,
+            totalBrl: 4000.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Prejuízo 2025',
+            createdAt: now,
+            updatedAt: now,
+          ),
+          PortfolioTransactionEntity(
+            id: 'gain_2026',
+            ownerId: 'u',
+            date: '2026-03-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.venda,
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            quantity: 40,
+            unitPrice: 180.0,
+            totalBrl: 7200.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Lucro 2026',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
+      );
+
+      final row = report.monthlyRows.single;
+      expect(row.monthKey, '2026-03');
+      expect(row.realizedProfitBrl, closeTo(1200.0, 0.01));
+      expect(row.compensatedLossBrl, closeTo(1200.0, 0.01));
+      expect(row.darfDueBrl, closeTo(0.0, 0.01));
+      expect(row.statusLabel, 'Compensado');
+      expect(
+        report.accumulatedLossByClass[AssetClass.fiis],
+        closeTo(800.0, 0.01),
+      );
+    });
+
+    test('Bens e Direitos descrevem FII e stock com código da Receita e PTAX', () {
+      final report = taxService.compute(
+        assets: [
+          PortfolioAssetEntity(
+            id: 'fii',
+            ownerId: 'u',
+            ticker: 'HGLG11',
+            name: 'CSHG Logística',
+            assetClass: AssetClass.fiis,
+            sector: 'Logística',
+            currency: CurrencyCode.brl,
+            quantity: 50,
+            avgPrice: 150,
+            currentPrice: 160,
+            fxRate: 1,
+            balanceBrl: 8000,
+            investedBrl: 7500,
+            createdAt: now,
+            updatedAt: now,
+          ),
+          PortfolioAssetEntity(
+            id: 'aapl',
+            ownerId: 'u',
+            ticker: 'AAPL',
+            name: 'Apple',
+            assetClass: AssetClass.stocksEua,
+            sector: 'Tecnologia',
+            currency: CurrencyCode.usd,
+            quantity: 10,
+            avgPrice: 180,
+            currentPrice: 190,
+            fxRate: 5.4,
+            balanceBrl: 10260,
+            investedBrl: 9720,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
+        year: 2026,
+        transactions: [
+          PortfolioTransactionEntity(
+            id: 'buy_fii',
+            ownerId: 'u',
+            date: '2026-01-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.compra,
+            ticker: 'HGLG11',
+            assetClass: AssetClass.fiis,
+            quantity: 50,
+            unitPrice: 150,
+            totalBrl: 7500,
+            feesBrl: 0,
+            status: 'Confirmado',
+            notes: '',
+            createdAt: now,
+            updatedAt: now,
+          ),
+          PortfolioTransactionEntity(
+            id: 'buy_aapl',
+            ownerId: 'u',
+            date: '2026-02-12',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.compra,
+            ticker: 'AAPL',
+            assetClass: AssetClass.stocksEua,
+            quantity: 10,
+            unitPrice: 180,
+            totalBrl: 9720,
+            feesBrl: 0,
+            currency: CurrencyCode.usd,
+            status: 'Confirmado',
+            notes: '',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
+      );
+
+      final fii = report.bensEDireitos.firstWhere((item) => item.ticker == 'HGLG11');
+      expect(fii.grupoCodigo, '07/03');
+      expect(fii.discriminacao, contains('Fundo de Investimento Imobiliário'));
+      expect(fii.discriminacao, contains('cotas'));
+
+      final stock = report.bensEDireitos.firstWhere((item) => item.ticker == 'AAPL');
+      expect(stock.grupoCodigo, '03/01');
+      expect(stock.localizacao, contains('249'));
+      expect(stock.avgPtax, closeTo(5.4, 0.0001));
+      expect(stock.discriminacao, contains('PTAX'));
+      expect(stock.discriminacao, contains('US\$'));
+      expect(stock.discriminacao, contains('12/02/2026'));
+    });
+
     test('ano 2025 não mistura vendas de 2026', () {
       final report2025 = taxService.compute(
         assets: assets,

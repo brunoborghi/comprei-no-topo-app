@@ -32,10 +32,12 @@ class SecurityRaioXPane extends StatefulWidget {
     super.key,
     required this.asset,
     this.showBackHeader = false,
+    this.embedInDrawer = false,
   });
 
   final PortfolioAssetEntity asset;
   final bool showBackHeader;
+  final bool embedInDrawer;
 
   @override
   State<SecurityRaioXPane> createState() => _SecurityRaioXPaneState();
@@ -123,9 +125,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final dailyPositive = dailyChange >= 0;
     final curveBadge = _formatCurveBadge(asset);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
+    final content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.showBackHeader) ...[
@@ -369,6 +369,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                   selected: effectiveSubTab,
                   onChanged: (tab) => setState(() => _subTab = tab),
                   items: availableTabs,
+                  wrap: MediaQuery.sizeOf(context).width >= 520,
                 ),
                 const SizedBox(height: 18),
 
@@ -406,7 +407,18 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             ),
           ),
         ],
-      ),
+    );
+
+    if (widget.embedInDrawer) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+        child: content,
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: content,
     );
   }
 

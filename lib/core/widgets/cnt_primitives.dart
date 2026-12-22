@@ -609,11 +609,13 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     required this.items,
     required this.selected,
     required this.onChanged,
+    this.wrap = false,
   });
 
   final List<({T id, String label, int? count})> items;
   final T selected;
   final ValueChanged<T> onChanged;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) {
@@ -623,20 +625,32 @@ class CntUnderlineTabs<T> extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.borderSubtle, width: 1)),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final item in items)
-              _UnderlineTabButton(
-                label: item.label,
-                count: item.count,
-                isActive: item.id == selected,
-                onTap: () => onChanged(item.id),
+      child: wrap
+          ? Wrap(
+              children: [
+                for (final item in items)
+                  _UnderlineTabButton(
+                    label: item.label,
+                    count: item.count,
+                    isActive: item.id == selected,
+                    onTap: () => onChanged(item.id),
+                  ),
+              ],
+            )
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final item in items)
+                    _UnderlineTabButton(
+                      label: item.label,
+                      count: item.count,
+                      isActive: item.id == selected,
+                      onTap: () => onChanged(item.id),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
     );
   }
 }
@@ -704,6 +718,48 @@ class _UnderlineTabButton extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Selectable filter chip matching the Obsidian / Editorial surfaces.
+class CntFilterChip extends StatelessWidget {
+  const CntFilterChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return CntPressable(
+      borderRadius: BorderRadius.circular(8),
+      haptic: CntHapticLevel.selection,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? c.primarySoft : c.elevated.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? c.primary : c.borderSubtle,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? c.primary : c.textSecondary,
+          ),
         ),
       ),
     );
@@ -1247,6 +1303,8 @@ Future<T?> showCntRightDrawer<T>({
   String? subtitle,
   required Widget body,
   Widget? footer,
+  double width = 460,
+  bool scrollBody = true,
 }) {
   final isMobile = MediaQuery.sizeOf(context).width < 768;
 
@@ -1299,15 +1357,25 @@ Future<T?> showCntRightDrawer<T>({
           ),
           Divider(height: 1, color: c.borderSubtle),
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                footer == null ? 24 + bottomInset : 20,
-              ),
-              child: body,
-            ),
+            child: scrollBody
+                ? SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      20,
+                      20,
+                      footer == null ? 24 + bottomInset : 20,
+                    ),
+                    child: body,
+                  )
+                : Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      12,
+                      12,
+                      12,
+                      footer == null ? 16 + bottomInset : 12,
+                    ),
+                    child: body,
+                  ),
           ),
           if (footer != null) ...[
             Divider(height: 1, color: c.borderSubtle),
@@ -1346,7 +1414,7 @@ Future<T?> showCntRightDrawer<T>({
       child: Material(
         color: Colors.transparent,
         child: SizedBox(
-          width: 460,
+          width: width,
           height: double.infinity,
           child: buildContent(dialogCtx),
         ),

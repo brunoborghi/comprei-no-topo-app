@@ -44,12 +44,38 @@ class CntPager extends StatelessWidget {
             onTap: canPrev ? () => onPageChanged(page - 1) : null,
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
               'Página $page de $totalPages',
               style: t.tableValue.copyWith(color: c.textPrimary),
             ),
           ),
+          for (final n in _visiblePages(page, totalPages))
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: CntPressable(
+                onTap: n == page ? null : () => onPageChanged(n),
+                enabled: n != page,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: n == page ? c.primarySoft : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: n == page ? c.primary : c.borderSubtle,
+                    ),
+                  ),
+                  child: Text(
+                    '$n',
+                    style: t.tableValue.copyWith(
+                      color: n == page ? c.primary : c.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           _PagerButton(
             icon: LucideIcons.chevronRight,
             enabled: canNext,
@@ -60,6 +86,15 @@ class CntPager extends StatelessWidget {
       ),
     );
   }
+}
+
+List<int> _visiblePages(int page, int totalPages) {
+  if (totalPages <= 7) {
+    return [for (var i = 1; i <= totalPages; i++) i];
+  }
+  final start = (page - 2).clamp(1, totalPages - 4);
+  final end = (start + 4).clamp(1, totalPages);
+  return [for (var i = start; i <= end; i++) i];
 }
 
 class _PagerButton extends StatelessWidget {
@@ -160,6 +195,7 @@ class CntPagedList<T> extends StatefulWidget {
     this.shrinkWrap = false,
     this.physics,
     this.padding,
+    this.onVisibleItems,
   });
 
   final List<T> items;
@@ -171,6 +207,7 @@ class CntPagedList<T> extends StatefulWidget {
   final bool shrinkWrap;
   final ScrollPhysics? physics;
   final EdgeInsetsGeometry? padding;
+  final ValueChanged<List<T>>? onVisibleItems;
 
   @override
   State<CntPagedList<T>> createState() => _CntPagedListState<T>();
@@ -179,6 +216,7 @@ class CntPagedList<T> extends StatefulWidget {
 class _CntPagedListState<T> extends State<CntPagedList<T>> {
   late CntPagedCollection<T> _collection;
   int _loadedLots = 1;
+  String? _lastVisibleKey;
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -227,6 +265,18 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
     }
   }
 
+  void _notifyVisible(List<T> items) {
+    final callback = widget.onVisibleItems;
+    if (callback == null) return;
+    final key =
+        '${widget.filterKey}|${_collection.safePage}|$_loadedLots|${items.length}';
+    if (_lastVisibleKey == key) return;
+    _lastVisibleKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) callback(items);
+    });
+  }
+
   void _loadNextLot() {
     final visible = _collection.visibleLots(_loadedLots);
     if (visible.length >= _collection.total) return;
@@ -252,6 +302,7 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
 
   Widget _buildPaged(BuildContext context) {
     final items = _collection.pageItems;
+    _notifyVisible(items);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -280,6 +331,7 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
 
   Widget _buildLazy(BuildContext context) {
     final items = _collection.visibleLots(_loadedLots);
+    _notifyVisible(items);
     final hasMore = items.length < _collection.total;
     return ListView.builder(
       controller: _scrollController,

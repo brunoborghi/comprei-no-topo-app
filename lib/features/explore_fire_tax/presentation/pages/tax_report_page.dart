@@ -102,11 +102,17 @@ class _TaxReportViewState extends State<_TaxReportView> {
           for (final year in _yearOptions(transactions))
             (id: year, label: year),
         ];
-        final acoesRows = report.monthlyRows
-            .where((r) => r.assetClass == AssetClass.acoesBr)
-            .toList();
-        final currentAcoesSales =
-            acoesRows.isNotEmpty ? acoesRows.first.grossSalesBrl : 0.0;
+        final now = DateTime.now();
+        final referenceMonth = cubit.selectedYear == now.year
+            ? '${now.year}-${now.month.toString().padLeft(2, '0')}'
+            : '${cubit.selectedYear}-12';
+        final currentAcoesSales = report.monthlyRows
+            .where(
+              (r) =>
+                  r.assetClass == AssetClass.acoesBr &&
+                  r.monthKey == referenceMonth,
+            )
+            .fold<double>(0, (sum, row) => sum + row.grossSalesBrl);
         final exemptionUsedPct = (currentAcoesSales / 20000.0).clamp(0.0, 1.0);
         final exemptionRemaining = math.max(0.0, 20000.0 - currentAcoesSales);
         final isExempt = currentAcoesSales <= 20000.0;
@@ -132,12 +138,12 @@ class _TaxReportViewState extends State<_TaxReportView> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'FIIs: alíquota de 20% sobre o lucro realizado, sem isenção de R\$ 20 mil. Exterior, BDRs e cripto: 15%. Prejuízos compensam lucros futuros da mesma classe no ano selecionado.',
+                      'FIIs: alíquota de 20% sobre o lucro realizado, sem isenção de R\$ 20 mil. Exterior, BDRs e cripto: 15%. Prejuízos da mesma classe compensam lucros posteriores, inclusive os carregados de anos anteriores.',
                       style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.4),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'A apuração, a isenção e Bens e Direitos consideram apenas o ano $selectedYear.',
+                      'A apuração e Bens e Direitos consideram o ano $selectedYear. O custo médio usa o histórico completo até 31/12, inclusive compras de anos anteriores.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -190,7 +196,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                       alignment: WrapAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Vendas de Ações BR no mês de referência',
+                          'Vendas de Ações BR em $referenceMonth',
                           style: TextStyle(fontSize: 12, color: c.textSecondary),
                         ),
                         Row(
@@ -367,7 +373,8 @@ class _TaxReportViewState extends State<_TaxReportView> {
 
     return CntSectionCard(
       title: 'Apuração Mensal de Ganho de Capital & DARF (6015)',
-      subtitle: 'Cálculo automático com isenção de 20k e compensação de prejuízos',
+      subtitle:
+          'Custo médio histórico, isenção de 20k e compensação de prejuízos da mesma classe',
       child: report.monthlyRows.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
@@ -377,92 +384,28 @@ class _TaxReportViewState extends State<_TaxReportView> {
                 style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
             )
-          : CntPagedList<MonthlyTaxSummary>(
-              items: report.monthlyRows,
-              filterKey: 'darf-${report.monthlyRows.length}-${report.totalDarfYearBrl}',
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, row, i) {
-                final hasDarf = row.darfDueBrl > 0;
-                return Column(
-                  children: [
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (MediaQuery.sizeOf(context).width >= 980)
+                  const _DarfHeader(),
+                CntPagedList<MonthlyTaxSummary>(
+                  items: report.monthlyRows,
+                  filterKey:
+                      'darf-${report.monthlyRows.length}-${report.totalDarfYearBrl}',
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemBuilder: (context, row, i) {
+                    return Column(
                       children: [
-                        SizedBox(
-                          width: 170,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${row.monthKey} · ${row.assetClass.label}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                row.statusLabel,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: hasDarf ? c.warning : c.positive,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Wrap(
-                          spacing: 18,
-                          runSpacing: 6,
-                          children: [
-                            _TaxColValue(
-                              label: 'Vendas Brutas',
-                              value: AppFormatters.brl(row.grossSalesBrl),
-                            ),
-                            _TaxColValue(
-                              label: 'Lucro Realizado',
-                              value: AppFormatters.brl(row.realizedProfitBrl),
-                            ),
-                            _TaxColValue(
-                              label: 'Alíquota',
-                              value: '${row.taxRatePct.toStringAsFixed(0)}%',
-                              isSensitive: false,
-                            ),
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (hasDarf)
-                              Icon(
-                                LucideIcons.receipt,
-                                size: 15,
-                                color: c.warning,
-                              ),
-                            CntMaskedValue(
-                              AppFormatters.brl(row.darfDueBrl),
-                              placeholder: 'R\$ •••',
-                              style: CntTheme.monoNum(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: hasDarf ? c.warning : c.positive,
-                              ),
-                            ),
-                          ],
-                        ),
+                        _DarfRow(row: row),
+                        if (i < report.monthlyRows.length - 1)
+                          Divider(height: 18, color: c.borderSubtle),
                       ],
-                    ),
-                    if (i < report.monthlyRows.length - 1)
-                      Divider(height: 18, color: c.borderSubtle),
-                  ],
-                );
-              },
+                    );
+                  },
+                ),
+              ],
             ),
     );
   }
@@ -473,7 +416,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
     return CntSectionCard(
       title: 'Declaração Anual — Bens e Direitos (IRPF)',
       subtitle:
-          'Textos padronizados com custo médio de aquisição prontos para copiar no programa da Receita Federal.',
+          'Discriminação por classe, com grupo/código da Receita e PTAX nas aquisições em dólar.',
       child: report.bensEDireitos.isEmpty
           ? Text(
               'Nenhum ativo em custódia para declaração anual.',
@@ -485,11 +428,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, item, i) {
-                final qtyLabel = item.quantity == 1
-                    ? '1 cota/ação'
-                    : '${item.quantity.toStringAsFixed(item.quantity == item.quantity.roundToDouble() ? 0 : 4).replaceAll('.', ',')} cotas/ações';
-                final discrimination =
-                    '$qtyLabel de ${item.ticker} (${item.name}) - ${item.assetClass.label}. Preço médio de aquisição: ${AppFormatters.brl(item.avgPrice)}. Custo total: ${AppFormatters.brl(item.totalCostBrl)}.';
+                final discrimination = item.discriminacao;
                 final copied = _copiedTicker == item.ticker;
                 final classColor =
                     CntColors.assetClassColors[item.assetClass.label] ??
@@ -521,7 +460,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                                 ),
                               ),
                               Text(
-                                'Custo total: ${AppFormatters.brl(item.totalCostBrl)}',
+                                'Grupo/Cód. ${item.grupoCodigo} · ${item.localizacao} · Custo ${AppFormatters.brl(item.totalCostBrl)}',
                                 style: CntTheme.monoNum(
                                   fontSize: 11,
                                   color: c.textSecondary,
@@ -566,6 +505,211 @@ class _TaxReportViewState extends State<_TaxReportView> {
                 );
               },
             ),
+    );
+  }
+}
+
+class _DarfHeader extends StatelessWidget {
+  const _DarfHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    Text label(String text, {TextAlign align = TextAlign.left}) {
+      return Text(
+        text,
+        textAlign: align,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: c.textSecondary,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(flex: 3, child: label('Competência')),
+          Expanded(flex: 2, child: label('Status')),
+          Expanded(flex: 2, child: label('Vendas', align: TextAlign.right)),
+          Expanded(flex: 2, child: label('Resultado', align: TextAlign.right)),
+          Expanded(flex: 2, child: label('Compensado', align: TextAlign.right)),
+          Expanded(child: label('Alíquota', align: TextAlign.right)),
+          Expanded(flex: 2, child: label('DARF', align: TextAlign.right)),
+        ],
+      ),
+    );
+  }
+}
+
+class _DarfRow extends StatelessWidget {
+  const _DarfRow({required this.row});
+
+  final MonthlyTaxSummary row;
+
+  Color _statusColor(CntColors c) {
+    return switch (row.statusLabel) {
+      'DARF a pagar' => c.warning,
+      'Prejuízo acumulado' => c.negative,
+      _ => c.positive,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final wide = MediaQuery.sizeOf(context).width >= 980;
+    final statusColor = _statusColor(c);
+    final resultColor =
+        row.realizedProfitBrl < 0 ? c.negative : c.textPrimary;
+    final hasDarf = row.darfDueBrl > 0;
+    final title = '${row.monthKey} · ${row.assetClass.label}';
+
+    Widget money(String value, {Color? color, TextAlign align = TextAlign.right}) {
+      return Align(
+        alignment: align == TextAlign.right
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
+        child: CntMaskedValue(
+          value,
+          placeholder: 'R\$ •••',
+          style: CntTheme.monoNum(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: color ?? c.textPrimary,
+          ),
+        ),
+      );
+    }
+
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+              ),
+              Text(
+                row.statusLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: statusColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              _TaxColValue(
+                label: 'Vendas',
+                value: AppFormatters.brl(row.grossSalesBrl),
+              ),
+              _TaxColValue(
+                label: 'Resultado',
+                value: AppFormatters.brl(row.realizedProfitBrl),
+                color: resultColor,
+              ),
+              _TaxColValue(
+                label: 'Compensado',
+                value: AppFormatters.brl(row.compensatedLossBrl),
+              ),
+              _TaxColValue(
+                label: 'Alíquota',
+                value: '${row.taxRatePct.toStringAsFixed(0)}%',
+                isSensitive: false,
+              ),
+              _TaxColValue(
+                label: 'DARF',
+                value: AppFormatters.brl(row.darfDueBrl),
+                color: hasDarf ? c.warning : c.positive,
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: c.textPrimary,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Text(
+            row.statusLabel,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: statusColor,
+            ),
+          ),
+        ),
+        Expanded(flex: 2, child: money(AppFormatters.brl(row.grossSalesBrl))),
+        Expanded(
+          flex: 2,
+          child: money(
+            AppFormatters.brl(row.realizedProfitBrl),
+            color: resultColor,
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: money(AppFormatters.brl(row.compensatedLossBrl)),
+        ),
+        Expanded(
+          child: Text(
+            '${row.taxRatePct.toStringAsFixed(0)}%',
+            textAlign: TextAlign.right,
+            style: CntTheme.monoNum(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: c.textPrimary,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (hasDarf) ...[
+                Icon(LucideIcons.receipt, size: 14, color: c.warning),
+                const SizedBox(width: 4),
+              ],
+              Flexible(
+                child: money(
+                  AppFormatters.brl(row.darfDueBrl),
+                  color: hasDarf ? c.warning : c.positive,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -615,11 +759,13 @@ class _TaxColValue extends StatelessWidget {
     required this.label,
     required this.value,
     this.isSensitive = true,
+    this.color,
   });
 
   final String label;
   final String value;
   final bool isSensitive;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -635,7 +781,7 @@ class _TaxColValue extends StatelessWidget {
             style: CntTheme.monoNum(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: c.textPrimary,
+              color: color ?? c.textPrimary,
             ),
           )
         else
@@ -644,7 +790,7 @@ class _TaxColValue extends StatelessWidget {
             style: CntTheme.monoNum(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: c.textPrimary,
+              color: color ?? c.textPrimary,
             ),
           ),
       ],

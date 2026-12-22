@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -120,6 +121,11 @@ void main() {
       await getIt.unregister<ExploreCubit>();
     }
     getIt.registerFactory<ExploreCubit>(() => ExploreCubit(repo));
+    when(() => repo.fetchAssetProfile(any())).thenAnswer(
+      (_) async => const Err(
+        ServerFailure(message: 'perfil indisponível no teste'),
+      ),
+    );
   }
 
   test('screener e FIIs leem o catálogo autenticado', () async {

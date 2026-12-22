@@ -68,7 +68,7 @@ enum AppDestination {
   noticias(
     id: 'noticias',
     path: '/noticias',
-    label: 'Notícias e Focus BCB',
+    label: 'Notícias',
     mobileLabel: 'Notícias',
     subtitle: 'Feed real de mercado, resumo diário IA, Focus BCB e calendário',
     group: AppNavGroup.mercadoENoticias,

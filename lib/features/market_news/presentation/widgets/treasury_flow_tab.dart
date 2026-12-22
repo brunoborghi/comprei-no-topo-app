@@ -61,7 +61,7 @@ class _TreasuryAndInvestorFlowTabState
               ),
               title: 'Tesouro Direto Oficial',
               subtitle: treasury != null
-                  ? '${formatMarketSourceLabel(treasury.source)} · ${treasury.updatedAt}'
+                  ? '${formatMarketSourceLabel(treasury.source)} · ${CntFormat.dateTimeBr(treasury.updatedAt)}'
                   : 'Taxas e preços unitários do Tesouro Transparente Gov.BR',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,7 +139,7 @@ class _TreasuryAndInvestorFlowTabState
             CntSectionCard(
               title: 'Fluxo de Investidores B3 (R\$ Milhões)',
               subtitle: flow != null
-                  ? '${formatMarketSourceLabel(flow.source)} · ${flow.updatedAt}'
+                  ? '${formatMarketSourceLabel(flow.source)} · ${CntFormat.dateTimeBr(flow.updatedAt)}'
                   : 'Saldo líquido por perfil de investidor na B3',
               action: Wrap(
                 spacing: 8,

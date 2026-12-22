@@ -244,8 +244,7 @@ final class DividendsAnalyticsService {
       final isUpcoming = _isUpcomingIncome(tx, txDay, today);
 
       if (isUpcoming) {
-        if (parsed.year == currentYear &&
-            tx.status.trim().toLowerCase() == 'a receber') {
+        if (parsed.year == currentYear) {
           announcedByMonth[parsed.month - 1] += value;
         }
         continue;

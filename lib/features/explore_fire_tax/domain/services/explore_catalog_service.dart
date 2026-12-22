@@ -20,8 +20,8 @@ final class ScreenerSecurityEntity extends Equatable {
     this.debtEbitda,
     this.cagrRev5yPct,
     this.cagrNet5yPct,
-    this.annualVolatilityPct = 22.0,
-    this.beta = 0.85,
+    this.annualVolatilityPct,
+    this.beta,
     this.fiiSegment,
     this.vacancyPct,
     this.capRatePct,
@@ -44,8 +44,8 @@ final class ScreenerSecurityEntity extends Equatable {
   final double? debtEbitda;
   final double? cagrRev5yPct;
   final double? cagrNet5yPct;
-  final double annualVolatilityPct;
-  final double beta;
+  final double? annualVolatilityPct;
+  final double? beta;
 
   // FII-specific fields
   final String? fiiSegment; // Tijolo, Papel, Híbrido, FOF
@@ -81,7 +81,7 @@ final class ScreenerSecurityEntity extends Equatable {
     if (pvp > 0 && pvp <= 1.5) score += 8;
     if (debtEbitda != null && debtEbitda! <= 2.0) score += 6;
     if (cagrNet5yPct != null && cagrNet5yPct! >= 8.0) score += 6;
-    if (annualVolatilityPct > 30.0) score -= 6;
+    if ((annualVolatilityPct ?? 0) > 30.0) score -= 6;
     return score.clamp(25, 98);
   }
 

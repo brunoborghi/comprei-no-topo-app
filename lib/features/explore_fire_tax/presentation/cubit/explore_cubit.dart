@@ -261,6 +261,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         errorMessage: state.errorMessage,
       ),
     );
+    unawaited(hydrateProfiles(current));
   }
 
   void setCompareTickers(List<String> tickers) {
@@ -287,6 +288,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         errorMessage: state.errorMessage,
       ),
     );
+    unawaited(hydrateProfiles(clean));
   }
 
   String _mapAssetClassToMarket(AssetClass? assetClass) {
@@ -332,8 +334,107 @@ class ExploreCubit extends Cubit<ExploreState> {
       pvp: 0.0,
       dyPct: 0.0,
       roePct: 0.0,
+      annualVolatilityPct: null,
+      beta: null,
+      fiiSegment: item.sector.trim().isEmpty ||
+              item.sector.toLowerCase().contains('miscellaneous')
+          ? null
+          : item.sector,
       dailyLiquidityM:
           item.volume != null ? (item.volume! / 1000000.0) : null,
+    );
+  }
+
+  ScreenerSecurityEntity _mergeProfile(
+    ScreenerSecurityEntity item,
+    DynamicAssetProfileEntity profile,
+  ) {
+    final fundamentals = profile.fundamentals;
+    final lastDividend = profile.events
+        .where((e) => e.amountPerShare != null && e.amountPerShare! > 0)
+        .toList()
+      ..sort((a, b) => b.exDate.compareTo(a.exDate));
+    return ScreenerSecurityEntity(
+      ticker: item.ticker,
+      name: profile.name.isNotEmpty ? profile.name : item.name,
+      assetClass: item.assetClass,
+      sector: profile.sector.trim().isNotEmpty ? profile.sector : item.sector,
+      price: profile.price > 0 ? profile.price : item.price,
+      pl: fundamentals.pl ?? item.pl,
+      pvp: fundamentals.pvp ?? item.pvp,
+      dyPct: profile.dy12m ?? fundamentals.dividendYieldPct ?? item.dyPct,
+      roePct: fundamentals.roePct ?? item.roePct,
+      evEbitda: item.evEbitda,
+      roicPct: item.roicPct,
+      netMarginPct: item.netMarginPct,
+      debtEbitda: item.debtEbitda,
+      cagrRev5yPct: item.cagrRev5yPct,
+      cagrNet5yPct: item.cagrNet5yPct,
+      annualVolatilityPct: item.annualVolatilityPct,
+      beta: item.beta,
+      fiiSegment: item.fiiSegment,
+      vacancyPct: item.vacancyPct,
+      capRatePct: item.capRatePct,
+      lastDividendBrl: lastDividend.isEmpty
+          ? item.lastDividendBrl
+          : lastDividend.first.amountPerShare,
+      dailyLiquidityM: fundamentals.liquidezMediaM ?? item.dailyLiquidityM,
+    );
+  }
+
+  Future<void> hydrateProfiles(Iterable<String> tickers) async {
+    final wanted = tickers
+        .map((t) => t.trim().toUpperCase())
+        .where((t) => t.isNotEmpty)
+        .toSet();
+    if (wanted.isEmpty) return;
+    final updates = <String, ScreenerSecurityEntity>{};
+    final pending = <String>[];
+    for (final ticker in wanted) {
+      final current = [
+        ...state.filteredItems,
+        ...state.fiiItems,
+        ...state.allCatalogItems,
+      ].where((item) => item.ticker == ticker).firstOrNull;
+      if (current == null) continue;
+      if (current.pl > 0 || current.pvp > 0 || current.dyPct > 0) continue;
+      pending.add(ticker);
+    }
+    for (var i = 0; i < pending.length; i += 4) {
+      final chunk = pending.skip(i).take(4);
+      final profiles = await Future.wait(chunk.map(loadAssetProfile));
+      if (isClosed) return;
+      for (final profile in profiles) {
+        if (profile == null) continue;
+        final ticker = profile.ticker.trim().toUpperCase();
+        final current = [
+          ...state.filteredItems,
+          ...state.fiiItems,
+          ...state.allCatalogItems,
+        ].where((item) => item.ticker == ticker).firstOrNull;
+        if (current == null) continue;
+        updates[ticker] = _mergeProfile(current, profile);
+      }
+    }
+    if (updates.isEmpty || isClosed) return;
+    ScreenerSecurityEntity apply(ScreenerSecurityEntity item) =>
+        updates[item.ticker] ?? item;
+    emit(
+      ExploreState(
+        selectedClass: state.selectedClass,
+        query: state.query,
+        minDy: state.minDy,
+        maxPvp: state.maxPvp,
+        filteredItems: state.filteredItems.map(apply).toList(growable: false),
+        allCatalogItems:
+            state.allCatalogItems.map(apply).toList(growable: false),
+        compareTickers: state.compareTickers,
+        sectors: state.sectors,
+        totalCount: state.totalCount,
+        fiiItems: state.fiiItems.map(apply).toList(growable: false),
+        isLoading: state.isLoading,
+        errorMessage: state.errorMessage,
+      ),
     );
   }
 

@@ -83,6 +83,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
             'page': page,
             'limit': 100,
           },
+          options: Options(receiveTimeout: const Duration(seconds: 25)),
         );
         final batch = (response.data?['items'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
@@ -171,6 +172,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
             'page': page,
             'limit': 100,
           },
+          options: Options(receiveTimeout: const Duration(seconds: 25)),
         );
         final batch = (response.data?['items'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
