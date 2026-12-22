@@ -232,9 +232,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                               monthlyProfitability:
                                   state.snapshot.monthlyProfitability,
                               isMasked: isMasked,
-                              isRefreshing:
-                                  state.status ==
-                                  PortfolioLoadStatus.refreshing,
                             ),
                             PortfolioHealthRiskCard(
                               summary: summary,
@@ -251,8 +248,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           monthlyProfitability:
                               state.snapshot.monthlyProfitability,
                           isMasked: isMasked,
-                          isRefreshing:
-                              state.status == PortfolioLoadStatus.refreshing,
                         ),
                         const SizedBox(height: 16),
                         PortfolioHealthRiskCard(
@@ -313,7 +308,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     required List<MonthlyWealthPointEntity> consolidatedHistory,
     List<MonthlyProfitabilityPointEntity> monthlyProfitability = const [],
     required bool isMasked,
-    required bool isRefreshing,
   }) {
     final c = context.cnt;
     // Privacy rule 1:1 with PulsoView.tsx: auto-force Retorno % when masked.
@@ -376,39 +370,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       );
     }
 
-    final reconcilePill = CntPressable(
-      borderRadius: BorderRadius.circular(9),
-      haptic: CntHapticLevel.light,
-      onTap: isRefreshing
-          ? null
-          : () => context.read<PortfolioBloc>().add(
-              const PortfolioReconcileRequested(),
-            ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: c.borderSubtle, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.refreshCw, size: 12, color: c.textSecondary),
-            const SizedBox(width: 5),
-            Text(
-              isRefreshing ? 'Recalculando...' : 'Recalcular',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: c.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
     return CntSectionCard(
       title: 'Evolução Patrimonial',
       subtitle: effectiveMode == _ChartMode.patrimonio
@@ -417,13 +378,12 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 : 'Curva de patrimônio consolidado vs capital líquido aplicado')
           : 'Rentabilidade acumulada comparada aos principais benchmarks',
       action: isMobile
-          ? driftPill ?? reconcilePill
+          ? driftPill
           : Wrap(
               spacing: 8,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                reconcilePill,
                 ?driftPill,
                 CntSegmentedTabs<_ChartMode>(
                   selected: effectiveMode,

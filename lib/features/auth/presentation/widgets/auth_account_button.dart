@@ -330,6 +330,18 @@ class _ControlSheetBody extends StatelessWidget {
               icon: const Icon(LucideIcons.refreshCw, size: 15),
               label: const Text('Forçar sincronização de cotações'),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('account_recalculate_portfolio_button'),
+              onPressed: () {
+                context.read<PortfolioBloc>().add(
+                  const PortfolioReconcileRequested(),
+                );
+                Navigator.of(context).pop();
+              },
+              icon: const Icon(LucideIcons.rotateCcw, size: 15),
+              label: const Text('Recalcular carteira'),
+            ),
           ],
         );
       },
