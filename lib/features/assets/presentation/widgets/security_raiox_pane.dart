@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
@@ -1343,11 +1344,14 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
+            Expanded(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Checklist Fundamentalista Automático',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -1359,6 +1363,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                   style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
               ],
+            ),
             ),
             Text(
               '${checklist.score}/100',
@@ -1624,59 +1629,65 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: c.borderSubtle),
             ),
-            child: Column(
-              children: [
-                for (var i = 0; i < transactions.length; i++) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${transactions[i].type.label} · ${transactions[i].date}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                              if (transactions[i].notes.isNotEmpty)
+            child: CntPagedList<PortfolioTransactionEntity>(
+              items: transactions,
+              filterKey: asset.ticker,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemBuilder: (context, tx, index) {
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  transactions[i].notes,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  '${tx.type.label} · ${tx.date}',
                                   style: TextStyle(
-                                    fontSize: 11,
-                                    color: c.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.textPrimary,
                                   ),
                                 ),
-                            ],
+                                if (tx.notes.isNotEmpty)
+                                  Text(
+                                    tx.notes,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                        CntMaskedValue(
-                          AppFormatters.brl(transactions[i].totalBrl),
-                          placeholder: 'R\$ •••',
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: transactions[i].type.isIncome
-                                ? c.positive
-                                : c.textPrimary,
+                          CntMaskedValue(
+                            AppFormatters.brl(tx.totalBrl),
+                            placeholder: 'R\$ •••',
+                            style: CntTheme.monoNum(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: tx.type.isIncome
+                                  ? c.positive
+                                  : c.textPrimary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  if (i < transactions.length - 1)
-                    Divider(height: 1, color: c.borderSubtle),
-                ],
-              ],
+                    if (index < transactions.length - 1)
+                      Divider(height: 1, color: c.borderSubtle),
+                  ],
+                );
+              },
             ),
           ),
       ],

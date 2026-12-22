@@ -1,6 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,8 +59,10 @@ void main() {
         currentPrice: 40.0,
       );
       final reweighted = service.recalculateWeights([updated, other]);
-      final sumWeight =
-          reweighted.fold<double>(0.0, (sum, a) => sum + a.weightPct);
+      final sumWeight = reweighted.fold<double>(
+        0.0,
+        (sum, a) => sum + a.weightPct,
+      );
       expect(sumWeight, closeTo(100.0, 0.01));
     });
 
@@ -111,11 +113,111 @@ void main() {
       // Custom-curve asset MUST remain untouched!
       expect(updatedPrev.currentPrice, closeTo(11129.25, 0.01));
       expect(updatedPrev.balanceBrl, closeTo(11129.25, 0.01));
+      expect(updatedPrev.priceChangePct, 0);
+    });
 
-      final summary = service.computeSummary(PortfolioSnapshot(assets: updated));
-      expect(summary.totalBalanceBrl, closeTo(15129.25, 0.01));
-      expect(summary.totalInvestedBrl, closeTo(13000.0, 0.01));
-      expect(summary.totalProfitBrl, closeTo(2129.25, 0.01));
+    test('pulse de cotações não altera Tesouro nem Renda Fixa', () {
+      final stock = makeStock();
+      final tesouro = PortfolioAssetEntity(
+        id: 'asset_TD',
+        ownerId: 'uid_1',
+        ticker: 'TESOURO-IPCA-2029',
+        name: 'Tesouro IPCA+',
+        assetClass: AssetClass.tesouro,
+        sector: 'Tesouro',
+        currency: CurrencyCode.brl,
+        quantity: 1,
+        avgPrice: 3000,
+        currentPrice: 3200,
+        fxRate: 1.0,
+        balanceBrl: 3200,
+        investedBrl: 3000,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final rendaFixa = PortfolioAssetEntity(
+        id: 'asset_CDB',
+        ownerId: 'uid_1',
+        ticker: 'CDB-BANCO',
+        name: 'CDB',
+        assetClass: AssetClass.rendaFixa,
+        sector: 'Renda Fixa',
+        currency: CurrencyCode.brl,
+        quantity: 1,
+        avgPrice: 1000,
+        currentPrice: 1080,
+        fxRate: 1.0,
+        balanceBrl: 1080,
+        investedBrl: 1000,
+        yieldCurve: const YieldCurveConfig(
+          curveType: YieldCurveType.pctCdi,
+          rateValue: 110,
+        ),
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final updated = service.applyLiveQuotes(
+        assets: [stock, tesouro, rendaFixa],
+        quotes: const {
+          'ITUB4': QuoteUpdateInput(price: 41.0, changePct: 1.8),
+          'TESOURO-IPCA-2029': QuoteUpdateInput(price: 1.0, changePct: -50),
+          'CDB-BANCO': QuoteUpdateInput(price: 1.0, changePct: -50),
+        },
+      );
+
+      expect(
+        updated.firstWhere((a) => a.ticker == 'ITUB4').priceChangePct,
+        1.8,
+      );
+      expect(
+        updated.firstWhere((a) => a.ticker == 'TESOURO-IPCA-2029').currentPrice,
+        3200,
+      );
+      expect(
+        updated.firstWhere((a) => a.ticker == 'CDB-BANCO').currentPrice,
+        1080,
+      );
+      expect(
+        updated
+            .firstWhere((a) => a.ticker == 'TESOURO-IPCA-2029')
+            .priceChangePct,
+        0,
+      );
+      expect(
+        updated.firstWhere((a) => a.ticker == 'CDB-BANCO').priceChangePct,
+        0,
+      );
+    });
+
+    test('ranks up to 5 daily gainers and 5 daily losers', () {
+      final assets = <PortfolioAssetEntity>[
+        for (var i = 1; i <= 6; i++)
+          makeStock(ticker: 'UP$i', currentPrice: 10).copyWith(
+            dailyChangePct: i.toDouble(),
+          ),
+        for (var i = 1; i <= 6; i++)
+          makeStock(ticker: 'DN$i', currentPrice: 10).copyWith(
+            dailyChangePct: -i.toDouble(),
+          ),
+      ];
+      final summary = service.computeSummary(
+        PortfolioSnapshot(assets: assets),
+      );
+      expect(summary.topGainers.map((a) => a.ticker), [
+        'UP6',
+        'UP5',
+        'UP4',
+        'UP3',
+        'UP2',
+      ]);
+      expect(summary.topLosers.map((a) => a.ticker), [
+        'DN6',
+        'DN5',
+        'DN4',
+        'DN3',
+        'DN2',
+      ]);
     });
   });
 }

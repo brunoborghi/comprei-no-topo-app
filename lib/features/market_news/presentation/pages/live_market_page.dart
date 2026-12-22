@@ -10,8 +10,10 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_c
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -39,17 +41,19 @@ class LiveMarketPage extends StatelessWidget {
     final startSymbol = (initialSymbol != null && initialSymbol!.trim().isNotEmpty)
         ? initialSymbol!.trim().toUpperCase()
         : 'PETR4';
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<LiveMarketBloc>(
-          create: (_) => getIt<LiveMarketBloc>()
-            ..add(LiveMarketStarted(initialSymbol: startSymbol)),
-        ),
-        BlocProvider<MarketSearchBloc>(
-          create: (_) => getIt<MarketSearchBloc>(),
-        ),
-      ],
-      child: _LiveMarketView(initialSymbol: initialSymbol),
+    return PortfolioQuotePulse(
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<LiveMarketBloc>(
+            create: (_) => getIt<LiveMarketBloc>()
+              ..add(LiveMarketStarted(initialSymbol: startSymbol)),
+          ),
+          BlocProvider<MarketSearchBloc>(
+            create: (_) => getIt<MarketSearchBloc>(),
+          ),
+        ],
+        child: _LiveMarketView(initialSymbol: initialSymbol),
+      ),
     );
   }
 }
@@ -316,22 +320,6 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     final width = MediaQuery.sizeOf(context).width;
     final isMobile = width < AppLayoutTokens.tabletMinWidth;
 
-    // Filter out Tesouro Direto, CDB, LCI, LCA, Previdência (LFT-2029, VGBL-IPCA, etc.)
-    final portfolioTickers = context.select(
-      (PortfolioBloc b) => b.state.snapshot.assets
-          .where(
-            (a) =>
-                !a.isCustomCurveAsset &&
-                CntLiveMarketHelpers.isExchangeTradedAsset(
-                  ticker: a.ticker,
-                  assetClass: a.assetClass.label,
-                ),
-          )
-          .map((a) => a.ticker)
-          .take(10)
-          .toList(growable: false),
-    );
-
     final hasSearchDropdown = context.select<MarketSearchBloc, bool>(
       (b) => b.state.results.isNotEmpty,
     );
@@ -346,6 +334,18 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
       child: Focus(
         autofocus: _isFullscreen,
         child: BlocBuilder<LiveMarketBloc, LiveMarketState>(
+          buildWhen: (previous, next) =>
+              previous.status != next.status ||
+              previous.symbol != next.symbol ||
+              previous.timeframe != next.timeframe ||
+              previous.chartStyle != next.chartStyle ||
+              previous.indicators != next.indicators ||
+              previous.series != next.series ||
+              previous.hoveredBar != next.hoveredBar ||
+              previous.drawTool != next.drawTool ||
+              previous.pendingTrendStart != next.pendingTrendStart ||
+              previous.drawingsBySymbol != next.drawingsBySymbol ||
+              previous.errorMessage != next.errorMessage,
           builder: (context, state) {
             if (_isFullscreen) {
               return _buildFullscreenChart(
@@ -362,12 +362,18 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. 5 Global Indices Strip (IBOV, S&P 500, Dólar, IFIX, BTC)
-                  _buildGlobalIndicesStrip(context, state, isMobile),
+                  LiveMarketMacroStrip(
+                    isMobile: isMobile,
+                    onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+                  ),
                   const SizedBox(height: 16),
 
-                  // 2. Instant Autocomplete Search + Exchange-only Portfolio Chips
-                  _buildSearchAndQuickChips(context, state, portfolioTickers),
+                  _buildSearchAndQuickChips(context, state),
+                  const SizedBox(height: 10),
+                  LiveMarketPortfolioChips(
+                    selectedSymbol: state.displayTicker,
+                    onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+                  ),
                   const SizedBox(height: 16),
 
                   // 3. Main TradingView Card
@@ -429,122 +435,9 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     );
   }
 
-  Widget _buildGlobalIndicesStrip(
-    BuildContext context,
-    LiveMarketState state,
-    bool isMobile,
-  ) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    Widget buildTile(GlobalIndexSpec spec) {
-      final live = state.indexQuotes[spec.symbol];
-      final rawPrice = live?.price;
-      final isImplausibleIfix =
-          spec.symbol.toUpperCase().contains('IFIX') &&
-          rawPrice != null &&
-          rawPrice < 100;
-      final price =
-          (rawPrice == null || rawPrice <= 0 || isImplausibleIfix)
-              ? spec.fallbackPrice
-              : rawPrice;
-      final change = live?.changePct ?? spec.fallbackChangePct;
-      final isSelected = state.symbol == spec.symbol;
-      final deltaColor = change >= 0 ? c.positive : c.negative;
-      final formattedPrice = CntLiveMarketHelpers.formatBenchmarkPrice(
-        spec.symbol,
-        price,
-      );
-
-      return Material(
-        color: isSelected ? c.primarySoft : c.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: isSelected ? c.primary : c.borderSubtle,
-            width: 1,
-          ),
-        ),
-        child: CntPressable(
-          borderRadius: BorderRadius.circular(14),
-          haptic: CntHapticLevel.selection,
-          onTap: () => _selectSymbol(context, spec.symbol),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Text(spec.shortLabel, style: t.labelSemiBold),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        spec.sublabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.micro,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      formattedPrice,
-                      style: t.tableValue.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      AppFormatters.percent(change),
-                      style: t.micro.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: deltaColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (isMobile) {
-      return SizedBox(
-        height: 76,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: GlobalIndexSpec.values.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (_, i) => SizedBox(
-            width: 175,
-            child: buildTile(GlobalIndexSpec.values[i]),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        for (var i = 0; i < GlobalIndexSpec.values.length; i++) ...[
-          Expanded(child: buildTile(GlobalIndexSpec.values[i])),
-          if (i < GlobalIndexSpec.values.length - 1) const SizedBox(width: 10),
-        ],
-      ],
-    );
-  }
-
   Widget _buildSearchAndQuickChips(
     BuildContext context,
     LiveMarketState state,
-    List<String> portfolioTickers,
   ) {
     final c = context.cnt;
     final t = context.cntText;
@@ -624,23 +517,6 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             );
           },
         ),
-        if (portfolioTickers.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('Carteira:', style: t.micro),
-              for (final ticker in portfolioTickers)
-                _FlatChip(
-                  label: ticker,
-                  selected: state.displayTicker == ticker.toUpperCase(),
-                  onTap: () => _selectSymbol(context, ticker),
-                ),
-            ],
-          ),
-        ],
       ],
     );
   }

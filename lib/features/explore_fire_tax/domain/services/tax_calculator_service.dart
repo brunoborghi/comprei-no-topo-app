@@ -110,7 +110,13 @@ final class TaxCalculatorService {
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
     Map<String, double> costBasisOverrideByTicker = const {},
+    int? year,
   }) {
+    final scopedTransactions = year == null
+        ? transactions
+        : transactions
+            .where((tx) => tx.date.startsWith('$year'))
+            .toList(growable: false);
     final avgPriceByTicker = <String, double>{
       for (final a in assets) a.ticker.toUpperCase(): a.avgPrice * a.fxRate,
       ...costBasisOverrideByTicker.map(
@@ -119,7 +125,7 @@ final class TaxCalculatorService {
     };
 
     // Group sales chronologically by (YYYY-MM, AssetClass)
-    final sales = transactions
+    final sales = scopedTransactions
         .where((tx) => tx.type == TransactionType.venda)
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
@@ -223,19 +229,21 @@ final class TaxCalculatorService {
       );
     }
 
-    final bens = assets
-        .map(
-          (a) => BensEDireitosEntry(
-            ticker: a.ticker,
-            name: a.name,
-            assetClass: a.assetClass,
-            quantity: a.quantity,
-            avgPrice: a.avgPrice,
-            totalCostBrl: a.investedBrl,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.totalCostBrl.compareTo(a.totalCostBrl));
+    final bens = year == null
+        ? (assets
+            .map(
+              (a) => BensEDireitosEntry(
+                ticker: a.ticker,
+                name: a.name,
+                assetClass: a.assetClass,
+                quantity: a.quantity,
+                avgPrice: a.avgPrice,
+                totalCostBrl: a.investedBrl,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.totalCostBrl.compareTo(a.totalCostBrl)))
+        : _bensForYear(assets, transactions, year);
 
     return TaxReportResult(
       monthlyRows: rows.reversed.toList(growable: false),
@@ -243,6 +251,63 @@ final class TaxCalculatorService {
       accumulatedLossByClass: lossPool,
       bensEDireitos: bens,
     );
+  }
+
+  List<BensEDireitosEntry> _bensForYear(
+    List<PortfolioAssetEntity> assets,
+    List<PortfolioTransactionEntity> transactions,
+    int year,
+  ) {
+    final cutoff = '$year-12-31';
+    final qty = <String, double>{};
+    final cost = <String, double>{};
+    final meta = <String, PortfolioAssetEntity>{
+      for (final a in assets) a.ticker.toUpperCase(): a,
+    };
+    final ordered = [...transactions]..sort((a, b) => a.date.compareTo(b.date));
+    for (final tx in ordered) {
+      if (tx.date.compareTo(cutoff) > 0) continue;
+      final ticker = (tx.ticker ?? '').toUpperCase();
+      if (ticker.isEmpty) continue;
+      final q = tx.quantity ?? 0;
+      if (tx.type == TransactionType.compra || tx.type == TransactionType.aporte) {
+        qty[ticker] = (qty[ticker] ?? 0) + q;
+        cost[ticker] = (cost[ticker] ?? 0) + tx.totalBrl;
+      } else if (tx.type == TransactionType.venda && q > 0) {
+        final currentQty = qty[ticker] ?? 0;
+        if (currentQty <= 0) continue;
+        final ratio = (q / currentQty).clamp(0.0, 1.0);
+        cost[ticker] = (cost[ticker] ?? 0) * (1 - ratio);
+        qty[ticker] = currentQty - q;
+      }
+    }
+    if (qty.values.every((v) => v <= 0) && year == DateTime.now().year) {
+      return assets
+          .map(
+            (a) => BensEDireitosEntry(
+              ticker: a.ticker,
+              name: a.name,
+              assetClass: a.assetClass,
+              quantity: a.quantity,
+              avgPrice: a.avgPrice,
+              totalCostBrl: a.investedBrl,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.totalCostBrl.compareTo(a.totalCostBrl));
+    }
+    return [
+      for (final entry in qty.entries)
+        if (entry.value > 0)
+          BensEDireitosEntry(
+            ticker: entry.key,
+            name: meta[entry.key]?.name ?? entry.key,
+            assetClass: meta[entry.key]?.assetClass ?? AssetClass.acoesBr,
+            quantity: entry.value,
+            avgPrice: entry.value > 0 ? (cost[entry.key] ?? 0) / entry.value : 0,
+            totalCostBrl: cost[entry.key] ?? 0,
+          ),
+    ]..sort((a, b) => b.totalCostBrl.compareTo(a.totalCostBrl));
   }
 
   double _taxRatePct(AssetClass assetClass) => switch (assetClass) {
@@ -266,11 +331,13 @@ class ComputeTaxReportUseCase {
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
     Map<String, double> costBasisOverrideByTicker = const {},
+    int? year,
   }) {
     return _service.compute(
       assets: assets,
       transactions: transactions,
       costBasisOverrideByTicker: costBasisOverrideByTicker,
+      year: year,
     );
   }
 }

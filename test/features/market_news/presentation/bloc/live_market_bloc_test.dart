@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockLiveMarketRepo extends Mock implements LiveMarketRepository {}
 
@@ -74,8 +75,11 @@ void main() {
   group('LiveMarketBloc (1:1 LiveMarketView.tsx)', () {
     late _MockLiveMarketRepo liveRepo;
     late _MockMarketQuotesRepo quotesRepo;
+    late SharedPreferences prefs;
 
-    setUp(() {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
       liveRepo = _MockLiveMarketRepo();
       quotesRepo = _MockMarketQuotesRepo();
 
@@ -136,7 +140,7 @@ void main() {
 
     blocTest<LiveMarketBloc, LiveMarketState>(
       'toggles styles, indicators, and adds/clears horizontal support drawing',
-      build: () => LiveMarketBloc(liveRepo, quotesRepo),
+      build: () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
       act: (bloc) {
         bloc
           ..add(const LiveMarketStyleChanged(CntTvChartStyle.line))

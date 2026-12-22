@@ -1,4 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/preferences/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -7,6 +8,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tr
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Exact timeframe specs matching `TIMEFRAMES` in `LiveMarketView.tsx`.
 enum CntTvTimeframe {
@@ -85,6 +87,65 @@ final class GlobalIndexSpec {
       fallbackChangePct: 2.15,
     ),
   ];
+
+  static const List<GlobalIndexSpec> catalog = [
+    ...values,
+    GlobalIndexSpec(
+      symbol: '^IXIC',
+      shortLabel: 'Nasdaq',
+      sublabel: 'EUA',
+      currency: 'USD',
+      fallbackPrice: 0,
+      fallbackChangePct: 0,
+    ),
+    GlobalIndexSpec(
+      symbol: '^DJI',
+      shortLabel: 'Dow Jones',
+      sublabel: 'EUA',
+      currency: 'USD',
+      fallbackPrice: 0,
+      fallbackChangePct: 0,
+    ),
+    GlobalIndexSpec(
+      symbol: 'EURBRL=X',
+      shortLabel: 'Euro',
+      sublabel: 'EUR / BRL',
+      currency: 'BRL',
+      fallbackPrice: 0,
+      fallbackChangePct: 0,
+    ),
+    GlobalIndexSpec(
+      symbol: 'GC=F',
+      shortLabel: 'Ouro',
+      sublabel: 'USD / oz',
+      currency: 'USD',
+      fallbackPrice: 0,
+      fallbackChangePct: 0,
+    ),
+    GlobalIndexSpec(
+      symbol: 'CL=F',
+      shortLabel: 'Petróleo',
+      sublabel: 'WTI',
+      currency: 'USD',
+      fallbackPrice: 0,
+      fallbackChangePct: 0,
+    ),
+    GlobalIndexSpec(
+      symbol: 'ETH-USD',
+      shortLabel: 'ETH',
+      sublabel: 'ETH / USD',
+      currency: 'USD',
+      fallbackPrice: 0,
+      fallbackChangePct: 0,
+    ),
+  ];
+
+  static GlobalIndexSpec? bySymbol(String symbol) {
+    for (final spec in catalog) {
+      if (spec.symbol.toUpperCase() == symbol.toUpperCase()) return spec;
+    }
+    return null;
+  }
 }
 
 sealed class LiveMarketEvent extends Equatable {
@@ -169,6 +230,15 @@ final class LiveMarketDrawingsCleared extends LiveMarketEvent {
   const LiveMarketDrawingsCleared();
 }
 
+final class LiveMarketMacroStripChanged extends LiveMarketEvent {
+  const LiveMarketMacroStripChanged(this.symbols);
+
+  final List<String> symbols;
+
+  @override
+  List<Object?> get props => [symbols];
+}
+
 enum LiveMarketStatus { initial, loading, ready, failure }
 
 final class LiveMarketState extends Equatable {
@@ -180,6 +250,7 @@ final class LiveMarketState extends Equatable {
     this.indicators = const CntTvIndicatorFlags(),
     this.series,
     this.indexQuotes = const {},
+    this.macroStripSymbols = MacroStripStore.defaultSymbols,
     this.hoveredBar,
     this.drawTool = CntTvDrawTool.cursor,
     this.pendingTrendStart,
@@ -194,6 +265,7 @@ final class LiveMarketState extends Equatable {
   final CntTvIndicatorFlags indicators;
   final CandleSeriesEntity? series;
   final Map<String, LiveQuoteEntity> indexQuotes;
+  final List<String> macroStripSymbols;
   final CandleBarEntity? hoveredBar;
   final CntTvDrawTool drawTool;
   final CntTvClickPoint? pendingTrendStart;
@@ -219,6 +291,7 @@ final class LiveMarketState extends Equatable {
     CntTvIndicatorFlags? indicators,
     CandleSeriesEntity? series,
     Map<String, LiveQuoteEntity>? indexQuotes,
+    List<String>? macroStripSymbols,
     CandleBarEntity? hoveredBar,
     bool clearHoveredBar = false,
     CntTvDrawTool? drawTool,
@@ -236,6 +309,7 @@ final class LiveMarketState extends Equatable {
       indicators: indicators ?? this.indicators,
       series: series ?? this.series,
       indexQuotes: indexQuotes ?? this.indexQuotes,
+      macroStripSymbols: macroStripSymbols ?? this.macroStripSymbols,
       hoveredBar: clearHoveredBar ? null : (hoveredBar ?? this.hoveredBar),
       drawTool: drawTool ?? this.drawTool,
       pendingTrendStart: clearPendingTrend
@@ -261,6 +335,7 @@ final class LiveMarketState extends Equatable {
         indicators,
         series,
         indexQuotes,
+        macroStripSymbols,
         hoveredBar,
         drawTool,
         pendingTrendStart,
@@ -274,12 +349,14 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
   LiveMarketBloc(
     this._liveMarketRepository,
     this._marketQuotesRepository,
+    this._prefs,
   ) : super(const LiveMarketState()) {
     on<LiveMarketStarted>(_onStarted);
     on<LiveMarketIndicesRequested>(
       _onIndicesRequested,
       transformer: droppable(),
     );
+    on<LiveMarketMacroStripChanged>(_onMacroStripChanged);
     on<LiveMarketSymbolRequested>(
       _onSymbolRequested,
       transformer: restartable(),
@@ -310,21 +387,34 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
 
   final LiveMarketRepository _liveMarketRepository;
   final MarketQuotesRepository _marketQuotesRepository;
+  final SharedPreferences _prefs;
 
   Future<void> _onStarted(
     LiveMarketStarted event,
     Emitter<LiveMarketState> emit,
   ) async {
+    emit(state.copyWith(macroStripSymbols: MacroStripStore.read(_prefs)));
     add(const LiveMarketIndicesRequested());
     add(LiveMarketSymbolRequested(symbol: event.initialSymbol));
+  }
+
+  Future<void> _onMacroStripChanged(
+    LiveMarketMacroStripChanged event,
+    Emitter<LiveMarketState> emit,
+  ) async {
+    final symbols = event.symbols.isEmpty
+        ? MacroStripStore.defaultSymbols
+        : event.symbols;
+    await MacroStripStore.write(_prefs, symbols);
+    emit(state.copyWith(macroStripSymbols: symbols));
+    add(const LiveMarketIndicesRequested());
   }
 
   Future<void> _onIndicesRequested(
     LiveMarketIndicesRequested event,
     Emitter<LiveMarketState> emit,
   ) async {
-    final symbols =
-        GlobalIndexSpec.values.map((i) => i.symbol).toList(growable: false);
+    final symbols = state.macroStripSymbols;
     final result = await _marketQuotesRepository.fetchQuotes(symbols);
     result.fold(
       onSuccess: (batch) {

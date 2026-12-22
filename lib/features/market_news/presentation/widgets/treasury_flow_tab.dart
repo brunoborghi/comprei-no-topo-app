@@ -1,8 +1,15 @@
 part of 'dados_de_mercado_widgets.dart';
 
-/// Sub-aba `Tesouro & Fluxo B3` dentro de Notícias & Focus.
+enum TreasuryFlowSection { treasury, flow }
+
+/// Sub-abas `Tesouro` e `Fluxo B3` dentro de Notícias.
 class TreasuryAndInvestorFlowTab extends StatefulWidget {
-  const TreasuryAndInvestorFlowTab({super.key});
+  const TreasuryAndInvestorFlowTab({
+    super.key,
+    this.section = TreasuryFlowSection.treasury,
+  });
+
+  final TreasuryFlowSection section;
 
   @override
   State<TreasuryAndInvestorFlowTab> createState() =>
@@ -44,11 +51,17 @@ class _TreasuryAndInvestorFlowTabState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // TESOURO DIRETO OFICIAL
+            if (widget.section == TreasuryFlowSection.treasury)
             CntSectionCard(
+              action: OutlinedButton.icon(
+                onPressed: () =>
+                    context.read<MarketIntelligenceCubit>().loadAll(),
+                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                label: const Text('Atualizar'),
+              ),
               title: 'Tesouro Direto Oficial',
               subtitle: treasury != null
-                  ? formatMarketSourceLabel(treasury.source)
+                  ? '${formatMarketSourceLabel(treasury.source)} · ${treasury.updatedAt}'
                   : 'Taxas e preços unitários do Tesouro Transparente Gov.BR',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,22 +135,33 @@ class _TreasuryAndInvestorFlowTabState
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-
-            // FLUXO DE INVESTIDORES B3
+            if (widget.section == TreasuryFlowSection.flow)
             CntSectionCard(
               title: 'Fluxo de Investidores B3 (R\$ Milhões)',
               subtitle: flow != null
-                  ? formatMarketSourceLabel(flow.source)
+                  ? '${formatMarketSourceLabel(flow.source)} · ${flow.updatedAt}'
                   : 'Saldo líquido por perfil de investidor na B3',
-              action: CntSegmentedTabs<String>(
-                selected: state.flowRange,
-                onChanged: (r) =>
-                    context.read<MarketIntelligenceCubit>().changeFlowRange(r),
-                items: const [
-                  (id: '30d', label: '30D'),
-                  (id: '12m', label: '12M'),
-                  (id: '5y', label: '5A'),
+              action: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  CntSegmentedTabs<String>(
+                    selected: state.flowRange,
+                    onChanged: (r) => context
+                        .read<MarketIntelligenceCubit>()
+                        .changeFlowRange(r),
+                    items: const [
+                      (id: '30d', label: '30D'),
+                      (id: '12m', label: '12M'),
+                      (id: '5y', label: '5A'),
+                    ],
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        context.read<MarketIntelligenceCubit>().loadAll(),
+                    icon: const Icon(LucideIcons.refreshCw, size: 14),
+                    label: const Text('Atualizar'),
+                  ),
                 ],
               ),
               child: flow == null

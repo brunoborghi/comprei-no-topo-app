@@ -19,6 +19,7 @@ final class PortfolioState extends Equatable {
     this.feedbackMessage,
     this.errorMessage,
     this.lastResetBackupJson,
+    this.hydratingTickers = const {},
   });
 
   final PortfolioLoadStatus status;
@@ -34,6 +35,7 @@ final class PortfolioState extends Equatable {
   final String? feedbackMessage;
   final String? errorMessage;
   final String? lastResetBackupJson;
+  final Set<String> hydratingTickers;
 
   bool get canUndo => undoSnapshot != null && undoTransactionId != null;
 
@@ -55,6 +57,7 @@ final class PortfolioState extends Equatable {
     bool clearError = false,
     String? lastResetBackupJson,
     bool clearResetBackup = false,
+    Set<String>? hydratingTickers,
   }) {
     return PortfolioState(
       status: status ?? this.status,
@@ -75,6 +78,7 @@ final class PortfolioState extends Equatable {
       lastResetBackupJson: clearResetBackup
           ? null
           : (lastResetBackupJson ?? this.lastResetBackupJson),
+      hydratingTickers: hydratingTickers ?? this.hydratingTickers,
     );
   }
 
@@ -93,5 +97,6 @@ final class PortfolioState extends Equatable {
         feedbackMessage,
         errorMessage,
         lastResetBackupJson,
+        hydratingTickers,
       ];
 }

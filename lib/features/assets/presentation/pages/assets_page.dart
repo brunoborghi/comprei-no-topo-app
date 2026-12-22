@@ -39,6 +39,7 @@ class _AssetsPageState extends State<AssetsPage> {
   bool _onlyDividendPayers = false;
   String? _selectedAssetId;
   String? _deepLinkTicker;
+  bool _deepLinkOpened = false;
 
   @override
   void initState() {
@@ -59,6 +60,35 @@ class _AssetsPageState extends State<AssetsPage> {
     if (clean == null || clean.isEmpty) return;
     _deepLinkTicker = clean;
     _selectedAssetId = null;
+    _deepLinkOpened = false;
+  }
+
+  void _openRaioX(PortfolioAssetEntity asset) {
+    setState(() => _selectedAssetId = asset.id);
+    final width = MediaQuery.sizeOf(context).width;
+    if (width >= 768) {
+      showCntRightDrawer<void>(
+        context: context,
+        title: asset.ticker,
+        subtitle: asset.name,
+        body: SecurityRaioXPane(asset: asset),
+      );
+      return;
+    }
+    final c = context.cnt;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: c.canvas,
+          body: SafeArea(
+            child: SecurityRaioXPane(
+              asset: asset,
+              showBackHeader: true,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   PortfolioAssetEntity _buildExploreFallbackAsset(String ticker) {
@@ -105,8 +135,6 @@ class _AssetsPageState extends State<AssetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-
     return BlocBuilder<PortfolioBloc, PortfolioState>(
       builder: (context, state) {
         final allAssets = state.snapshot.assets;
@@ -130,22 +158,29 @@ class _AssetsPageState extends State<AssetsPage> {
           ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
 
         PortfolioAssetEntity? selectedAsset;
-        if (_deepLinkTicker != null && _selectedAssetId == null) {
+        if (_deepLinkTicker != null) {
           final owned = allAssets
               .where((a) => a.ticker.toUpperCase() == _deepLinkTicker)
               .firstOrNull;
           selectedAsset = owned ?? _buildExploreFallbackAsset(_deepLinkTicker!);
-        } else if (filtered.isNotEmpty) {
-          selectedAsset = filtered.firstWhere(
-            (a) => a.id == _selectedAssetId,
-            orElse: () => filtered.first,
-          );
+          if (!_deepLinkOpened) {
+            _deepLinkOpened = true;
+            final target = selectedAsset;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              _openRaioX(target);
+            });
+          }
+        } else if (_selectedAssetId != null) {
+          selectedAsset = filtered
+              .where((a) => a.id == _selectedAssetId)
+              .firstOrNull;
         }
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final isDesktopMasterDetail = constraints.maxWidth >= 980;
-            final horizontalPadding = isDesktopMasterDetail ? 24.0 : 16.0;
+            final isWide = constraints.maxWidth >= 768;
+            final horizontalPadding = isWide ? 24.0 : 16.0;
 
             final portfolioTotalBrl = allAssets.fold<double>(
               0,
@@ -162,43 +197,13 @@ class _AssetsPageState extends State<AssetsPage> {
               filtered: filtered,
               classGroups: classGroups,
               selectedAsset: selectedAsset,
-              isDesktopMasterDetail: isDesktopMasterDetail,
+              isDesktopMasterDetail: false,
+              hydratingTickers: state.hydratingTickers,
             );
-
-            if (!isDesktopMasterDetail) {
-              return Padding(
-                padding: EdgeInsets.all(horizontalPadding),
-                child: masterPane,
-              );
-            }
 
             return Padding(
               padding: EdgeInsets.all(horizontalPadding),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(width: 370, child: masterPane),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: selectedAsset == null
-                        ? Container(
-                            padding: const EdgeInsets.all(32),
-                            decoration: BoxDecoration(
-                              color: c.card,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: c.borderSubtle),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'Selecione um ativo para abrir o Raio-X Fundamentalista.',
-                                style: TextStyle(color: c.textSecondary),
-                              ),
-                            ),
-                          )
-                        : SecurityRaioXPane(asset: selectedAsset),
-                  ),
-                ],
-              ),
+              child: masterPane,
             );
           },
         );
@@ -212,6 +217,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required List<AssetClassGroupSummary> classGroups,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
+    required Set<String> hydratingTickers,
   }) {
     final c = context.cnt;
     final activeChips = <CntActiveFilterChip>[
@@ -380,6 +386,7 @@ class _AssetsPageState extends State<AssetsPage> {
                             collapsed: collapsed,
                             selectedAsset: selectedAsset,
                             isDesktopMasterDetail: isDesktopMasterDetail,
+                            hydratingTickers: hydratingTickers,
                           );
                         },
                       )
@@ -392,6 +399,7 @@ class _AssetsPageState extends State<AssetsPage> {
                           asset: filtered[index],
                           selectedAsset: selectedAsset,
                           isDesktopMasterDetail: isDesktopMasterDetail,
+                          hydratingTickers: hydratingTickers,
                         ),
                       ),
           ),
@@ -406,6 +414,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required bool collapsed,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
+    required Set<String> hydratingTickers,
   }) {
     final c = context.cnt;
     final t = context.cntText;
@@ -502,7 +511,8 @@ class _AssetsPageState extends State<AssetsPage> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Column(
+                        Flexible(
+                          child: Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             CntMaskedValue(
@@ -515,8 +525,8 @@ class _AssetsPageState extends State<AssetsPage> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+                            Wrap(
+                              alignment: WrapAlignment.end,
                               children: [
                                 Text(
                                   'Var. ${AppFormatters.percent(group.profitPct)}',
@@ -544,6 +554,7 @@ class _AssetsPageState extends State<AssetsPage> {
                               ],
                             ),
                           ],
+                        ),
                         ),
                         const SizedBox(width: 6),
                         Icon(
@@ -577,6 +588,7 @@ class _AssetsPageState extends State<AssetsPage> {
                   asset: group.assets[i],
                   selectedAsset: selectedAsset,
                   isDesktopMasterDetail: isDesktopMasterDetail,
+                  hydratingTickers: hydratingTickers,
                 ),
                 if (i < group.assets.length - 1)
                   Divider(height: 1, color: c.borderSubtle),
@@ -593,6 +605,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required PortfolioAssetEntity asset,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
+    required Set<String> hydratingTickers,
   }) {
     final c = context.cnt;
     final isSelected = isDesktopMasterDetail && asset.id == selectedAsset?.id;
@@ -605,25 +618,7 @@ class _AssetsPageState extends State<AssetsPage> {
     return CntPressable(
       borderRadius: BorderRadius.circular(10),
       haptic: CntHapticLevel.light,
-      onTap: () {
-        if (isDesktopMasterDetail) {
-          setState(() => _selectedAssetId = asset.id);
-        } else {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => Scaffold(
-                backgroundColor: c.canvas,
-                body: SafeArea(
-                  child: SecurityRaioXPane(
-                    asset: asset,
-                    showBackHeader: true,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-      },
+      onTap: () => _openRaioX(asset),
       child: Container(
         color: isSelected ? c.primarySoft : Colors.transparent,
         padding: const EdgeInsets.symmetric(
@@ -658,18 +653,24 @@ class _AssetsPageState extends State<AssetsPage> {
                         ),
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        '· ${asset.weightPct.toStringAsFixed(1)}%',
-                        style: CntTheme.monoNum(
-                          fontSize: 11,
-                          color: c.textSecondary,
+                      Flexible(
+                        child: Text(
+                          '· ${asset.weightPct.toStringAsFixed(1)}%',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CntTheme.monoNum(
+                            fontSize: 11,
+                            color: c.textSecondary,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    asset.name,
+                    hydratingTickers.contains(asset.ticker.toUpperCase())
+                        ? 'Sincronizando cotação e perfil…'
+                        : asset.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -681,14 +682,17 @@ class _AssetsPageState extends State<AssetsPage> {
               ),
             ),
             const SizedBox(width: 8),
-            CntMicroSparkline(
-              values: asset.sparkline,
-              positive: positive,
-              width: 44,
-              height: 20,
-            ),
-            const SizedBox(width: 10),
-            Column(
+            if (MediaQuery.sizeOf(context).width >= 420)
+              CntMicroSparkline(
+                values: asset.sparkline,
+                positive: positive,
+                width: 44,
+                height: 20,
+              ),
+            if (MediaQuery.sizeOf(context).width >= 420)
+              const SizedBox(width: 10),
+            Flexible(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 CntMaskedValue(
@@ -718,6 +722,7 @@ class _AssetsPageState extends State<AssetsPage> {
                   ),
                 ),
               ],
+            ),
             ),
           ],
         ),

@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -43,8 +44,9 @@ class PortfolioOverviewPage extends StatefulWidget {
 
 class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   final GlobalKey _dialSectionKey = GlobalKey();
-  final TextEditingController _contributionController =
-      TextEditingController(text: '5000');
+  final TextEditingController _contributionController = TextEditingController(
+    text: '5000',
+  );
 
   _ChartMode _chartMode = _ChartMode.patrimonio;
   _ChartHorizon _horizon = _ChartHorizon.all;
@@ -131,8 +133,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     final draft = _draftTargets;
     if (draft == null || (_draftTargetSum - 100).abs() > 0.2) return;
     context.read<PortfolioBloc>().add(
-          PortfolioClassTargetsSaved(Map<AssetClass, double>.from(draft)),
-        );
+      PortfolioClassTargetsSaved(Map<AssetClass, double>.from(draft)),
+    );
     setState(() {
       _savedFeedback = true;
     });
@@ -162,138 +164,142 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     );
     final activeAlertsCount = allAlerts.where((a) => a.active).length;
 
-    return BlocBuilder<PortfolioBloc, PortfolioState>(
-      builder: (context, state) {
-        final summary = state.summary;
-        if (state.status == PortfolioLoadStatus.loading && summary == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (summary == null) {
-          return Center(
-            child: Text(
-              'Carregando carteira...',
-              style: TextStyle(color: context.cnt.textSecondary),
-            ),
-          );
-        }
+    return PortfolioQuotePulse(
+      child: BlocBuilder<PortfolioBloc, PortfolioState>(
+        builder: (context, state) {
+          final summary = state.summary;
+          if (state.status == PortfolioLoadStatus.loading && summary == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (summary == null) {
+            return Center(
+              child: Text(
+                'Carregando carteira...',
+                style: TextStyle(color: context.cnt.textSecondary),
+              ),
+            );
+          }
 
-        _ensureDraftSynced(state.snapshot.classTargets);
+          _ensureDraftSynced(state.snapshot.classTargets);
 
-        return RefreshIndicator(
-          onRefresh: () async {
-            context
-                .read<PortfolioBloc>()
-                .add(const PortfolioLiveQuotesRequested());
-          },
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final isDesktop = width >= 1040;
-              final isTablet = width >= 680;
-              final horizontalPadding = isTablet ? 24.0 : 16.0;
-
-              return SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.symmetric(
-                  horizontal: horizontalPadding,
-                  vertical: isTablet ? 20 : 16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 1. FAIXA EXECUTIVA DE 4 KPIs (sem toolbar duplicada abaixo do header)
-                    ExecutiveKpiStrip(
-                      summary: summary,
-                      assetCount: state.snapshot.assets.length,
-                      activeAlertsCount: activeAlertsCount,
-                      columns: isDesktop ? 4 : 2,
-                      totalProfitabilityPct:
-                          state.snapshot.totalProfitabilityPct,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 2. EVOLUÇÃO PATRIMONIAL (8) + SAÚDE & RISCO (4)
-                    if (isDesktop)
-                      CntEqualHeightRow(
-                        flexes: const [8, 4],
-                        children: [
-                          _buildWealthEvolutionCard(
-                            context,
-                            summary,
-                            consolidatedHistory:
-                                state.snapshot.consolidatedHistory,
-                            monthlyProfitability:
-                                state.snapshot.monthlyProfitability,
-                            isMasked: isMasked,
-                            isRefreshing: state.status ==
-                                PortfolioLoadStatus.refreshing,
-                          ),
-                          PortfolioHealthRiskCard(
-                            summary: summary,
-                            assets: state.snapshot.assets,
-                          ),
-                        ],
-                      )
-                    else ...[
-                      _buildWealthEvolutionCard(
-                        context,
-                        summary,
-                        consolidatedHistory: state.snapshot.consolidatedHistory,
-                        monthlyProfitability:
-                            state.snapshot.monthlyProfitability,
-                        isMasked: isMasked,
-                        isRefreshing:
-                            state.status == PortfolioLoadStatus.refreshing,
-                      ),
-                      const SizedBox(height: 16),
-                      PortfolioHealthRiskCard(
-                        summary: summary,
-                        assets: state.snapshot.assets,
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-
-                    // 3. MAIORES ALTAS/BAIXAS + TOP 5 POSIÇÕES
-                    MoversAndTopPositionsGrid(
-                      summary: summary,
-                      isWide: isDesktop,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 4. PULSO DE MERCADO & FOCUS BCB + NOTÍCIAS
-                    MarketIndicesAndNewsRow(
-                      liveQuotes: state.liveQuotes,
-                      isWide: isDesktop,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 5. TRÍADE OPERACIONAL (FIRE + PROVENTOS + ALERTAS)
-                    OperationalTriad(
-                      summary: summary,
-                      alerts: allAlerts,
-                      isWide: isTablet,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // 6. ALOCAÇÃO E REBALANCEAMENTO AO VIVO
-                    KeyedSubtree(
-                      key: _dialSectionKey,
-                      child: _buildAllocationRebalanceCard(
-                        context,
-                        summary,
-                        serverTargets: state.snapshot.classTargets,
-                        isDesktop: isDesktop,
-                        isWideCards: width >= 1180,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<PortfolioBloc>().add(
+                const PortfolioLiveQuotesRequested(),
               );
             },
-          ),
-        );
-      },
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final isDesktop = width >= 1040;
+                final isTablet = width >= 680;
+                final horizontalPadding = isTablet ? 24.0 : 16.0;
+
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                    vertical: isTablet ? 20 : 16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 1. FAIXA EXECUTIVA DE 4 KPIs (sem toolbar duplicada abaixo do header)
+                      ExecutiveKpiStrip(
+                        summary: summary,
+                        assetCount: state.snapshot.assets.length,
+                        activeAlertsCount: activeAlertsCount,
+                        columns: isDesktop ? 4 : 2,
+                        totalProfitabilityPct:
+                            state.snapshot.totalProfitabilityPct,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 2. EVOLUÇÃO PATRIMONIAL (8) + SAÚDE & RISCO (4)
+                      if (isDesktop)
+                        CntEqualHeightRow(
+                          flexes: const [8, 4],
+                          children: [
+                            _buildWealthEvolutionCard(
+                              context,
+                              summary,
+                              consolidatedHistory:
+                                  state.snapshot.consolidatedHistory,
+                              monthlyProfitability:
+                                  state.snapshot.monthlyProfitability,
+                              isMasked: isMasked,
+                              isRefreshing:
+                                  state.status ==
+                                  PortfolioLoadStatus.refreshing,
+                            ),
+                            PortfolioHealthRiskCard(
+                              summary: summary,
+                              assets: state.snapshot.assets,
+                            ),
+                          ],
+                        )
+                      else ...[
+                        _buildWealthEvolutionCard(
+                          context,
+                          summary,
+                          consolidatedHistory:
+                              state.snapshot.consolidatedHistory,
+                          monthlyProfitability:
+                              state.snapshot.monthlyProfitability,
+                          isMasked: isMasked,
+                          isRefreshing:
+                              state.status == PortfolioLoadStatus.refreshing,
+                        ),
+                        const SizedBox(height: 16),
+                        PortfolioHealthRiskCard(
+                          summary: summary,
+                          assets: state.snapshot.assets,
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+
+                      // 3. MAIORES ALTAS/BAIXAS + TOP 5 POSIÇÕES
+                      MoversAndTopPositionsGrid(
+                        summary: summary,
+                        isWide: isDesktop,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 4. PULSO DE MERCADO & FOCUS BCB + NOTÍCIAS
+                      MarketIndicesAndNewsRow(
+                        liveQuotes: state.liveQuotes,
+                        isWide: isDesktop,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 5. TRÍADE OPERACIONAL (FIRE + PROVENTOS + ALERTAS)
+                      OperationalTriad(
+                        summary: summary,
+                        alerts: allAlerts,
+                        isWide: isTablet,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 6. ALOCAÇÃO E REBALANCEAMENTO AO VIVO
+                      KeyedSubtree(
+                        key: _dialSectionKey,
+                        child: _buildAllocationRebalanceCard(
+                          context,
+                          summary,
+                          serverTargets: state.snapshot.classTargets,
+                          isDesktop: isDesktop,
+                          isWideCards: width >= 1180,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -317,8 +323,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     final limit = _horizon.points;
     final slicedWealth = limit == null
         ? fullSeries.wealth
-        : fullSeries.wealth
-            .sublist(math.max(0, fullSeries.wealth.length - limit));
+        : fullSeries.wealth.sublist(
+            math.max(0, fullSeries.wealth.length - limit),
+          );
     final slicedReturns = _rebaseBenchmarkReturns(
       limit == null
           ? fullSeries.returns
@@ -337,10 +344,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
         haptic: CntHapticLevel.light,
         onTap: _scrollToRebalanceDial,
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 7,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             color: c.primarySoft,
             borderRadius: BorderRadius.circular(9),
@@ -373,9 +377,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       haptic: CntHapticLevel.light,
       onTap: isRefreshing
           ? null
-          : () => context
-              .read<PortfolioBloc>()
-              .add(const PortfolioReconcileRequested()),
+          : () => context.read<PortfolioBloc>().add(
+              const PortfolioReconcileRequested(),
+            ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
@@ -405,8 +409,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       title: 'Evolução Patrimonial',
       subtitle: effectiveMode == _ChartMode.patrimonio
           ? (consolidatedHistory.length >= 2
-              ? 'Histórico consolidado real (${consolidatedHistory.first.label} – ${consolidatedHistory.last.label})'
-              : 'Curva de patrimônio consolidado vs capital líquido aplicado')
+                ? 'Histórico consolidado real (${consolidatedHistory.first.label} – ${consolidatedHistory.last.label})'
+                : 'Curva de patrimônio consolidado vs capital líquido aplicado')
           : 'Rentabilidade acumulada comparada aos principais benchmarks',
       action: isMobile
           ? driftPill ?? reconcilePill
@@ -486,18 +490,22 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 ),
                 if (isMasked)
                   Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.eyeOff, size: 13, color: c.textSecondary),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Privacidade ativa · exibindo Retorno %',
-                      style: TextStyle(fontSize: 11, color: c.textSecondary),
-                    ),
-                  ],
-                ),
-            ],
-          ),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.eyeOff,
+                        size: 13,
+                        color: c.textSecondary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Privacidade ativa · exibindo Retorno %',
+                        style: TextStyle(fontSize: 11, color: c.textSecondary),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           const SizedBox(height: 14),
           if (effectiveMode == _ChartMode.patrimonio)
             CntWealthEvolutionChart(
@@ -762,8 +770,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           item: breakdown[i + 1],
                           isSelected: _selectedDonutIndex == i + 1,
                           onHoverChanged: (hovered) => setState(
-                            () =>
-                                _selectedDonutIndex = hovered ? i + 1 : null,
+                            () => _selectedDonutIndex = hovered ? i + 1 : null,
                           ),
                           onTargetChanged: (val) {
                             setState(() {
@@ -790,15 +797,11 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 _RebalanceClassCard(
                   item: breakdown[i],
                   isSelected: _selectedDonutIndex == i,
-                  onHoverChanged: (hovered) => setState(
-                    () => _selectedDonutIndex = hovered ? i : null,
-                  ),
+                  onHoverChanged: (hovered) =>
+                      setState(() => _selectedDonutIndex = hovered ? i : null),
                   onTargetChanged: (val) {
                     setState(() {
-                      _draftTargets = {
-                        ...draft,
-                        breakdown[i].assetClass: val,
-                      };
+                      _draftTargets = {...draft, breakdown[i].assetClass: val};
                     });
                   },
                 ),
@@ -811,8 +814,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
     return CntSectionCard(
       title: 'Alocação e Rebalanceamento ao Vivo',
-      subtitle:
-          'Arraste as metas por classe (incluindo Previdência / Outros) e simule a distribuição ideal do seu próximo aporte.',
+      subtitle: 'Arraste as metas por classe (incluindo Previdência / Outros) e simule a distribuição ideal do seu próximo aporte.',
       action: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -865,11 +867,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                donutPanel,
-                const SizedBox(height: 20),
-                slidersPanel,
-              ],
+              children: [donutPanel, const SizedBox(height: 20), slidersPanel],
             ),
     );
   }
@@ -933,10 +931,7 @@ class _BenchmarkToggleChip extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 AppFormatters.percent(periodReturnPct),
-                style: CntTheme.monoNum(
-                  fontSize: 11,
-                  color: c.textSecondary,
-                ),
+                style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
               ),
             ],
           ],
@@ -985,8 +980,8 @@ class _RebalanceClassCard extends StatelessWidget {
     final diffColor = item.diffPp < -0.5
         ? c.warning
         : item.diffPp > 0.5
-            ? c.info
-            : c.positive;
+        ? c.info
+        : c.positive;
 
     return MouseRegion(
       onEnter: (_) => onHoverChanged(true),
@@ -1140,9 +1135,7 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
   final total = summary.totalBalanceBrl;
   final projectedTotal = total + contributionBrl;
 
-  final byClass = {
-    for (final e in summary.allocations) e.assetClass: e,
-  };
+  final byClass = {for (final e in summary.allocations) e.assetClass: e};
 
   final deficits = <AssetClass, double>{};
   double totalDeficit = 0;
@@ -1169,7 +1162,8 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
 
         return _RebalanceClassItem(
           assetClass: cls,
-          color: CntColors.assetClassColors[cls.label] ?? CntColors.dark.primary,
+          color:
+              CntColors.assetClassColors[cls.label] ?? CntColors.dark.primary,
           currentBrl: currentBrl,
           currentPct: currentPct,
           targetPct: targetPct,
@@ -1181,7 +1175,7 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
 }
 
 ({List<WealthPoint> wealth, List<BenchmarkReturnPoint> returns})
-    _buildHistoricalSeries(
+_buildHistoricalSeries(
   PortfolioSummaryEntity summary,
   List<MonthlyWealthPointEntity> consolidatedHistory, {
   List<MonthlyProfitabilityPointEntity> monthlyProfitability = const [],
@@ -1215,9 +1209,12 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
           ? 100.0 + bffTwr.cdiTwrPct
           : 100.0 * math.pow(1.0092, i);
       final ipca = 100.0 * math.pow(1.0042, i);
-      final ibov = 100.0 * math.pow(1.0078, i) * (1 + math.sin(i * 0.55) * 0.02);
-      final ifix = 100.0 * math.pow(1.0058, i) * (1 + math.cos(i * 0.45) * 0.01);
-      final sp500 = 100.0 * math.pow(1.0105, i) * (1 + math.sin(i * 0.4) * 0.018);
+      final ibov =
+          100.0 * math.pow(1.0078, i) * (1 + math.sin(i * 0.55) * 0.02);
+      final ifix =
+          100.0 * math.pow(1.0058, i) * (1 + math.cos(i * 0.45) * 0.01);
+      final sp500 =
+          100.0 * math.pow(1.0105, i) * (1 + math.sin(i * 0.4) * 0.018);
 
       returnPoints.add(
         BenchmarkReturnPoint(
@@ -1236,48 +1233,168 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
   }
 
   const labels = [
-    'Nov/24', 'Dez/24', 'Jan/25', 'Fev/25', 'Mar/25', 'Abr/25',
-    'Mai/25', 'Jun/25', 'Jul/25', 'Ago/25', 'Set/25', 'Out/25',
-    'Nov/25', 'Dez/25', 'Jan/26', 'Fev/26', 'Mar/26', 'Abr/26',
+    'Nov/24',
+    'Dez/24',
+    'Jan/25',
+    'Fev/25',
+    'Mar/25',
+    'Abr/25',
+    'Mai/25',
+    'Jun/25',
+    'Jul/25',
+    'Ago/25',
+    'Set/25',
+    'Out/25',
+    'Nov/25',
+    'Dez/25',
+    'Jan/26',
+    'Fev/26',
+    'Mar/26',
+    'Abr/26',
   ];
 
   // Deterministic normalized trajectory anchored to current summary totals.
   const wealthShape = [
-    0.72, 0.74, 0.76, 0.75, 0.78, 0.80,
-    0.82, 0.84, 0.86, 0.85, 0.88, 0.90,
-    0.92, 0.94, 0.95, 0.97, 0.985, 1.0,
+    0.72,
+    0.74,
+    0.76,
+    0.75,
+    0.78,
+    0.80,
+    0.82,
+    0.84,
+    0.86,
+    0.85,
+    0.88,
+    0.90,
+    0.92,
+    0.94,
+    0.95,
+    0.97,
+    0.985,
+    1.0,
   ];
   const investedShape = [
-    0.78, 0.79, 0.81, 0.82, 0.84, 0.85,
-    0.87, 0.88, 0.90, 0.91, 0.92, 0.93,
-    0.95, 0.96, 0.97, 0.98, 0.99, 1.0,
+    0.78,
+    0.79,
+    0.81,
+    0.82,
+    0.84,
+    0.85,
+    0.87,
+    0.88,
+    0.90,
+    0.91,
+    0.92,
+    0.93,
+    0.95,
+    0.96,
+    0.97,
+    0.98,
+    0.99,
+    1.0,
   ];
 
   // Cumulative index levels (base 100) for benchmarks.
   const cdiIdx = [
-    100.0, 100.9, 101.9, 102.8, 103.8, 104.8,
-    105.9, 106.9, 108.0, 109.1, 110.2, 111.3,
-    112.4, 113.6, 114.8, 116.0, 117.2, 118.4,
+    100.0,
+    100.9,
+    101.9,
+    102.8,
+    103.8,
+    104.8,
+    105.9,
+    106.9,
+    108.0,
+    109.1,
+    110.2,
+    111.3,
+    112.4,
+    113.6,
+    114.8,
+    116.0,
+    117.2,
+    118.4,
   ];
   const ipcaIdx = [
-    100.0, 100.4, 100.8, 101.2, 101.6, 102.0,
-    102.3, 102.7, 103.1, 103.4, 103.8, 104.2,
-    104.6, 105.0, 105.4, 105.8, 106.2, 106.6,
+    100.0,
+    100.4,
+    100.8,
+    101.2,
+    101.6,
+    102.0,
+    102.3,
+    102.7,
+    103.1,
+    103.4,
+    103.8,
+    104.2,
+    104.6,
+    105.0,
+    105.4,
+    105.8,
+    106.2,
+    106.6,
   ];
   const ibovIdx = [
-    100.0, 98.4, 101.2, 100.5, 103.1, 102.0,
-    104.8, 106.5, 105.1, 107.9, 109.2, 108.4,
-    111.0, 112.6, 111.8, 114.2, 115.5, 116.8,
+    100.0,
+    98.4,
+    101.2,
+    100.5,
+    103.1,
+    102.0,
+    104.8,
+    106.5,
+    105.1,
+    107.9,
+    109.2,
+    108.4,
+    111.0,
+    112.6,
+    111.8,
+    114.2,
+    115.5,
+    116.8,
   ];
   const ifixIdx = [
-    100.0, 100.3, 100.9, 101.4, 101.1, 102.2,
-    102.8, 103.5, 104.1, 103.8, 104.9, 105.6,
-    106.4, 107.0, 107.8, 108.5, 109.1, 109.9,
+    100.0,
+    100.3,
+    100.9,
+    101.4,
+    101.1,
+    102.2,
+    102.8,
+    103.5,
+    104.1,
+    103.8,
+    104.9,
+    105.6,
+    106.4,
+    107.0,
+    107.8,
+    108.5,
+    109.1,
+    109.9,
   ];
   const sp500Idx = [
-    100.0, 101.8, 103.2, 102.4, 105.0, 106.8,
-    108.4, 110.2, 109.6, 112.1, 114.5, 113.9,
-    116.8, 119.2, 120.5, 122.0, 123.4, 125.1,
+    100.0,
+    101.8,
+    103.2,
+    102.4,
+    105.0,
+    106.8,
+    108.4,
+    110.2,
+    109.6,
+    112.1,
+    114.5,
+    113.9,
+    116.8,
+    119.2,
+    120.5,
+    122.0,
+    123.4,
+    125.1,
   ];
 
   final endWealth = summary.totalBalanceBrl;
@@ -1293,9 +1410,7 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
     final w = math.max(0.0, endWealth * (wealthShape[i] + wave));
     final inv = math.max(0.0, endInvested * investedShape[i]);
 
-    wealthPoints.add(
-      WealthPoint(label: labels[i], wealth: w, invested: inv),
-    );
+    wealthPoints.add(WealthPoint(label: labels[i], wealth: w, invested: inv));
 
     final personalIdx = 100.0 + (targetGainPct * progress) + (wave * 100);
     returnPoints.add(

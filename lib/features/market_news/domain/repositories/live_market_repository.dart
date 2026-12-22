@@ -12,8 +12,13 @@ abstract interface class LiveMarketRepository {
     List<String> portfolioTickers = const [],
   });
 
-  List<FocusIndicatorEntity> getFocusIndicators();
-  List<MarketEventEntity> getMarketCalendar();
+  Future<Result<FocusBulletinEntity>> fetchFocusIndicators();
+  Future<Result<List<MarketEventEntity>>> fetchMarketCalendar({
+    List<String> tickers = const [],
+    String? from,
+    String? to,
+    String? category,
+  });
 
   Stream<List<PriceAlertEntity>> watchPriceAlerts({
     required String ownerId,

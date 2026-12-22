@@ -6,8 +6,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -123,11 +126,16 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   Widget build(BuildContext context) {
     final t = context.cntText;
     final isMasked = context.select<PrivacyCubit, bool>((p) => p.state);
-    final assets = context.select<PortfolioBloc, List<PortfolioAssetEntity>>(
-      (b) => b.state.snapshot.assets,
+    final snapshot = context.select<PortfolioBloc, PortfolioSnapshot>(
+      (b) => b.state.snapshot,
     );
-    final magicAssets = assets
-        .where((a) => (a.dy12m ?? 0) > 2 && !a.isCustomCurveAsset)
+    const magic = MagicNumberService();
+    final magicAssets = snapshot.assets
+        .where(
+          (a) =>
+              magic.isEligible(a, snapshot.transactions) &&
+              magic.magicUnits(a, snapshot.transactions) > 0,
+        )
         .toList(growable: false);
 
     return LayoutBuilder(
@@ -228,12 +236,13 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                     'Quantidade de cotas/ações necessária para que os dividendos mensais comprem 1 nova cota automaticamente.',
                 child: magicAssets.isEmpty
                     ? Text(
-                        'Adicione ações pagadoras de dividendos ou FIIs para calcular o Número Mágico.',
+                        'Faltam pagadores elegíveis. O Número Mágico usa DY ou histórico de proventos, sem inventar rendimento.',
                         style: t.label,
                       )
                     : _buildMagicNumberGrid(
                         context,
                         magicAssets: magicAssets,
+                        transactions: snapshot.transactions,
                         columns: width >= 1200 ? 3 : (width >= 700 ? 2 : 1),
                       ),
               ),
@@ -248,15 +257,17 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   Widget _buildMagicNumberGrid(
     BuildContext context, {
     required List<PortfolioAssetEntity> magicAssets,
+    required List<PortfolioTransactionEntity> transactions,
     required int columns,
   }) {
     final c = context.cnt;
     final t = context.cntText;
+    const magic = MagicNumberService();
 
     Widget buildCard(PortfolioAssetEntity a) {
-      final monthlyDivPerUnit = a.currentPrice * ((a.dy12m ?? 0) / 100) / 12;
-      final magicUnits =
-          monthlyDivPerUnit > 0 ? (a.currentPrice / monthlyDivPerUnit).ceil() : 0;
+      final magicUnits = magic.magicUnits(a, transactions);
+      final fromHistory = magic.receivedLast12m(a.ticker, transactions) > 0 ||
+          (a.totalDividendsBrl ?? 0) > 0;
       final pct = magicUnits > 0
           ? (a.quantity / magicUnits * 100).clamp(0.0, 100.0)
           : 0.0;
@@ -314,11 +325,16 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  'DY ${(a.dy12m ?? 0).toStringAsFixed(1)}% a.a.',
+                  fromHistory
+                      ? 'Base: histórico de proventos'
+                      : 'DY ${(a.dy12m ?? 0).toStringAsFixed(1)}% a.a.',
                   style: t.micro,
                 ),
                 CntPressable(
@@ -529,14 +545,17 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             onChangeEnd: (v) => _commitToCubit(draft.copyWith(swrPct: v)),
           ),
           const SizedBox(height: 6),
-          SwitchListTile(
-            value: _compareScenarios,
-            onChanged: (v) => setState(() => _compareScenarios = v),
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            title: Text(
-              'Comparar 3 cenários no gráfico',
-              style: t.label.copyWith(color: context.cnt.textPrimary),
+          Material(
+            color: Colors.transparent,
+            child: SwitchListTile(
+              value: _compareScenarios,
+              onChanged: (v) => setState(() => _compareScenarios = v),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                'Comparar 3 cenários no gráfico',
+                style: t.label.copyWith(color: context.cnt.textPrimary),
+              ),
             ),
           ),
         ],
@@ -682,9 +701,15 @@ class _FireSliderControl extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: t.label),
+              Expanded(
+                child: Text(
+                  label,
+                  style: t.label,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(valueText, style: t.labelSemiBold),
             ],
           ),

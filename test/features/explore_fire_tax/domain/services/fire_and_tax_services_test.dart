@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -188,6 +189,111 @@ void main() {
       expect(fiiRow.darfDueBrl, closeTo(200.0, 0.01));
       expect(report.totalDarfYearBrl, closeTo(650.0, 0.01));
       expect(report.bensEDireitos.length, 2);
+    });
+
+    test('ano 2025 não mistura vendas de 2026', () {
+      final report2025 = taxService.compute(
+        assets: assets,
+        year: 2025,
+        transactions: [
+          PortfolioTransactionEntity(
+            id: 'tx_2025',
+            ownerId: 'u',
+            date: '2025-06-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.venda,
+            ticker: 'ITUB4',
+            assetClass: AssetClass.acoesBr,
+            quantity: 100,
+            unitPrice: 40.0,
+            totalBrl: 4000.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Venda 2025',
+            createdAt: now,
+            updatedAt: now,
+          ),
+          PortfolioTransactionEntity(
+            id: 'tx_2026',
+            ownerId: 'u',
+            date: '2026-06-10',
+            group: TransactionGroup.negociacao,
+            type: TransactionType.venda,
+            ticker: 'ITUB4',
+            assetClass: AssetClass.acoesBr,
+            quantity: 700,
+            unitPrice: 25000.0 / 700.0,
+            totalBrl: 25000.0,
+            feesBrl: 0.0,
+            status: 'Confirmado',
+            notes: 'Venda 2026',
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ],
+      );
+
+      expect(report2025.monthlyRows, isNotEmpty);
+      expect(
+        report2025.monthlyRows.every((r) => r.monthKey.startsWith('2025')),
+        isTrue,
+      );
+      expect(
+        report2025.monthlyRows.any((r) => r.monthKey.startsWith('2026')),
+        isFalse,
+      );
+    });
+  });
+
+  group('MagicNumberService', () {
+    const magic = MagicNumberService();
+    final now = DateTime.utc(2026, 12, 18);
+
+    test('FII com histórico e DY nulo permanece elegível', () {
+      final fii = PortfolioAssetEntity(
+        id: 'fii',
+        ownerId: 'u',
+        ticker: 'HGLG11',
+        name: 'CSHG Logística',
+        assetClass: AssetClass.fiis,
+        sector: 'Logística',
+        currency: CurrencyCode.brl,
+        quantity: 100,
+        avgPrice: 150,
+        currentPrice: 160,
+        fxRate: 1,
+        balanceBrl: 16000,
+        investedBrl: 15000,
+        totalDividendsBrl: 1200,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      expect(magic.isEligible(fii, const []), isTrue);
+      expect(magic.magicUnits(fii, const []), greaterThan(0));
+    });
+
+    test('sem DY e sem histórico fica de fora', () {
+      final stock = PortfolioAssetEntity(
+        id: 'stk',
+        ownerId: 'u',
+        ticker: 'VALE3',
+        name: 'Vale',
+        assetClass: AssetClass.acoesBr,
+        sector: 'Mineração',
+        currency: CurrencyCode.brl,
+        quantity: 10,
+        avgPrice: 60,
+        currentPrice: 62,
+        fxRate: 1,
+        balanceBrl: 620,
+        investedBrl: 600,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      expect(magic.isEligible(stock, const []), isFalse);
+      expect(magic.magicUnits(stock, const []), 0);
     });
   });
 }

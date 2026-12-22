@@ -624,12 +624,12 @@ class _MoversCard extends StatelessWidget {
         builder: (context, constraints) {
           final twoCols = constraints.maxWidth >= 420;
           final strictGainers = gainers
-              .where((a) => a.priceChangePct > 0)
-              .take(3)
+              .where((a) => a.effectiveDailyChangePct > 0)
+              .take(5)
               .toList(growable: false);
           final strictLosers = losers
-              .where((a) => a.priceChangePct < 0)
-              .take(3)
+              .where((a) => a.effectiveDailyChangePct < 0)
+              .take(5)
               .toList(growable: false);
           final gainersColumn = _MoverColumn(
             title: 'Maiores altas',
@@ -736,7 +736,7 @@ class _MoverItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final change = asset.priceChangePct;
+    final change = asset.effectiveDailyChangePct;
     final color = change >= 0 ? c.positive : c.negative;
     final classColor =
         CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;

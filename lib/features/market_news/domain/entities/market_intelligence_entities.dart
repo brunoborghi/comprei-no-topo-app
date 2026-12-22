@@ -110,6 +110,21 @@ final class NewsItemEntity extends Equatable {
       ];
 }
 
+final class FocusBulletinEntity extends Equatable {
+  const FocusBulletinEntity({
+    required this.indicators,
+    required this.source,
+    required this.updatedAt,
+  });
+
+  final List<FocusIndicatorEntity> indicators;
+  final String source;
+  final String updatedAt;
+
+  @override
+  List<Object?> get props => [indicators, source, updatedAt];
+}
+
 final class FocusIndicatorEntity extends Equatable {
   const FocusIndicatorEntity({
     required this.name,

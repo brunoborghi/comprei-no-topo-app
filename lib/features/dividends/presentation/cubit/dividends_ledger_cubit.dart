@@ -21,6 +21,8 @@ final class DividendsLedgerState extends Equatable {
     this.corporateEventsByTicker = const {},
     this.isLoadingEvents = false,
     this.eventsErrorMessage,
+    this.selectedYear,
+    this.compareYear,
   });
 
   final TransactionGroup? selectedGroup;
@@ -30,6 +32,8 @@ final class DividendsLedgerState extends Equatable {
   final Map<String, List<CorporateEventEntity>> corporateEventsByTicker;
   final bool isLoadingEvents;
   final String? eventsErrorMessage;
+  final int? selectedYear;
+  final int? compareYear;
 
   @override
   List<Object?> get props => [
@@ -40,6 +44,8 @@ final class DividendsLedgerState extends Equatable {
         corporateEventsByTicker,
         isLoadingEvents,
         eventsErrorMessage,
+        selectedYear,
+        compareYear,
       ];
 }
 
@@ -58,6 +64,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
   DateTime _asOf = DateTime.now().toUtc();
+  int? _selectedYear;
+  int? _compareYear;
   static const _canonicalizer = CorporateDividendCanonicalizer();
 
   static const int eventsChunkSize = 12;
@@ -147,6 +155,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         summary: state.summary,
         corporateEventsByTicker: state.corporateEventsByTicker,
         isLoadingEvents: true,
+        selectedYear: state.selectedYear,
+        compareYear: state.compareYear,
       ),
     );
 
@@ -192,6 +202,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
           isLoadingEvents: false,
           eventsErrorMessage:
               lastError ?? 'Não foi possível carregar proventos agora.',
+          selectedYear: state.selectedYear,
+          compareYear: state.compareYear,
         ),
       );
     }
@@ -214,6 +226,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         corporateEventsByTicker: state.corporateEventsByTicker,
         isLoadingEvents: state.isLoadingEvents,
         eventsErrorMessage: state.eventsErrorMessage,
+        selectedYear: state.selectedYear,
+        compareYear: state.compareYear,
       ),
     );
   }
@@ -235,6 +249,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         corporateEventsByTicker: state.corporateEventsByTicker,
         isLoadingEvents: state.isLoadingEvents,
         eventsErrorMessage: state.eventsErrorMessage,
+        selectedYear: state.selectedYear,
+        compareYear: state.compareYear,
       ),
     );
   }
@@ -247,10 +263,13 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   }) {
     final eventsMap = corporateEventsByTicker ?? state.corporateEventsByTicker;
     final effectiveTx = _mergeEventsIntoTransactions(eventsMap);
+    final analysisYear = _selectedYear ?? (now ?? _asOf).year;
     final summary = _analyticsService.computeSummary(
       assets: _assets,
       transactions: effectiveTx,
-      now: now,
+      now: now ?? _asOf,
+      year: analysisYear,
+      compareYear: _compareYear ?? (analysisYear - 1),
     );
     final filtered = _analyticsService.filterLedger(
       transactions: effectiveTx,
@@ -266,8 +285,16 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         corporateEventsByTicker: eventsMap,
         isLoadingEvents: isLoadingEvents ?? state.isLoadingEvents,
         eventsErrorMessage: clearEventsError ? null : state.eventsErrorMessage,
+        selectedYear: analysisYear,
+        compareYear: summary.compareYear,
       ),
     );
+  }
+
+  void setAnalysisYears({required int year, int? compareYear}) {
+    _selectedYear = year;
+    _compareYear = compareYear ?? (year - 1);
+    _recompute();
   }
 
   /// Derives real dividend/JCP ledger entries from `/api/market/events` for held

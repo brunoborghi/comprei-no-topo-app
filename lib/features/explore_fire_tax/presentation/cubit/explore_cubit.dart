@@ -16,9 +16,10 @@ final class ExploreState extends Equatable {
     this.maxPvp = 50.0,
     this.filteredItems = const [],
     this.allCatalogItems = const [],
-    this.compareTickers = const ['ITUB4', 'BBAS3'],
+    this.compareTickers = const [],
     this.sectors = const [],
     this.totalCount = 0,
+    this.fiiItems = const [],
     this.isLoading = false,
     this.errorMessage,
   });
@@ -32,6 +33,7 @@ final class ExploreState extends Equatable {
   final List<String> compareTickers;
   final List<String> sectors;
   final int totalCount;
+  final List<ScreenerSecurityEntity> fiiItems;
   final bool isLoading;
   final String? errorMessage;
 
@@ -53,6 +55,7 @@ final class ExploreState extends Equatable {
         compareTickers,
         sectors,
         totalCount,
+        fiiItems,
         isLoading,
         errorMessage,
       ];
@@ -60,14 +63,10 @@ final class ExploreState extends Equatable {
 
 @injectable
 class ExploreCubit extends Cubit<ExploreState> {
-  ExploreCubit(
-    this._catalogService,
-    this._marketRepository,
-  ) : super(const ExploreState()) {
+  ExploreCubit(this._marketRepository) : super(const ExploreState()) {
     unawaited(loadCatalog());
   }
 
-  final ExploreCatalogService _catalogService;
   final MarketQuotesRepository _marketRepository;
 
   Future<void> loadCatalog({
@@ -77,7 +76,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     double? minDy,
     double? maxPvp,
     int page = 1,
-    int limit = 40,
+    int limit = 60,
   }) async {
     final nextClass = clearClass ? null : (assetClass ?? state.selectedClass);
     final nextQuery = query ?? state.query;
@@ -95,62 +94,122 @@ class ExploreCubit extends Cubit<ExploreState> {
         compareTickers: state.compareTickers,
         sectors: state.sectors,
         totalCount: state.totalCount,
+        fiiItems: state.fiiItems,
         isLoading: true,
       ),
     );
 
-    final result = await _marketRepository.fetchCatalog(
-      market: _mapAssetClassToMarket(nextClass),
-      search: nextQuery.trim().isEmpty ? null : nextQuery.trim(),
-      limit: limit,
-      page: page,
-    );
+    final collected = <ScreenerSecurityEntity>[];
+    var totalCount = 0;
+    var sectors = state.sectors;
+    String? error;
+    var currentPage = page;
+    do {
+      final result = await _marketRepository.fetchCatalog(
+        market: _mapAssetClassToMarket(nextClass),
+        search: nextQuery.trim().isEmpty ? null : nextQuery.trim(),
+        limit: limit,
+        page: currentPage,
+      );
+      if (isClosed) return;
+      var stop = false;
+      result.fold(
+        onSuccess: (catalogPage) {
+          collected.addAll(catalogPage.items.map(_mapSearchItemToSecurity));
+          totalCount = catalogPage.totalCount;
+          if (catalogPage.sectors.isNotEmpty) sectors = catalogPage.sectors;
+          if (catalogPage.items.isEmpty) stop = true;
+        },
+        onFailure: (failure) {
+          error = failure.message;
+          stop = true;
+        },
+      );
+      if (stop) break;
+      currentPage += 1;
+    } while (collected.length < totalCount && currentPage <= 10);
 
-    if (isClosed) return;
-
-    result.fold(
-      onSuccess: (catalogPage) {
-        final mapped = catalogPage.items
-            .map(_mapSearchItemToSecurity)
-            .toList(growable: false);
-        final filtered = _applyClientMetricsFilter(
-          mapped,
+    if (error != null && collected.isEmpty) {
+      emit(
+        ExploreState(
+          selectedClass: nextClass,
+          query: nextQuery,
           minDy: nextMinDy,
           maxPvp: nextMaxPvp,
-        );
-        final mergedAll = _mergeCatalogPool(state.allCatalogItems, mapped);
-        emit(
-          ExploreState(
-            selectedClass: nextClass,
-            query: nextQuery,
-            minDy: nextMinDy,
-            maxPvp: nextMaxPvp,
-            filteredItems: filtered,
-            allCatalogItems: mergedAll,
-            compareTickers: state.compareTickers,
-            sectors: catalogPage.sectors,
-            totalCount: catalogPage.totalCount,
-            isLoading: false,
-          ),
-        );
-      },
-      onFailure: (failure) {
-        emit(
-          ExploreState(
-            selectedClass: nextClass,
-            query: nextQuery,
-            minDy: nextMinDy,
-            maxPvp: nextMaxPvp,
-            filteredItems: const [],
-            allCatalogItems: state.allCatalogItems,
-            compareTickers: state.compareTickers,
-            sectors: state.sectors,
-            totalCount: state.totalCount,
-            isLoading: false,
-            errorMessage: failure.message,
-          ),
-        );
-      },
+          filteredItems: const [],
+          allCatalogItems: state.allCatalogItems,
+          compareTickers: state.compareTickers,
+          sectors: state.sectors,
+          totalCount: state.totalCount,
+          fiiItems: state.fiiItems,
+          isLoading: false,
+          errorMessage: error,
+        ),
+      );
+      return;
+    }
+
+    final filtered = _applyClientMetricsFilter(
+      collected,
+      minDy: nextMinDy,
+      maxPvp: nextMaxPvp,
+    );
+    emit(
+      ExploreState(
+        selectedClass: nextClass,
+        query: nextQuery,
+        minDy: nextMinDy,
+        maxPvp: nextMaxPvp,
+        filteredItems: filtered,
+        allCatalogItems: _mergeCatalogPool(state.allCatalogItems, collected),
+        compareTickers: state.compareTickers,
+        sectors: sectors,
+        totalCount: totalCount == 0 ? collected.length : totalCount,
+        fiiItems: state.fiiItems,
+        isLoading: false,
+      ),
+    );
+  }
+
+  Future<void> loadFiis() async {
+    final collected = <ScreenerSecurityEntity>[];
+    var page = 1;
+    var total = 0;
+    do {
+      final result = await _marketRepository.fetchCatalog(
+        market: 'fiis',
+        limit: 60,
+        page: page,
+      );
+      if (isClosed) return;
+      var stop = false;
+      result.fold(
+        onSuccess: (catalogPage) {
+          collected.addAll(catalogPage.items.map(_mapSearchItemToSecurity));
+          total = catalogPage.totalCount;
+          if (catalogPage.items.isEmpty) stop = true;
+        },
+        onFailure: (_) => stop = true,
+      );
+      if (stop) break;
+      page += 1;
+    } while (collected.length < total && page <= 10);
+
+    emit(
+      ExploreState(
+        selectedClass: state.selectedClass,
+        query: state.query,
+        minDy: state.minDy,
+        maxPvp: state.maxPvp,
+        filteredItems: state.filteredItems,
+        allCatalogItems: _mergeCatalogPool(state.allCatalogItems, collected),
+        compareTickers: state.compareTickers,
+        sectors: state.sectors,
+        totalCount: state.totalCount,
+        fiiItems: collected,
+        isLoading: false,
+        errorMessage: state.errorMessage,
+      ),
     );
   }
 
@@ -181,7 +240,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     final upper = ticker.toUpperCase();
     final current = List<String>.from(state.compareTickers);
     if (current.contains(upper)) {
-      if (current.length > 1) current.remove(upper);
+      current.remove(upper);
     } else if (current.length < 4) {
       current.add(upper);
     }
@@ -197,6 +256,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         compareTickers: current,
         sectors: state.sectors,
         totalCount: state.totalCount,
+        fiiItems: state.fiiItems,
         isLoading: state.isLoading,
         errorMessage: state.errorMessage,
       ),
@@ -210,7 +270,6 @@ class ExploreCubit extends Cubit<ExploreState> {
         .toSet()
         .take(4)
         .toList(growable: false);
-    if (clean.isEmpty) return;
 
     emit(
       ExploreState(
@@ -223,6 +282,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         compareTickers: clean,
         sectors: state.sectors,
         totalCount: state.totalCount,
+        fiiItems: state.fiiItems,
         isLoading: state.isLoading,
         errorMessage: state.errorMessage,
       ),
@@ -262,43 +322,18 @@ class ExploreCubit extends Cubit<ExploreState> {
 
   ScreenerSecurityEntity _mapSearchItemToSecurity(MarketSearchItemEntity item) {
     final ticker = item.displayTicker.trim().toUpperCase();
-    // Enrich with static reference metrics only if already present for the exact
-    // ticker while strictly using the live price/name/sector from the .NET 10 API.
-    final ref = _catalogService
-        .filter(query: ticker)
-        .cast<ScreenerSecurityEntity?>()
-        .firstWhere(
-          (e) => e != null && e.ticker.toUpperCase() == ticker,
-          orElse: () => null,
-        );
-
     return ScreenerSecurityEntity(
       ticker: ticker,
-      name: item.name.isNotEmpty ? item.name : (ref?.name ?? ticker),
+      name: item.name.isNotEmpty ? item.name : ticker,
       assetClass: _parseAssetClass(item),
-      sector: item.sector.isNotEmpty
-          ? item.sector
-          : (ref?.sector ?? 'Mercado Geral'),
-      price: item.price ?? ref?.price ?? 0.0,
-      pl: ref?.pl ?? 0.0,
-      pvp: ref?.pvp ?? 0.0,
-      dyPct: ref?.dyPct ?? 0.0,
-      roePct: ref?.roePct ?? 0.0,
-      evEbitda: ref?.evEbitda,
-      roicPct: ref?.roicPct,
-      netMarginPct: ref?.netMarginPct,
-      debtEbitda: ref?.debtEbitda,
-      cagrRev5yPct: ref?.cagrRev5yPct,
-      cagrNet5yPct: ref?.cagrNet5yPct,
-      annualVolatilityPct: ref?.annualVolatilityPct ?? 22.0,
-      beta: ref?.beta ?? 0.85,
-      fiiSegment: ref?.fiiSegment,
-      vacancyPct: ref?.vacancyPct,
-      capRatePct: ref?.capRatePct,
-      lastDividendBrl: ref?.lastDividendBrl,
-      dailyLiquidityM: item.volume != null
-          ? (item.volume! / 1000000.0)
-          : ref?.dailyLiquidityM,
+      sector: item.sector.isNotEmpty ? item.sector : 'Mercado Geral',
+      price: item.price ?? 0.0,
+      pl: 0.0,
+      pvp: 0.0,
+      dyPct: 0.0,
+      roePct: 0.0,
+      dailyLiquidityM:
+          item.volume != null ? (item.volume! / 1000000.0) : null,
     );
   }
 
