@@ -32,7 +32,7 @@ Renda Fixa and Previdência already sit close to the reference wallet. Listed-cl
 - **Decision:** Introduce a pure canonicalizer that receives the raw event list of one ticker and returns one event per economic payment.
   - Cash kinds: `dividend` and `jcp`.
   - Source rank: `b3` > `brapi` > `yahoo` > `cvm`.
-  - Stocks/BDRs: same `kind` and `exDate` within 3 calendar days, and `amountPerShare` within 1% or R$ 0.01, collapse to the higher-ranked source. Distinct amounts on the same day stay distinct, because `B3SA3` can pay two JCP legs together.
+  - Stocks/BDRs: same `kind` and `exDate` within 3 calendar days, and `amountPerShare` within 1% or R$ 0.01, collapse to the higher-ranked source. Distinct amounts on the same day stay distinct, because `B3SA3` can pay two JCP legs together. Distinct `paymentDate` values also stay distinct, because `PETR4` can pay two equal JCP installments from the same `exDate`. The ledger date and `Pago`/`A Receber` status use `paymentDate` when the official B3 supplement provides it.
   - FIIs: collapse to one rendimento per competence. Competence is the `paymentDate` month when present, otherwise the `exDate` month. If two amounts differ, keep the B3 amount.
 - **Rationale:** The cache can already contain duplicates written before this change. Canonicalizing on read and again inside consolidation repairs stale documents without waiting for TTL expiry.
 - **Alternative considered:** Only tighten the merge key in `MarketProxyService`. Rejected because reconcile can still consume a 24h cache written by the old key, and asset TWR would keep summing duplicates.
