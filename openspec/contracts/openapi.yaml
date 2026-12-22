@@ -397,7 +397,7 @@ paths:
   /api/market/calendar:
     get:
       operationId: getMarketCalendar
-      summary: Calendário autenticado de eventos corporativos e macro
+      summary: Calendário autenticado de Copom, Fed, balanços e datas-com
       parameters:
         - name: from
           in: query
@@ -466,7 +466,20 @@ paths:
                       cdiPct: { type: number }
                       ipca12mPct: { type: number }
                       usdBrl: { type: number }
-                  focus: { type: array, items: { type: object } }
+                  focus:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        indicator: { type: string }
+                        unit: { type: string }
+                        y2026: { type: number }
+                        y2027: { type: number }
+                        y2028: { type: [number, 'null'] }
+                        y2029: { type: [number, 'null'] }
+                        weeklyDelta: { type: number }
+                        trend4w: { type: string }
                   yieldCurves: { type: array, items: { type: object } }
                   history8w: { type: array, items: { type: object } }
 

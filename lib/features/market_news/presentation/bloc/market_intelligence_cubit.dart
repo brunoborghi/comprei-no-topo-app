@@ -12,6 +12,7 @@ final class MarketIntelligenceState extends Equatable {
     this.macro,
     this.treasury,
     this.investorFlow,
+    this.flowHistory = const [],
     this.flowRange = '30d',
     this.dumpStatus,
     this.uploading = false,
@@ -24,6 +25,7 @@ final class MarketIntelligenceState extends Equatable {
   final MacroSnapshotEntity? macro;
   final TreasurySnapshotEntity? treasury;
   final InvestorFlowEntity? investorFlow;
+  final List<InvestorFlowPointEntity> flowHistory;
   final String flowRange;
   final DumpStatusSummaryEntity? dumpStatus;
   final bool uploading;
@@ -36,6 +38,7 @@ final class MarketIntelligenceState extends Equatable {
     MacroSnapshotEntity? macro,
     TreasurySnapshotEntity? treasury,
     InvestorFlowEntity? investorFlow,
+    List<InvestorFlowPointEntity>? flowHistory,
     String? flowRange,
     DumpStatusSummaryEntity? dumpStatus,
     bool? uploading,
@@ -50,6 +53,7 @@ final class MarketIntelligenceState extends Equatable {
       macro: macro ?? this.macro,
       treasury: treasury ?? this.treasury,
       investorFlow: investorFlow ?? this.investorFlow,
+      flowHistory: flowHistory ?? this.flowHistory,
       flowRange: flowRange ?? this.flowRange,
       dumpStatus: dumpStatus ?? this.dumpStatus,
       uploading: uploading ?? this.uploading,
@@ -66,6 +70,7 @@ final class MarketIntelligenceState extends Equatable {
         macro,
         treasury,
         investorFlow,
+        flowHistory,
         flowRange,
         dumpStatus,
         uploading,
@@ -89,16 +94,19 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
         _safe(() => _repository.getMacroSnapshot()),
         _safe(() => _repository.getTreasurySnapshot()),
         _safe(() => _repository.getInvestorFlow(state.flowRange)),
+        _safe(() => _repository.getInvestorFlow(_historyRange(state.flowRange))),
         _safe(() => _repository.getDumpStatus()),
       ]);
       if (isClosed) return;
+      final history = results[3] as InvestorFlowEntity?;
       emit(
         state.copyWith(
           loading: false,
           macro: results[0] as MacroSnapshotEntity?,
           treasury: results[1] as TreasurySnapshotEntity?,
           investorFlow: results[2] as InvestorFlowEntity?,
-          dumpStatus: results[3] as DumpStatusSummaryEntity?,
+          flowHistory: history?.series ?? const [],
+          dumpStatus: results[4] as DumpStatusSummaryEntity?,
         ),
       );
     } catch (e) {
@@ -112,16 +120,30 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
     }
   }
 
+  String _historyRange(String _) => '5y';
+
   Future<void> changeFlowRange(String range) async {
     if (range == state.flowRange && state.investorFlow != null) return;
-    emit(state.copyWith(flowRange: range, clearError: true));
+    emit(state.copyWith(flowRange: range, loading: true, clearError: true));
     try {
       final flow = await _repository.getInvestorFlow(range);
+      final history = await _repository.getInvestorFlow(_historyRange(range));
       if (isClosed) return;
-      emit(state.copyWith(investorFlow: flow));
+      emit(
+        state.copyWith(
+          loading: false,
+          investorFlow: flow,
+          flowHistory: history.series,
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
-      emit(state.copyWith(error: 'Falha ao carregar fluxo de investidores.'));
+      emit(
+        state.copyWith(
+          loading: false,
+          error: 'Falha ao carregar fluxo de investidores.',
+        ),
+      );
     }
   }
 

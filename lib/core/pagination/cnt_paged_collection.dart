@@ -8,7 +8,7 @@ final class CntPagedCollection<T> {
     this.filterKey = '',
   });
 
-  static const int defaultPageSize = 20;
+  static const int defaultPageSize = 10;
 
   final List<T> items;
   final int pageSize;

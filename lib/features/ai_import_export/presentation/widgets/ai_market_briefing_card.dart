@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -116,10 +117,13 @@ class _AiMarketBriefingBody extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (isLoading)
+                if (isLoading && briefing == null)
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Center(child: CircularProgressIndicator()),
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: CntListSkeleton(
+                      rows: 3,
+                      label: 'Carregando briefing',
+                    ),
                   )
                 else if (state.briefingError != null) ...[
                   Text(

@@ -1,10 +1,8 @@
-import 'package:comprei_no_topo_app/core/pagination/cnt_paged_collection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_session.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -19,10 +17,12 @@ class LiveMarketPortfolioChips extends StatefulWidget {
     super.key,
     required this.selectedSymbol,
     required this.onSelectSymbol,
+    this.nowUtc,
   });
 
   final String selectedSymbol;
   final ValueChanged<String> onSelectSymbol;
+  final DateTime? nowUtc;
 
   @override
   State<LiveMarketPortfolioChips> createState() =>
@@ -31,8 +31,6 @@ class LiveMarketPortfolioChips extends StatefulWidget {
 
 class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
   AssetClass? _classFilter;
-  int _page = 1;
-  int _loadedLots = 1;
 
   @override
   void initState() {
@@ -70,17 +68,6 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                 .where((asset) => asset.assetClass == _classFilter)
                 .toList(growable: false);
 
-        final collection = CntPagedCollection<PortfolioAssetEntity>(
-          items: filtered,
-          page: _page,
-          filterKey: _classFilter?.name ?? 'all',
-        );
-        final isDesktop =
-            MediaQuery.sizeOf(context).width >= AppLayoutTokens.tabletMinWidth;
-        final visible = isDesktop
-            ? collection.pageItems
-            : collection.visibleLots(_loadedLots);
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -93,11 +80,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                 CntFilterChip(
                   label: 'Todas',
                   selected: _classFilter == null,
-                  onTap: () => setState(() {
-                    _classFilter = null;
-                    _page = 1;
-                    _loadedLots = 1;
-                  }),
+                  onTap: () => setState(() => _classFilter = null),
                 ),
                 for (final assetClass in classes)
                   CntFilterChip(
@@ -107,11 +90,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                       final next = listed
                           .where((asset) => asset.assetClass == assetClass)
                           .toList(growable: false);
-                      setState(() {
-                        _classFilter = assetClass;
-                        _page = 1;
-                        _loadedLots = 1;
-                      });
+                      setState(() => _classFilter = assetClass);
                       final selected = widget.selectedSymbol.toUpperCase();
                       final stillVisible = next.any(
                         (asset) => asset.ticker.toUpperCase() == selected,
@@ -130,31 +109,20 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (var i = 0; i < visible.length; i++) ...[
+                  for (var i = 0; i < filtered.length; i++) ...[
                     if (i > 0) const SizedBox(width: 8),
                     _QuoteChip(
-                      asset: visible[i],
-                      quote: _quoteFor(state.liveQuotes, visible[i].ticker),
+                      asset: filtered[i],
+                      quote: _quoteFor(state.liveQuotes, filtered[i].ticker),
                       selected: widget.selectedSymbol.toUpperCase() ==
-                          visible[i].ticker.toUpperCase(),
-                      onTap: () => widget.onSelectSymbol(visible[i].ticker),
+                          filtered[i].ticker.toUpperCase(),
+                      nowUtc: widget.nowUtc ?? DateTime.now().toUtc(),
+                      onTap: () => widget.onSelectSymbol(filtered[i].ticker),
                     ),
                   ],
                 ],
               ),
             ),
-            if (isDesktop && collection.totalPages > 1)
-              CntPager(
-                page: collection.safePage,
-                totalPages: collection.totalPages,
-                totalItems: collection.total,
-                onPageChanged: (page) => setState(() => _page = page),
-              )
-            else if (visible.length < collection.total)
-              TextButton(
-                onPressed: () => setState(() => _loadedLots += 1),
-                child: const Text('Carregar mais'),
-              ),
           ],
         );
       },
@@ -175,23 +143,22 @@ class _QuoteChip extends StatelessWidget {
     required this.asset,
     required this.quote,
     required this.selected,
+    required this.nowUtc,
     required this.onTap,
   });
 
   final PortfolioAssetEntity asset;
   final LiveQuoteEntity? quote;
   final bool selected;
+  final DateTime nowUtc;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final price = quote?.price ?? asset.currentPrice;
     final change = quote?.changePct ?? asset.effectiveDailyChangePct;
-    final priceLabel = asset.currency == CurrencyCode.usd
-        ? AppFormatters.usd(price)
-        : AppFormatters.brl(price);
+    final session = QuoteSessionClock.forTicker(asset.ticker, nowUtc);
 
     return CntPressable(
       borderRadius: BorderRadius.circular(8),
@@ -216,19 +183,16 @@ class _QuoteChip extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              priceLabel,
-              style: t.micro.copyWith(
-                fontWeight: FontWeight.w600,
-                color: c.textPrimary,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
               AppFormatters.percent(change),
               style: t.micro.copyWith(
                 fontWeight: FontWeight.w700,
                 color: change >= 0 ? c.positive : c.negative,
               ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              QuoteSessionClock.label(session),
+              style: t.micro.copyWith(color: c.textSecondary),
             ),
           ],
         ),

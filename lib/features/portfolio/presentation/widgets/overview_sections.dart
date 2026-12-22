@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -1262,8 +1263,8 @@ class _RecentNewsPreviewCard extends StatelessWidget {
       ),
       child: loading
           ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: CircularProgressIndicator()),
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: CntListSkeleton(rows: 3, label: 'Carregando notícias'),
             )
           : headlines.isEmpty
               ? Padding(

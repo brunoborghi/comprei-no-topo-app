@@ -19,8 +19,8 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             title: 'Taxas Oficiais BCB SGS & Curva ETTJ',
             subtitle: 'Carregando séries oficiais do Banco Central...',
             child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(child: CircularProgressIndicator()),
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: CntListSkeleton(label: 'Carregando taxas oficiais'),
             ),
           );
         }

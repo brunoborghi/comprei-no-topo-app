@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -140,7 +141,10 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       builder: (context, state) {
         final summary = state.summary;
         if (summary == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: CntListSkeleton(label: 'Carregando risco e metas'),
+          );
         }
 
         _ensureNotesSynced(state.cerradoNotes);
@@ -165,7 +169,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                     context,
                     summary: summary,
                     diversificationScore: diversificationScore,
-                    width: width,
+                    width: width - pad * 2,
                   ),
                   const SizedBox(height: 16),
 
@@ -498,24 +502,21 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       ),
     ];
 
-    if (width >= 1040) {
-      return Row(
-        children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            Expanded(child: cards[i]),
-            if (i < cards.length - 1) const SizedBox(width: 12),
-          ],
-        ],
-      );
-    }
+    final columns = width >= 1040
+        ? 5
+        : width >= 520
+            ? 2
+            : 1;
+    const gap = 12.0;
+    final cardWidth = (width - gap * (columns - 1)) / columns;
 
     return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+      spacing: gap,
+      runSpacing: gap,
       children: [
         for (final card in cards)
           SizedBox(
-            width: math.max(160, (width - 48) / 2),
+            width: cardWidth,
             child: card,
           ),
       ],

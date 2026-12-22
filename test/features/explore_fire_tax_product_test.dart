@@ -175,7 +175,7 @@ void main() {
     ).called(greaterThan(0));
   });
 
-  testWidgets('screener desktop pagina 25 itens em lotes de 20', (tester) async {
+  testWidgets('screener desktop pagina 25 itens em lotes de 10', (tester) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -226,7 +226,7 @@ void main() {
       final ticker = 'CAT${i.toString().padLeft(2, '0')}';
       if (find.text(ticker).evaluate().isNotEmpty) visible++;
     }
-    expect(visible, 20);
+    expect(visible, 10);
     expect(find.text('25 itens'), findsOneWidget);
   });
 
@@ -531,7 +531,7 @@ void main() {
     expect(find.textContaining('2026-04'), findsNothing);
   });
 
-  testWidgets('DARF desktop pagina 25 linhas em lotes de 20', (tester) async {
+  testWidgets('DARF desktop pagina 25 linhas em lotes de 10', (tester) async {
     tester.view.physicalSize = const Size(1200, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -596,6 +596,6 @@ void main() {
     if (find.textContaining('2026-01 · Stocks EUA').evaluate().isNotEmpty) {
       visible++;
     }
-    expect(visible, 20);
+    expect(visible, 10);
   });
 }

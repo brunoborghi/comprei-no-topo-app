@@ -2,6 +2,8 @@ import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -50,6 +52,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
         BlocProvider<PrivacyCubit>.value(value: getIt<PrivacyCubit>()),
         BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
+        BlocProvider<PageSizeCubit>(
+          create: (_) => PageSizeCubit(getIt<SharedPreferences>()),
+        ),
         BlocProvider<AuthBloc>.value(
           value: getIt<AuthBloc>()..add(const AuthStarted()),
         ),

@@ -111,8 +111,8 @@ class _TreasuryAndInvestorFlowTabState
                   const SizedBox(height: 14),
                   if (state.loading && treasury == null)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Center(child: CircularProgressIndicator()),
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: CntListSkeleton(label: 'Carregando Tesouro'),
                     )
                   else if (filteredBonds.isEmpty)
                     Padding(
@@ -164,17 +164,19 @@ class _TreasuryAndInvestorFlowTabState
                   ),
                 ],
               ),
-              child: flow == null
+              child: flow == null ||
+                      (state.loading && flow.range != state.flowRange)
                   ? Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Center(
-                        child: state.loading
-                            ? const CircularProgressIndicator()
-                            : Text(
-                                'Dados de fluxo B3 indisponíveis no momento.',
-                                style: t.label.copyWith(color: c.textSecondary),
-                              ),
-                      ),
+                      child: state.loading
+                          ? const CntListSkeleton(
+                              rows: 4,
+                              label: 'Carregando fluxo B3',
+                            )
+                          : Text(
+                              'Dados de fluxo B3 indisponíveis no momento.',
+                              style: t.label.copyWith(color: c.textSecondary),
+                            ),
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,6 +196,7 @@ class _TreasuryAndInvestorFlowTabState
                               ],
                             ],
                           ),
+                        ..._buildFlowInsights(context, state),
                         if (flow.series.isNotEmpty) ...[
                           const SizedBox(height: 14),
                           RepaintBoundary(
@@ -313,6 +316,51 @@ class _TreasuryAndInvestorFlowTabState
         );
       },
     );
+  }
+
+  List<Widget> _buildFlowInsights(
+    BuildContext context,
+    MarketIntelligenceState state,
+  ) {
+    final flow = state.investorFlow;
+    if (flow == null || flow.series.isEmpty) return const [];
+    final insights = InvestorFlowInsights.fromSeries(
+      flow.series,
+      history: state.flowHistory,
+    );
+    if (insights.isEmpty) return const [];
+    final c = context.cnt;
+    final t = context.cntText;
+    String fmtMn(double v) {
+      final sign = v >= 0 ? '+' : '';
+      return '${sign}R\$ ${v.toStringAsFixed(0)} Mi';
+    }
+
+    return [
+      const SizedBox(height: 14),
+      Text('Leitura do período', style: t.labelSemiBold),
+      const SizedBox(height: 8),
+      for (final insight in insights) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(insight.profile, style: t.labelSemiBold),
+              const SizedBox(height: 2),
+              Text(
+                'Saldo ${fmtMn(insight.netMn)} · '
+                '${insight.streakDays} pregões de ${insight.streakInflow ? 'entrada' : 'saída'}'
+                '${insight.deltaVsPreviousMn == null ? '' : ' · vs anterior ${fmtMn(insight.deltaVsPreviousMn!)}'}',
+                style: t.label.copyWith(
+                  color: insight.netMn >= 0 ? c.positive : c.negative,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ];
   }
 
   List<Widget> _buildFlowTotalTiles(

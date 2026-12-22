@@ -166,6 +166,8 @@ void main() {
         isA<NewsFocusState>()
             .having((s) => s.status, 'status', NewsFocusStatus.loading),
         isA<NewsFocusState>()
+            .having((s) => s.status, 'status', NewsFocusStatus.loading),
+        isA<NewsFocusState>()
             .having((s) => s.status, 'status', NewsFocusStatus.ready)
             .having((s) => s.visibleNews.length, 'visibleNews.length', 2),
         isA<NewsFocusState>()

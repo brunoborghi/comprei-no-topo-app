@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -87,10 +88,13 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (isLoading)
+                if (isLoading && analysis == null)
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Center(child: CircularProgressIndicator()),
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: CntListSkeleton(
+                      rows: 3,
+                      label: 'Carregando análise',
+                    ),
                   )
                 else if (state.assetError != null) ...[
                   Text(

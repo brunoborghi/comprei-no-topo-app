@@ -1,12 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/pagination/cnt_paged_collection.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -42,8 +38,6 @@ class _AssetsPageState extends State<AssetsPage> {
   String? _selectedAssetId;
   String? _deepLinkTicker;
   bool _deepLinkOpened = false;
-  int _page = 1;
-  int _loadedLots = 1;
 
   @override
   void initState() {
@@ -136,14 +130,7 @@ class _AssetsPageState extends State<AssetsPage> {
       _classFilter = null;
       _onlyDiscounted = false;
       _onlyDividendPayers = false;
-      _page = 1;
-      _loadedLots = 1;
     });
-  }
-
-  void _resetPaging() {
-    _page = 1;
-    _loadedLots = 1;
   }
 
   @override
@@ -209,18 +196,6 @@ class _AssetsPageState extends State<AssetsPage> {
               0,
               (acc, a) => acc + a.balanceBrl,
             );
-            final filterKey =
-                '${_searchCtrl.text}|$_classFilter|$_onlyDiscounted|$_onlyDividendPayers|$_viewMode';
-            final isDesktopPager = constraints.maxWidth >= 768;
-            final collection = CntPagedCollection<PortfolioAssetEntity>(
-              items: filtered,
-              page: _page,
-              filterKey: filterKey,
-            );
-            final pageAssets = isDesktopPager
-                ? collection.pageItems
-                : collection.visibleLots(_loadedLots);
-            final pageIds = pageAssets.map((a) => a.id).toSet();
             final classGroups = _classSummaryService.groupByClass(
               filtered,
               portfolioTotalBrl: portfolioTotalBrl,
@@ -230,10 +205,6 @@ class _AssetsPageState extends State<AssetsPage> {
             final masterPane = _buildMasterCard(
               context,
               filtered: filtered,
-              pageAssets: pageAssets,
-              pageIds: pageIds,
-              collection: collection,
-              isDesktopPager: isDesktopPager,
               classGroups: classGroups,
               selectedAsset: selectedAsset,
               isDesktopMasterDetail: false,
@@ -253,16 +224,13 @@ class _AssetsPageState extends State<AssetsPage> {
   Widget _buildMasterCard(
     BuildContext context, {
     required List<PortfolioAssetEntity> filtered,
-    required List<PortfolioAssetEntity> pageAssets,
-    required Set<String> pageIds,
-    required CntPagedCollection<PortfolioAssetEntity> collection,
-    required bool isDesktopPager,
     required List<AssetClassGroupSummary> classGroups,
     required PortfolioAssetEntity? selectedAsset,
     required bool isDesktopMasterDetail,
     required Set<String> hydratingTickers,
   }) {
     final c = context.cnt;
+    final t = context.cntText;
     final activeChips = <CntActiveFilterChip>[
       if (_classFilter != null)
         CntActiveFilterChip(
@@ -270,7 +238,6 @@ class _AssetsPageState extends State<AssetsPage> {
           label: 'Classe: ${_classFilter!.label}',
           onRemove: () => setState(() {
             _classFilter = null;
-            _resetPaging();
           }),
         ),
       if (_onlyDiscounted)
@@ -279,7 +246,6 @@ class _AssetsPageState extends State<AssetsPage> {
           label: 'Com margem',
           onRemove: () => setState(() {
             _onlyDiscounted = false;
-            _resetPaging();
           }),
         ),
       if (_onlyDividendPayers)
@@ -288,7 +254,6 @@ class _AssetsPageState extends State<AssetsPage> {
           label: 'Pagadores',
           onRemove: () => setState(() {
             _onlyDividendPayers = false;
-            _resetPaging();
           }),
         ),
     ];
@@ -312,7 +277,6 @@ class _AssetsPageState extends State<AssetsPage> {
                   expand: true,
                   onChanged: (mode) => setState(() {
                     _viewMode = mode;
-                    _resetPaging();
                   }),
                   items: [
                     (
@@ -326,25 +290,9 @@ class _AssetsPageState extends State<AssetsPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                _MasterQuickActionRow(
-                  icon: LucideIcons.landmark,
-                  iconColor: c.accent,
-                  label: 'Outros Ativos',
-                  trailingIcon: LucideIcons.plus,
-                  onTap: () => CustomProductsOverlay.show(context),
-                ),
-                const SizedBox(height: 6),
-                _MasterQuickActionRow(
-                  icon: LucideIcons.fileSpreadsheet,
-                  iconColor: c.info,
-                  label: 'Importar / Exportar (XLSX, CSV, JSON)',
-                  trailingIcon: LucideIcons.arrowUpRight,
-                  onTap: () => SmartImportExportSheet.show(context),
-                ),
-                const SizedBox(height: 10),
                 CntFilterBar(
                   searchController: _searchCtrl,
-                  onSearchChanged: (_) => setState(_resetPaging),
+                  onSearchChanged: (_) => setState(() {}),
                   searchPlaceholder: 'Ticker, empresa ou setor...',
                   chips: activeChips,
                   onClearAll: _clearFilters,
@@ -354,9 +302,7 @@ class _AssetsPageState extends State<AssetsPage> {
                     children: [
                       Text(
                         'Classe de ativo',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                        style: t.labelSemiBold.copyWith(
                           color: c.textSecondary,
                         ),
                       ),
@@ -370,7 +316,6 @@ class _AssetsPageState extends State<AssetsPage> {
                             selected: _classFilter == null,
                             onTap: () => setState(() {
                               _classFilter = null;
-                              _resetPaging();
                             }),
                           ),
                           for (final cls in AssetClass.values)
@@ -379,7 +324,6 @@ class _AssetsPageState extends State<AssetsPage> {
                               selected: _classFilter == cls,
                               onTap: () => setState(() {
                                 _classFilter = cls;
-                                _resetPaging();
                               }),
                             ),
                         ],
@@ -394,7 +338,6 @@ class _AssetsPageState extends State<AssetsPage> {
                             selected: _onlyDiscounted,
                             onTap: () => setState(() {
                               _onlyDiscounted = !_onlyDiscounted;
-                              _resetPaging();
                             }),
                           ),
                           CntFilterChip(
@@ -402,7 +345,6 @@ class _AssetsPageState extends State<AssetsPage> {
                             selected: _onlyDividendPayers,
                             onTap: () => setState(() {
                               _onlyDividendPayers = !_onlyDividendPayers;
-                              _resetPaging();
                             }),
                           ),
                         ],
@@ -421,30 +363,17 @@ class _AssetsPageState extends State<AssetsPage> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         'Nenhum ativo encontrado.',
-                        style: TextStyle(fontSize: 13, color: c.textSecondary),
+                        style: t.label.copyWith(color: c.textSecondary),
                       ),
                     ),
                   )
-                : NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      if (isDesktopPager) return false;
-                      if (notification.metrics.pixels >=
-                          notification.metrics.maxScrollExtent - 80) {
-                        if (pageAssets.length < filtered.length) {
-                          setState(() => _loadedLots += 1);
-                        }
-                      }
-                      return false;
-                    },
-                    child: _viewMode == _AssetsViewMode.byClass
+                : _viewMode == _AssetsViewMode.byClass
                         ? ListView.builder(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             itemCount: classGroups.length,
                             itemBuilder: (context, index) {
                               final group = classGroups[index];
-                              final visibleAssets = group.assets
-                                  .where((a) => pageIds.contains(a.id))
-                                  .toList(growable: false);
+                              final visibleAssets = group.assets;
                               if (visibleAssets.isEmpty) {
                                 return const SizedBox.shrink();
                               }
@@ -462,29 +391,18 @@ class _AssetsPageState extends State<AssetsPage> {
                             },
                           )
                         : ListView.separated(
-                            itemCount: pageAssets.length,
+                            itemCount: filtered.length,
                             separatorBuilder: (_, _) =>
                                 Divider(height: 1, color: c.borderSubtle),
                             itemBuilder: (context, index) => _buildAssetRow(
                               context,
-                              asset: pageAssets[index],
+                              asset: filtered[index],
                               selectedAsset: selectedAsset,
                               isDesktopMasterDetail: isDesktopMasterDetail,
                               hydratingTickers: hydratingTickers,
                             ),
                           ),
-                  ),
           ),
-          if (isDesktopPager && collection.totalPages > 1)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: CntPager(
-                page: collection.safePage,
-                totalPages: collection.totalPages,
-                totalItems: collection.total,
-                onPageChanged: (page) => setState(() => _page = page),
-              ),
-            ),
         ],
       ),
     );
@@ -556,9 +474,7 @@ class _AssetsPageState extends State<AssetsPage> {
                                       group.assetClass.label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: t.bodySemiBold.copyWith(
-                                        fontSize: 13.5,
-                                      ),
+                                      style: t.bodySemiBold,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -574,7 +490,6 @@ class _AssetsPageState extends State<AssetsPage> {
                                     child: Text(
                                       '${group.assetCount}',
                                       style: t.micro.copyWith(
-                                        fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color: classColor,
                                       ),
@@ -603,9 +518,7 @@ class _AssetsPageState extends State<AssetsPage> {
                             CntMaskedValue(
                               AppFormatters.brl(group.totalBalanceBrl),
                               placeholder: 'R\$ •••••',
-                              style: CntTheme.monoNum(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                              style: t.tableValue.copyWith(
                                 color: c.textPrimary,
                               ),
                             ),
@@ -615,24 +528,19 @@ class _AssetsPageState extends State<AssetsPage> {
                               children: [
                                 Text(
                                   'Var. ${AppFormatters.percent(group.profitPct)}',
-                                  style: CntTheme.monoNum(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
+                                  style: t.labelSemiBold.copyWith(
                                     color: varPositive ? c.positive : c.negative,
                                   ),
                                 ),
                                 Text(
                                   ' · ',
-                                  style: TextStyle(
-                                    fontSize: 10,
+                                  style: t.label.copyWith(
                                     color: c.textSecondary,
                                   ),
                                 ),
                                 Text(
                                   'Rent. ${AppFormatters.percent(group.profitabilityPct)}',
-                                  style: CntTheme.monoNum(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
+                                  style: t.labelSemiBold.copyWith(
                                     color: rentPositive ? c.positive : c.negative,
                                   ),
                                 ),
@@ -694,6 +602,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required Set<String> hydratingTickers,
   }) {
     final c = context.cnt;
+    final t = context.cntText;
     final isSelected = isDesktopMasterDetail && asset.id == selectedAsset?.id;
     final variationPct = asset.effectiveVariationPct;
     final profitabilityPct = asset.effectiveProfitabilityPct;
@@ -731,11 +640,7 @@ class _AssetsPageState extends State<AssetsPage> {
                           asset.ticker,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
-                          ),
+                          style: t.labelSemiBold.copyWith(color: c.textPrimary),
                         ),
                       ),
                       const SizedBox(width: 5),
@@ -744,10 +649,7 @@ class _AssetsPageState extends State<AssetsPage> {
                           '· ${asset.weightPct.toStringAsFixed(1)}%',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: CntTheme.monoNum(
-                            fontSize: 11,
-                            color: c.textSecondary,
-                          ),
+                          style: t.label.copyWith(color: c.textSecondary),
                         ),
                       ),
                     ],
@@ -759,10 +661,7 @@ class _AssetsPageState extends State<AssetsPage> {
                         : asset.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: c.textSecondary,
-                    ),
+                    style: t.label.copyWith(color: c.textSecondary),
                   ),
                 ],
               ),
@@ -786,26 +685,18 @@ class _AssetsPageState extends State<AssetsPage> {
                 CntMaskedValue(
                   AppFormatters.brl(asset.balanceBrl),
                   placeholder: 'R\$ •••••',
-                  style: CntTheme.monoNum(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
-                  ),
+                  style: t.tableValue.copyWith(color: c.textPrimary),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Var. ${AppFormatters.percent(variationPct)}',
-                  style: CntTheme.monoNum(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                  style: t.labelSemiBold.copyWith(
                     color: positive ? c.positive : c.negative,
                   ),
                 ),
                 Text(
                   'Rent. ${AppFormatters.percent(profitabilityPct)}',
-                  style: CntTheme.monoNum(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                  style: t.labelSemiBold.copyWith(
                     color: rentPositive ? c.positive : c.negative,
                   ),
                 ),
@@ -813,61 +704,6 @@ class _AssetsPageState extends State<AssetsPage> {
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MasterQuickActionRow extends StatelessWidget {
-  const _MasterQuickActionRow({
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.trailingIcon,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String label;
-  final IconData trailingIcon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(10),
-      haptic: CntHapticLevel.light,
-      onTap: onTap,
-      child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 11),
-        decoration: BoxDecoration(
-          color: c.elevated.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: c.borderSubtle, width: 1),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 15, color: iconColor),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
-            ),
-            Icon(trailingIcon, size: 14, color: c.textSecondary),
           ],
         ),
       ),
