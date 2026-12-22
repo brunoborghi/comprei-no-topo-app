@@ -47,8 +47,7 @@ void main() {
         MaterialApp(
           theme: CntTheme.dark(),
           home: const CatalogSectionCanvas(
-            title: 'Visão Geral',
-            subtitle: 'KPIs fictícios',
+            section: CatalogSection.visaoGeral,
             state: CatalogSectionState.populated,
           ),
         ),

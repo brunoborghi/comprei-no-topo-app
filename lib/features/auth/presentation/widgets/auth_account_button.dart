@@ -90,7 +90,9 @@ class _ControlSheetBody extends StatelessWidget {
                                 const SizedBox(width: 5),
                                 Expanded(
                                   child: Text(
-                                    isCloud ? profile.email : 'Modo Visitante (armazenamento local)',
+                                    isCloud
+                                        ? profile.email
+                                        : 'Sessão não iniciada',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: t.micro.copyWith(

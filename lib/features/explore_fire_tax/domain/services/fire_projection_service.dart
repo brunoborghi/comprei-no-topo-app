@@ -56,6 +56,11 @@ final class FireTargetDefaults {
   static const double swrPct = 4.0;
   static const double targetPatrimonyBrl =
       (monthlyIncomeBrl * 12.0) / (swrPct / 100.0); // R$ 2.400.000,00
+
+  static double progressPct(double balanceBrl) {
+    if (targetPatrimonyBrl <= 0) return 0;
+    return (balanceBrl / targetPatrimonyBrl * 100.0).clamp(0.0, 100.0);
+  }
 }
 
 /// Pure Dart FIRE (Financial Independence, Retire Early) simulator per

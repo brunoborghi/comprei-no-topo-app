@@ -1,6 +1,7 @@
 ﻿import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -12,6 +13,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fi
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -53,6 +55,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         valueWidget: CntMaskedValue(
           AppFormatters.brl(summary.totalBalanceBrl),
           style: context.cntText.kpiValue,
+          overflow: TextOverflow.visible,
         ),
         footerWidget: Row(
           children: [
@@ -80,6 +83,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         valueWidget: CntMaskedValue(
           AppFormatters.brl(summary.totalProfitBrl),
           style: context.cntText.kpiValue.copyWith(color: profitColor),
+          overflow: TextOverflow.visible,
         ),
         footerWidget: Row(
           children: [
@@ -94,10 +98,9 @@ class ExecutiveKpiStrip extends StatelessWidget {
             if (totalProfitabilityPct != null) ...[
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: CntMaskedValue(
                   '· Rent. ${AppFormatters.percent(totalProfitabilityPct!)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  placeholder: '· Rent. •••',
                   style: CntTheme.monoNum(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -128,6 +131,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         valueWidget: CntMaskedValue(
           AppFormatters.brl(summary.projectedAnnualDividendsBrl),
           style: context.cntText.kpiValue,
+          overflow: TextOverflow.visible,
         ),
         footerWidget: Row(
           children: [
@@ -153,11 +157,13 @@ class ExecutiveKpiStrip extends StatelessWidget {
         ),
       ),
       _ExecutiveKpiCard(
-        label: 'Score Cerrado',
+        label: 'Score Fundamentalista',
         icon: LucideIcons.shieldCheck,
         iconColor: c.info,
         valueWidget: Text(
-          '${summary.weightedFundamentalScore.toStringAsFixed(0)} / 100',
+          summary.weightedFundamentalScore == null
+              ? '—'
+              : '${summary.weightedFundamentalScore!.toStringAsFixed(0)} / 100',
           style: context.cntText.kpiValue,
         ),
         footerWidget: Row(
@@ -267,9 +273,9 @@ class _ExecutiveKpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          DefaultTextStyle.merge(
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
             child: valueWidget,
           ),
           const SizedBox(height: 6),
@@ -294,7 +300,11 @@ class PortfolioHealthRiskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final metrics = _computeHealthMetrics(summary, assets);
+    final metrics = _computeHealthMetrics(
+      summary,
+      assets,
+      selicRefPct: macroSelicPctOf(context),
+    );
     final hhiColor = metrics.hhi < 1500
         ? c.positive
         : metrics.hhi < 2500
@@ -321,11 +331,13 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               Expanded(
                 child: _RiskMetricCell(
                   label: 'Volatilidade anual',
-                  value: CntFormat.percent(
-                    metrics.volatilityPct,
-                    decimals: 1,
-                  ),
-                  caption: 'Desvio padrão estimado',
+                  value: metrics.volatilityPct == null
+                      ? '—'
+                      : CntFormat.percent(
+                          metrics.volatilityPct!,
+                          decimals: 1,
+                        ),
+                  caption: 'Desvio padrão da série',
                   valueColor: c.textPrimary,
                 ),
               ),
@@ -333,15 +345,21 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               Expanded(
                 child: _RiskMetricCell(
                   label: 'Índice de Sharpe',
-                  value: CntFormat.decimal(metrics.sharpe, decimals: 2),
-                  caption: metrics.sharpe >= 1
-                      ? 'Relação risco/retorno saudável'
-                      : 'Margem de otimização',
-                  valueColor: metrics.sharpe >= 1
-                      ? c.positive
-                      : metrics.sharpe >= 0.4
-                          ? c.warning
-                          : c.textPrimary,
+                  value: metrics.sharpe == null
+                      ? '—'
+                      : CntFormat.decimal(metrics.sharpe!, decimals: 2),
+                  caption: metrics.sharpe == null
+                      ? 'Série insuficiente'
+                      : metrics.sharpe! >= 1
+                          ? 'Relação risco/retorno saudável'
+                          : 'Margem de otimização',
+                  valueColor: metrics.sharpe == null
+                      ? c.textSecondary
+                      : metrics.sharpe! >= 1
+                          ? c.positive
+                          : metrics.sharpe! >= 0.4
+                              ? c.warning
+                              : c.textPrimary,
                 ),
               ),
             ],
@@ -352,10 +370,14 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               Expanded(
                 child: _RiskMetricCell(
                   label: 'Beta vs IBOV',
-                  value: CntFormat.decimal(metrics.beta, decimals: 2),
-                  caption: metrics.beta < 0.85
-                      ? 'Perfil defensivo'
-                      : 'Sensibilidade de mercado',
+                  value: metrics.beta == null
+                      ? '—'
+                      : CntFormat.decimal(metrics.beta!, decimals: 2),
+                  caption: metrics.beta == null
+                      ? 'Série do índice indisponível'
+                      : metrics.beta! < 0.85
+                          ? 'Perfil defensivo'
+                          : 'Sensibilidade de mercado',
                   valueColor: c.info,
                 ),
               ),
@@ -388,7 +410,9 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                       style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                     CntMaskedValue(
-                      '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
+                      metrics.volatilityPct == null
+                          ? '—'
+                          : '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
                       placeholder: 'R\$ •••',
                       style: CntTheme.monoNum(
                         fontSize: 12,
@@ -402,20 +426,29 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                 Divider(height: 1, color: c.borderSubtle),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Maior posição individual',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    Expanded(
+                      child: Text(
+                        'Maior posição individual',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      ),
                     ),
-                    Text(
-                      metrics.topAssetTicker != null
-                          ? '${metrics.topAssetTicker} (${CntFormat.percent(metrics.topAssetWeightPct, decimals: 1)})'
-                          : '—',
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        metrics.topAssetTicker != null
+                            ? '${metrics.topAssetTicker} (${CntFormat.percent(metrics.topAssetWeightPct, decimals: 1)})'
+                            : '—',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: CntTheme.monoNum(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: c.textPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -459,7 +492,7 @@ class _RiskMetricCell extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 6),
           Text(
@@ -475,7 +508,7 @@ class _RiskMetricCell extends StatelessWidget {
             caption,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -494,9 +527,9 @@ class _HealthMetrics {
     required this.topAssetWeightPct,
   });
 
-  final double volatilityPct;
-  final double sharpe;
-  final double beta;
+  final double? volatilityPct;
+  final double? sharpe;
+  final double? beta;
   final double hhi;
   final double varMonthly95Brl;
   final String? topAssetTicker;
@@ -505,14 +538,15 @@ class _HealthMetrics {
 
 _HealthMetrics _computeHealthMetrics(
   PortfolioSummaryEntity summary,
-  List<PortfolioAssetEntity> assets,
-) {
+  List<PortfolioAssetEntity> assets, {
+  double? selicRefPct,
+}) {
   final total = summary.totalBalanceBrl;
   if (assets.isEmpty || total <= 0) {
     return const _HealthMetrics(
-      volatilityPct: 0,
-      sharpe: 0,
-      beta: 0,
+      volatilityPct: null,
+      sharpe: null,
+      beta: null,
       hhi: 0,
       varMonthly95Brl: 0,
       topAssetTicker: null,
@@ -524,6 +558,7 @@ _HealthMetrics _computeHealthMetrics(
   final riskSummary = const RiskCerradoService().compute(
     assets: assets,
     cerradoNotes: const {},
+    selicRefPct: selicRefPct ?? RiskCerradoService.defaultSelicRefPct,
   );
 
   double hhi = 0;
@@ -538,15 +573,16 @@ _HealthMetrics _computeHealthMetrics(
     }
   }
 
-  final monthlyVol = (riskSummary.weightedVolatilityPct / 100) / math.sqrt(12);
-  final var95 = total * monthlyVol * 1.645;
+  final vol = riskSummary.weightedVolatilityPct;
+  final monthlyVol = vol == null ? null : (vol / 100) / math.sqrt(12);
+  final var95 = monthlyVol == null ? null : total * monthlyVol * 1.645;
 
   return _HealthMetrics(
-    volatilityPct: riskSummary.weightedVolatilityPct,
+    volatilityPct: vol,
     sharpe: riskSummary.estimatedSharpe,
     beta: riskSummary.weightedBeta,
     hhi: hhi,
-    varMonthly95Brl: var95,
+    varMonthly95Brl: var95 ?? 0,
     topAssetTicker: topAsset?.ticker,
     topAssetWeightPct:
         topAsset != null ? (topAsset.balanceBrl / total) * 100 : 0,
@@ -770,7 +806,7 @@ class _MoverItemTile extends StatelessWidget {
                     asset.sector,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
                   ),
                 ],
               ),
@@ -873,10 +909,11 @@ class _TopPositionRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        '${asset.weightPct.toStringAsFixed(1)}%',
+                      CntMaskedValue(
+                        CntFormat.percent(asset.weightPct, decimals: 1),
+                        placeholder: '•••%',
                         style: CntTheme.monoNum(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: c.textSecondary,
                         ),
                       ),
@@ -887,7 +924,7 @@ class _TopPositionRow extends StatelessWidget {
                     asset.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
                   ),
                 ],
               ),
@@ -914,7 +951,7 @@ class _TopPositionRow extends StatelessWidget {
                 Text(
                   AppFormatters.percent(asset.profitPct),
                   style: CntTheme.monoNum(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: positive ? c.positive : c.negative,
                   ),
@@ -1135,7 +1172,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
                     Text(
                       _focusLabel('Selic'),
                       style: CntTheme.monoNum(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: c.info,
                       ),
@@ -1143,7 +1180,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
                     Text(
                       _focusLabel('IPCA'),
                       style: CntTheme.monoNum(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: c.warning,
                       ),
@@ -1209,7 +1246,7 @@ class _IndexMiniTile extends StatelessWidget {
               item.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: c.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             const SizedBox(height: 6),
             Text(
@@ -1226,7 +1263,7 @@ class _IndexMiniTile extends StatelessWidget {
             Text(
               change == null ? '—' : AppFormatters.percent(change),
               style: CntTheme.monoNum(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: positive ? c.positive : c.negative,
               ),
@@ -1314,7 +1351,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: c.textSecondary,
                                   ),
                                 ),
@@ -1376,7 +1413,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                                 Text(
                                   '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: c.textSecondary,
                                   ),
                                 ),
@@ -1413,11 +1450,14 @@ class OperationalTriad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
 
     const monthlyFireTargetBrl = FireTargetDefaults.monthlyIncomeBrl;
     const fireCapitalTargetBrl = FireTargetDefaults.targetPatrimonyBrl;
-    final fireProgress = (summary.totalBalanceBrl / fireCapitalTargetBrl)
-        .clamp(0.0, 1.0);
+    final fireProgressPct = FireTargetDefaults.progressPct(
+      summary.totalBalanceBrl,
+    );
+    final fireProgress = fireProgressPct / 100.0;
     final upcomingDividendsBrl = summary.upcomingDividendsBrl > 0
         ? summary.upcomingDividendsBrl
         : summary.projectedAnnualDividendsBrl / 12;
@@ -1442,16 +1482,18 @@ class OperationalTriad extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${CntFormat.percent(fireProgress * 100, decimals: 1)} da meta',
+                CntMaskedValue(
+                  CntFormat.percent(fireProgressPct, decimals: 1),
+                  placeholder: '•••%',
                   style: CntTheme.monoNum(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: c.textPrimary,
                   ),
                 ),
-                Text(
+                CntMaskedValue(
                   '${CntFormat.brlCompact(monthlyFireTargetBrl)}/mês',
+                  placeholder: 'R\$ •••/mês',
                   style: context.cntText.label,
                 ),
               ],
@@ -1460,7 +1502,7 @@ class OperationalTriad extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
-                value: fireProgress,
+                value: isMasked ? 0 : fireProgress,
                 minHeight: 7,
                 backgroundColor: c.elevated,
                 valueColor: AlwaysStoppedAnimation<Color>(c.primary),
@@ -1468,7 +1510,9 @@ class OperationalTriad extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Regra dos ${CntFormat.decimal(FireTargetDefaults.swrPct, decimals: 0)}% a.a. · Patrimônio alvo ${CntFormat.brlCompact(fireCapitalTargetBrl)}',
+              isMasked
+                  ? 'Regra dos ${CntFormat.decimal(FireTargetDefaults.swrPct, decimals: 0)}% a.a. · Patrimônio alvo R\$ •••'
+                  : 'Regra dos ${CntFormat.decimal(FireTargetDefaults.swrPct, decimals: 0)}% a.a. · Patrimônio alvo ${CntFormat.brlCompact(fireCapitalTargetBrl)}',
               style: context.cntText.label,
             ),
           ],
@@ -1498,7 +1542,7 @@ class OperationalTriad extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: c.textSecondary,
                 height: 1.35,
               ),
@@ -1535,7 +1579,7 @@ class OperationalTriad extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: c.textSecondary,
                 height: 1.35,
               ),

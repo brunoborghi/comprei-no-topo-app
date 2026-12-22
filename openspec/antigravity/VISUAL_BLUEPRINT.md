@@ -1,16 +1,19 @@
-# VISUAL_BLUEPRINT.md — Anatomia Pixel-a-Pixel do Comprei no Topo
+# VISUAL_BLUEPRINT.md — Anatomia visual do Comprei no Topo
 
-> Este guia traduz diretamente o visual real de `src/components/Shell.tsx`, `src/components/DesignSystem.tsx`, `src/views/PulsoView.tsx` e `src/components/OverviewWidgets.tsx` para Flutter, eliminando o aspecto "Material Design 3 genérico".
+> O Flutter lidera a identidade. Este guia descreve o shell, os cards e a Visão Geral na paleta vigente **Grafite Sóbrio / Papel Quente**, publicada em `openspec/contracts/design-tokens.json`. A leitura de `openspec/_web_ref/src/` continua obrigatória para não omitir função; a paridade pixel a pixel com o protótipo web não dita mais a paleta.
 
 ---
 
-## 1. Estética Geral ("Obsidian Violet Editorial")
+## 1. Estética Geral (Grafite Sóbrio / Papel Quente)
 
-- **Atmosfera:** Fundo escuro ameixa-obsidiana (`#120E20`), painéis flat em degraus sutis de luminosidade (`surface #161126` -> `card #1B152E` -> `elevated #241C3B`), separados exclusivamente por **bordas hairline `1px` (`rgba(255,255,255,0.07)`)** — **ZERO sombras pesadas em cards**, **ZERO `surfaceTintColor` do Material 3**.
-- **Tema Claro (`Editorial Light`):** Canvas lavanda suave (`#F6F5FA`), superfícies brancas puras (`#FFFFFF`) com borda `1px rgba(20,16,36,0.08)`, acento roxo `#6335C9`.
-- **Tipografia:** `IBM Plex Sans` em todo o app + `FontFeature.tabularFigures()` em **100% dos números** (saldos, percentuais, cotações, quantidades, contadores). Títulos usam `letterSpacing: -0.015` a `-0.03` (nunca tracking largo de Material).
-- **Ícones:** Pacote `lucide_icons_flutter` com traço fino (`1.75` inativo, `2.0–2.2` ativo). **Nunca** substituir por `Icons.*` arredondados do Material.
-- **Anti-Pill Bloat:** Status (`Confirmado`, `Recebido`, `Parcial`, `Anunciado`) são texto colorido direto (`12px w500`) sem caixa/pílula em volta.
+- **Tema escuro (`Grafite Sóbrio`):** canvas `#101114`, surface `#16171C`, card `#1C1D24`, elevated `#262830`, chrome `#0C0D10`. CTA `#7C3AED` com texto `#FFFFFF`. Acento `#A78BFA`.
+- **Tema claro (`Papel Quente`):** canvas `#F4F1EA`, surface `#FBF8F2`, card `#FFFCF7`, elevated `#EBE6DC`. Chrome e sidebar permanecem grafite `#16141A`. CTA `#5B2BB8` com texto `#FFFFFF`.
+- **Superfícies:** cards flat com borda `1px`, `elevation: 0`, `surfaceTintColor: Colors.transparent`. Sem sombra pesada.
+- **Tipografia:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em KPIs, tabelas, moedas, porcentagens e legendas, via `context.cntText`. `IBM Plex Mono` fica só no badge `⌘K` e no eixo interno do TradingView.
+- **Piso de tipo:** texto de UI não usa `11px`. Esse tamanho fica reservado a eixos compactos de gráfico (`chartAxis`). Micro de UI começa em `12px`.
+- **Ícones:** `lucide_icons_flutter`. Não substituir por `Icons.*` do Material.
+- **Anti-pill:** status (`Confirmado`, `Recebido`, `Parcial`, `Anunciado`) são texto colorido, sem pílula Material 3.
+- **Alvo de toque:** controles interativos, inclusive header e fechar de `Mais`, medem pelo menos `44x44dp`.
 
 ---
 
@@ -18,93 +21,85 @@
 
 ```text
 ┌───────────────────┬──────────────────────────────────────────────────────────────────────┐
-│ SIDEBAR (252px)   │ HEADER (64px, bg: #161126, border-bottom: 1px subtle)                │
-│ bg: #161126       │ Visão Geral · Carteira        [Buscar... ⌘K] [Cotações] [👁] [+ Lançar]│
-│ border-right: 1px │ Painel executivo, saúde...                                           │
+│ SIDEBAR (252px)   │ HEADER (64px, chrome grafite, sem linha sob o header)               │
+│ chrome grafite    │ Visão Geral · Carteira        [Buscar... ⌘K] [Cotações] [👁] [+ Lançar]│
+│                   │ Painel executivo, saúde...                                           │
 ├───────────────────┼──────────────────────────────────────────────────────────────────────┤
-│ [⛰] Comprei no.. │ MAIN SCROLLABLE CANVAS (bg: #120E20, padding: 24px / 32px xl / 40px)  │
+│ Comprei no Topo   │ MAIN SCROLLABLE CANVAS (papel ou grafite, padding 24 / 40 wide)      │
 │                   │                                                                      │
 │ Carteira          │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐                 │
 │ ▸ Visão Geral     │  │ KPI 1    │ │ KPI 2    │ │ KPI 3    │ │ KPI 4    │  (grid 4 cols)  │
 │   Meus Ativos     │  └──────────┘ └──────────┘ └──────────┘ └──────────┘                 │
 │   Proventos e Ext │                                                                      │
 │   Risco e Metas   │  ┌────────────────────────────────────┐ ┌──────────────────────────┐ │
-│                   │  │ Evolução Patrimonial (8 cols)      │ │ Saúde e Risco (4 cols)   │ │
-│ Mercado e Notícias│  │ [Patrimônio | Retorno %] [3M..Tudo]│ │ Volatilidade | Sharpe    │ │
-│   Mercado ao Vivo │  │ AreaChart roxo #A78BFA + gradiente │ │ HHI / VaR / Top Peso     │ │
+│                   │  │ Evolução Patrimonial               │ │ Saúde e Risco            │ │
+│ Mercado e Notícias│  │ Syncfusion, animationDuration: 0   │ │ Vol / Sharpe / beta      │ │
+│   Mercado ao Vivo │  │                                    │ │ mesmo serviço de Risco   │ │
 │   Notícias e Focus│  └────────────────────────────────────┘ └──────────────────────────┘ │
 │   Explorar Ativos │                                                                      │
 │                   │  ┌─────────────────────────┐ ┌─────────────────────────────────────┐ │
-│ Planejamento      │  │ Altas e Baixas do Dia   │ │ Top 5 Posições da Carteira          │ │
+│ Planejamento      │  │ Altas e Baixas do Dia   │ │ Top posições da carteira            │ │
 │   Simulador FIRE  │  └─────────────────────────┘ └─────────────────────────────────────┘ │
 │   Imposto de Renda│                                                                      │
-├───────────────────┤  [Índices & Notícias] -> [Tríade Operacional] -> [Alocação & Donut]  │
-│ (RM) Rafael... ⚙  │                                                                      │
-│ ☁ Nuvem Firebase  │                                                                      │
+├───────────────────┤                                                                      │
+│ Conta autenticada │                                                                      │
+│ Nuvem / sessão    │                                                                      │
 └───────────────────┴──────────────────────────────────────────────────────────────────────┘
 ```
 
-### Detalhes Exatos da Sidebar (`CntDesktopSidebar`)
-- **Largura:** `252px` expandida (`>=1200px`), `76px` recolhida (ou Tablet `768–1199px`), transição suave `200ms`.
-- **Fundo e Borda:** `cnt.surface` (`#161126` dark / `#FFFFFF` light) + borda direita `1px cnt.borderSubtle`.
-- **Cabeçalho da Sidebar (`64px` altura, borda inferior `1px`):**
-  - `CntBrandMark(size: 28)` + `"Comprei no Topo"` (`15px w600 letterSpacing: -0.2`).
-  - Botão de recolher `32x32` (`radius 8`, ícone `chevronLeft 16px`, hover `cnt.elevated`).
-- **Grupos de Navegação (`padding: 10px H, 16px V`, `20px` entre grupos):**
-  - Rótulo do grupo: `11px w500`, `cnt.textSecondary` com `85%` opacidade, `padding: 0 10px 6px`.
-  - Item de navegação (`minHeight: 40px`, `padding: 0 10px`, `radius: 10px`, gap `10px`):
-    - **Ativo:** fundo `cnt.primary.withValues(alpha: 0.14)`, texto `cnt.textPrimary` (`13px w600`), ícone `17px` cor `cnt.accent` (`#C4B5FD`).
-    - **Inativo:** transparente, texto `cnt.textSecondary` (`13px w500`), hover `cnt.elevated.withValues(alpha: 0.7)`.
-- **Rodapé da Sidebar (borda superior `1px`, `padding: 10px`):**
-  - Botão altura `48px`, `radius: 10px`: Avatar circular `32x32` (`bg: primary 20%`, borda `primary 35%`, iniciais `12px w600 accent`) + Nome (`12px w600`) + status sync (`11px`: `cloud` verde `#34D399` `"Nuvem Firebase"` ou `cloudOff` `"Local · Entrar Google"`) + ícone `settings` `16px`.
+### Detalhes da Sidebar (`CntDesktopSidebar`)
+- **Largura:** `252px` expandida (`>=1200px`), `76px` recolhida (ou tablet `768–1199px`), transição `200ms`.
+- **Fundo:** chrome grafite (`#0C0D10` no escuro, `#16141A` no claro). O header e a faixa da marca **não** desenham linha de borda entre chrome e conteúdo.
+- **Cabeçalho:** `64px`, `CntBrandMark` + `"Comprei no Topo"`. Recolher com alvo `44x44dp`.
+- **Grupos:** Carteira, Mercado e Notícias, Planejamento. Item ativo usa `primarySoft`; inativo usa `chromeMuted`.
+- **Rodapé:** conta autenticada. A copy vigente não usa modo visitante.
 
-### Detalhes Exatos do Header (`CntTopHeader`)
-- **Altura:** `64px` desktop/tablet (`padding H: 24–32px`), `56px` mobile (`padding H: 14px`).
-- **Fundo e Borda:** `cnt.surface` + borda inferior `1px cnt.borderSubtle` (`elevation: 0`).
-- **Esquerda:**
-  - Mobile: `CntBrandMark(size: 24)` + Título (`15px w600`).
-  - Desktop/Tablet: Título (`16px w600`) + `" · ${group}"` (`12px textSecondary`) na linha 1; Subtítulo descritivo (`12px textSecondary`) na linha 2.
-- **Direita (gap `8px`, TODOS botões altura `40px`, `radius: 10px`):**
-  1. **Busca Global:** `cnt.card`, borda `1px cnt.borderSubtle`, ícone `search 16px`, texto `"Buscar ativo ou seção..."` (desktop) + badge `⌘K` (`10px mono`, `bg: cnt.elevated`, `radius: 4px`, `padding: 2px 6px`).
-  2. **Cotações (desktop):** `cnt.card`, borda `1px cnt.borderSubtle`, ícone `refreshCw 14px` (gira quando loading), `"Cotações (N)"` (`12px tabular`).
-  3. **Privacidade:** `40x40`, ícone `eye`/`eyeOff 16px`. Quando mascarado: borda `cnt.primary`, fundo `cnt.primary 15%`, ícone `cnt.accent`.
-  4. **CTA Principal (`+ Lançar`):** fundo sólido `cnt.primary` (`#9D7BFF` dark / `#6335C9` light), texto branco `12px w600`, ícone `plus 16px`.
+### Detalhes do Header (`CntTopHeader`)
+- **Altura:** `64px` desktop/tablet, `56px` mobile.
+- **Fundo:** chrome grafite, sem hairline inferior.
+- **Esquerda:** título `headerTitle` + grupo; subtítulo em `label` no desktop.
+- **Direita, alvos `44x44dp`:**
+  1. Busca com um único nome semântico `Buscar ativo ou seção`.
+  2. Cotações no desktop.
+  3. Privacidade `44x44`.
+  4. CTA `+ Lançar` `44` de altura, fundo `primaryButtonBg`, texto branco.
 
 ---
 
 ## 3. Shell Mobile (`< 768px`)
 
-- **NÃO usar `NavigationBar` do Material 3!** Construir `CntMobileBottomBar` customizada:
-  - Altura `64px` + `MediaQuery.paddingOf(context).bottom`.
-  - Fundo `cnt.surface`, borda superior `1px cnt.borderSubtle`.
-  - `Row` com 5 `Expanded` iguais (altura mínima `56px` cada):
-    1. `Início` (`LucideIcons.layoutDashboard`)
-    2. `Ativos` (`LucideIcons.layers`)
-    3. `Mercado` (`LucideIcons.candlestickChart`)
-    4. `Explorar` (`LucideIcons.compass`, com ponto verde `8x8` quando há alertas disparados)
-    5. `Mais` (`LucideIcons.menu` — abre BottomSheet `radiusTop: 24px`, `bg: cnt.card`, borda topo `1px cnt.borderStrong`, handle `40x4px`, listando `Proventos`, `Risco`, `Notícias`, `FIRE`, `IR` em cards `radius 14px` + grid 2x2 de ações rápidas: `Lançar operação`, `Atualizar preços`, `Tema claro/escuro`, `Conta e Nuvem`).
-  - Cada item: ícone `20px` + espaço `4px` + texto `11px`. Ativo = cor `cnt.accent` + `w600` (**SEM pílula oval ao redor do ícone**). Inativo = `cnt.textSecondary`.
+- Sem `NavigationBar` do Material 3. `CntMobileBottomBar` customizada:
+  - Altura `64px` + safe area inferior.
+  - Chrome grafite.
+  - Cinco destinos:
+    1. `Início`
+    2. `Ativos`
+    3. `Proventos`
+    4. `Mercado`
+    5. `Mais` — bottom sheet com `Explorar`, `Risco`, `Notícias`, `FIRE`, `IR` e ações rápidas. O fechar mede `44x44dp`.
+  - Rótulo da barra em `13px`. Ativo usa acento, sem pílula oval.
 
 ---
 
-## 4. Anatomia dos Componentes-Chave da Visão Geral (`PulsoView`)
+## 4. Anatomia da Visão Geral
 
-1. **Faixa Executiva de 4 KPIs (`ExecutiveKpiStrip`):**
-   - Grid `4 cols` (`>=1200px`), `2 cols` (`>=640px`), `1 col` (`<640px`), gap `14px`.
-   - Cada card: `radius: 16px`, `bg: cnt.card`, borda `1px cnt.borderSubtle`, padding `16px`.
-   - Linha 1: título `12px textSecondary` à esquerda + micro-métrica tabular `12px` à direita (`14 ativos`, `+23,4%`, `DY 8,42%`, `3 alertas ativos`).
-   - Linha 2 (`mt: 6px`): valor principal `20–24px w600 tabular` (`letterSpacing: -0.5`).
-   - Linha 3 (`mt: 4px`): linha de contexto `12px textSecondary` (ex.: `Aplicado: R$ 180 mil`, `Média R$ 1.240/mês`).
+1. **Faixa de 4 KPIs (`ExecutiveKpiStrip`):**
+   - Grid 4 / 2 / 1 colunas conforme o viewport.
+   - Card `cnt.card`, borda `1px`, padding `16px`.
+   - Quarto KPI: `Score Fundamentalista`. Sem fundamento, o valor é `—`.
+   - Valores pessoais mascaram com privacidade; DY público permanece visível.
 
-2. **Card Evolução Patrimonial (8 cols) + Saúde e Risco (4 cols):**
-   - `CntSectionCard`: `radius: 18px`, `bg: cnt.card`, borda `1px cnt.borderSubtle`, padding `16px` mobile / `24px` desktop.
-   - Controles no topo direito: dois `CntSegmentedTabs` (`[Patrimônio | Retorno %]` e `[3M | 6M | 12M | Tudo]`) em trilho `cnt.elevated` (`radius: 10px`, `padding: 4px`), aba ativa em `cnt.card` (`radius: 7px`).
-   - Gráfico (`fl_chart`, altura `220px` mobile / `270px` desktop):
-     - Grade horizontal tracejada (`dashArray: [3, 4]`, cor `cnt.borderSubtle`), sem linhas verticais, sem moldura/eixo duro.
-     - Curva principal suave: cor `#A78BFA`, espessura `2.5`, área com gradiente vertical `#8B5CF6` (`0.32` -> `0.02`).
-     - Linha secundária "Capital aplicado": tracejada `[5, 5]`, cor `cnt.textSecondary`, espessura `1.6`.
-     - Tooltip: `bg: cnt.elevated`, borda `1px cnt.borderStrong`, `radius: 12px`, texto `12px`.
+2. **Evolução patrimonial + saúde:**
+   - `CntSectionCard` flat.
+   - Gráficos `syncfusion_flutter_charts` com `animationDuration: 0` e `RepaintBoundary`.
+   - Volatilidade, Sharpe e beta vêm do mesmo serviço de `Risco e Metas`.
 
-3. **Alocação e Rebalanceamento ao Vivo:**
-   - Esquerda (`260px` desktop): Donut fino (`strokeWidth: 16px`, `20px` em hover, `196x196px`) com rótulo central (classe/total, `%`, `R$`) + input `"Aporte planejado (R$)"` em caixa `cnt.elevated 70%` (`radius: 12px`).
-   - Direita: Grid `2 cols` (`>=1440px`) / `1 col` de cards de classe (`radius: 12px`, `bg: cnt.elevated 25%`, borda `1px cnt.borderSubtle`), ponto colorido de `CLASS_COLORS`, peso atual, delta `(±X.X pp)`, sugestão `"Aportar R$ ..."` em verde e `Slider` com cor ativa `cnt.primary`.
+3. **Alocação:**
+   - Donut e cards de classe ocupam a largura útil, alinhados à esquerda.
+   - Pesos mascaram com privacidade.
+
+---
+
+## 5. Catálogo Widgetbook
+
+O catálogo em `lib/widgetbook/` sobe sem login, Firebase ou Cloud Run. Cada uma das 9 seções tem estados **vazio**, **populado** e **privacidade** da própria seção. `Meus Ativos` mostra filtros e linhas de posição; não reutiliza a faixa de KPIs da Visão Geral.

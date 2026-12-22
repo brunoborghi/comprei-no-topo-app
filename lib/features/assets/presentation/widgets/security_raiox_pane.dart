@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -13,6 +12,8 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/security_val
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
@@ -46,6 +47,66 @@ class SecurityRaioXPane extends StatefulWidget {
 class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   _RaioXTab _subTab = _RaioXTab.valuation;
   int _desiredDyPct = 6;
+  DynamicAssetProfileEntity? _marketProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMarketProfile();
+  }
+
+  @override
+  void didUpdateWidget(covariant SecurityRaioXPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.asset.ticker != widget.asset.ticker) {
+      _marketProfile = null;
+      _loadMarketProfile();
+    }
+  }
+
+  Future<void> _loadMarketProfile() async {
+    if (!getIt.isRegistered<MarketQuotesRepository>()) return;
+    final ticker = widget.asset.ticker;
+    final result =
+        await getIt<MarketQuotesRepository>().fetchAssetProfile(ticker);
+    if (!mounted || widget.asset.ticker != ticker) return;
+    setState(() => _marketProfile = result.dataOrNull);
+  }
+
+  double? get _resolvedPrice {
+    if (widget.asset.currentPrice > 0) return widget.asset.currentPrice;
+    final profilePrice = _marketProfile?.price;
+    if (profilePrice != null && profilePrice > 0) return profilePrice;
+    return null;
+  }
+
+  double? get _resolvedDy {
+    final assetDy = widget.asset.dy12m;
+    if (assetDy != null && assetDy > 0) return assetDy;
+    final profileDy = _marketProfile?.dy12m ??
+        _marketProfile?.fundamentals.dividendYieldPct;
+    if (profileDy != null && profileDy > 0) return profileDy;
+    return null;
+  }
+
+  double? get _resolvedLpa {
+    final lpa = _marketProfile?.fundamentals.lpa;
+    if (lpa != null && lpa > 0) return lpa;
+    return null;
+  }
+
+  double? get _resolvedVpa {
+    final vpa = _marketProfile?.fundamentals.vpa;
+    if (vpa != null && vpa > 0) return vpa;
+    return null;
+  }
+
+  double? get _resolvedAvgDps5y {
+    final series = _marketProfile?.annualDps5y ?? const <double>[];
+    final positive = series.where((value) => value > 0).toList();
+    if (positive.isEmpty) return null;
+    return positive.reduce((a, b) => a + b) / positive.length;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,13 +117,13 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
     final isFii = profile.isFii;
 
-    final price = asset.currentPrice > 0 ? asset.currentPrice : 10.0;
-    final dy = profile.hasValuation ? (asset.dy12m ?? (isFii ? 9.5 : 5.5)) : 0.0;
-    final lpa = profile.hasValuation ? price / (isFii ? 11.2 : 9.2) : null;
-    final vpa = profile.hasValuation ? price / (isFii ? 0.96 : 1.38) : null;
-    final avgDps5y = profile.hasValuation ? price * (dy / 100) : null;
+    final price = _resolvedPrice;
+    final dy = _resolvedDy;
+    final lpa = _resolvedLpa;
+    final vpa = _resolvedVpa;
+    final avgDps5y = _resolvedAvgDps5y;
 
-    final valuation = profile.hasValuation
+    final valuation = profile.hasValuation && price != null
         ? getIt<ComputeValuationUseCase>()(
             currentPrice: price,
             lpa: lpa,
@@ -72,7 +133,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           )
         : null;
 
-    final checklist = profile.hasScore && valuation != null
+    final checklist = profile.hasScore && valuation != null && dy != null
         ? _buildChecklist(asset, valuation, dy)
         : null;
     final scoreColor = checklist == null
@@ -210,9 +271,11 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                 children: [
                                   if (profile.hasUnitPrice)
                                     Text(
-                                      profile.isTreasury
-                                          ? 'PU ${_formatNative(asset, asset.currentPrice)}'
-                                          : _formatNative(asset, asset.currentPrice),
+                                      price == null
+                                          ? '—'
+                                          : profile.isTreasury
+                                              ? 'PU ${_formatNative(asset, price)}'
+                                              : _formatNative(asset, price),
                                       style: CntTheme.monoNum(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -251,7 +314,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                     Text(
                                       '· USD/BRL ${asset.fxRate.toStringAsFixed(2)}',
                                       style: CntTheme.monoNum(
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         color: c.textSecondary,
                                       ),
                                     ),
@@ -271,7 +334,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                       child: Text(
                                         curveBadge,
                                         style: CntTheme.monoNum(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: c.primary,
                                         ),
@@ -382,8 +445,15 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                     valuation: valuation,
                     checklist: checklist,
                     isFii: isFii,
+                    price: price,
                     vpa: vpa,
                     avgDps5y: avgDps5y,
+                  )
+                else if (effectiveSubTab == _RaioXTab.valuation &&
+                    profile.hasValuation)
+                  Text(
+                    'Valuation indisponível: faltam preço, LPA, VPA ou DPA reais.',
+                    style: TextStyle(fontSize: 13, color: c.textSecondary),
                   )
                 else if (effectiveSubTab == _RaioXTab.indicadores &&
                     profile.hasMultiples)
@@ -673,6 +743,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     PortfolioAssetEntity asset,
   ) {
     final c = context.cnt;
+    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
     final grossProfit = asset.grossProfitBrl ?? asset.profitBrl;
     final grossProfitPct = asset.grossProfitPct ?? asset.profitPct;
     final netBalance = asset.netBalanceBrl ?? asset.balanceBrl;
@@ -691,7 +762,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Saldo bruto',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           CntMaskedValue(
@@ -704,8 +775,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Peso ${CntFormat.percent(asset.weightPct, decimals: 1)} · Líq. ${AppFormatters.brl(netBalance)}',
-            style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+            'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Líq. ${isMasked ? 'R\$ •••' : AppFormatters.brl(netBalance)}',
+            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -714,7 +785,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Valor aplicado',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           CntMaskedValue(
@@ -728,7 +799,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const SizedBox(height: 2),
           Text(
             _formatCurveBadge(asset),
-            style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -737,7 +808,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Rentabilidade (TWR)',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
@@ -755,7 +826,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           Text(
             'Var. ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
             style: CntTheme.monoNum(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: grossProfit >= 0 ? c.positive : c.negative,
             ),
@@ -767,7 +838,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Rendimento líquido',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           CntMaskedValue(
@@ -781,7 +852,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const SizedBox(height: 2),
           Text(
             '${AppFormatters.percent(netProfitPct)} · $irLabel',
-            style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -794,6 +865,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     required int cols,
   }) {
     final c = context.cnt;
+    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
     final grossProfit = asset.grossProfitBrl ?? asset.profitBrl;
     final grossProfitPct = asset.grossProfitPct ?? asset.profitPct;
     final netBalance = asset.netBalanceBrl ?? asset.balanceBrl;
@@ -809,7 +881,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Saldo bruto',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           CntMaskedValue(
@@ -822,8 +894,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 2),
           Text(
-            'Peso ${CntFormat.percent(asset.weightPct, decimals: 1)} · Cotas ${asset.quantity.toStringAsFixed(2)}',
-            style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+            'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Cotas ${isMasked ? '•••' : asset.quantity.toStringAsFixed(2)}',
+            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -832,7 +904,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'PU médio vs Atual',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           if (cols == 2) ...[
@@ -866,7 +938,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const SizedBox(height: 2),
           Text(
             'Líq. est. ${AppFormatters.brl(netBalance)}',
-            style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -875,7 +947,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Rentabilidade (TWR)',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
@@ -893,7 +965,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           Text(
             'Var. ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
             style: CntTheme.monoNum(
-              fontSize: 11,
+              fontSize: 12,
               color: grossProfit >= 0 ? c.positive : c.negative,
             ),
           ),
@@ -904,7 +976,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Valor aplicado',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           CntMaskedValue(
@@ -918,7 +990,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const SizedBox(height: 2),
           Text(
             'Líq. ${AppFormatters.brl(netProfit)} · $irLabel',
-            style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
           ),
         ],
       ),
@@ -931,6 +1003,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     required int cols,
   }) {
     final c = context.cnt;
+    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
     final profile = asset.effectiveDisplayProfile;
     final isUsd = asset.currency == CurrencyCode.usd;
 
@@ -940,7 +1013,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Posição na carteira',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           CntMaskedValue(
@@ -956,7 +1029,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             CntMaskedValue(
               AppFormatters.usd(asset.balanceNative!),
               style: CntTheme.monoNum(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: c.textSecondary,
               ),
@@ -967,9 +1040,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Peso ${CntFormat.percent(asset.weightPct, decimals: 1)} · Qtd. ',
+                'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Qtd. ',
                 style: CntTheme.monoNum(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: c.textSecondary,
                 ),
               ),
@@ -979,7 +1052,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                 ),
                 placeholder: '•••',
                 style: CntTheme.monoNum(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: c.textSecondary,
                 ),
               ),
@@ -992,7 +1065,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Preço médio vs Atual',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           if (cols == 2) ...[
@@ -1033,7 +1106,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Variação · Rentabilidade',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
@@ -1045,11 +1118,12 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          CntMaskedValue(
             'Rent. ${AppFormatters.percent(asset.effectiveProfitabilityPct)}',
             key: const Key('raiox_twr_profitability'),
+            placeholder: 'Rent. •••',
             style: CntTheme.monoNum(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: asset.effectiveProfitabilityPct >= 0
                   ? c.positive
@@ -1064,7 +1138,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           children: [
             Text(
               'Yield on Cost (YoC)',
-              style: TextStyle(fontSize: 11, color: c.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             const SizedBox(height: 4),
             Text(
@@ -1082,14 +1156,14 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               children: [
                 Text(
                   'Custo: ',
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
                 Flexible(
                   child: CntMaskedValue(
                     AppFormatters.brl(asset.investedBrl),
                     placeholder: 'R\$ •••',
                     style: CntTheme.monoNum(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: c.textSecondary,
                     ),
                   ),
@@ -1104,7 +1178,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           children: [
             Text(
               'Custo total',
-              style: TextStyle(fontSize: 11, color: c.textSecondary),
+              style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             const SizedBox(height: 4),
             CntMaskedValue(
@@ -1120,7 +1194,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               const SizedBox(height: 2),
               CntMaskedValue(
                 AppFormatters.usd(asset.investedNative!),
-                style: CntTheme.monoNum(fontSize: 11, color: c.textSecondary),
+                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
               ),
             ],
           ],
@@ -1134,10 +1208,12 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     required SecurityValuationResult valuation,
     required _ChecklistResult checklist,
     required bool isFii,
+    required double? price,
     required double? vpa,
     required double? avgDps5y,
   }) {
     final c = context.cnt;
+    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
 
     final bazinCard = Container(
       padding: const EdgeInsets.all(14),
@@ -1165,8 +1241,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'DPA 5a (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : 'N/D'}) ÷ DY desejado',
-                      style: TextStyle(fontSize: 11, color: c.textSecondary),
+                      'DPA 5a (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : '—'}) ÷ DY desejado',
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -1200,7 +1276,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                           child: Text(
                             '$dy%',
                             style: CntTheme.monoNum(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: _desiredDyPct == dy
                                   ? Colors.white
@@ -1224,7 +1300,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               Text(
                 valuation.bazinPrice != null
                     ? AppFormatters.brl(valuation.bazinPrice!)
-                    : 'N/D',
+                    : '—',
                 style: CntTheme.monoNum(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -1237,7 +1313,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       ? 'Margem ${CntFormat.percent(valuation.bazinMarginPct!, decimals: 1, showPlusSign: true)} (Abaixo do teto)'
                       : '${CntFormat.percent(valuation.bazinMarginPct!, decimals: 1)} (Acima do teto)',
                   style: CntTheme.monoNum(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: valuation.bazinMarginPct! > 0
                         ? c.positive
@@ -1247,7 +1323,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               else
                 Text(
                   'Sem histórico DPA',
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
             ],
           ),
@@ -1277,10 +1353,10 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 2),
           Text(
-            isFii && vpa != null
-                ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(asset.currentPrice / vpa, decimals: 2)}'
+            isFii && vpa != null && price != null
+                ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(price / vpa, decimals: 2)}'
                 : '√(22,5 × LPA × VPA)',
-            style: TextStyle(fontSize: 11, color: c.textSecondary),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -1292,9 +1368,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               Text(
                 isFii && vpa != null
                     ? AppFormatters.brl(vpa)
-                    : valuation.grahamPrice != null
+                        : valuation.grahamPrice != null
                         ? AppFormatters.brl(valuation.grahamPrice!)
-                        : 'N/D',
+                        : '—',
                 style: CntTheme.monoNum(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -1307,7 +1383,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       ? 'Margem ${CntFormat.percent(valuation.grahamMarginPct!, decimals: 1, showPlusSign: true)}'
                       : '${CntFormat.percent(valuation.grahamMarginPct!, decimals: 1)} sobre valor justo',
                   style: CntTheme.monoNum(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: valuation.grahamMarginPct! > 0
                         ? c.positive
@@ -1317,7 +1393,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               else
                 Text(
                   'Não aplicável',
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
             ],
           ),
@@ -1427,7 +1503,15 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                         ),
                       ),
                       Text(
-                        checklist.items[i].metric,
+                        isMasked &&
+                                (checklist.items[i].label.startsWith(
+                                      'Rentabilidade',
+                                    ) ||
+                                    checklist.items[i].label.startsWith(
+                                      'Concentração',
+                                    ))
+                            ? '•••'
+                            : checklist.items[i].metric,
                         style: CntTheme.monoNum(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -1457,26 +1541,32 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     required bool isFii,
   }) {
     final c = context.cnt;
-    final dy = asset.dy12m ?? (isFii ? 9.4 : 5.8);
-    final seed = asset.ticker.codeUnits.fold<int>(0, (s, v) => s + v);
-    final baseRev = 12.0 + (seed % 28);
+    final fundamentals = _marketProfile?.fundamentals;
+    final dy = _resolvedDy;
 
-    final dreBars = [
-      for (var i = 0; i < 5; i++)
-        FundamentalBarItem(
-          label: '${2022 + i}',
-          primaryValue: baseRev * math.pow(1.09, i),
-          secondaryValue: baseRev * math.pow(1.09, i) * 0.24,
-        ),
-    ];
+    String multipleOrDash(double? value, {int decimals = 2}) {
+      if (value == null || value <= 0) return '—';
+      return CntFormat.multiple(value, decimals: decimals);
+    }
+
+    String percentOrDash(double? value) {
+      if (value == null) return '—';
+      return CntFormat.percent(value, decimals: 1);
+    }
 
     final multiples = [
-      (label: 'P/L', value: isFii ? 'N/A' : '${(7.5 + (seed % 7)).toStringAsFixed(1)}x'),
-      (label: 'P/VP', value: isFii ? '0,96x' : '${(1.1 + (seed % 12) / 10).toStringAsFixed(2)}x'),
-      (label: 'ROE', value: isFii ? '9,8%' : '${(14.5 + (seed % 11)).toStringAsFixed(1)}%'),
-      (label: 'Margem Líq.', value: '${(18.0 + (seed % 14)).toStringAsFixed(1)}%'),
-      (label: 'DY 12m', value: '${dy.toStringAsFixed(2)}%'),
-      (label: 'Dív. Líq./EBITDA', value: isFii ? '0,12x' : '${(0.6 + (seed % 15) / 10).toStringAsFixed(2)}x'),
+      (
+        label: 'P/L',
+        value: isFii ? '—' : multipleOrDash(fundamentals?.pl, decimals: 1),
+      ),
+      (label: 'P/VP', value: multipleOrDash(fundamentals?.pvp)),
+      (label: 'ROE', value: percentOrDash(fundamentals?.roePct)),
+      (label: 'Margem Líq.', value: '—'),
+      (
+        label: 'DY 12m',
+        value: dy == null ? '—' : CntFormat.percent(dy, decimals: 2),
+      ),
+      (label: 'Dív. Líq./EBITDA', value: '—'),
     ];
 
     return Column(
@@ -1540,7 +1630,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                   children: [
                     Text(
                       m.label,
-                      style: TextStyle(fontSize: 11, color: c.textSecondary),
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -1566,12 +1656,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
         ),
         const SizedBox(height: 8),
-        CntFundamentalsBarChart(
-          data: dreBars,
-          primaryLabel: 'Receita',
-          secondaryLabel: 'Lucro Líquido',
-          valueSuffix: 'B',
-          height: 210,
+        Text(
+          'Sem série de DRE neste perfil. Os demonstrativos CVM aparecem abaixo quando existirem.',
+          style: TextStyle(fontSize: 13, color: c.textSecondary),
         ),
       ],
     );
@@ -1584,13 +1671,12 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     bool showDividendChart = true,
   }) {
     final c = context.cnt;
-    final baseDps =
-        (asset.currentPrice > 0 ? asset.currentPrice : 20) * ((asset.dy12m ?? 6.0) / 100);
+    final dpsSeries = _marketProfile?.annualDps5y ?? const <double>[];
     final dpsBars = [
-      for (var i = 0; i < 5; i++)
+      for (var i = 0; i < dpsSeries.length; i++)
         FundamentalBarItem(
-          label: '${2022 + i}',
-          primaryValue: baseDps * (0.76 + i * 0.07),
+          label: '${DateTime.now().year - dpsSeries.length + i + 1}',
+          primaryValue: dpsSeries[i],
         ),
     ];
 
@@ -1607,11 +1693,17 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             ),
           ),
           const SizedBox(height: 8),
-          CntFundamentalsBarChart(
-            data: dpsBars,
-            primaryLabel: 'DPA (R\$)',
-            height: 190,
-          ),
+          if (dpsBars.isEmpty)
+            Text(
+              '—',
+              style: TextStyle(fontSize: 13, color: c.textSecondary),
+            )
+          else
+            CntFundamentalsBarChart(
+              data: dpsBars,
+              primaryLabel: 'DPA (R\$)',
+              height: 190,
+            ),
           const SizedBox(height: 20),
         ],
         Text(
@@ -1661,7 +1753,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${tx.type.label} · ${tx.date}',
+                                  '${tx.type.label} · ${CntFormat.dateBr(tx.date)}',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -1674,7 +1766,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       color: c.textSecondary,
                                     ),
                                   ),
@@ -1741,21 +1833,21 @@ _ChecklistResult _buildChecklist(
   final items = <_ChecklistItem>[
     _ChecklistItem(
       label: 'Dividend Yield 12m >= 5%',
-      metric: '${dy.toStringAsFixed(1)}%',
+      metric: CntFormat.percent(dy, decimals: 1),
       passed: dy >= 5.0,
     ),
     _ChecklistItem(
       label: 'Margem de segurança Bazin positiva',
       metric: valuation.bazinMarginPct != null
           ? AppFormatters.percent(valuation.bazinMarginPct!)
-          : 'N/D',
+          : '—',
       passed: (valuation.bazinMarginPct ?? 0) > 0,
     ),
     _ChecklistItem(
       label: 'Preço abaixo do valor intrínseco Graham',
       metric: valuation.grahamMarginPct != null
           ? AppFormatters.percent(valuation.grahamMarginPct!)
-          : 'N/D',
+          : '—',
       passed: (valuation.grahamMarginPct ?? 0) > 0,
     ),
     _ChecklistItem(
@@ -1765,7 +1857,7 @@ _ChecklistResult _buildChecklist(
     ),
     _ChecklistItem(
       label: 'Concentração controlada (peso <= 15%)',
-      metric: '${asset.weightPct.toStringAsFixed(1)}%',
+      metric: CntFormat.percent(asset.weightPct, decimals: 1),
       passed: asset.weightPct <= 15.0,
     ),
   ];

@@ -184,7 +184,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
                   Text(
                     'Modelo: ${briefing.model}${briefing.usedFallback ? ' (fallback)' : ''}${briefing.cached ? ' • cache' : ''}',
                     style: AppTypography.mono(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: semantic.textSecondary,
                     ),
                   ),

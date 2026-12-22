@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/marke
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,29 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Route symbol wins. Otherwise the listed wallet weight, or `^BVSP` when empty.
+String resolveLiveMarketStartSymbol({
+  required String? routeSymbol,
+  required List<PortfolioAssetEntity> assets,
+}) {
+  final routed = routeSymbol?.trim().toUpperCase();
+  if (routed != null && routed.isNotEmpty) return routed;
+
+  PortfolioAssetEntity? best;
+  for (final asset in assets) {
+    if (!CntLiveMarketHelpers.isExchangeTradedAsset(
+      ticker: asset.ticker,
+      assetClass: asset.assetClass.label,
+    )) {
+      continue;
+    }
+    if (best == null || asset.weightPct > best.weightPct) {
+      best = asset;
+    }
+  }
+  return best?.ticker.toUpperCase() ?? '^BVSP';
+}
 
 /// 1:1 Flutter parity with `openspec/_web_ref/src/views/LiveMarketView.tsx` (Onda 2):
 /// - 5 Global Indices strip (`IBOV`, `S&P 500`, `Dólar`, `IFIX`, `BTC`) via `CntLiveMarketHelpers.formatBenchmarkPrice`
@@ -41,9 +65,10 @@ class LiveMarketPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final startSymbol = (initialSymbol != null && initialSymbol!.trim().isNotEmpty)
-        ? initialSymbol!.trim().toUpperCase()
-        : 'PETR4';
+    final startSymbol = resolveLiveMarketStartSymbol(
+      routeSymbol: initialSymbol,
+      assets: context.read<PortfolioBloc>().state.snapshot.assets,
+    );
     return PortfolioQuotePulse(
       child: MultiBlocProvider(
         providers: [
@@ -360,79 +385,97 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               );
             }
 
+            final chartCard = CntSectionCard(
+              padding: EdgeInsets.all(isMobile ? 10 : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildChartHeaderRow(context, state, isMobile),
+                  if (!isMobile) ...[
+                    const SizedBox(height: 12),
+                    _buildToolbarRow(context, state, isMobile),
+                    const SizedBox(height: 10),
+                    _buildIndicatorsRow(context, state),
+                    const SizedBox(height: 10),
+                    _buildIsolatedOhlcvStrip(context, state),
+                  ],
+                  if (state.drawTool != CntTvDrawTool.cursor) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.primarySoft,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: c.primary.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        state.drawTool == CntTvDrawTool.horizontal
+                            ? 'Clique no gráfico para traçar linha horizontal de Suporte/Resistência.'
+                            : (state.pendingTrendStart == null
+                                ? 'Clique no 1º ponto da linha de tendência.'
+                                : '1º ponto marcado em ${state.pendingTrendStart!.price.toStringAsFixed(2)}. Clique no 2º ponto.'),
+                        style: t.label.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  KeyedSubtree(
+                    key: const ValueKey<String>('live-market-candlestick'),
+                    child: _buildTradingViewCanvas(
+                      context,
+                      state,
+                      isDark: isDark,
+                      isMobile: isMobile,
+                      disablePointerEvents: disableIframePointers,
+                    ),
+                  ),
+                  if (isMobile) ...[
+                    const SizedBox(height: 10),
+                    _buildToolbarRow(context, state, isMobile),
+                    const SizedBox(height: 10),
+                    _buildIsolatedOhlcvStrip(context, state),
+                  ],
+                ],
+              ),
+            );
+
+            final secondaryChrome = <Widget>[
+              LiveMarketMacroStrip(
+                isMobile: isMobile,
+                onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+                onPickerVisibilityChanged: (open) {
+                  if (!mounted) return;
+                  setState(() => _modalOverlayOpen = open);
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildSearchAndQuickChips(context, state),
+              const SizedBox(height: 10),
+              LiveMarketPortfolioChips(
+                selectedSymbol: state.displayTicker,
+                onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+              ),
+            ];
+
             return SingleChildScrollView(
               padding: EdgeInsets.all(isMobile ? 12 : 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LiveMarketMacroStrip(
-                    isMobile: isMobile,
-                    onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
-                    onPickerVisibilityChanged: (open) {
-                      if (!mounted) return;
-                      setState(() => _modalOverlayOpen = open);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  _buildSearchAndQuickChips(context, state),
-                  const SizedBox(height: 10),
-                  LiveMarketPortfolioChips(
-                    selectedSymbol: state.displayTicker,
-                    onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 3. Main TradingView Card
-                  CntSectionCard(
-                    padding: EdgeInsets.all(isMobile ? 14 : 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildChartHeaderRow(context, state, isMobile),
-                        const SizedBox(height: 12),
-                        _buildToolbarRow(context, state, isMobile),
-                        if (!isMobile) ...[
-                          const SizedBox(height: 10),
-                          _buildIndicatorsRow(context, state),
-                        ],
-                        const SizedBox(height: 10),
-                        _buildIsolatedOhlcvStrip(context, state),
-                        if (state.drawTool != CntTvDrawTool.cursor) ...[
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: c.primarySoft,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: c.primary.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Text(
-                              state.drawTool == CntTvDrawTool.horizontal
-                                  ? 'Clique no gráfico para traçar linha horizontal de Suporte/Resistência.'
-                                  : (state.pendingTrendStart == null
-                                      ? 'Clique no 1º ponto da linha de tendência.'
-                                      : '1º ponto marcado em ${state.pendingTrendStart!.price.toStringAsFixed(2)}. Clique no 2º ponto.'),
-                              style: t.label.copyWith(color: c.textPrimary),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        _buildTradingViewCanvas(
-                          context,
-                          state,
-                          isDark: isDark,
-                          isMobile: isMobile,
-                          disablePointerEvents: disableIframePointers,
-                        ),
-                      ],
-                    ),
-                  ),
+                  if (isMobile) ...[
+                    chartCard,
+                    const SizedBox(height: 16),
+                    ...secondaryChrome,
+                  ] else ...[
+                    ...secondaryChrome,
+                    const SizedBox(height: 16),
+                    chartCard,
+                  ],
                 ],
               ),
             );
@@ -564,19 +607,19 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 CntAssetMonogram(
                   ticker: state.displayTicker,
                   size: 34,
                 ),
-                const SizedBox(width: 10),
                 Text(
                   state.displayTicker,
                   style: t.kpiValueSm.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   '${series?.exchange ?? 'TradingView v5'} · ${state.timeframe.label}',
                   style: t.label,
@@ -1074,10 +1117,10 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 timeFmt.format(dt),
                 style: t.micro.copyWith(fontWeight: FontWeight.w600),
               ),
-              _OhlcvToken('A', bar.open.toStringAsFixed(2)),
-              _OhlcvToken('Máx', bar.high.toStringAsFixed(2), color: c.positive),
-              _OhlcvToken('Mín', bar.low.toStringAsFixed(2), color: c.negative),
-              _OhlcvToken('F', bar.close.toStringAsFixed(2)),
+              _OhlcvToken('A', CntFormat.decimal(bar.open, decimals: 2)),
+              _OhlcvToken('Máx', CntFormat.decimal(bar.high, decimals: 2), color: c.positive),
+              _OhlcvToken('Mín', CntFormat.decimal(bar.low, decimals: 2), color: c.negative),
+              _OhlcvToken('F', CntFormat.decimal(bar.close, decimals: 2)),
               Text(
                 AppFormatters.percent(changePct),
                 style: t.micro.copyWith(
@@ -1092,7 +1135,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               if (rsi14 != null)
                 _OhlcvToken(
                   'RSI(14)',
-                  rsi14.toStringAsFixed(1),
+                  CntFormat.decimal(rsi14, decimals: 1),
                   color: rsiColor,
                 ),
             ],

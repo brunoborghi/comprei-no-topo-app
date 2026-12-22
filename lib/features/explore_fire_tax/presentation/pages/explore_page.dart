@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
@@ -267,8 +268,21 @@ class _ExploreViewState extends State<_ExploreView> {
       if (state.maxPvp < 50)
         CntActiveFilterChip(
           id: 'pvp',
-          label: 'P/VP <= ${state.maxPvp.toStringAsFixed(1)}x',
+          label: 'P/VP <= ${CntFormat.multiple(state.maxPvp, decimals: 1)}',
           onRemove: () => cubit.setFilters(maxPvp: 50),
+        ),
+      if (state.maxPl < 50)
+        CntActiveFilterChip(
+          id: 'pl',
+          label: 'P/L <= ${CntFormat.multiple(state.maxPl, decimals: 1)}',
+          onRemove: () => cubit.setFilters(maxPl: 50),
+        ),
+      if (state.minRoe > 0)
+        CntActiveFilterChip(
+          id: 'roe',
+          label:
+              'ROE >= ${CntFormat.percent(state.minRoe, decimals: 1, showPlusSign: false)}',
+          onRemove: () => cubit.setFilters(minRoe: 0),
         ),
     ];
 
@@ -290,6 +304,8 @@ class _ExploreViewState extends State<_ExploreView> {
                 query: '',
                 minDy: 0,
                 maxPvp: 50,
+                maxPl: 50,
+                minRoe: 0,
               );
             },
             panelTitle: 'Filtros fundamentalistas',
@@ -318,56 +334,54 @@ class _ExploreViewState extends State<_ExploreView> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'DY mínimo: ${state.minDy.toStringAsFixed(1)}%',
-                            style: t.micro,
-                          ),
-                          Slider(
-                            min: 0,
-                            max: 14,
-                            divisions: 28,
-                            value: state.minDy.clamp(0, 14),
-                            onChanged: (v) => cubit.setFilters(minDy: v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            state.maxPvp >= 50
-                                ? 'P/VP máximo: Sem limite'
-                                : 'P/VP máximo: ${state.maxPvp.toStringAsFixed(1)}x',
-                            style: t.micro,
-                          ),
-                          Slider(
-                            min: 0.5,
-                            max: 10,
-                            divisions: 19,
-                            value: state.maxPvp.clamp(0.5, 10),
-                            onChanged: (v) => cubit.setFilters(
-                              maxPvp: v >= 9.9 ? 50 : v,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                _ExploreMetricSlider(
+                  label: 'DY mínimo: ${CntFormat.percent(state.minDy, decimals: 1, showPlusSign: false)}',
+                  value: state.minDy.clamp(0, 14),
+                  min: 0,
+                  max: 14,
+                  divisions: 28,
+                  onChanged: (v) => cubit.setFilters(minDy: v),
+                ),
+                _ExploreMetricSlider(
+                  label: state.maxPvp >= 50
+                      ? 'P/VP máximo: Sem limite'
+                      : 'P/VP máximo: ${CntFormat.multiple(state.maxPvp, decimals: 1)}',
+                  value: state.maxPvp.clamp(0.5, 10),
+                  min: 0.5,
+                  max: 10,
+                  divisions: 19,
+                  onChanged: (v) => cubit.setFilters(
+                    maxPvp: v >= 9.9 ? 50 : v,
+                  ),
+                ),
+                _ExploreMetricSlider(
+                  label: state.maxPl >= 50
+                      ? 'P/L máximo: Sem limite'
+                      : 'P/L máximo: ${CntFormat.multiple(state.maxPl, decimals: 1)}',
+                  value: state.maxPl.clamp(1, 40),
+                  min: 1,
+                  max: 40,
+                  divisions: 39,
+                  onChanged: (v) => cubit.setFilters(
+                    maxPl: v >= 39.5 ? 50 : v,
+                  ),
+                ),
+                _ExploreMetricSlider(
+                  label:
+                      'ROE mínimo: ${CntFormat.percent(state.minRoe, decimals: 1, showPlusSign: false)}',
+                  value: state.minRoe.clamp(0, 40),
+                  min: 0,
+                  max: 40,
+                  divisions: 40,
+                  onChanged: (v) => cubit.setFilters(minRoe: v),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          if (items.isEmpty)
+          if (state.isLoading && items.isEmpty)
+            const CntListSkeleton(label: 'Carregando catálogo')
+          else if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
@@ -491,12 +505,15 @@ class _ExploreViewState extends State<_ExploreView> {
           (id: 'Tijolo', label: 'Tijolo'),
           (id: 'Papel', label: 'Papel'),
           (id: 'Híbrido', label: 'Híbrido'),
+          (id: 'FOF', label: 'FOF'),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (fiis.isEmpty)
+          if (state.isLoading && fiis.isEmpty)
+            const CntListSkeleton(label: 'Carregando FIIs')
+          else if (fiis.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
               child: Column(
@@ -551,7 +568,9 @@ class _ExploreViewState extends State<_ExploreView> {
                   sort: _SortColumn.dy,
                 ),
                 (flex: 2, label: 'VACÂNCIA', alignRight: true, sort: null),
+                (flex: 2, label: 'CAP RATE', alignRight: true, sort: null),
                 (flex: 2, label: 'ÚLT. REND.', alignRight: true, sort: null),
+                (flex: 2, label: 'LIQUIDEZ', alignRight: true, sort: null),
               ],
               trailingWidth: 196,
             ),
@@ -623,7 +642,9 @@ class _ExploreViewState extends State<_ExploreView> {
                       Expanded(
                         flex: 2,
                         child: Text(
-                          fii.pvp > 0 ? '${fii.pvp.toStringAsFixed(2)}x' : 'N/A',
+                          fii.pvp > 0
+                              ? CntFormat.multiple(fii.pvp)
+                              : '—',
                           textAlign: TextAlign.right,
                           style: t.tableValue.copyWith(
                             color: fii.pvp > 0 && fii.pvp <= 1.0
@@ -636,8 +657,12 @@ class _ExploreViewState extends State<_ExploreView> {
                         flex: 2,
                         child: Text(
                           fii.dyPct > 0
-                              ? '${fii.dyPct.toStringAsFixed(2)}%'
-                              : 'N/A',
+                              ? CntFormat.percent(
+                                  fii.dyPct,
+                                  decimals: 2,
+                                  showPlusSign: false,
+                                )
+                              : '—',
                           textAlign: TextAlign.right,
                           style: t.tableValue.copyWith(color: c.positive),
                         ),
@@ -646,8 +671,28 @@ class _ExploreViewState extends State<_ExploreView> {
                         flex: 2,
                         child: Text(
                           fii.vacancyPct != null
-                              ? '${fii.vacancyPct!.toStringAsFixed(1)}%'
-                              : '–',
+                              ? CntFormat.percent(
+                                  fii.vacancyPct!,
+                                  decimals: 1,
+                                  showPlusSign: false,
+                                )
+                              : '—',
+                          textAlign: TextAlign.right,
+                          style: t.label.copyWith(
+                            fontFeatures: CntTheme.tabular,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          fii.capRatePct != null
+                              ? CntFormat.percent(
+                                  fii.capRatePct!,
+                                  decimals: 1,
+                                  showPlusSign: false,
+                                )
+                              : '—',
                           textAlign: TextAlign.right,
                           style: t.label.copyWith(
                             fontFeatures: CntTheme.tabular,
@@ -659,7 +704,17 @@ class _ExploreViewState extends State<_ExploreView> {
                         child: Text(
                           fii.lastDividendBrl != null
                               ? AppFormatters.brl(fii.lastDividendBrl!)
-                              : '–',
+                              : '—',
+                          textAlign: TextAlign.right,
+                          style: t.tableValue,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          fii.dailyLiquidityM != null
+                              ? AppFormatters.brl(fii.dailyLiquidityM! * 1000000)
+                              : '—',
                           textAlign: TextAlign.right,
                           style: t.tableValue,
                         ),
@@ -1666,14 +1721,21 @@ class _ExploreViewState extends State<_ExploreView> {
                             ? MainAxisAlignment.end
                             : MainAxisAlignment.start,
                         children: [
-                          Text(
-                            col.label,
-                            style: t.micro.copyWith(
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.6,
-                              color: _sortColumn == col.sort
-                                  ? c.primary
-                                  : c.textSecondary,
+                          Flexible(
+                            child: Text(
+                              col.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: col.alignRight
+                                  ? TextAlign.right
+                                  : TextAlign.left,
+                              style: t.micro.copyWith(
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.6,
+                                color: _sortColumn == col.sort
+                                    ? c.primary
+                                    : c.textSecondary,
+                              ),
                             ),
                           ),
                           if (_sortColumn == col.sort) ...[
@@ -1951,6 +2013,44 @@ class _ScreenerMobileCard extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _ExploreMetricSlider extends StatelessWidget {
+  const _ExploreMetricSlider({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    this.divisions,
+  });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: context.cntText.micro),
+          CntSlider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
     );
   }
 }

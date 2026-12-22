@@ -317,9 +317,9 @@ final class PortfolioSummaryEntity extends Equatable {
     required this.weightedDy12mPct,
     required this.projectedAnnualDividendsBrl,
     this.upcomingDividendsBrl = 0.0,
-    required this.weightedFundamentalScore,
-    required this.estimatedVolatilityPct,
-    required this.estimatedSharpe,
+    this.weightedFundamentalScore,
+    this.estimatedVolatilityPct,
+    this.estimatedSharpe,
     required this.top3ConcentrationPct,
     required this.allocations,
     required this.topGainers,
@@ -334,9 +334,9 @@ final class PortfolioSummaryEntity extends Equatable {
   final double weightedDy12mPct;
   final double projectedAnnualDividendsBrl;
   final double upcomingDividendsBrl;
-  final double weightedFundamentalScore;
-  final double estimatedVolatilityPct;
-  final double estimatedSharpe;
+  final double? weightedFundamentalScore;
+  final double? estimatedVolatilityPct;
+  final double? estimatedSharpe;
   final double top3ConcentrationPct;
   final List<ClassAllocationEntry> allocations;
   final List<PortfolioAssetEntity> topGainers;

@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
@@ -90,6 +92,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final t = context.cntText;
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
     return BlocBuilder<TaxReportCubit, TaxReportResult>(
@@ -125,6 +128,8 @@ class _TaxReportViewState extends State<_TaxReportView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const CntPortfolioBackLinks(),
+              const SizedBox(height: 12),
               CntSectionCard(
                 title: 'Premissas da simulação de Imposto de Renda',
                 subtitle:
@@ -134,21 +139,17 @@ class _TaxReportViewState extends State<_TaxReportView> {
                   children: [
                     Text(
                       'Ações BR: isenção de R\$ 20.000 em vendas no mês (swing trade) e alíquota de 15% acima desse teto, após compensação de prejuízo da mesma classe.',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.4),
+                      style: t.micro.copyWith(color: c.textSecondary, height: 1.4),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'FIIs: alíquota de 20% sobre o lucro realizado, sem isenção de R\$ 20 mil. Exterior, BDRs e cripto: 15%. Prejuízos da mesma classe compensam lucros posteriores, inclusive os carregados de anos anteriores.',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary, height: 1.4),
+                      style: t.micro.copyWith(color: c.textSecondary, height: 1.4),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'A apuração e Bens e Direitos consideram o ano $selectedYear. O custo médio usa o histórico completo até 31/12, inclusive compras de anos anteriores.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
+                      style: t.labelSemiBold.copyWith(color: c.textPrimary),
                     ),
                   ],
                 ),
@@ -197,7 +198,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                       children: [
                         Text(
                           'Vendas de Ações BR em $referenceMonth',
-                          style: TextStyle(fontSize: 12, color: c.textSecondary),
+                          style: t.micro.copyWith(color: c.textSecondary),
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -247,9 +248,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                           isExempt
                               ? 'Dentro da faixa de isenção mensal'
                               : 'Limite de R\$ 20.000 ultrapassado — lucro tributado em 15%',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          style: t.labelSemiBold.copyWith(
                             color: isExempt ? c.positive : c.negative,
                           ),
                         ),
@@ -258,10 +257,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
                           children: [
                             Text(
                               'Margem livre: ',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: c.textSecondary,
-                              ),
+                              style: t.micro.copyWith(color: c.textSecondary),
                             ),
                             CntMaskedValue(
                               AppFormatters.brl(exemptionRemaining),
@@ -370,6 +366,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
 
   Widget _buildDarfTab(BuildContext context, TaxReportResult report) {
     final c = context.cnt;
+    final t = context.cntText;
 
     return CntSectionCard(
       title: 'Apuração Mensal de Ganho de Capital & DARF (6015)',
@@ -381,7 +378,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
               child: Text(
                 'Nenhuma venda registrada para apuração de DARF.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
+                style: t.label.copyWith(color: c.textSecondary),
               ),
             )
           : Column(
@@ -412,6 +409,8 @@ class _TaxReportViewState extends State<_TaxReportView> {
 
   Widget _buildBensEDireitosTab(BuildContext context, TaxReportResult report) {
     final c = context.cnt;
+    final t = context.cntText;
+    final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
 
     return CntSectionCard(
       title: 'Declaração Anual — Bens e Direitos (IRPF)',
@@ -420,7 +419,7 @@ class _TaxReportViewState extends State<_TaxReportView> {
       child: report.bensEDireitos.isEmpty
           ? Text(
               'Nenhum ativo em custódia para declaração anual.',
-              style: TextStyle(fontSize: 13, color: c.textSecondary),
+              style: t.label.copyWith(color: c.textSecondary),
             )
           : CntPagedList<BensEDireitosEntry>(
               items: report.bensEDireitos,
@@ -453,16 +452,12 @@ class _TaxReportViewState extends State<_TaxReportView> {
                                 '${item.ticker} · ${item.name}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
-                                ),
+                                style: t.labelSemiBold,
                               ),
                               Text(
-                                'Grupo/Cód. ${item.grupoCodigo} · ${item.localizacao} · Custo ${AppFormatters.brl(item.totalCostBrl)}',
+                                'Grupo/Cód. ${item.grupoCodigo} · ${item.localizacao} · Custo ${isMasked ? 'R\$ •••' : AppFormatters.brl(item.totalCostBrl)}',
                                 style: CntTheme.monoNum(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: c.textSecondary,
                                 ),
                               ),
@@ -491,9 +486,10 @@ class _TaxReportViewState extends State<_TaxReportView> {
                         border: Border.all(color: c.borderSubtle),
                       ),
                       child: Text(
-                        discrimination,
-                        style: TextStyle(
-                          fontSize: 11,
+                        isMasked
+                            ? 'Discriminação mascarada com a privacidade ativa.'
+                            : discrimination,
+                        style: t.micro.copyWith(
                           color: c.textSecondary,
                           height: 1.4,
                         ),
@@ -515,12 +511,12 @@ class _DarfHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final t = context.cntText;
     Text label(String text, {TextAlign align = TextAlign.left}) {
       return Text(
         text,
         textAlign: align,
-        style: TextStyle(
-          fontSize: 11,
+        style: t.micro.copyWith(
           fontWeight: FontWeight.w600,
           color: c.textSecondary,
         ),
@@ -560,6 +556,7 @@ class _DarfRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final t = context.cntText;
     final wide = MediaQuery.sizeOf(context).width >= 980;
     final statusColor = _statusColor(c);
     final resultColor =
@@ -593,17 +590,12 @@ class _DarfRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
-                  ),
+                  style: t.labelSemiBold,
                 ),
               ),
               Text(
                 row.statusLabel,
-                style: TextStyle(
-                  fontSize: 11,
+                style: t.micro.copyWith(
                   fontWeight: FontWeight.w700,
                   color: statusColor,
                 ),
@@ -650,19 +642,14 @@ class _DarfRow extends StatelessWidget {
           flex: 3,
           child: Text(
             title,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: c.textPrimary,
-            ),
+            style: t.labelSemiBold,
           ),
         ),
         Expanded(
           flex: 2,
           child: Text(
             row.statusLabel,
-            style: TextStyle(
-              fontSize: 12,
+            style: t.micro.copyWith(
               fontWeight: FontWeight.w700,
               color: statusColor,
             ),
@@ -728,6 +715,7 @@ class _TaxMiniStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final t = context.cntText;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -738,7 +726,7 @@ class _TaxMiniStat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 11, color: c.textSecondary)),
+          Text(label, style: t.micro.copyWith(color: c.textSecondary)),
           const SizedBox(height: 4),
           CntMaskedValue(
             value,
@@ -770,10 +758,11 @@ class _TaxColValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final t = context.cntText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 10, color: c.textSecondary)),
+        Text(label, style: t.micro.copyWith(color: c.textSecondary)),
         if (isSensitive)
           CntMaskedValue(
             value,

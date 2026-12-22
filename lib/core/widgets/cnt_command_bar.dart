@@ -104,7 +104,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
       ),
       (
         icon: LucideIcons.sunMoon,
-        title: 'Alternar Tema (Obsidian Dark / Editorial Light)',
+        title: 'Alternar Tema (Grafite sóbrio / Papel quente)',
         subtitle: 'Mudar aparência global da interface',
         onTap: () {
           context.read<ThemeCubit>().toggleTheme();

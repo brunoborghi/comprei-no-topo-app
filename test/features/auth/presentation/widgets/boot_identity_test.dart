@@ -22,6 +22,13 @@ void main() {
 
   test('web preloader and manifest no longer use the old violet canvas', () {
     final index = File('web/index.html').readAsStringSync();
+    expect(
+      index.contains(
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">',
+      ),
+      isTrue,
+    );
+    expect(index.contains('<!-- <meta name="viewport"'), isFalse);
     final manifest = File('web/manifest.json').readAsStringSync();
     expect(index.contains('#120E20'), isFalse);
     expect(manifest.contains('#120E20'), isFalse);

@@ -168,7 +168,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                   Text(
                     'Modelo: ${analysis.model}${analysis.usedFallback ? ' (fallback rápido)' : ''}${analysis.cached ? ' • cache' : ''}',
                     style: AppTypography.mono(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: semantic.textSecondary,
                     ),
                   ),

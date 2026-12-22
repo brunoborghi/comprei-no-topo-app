@@ -1,6 +1,9 @@
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
@@ -69,7 +72,7 @@ class _AssetsPageState extends State<AssetsPage> {
         context: context,
         title: asset.ticker,
         subtitle: asset.name,
-        width: 640,
+        width: 460,
         scrollBody: false,
         body: SecurityRaioXPane(asset: asset, embedInDrawer: true),
       );
@@ -137,6 +140,7 @@ class _AssetsPageState extends State<AssetsPage> {
   Widget build(BuildContext context) {
     return BlocBuilder<PortfolioBloc, PortfolioState>(
       builder: (context, state) {
+        final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
         final allAssets = state.snapshot.assets;
         final query = _searchCtrl.text.trim().toLowerCase();
 
@@ -207,8 +211,10 @@ class _AssetsPageState extends State<AssetsPage> {
               filtered: filtered,
               classGroups: classGroups,
               selectedAsset: selectedAsset,
+              isMasked: isMasked,
               isDesktopMasterDetail: false,
               hydratingTickers: state.hydratingTickers,
+              walletEmpty: allAssets.isEmpty,
             );
 
             return Padding(
@@ -226,8 +232,10 @@ class _AssetsPageState extends State<AssetsPage> {
     required List<PortfolioAssetEntity> filtered,
     required List<AssetClassGroupSummary> classGroups,
     required PortfolioAssetEntity? selectedAsset,
+    required bool isMasked,
     required bool isDesktopMasterDetail,
     required Set<String> hydratingTickers,
+    required bool walletEmpty,
   }) {
     final c = context.cnt;
     final t = context.cntText;
@@ -358,14 +366,13 @@ class _AssetsPageState extends State<AssetsPage> {
           Divider(height: 1, color: c.borderSubtle),
           Expanded(
             child: filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Nenhum ativo encontrado.',
-                        style: t.label.copyWith(color: c.textSecondary),
-                      ),
-                    ),
+                ? CntEmptyPortfolioState(
+                    title: walletEmpty
+                        ? 'Nenhuma posição na carteira'
+                        : 'Nenhuma posição neste filtro',
+                    message: walletEmpty
+                        ? 'Importe um arquivo, lance a primeira operação ou explore o mercado para começar.'
+                        : 'Ajuste o filtro ou lance, importe e explore para incluir uma posição.',
                   )
                 : _viewMode == _AssetsViewMode.byClass
                         ? ListView.builder(
@@ -385,6 +392,7 @@ class _AssetsPageState extends State<AssetsPage> {
                                 visibleAssets: visibleAssets,
                                 collapsed: collapsed,
                                 selectedAsset: selectedAsset,
+                                isMasked: isMasked,
                                 isDesktopMasterDetail: isDesktopMasterDetail,
                                 hydratingTickers: hydratingTickers,
                               );
@@ -398,6 +406,7 @@ class _AssetsPageState extends State<AssetsPage> {
                               context,
                               asset: filtered[index],
                               selectedAsset: selectedAsset,
+                              isMasked: isMasked,
                               isDesktopMasterDetail: isDesktopMasterDetail,
                               hydratingTickers: hydratingTickers,
                             ),
@@ -414,6 +423,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required List<PortfolioAssetEntity> visibleAssets,
     required bool collapsed,
     required PortfolioAssetEntity? selectedAsset,
+    required bool isMasked,
     required bool isDesktopMasterDetail,
     required Set<String> hydratingTickers,
   }) {
@@ -499,8 +509,8 @@ class _AssetsPageState extends State<AssetsPage> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${group.portfolioWeightPct.toStringAsFixed(1)}% da carteira'
-                                '${group.weightedDy12mPct > 0 ? ' · DY ${group.weightedDy12mPct.toStringAsFixed(1)}%' : ''}',
+                                '${isMasked ? '•••%' : CntFormat.percent(group.portfolioWeightPct, decimals: 1)} da carteira'
+                                '${group.weightedDy12mPct > 0 ? ' · DY ${CntFormat.percent(group.weightedDy12mPct, decimals: 1)}' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: t.micro.copyWith(color: c.textSecondary),
@@ -538,8 +548,9 @@ class _AssetsPageState extends State<AssetsPage> {
                                     color: c.textSecondary,
                                   ),
                                 ),
-                                Text(
+                                CntMaskedValue(
                                   'Rent. ${AppFormatters.percent(group.profitabilityPct)}',
+                                  placeholder: 'Rent. •••',
                                   style: t.labelSemiBold.copyWith(
                                     color: rentPositive ? c.positive : c.negative,
                                   ),
@@ -581,6 +592,7 @@ class _AssetsPageState extends State<AssetsPage> {
                   context,
                   asset: visibleAssets[i],
                   selectedAsset: selectedAsset,
+                  isMasked: isMasked,
                   isDesktopMasterDetail: isDesktopMasterDetail,
                   hydratingTickers: hydratingTickers,
                 ),
@@ -598,6 +610,7 @@ class _AssetsPageState extends State<AssetsPage> {
     BuildContext context, {
     required PortfolioAssetEntity asset,
     required PortfolioAssetEntity? selectedAsset,
+    required bool isMasked,
     required bool isDesktopMasterDetail,
     required Set<String> hydratingTickers,
   }) {
@@ -646,7 +659,9 @@ class _AssetsPageState extends State<AssetsPage> {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          '· ${asset.weightPct.toStringAsFixed(1)}%',
+                          isMasked
+                              ? '· •••%'
+                              : '· ${CntFormat.percent(asset.weightPct, decimals: 1)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.label.copyWith(color: c.textSecondary),
@@ -667,42 +682,43 @@ class _AssetsPageState extends State<AssetsPage> {
               ),
             ),
             const SizedBox(width: 8),
-            if (MediaQuery.sizeOf(context).width >= 420)
-              CntMicroSparkline(
-                values: asset.sparkline,
-                positive: rentPositive,
-                width: 44,
-                height: 20,
-              ),
-            if (MediaQuery.sizeOf(context).width >= 420)
-              const SizedBox(width: 10),
-            Flexible(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                CntMaskedValue(
-                  AppFormatters.brl(asset.balanceBrl),
-                  placeholder: 'R\$ •••••',
-                  style: t.tableValue.copyWith(color: c.textPrimary),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Var. ${AppFormatters.percent(variationPct)}',
-                  style: t.labelSemiBold.copyWith(
-                    color: positive ? c.positive : c.negative,
+                if (MediaQuery.sizeOf(context).width >= 420) ...[
+                  CntMicroSparkline(
+                    values: asset.sparkline,
+                    positive: rentPositive,
+                    width: 44,
+                    height: 20,
                   ),
-                ),
-                Text(
-                  'Rent. ${AppFormatters.percent(profitabilityPct)}',
-                  style: t.labelSemiBold.copyWith(
-                    color: rentPositive ? c.positive : c.negative,
-                  ),
+                  const SizedBox(width: 10),
+                ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    CntMaskedValue(
+                      AppFormatters.brl(asset.balanceBrl),
+                      placeholder: 'R\$ •••••',
+                      style: t.tableValue.copyWith(color: c.textPrimary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Var. ${AppFormatters.percent(variationPct)}',
+                      style: t.labelSemiBold.copyWith(
+                        color: positive ? c.positive : c.negative,
+                      ),
+                    ),
+                    CntMaskedValue(
+                      'Rent. ${AppFormatters.percent(profitabilityPct)}',
+                      placeholder: 'Rent. •••',
+                      style: t.labelSemiBold.copyWith(
+                        color: rentPositive ? c.positive : c.negative,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-                ),
-              ),
             ),
           ],
         ),

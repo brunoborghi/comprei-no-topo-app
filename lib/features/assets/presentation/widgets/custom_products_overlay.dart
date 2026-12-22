@@ -526,7 +526,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                               Text(
                                 '${prod.category} · ${prod.institution} · ${prod.taxRegime}',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: c.textSecondary,
                                 ),
                               ),
@@ -541,7 +541,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                     child: Text(
                                       'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)} (${_effectiveAnnualRatePct(prod.curveType, prod.rateValue).toStringAsFixed(2)}% a.a.)',
                                       style: CntTheme.monoNum(
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         color: c.textSecondary,
                                       ),
                                     ),

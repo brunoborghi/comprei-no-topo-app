@@ -1001,7 +1001,7 @@ class _CntFilterBarState extends State<CntFilterBar> {
                       Text(
                         chip.label,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: c.primary,
                         ),
@@ -1029,7 +1029,7 @@ class _CntFilterBarState extends State<CntFilterBar> {
                     child: Text(
                       'Limpar',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: c.textSecondary,
                       ),

@@ -31,7 +31,7 @@ class AuthLoginGate extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final Widget activeView;
-        if (state.isAuthenticated) {
+        if (state.isAuthenticated && !state.isGuest) {
           activeView = KeyedSubtree(
             key: const ValueKey<String>('auth_authenticated'),
             child: child,
@@ -195,7 +195,7 @@ class _SignInGateScreen extends StatelessWidget {
     final c = context.cnt;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 1024;
+    final isSplit = width >= 768;
 
     return Scaffold(
       backgroundColor: c.canvas,
@@ -207,20 +207,20 @@ class _SignInGateScreen extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isDesktop ? 40 : 20,
-                  vertical: isDesktop ? 32 : 24,
+                  horizontal: isSplit ? 32 : 20,
+                  vertical: isSplit ? 28 : 16,
                 ),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: isDesktop ? 1080 : 460),
-                  child: isDesktop
+                  constraints: BoxConstraints(maxWidth: isSplit ? 1080 : 460),
+                  child: isSplit
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Expanded(
+                            const Expanded(
                               flex: 6,
                               child: _FintechHeroColumn(compact: false),
                             ),
-                            const SizedBox(width: 48),
+                            const SizedBox(width: 32),
                             Expanded(
                               flex: 5,
                               child: _AuthActionCard(
@@ -234,12 +234,12 @@ class _SignInGateScreen extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const _FintechHeroColumn(compact: true),
-                            const SizedBox(height: 22),
                             _AuthActionCard(
                               isBusy: isBusy,
                               errorMessage: errorMessage,
                             ),
+                            const SizedBox(height: 22),
+                            const _FintechHeroColumn(compact: true),
                           ],
                         ),
                 ),
@@ -327,8 +327,6 @@ class _FintechHeroColumn extends StatelessWidget {
           ),
         ),
         SizedBox(height: compact ? 18 : 24),
-        _FintechShowcaseCard(compact: compact),
-        SizedBox(height: compact ? 14 : 18),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -352,198 +350,6 @@ class _FintechHeroColumn extends StatelessWidget {
   }
 }
 
-class _FintechShowcaseCard extends StatelessWidget {
-  const _FintechShowcaseCard({required this.compact});
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: EdgeInsets.all(compact ? 14 : 18),
-      decoration: BoxDecoration(
-        color: c.card.withValues(alpha: isDark ? 0.88 : 0.96),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Evolução consolidada',
-                      style: t.micro.copyWith(color: c.textSecondary),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Carteira vs CDI',
-                      style: t.bodySemiBold.copyWith(fontSize: 13.5),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: c.positiveSoft,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: c.positive.withValues(alpha: 0.30)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.trendingUp, size: 12, color: c.positive),
-                    const SizedBox(width: 4),
-                    Text(
-                      '+24,8% 12M',
-                      style: t.micro.copyWith(
-                        color: c.positive,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: compact ? 12 : 16),
-          RepaintBoundary(
-            child: SizedBox(
-              height: compact ? 84 : 112,
-              child: CustomPaint(
-                painter: _ShowcaseCurvePainter(
-                  lineColor: c.primary,
-                  fillTopColor: c.primaryButtonBg.withValues(
-                    alpha: isDark ? 0.34 : 0.22,
-                  ),
-                  fillBottomColor: c.primaryButtonBg.withValues(alpha: 0.0),
-                  benchmarkColor: c.textSecondary.withValues(alpha: 0.32),
-                  gridColor: c.borderSubtle.withValues(alpha: 0.55),
-                  peakDotColor: CntColors.brandPeakDot,
-                  peakHaloColor: c.primaryButtonBg.withValues(alpha: 0.32),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ShowcaseCurvePainter extends CustomPainter {
-  const _ShowcaseCurvePainter({
-    required this.lineColor,
-    required this.fillTopColor,
-    required this.fillBottomColor,
-    required this.benchmarkColor,
-    required this.gridColor,
-    required this.peakDotColor,
-    required this.peakHaloColor,
-  });
-
-  final Color lineColor;
-  final Color fillTopColor;
-  final Color fillBottomColor;
-  final Color benchmarkColor;
-  final Color gridColor;
-  final Color peakDotColor;
-  final Color peakHaloColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final gridPaint = Paint()
-      ..color = gridColor
-      ..strokeWidth = 1;
-    for (final factor in const [0.28, 0.62, 0.94]) {
-      final y = h * factor;
-      canvas.drawLine(Offset(0, y), Offset(w, y), gridPaint);
-    }
-
-    // Benchmark dashed-like subtle reference line
-    final benchPath = Path()
-      ..moveTo(0, h * 0.84)
-      ..cubicTo(w * 0.30, h * 0.78, w * 0.65, h * 0.68, w, h * 0.56);
-    canvas.drawPath(
-      benchPath,
-      Paint()
-        ..color = benchmarkColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Primary equity curve echoing the Comprei no Topo peak identity
-    final pts = <Offset>[
-      Offset(0, h * 0.82),
-      Offset(w * 0.16, h * 0.72),
-      Offset(w * 0.30, h * 0.56),
-      Offset(w * 0.44, h * 0.62),
-      Offset(w * 0.60, h * 0.38),
-      Offset(w * 0.74, h * 0.44),
-      Offset(w * 0.88, h * 0.18),
-      Offset(w, h * 0.24),
-    ];
-
-    final curvePath = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (var i = 0; i < pts.length - 1; i++) {
-      final p0 = pts[i];
-      final p1 = pts[i + 1];
-      final midX = (p0.dx + p1.dx) / 2;
-      curvePath.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
-    }
-
-    final fillPath = Path.from(curvePath)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-
-    canvas.drawPath(
-      fillPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [fillTopColor, fillBottomColor],
-        ).createShader(Offset.zero & size),
-    );
-
-    canvas.drawPath(
-      curvePath,
-      Paint()
-        ..color = lineColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // Luminous peak marker
-    final peak = pts[6];
-    canvas.drawCircle(peak, 9, Paint()..color = peakHaloColor);
-    canvas.drawCircle(peak, 4.2, Paint()..color = lineColor);
-    canvas.drawCircle(peak, 2.2, Paint()..color = peakDotColor);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ShowcaseCurvePainter oldDelegate) {
-    return oldDelegate.lineColor != lineColor ||
-        oldDelegate.fillTopColor != fillTopColor ||
-        oldDelegate.gridColor != gridColor;
-  }
-}
 
 class _CapabilityPill extends StatelessWidget {
   const _CapabilityPill({required this.icon, required this.label});

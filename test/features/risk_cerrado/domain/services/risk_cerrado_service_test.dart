@@ -33,7 +33,7 @@ void main() {
   }
 
   group('RiskCerradoService (risk-and-cerrado spec)', () {
-    test('recalculates weighted volatility, beta, and Sharpe offline', () {
+    test('does not invent volatility, beta, or Sharpe without a price series', () {
       final assets = [
         makeAsset('ITUB4', AssetClass.acoesBr, 60000, 50000),
         makeAsset('LFT', AssetClass.tesouro, 40000, 38000),
@@ -44,11 +44,29 @@ void main() {
         cerradoNotes: const {'ITUB4': 8, 'LFT': 6},
       );
 
-      // Vol: 0.6 * 22.0 + 0.4 * 4.5 = 13.2 + 1.8 = 15.0%
-      expect(summary.weightedVolatilityPct, closeTo(15.0, 0.01));
-      // Beta: 0.6 * 1.05 + 0.4 * 0.08 = 0.63 + 0.032 = 0.662
-      expect(summary.weightedBeta, closeTo(0.662, 0.001));
+      expect(summary.weightedVolatilityPct, isNull);
+      expect(summary.weightedBeta, isNull);
+      expect(summary.estimatedSharpe, isNull);
       expect(summary.correlationMatrix.length, AssetClass.values.length);
+    });
+
+    test('realized volatility comes from the stored price series', () {
+      final stock = makeAsset('ITUB4', AssetClass.acoesBr, 60000, 50000).copyWith(
+        sparkline: const [30, 31, 29.5, 32, 31.2, 33],
+      );
+      final treasury = makeAsset('LFT', AssetClass.tesouro, 40000, 38000).copyWith(
+        sparkline: const [100, 100.1, 100.2, 100.15, 100.3, 100.4],
+      );
+
+      final summary = service.compute(
+        assets: [stock, treasury],
+        cerradoNotes: const {'ITUB4': 8, 'LFT': 6},
+      );
+
+      expect(summary.weightedVolatilityPct, isNotNull);
+      expect(summary.weightedVolatilityPct, isNot(closeTo(15.0, 0.01)));
+      expect(summary.estimatedSharpe, isNotNull);
+      expect(summary.weightedBeta, isNull);
     });
 
     test('Diagrama do Cerrado allocates R\$ 5.000 to underweight assets without negative buys', () {

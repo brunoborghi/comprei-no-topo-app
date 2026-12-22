@@ -124,14 +124,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // AI DAILY BRIEFING (Cloud Run /api/ai/market-briefing)
-              AiMarketBriefingCard(
-                headlines:
-                    state.allNews.map((n) => n.title).toList(growable: false),
-                focusIndicators: state.focusIndicators,
-              ),
-              const SizedBox(height: 18),
-
               // SUB-NAVIGATION TABS
               CntUnderlineTabs<_NewsMainTab>(
                 selected: _tab,
@@ -190,6 +182,13 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                 )
               else
                 _buildCalendarTab(context, state, filteredEvents),
+              const SizedBox(height: 18),
+              // AI DAILY BRIEFING (Cloud Run /api/ai/market-briefing)
+              AiMarketBriefingCard(
+                headlines:
+                    state.allNews.map((n) => n.title).toList(growable: false),
+                focusIndicators: state.focusIndicators,
+              ),
               const SizedBox(height: 24),
             ],
           ),
@@ -315,6 +314,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   itemBuilder: (_, item, i) => SizedBox(
                     width: double.infinity,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _NewsItemCard(item: item),
                         if (i < items.length - 1)
@@ -775,7 +775,7 @@ class _NewsItemCard extends StatelessWidget {
             Text(
               item.publisher,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: c.textSecondary,
               ),
@@ -799,7 +799,7 @@ class _NewsItemCard extends StatelessWidget {
                   child: Text(
                     CntFormat.friendlyTicker(ticker),
                     style: CntTheme.monoNum(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: c.primary,
                     ),
@@ -917,7 +917,7 @@ class _FocusLegendDot extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: context.cnt.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.cnt.textSecondary),
         ),
       ],
     );

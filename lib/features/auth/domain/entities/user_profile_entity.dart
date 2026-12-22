@@ -62,9 +62,9 @@ final class UserProfileEntity extends Equatable {
     final now = DateTime.now().toUtc();
     return UserProfileEntity(
       ownerId: 'guest',
-      displayName: 'Modo Visitante',
-      email: 'visitante@local',
-      initials: 'MV',
+      displayName: 'Conta',
+      email: '',
+      initials: 'CT',
       theme: theme,
       density: density,
       startMasked: startMasked,

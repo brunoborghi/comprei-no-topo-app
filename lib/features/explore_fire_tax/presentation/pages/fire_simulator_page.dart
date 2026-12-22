@@ -1,8 +1,10 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
@@ -65,9 +67,16 @@ class FireSimulatorPage extends StatelessWidget {
     return BlocProvider<FireSimulatorCubit>(
       create: (context) {
         final cubit = getIt<FireSimulatorCubit>();
-        final balance =
-            context.read<PortfolioBloc>().state.summary?.totalBalanceBrl;
-        if (balance != null && balance > 0) {
+        final portfolio = context.read<PortfolioBloc>().state;
+        final summaryBalance = portfolio.summary?.totalBalanceBrl;
+        final snapshotBalance = portfolio.snapshot.assets.fold<double>(
+          0,
+          (sum, asset) => sum + asset.balanceBrl,
+        );
+        final balance = (summaryBalance != null && summaryBalance > 0)
+            ? summaryBalance
+            : snapshotBalance;
+        if (balance > 0) {
           cubit.update(currentBalanceBrl: balance);
         }
         return cubit;
@@ -149,6 +158,8 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const CntPortfolioBackLinks(),
+              const SizedBox(height: 12),
               // Reactive 60 FPS section driven purely by local ValueNotifier (Lei P4)
               ValueListenableBuilder<_FireDraft>(
                 valueListenable: _draftNotifier,
@@ -417,7 +428,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           AppFormatters.brl(fireNumberBrl),
           style: t.kpiValue.copyWith(fontSize: 20, color: c.primary),
         ),
-        caption: 'Progresso: ${progressPct.toStringAsFixed(1)}%',
+        captionWidget: CntMaskedValue(
+          'Progresso FIRE ${CntFormat.percent(progressPct, decimals: 1)}',
+          placeholder: 'Progresso FIRE •••%',
+        ),
       ),
       _FireKpiCard(
         label: 'Prazo Base',
@@ -427,7 +441,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           baseTimeLabel,
           style: t.kpiValue.copyWith(fontSize: 20),
         ),
-        caption: 'Juro real ${realReturnPct.toStringAsFixed(1)}% a.a.',
+        caption: 'Juro real ${CntFormat.percent(realReturnPct, decimals: 1)} a.a.',
       ),
       _FireKpiCard(
         label: 'Cenário Otimista',
@@ -498,6 +512,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           _FireSliderControl(
             label: 'Aporte mensal',
             valueText: AppFormatters.brl(draft.monthlyContributionBrl),
+            maskValue: true,
             min: 500,
             max: 30000,
             divisions: 59,
@@ -510,6 +525,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           _FireSliderControl(
             label: 'Renda mensal alvo',
             valueText: AppFormatters.brl(draft.targetMonthlyIncomeBrl),
+            maskValue: true,
             min: 2000,
             max: 40000,
             divisions: 76,
@@ -616,14 +632,16 @@ class _FireKpiCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.valueWidget,
-    required this.caption,
+    this.caption,
+    this.captionWidget,
   });
 
   final String label;
   final IconData icon;
   final Color iconColor;
   final Widget valueWidget;
-  final String caption;
+  final String? caption;
+  final Widget? captionWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -659,12 +677,13 @@ class _FireKpiCard extends StatelessWidget {
             child: valueWidget,
           ),
           const SizedBox(height: 4),
-          Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.micro,
-          ),
+          captionWidget ??
+              Text(
+                caption ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.micro,
+              ),
         ],
       ),
     );
@@ -681,10 +700,12 @@ class _FireSliderControl extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.onChangeEnd,
+    this.maskValue = false,
   });
 
   final String label;
   final String valueText;
+  final bool maskValue;
   final double min;
   final double max;
   final int divisions;
@@ -710,7 +731,13 @@ class _FireSliderControl extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(valueText, style: t.labelSemiBold),
+              maskValue
+                  ? CntMaskedValue(
+                      valueText,
+                      placeholder: 'R\$ •••',
+                      style: t.labelSemiBold,
+                    )
+                  : Text(valueText, style: t.labelSemiBold),
             ],
           ),
           const SizedBox(height: 4),

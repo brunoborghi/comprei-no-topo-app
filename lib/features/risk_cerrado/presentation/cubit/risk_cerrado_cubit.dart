@@ -11,12 +11,14 @@ final class RiskCerradoState extends Equatable {
     this.contributionBrl = 5000.0,
     this.summary,
     this.errorMessage,
+    this.selicRefPct,
   });
 
   final Map<String, int> cerradoNotes;
   final double contributionBrl;
   final RiskMetricsSummary? summary;
   final String? errorMessage;
+  final double? selicRefPct;
 
   @override
   List<Object?> get props => [
@@ -24,6 +26,7 @@ final class RiskCerradoState extends Equatable {
         contributionBrl,
         summary,
         errorMessage,
+        selicRefPct,
       ];
 }
 
@@ -42,6 +45,7 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
   List<PortfolioAssetEntity> _assets = const [];
   String _ownerId = 'guest';
   bool _isAuthenticated = false;
+  double? _selicRefPct;
 
   void syncPortfolio({
     required List<PortfolioAssetEntity> assets,
@@ -54,16 +58,28 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
     _recompute();
   }
 
+  void setSelicRef(double? selicPct) {
+    final next = (selicPct != null && selicPct > 0) ? selicPct : null;
+    if (_selicRefPct == next) return;
+    _selicRefPct = next;
+    _recompute();
+  }
+
+  double get _computeSelic =>
+      _selicRefPct ?? RiskCerradoService.defaultSelicRefPct;
+
   void setContribution(double amountBrl) {
     final safe = amountBrl < 0 ? 0.0 : amountBrl;
     emit(
       RiskCerradoState(
         cerradoNotes: state.cerradoNotes,
         contributionBrl: safe,
+        selicRefPct: _selicRefPct,
         summary: _service.compute(
           assets: _assets,
           cerradoNotes: state.cerradoNotes,
           newContributionBrl: safe,
+          selicRefPct: _computeSelic,
         ),
       ),
     );
@@ -78,10 +94,12 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
       RiskCerradoState(
         cerradoNotes: updated,
         contributionBrl: state.contributionBrl,
+        selicRefPct: _selicRefPct,
         summary: _service.compute(
           assets: _assets,
           cerradoNotes: updated,
           newContributionBrl: state.contributionBrl,
+          selicRefPct: _computeSelic,
         ),
       ),
     );
@@ -100,6 +118,7 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
           RiskCerradoState(
             cerradoNotes: updated,
             contributionBrl: state.contributionBrl,
+            selicRefPct: _selicRefPct,
             summary: state.summary,
             errorMessage: failure.message,
           ),
@@ -113,10 +132,12 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
       RiskCerradoState(
         cerradoNotes: state.cerradoNotes,
         contributionBrl: state.contributionBrl,
+        selicRefPct: _selicRefPct,
         summary: _service.compute(
           assets: _assets,
           cerradoNotes: state.cerradoNotes,
           newContributionBrl: state.contributionBrl,
+          selicRefPct: _computeSelic,
         ),
       ),
     );
