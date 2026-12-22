@@ -270,6 +270,20 @@
         "closes": { "dart": "Map<String, double>", "required": true },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
+    },
+    "marketCorporateEvents": {
+      "path": "/market/shared/corporateEvents/{ticker}",
+      "scope": "shared",
+      "notes": "Shared corporate-events cache in the API Firestore (default). Admin diagnosis reads the document with no 24h TTL. Confirm writes chosenSource, chosenBy and chosenAt. Interactive reads still honor the 24h TTL.",
+      "fields": {
+        "ticker": { "dart": "String", "required": true, "maxLength": 24 },
+        "eventsCount": { "dart": "int", "required": true },
+        "events": { "dart": "List<Map<String, dynamic>>", "required": true },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true },
+        "chosenSource": { "dart": "String?", "required": false, "maxLength": 16 },
+        "chosenBy": { "dart": "String?", "required": false, "maxLength": 160 },
+        "chosenAt": { "dart": "String?", "required": false, "maxLength": 40 }
+      }
     }
   }
 }

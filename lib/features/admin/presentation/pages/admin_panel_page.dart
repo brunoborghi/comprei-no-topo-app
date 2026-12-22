@@ -2,6 +2,9 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/cubit/dividend_reconciliation_cubit.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/widgets/dividend_reconciliation_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
@@ -21,8 +24,17 @@ class AdminPanelPage extends StatelessWidget {
       return _AdminRestrictedView();
     }
 
-    return BlocProvider<MarketIntelligenceCubit>(
-      create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<MarketIntelligenceCubit>(
+          create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+        ),
+        BlocProvider<DividendReconciliationCubit>(
+          create: (_) => DividendReconciliationCubit(
+            getIt<AdminDividendRepository>(),
+          ),
+        ),
+      ],
       child: const _AdminPanelContent(),
     );
   }
@@ -110,6 +122,8 @@ class _AdminPanelContent extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(height: 16),
+          const DividendReconciliationPanel(),
           const SizedBox(height: 16),
           const DumpsHubTab(),
           const SizedBox(height: 16),

@@ -907,6 +907,87 @@ paths:
         '401':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/admin/market/dividends/{ticker}/sources:
+    get:
+      operationId: adminDiagnoseDividendSourcesV1
+      tags: [Administração]
+      summary: Diagnóstico administrativo somente leitura das fontes de proventos de um ticker, o overlay de dump e o documento atual do cache compartilhado, sem TTL de 24h e sem gravar
+      parameters:
+        - in: path
+          name: ticker
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Fontes B3, Yahoo, Brapi e CVM quando aplicável, dump overlay e cache lado a lado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DividendSourceDiagnosisPayload'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/admin/market/dividends/{ticker}/preview:
+    post:
+      operationId: adminPreviewDividendReconciliationV1
+      tags: [Administração]
+      summary: Prévia da janela da fonte vencedora sem gravar o cache compartilhado
+      parameters:
+        - in: path
+          name: ticker
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chosenSource]
+              properties:
+                chosenSource: { type: string, enum: [b3, yahoo, brapi, cvm] }
+      responses:
+        '200':
+          description: Diff da janela até o presente, com saídas sem reposição
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DividendReconciliationPreview'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/admin/market/dividends/{ticker}/confirm:
+    post:
+      operationId: adminConfirmDividendReconciliationV1
+      tags: [Administração]
+      summary: Grava a janela da fonte vencedora após confirmação explícita e registra chosenSource, chosenBy e chosenAt
+      parameters:
+        - in: path
+          name: ticker
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chosenSource]
+              properties:
+                chosenSource: { type: string, enum: [b3, yahoo, brapi, cvm] }
+                acceptEventCap: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Cache gravado, memória events:{ticker}|* invalidada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DividendReconciliationConfirmResult'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+
   /api/v1/admin/system/status:
     get:
       operationId: adminGetSystemStatusV1
@@ -931,6 +1012,107 @@ components:
               error: { type: string }
 
   schemas:
+    ServerCorporateEvent:
+      type: object
+      required: [id, ticker, kind, exDate, currency, source, label]
+      properties:
+        id: { type: string }
+        ticker: { type: string }
+        kind: { type: string }
+        exDate: { type: string }
+        paymentDate: { type: string, nullable: true }
+        amountPerShare: { type: number, nullable: true }
+        numerator: { type: number, nullable: true }
+        denominator: { type: number, nullable: true }
+        splitRatio: { type: string, nullable: true }
+        currency: { type: string }
+        source: { type: string }
+        label: { type: string }
+
+    DividendSourceProbeResult:
+      type: object
+      required: [source, status, elapsedMs, eventCount, paymentDateCoveragePct, events]
+      properties:
+        source: { type: string }
+        status: { type: string, description: ok, empty, timeout, http_error, error ou not_applicable }
+        elapsedMs: { type: integer }
+        eventCount: { type: integer }
+        paymentDateCoveragePct: { type: number }
+        firstExDate: { type: string, nullable: true }
+        lastExDate: { type: string, nullable: true }
+        error: { type: string, nullable: true }
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerCorporateEvent'
+        applicable: { type: boolean }
+        note: { type: string, nullable: true }
+
+    CorporateEventsCacheDocument:
+      type: object
+      required: [ticker, events]
+      properties:
+        ticker: { type: string }
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerCorporateEvent'
+        updatedAt: { type: string, nullable: true }
+        chosenSource: { type: string, nullable: true }
+        chosenBy: { type: string, nullable: true }
+        chosenAt: { type: string, nullable: true }
+
+    DividendSourceDiagnosisPayload:
+      type: object
+      required: [ticker, sources, dump]
+      properties:
+        ticker: { type: string }
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/DividendSourceProbeResult'
+        dump:
+          $ref: '#/components/schemas/DividendSourceProbeResult'
+        cache:
+          $ref: '#/components/schemas/CorporateEventsCacheDocument'
+
+    DividendReconciliationPreview:
+      type: object
+      required: [ticker, chosenSource, windowStart, windowEnd, proposedEvents, keptEvents, removedEvents, unreplacedExits, exceedsEventCap, proposedCount]
+      properties:
+        ticker: { type: string }
+        chosenSource: { type: string }
+        windowStart: { type: string }
+        windowEnd: { type: string }
+        proposedEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerCorporateEvent'
+        keptEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerCorporateEvent'
+        removedEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerCorporateEvent'
+        unreplacedExits:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServerCorporateEvent'
+        exceedsEventCap: { type: boolean }
+        proposedCount: { type: integer }
+
+    DividendReconciliationConfirmResult:
+      type: object
+      required: [preview, cache, memoryInvalidated]
+      properties:
+        preview:
+          $ref: '#/components/schemas/DividendReconciliationPreview'
+        cache:
+          $ref: '#/components/schemas/CorporateEventsCacheDocument'
+        memoryInvalidated: { type: boolean }
+
     LiveQuoteEntry:
       type: object
       required: [ticker, price, currency, source, updatedAt]

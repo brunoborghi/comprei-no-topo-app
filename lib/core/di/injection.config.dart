@@ -23,6 +23,12 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart'
     as _i989;
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart'
     as _i690;
+import 'package:comprei_no_topo_app/features/admin/data/admin_dividend_remote_datasource.dart'
+    as _i1881;
+import 'package:comprei_no_topo_app/features/admin/data/repositories/admin_dividend_repository_impl.dart'
+    as _i1882;
+import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart'
+    as _i1883;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart'
     as _i80;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart'
@@ -296,6 +302,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i1881.AdminDividendRemoteDataSource>(
+      () => _i1881.AdminDividendRemoteDataSourceImpl(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i1883.AdminDividendRepository>(
+      () => _i1882.AdminDividendRepositoryImpl(
+        gh<_i1881.AdminDividendRemoteDataSource>(),
+      ),
     );
     gh.factory<_i963.RiskCerradoCubit>(
       () => _i963.RiskCerradoCubit(
