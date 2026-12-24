@@ -547,160 +547,169 @@ void main() {
     );
   });
 
-  testWidgets('overview chart has no Recalcular on desktop and mobile', (
-    tester,
-  ) async {
-    Future<void> pumpOverview(Size size, {bool withManagement = false}) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'overview shows TWR without selectors and masks personal figures',
+    (tester) async {
+      Future<void> pumpOverview(
+        Size size, {
+        bool withManagement = false,
+      }) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final portfolioBloc = _MockPortfolioBloc();
-      final alertsBloc = _MockPriceAlertsBloc();
-      when(() => alertsBloc.state).thenReturn(const PriceAlertsState());
-      when(() => portfolioBloc.state).thenReturn(
-        PortfolioState(
-          status: PortfolioLoadStatus.ready,
-          snapshot: PortfolioSnapshot(
-            returnReport: withManagement
-                ? {
-                    'revision': 'demo',
-                    'through': '2026-12-14',
-                    'dailyTwr': {
-                      'method': 'daily_twr',
-                      'managementOnly': true,
-                      'scope': 'portfolio_including_rdb',
-                      'rdbSource': 'ledger',
-                      'months': [
-                        {
-                          'month': '2026-12',
-                          'returnPct': -2.25,
-                          'linkedPct': -2.25,
-                          'dietzPct': -2,
-                          'provisional': true,
-                          'quality': 'estimated',
-                          'estimates': {'ledger_cost': 1},
-                          'blockers': <String, int>{},
-                        },
-                      ],
-                    },
-                  }
-                : null,
-            assets: [
-              PortfolioAssetEntity(
-                id: 'wege3',
-                ownerId: 'uid',
-                ticker: 'WEGE3',
-                name: 'WEG',
-                assetClass: AssetClass.acoesBr,
-                sector: 'Bens Industriais',
-                currency: CurrencyCode.brl,
-                quantity: 10,
-                avgPrice: 30,
-                currentPrice: 38.4,
-                fxRate: 1,
-                balanceBrl: 384,
-                investedBrl: 300,
-                createdAt: DateTime(2026, 1, 1),
-                updatedAt: DateTime(2026, 12, 1),
-              ),
-            ],
-            consolidatedHistory: const [
-              MonthlyWealthPointEntity(
-                month: '2026-11',
-                label: 'Nov/26',
-                wealthBrl: 100000,
-                investedBrl: 90000,
-              ),
-              MonthlyWealthPointEntity(
-                month: '2026-12',
-                label: 'Dez/26',
-                wealthBrl: 110000,
-                investedBrl: 95000,
-              ),
-            ],
-          ),
-          summary: const PortfolioSummaryEntity(
-            totalBalanceBrl: 110000,
-            totalInvestedBrl: 95000,
-            totalProfitBrl: 15000,
-            totalProfitPct: 15.7,
-            weightedDy12mPct: 8,
-            projectedAnnualDividendsBrl: 8000,
-            weightedFundamentalScore: 70,
-            estimatedVolatilityPct: 12,
-            estimatedSharpe: 1.1,
-            top3ConcentrationPct: 40,
-            allocations: [
-              ClassAllocationEntry(
-                assetClass: AssetClass.acoesBr,
-                balanceBrl: 40000,
-                actualPct: 36,
-                targetPct: 45,
-                deviationPp: -9,
-              ),
-            ],
-            topGainers: [],
-            topLosers: [],
-            topPositions: [],
-          ),
-        ),
-      );
-
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-            BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
-            BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
-          ],
-          child: MediaQuery(
-            data: MediaQueryData(size: size),
-            child: MaterialApp(
-              theme: CntTheme.dark(),
-              home: const Scaffold(body: PortfolioOverviewPage()),
+        final portfolioBloc = _MockPortfolioBloc();
+        final alertsBloc = _MockPriceAlertsBloc();
+        when(() => alertsBloc.state).thenReturn(const PriceAlertsState());
+        when(() => portfolioBloc.state).thenReturn(
+          PortfolioState(
+            status: PortfolioLoadStatus.ready,
+            snapshot: PortfolioSnapshot(
+              returnReport: withManagement
+                  ? {
+                      'revision': 'demo',
+                      'through': '2026-12-14',
+                      'dailyTwr': {
+                        'method': 'daily_twr',
+                        'managementOnly': true,
+                        'scope': 'portfolio_including_rdb',
+                        'rdbSource': 'ledger',
+                        'months': [
+                          {
+                            'month': '2026-12',
+                            'returnPct': -2.25,
+                            'linkedPct': -2.25,
+                            'dietzPct': -2,
+                            'provisional': true,
+                            'quality': 'estimated',
+                            'estimates': {'ledger_cost': 1},
+                            'blockers': <String, int>{},
+                          },
+                        ],
+                      },
+                    }
+                  : null,
+              assets: [
+                PortfolioAssetEntity(
+                  id: 'wege3',
+                  ownerId: 'uid',
+                  ticker: 'WEGE3',
+                  name: 'WEG',
+                  assetClass: AssetClass.acoesBr,
+                  sector: 'Bens Industriais',
+                  currency: CurrencyCode.brl,
+                  quantity: 10,
+                  avgPrice: 30,
+                  currentPrice: 38.4,
+                  fxRate: 1,
+                  balanceBrl: 384,
+                  investedBrl: 300,
+                  createdAt: DateTime(2026, 1, 1),
+                  updatedAt: DateTime(2026, 12, 1),
+                ),
+              ],
+              consolidatedHistory: const [
+                MonthlyWealthPointEntity(
+                  month: '2026-11',
+                  label: 'Nov/26',
+                  wealthBrl: 100000,
+                  investedBrl: 90000,
+                ),
+                MonthlyWealthPointEntity(
+                  month: '2026-12',
+                  label: 'Dez/26',
+                  wealthBrl: 110000,
+                  investedBrl: 95000,
+                ),
+              ],
+            ),
+            summary: const PortfolioSummaryEntity(
+              totalBalanceBrl: 110000,
+              totalInvestedBrl: 95000,
+              totalProfitBrl: 15000,
+              totalProfitPct: 15.7,
+              weightedDy12mPct: 8,
+              projectedAnnualDividendsBrl: 8000,
+              weightedFundamentalScore: 70,
+              estimatedVolatilityPct: 12,
+              estimatedSharpe: 1.1,
+              top3ConcentrationPct: 40,
+              allocations: [
+                ClassAllocationEntry(
+                  assetClass: AssetClass.acoesBr,
+                  balanceBrl: 40000,
+                  actualPct: 36,
+                  targetPct: 45,
+                  deviationPp: -9,
+                ),
+              ],
+              topGainers: [],
+              topLosers: [],
+              topPositions: [],
             ),
           ),
-        ),
-      );
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    }
+        );
 
-    await pumpOverview(const Size(1200, 900));
-    expect(find.text('Evolução Patrimonial'), findsOneWidget);
-    expect(find.text('Patrimônio'), findsWidgets);
-    expect(find.text('Retorno %'), findsWidgets);
-    expect(find.textContaining('Rebalancear'), findsWidgets);
-    expect(find.text('Recalcular'), findsNothing);
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
+              BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+              BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
+            ],
+            child: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: MaterialApp(
+                theme: CntTheme.dark(),
+                home: const Scaffold(body: PortfolioOverviewPage()),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
 
-    await pumpOverview(const Size(390, 844));
-    expect(find.text('Evolução Patrimonial'), findsOneWidget);
-    expect(find.text('Patrimônio'), findsWidgets);
-    expect(find.text('Retorno %'), findsWidgets);
-    expect(find.textContaining('Rebalancear'), findsWidgets);
-    expect(find.text('Recalcular'), findsNothing);
-    for (final size in [const Size(390, 844), const Size(1200, 900)]) {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await pumpOverview(size, withManagement: true);
-      expect(find.text('Rentabilidade indisponível'), findsNothing);
-      expect(
-        find.textContaining('acumulada · TWR diário · com RDB · Estimado'),
-        findsOneWidget,
-      );
-      final shortcut = find.textContaining('-2,25% desde a origem');
-      await tester.ensureVisible(shortcut);
-      await tester.pumpAndSettle();
-      await tester.tap(shortcut);
-      await tester.pumpAndSettle();
-      expect(find.text('TWR diário · com RDB'), findsOneWidget);
-      expect(find.text('Histórico mensal e anual'), findsOneWidget);
-      expect(find.text('Comparar:'), findsNothing);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
+      for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpOverview(size);
+        expect(find.text('Evolução Patrimonial'), findsOneWidget);
+        expect(find.text('Rentabilidade acumulada'), findsOneWidget);
+        expect(find.text('Acumulado indisponível'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpOverview(size, withManagement: true);
+        expect(find.text('-2,25%'), findsOneWidget);
+        expect(
+          find.textContaining('TWR diário · com RDB · Estimado'),
+          findsOneWidget,
+        );
+        for (final text in [
+          'Ver histórico',
+          'Comparar:',
+          'Retorno %',
+          'Recalcular',
+          'Histórico mensal e anual',
+          'Memória da rentabilidade',
+          'Saúde e Risco da Carteira',
+          'Dietz',
+          'Rebalancear',
+        ]) {
+          expect(find.textContaining(text), findsNothing);
+        }
+        final privacy = tester
+            .element(find.byType(PortfolioOverviewPage))
+            .read<PrivacyCubit>();
+        await privacy.setMasked(true);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('-2,25%'), findsNothing);
+        expect(find.text('Patrimônio oculto'), findsOneWidget);
+        await privacy.setMasked(false);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
   testWidgets('account menu Recalcular carteira dispatches reconcile', (
     tester,
   ) async {

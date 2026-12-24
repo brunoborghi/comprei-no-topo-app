@@ -12,15 +12,14 @@ enum AppNavGroup {
   final String label;
 }
 
-/// All 9 primary destinations organized in 3 semantic groups matching `APP_NAV`
-/// in `openspec/_web_ref/src/components/Shell.tsx` 1:1 with Lucide icons.
+/// Keep the same order as the branches in AppRouter.
 enum AppDestination {
   visaoGeral(
     id: 'visao-geral',
     path: '/visao-geral',
     label: 'Visão Geral',
     mobileLabel: 'Início',
-    subtitle: 'Painel executivo, saúde da carteira, altas/baixas e alocação',
+    subtitle: 'Patrimônio, rentabilidade e principais posições',
     group: AppNavGroup.carteira,
     icon: LucideIcons.layoutDashboard,
     isMobilePrimary: true,
@@ -105,6 +104,16 @@ enum AppDestination {
     icon: LucideIcons.receiptText,
     isMobilePrimary: false,
   ),
+  pendencias(
+    id: 'pendencias',
+    path: '/pendencias',
+    label: 'Pendências',
+    mobileLabel: 'Pendências',
+    subtitle: 'O que conferir na carteira e o que depende de atualização',
+    group: AppNavGroup.carteira,
+    icon: LucideIcons.listChecks,
+    isMobilePrimary: false,
+  ),
   administracao(
     id: 'admin',
     path: '/admin',
@@ -155,6 +164,7 @@ enum AppDestination {
 
   /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
+    AppDestination.pendencias,
     AppDestination.risco,
     AppDestination.noticias,
     AppDestination.explorar,

@@ -76,15 +76,20 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 |---|---|---|
 | Resumo, gráfico, histórico e auditoria | Validados com fixtures | [Cenários, capturas e testes](interface-twr-24.md). TWR e Dietz com RDB comparados sob o mesmo escopo. Legado sem RDB isolado. |
 | Acessibilidade e responsividade | 54 cenários do Widgetbook aprovados | Nove larguras, dois temas, texto ampliado a 200% em 320 px. |
-| Integração com dados reais do TWR diário | Pendente no Flutter | [API publicada e revisão 8 disponível](publicacao-twr-26.md). Conferir seleção principal, Dietz acumulado com RDB, corte e contagem de avisos em produto-dia na interface. |
+| Integração com dados reais do TWR diário | Aprovado no teste de widget | [Revisão 9](publicacao-gerencial-27.md). Seleção principal e Dietz com RDB conferidos com a resposta autenticada. |
 
 ## Diretriz gerencial • Flutter e API
 
 | Critério | Resultado local | Evidência |
 |---|---|---|
 | Resumo, histórico, ativos, movimentações, proventos, FIRE e risco | Aprovado em testes | [Design System, privacidade e estados](gerencial-flutter-api.md). 1.128 testes Flutter e dois condicionais aprovados à parte. |
-| Leitura da série da API pelo Dart | Aprovado offline | 82 acumulados TWR e 82 Dietz com RDB conferidos. Sessão autenticada em dispositivo pendente. |
+| Leitura da série da API pelo Dart | Aprovado com resposta de produção | [Revisão 9](publicacao-gerencial-27.md). 328 valores mensais e acumulados de TWR e Dietz com RDB conferidos. |
 | Fontes, curvas, pagamentos e conversões | Aprovado localmente | [321 testes da API e ensaio com quatro pares](gerencial-flutter-api.md). Um dia sem CDI para cinco produtos. |
 | Publicação e manifesto | Aprovado em produção | [Revisão 00038-lrl](publicacao-gerencial-27.md) com 100% do tráfego e manifesto validado. |
-| Tabela Flutter | Aprovado com replay local | [82 meses em 390 e 1.200 px](publicacao-gerencial-27.md), seis expansões, taxas e acumulados dos dois métodos. |
-| Carteira após ativação | Pendente | Reconciliar com sessão do titular e conferir a resposta da revisão no Flutter. |
+| Tabela Flutter | Aprovado com resposta de produção | [82 meses em 390 e 1.200 px](publicacao-gerencial-27.md), seis expansões por largura. Login em dispositivo físico pendente. |
+| Carteira após ativação | Aprovado em produção | [POST 200, revisão 9](publicacao-gerencial-27.md), releitura estável, histórico preservado e 1.682 operações conferidas no Flutter. |
+| Diferença de 2,329845 p.p. | Explicada em reprodução controlada | [Preços de 21 a 23/12](cotacoes-e-pendencias.md). Apenas dezembro mudou. Os 75 preços aplicáveis reproduziram o cenário de 76. |
+| Persistência dos fechamentos | Aprovada em emulador | Dois processos independentes, leitura sem fonte externa, preservação de preços antigos e conversão de USD com PTAX. |
+| Visão Geral e Pendências | Aprovadas localmente | [TWR automático e orientação por tipo de pendência](cotacoes-e-pendencias.md). Flutter com 1.145 testes padrão aprovados e dois condicionais aprovados separadamente. |
+| Atualização em produção | Pendente | Publicar, medir cobertura com a fonte real, trocar instância e conferir nova revisão e dispositivo. |
+| Prévia local antes do merge | Disponível para revisão | Flutter Web Release em localhost na porta 7357. Login renderizado, arquivos HTTP 200 e preflight HTTP 204 na API regional vigente. Aprovação visual e ensaio com a API nova pendentes. |

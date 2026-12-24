@@ -466,6 +466,18 @@
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
     },
+    "dailyCloses": {
+      "path": "/market/shared/dailyCloses/{symbol}",
+      "scope": "shared",
+      "notes": "Fechamentos diários por símbolo e data ISO na moeda de origem. A API faz a conversão para reais ao montar a carteira. Sem dados do investidor.",
+      "fields": {
+        "symbol": { "dart": "String", "required": true },
+        "currency": { "dart": "String", "required": true },
+        "source": { "dart": "String", "required": true },
+        "closes": { "dart": "Map<String, double>", "required": true },
+        "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
     "dividendreviews": {
       "path": "/market/shared/corporateEvents/{ticker}/reviews/{version}",
       "scope": "shared",
