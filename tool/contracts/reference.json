@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "df0d1ca7ab6f89dc14fdce5c66b9845e5aee2019be081e8f082f86fb43d4d6a7",
+    "fieldsDigest": "aa7c8c1d94ea31b43cb7d71675bf3fff00eecea57a45587e6d5ef06ea15d2de0",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -64,6 +64,7 @@
       "POST /api/v1/admin/market/dividends/{ticker}/preview": "AdminInvestor",
       "POST /api/v1/admin/market/dumps/ingest": "AdminInvestor",
       "POST /api/v1/admin/market/snapshots/refresh": "AdminInvestor",
+      "POST /api/v1/admin/market/sync-investor-flow": "no-policy",
       "POST /api/v1/admin/market/sync-official": "no-policy",
       "POST /api/v1/ai/analyze-asset": "AllowlistedInvestor",
       "POST /api/v1/ai/analyze-import": "AllowlistedInvestor",
@@ -87,13 +88,14 @@
       "/market/shared/corporateEvents",
       "/market/shared/corporateEvents/{ticker}/confirmations",
       "/market/shared/corporateEvents/{ticker}/reviews",
+      "/market/shared/investorFlow",
       "/market/shared/monthlyCloses",
       "/market/shared/monthlyCloses/{ticker}/seriesRevisions",
       "/market/shared/snapshots"
     ],
     "version": "3.0.0",
     "publicDigest": "2bcf929dcc0ab3a59acc574924b0d80f67d8cf164acdbdf3d9ab8009c4dcf0ce",
-    "runtimeDigest": "0e8f0d45f4eaea27a279c0351864b8d1a6eeacac5ac3239a9c2de49651002cd7",
+    "runtimeDigest": "21474823f82f53ef3ebbd22ac7e12b15811b834db5d252f723ff6a5acee83681",
     "published": [
       "DELETE /api/v1/portfolio/transactions/{id}",
       "GET /.well-known/oauth-authorization-server",
@@ -507,7 +509,7 @@
     "GET /api/market/calendar": "e89e8dc05235c662d2867f70003a2676651167a10acd96cf01e4150c35865ff8",
     "GET /api/market/macro": "4dc23f5a0d9ca4e152d2365d8b2527ab68d0ed13417ae37b15eedfae4262579e",
     "GET /api/market/treasury": "c5a904011ebdfc76d1c0854411c94987b5e1ecb20ced9ed0d75525c776df107e",
-    "GET /api/market/investor-flow": "aaa108ab59864250e9527b255f9d0ac5820723de16eb379bc5ad8e811284caa8",
+    "GET /api/market/investor-flow": "7af411aeaf48cc17310715403ea9d77566c7fb69daeb0e5eab540febd65afe8f",
     "GET /api/market/financials/{ticker}": "c8a862972def42b2d75808467a722cd374979bdeb2974577a7a38da41cbc1b56",
     "GET /api/market/dumps/status": "704ab4a37de85884cc08578844114634b8b3d3909c23137816e0df2be762e5ba",
     "POST /api/market/dumps/ingest": "52383f628c1e190c10b7fa981f07e50a5e50deeb53b73d4427960ce4d5f59191",
@@ -533,6 +535,7 @@
     "PUT /api/v1/admin/market/catalog/{ticker}": "3a19b39279416cc78daf128bea0e55f908023c7ed0fbbd16673f70142e272666",
     "POST /api/v1/admin/market/dumps/ingest": "3e7f7b7268ae1746ae3ba3e30e80a3f2fc92000ed5c714b3c3307b3e6f017fca",
     "POST /api/v1/admin/market/snapshots/refresh": "0589c1e0ab663448d8b7e92eab3d27be18af91f598f593428f13811c9a99bbd9",
+    "POST /api/v1/admin/market/sync-investor-flow": "2f222291cf06ed52d8faeec9e2835524ef3b0d119db631c5694cb6824e6bbac3",
     "POST /api/v1/admin/market/sync-official": "b6df9be86fc0b206f646a6de8ab2e4aad0e679357326e9b04dbb2807c73bec90",
     "GET /api/v1/admin/market/dividends/{ticker}/sources": "57fde26587b84e86256ae06a98985e0657613a6e4d78ae90f67c158e21dcb73e",
     "POST /api/v1/admin/market/dividends/{ticker}/preview": "1deb9adc0a1b2c35abe35636635ab251cf51dfd1a7c8d8a7768c39906392b231",
@@ -610,6 +613,7 @@
     "operations": "ed5ce993c3d5b421bdc4eead81505699d882189ebc03db07225f17dfe96377de",
     "portfolioRevision": "79c042b30eb2a9d58f35b40eaef3bd92770345fbac95b0a9c3d5e971a7a88b29",
     "consolidatedSummary": "61359f46b3bee5320e4d80ddc1872e9bc95aa8c76a5085ab21da0c015f6110c1",
+    "marketInvestorFlow": "d93f9c077694e15de58f74db223c6c083079ff0c04934b4cf431e27422beed1c",
     "marketSnapshots": "41b62addf0a3d111406692064f28300fedbc5412507b70226665ead8d7f9e9c3",
     "systemConfig": "39e70b9eb6927400b5348fd8448524c4865ae48c7f991d8e79369c2417e30411",
     "sharedCatalog": "ef85b0067912e380578ba9149a1ec6580f5ecf5cac65d62986c211dfd5161c97",
@@ -620,6 +624,6 @@
     "dividendconfirmations": "fab05d2cc13b504777592bd152d307b8a15934aeaf60f1d1a48b47f8e1b7c326",
     "marketCorporateEvents": "3f091f3c1ca09514027f47462f6f5745652aa84451ab4613b936a1fb33366b68"
   },
-  "store": "78372ced0b0469d3eb97e9cd650b8e84cead6af811bfee14ba64f85e9c2769ab",
+  "store": "607753c21940fa54dac22564d6d67b6e200000c8b538837b3068b59e964e12ed",
   "exceptions": "6bfb71448181c3f52f8667ea55c42f6160820797a364cb5ee24c43ea1bead156"
 }

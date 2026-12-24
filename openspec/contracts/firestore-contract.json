@@ -58,7 +58,7 @@
     "CorporateEventKind": ["dividend", "jcp", "split", "bonus"],
     "CorporateEventOverrideAction": ["override", "ignore", "manual"],
     "MarketSnapshotKey": ["macro", "treasury", "investor_flow", "dump_manifest"],
-    "MarketDataSource": ["dump", "dadosdemercado_api", "bcb_public", "reference"],
+    "MarketDataSource": ["dump", "dadosdemercado_api", "bcb_public", "reference", "b3_bdi", "mixed"],
     "ThemeMode": ["dark", "light"],
     "DensityMode": ["confortavel", "compacta"]
   },
@@ -383,6 +383,16 @@
           "firestore": "Array<Map>",
           "required": false
         }
+      }
+    },
+    "marketInvestorFlow": {
+      "path": "/market/shared/investorFlow/daily",
+      "scope": "shared",
+      "notes": "Somente backend. Até 2520 pregões em ordem crescente. Cada mapa contém Date ISO, Source, ForeignMn, InstitutionalMn, IndividualMn e OthersMn em R$ milhões.",
+      "fields": {
+        "Sessions": { "dart": "List<Map<String, dynamic>>", "required": true, "maxItems": 2520 },
+        "UpdatedAt": { "dart": "String", "required": true },
+        "Retained": { "dart": "bool", "required": true }
       }
     },
     "marketSnapshots": {

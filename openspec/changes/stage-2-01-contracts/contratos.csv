@@ -58,6 +58,7 @@
 "POST /api/v1/admin/market/dividends/{ticker}/preview","POST /api/v1/admin/market/dividends/{ticker}/preview","AdminInvestor","3.0.0","true","false","false","features/admin/data/admin_dividend_remote_datasource.dart","","direta"
 "POST /api/v1/admin/market/dumps/ingest","POST /api/v1/admin/market/dumps/ingest","AdminInvestor","3.0.0","true","false","false","features/market_news/data/datasources/market_remote_datasource.dart","","direta"
 "POST /api/v1/admin/market/snapshots/refresh","POST /api/v1/admin/market/snapshots/refresh","AdminInvestor","3.0.0","true","false","false","features/market_news/data/datasources/market_remote_datasource.dart","","direta"
+"POST /api/v1/admin/market/sync-investor-flow","POST /api/v1/admin/market/sync-investor-flow","no-policy","","true","false","false","","","sem literal cliente"
 "POST /api/v1/admin/market/sync-official","POST /api/v1/admin/market/sync-official","no-policy","3.0.0","true","false","false","","","sem literal cliente"
 "POST /api/v1/ai/analyze-asset","POST /api/v1/ai/analyze-asset","AllowlistedInvestor","3.0.0","false","false","false","","","via alias|sem literal cliente"
 "POST /api/v1/ai/analyze-import","POST /api/v1/ai/analyze-import","AllowlistedInvestor","3.0.0","false","false","false","","","via alias|sem literal cliente"

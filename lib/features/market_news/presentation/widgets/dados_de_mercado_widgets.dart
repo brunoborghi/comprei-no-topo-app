@@ -23,6 +23,7 @@ part 'dumps_hub_tab.dart';
 String formatMarketSourceLabel(String source) {
   return switch (source) {
     'mixed' => 'Fontes por série',
+    'b3_bdi' => 'B3 · Boletim Diário do Mercado',
     'unavailable' => 'Indisponível',
     'tesouro_transparente' => 'Tesouro Transparente',
     'dump' => 'Snapshot Local (Dump .jsonl.zip)',

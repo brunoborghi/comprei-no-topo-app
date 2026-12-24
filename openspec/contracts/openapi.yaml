@@ -608,7 +608,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference, mixed, unavailable, tesouro_transparente] }
+                  source: { type: string, enum: [dump, dadosdemercado_api, b3_bdi, bcb_public, reference, mixed, unavailable, tesouro_transparente] }
+                  referenceDate: { type: [string, 'null'], format: date }
+                  sessionCount: { type: integer, minimum: 0, maximum: 1260 }
                   range: { type: string, enum: [30d, 12m, 5y] }
                   updatedAt: { type: string, format: date-time }
                   frequency: { type: string }
@@ -1263,6 +1265,20 @@ paths:
           description: Snapshots globais atualizados
         '403':
           $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/admin/market/sync-investor-flow:
+    post:
+      security: [{ bearerAuth: [] }, { syncSecret: [] }]
+      operationId: adminSyncInvestorFlow
+      tags: [Administração]
+      summary: Atualiza por pregão o histórico compartilhado de fluxo B3
+      responses:
+        '200':
+          description: Histórico atualizado ou já conferido
+        '401':
+          description: Requer administrador ou segredo do agendamento
+        '503':
+          description: Fonte ou armazenamento indisponível, coleta pausada ou série defasada
 
   /api/v1/admin/market/sync-official:
     post:
