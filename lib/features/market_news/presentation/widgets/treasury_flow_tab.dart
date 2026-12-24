@@ -6,6 +6,24 @@ String _sourceTime(String source, String time) => source == 'reference'
 
 enum TreasuryFlowSection { treasury, flow }
 
+String _flowSubtitle(InvestorFlowEntity flow) {
+  final unit = const {
+    'session': 'pregão',
+    'month': 'mês',
+    'year': 'ano',
+  }[flow.frequency];
+  return [
+    if (flow.retained) 'Leitura anterior',
+    flow.complete ? 'Janela completa' : 'Janela parcial',
+    if (flow.sessionCount > 0)
+      flow.sessionCount == 1 ? '1 pregão' : '${flow.sessionCount} pregões',
+    if (flow.referenceDate.isNotEmpty)
+      'Até ${CntFormat.dateBr(flow.referenceDate)}',
+    if (unit != null) 'Por $unit',
+    _sourceTime(flow.source, flow.updatedAt),
+  ].join(' · ');
+}
+
 /// Sub-abas `Tesouro` e `Fluxo B3` dentro de Notícias.
 class TreasuryAndInvestorFlowTab extends StatefulWidget {
   const TreasuryAndInvestorFlowTab({
@@ -212,7 +230,7 @@ class _TreasuryAndInvestorFlowTabState
                     flow != null &&
                         flow.range == state.flowRange &&
                         flow.series.isNotEmpty
-                    ? "${_sourceTime(flow.source, flow.updatedAt)} · ${flow.retained ? "Leitura anterior · " : ""}${flow.complete ? 'Janela completa' : 'Janela parcial'} · ${const {'session': 'pregão', 'month': 'mês', 'year': 'ano'}[flow.frequency] ?? 'frequência desconhecida'}"
+                    ? _flowSubtitle(flow)
                     : 'Saldo líquido por perfil de investidor na B3',
                 action: Wrap(
                   spacing: 8,

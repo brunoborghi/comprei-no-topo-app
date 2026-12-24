@@ -583,6 +583,8 @@ final class InvestorFlowEntity extends Equatable {
     this.complete = false,
     this.retained = false,
     this.frequency = 'unknown',
+    this.referenceDate = '',
+    this.sessionCount = 0,
     required this.series,
   });
 
@@ -590,6 +592,8 @@ final class InvestorFlowEntity extends Equatable {
   final String range;
   final String updatedAt;
   final InvestorFlowTotalsEntity totalsMn;
+  final String referenceDate;
+  final int sessionCount;
   final bool complete, retained;
   final String frequency;
   final List<InvestorFlowPointEntity> series;
@@ -603,6 +607,8 @@ final class InvestorFlowEntity extends Equatable {
     complete,
     retained,
     frequency,
+    referenceDate,
+    sessionCount,
     series,
   ];
 }
