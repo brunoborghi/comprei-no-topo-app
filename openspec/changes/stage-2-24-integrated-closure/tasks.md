@@ -87,7 +87,9 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 - [x] [Reproduzir a revisão 8 e investigar os cinco desvios](investigacao-r8.md), conferir pagamentos, preços e contagem de CDI em produto-dia.
 - [ ] Atualizar o arquivo diário após validação e revalidar dezembro com corte comum. Expor última cotação por fonte, última taxa e datas de CDI ausente.
 - [x] Rastrear oito pernas de conversão gravadas como negociação e validar localmente os quatro pares.
-- [ ] Revisar a ativação da projeção no manifesto privado e reconciliar após publicação.
+- [x] [Publicar a API e ativar o manifesto de conversões](publicacao-gerencial-27.md) após validação de integridade e titular.
+- [x] Verificar a tabela de 82 meses no Flutter com a reprodução local nos dois tamanhos.
+- [ ] Reconciliar após a ativação e validar a revisão autenticada no Flutter.
 - [ ] Conferir as parcelas deslocadas de VRTA11 e BBAS3, as seis chaves exclusivas em dez/25 e a parcela adicional de EGIE3.
 - [ ] Conferir a precisão contra referência independente e priorizar preços que substituam o custo.
 - [x] Aplicar a [diretriz gerencial no Flutter e na API](gerencial-flutter-api.md), validar os acumulados no leitor Dart e testar atualização de mercado, CDI e comparação de pagamentos.

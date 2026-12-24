@@ -85,4 +85,6 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 | Resumo, histórico, ativos, movimentações, proventos, FIRE e risco | Aprovado em testes | [Design System, privacidade e estados](gerencial-flutter-api.md). 1.128 testes Flutter e dois condicionais aprovados à parte. |
 | Leitura da série da API pelo Dart | Aprovado offline | 82 acumulados TWR e 82 Dietz com RDB conferidos. Sessão autenticada em dispositivo pendente. |
 | Fontes, curvas, pagamentos e conversões | Aprovado localmente | [321 testes da API e ensaio com quatro pares](gerencial-flutter-api.md). Um dia sem CDI para cinco produtos. |
-| Operação em produção | Pendente | Sem deploy, ativação de manifesto ou alteração da carteira. Comparação externa é diagnóstico. |
+| Publicação e manifesto | Aprovado em produção | [Revisão 00038-lrl](publicacao-gerencial-27.md) com 100% do tráfego e manifesto validado. |
+| Tabela Flutter | Aprovado com replay local | [82 meses em 390 e 1.200 px](publicacao-gerencial-27.md), seis expansões, taxas e acumulados dos dois métodos. |
+| Carteira após ativação | Pendente | Reconciliar com sessão do titular e conferir a resposta da revisão no Flutter. |
