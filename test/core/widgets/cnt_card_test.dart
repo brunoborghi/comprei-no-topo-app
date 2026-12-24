@@ -1,9 +1,15 @@
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
+import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart'
+    show catalogSummary;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   for (final dark in [false, true]) {
@@ -97,6 +103,71 @@ void main() {
         expect(figures.fontSize, greaterThan(caption.fontSize!));
         final surfaces = find.byType(CntCardSurface);
         expect(tester.getSize(surfaces.first), tester.getSize(surfaces.last));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Em alto contraste, valor e sinal têm contraste e máscara juntos · escuro=$dark',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+        addTearDown(privacy.close);
+        tester.view.physicalSize = const Size(320, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final theme = dark
+            ? CntTheme.dark(highContrast: true)
+            : CntTheme.light(highContrast: true);
+        await tester.pumpWidget(
+          BlocProvider<PrivacyCubit>.value(
+            value: privacy,
+            child: MaterialApp(
+              theme: theme,
+              home: const MediaQuery(
+                data: MediaQueryData(
+                  size: Size(320, 844),
+                  textScaler: TextScaler.linear(2),
+                ),
+                child: Scaffold(
+                  body: SingleChildScrollView(
+                    child: ExecutiveKpiStrip(
+                      columns: 2,
+                      summary: catalogSummary,
+                      assetCount: 18,
+                      totalProfitabilityPct: 18.7,
+                      monthlyReturn: -2.6,
+                      monthLabel: '10/2026',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final surfaces = find.byType(CntCardSurface);
+        expect(
+          tester.getTopLeft(surfaces.at(1)).dy,
+          greaterThan(tester.getBottomLeft(surfaces.first).dy),
+        );
+        final c = theme.extension<CntColors>()!;
+        final featured = CntCardSurface.decoration(
+          c,
+          tone: CntCardTone.featured,
+        );
+        expect(featured.color, c.card);
+        expect((featured.border! as Border).top.color, c.primary);
+        expect(find.textContaining('-2,60%'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.trendingUp), findsOneWidget);
+        await privacy.setMasked(true);
+        await tester.pump();
+        expect(find.textContaining('-2,60%'), findsNothing);
+        expect(find.textContaining('428.750'), findsNothing);
+        expect(find.byIcon(LucideIcons.trendingUp), findsNothing);
+        expect(
+          tester.widget<CntMetricChange>(find.byType(CntMetricChange)).change,
+          isNull,
+        );
         expect(tester.takeException(), isNull);
       },
     );

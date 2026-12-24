@@ -237,6 +237,7 @@ List<WidgetbookNode> get catalogDirectories {
           ),
         ],
       ),
+      _case('Cards e KPIs', const CatalogKpiPreview()),
       _case('Valores e indicadores', const CatalogFinancialPreview()),
       WidgetbookComponent(
         name: 'Proventos por mês',

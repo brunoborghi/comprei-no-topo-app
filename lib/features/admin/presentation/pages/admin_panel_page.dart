@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -147,40 +148,24 @@ class _AdminMetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle),
-      ),
+    return CntCardSurface(
+      tone: CntCardTone.inset,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: color),
+          CntCardIcon(icon, color: color),
           const SizedBox(width: 10),
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
+                Text(label, style: CntMetric.captionStyle(context)),
                 const SizedBox(height: 2),
                 CntPending(
                   loading: pending,
                   label: 'Verificando $label',
                   placeholder: const SizedBox(width: 96, child: CntBone(1, 15)),
-                  child: Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
+                  child: Text(value, style: context.cntText.bodySemiBold),
                 ),
               ],
             ),

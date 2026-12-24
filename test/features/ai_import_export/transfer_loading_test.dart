@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_report_loading.dart';
@@ -87,6 +88,16 @@ void main() {
         } else if (state is SmartImportReadingFile) {
           expect(find.byType(ImportReviewRow), findsNWidgets(3));
           expect(find.textContaining('dados.csv'), findsOneWidget);
+        }
+        if (state is SmartImportIdle) {
+          int currentTab() => tester
+              .widget<CntUnderlineTabs<int>>(find.byType(CntUnderlineTabs<int>))
+              .selected;
+          expect(currentTab(), 1);
+          await tester.drag(find.byType(TabBarView), Offset(width * .8, 0));
+          await tester.pumpAndSettle();
+          expect(currentTab(), 0);
+          expect(find.byType(CntTopProgress), findsNothing);
         }
         expect(tester.takeException(), isNull);
       });

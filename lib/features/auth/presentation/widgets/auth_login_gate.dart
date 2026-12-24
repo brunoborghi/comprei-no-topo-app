@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -327,13 +328,8 @@ class _AuthActionCard extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
 
-    return Container(
-      padding: const EdgeInsets.all(26),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.borderSubtle),
-      ),
+    return CntCardSurface(
+      padding: EdgeInsets.all(context.cntDensity.sectionPadding),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -415,55 +411,29 @@ class _GoogleSignInButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    return CntPressable(
-      onTap: isBusy ? null : onTap,
-      enabled: !isBusy,
-      haptic: CntHapticLevel.medium,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: isBusy
-              ? c.primaryButtonBg.withValues(alpha: 0.72)
-              : c.primaryButtonBg,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 26,
-              height: 26,
-              padding: const EdgeInsets.all(4.5),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Text(
-                isBusy ? 'Autenticando...' : 'Continuar com Google',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.bodySemiBold.copyWith(
-                  color: c.primaryButtonFg,
-                  fontSize: 14.5,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => FilledButton.icon(
+    style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 50))),
+    onPressed: isBusy
+        ? null
+        : () {
+            CntHaptics.trigger(CntHapticLevel.medium);
+            onTap();
+          },
+    icon: Container(
+      width: 26,
+      height: 26,
+      padding: const EdgeInsets.all(4.5),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: CntRadius.controls,
       ),
-    );
-  }
+      child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
+    ),
+    label: Text(
+      isBusy ? 'Autenticando...' : 'Continuar com Google',
+      textAlign: TextAlign.center,
+    ),
+  );
 }
 
 class _ForbiddenGateScreen extends StatelessWidget {
@@ -592,39 +562,17 @@ class _ForbiddenGateScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 22),
-                        CntPressable(
-                          onTap: isBusy
+                        OutlinedButton.icon(
+                          onPressed: isBusy
                               ? null
-                              : () => context.read<AuthBloc>().add(
-                                  const AuthSignOutRequested(),
-                                ),
-                          enabled: !isBusy,
-                          haptic: CntHapticLevel.light,
-                          borderRadius: BorderRadius.circular(14),
-                          child: Container(
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: c.borderStrong),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  LucideIcons.logOut,
-                                  size: 16,
-                                  color: c.textPrimary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Sair e trocar de conta',
-                                  style: t.bodySemiBold,
-                                ),
-                              ],
-                            ),
-                          ),
+                              : () {
+                                  CntHaptics.light();
+                                  context.read<AuthBloc>().add(
+                                    const AuthSignOutRequested(),
+                                  );
+                                },
+                          icon: const Icon(LucideIcons.logOut),
+                          label: const Text('Sair e trocar de conta'),
                         ),
                       ],
                     ),

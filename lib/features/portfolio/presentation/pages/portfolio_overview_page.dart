@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 
@@ -141,6 +142,17 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   state.snapshot.consolidatedHistory,
                   report,
                   _horizon.points,
+                  current: summary == null
+                      ? null
+                      : (
+                          month: DateTime.now()
+                              .toUtc()
+                              .subtract(const Duration(hours: 3))
+                              .toIso8601String()
+                              .substring(0, 7),
+                          balance: summary.totalBalanceBrl,
+                          invested: summary.totalInvestedBrl,
+                        ),
                 );
                 final window = primarySeries?.select(_horizon.points);
                 final comparison = window == null
@@ -169,34 +181,27 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         spacing: 16,
                         runSpacing: 12,
                         children: [
-                          SizedBox(
-                            width: isTablet ? 380 : double.infinity,
-                            child: CntSegmentedTabs<bool>(
-                              expand: true,
-                              selected: _returns,
-                              items: const [
-                                (id: false, label: 'Evolução Patrimonial'),
-                                (id: true, label: 'Rentabilidade'),
-                              ],
-                              onChanged: (v) => setState(() => _returns = v),
-                            ),
+                          CntChartTabs<bool>(
+                            heading: true,
+                            selected: _returns,
+                            items: const [
+                              (id: false, label: 'Evolução Patrimonial'),
+                              (id: true, label: 'Rentabilidade'),
+                            ],
+                            onChanged: (v) => setState(() => _returns = v),
                           ),
                           if (!isMasked)
-                            SizedBox(
-                              width: isTablet ? 310 : double.infinity,
-                              child: CntSegmentedTabs<_ChartHorizon>(
-                                expand: true,
-                                selected: _horizon,
-                                items: [
-                                  for (final h in _ChartHorizon.values)
-                                    (id: h, label: h.label),
-                                ],
-                                onChanged: (h) => setState(() => _horizon = h),
-                              ),
+                            CntChartTabs<_ChartHorizon>(
+                              selected: _horizon,
+                              items: [
+                                for (final h in _ChartHorizon.values)
+                                  (id: h, label: h.label),
+                              ],
+                              onChanged: (h) => setState(() => _horizon = h),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       if (isMasked)
                         const Text('Patrimônio oculto')
                       else if (summary == null)
@@ -205,38 +210,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           child: CntBone(1, 256),
                         )
                       else if (_returns) ...[
-                        if (available.isNotEmpty)
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text('Comparar com', style: context.cntText.body),
-                              for (final b in available)
-                                _BenchmarkToggleChip(
-                                  benchmark: b,
-                                  selected: selected.contains(b),
-                                  periodReturnPct: points.isEmpty
-                                      ? double.nan
-                                      : b.extract(points.last),
-                                  onTap: () => setState(() {
-                                    if (!_indices.add(b)) {
-                                      _indices.remove(b);
-                                    }
-                                  }),
-                                ),
-                            ],
-                          ),
                         if (points.isEmpty)
                           const Text('Sem dados em comum neste período.')
                         else ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(
-                              '${primarySeries?.label ?? "Série de referência"} · ${points.first.label} – ${points.last.label}${selected.isEmpty ? "" : " · Período comum"}',
-                              style: context.cntText.body,
-                            ),
-                          ),
                           CntBenchmarkReturnChart(
                             key: ValueKey((
                               _horizon,
@@ -247,22 +223,59 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             activeBenchmarks: selected,
                             height: height,
                           ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              '${primarySeries?.label ?? "Série de referência"} · ${points.first.label} – ${points.last.label}${selected.isEmpty ? "" : " · Período comum"}',
+                              style: context.cntText.label,
+                            ),
+                          ),
                         ],
+                        if (available.isNotEmpty)
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Comparar com',
+                                style: context.cntText.label,
+                              ),
+                              for (final b in available)
+                                CntChartReference(
+                                  label: b.label,
+                                  color: b.colorFor(context.cnt),
+                                  selected: selected.contains(b),
+                                  value:
+                                      points.isNotEmpty &&
+                                          b.extract(points.last).isFinite
+                                      ? AppFormatters.percent(
+                                          b.extract(points.last),
+                                        )
+                                      : null,
+                                  onTap: () => setState(() {
+                                    if (!_indices.add(b)) {
+                                      _indices.remove(b);
+                                    }
+                                  }),
+                                ),
+                            ],
+                          ),
                       ] else if (balances.isEmpty)
                         const Text('Ainda não há saldos mensais disponíveis.')
                       else ...[
-                        Text(
-                          balances.any((p) => p.wealth == null)
-                              ? 'Capital aplicado em linha tracejada. Patrimônio apenas onde há saldo disponível.'
-                              : 'Patrimônio e capital aplicado em R\$ · ${balances.length} meses${window?.daily == true ? " · Estimado" : ""}',
-                          style: context.cntText.body,
-                        ),
-                        const SizedBox(height: 10),
                         CntWealthEvolutionChart(
                           key: ValueKey((_horizon, window?.revision)),
                           data: balances,
                           isMasked: false,
                           height: height,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          balances.any((p) => p.wealth == null)
+                              ? 'Capital aplicado em linha tracejada. Patrimônio apenas onde há saldo disponível.'
+                              : 'Patrimônio e capital aplicado em R\$ · ${balances.length} meses${window?.daily == true ? " · Estimado" : ""}',
+                          style: context.cntText.label,
                         ),
                       ],
                     ],
@@ -401,74 +414,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     return BlocProvider<MarketIntelligenceCubit>(
       create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
       child: pulse,
-    );
-  }
-}
-
-class _BenchmarkToggleChip extends StatelessWidget {
-  const _BenchmarkToggleChip({
-    required this.benchmark,
-    required this.selected,
-    required this.periodReturnPct,
-    required this.onTap,
-  });
-
-  final BenchmarkSeriesKey benchmark;
-  final bool selected;
-  final double periodReturnPct;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(8),
-      haptic: CntHapticLevel.selection,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? c.elevated : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? c.borderStrong : Colors.transparent,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: benchmark
-                    .colorFor(c)
-                    .withValues(alpha: selected ? 1.0 : 0.35),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              benchmark.label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: selected ? c.textPrimary : c.textSecondary,
-              ),
-            ),
-            if (selected && periodReturnPct.isFinite) ...[
-              const SizedBox(width: 5),
-              Text(
-                AppFormatters.percent(periodReturnPct),
-                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

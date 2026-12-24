@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -84,51 +87,72 @@ class _ChartGalleryState extends State<ChartGallery> {
       ChartCase.flow,
       ChartCase.micro,
     ].contains(item);
-    final indices = List.generate(empty ? 0 : period, (i) => 12 - period + i);
+    final decade = period == 120;
+    final indices = List.generate(
+      empty ? 0 : period,
+      (i) => decade ? i : 12 - period + i,
+    );
+    String date(int i) =>
+        decade ? '${months[i % 12]}/${2017 + i ~/ 12}' : months[i];
+    double trend(int i) => decade
+        ? i * 1.06 +
+              math.sin(i * .33) * 9 +
+              math.sin(i * 1.62) * 3 -
+              (i >= 38 && i < 45 ? 25 : 0)
+        : change[i];
     final monthly = [
-      for (final i in indices)
-        MonthlyDividendBarPoint(
-          monthLabel: months[i],
-          received: (i + 1) * 32.0 + change[i] * 18 + 76,
-          announced: item == ChartCase.monthly && i >= 9 ? 95.0 : 0,
-          estimated: item == ChartCase.monthly && i >= 10 ? 110.0 : 0,
-          prevYear: 72 + i * 33.0,
-        ),
+      if (item == ChartCase.monthly || item == ChartCase.comparison)
+        for (final i in indices)
+          MonthlyDividendBarPoint(
+            monthLabel: months[i],
+            received: (i + 1) * 32.0 + change[i] * 18 + 76,
+            announced: item == ChartCase.monthly && i >= 9 ? 95.0 : 0,
+            estimated: item == ChartCase.monthly && i >= 10 ? 110.0 : 0,
+            prevYear: 72 + i * 33.0,
+          ),
     ];
+    final width = MediaQuery.sizeOf(context).width;
+    final height = width >= 768 ? 302.0 : 246.0;
     final graph = switch (item) {
       ChartCase.wealth => CntWealthEvolutionChart(
+        height: height,
         isMasked: masked,
         data: [
           for (final i in indices)
             WealthPoint(
-              label: months[i],
+              label: date(i),
               invested: 240000 + i * 7200.0,
-              wealth: (240000 + i * 7200) * (1 + change[i] / 100),
+              wealth: decade && i >= 66 && i <= 69
+                  ? null
+                  : (240000 + i * 7200) * (1 + trend(i) / 100),
             ),
         ],
       ),
       ChartCase.returns => CntBenchmarkReturnChart(
+        height: height,
         activeBenchmarks: benchmarks,
         data: [
           for (final i in indices)
             BenchmarkReturnPoint(
-              label: months[i],
-              personalPct: change[i],
+              label: date(i),
+              personalPct: trend(i),
               cdiPct: i * .93,
               ipcaPct: i * .32,
-              ibovPct: change[i] * .78 + i * .13,
+              ibovPct: trend(i) * .78 + i * .13,
               ifixPct: i * .55,
-              sp500Pct: change[i] * .65 - i * .5,
+              sp500Pct: trend(i) * .65 - i * .5,
             ),
         ],
       ),
       ChartCase.monthly => CntStackedDividendsChart(
+        height: height,
         data: monthly,
         isMasked: masked,
         selectedMonthIndex: selected,
         onMonthTapped: (i) => setState(() => selected = i),
       ),
       ChartCase.annual => CntAnnualDividendsChart(
+        height: height,
         isMasked: masked,
         data: [
           if (!empty)
@@ -142,12 +166,14 @@ class _ChartGalleryState extends State<ChartGallery> {
         ],
       ),
       ChartCase.comparison => CntMonthlyComparisonBarChart(
+        height: height,
         data: monthly,
         isMasked: masked,
         previousLabel: '2024',
         currentLabel: '2025',
       ),
       ChartCase.fundamentals => CntFundamentalsBarChart(
+        height: height,
         primaryLabel: 'DY',
         secondaryLabel: 'ROE',
         valueSuffix: '%',
@@ -162,6 +188,7 @@ class _ChartGalleryState extends State<ChartGallery> {
         ],
       ),
       ChartCase.focus => CntFocusHistoryChart(
+        height: height,
         unitSuffix: '%',
         data: [
           for (final i in indices)
@@ -175,6 +202,7 @@ class _ChartGalleryState extends State<ChartGallery> {
         ],
       ),
       ChartCase.fire => CntFireProjectionChart(
+        height: height,
         isMasked: masked,
         fireTargetBrl: 800000,
         showScenarios: scenarios,
@@ -249,37 +277,93 @@ class _ChartGalleryState extends State<ChartGallery> {
     return Scaffold(
       backgroundColor: c.canvas,
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 768 ? 12 : 24,
+        padding: EdgeInsets.symmetric(
+          horizontal: width < 768 ? 12 : 24,
+          vertical: 10,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Visualização   /   Dados fictícios', style: t.label),
-            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Dados fictícios', style: t.label),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (personal)
+                      IconButton(
+                        tooltip: masked ? 'Mostrar valores' : 'Ocultar valores',
+                        icon: Icon(
+                          masked ? LucideIcons.eye : LucideIcons.eyeOff,
+                          size: 18,
+                        ),
+                        onPressed: () =>
+                            context.read<PrivacyCubit>().setMasked(!masked),
+                      ),
+                    if (item != ChartCase.micro)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: c.textSecondary,
+                          textStyle: t.label,
+                        ),
+                        onPressed: () => setState(() {
+                          empty = !empty;
+                          selected = null;
+                        }),
+                        child: Text(
+                          empty ? 'Restaurar série' : 'Simular vazio',
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             CntSectionCard(
-              title: item.title,
-              subtitle: item == ChartCase.fire && masked
-                  ? 'Cenários em reais de hoje'
-                  : item.subtitle,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 16,
+                    runSpacing: 16,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: t.sectionTitle.copyWith(
+                              fontSize: 22,
+                              letterSpacing: -.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item == ChartCase.fire && masked
+                                ? 'Cenários em reais de hoje'
+                                : item.subtitle,
+                            style: t.label,
+                          ),
+                        ],
+                      ),
                       if ([
                         ChartCase.wealth,
                         ChartCase.monthly,
                         ChartCase.comparison,
                         ChartCase.returns,
                       ].contains(item))
-                        CntSegmentedTabs<int>(
-                          items: const [
+                        CntChartTabs<int>(
+                          items: [
                             (id: 6, label: '6 meses'),
                             (id: 12, label: '12 meses'),
+                            if (item == ChartCase.wealth ||
+                                item == ChartCase.returns)
+                              (id: 120, label: '10 anos'),
                           ],
                           selected: period,
                           onChanged: (p) => setState(() {
@@ -293,50 +377,36 @@ class _ChartGalleryState extends State<ChartGallery> {
                           selected: scenarios,
                           onTap: () => setState(() => scenarios = !scenarios),
                         ),
-                      if (personal)
-                        IconButton(
-                          tooltip: masked
-                              ? 'Mostrar valores'
-                              : 'Ocultar valores',
-                          icon: Icon(
-                            masked ? LucideIcons.eye : LucideIcons.eyeOff,
-                            size: 18,
-                          ),
-                          onPressed: () =>
-                              context.read<PrivacyCubit>().setMasked(!masked),
-                        ),
-                      if (item != ChartCase.micro)
-                        TextButton(
-                          onPressed: () => setState(() {
-                            empty = !empty;
-                            selected = null;
-                          }),
-                          child: Text(
-                            empty ? 'Restaurar série' : 'Simular vazio',
-                          ),
-                        ),
                     ],
                   ),
-                  if (item == ChartCase.returns)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final b in BenchmarkSeriesKey.values)
-                            CntFilterChip(
-                              label: b.label,
-                              selected: benchmarks.contains(b),
-                              onTap: () => setState(() {
-                                if (!benchmarks.remove(b)) benchmarks.add(b);
-                              }),
-                            ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: width >= 768 ? 30 : 22),
                   graph,
+                  if (item == ChartCase.returns) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: width >= 768 ? 14 : 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (width >= 768) Text('Comparar com', style: t.label),
+                        for (final b in BenchmarkSeriesKey.values)
+                          CntChartReference(
+                            label: b.label,
+                            color: b.colorFor(c),
+                            selected: benchmarks.contains(b),
+                            onTap: () => setState(() {
+                              if (!benchmarks.remove(b)) benchmarks.add(b);
+                            }),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (decade && !empty && item == ChartCase.wealth) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '120 meses · Sem saldo de jul a out de 2022.',
+                      style: t.label,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -368,7 +438,7 @@ class _ChartGalleryState extends State<ChartGallery> {
       slices: empty ? [] : parts,
       selectedIndex: selected,
       onSliceTapped: pick,
-      size: 216,
+      size: MediaQuery.sizeOf(context).width >= 768 ? 268 : 216,
     );
     if (empty) return ring;
     final list = Column(
@@ -381,16 +451,41 @@ class _ChartGalleryState extends State<ChartGallery> {
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
               decoration: BoxDecoration(
                 color: selected == i ? c.primarySoft : null,
-                border: Border(bottom: BorderSide(color: c.borderSubtle)),
+                borderRadius: CntRadius.controls,
               ),
               child: Row(
                 children: [
-                  Container(width: 10, height: 10, color: parts[i].color),
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: parts[i].color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(parts[i].label, style: t.body)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(parts[i].label, style: t.body),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          borderRadius: CntRadius.controls,
+                          minHeight: 4,
+                          backgroundColor: c.borderSubtle,
+                          color: parts[i].color,
+                          value: parts[i].percentage / 100,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 20),
                   Text(
                     '${parts[i].percentage.toInt()}%',
-                    style: t.bodySemiBold,
+                    style: t.bodySemiBold.copyWith(
+                      fontFeatures: CntTheme.tabular,
+                    ),
                   ),
                 ],
               ),

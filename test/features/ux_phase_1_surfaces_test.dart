@@ -95,6 +95,71 @@ void main() {
     matching: find.byType(TextField),
   );
 
+  testWidgets(
+    'Uma venda inválida revela o primeiro campo e revalida o total ao corrigir',
+    (tester) async {
+      size(tester, 360, 640);
+      final bloc = portfolio();
+      final search = _Search();
+      when(() => search.state).thenReturn(const MarketSearchState());
+      when(() => search.stream).thenAnswer((_) => const Stream.empty());
+      await host(
+        tester,
+        bloc,
+        BlocProvider<MarketSearchBloc>.value(
+          value: search,
+          child: const QuickComposerSheet(
+            initialTicker: 'TESTE3',
+            initialTxType: TransactionType.venda,
+          ),
+        ),
+      );
+
+      Future<void> review() async {
+        final button = find.text('Revisar venda');
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      const quantityError = 'Informe uma quantidade maior que zero.';
+      const priceError = 'Informe um preço unitário maior que zero.';
+      expect(find.text(quantityError), findsNothing);
+      await review();
+      expect(find.text(quantityError), findsOneWidget);
+      expect(find.text(priceError), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field('Quantidade')).focusNode!.hasFocus,
+        isTrue,
+      );
+      expect(field('Quantidade').hitTestable(), findsOneWidget);
+
+      await tester.enterText(field('Quantidade'), '2');
+      await tester.pumpAndSettle();
+      expect(find.text(quantityError), findsNothing);
+      await review();
+      expect(
+        tester.widget<TextField>(field('Preço unitário')).focusNode!.hasFocus,
+        isTrue,
+      );
+      await tester.enterText(field('Preço unitário'), '35,50');
+      await tester.pumpAndSettle();
+      expect(find.text(priceError), findsNothing);
+      expect(find.textContaining('Informe um total maior'), findsNothing);
+      expect(
+        tester
+            .widget<TextField>(field('Total da operação (BRL)'))
+            .controller!
+            .text,
+        '71,00',
+      );
+      await review();
+      expect(find.text('Registrar venda no extrato'), findsOneWidget);
+      verifyNever(() => bloc.add(any()));
+    },
+  );
+
   test('V10 profile DTO does not collapse known zero, missing price or negative P/L', () {
     final missing = DynamicAssetProfileModel.fromJson({
       'fundamentals': {'pl': -2.0, 'pvp': 0.0},

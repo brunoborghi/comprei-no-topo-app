@@ -1,12 +1,12 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum FilterArea {
   assets('Meus Ativos', 'Ticker, empresa ou setor'),
-  ledger('Proventos e Extrato', 'Ticker, tipo ou observação'),
+  ledger('Extrato', 'Ticker, tipo ou observação'),
   news('Notícias', 'Manchete, veículo ou ticker'),
   calendar('Calendário', 'Evento, categoria ou ticker');
 
@@ -94,6 +94,7 @@ class PortfolioFilters extends StatelessWidget {
     key: ValueKey(area),
     controller: controller,
     placeholder: area.hint,
+    compactSearch: area == FilterArea.assets,
     applied: applied,
     empty: const PortfolioCriteria(),
     tags: applied.tags,
@@ -109,47 +110,35 @@ class PortfolioFilters extends StatelessWidget {
     ValueChanged<PortfolioCriteria> edit,
     bool wide,
   ) {
-    final c = context.cnt;
     Widget choice(
       String label,
       bool selected,
       PortfolioCriteria next, {
       bool multi = false,
-    }) => Semantics(
+    }) => CntFilterChip(
+      label: label,
       selected: selected,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.standard,
-          minimumSize: const Size(44, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          foregroundColor: selected ? c.primary : c.textPrimary,
-          backgroundColor: selected ? c.primarySoft : null,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-        onPressed: () => edit(next),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (multi) ...[
-              Icon(
-                selected ? LucideIcons.checkSquare : LucideIcons.square,
-                size: 17,
-              ),
-              const SizedBox(width: 8),
-            ],
-            Flexible(child: Text(label)),
-          ],
+      multi: multi,
+      onTap: () => edit(next),
+    );
+    Widget flag(PortfolioFlag f) => ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 400),
+      child: SizedBox(
+        width: double.infinity,
+        child: choice(
+          f.label,
+          draft.flags.contains(f),
+          draft.toggle(f),
+          multi: true,
         ),
       ),
     );
-    Widget flag(PortfolioFlag f) =>
-        choice(f.label, draft.flags.contains(f), draft.toggle(f), multi: true);
     Widget group(String title, List<Widget> options) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: context.cntText.labelSemiBold),
-        const SizedBox(height: 10),
-        Wrap(spacing: 10, runSpacing: 8, children: options),
+        const SizedBox(height: 5),
+        Wrap(spacing: 8, runSpacing: 2, children: options),
       ],
     );
     final groups = switch (area) {
@@ -224,7 +213,7 @@ class PortfolioFilters extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         groups.first,
-        if (groups.length > 1) ...[const SizedBox(height: 20), groups.last],
+        if (groups.length > 1) ...[const SizedBox(height: 16), groups.last],
       ],
     );
   }

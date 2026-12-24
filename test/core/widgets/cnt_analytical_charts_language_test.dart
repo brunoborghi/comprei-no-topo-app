@@ -1,10 +1,33 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  Future<void> inspect(
+    WidgetTester tester,
+    Finder plot,
+    List<String> rows,
+  ) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getTopLeft(plot) + const Offset(5, 45));
+    await tester.pump();
+    final tooltip = find.byKey(const ValueKey('cnt-chart-tooltip'));
+    expect(tooltip, findsOneWidget);
+    final content = tester.widget<Container>(tooltip).child! as Column;
+    expect(content.crossAxisAlignment, CrossAxisAlignment.start);
+    for (final row in rows) {
+      expect(
+        find.descendant(of: tooltip, matching: find.text(row)),
+        findsOneWidget,
+      );
+    }
+  }
+
   Widget wrap(Widget child) {
     return MaterialApp(
       theme: CntTheme.light(),
@@ -47,20 +70,13 @@ void main() {
       expect(chart.data.lineBarsData.first.belowBarData.show, isTrue);
       expect(chart.data.lineBarsData.first.belowBarData.gradient, isNotNull);
 
-      final spots = [
-        LineBarSpot(
-          chart.data.lineBarsData.first,
-          0,
-          chart.data.lineBarsData.first.spots.first,
-        ),
-      ];
-      final tooltip = chart.data.lineTouchData.touchTooltipData.getTooltipItems(
-        spots,
-      );
-      expect(tooltip, isNotEmpty);
-      expect(tooltip.first!.text, contains('Jan/26'));
-      expect(tooltip.first!.text, contains('Sua carteira'));
-      expect(tooltip.first!.textAlign, TextAlign.left);
+      await inspect(tester, find.byType(LineChart), [
+        'Jan/26',
+        'Sua carteira',
+        '+1,20%',
+        'CDI',
+        '+0,80%',
+      ]);
     },
   );
 
@@ -82,19 +98,13 @@ void main() {
     final chart = tester.widget<LineChart>(find.byType(LineChart));
     expect(chart.data.lineBarsData.first.belowBarData.show, isTrue);
 
-    final spots = [
-      LineBarSpot(
-        chart.data.lineBarsData.first,
-        0,
-        chart.data.lineBarsData.first.spots.first,
-      ),
-    ];
-    final tooltip = chart.data.lineTouchData.touchTooltipData.getTooltipItems(
-      spots,
-    );
-    expect(tooltip.first!.text, contains('S1'));
-    expect(tooltip.first!.text, contains('2026'));
-    expect(tooltip.first!.textAlign, TextAlign.left);
+    await inspect(tester, find.byType(LineChart), [
+      'S1',
+      '2026',
+      '12,50%',
+      '2027',
+      '10,50%',
+    ]);
   });
 
   testWidgets(
@@ -116,18 +126,12 @@ void main() {
         ),
       );
 
-      final chart = tester.widget<BarChart>(find.byType(BarChart));
-      final group = chart.data.barGroups.first;
-      final item = chart.data.barTouchData.touchTooltipData.getTooltipItem(
-        group,
-        0,
-        group.barRods.first,
-        0,
-      );
-      expect(item, isNotNull);
-      expect(item!.text, contains('Jan/26'));
-      expect(item.text, contains('Recebido'));
-      expect(item.textAlign, TextAlign.left);
+      await inspect(tester, find.byType(BarChart), [
+        'Jan/26',
+        'Recebido',
+        'Anunciado',
+        'Estimado',
+      ]);
     },
   );
 

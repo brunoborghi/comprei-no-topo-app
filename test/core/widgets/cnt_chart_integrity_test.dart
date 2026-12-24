@@ -2,14 +2,17 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  Widget canvas(Widget child) => MaterialApp(
+  Widget canvas(Widget child, {double width = 340}) => MaterialApp(
     theme: CntTheme.dark(),
     home: Scaffold(
-      body: SingleChildScrollView(child: SizedBox(width: 340, child: child)),
+      body: SingleChildScrollView(
+        child: SizedBox(width: width, child: child),
+      ),
     ),
   );
   testWidgets('Ampliação mantém escala vertical, posição e valor exato', (
@@ -114,16 +117,27 @@ void main() {
               ),
             ],
           ),
+          width: 720,
         ),
       );
-      final chart = tester.widget<BarChart>(find.byType(BarChart)).data;
-      final group = chart.barGroups.first;
-      final text = chart.barTouchData.touchTooltipData
-          .getTooltipItem(group, 0, group.barRods.first, 0)!
-          .text;
-      expect(text, contains('2021'));
-      expect(text, contains('2024'));
-      expect(text, isNot(contains('456')));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer();
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(BarChart)));
+      await tester.pump();
+      final tooltip = find.byKey(const ValueKey('cnt-chart-tooltip'));
+      for (final year in ['2021', '2024']) {
+        expect(
+          find.descendant(of: tooltip, matching: find.text(year)),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(of: tooltip, matching: find.textContaining('•••')),
+        findsNWidgets(2),
+      );
+      expect(find.textContaining('456'), findsNothing);
+      expect(find.textContaining('123'), findsNothing);
       await tester.tap(find.byTooltip('Ver dados do gráfico'));
       await tester.pumpAndSettle();
       expect(find.textContaining('123'), findsNothing);
@@ -131,18 +145,12 @@ void main() {
     },
   );
   test('Largura de barras e intervalos seguem a área interna', () {
-    final frame = CntPlotLayout(320, 1, 12, 11, (_) {}, 0);
+    const frame = CntPlotLayout(320, 1, 12, 0, CntPlotKind.columns);
     expect(
       (frame.rod(20, groups: 2) * 2 + frame.gap) * 12,
       lessThan(frame.plot),
     );
-    expect(
-      List.generate(12, (i) => i).where((i) => frame.showLabel(i)),
-      containsAll([0, 11]),
-    );
-    expect(
-      List.generate(12, (i) => i).where((i) => frame.showLabel(i)).length,
-      greaterThan(2),
-    );
+    expect(frame.ticks(58), containsAll([0, 11]));
+    expect(frame.ticks(58).length, greaterThan(2));
   });
 }

@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -304,7 +306,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
         ],
       ),
     const SizedBox(height: 14),
-    CntSegmentedTabs<_CvmSubTab>(
+    CntUnderlineTabs<_CvmSubTab>.labels(
       selected: _tab,
       expand: true,
       onChanged: (next) => setState(() => _tab = next),
@@ -335,47 +337,68 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        headingRowHeight: 36,
-        dataRowMinHeight: 34,
-        dataRowMaxHeight: 40,
-        columnSpacing: 24,
-        horizontalMargin: 12,
-        columns: [
-          for (final h in headers)
-            DataColumn(
-              label: Text(
-                h,
-                style: t.micro.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: c.textSecondary,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide =
+            box.maxWidth >= 610 * MediaQuery.textScalerOf(context).scale(1);
+        Widget line(List<String> values, {bool header = false}) => Row(
+          spacing: 10,
+          children: [
+            for (final (i, value) in values.indexed)
+              Expanded(
+                flex: i == 0 ? 1 : 2,
+                child: Text(
+                  value,
+                  textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                  style: header
+                      ? CntTableHeader.style(context)
+                      : i == 0
+                      ? t.labelSemiBold
+                      : t.tableValue,
                 ),
               ),
-            ),
-        ],
-        rows: [
-          for (final row in rows)
-            DataRow(
-              cells: [
-                for (var i = 0; i < row.length; i++)
-                  DataCell(
-                    Text(
-                      row[i],
-                      style: i == 0
-                          ? t.labelSemiBold
-                          : CntTheme.monoNum(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: c.textPrimary,
-                            ),
-                    ),
-                  ),
-              ],
-            ),
-        ],
-      ),
+          ],
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              CntTableHeader(inset: 10, child: line(headers, header: true)),
+            for (final (i, values) in rows.indexed)
+              CntDataRow(
+                index: i,
+                inset: 10,
+                child: wide
+                    ? line(values)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            values.first,
+                            style: t.tableValue.copyWith(color: c.accent),
+                            semanticsLabel: '${headers.first} ${values.first}',
+                          ),
+                          CntMetricGrid(
+                            minWidth: 122,
+                            children: [
+                              for (var j = 1; j < headers.length; j++)
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 2,
+                                  children: [
+                                    Text(headers[j], style: t.micro),
+                                    Text(values[j], style: t.tableValue),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -387,38 +410,9 @@ class _RatioMiniCard extends StatelessWidget {
   final String? value;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: t.micro.copyWith(color: c.textSecondary)),
-          const SizedBox(height: 4),
-          if (value == null)
-            const CntBone(.65, 20)
-          else
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value!,
-                style: CntTheme.monoNum(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: c.textPrimary,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CntKpiCard(
+    tone: CntCardTone.inset,
+    label: label,
+    value: value == null ? null : Text(value!),
+  );
 }

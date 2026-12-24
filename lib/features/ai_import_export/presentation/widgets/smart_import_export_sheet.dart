@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 import 'dart:convert';
 
@@ -129,7 +131,7 @@ class _TransferPanelState extends State<_TransferPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
+    final tabs = DefaultTabController.of(context);
     final bloc = widget.factory == null
         ? context.read<SmartImportBloc>()
         : _owned;
@@ -159,15 +161,17 @@ class _TransferPanelState extends State<_TransferPanel> {
             ],
           ),
         ),
-        TabBar(
-          dividerColor: semantic.borderSubtle,
-          indicatorColor: semantic.primary,
-          labelColor: semantic.primary,
-          unselectedLabelColor: semantic.textSecondary,
-          tabs: const [
-            Tab(text: 'Importar'),
-            Tab(text: 'Exportar'),
-          ],
+        ListenableBuilder(
+          listenable: tabs,
+          builder: (context, _) => CntUnderlineTabs<int>.labels(
+            expand: true,
+            items: const [
+              (id: 0, label: 'Importar'),
+              (id: 1, label: 'Exportar'),
+            ],
+            selected: tabs.index,
+            onChanged: tabs.animateTo,
+          ),
         ),
         Expanded(
           child: TabBarView(
@@ -398,7 +402,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: _picking ? null : () => _pickFile(context),
-                    icon: const Icon(Icons.folder_open_rounded),
+                    icon: const Icon(LucideIcons.folderOpen),
                     label: Text(
                       _picking
                           ? 'Abrindo seletor…'
@@ -682,11 +686,10 @@ class _SmartImportTabState extends State<_SmartImportTab>
         Divider(color: semantic.borderSubtle, height: 1),
         Padding(
           padding: const EdgeInsets.all(14),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
             children: [
               if (_sample) const Text('Simulação local · sem gravação'),
               if (state.unresolved > 0)
@@ -694,34 +697,36 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   'Escolha importar ou ignorar em ${state.unresolved} linha(s).',
                 ),
               if (blocked) const Text('Atualize a carteira antes de importar.'),
-              TextButton(
-                onPressed: () => context.read<SmartImportBloc>().add(
-                  const SmartImportReset(),
+              CntActionBar(
+                secondary: CntCancelButton(
+                  onPressed: () => context.read<SmartImportBloc>().add(
+                    const SmartImportReset(),
+                  ),
                 ),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton.icon(
-                onPressed:
-                    _sample ||
-                        blocked ||
-                        state.unresolved > 0 ||
-                        (state.actionableCount == 0 && state.checkpoint == null)
-                    ? null
-                    : () {
-                        final pState = context.read<PortfolioBloc>().state;
-                        context.read<SmartImportBloc>().add(
-                          SmartImportCommitRequested(
-                            ownerId: pState.ownerId,
-                            isAuthenticated: pState.isAuthenticated,
-                            currentSnapshot: pState.snapshot,
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: Text(
-                  state.checkpoint == null
-                      ? 'Importar (${state.actionableCount})'
-                      : 'Retomar (${state.actionableCount})',
+                primary: FilledButton.icon(
+                  onPressed:
+                      _sample ||
+                          blocked ||
+                          state.unresolved > 0 ||
+                          (state.actionableCount == 0 &&
+                              state.checkpoint == null)
+                      ? null
+                      : () {
+                          final pState = context.read<PortfolioBloc>().state;
+                          context.read<SmartImportBloc>().add(
+                            SmartImportCommitRequested(
+                              ownerId: pState.ownerId,
+                              isAuthenticated: pState.isAuthenticated,
+                              currentSnapshot: pState.snapshot,
+                            ),
+                          );
+                        },
+                  icon: const Icon(LucideIcons.check, size: 18),
+                  label: Text(
+                    state.checkpoint == null
+                        ? 'Importar (${state.actionableCount})'
+                        : 'Retomar (${state.actionableCount})',
+                  ),
                 ),
               ),
             ],
@@ -965,60 +970,89 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                   style: t.micro.copyWith(color: c.negative),
                 ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('portfolio_reset_confirm_field'),
-                      controller: _confirmController,
-                      enabled: !busy && !unavailable,
-                      autocorrect: false,
-                      onChanged: (value) => setState(
-                        () => _confirmedPreview = value.trim() == phrase
-                            ? preview
-                            : null,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Digite $phrase',
-                        isDense: true,
-                        filled: true,
-                        fillColor: c.card,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: c.borderStrong),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final stack =
+                      box.maxWidth <
+                      MediaQuery.textScalerOf(context).scale(370);
+                  return Flex(
+                    direction: stack ? Axis.vertical : Axis.horizontal,
+                    crossAxisAlignment: stack
+                        ? CrossAxisAlignment.stretch
+                        : CrossAxisAlignment.start,
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        flex: stack ? 0 : 1,
+                        child: CntFieldWell(
+                          label: 'Confirmação',
+                          enabled: !busy && !unavailable,
+                          errorText:
+                              !busy &&
+                                  !unavailable &&
+                                  _confirmController.text.trim().isNotEmpty &&
+                                  !phrase.startsWith(
+                                    _confirmController.text.trim(),
+                                  )
+                              ? 'Digite $phrase em letras maiúsculas.'
+                              : null,
+                          child: TextField(
+                            key: const Key('portfolio_reset_confirm_field'),
+                            controller: _confirmController,
+                            enabled: !busy && !unavailable,
+                            autocorrect: false,
+                            onChanged: (value) => setState(
+                              () => _confirmedPreview = value.trim() == phrase
+                                  ? preview
+                                  : null,
+                            ),
+                            decoration: CntFieldWell.innerDecoration(
+                              context,
+                              hintText: 'Digite $phrase',
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton(
-                    key: const Key('portfolio_reset_confirm_button'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: c.negative,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed:
-                        (_confirmedPreview == preview && !busy && !unavailable)
-                        ? () {
-                            context.read<PortfolioBloc>().add(
-                              PortfolioResetRequested(
-                                confirmPhrase: _confirmController.text.trim(),
-                                preview: preview,
-                              ),
-                            );
-                            _confirmController.clear();
-                            setState(() => _confirmedPreview = null);
-                          }
-                        : null,
-                    child: Text(
-                      busy
-                          ? 'Aguarde…'
-                          : restore
-                          ? 'Restaurar'
-                          : 'Zerar Carteira',
-                    ),
-                  ),
-                ],
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: stack
+                              ? 0
+                              : MediaQuery.textScalerOf(context).scale(26),
+                        ),
+                        child: FilledButton(
+                          key: const Key('portfolio_reset_confirm_button'),
+                          style: CntActionStyles.of(
+                            context,
+                            CntActionKind.danger,
+                          ),
+                          onPressed:
+                              (_confirmedPreview == preview &&
+                                  !busy &&
+                                  !unavailable)
+                              ? () {
+                                  context.read<PortfolioBloc>().add(
+                                    PortfolioResetRequested(
+                                      confirmPhrase: _confirmController.text
+                                          .trim(),
+                                      preview: preview,
+                                    ),
+                                  );
+                                  _confirmController.clear();
+                                  setState(() => _confirmedPreview = null);
+                                }
+                              : null,
+                          child: Text(
+                            busy
+                                ? 'Aguarde…'
+                                : restore
+                                ? 'Restaurar'
+                                : 'Zerar Carteira',
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               if (unavailable)
                 Text(
@@ -1088,78 +1122,71 @@ class ImportReviewRow extends StatelessWidget {
       ImportMatchStatus.conflito => semantic.warning,
     };
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CntPending(
-              loading: row == null,
-              label: 'Preparando prévia',
-              placeholder: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    return CntDataRow(
+      index: line,
+      inset: 12,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CntPending(
+            loading: row == null,
+            label: 'Preparando prévia',
+            placeholder: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(flex: 2, child: CntBone(.72, 15)),
+                    Expanded(flex: 3, child: CntBone(.8, 12)),
+                  ],
+                ),
+                SizedBox(height: 10),
+                CntBone(.74, 12),
+              ],
+            ),
+            child: row == null
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(flex: 2, child: CntBone(.72, 15)),
-                      Expanded(flex: 3, child: CntBone(.8, 12)),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(row.ticker, style: context.cntText.tableValue),
+                          Text(
+                            'Linha $line · ${row.matchStatus.label}',
+                            style: context.cntText.labelSemiBold.copyWith(
+                              color: statusColor(row.matchStatus),
+                            ),
+                          ),
+                          Text(
+                            '${row.date.isEmpty ? 'Data inválida' : CntFormat.dateBr(row.date)} · ${row.type.label} · ${row.currency.code}',
+                            style: context.cntText.micro,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${row.currency.code == 'USD' ? AppFormatters.usd(row.totalBrl) : AppFormatters.brl(row.totalBrl)} · ${row.reason}',
+                        style: context.cntText.labelSemiBold,
+                        softWrap: true,
+                      ),
                     ],
                   ),
-                  SizedBox(height: 10),
-                  CntBone(.74, 12),
-                ],
-              ),
-              child: row == null
-                  ? const SizedBox.shrink()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              row.ticker,
-                              style: AppTypography.mono(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: semantic.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              'Linha $line · ${row.matchStatus.label}',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: statusColor(row.matchStatus),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            Text(
-                              '${row.date.isEmpty ? 'Data inválida' : CntFormat.dateBr(row.date)} · ${row.type.label} · ${row.currency.code}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${row.currency.code == 'USD' ? AppFormatters.usd(row.totalBrl) : AppFormatters.brl(row.totalBrl)} · ${row.reason}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                          softWrap: true,
-                        ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 8),
-            DropdownButton<ImportRowAction>(
-              isExpanded: true,
+          ),
+          const SizedBox(height: 8),
+          CntFieldWell(
+            label: 'Ação na importação',
+            enabled: row != null,
+            padding: EdgeInsets.zero,
+            child: CntDropdown<ImportRowAction>(
               hint: const Text('Escolha uma ação'),
               value: row == null || row.action == ImportRowAction.revisar
                   ? null
                   : row.action == ImportRowAction.mesclar
                   ? ImportRowAction.ignorar
                   : row.action,
-              underline: const SizedBox.shrink(),
               items: const [ImportRowAction.importar, ImportRowAction.ignorar]
                   .map(
                     (a) => DropdownMenuItem(
@@ -1186,8 +1213,8 @@ class ImportReviewRow extends StatelessWidget {
                       }
                     },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

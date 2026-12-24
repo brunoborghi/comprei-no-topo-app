@@ -8,9 +8,18 @@ class BcbMacroAndEttjSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final isDesktop = MediaQuery.sizeOf(context).width >= 900;
+    final width =
+        MediaQuery.sizeOf(context).width /
+        MediaQuery.textScalerOf(context).scale(1);
+    final isDesktop = width >= 900;
 
-    Widget rateGrid(List<Widget> rateCards) => isDesktop
+    Widget rateGrid(List<Widget> rateCards) => width < 340
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: rateCards,
+          )
+        : isDesktop
         ? CntEqualHeightRow(gap: 12, children: rateCards)
         : Column(
             children: [
@@ -162,55 +171,19 @@ class _MacroRateTile extends StatelessWidget {
   final Object? source;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.borderSubtle),
+  Widget build(BuildContext context) => CntKpiCard(
+    tone: CntCardTone.inset,
+    label: label,
+    valueColor: accent,
+    value: value == null ? null : Text(value!),
+    caption: switch (source) {
+      final Map data => Tooltip(
+        message: "Fonte: ${data['source'] ?? 'não informada'}",
+        child: Text(formatRateSource(data)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.micro.copyWith(color: c.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          if (value == null)
-            const CntBone(.8, 24)
-          else
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value!,
-                style: CntTheme.monoNum(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: accent,
-                ),
-              ),
-            ),
-          if (source case final Map data) ...[
-            const SizedBox(height: 6),
-            Tooltip(
-              message: "Fonte: ${data['source'] ?? 'não informada'}",
-              child: Text(
-                formatRateSource(data),
-                style: t.micro.copyWith(color: c.textSecondary),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+      _ => null,
+    },
+  );
 }
 
 String formatRateSource(Map<dynamic, dynamic> data) {

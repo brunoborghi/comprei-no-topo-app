@@ -487,28 +487,31 @@ class _ControlSheetBody extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               onPressed: blocked
                   ? null
                   : () {
                       Navigator.of(context).pop();
                       SmartImportExportSheet.show(context);
                     },
-              icon: const Icon(LucideIcons.fileSpreadsheet, size: 15),
+              icon: const Icon(LucideIcons.fileSpreadsheet),
               label: const Text('Importar / Exportar (XLSX, CSV, JSON)'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               onPressed: blocked
                   ? null
                   : () {
                       Navigator.of(context).pop();
                       CustomProductsOverlay.show(context);
                     },
-              icon: const Icon(LucideIcons.landmark, size: 15),
+              icon: const Icon(LucideIcons.landmark),
               label: const Text('Outros Ativos'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               onPressed: blocked
                   ? null
                   : () {
@@ -517,11 +520,12 @@ class _ControlSheetBody extends StatelessWidget {
                       );
                       Navigator.of(context).pop();
                     },
-              icon: const Icon(LucideIcons.refreshCw, size: 15),
+              icon: const Icon(LucideIcons.refreshCw),
               label: const Text('Forçar sincronização de cotações'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               key: const Key('account_recalculate_portfolio_button'),
               onPressed: blocked
                   ? null
@@ -531,7 +535,7 @@ class _ControlSheetBody extends StatelessWidget {
                       );
                       Navigator.of(context).pop();
                     },
-              icon: const Icon(LucideIcons.rotateCcw, size: 15),
+              icon: const Icon(LucideIcons.rotateCcw),
               label: const Text('Recalcular carteira'),
             ),
             const SizedBox(height: 8),

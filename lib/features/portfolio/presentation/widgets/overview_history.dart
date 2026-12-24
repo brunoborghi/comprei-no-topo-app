@@ -97,8 +97,9 @@ class OverviewHistory {
   static List<WealthPoint> balances(
     List<MonthlyWealthPointEntity> history,
     Map<String, dynamic>? report,
-    int? limit,
-  ) {
+    int? limit, {
+    ({String month, double balance, double invested})? current,
+  }) {
     final byMonth = {
       for (final p in history)
         p.month: WealthPoint(
@@ -135,6 +136,27 @@ class OverviewHistory {
       }
     }
     final keys = byMonth.keys.toList()..sort();
+    // Only the provisional point may follow live quotes from the overview.
+    final daily = report?['dailyTwr'];
+    final months = daily is Map ? daily['months'] : null;
+    final last = months is List && months.isNotEmpty ? months.last : null;
+    final through = report?['through'];
+    if (current != null &&
+        current.balance.isFinite &&
+        current.balance > 0 &&
+        current.invested.isFinite &&
+        keys.lastOrNull == current.month &&
+        through is String &&
+        through.startsWith('${current.month}-') &&
+        last is Map &&
+        last['month'] == current.month &&
+        last['provisional'] == true) {
+      byMonth[current.month] = WealthPoint(
+        label: byMonth[current.month]!.label,
+        wealth: current.balance,
+        invested: current.invested,
+      );
+    }
     return keys.reversed
         .take(limit ?? keys.length)
         .map((k) => byMonth[k]!)

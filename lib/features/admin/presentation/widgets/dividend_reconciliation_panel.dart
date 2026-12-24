@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -8,6 +9,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class DividendReconciliationPanel extends StatefulWidget {
   const DividendReconciliationPanel({super.key});
@@ -66,6 +68,7 @@ class _DividendReconciliationPanelState
                         flex: compact ? 0 : 1,
                         child: CntFieldWell(
                           label: 'Ticker',
+                          enabled: !state.busy,
                           child: TextField(
                             key: const Key('admin_dividend_ticker_field'),
                             controller: _tickerController,
@@ -82,39 +85,30 @@ class _DividendReconciliationPanelState
                         ),
                       ),
                       const SizedBox(width: 12, height: 12),
-                      CntPressable(
+                      FilledButton.icon(
                         key: const Key('admin_dividend_consult_button'),
-                        onTap: state.busy
+                        style: state.diagnosis == null
                             ? null
-                            : () => context
-                                  .read<DividendReconciliationCubit>()
-                                  .diagnose(_tickerController.text),
-                        child: Container(
-                          alignment: Alignment.center,
-                          constraints: const BoxConstraints(minHeight: 44),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: state.busy
-                                ? c.borderSubtle
-                                : c.primaryButtonBg,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            state.status == DividendReconciliationStatus.loading
-                                ? 'Consultando…'
-                                : state.status ==
-                                      DividendReconciliationStatus.failure
-                                ? 'Consultar novamente'
-                                : 'Consultar fontes',
-                            style: t.labelSemiBold.copyWith(
-                              color: state.busy
-                                  ? c.textSecondary
-                                  : c.primaryButtonFg,
-                            ),
-                          ),
+                            : CntActionStyles.of(
+                                context,
+                                CntActionKind.secondary,
+                              ),
+                        onPressed: state.busy
+                            ? null
+                            : () {
+                                CntHaptics.light();
+                                context
+                                    .read<DividendReconciliationCubit>()
+                                    .diagnose(_tickerController.text);
+                              },
+                        icon: const Icon(LucideIcons.search),
+                        label: Text(
+                          state.status == DividendReconciliationStatus.loading
+                              ? 'Consultando…'
+                              : state.status ==
+                                    DividendReconciliationStatus.failure
+                              ? 'Consultar novamente'
+                              : 'Consultar fontes',
                         ),
                       ),
                     ],
@@ -162,54 +156,51 @@ class _DividendReconciliationPanelState
                   runSpacing: 8,
                   children: [
                     for (final source in state.diagnosis!.sources)
-                      CntPressable(
-                        key: Key('admin_dividend_choose_${source.source}'),
-                        onTap:
-                            source.canWin &&
-                                state.diagnosis!.cacheAvailable &&
-                                !state.busy
-                            ? () => context
-                                  .read<DividendReconciliationCubit>()
-                                  .selectSource(source.source)
-                            : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                      Semantics(
+                        selected: state.selectedSource == source.source,
+                        child: OutlinedButton.icon(
+                          key: Key('admin_dividend_choose_${source.source}'),
+                          onPressed:
+                              source.canWin &&
+                                  state.diagnosis!.cacheAvailable &&
+                                  !state.busy
+                              ? () {
+                                  CntHaptics.light();
+                                  context
+                                      .read<DividendReconciliationCubit>()
+                                      .selectSource(source.source);
+                                }
+                              : null,
+                          icon: Icon(
+                            state.selectedSource == source.source
+                                ? LucideIcons.circleCheck
+                                : LucideIcons.circle,
                           ),
-                          decoration: BoxDecoration(
-                            color: state.selectedSource == source.source
-                                ? c.primarySoft
-                                : c.surface,
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: c.borderSubtle),
-                          ),
-                          child: Text(
+                          label: Text(
                             source.canWin
                                 ? 'Escolher ${source.source.toUpperCase()}'
                                 : '${source.source.toUpperCase()} indisponível',
-                            style: t.micro.copyWith(
-                              color: source.canWin
-                                  ? c.textPrimary
-                                  : c.textSecondary,
-                            ),
                           ),
                         ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                CntPressable(
+                FilledButton.icon(
                   key: const Key('admin_dividend_preview_button'),
-                  onTap: state.busy || state.selectedSource == null
+                  style: state.preview == null
                       ? null
-                      : () => context
-                            .read<DividendReconciliationCubit>()
-                            .previewSelected(),
-                  child: Text(
-                    'Pré-visualizar janela',
-                    style: t.labelSemiBold.copyWith(color: c.primary),
-                  ),
+                      : CntActionStyles.of(context, CntActionKind.secondary),
+                  onPressed: state.busy || state.selectedSource == null
+                      ? null
+                      : () {
+                          CntHaptics.light();
+                          context
+                              .read<DividendReconciliationCubit>()
+                              .previewSelected();
+                        },
+                  icon: const Icon(LucideIcons.eye),
+                  label: const Text('Pré-visualizar janela'),
                 ),
               ],
               if (state.status == DividendReconciliationStatus.previewing)
@@ -235,28 +226,25 @@ class _DividendReconciliationPanelState
                 const SizedBox(height: 16),
                 _PreviewBlock(preview: state.preview!),
                 const SizedBox(height: 12),
-                CntPressable(
+                FilledButton.icon(
                   key: const Key('admin_dividend_confirm_button'),
-                  onTap: state.busy || !state.preview!.canConfirm
+                  onPressed: state.busy || !state.preview!.canConfirm
                       ? null
-                      : () => context
-                            .read<DividendReconciliationCubit>()
-                            .confirmSelected(),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.primaryButtonBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      !state.preview!.canConfirm
-                          ? 'Confirmação bloqueada'
-                          : 'Confirmar gravação da janela',
-                      style: t.labelSemiBold.copyWith(color: c.primaryButtonFg),
-                    ),
+                      : () {
+                          CntHaptics.light();
+                          context
+                              .read<DividendReconciliationCubit>()
+                              .confirmSelected();
+                        },
+                  icon: Icon(
+                    !state.preview!.canConfirm
+                        ? LucideIcons.lock
+                        : LucideIcons.check,
+                  ),
+                  label: Text(
+                    !state.preview!.canConfirm
+                        ? 'Confirmação bloqueada'
+                        : 'Confirmar gravação da janela',
                   ),
                 ),
               ],
@@ -289,8 +277,7 @@ class _SourceTable extends StatelessWidget {
           )
         else ...[
           for (final source in [...diagnosis.sources, diagnosis.dump])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+            CntDataRow(
               child: Text(
                 key: Key('admin_dividend_source_${source.source}'),
                 '${source.source.toUpperCase()} · ${source.status} · ${source.elapsedMs} ms · ${source.truncated
@@ -351,15 +338,22 @@ class _EventColumns extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entry.key.toUpperCase(), style: t.labelSemiBold),
+                  CntTableHeader(
+                    inset: 8,
+                    child: Text(entry.key.toUpperCase()),
+                  ),
                   const SizedBox(height: 6),
                   if (entry.value.isEmpty) Text('Sem eventos', style: t.micro),
                   if (entry.value.length > 8)
                     Text('8 de ${entry.value.length} eventos', style: t.micro),
-                  for (final event in entry.value.take(8))
-                    Text(
-                      '${event.exDate} · ${event.amountPerShare?.toStringAsFixed(4) ?? '—'} · pg ${event.paymentDate ?? 'sem paymentDate'}',
-                      style: t.micro,
+                  for (final (i, event) in entry.value.take(8).indexed)
+                    CntDataRow(
+                      index: i,
+                      inset: 8,
+                      child: Text(
+                        '${event.exDate} · ${event.amountPerShare?.toStringAsFixed(4) ?? '—'} · pg ${event.paymentDate ?? 'sem paymentDate'}',
+                        style: t.micro,
+                      ),
                     ),
                 ],
               ),

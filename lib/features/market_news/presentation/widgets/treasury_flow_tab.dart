@@ -438,122 +438,100 @@ class _TreasuryBondRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return CntDataRow(
+      divider: false,
+      child: CntRecord(
+        title: CntPressable(
+          onTap: () => showCntRightDrawer<void>(
+            context: context,
+            title: bond.name,
+            closeLabel: 'Fechar detalhes',
+            useRootNavigator: false,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CntPressable(
-                  onTap: () => showCntRightDrawer<void>(
-                    context: context,
-                    title: bond.name,
-                    closeLabel: 'Fechar detalhes',
-                    useRootNavigator: false,
-                    body: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (illustrative)
-                          const Text(
-                            'Dados ilustrativos · série de referência',
-                          ),
-                        const Divider(height: 28),
-                        for (final line in [
-                          '${bond.priceKind == 'buy'
-                              ? 'Compra'
-                              : bond.priceKind == 'reference'
-                              ? 'Referência'
-                              : 'Natureza não informada'} · ${bond.provenance['referenceDate'] ?? 'Sem data'} · Vencimento · ${CntFormat.dateBr(bond.maturityDate)}',
-                          'Preço unitário · ${AppFormatters.brl(bond.unitPriceBrl)}',
-                          'Aplicação mínima · ${AppFormatters.brl(bond.minInvestmentBrl)}',
-                          if (bond.annualRateLabel.isNotEmpty)
-                            'Taxa · ${bond.annualRateLabel}',
-                          if (bond.indexer.isNotEmpty)
-                            'Indexador · ${bond.indexer}',
-                          if (bond.liquidity.isNotEmpty)
-                            'Liquidez · ${bond.liquidity}',
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(line),
-                          ),
-                      ],
-                    ),
+                if (illustrative)
+                  const Text('Dados ilustrativos · série de referência'),
+                const Divider(height: 28),
+                for (final line in [
+                  '${bond.priceKind == 'buy'
+                      ? 'Compra'
+                      : bond.priceKind == 'reference'
+                      ? 'Referência'
+                      : 'Natureza não informada'} · ${bond.provenance['referenceDate'] ?? 'Sem data'} · Vencimento · ${CntFormat.dateBr(bond.maturityDate)}',
+                  'Preço unitário · ${AppFormatters.brl(bond.unitPriceBrl)}',
+                  'Aplicação mínima · ${AppFormatters.brl(bond.minInvestmentBrl)}',
+                  if (bond.annualRateLabel.isNotEmpty)
+                    'Taxa · ${bond.annualRateLabel}',
+                  if (bond.indexer.isNotEmpty) 'Indexador · ${bond.indexer}',
+                  if (bond.liquidity.isNotEmpty) 'Liquidez · ${bond.liquidity}',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(line),
                   ),
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          bond.name,
-                          style: t.bodySemiBold.copyWith(color: c.primary),
-                        ),
-                      ),
-                      Icon(
-                        LucideIcons.chevronRight,
-                        size: 16,
-                        color: c.primary,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Venc. ${CntFormat.dateBr(bond.maturityDate)} · Mín. ${AppFormatters.brl(bond.minInvestmentBrl)} · PU ${bond.priceKind == "buy" ? "de compra" : "indicativo"} ${AppFormatters.brl(bond.unitPriceBrl)}',
-                  style: t.micro.copyWith(color: c.textSecondary),
-                ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Row(
             children: [
-              Text(
-                bond.annualRateLabel.isNotEmpty
-                    ? bond.annualRateLabel
-                    : '${CntFormat.decimal(bond.annualRatePct, decimals: 2)}% a.a.',
-                style: CntTheme.monoNum(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: c.positive,
+              Flexible(
+                child: Text(
+                  bond.name,
+                  style: t.bodySemiBold.copyWith(color: c.primary),
                 ),
               ),
-              const SizedBox(height: 4),
-              if (!illustrative)
-                CntPressable(
-                  borderRadius: BorderRadius.circular(8),
-                  haptic: CntHapticLevel.light,
-                  onTap: () => QuickComposerSheet.show(
-                    context,
-                    initialTicker: bond.id.toUpperCase(),
-                    initialAssetClass: AssetClass.tesouro,
+              Icon(LucideIcons.chevronRight, size: 16, color: c.primary),
+            ],
+          ),
+        ),
+        subtitle: Text(
+          'Venc. ${CntFormat.dateBr(bond.maturityDate)} · Mín. ${AppFormatters.brl(bond.minInvestmentBrl)} · PU ${bond.priceKind == "buy" ? "de compra" : "indicativo"} ${AppFormatters.brl(bond.unitPriceBrl)}',
+          style: t.micro.copyWith(color: c.textSecondary),
+        ),
+        trailing: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              bond.annualRateLabel.isNotEmpty
+                  ? bond.annualRateLabel
+                  : '${CntFormat.decimal(bond.annualRatePct, decimals: 2)}% a.a.',
+              textAlign: TextAlign.end,
+              style: t.tableValue.copyWith(color: c.positive),
+            ),
+            const SizedBox(height: 4),
+            if (!illustrative)
+              CntPressable(
+                borderRadius: BorderRadius.circular(8),
+                haptic: CntHapticLevel.light,
+                onTap: () => QuickComposerSheet.show(
+                  context,
+                  initialTicker: bond.id.toUpperCase(),
+                  initialAssetClass: AssetClass.tesouro,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+                  decoration: BoxDecoration(
+                    color: c.primarySoft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: c.primary.withValues(alpha: 0.35),
                     ),
-                    decoration: BoxDecoration(
-                      color: c.primarySoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: c.primary.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Text(
-                      '+ Aportar',
-                      style: t.micro.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: c.accent,
-                      ),
+                  ),
+                  child: Text(
+                    '+ Aportar',
+                    style: t.micro.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: c.accent,
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }

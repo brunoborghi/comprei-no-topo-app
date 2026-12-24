@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -313,8 +314,8 @@ class _AppShellState extends State<AppShell> {
       ),
       builder: (sheetContext) {
         final stackActions =
-            MediaQuery.textScalerOf(sheetContext).scale(12) > 16 ||
-            MediaQuery.sizeOf(sheetContext).width < 350;
+            MediaQuery.sizeOf(sheetContext).width <
+            MediaQuery.textScalerOf(sheetContext).scale(375);
         return CntBottomSheetContainer(
           minBottomPadding: 12,
           child: Padding(
@@ -411,37 +412,24 @@ class _AppShellState extends State<AppShell> {
                           style: context.cntText.labelSemiBold,
                         ),
                         const SizedBox(height: 8),
-                        Flex(
-                          direction: stackActions
-                              ? Axis.vertical
-                              : Axis.horizontal,
-                          crossAxisAlignment: stackActions
-                              ? CrossAxisAlignment.stretch
-                              : CrossAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              flex: stackActions ? 0 : 1,
-                              child: _QuickActionTile(
-                                label: 'Lançar operação',
-                                icon: LucideIcons.plus,
-                                isPrimary: true,
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  widget.onOpenComposer?.call();
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8, height: 8),
-                            Flexible(
-                              flex: stackActions ? 0 : 1,
-                              child: _QuickActionTile(
-                                label: 'Atualizar preços',
-                                icon: LucideIcons.refreshCw,
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  widget.onRefreshQuotes?.call();
-                                },
-                              ),
+                        CntActionGroup(
+                          primary: _QuickActionTile(
+                            label: 'Lançar operação',
+                            icon: LucideIcons.plus,
+                            isPrimary: true,
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              widget.onOpenComposer?.call();
+                            },
+                          ),
+                          secondary: [
+                            _QuickActionTile(
+                              label: 'Atualizar preços',
+                              icon: LucideIcons.refreshCw,
+                              onTap: () {
+                                Navigator.of(sheetContext).pop();
+                                widget.onRefreshQuotes?.call();
+                              },
                             ),
                           ],
                         ),
@@ -508,226 +496,237 @@ class CntDesktopSidebar extends StatelessWidget {
         color: c.chrome,
         border: Border(right: BorderSide(color: c.chromeBorder, width: 1)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Top Brand Row (64px)
-          Container(
-            height: AppLayoutTokens.headerHeightDesktop,
-            padding: EdgeInsets.symmetric(horizontal: showRailOnly ? 12 : 16),
-            decoration: const BoxDecoration(),
-            child: Row(
-              mainAxisAlignment: showRailOnly
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: CntPressable(
-                    focusColor: context.cnt.chromeAccent,
-                    borderRadius: BorderRadius.circular(8),
-                    haptic: CntHapticLevel.light,
-                    onTap: () =>
-                        onSelectDestination(AppDestination.visaoGeral.index),
-                    child: Semantics(
-                      label: 'Comprei no Topo, ir à Visão Geral',
-                      excludeSemantics: true,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const CntBrandMark(size: 28),
-                            if (!showRailOnly &&
-                                MediaQuery.textScalerOf(context).scale(15) <=
-                                    19) ...[
-                              const SizedBox(width: 10),
-                              Flexible(
-                                child: Text(
-                                  'Comprei no Topo',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.2,
-                                    color: c.chromeText,
-                                  ),
+      child: LayoutBuilder(
+        builder: (context, box) => _sidebarContents(
+          context,
+          // Wait for the animated sidebar to fit the brand and profile rows.
+          showRailOnly: showRailOnly || box.maxWidth < 200,
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebarContents(BuildContext context, {required bool showRailOnly}) {
+    final c = context.cnt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Top Brand Row (64px)
+        Container(
+          height: AppLayoutTokens.headerHeightDesktop,
+          padding: EdgeInsets.symmetric(horizontal: showRailOnly ? 12 : 16),
+          decoration: const BoxDecoration(),
+          child: Row(
+            mainAxisAlignment: showRailOnly
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: CntPressable(
+                  focusColor: context.cnt.chromeAccent,
+                  borderRadius: BorderRadius.circular(8),
+                  haptic: CntHapticLevel.light,
+                  onTap: () =>
+                      onSelectDestination(AppDestination.visaoGeral.index),
+                  child: Semantics(
+                    label: 'Comprei no Topo, ir à Visão Geral',
+                    excludeSemantics: true,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CntBrandMark(size: 28),
+                          if (!showRailOnly &&
+                              MediaQuery.textScalerOf(context).scale(15) <=
+                                  19) ...[
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                'Comprei no Topo',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.2,
+                                  color: c.chromeText,
                                 ),
                               ),
-                            ],
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-                if (!isTablet && !showRailOnly)
-                  _FlatSquareButton(
-                    size: 44,
-                    radius: 8,
-                    tooltip: 'Recolher menu lateral',
-                    onTap: onToggleCollapsed,
-                    child: Icon(
-                      LucideIcons.chevronLeft,
-                      size: 16,
-                      color: c.chromeMuted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          if (!isTablet && showRailOnly)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Center(
-                child: _FlatSquareButton(
+              ),
+              if (!isTablet && !showRailOnly)
+                _FlatSquareButton(
                   size: 44,
-                  radius: 9,
-                  tooltip: 'Expandir menu lateral',
+                  radius: 8,
+                  tooltip: 'Recolher menu lateral',
                   onTap: onToggleCollapsed,
                   child: Icon(
-                    LucideIcons.chevronRight,
+                    LucideIcons.chevronLeft,
                     size: 16,
                     color: c.chromeMuted,
                   ),
                 ),
-              ),
-            ),
-
-          // 3 Semantic Groups (9 Sections)
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-              children: [
-                for (var g = 0; g < AppNavGroup.values.length; g++) ...[
-                  if (AppDestination.byGroup(
-                    AppNavGroup.values[g],
-                    includeAdmin: isAdmin,
-                  ).isNotEmpty) ...[
-                    if (g > 0) const SizedBox(height: 20),
-                    if (!showRailOnly)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-                        child: Text(
-                          AppNavGroup.values[g].label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.2,
-                            color: c.chromeMuted,
-                          ),
-                        ),
-                      ),
-                    for (final item in AppDestination.byGroup(
-                      AppNavGroup.values[g],
-                      includeAdmin: isAdmin,
-                    ))
-                      _SidebarNavItem(
-                        destination: item,
-                        active: item == activeDestination,
-                        railOnly: showRailOnly,
-                        badgeCount: item == AppDestination.explorar
-                            ? triggeredAlertsCount
-                            : 0,
-                        onTap: () => onSelectDestination(item.index),
-                      ),
-                  ],
-                ],
-              ],
-            ),
+            ],
           ),
+        ),
 
-          // Bottom Profile / Cloud Sync / Settings Footer
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
-            ),
-            child: Tooltip(
-              message: 'Conta e preferências',
-              child: CntPressable(
-                focusColor: context.cnt.chromeAccent,
-                borderRadius: BorderRadius.circular(10),
-                haptic: CntHapticLevel.light,
-                onTap: onOpenAccountSheet,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    mainAxisAlignment: showRailOnly
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    children: [
-                      CntUserAvatar(
-                        initials: profileInitials,
-                        photoUrl: profilePhotoUrl,
-                        size: 32,
-                      ),
-                      if (!showRailOnly) ...[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                profileName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.chromeText,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Row(
-                                children: [
-                                  Icon(
-                                    isAccountConnected
-                                        ? LucideIcons.userCheck
-                                        : LucideIcons.user,
-                                    size: 12,
-                                    color: c.chromeMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      isAccountConnected
-                                          ? 'Conta conectada'
-                                          : 'Entrar com Google',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: c.chromeMuted,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          LucideIcons.settings,
-                          size: 16,
-                          color: c.chromeMuted,
-                        ),
-                      ],
-                    ],
-                  ),
+        if (!isTablet && showRailOnly)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(
+              child: _FlatSquareButton(
+                size: 44,
+                radius: 9,
+                tooltip: 'Expandir menu lateral',
+                onTap: onToggleCollapsed,
+                child: Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: c.chromeMuted,
                 ),
               ),
             ),
           ),
-        ],
-      ),
+
+        // 3 Semantic Groups (9 Sections)
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+            children: [
+              for (var g = 0; g < AppNavGroup.values.length; g++) ...[
+                if (AppDestination.byGroup(
+                  AppNavGroup.values[g],
+                  includeAdmin: isAdmin,
+                ).isNotEmpty) ...[
+                  if (g > 0) const SizedBox(height: 20),
+                  if (!showRailOnly)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                      child: Text(
+                        AppNavGroup.values[g].label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                          color: c.chromeMuted,
+                        ),
+                      ),
+                    ),
+                  for (final item in AppDestination.byGroup(
+                    AppNavGroup.values[g],
+                    includeAdmin: isAdmin,
+                  ))
+                    _SidebarNavItem(
+                      destination: item,
+                      active: item == activeDestination,
+                      railOnly: showRailOnly,
+                      badgeCount: item == AppDestination.explorar
+                          ? triggeredAlertsCount
+                          : 0,
+                      onTap: () => onSelectDestination(item.index),
+                    ),
+                ],
+              ],
+            ],
+          ),
+        ),
+
+        // Bottom Profile / Cloud Sync / Settings Footer
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
+          ),
+          child: Tooltip(
+            message: 'Conta e preferências',
+            child: CntPressable(
+              focusColor: context.cnt.chromeAccent,
+              borderRadius: BorderRadius.circular(10),
+              haptic: CntHapticLevel.light,
+              onTap: onOpenAccountSheet,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisAlignment: showRailOnly
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
+                  children: [
+                    CntUserAvatar(
+                      initials: profileInitials,
+                      photoUrl: profilePhotoUrl,
+                      size: 32,
+                    ),
+                    if (!showRailOnly) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              profileName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: c.chromeText,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Row(
+                              children: [
+                                Icon(
+                                  isAccountConnected
+                                      ? LucideIcons.userCheck
+                                      : LucideIcons.user,
+                                  size: 12,
+                                  color: c.chromeMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    isAccountConnected
+                                        ? 'Conta conectada'
+                                        : 'Entrar com Google',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: c.chromeMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.settings,
+                        size: 16,
+                        color: c.chromeMuted,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -920,19 +919,31 @@ class CntTopHeader extends StatelessWidget {
 
           // 4. Primary CTA (+ Lançar)
           const SizedBox(width: 8),
-          CntPressable(
-            focusColor: context.cnt.chromeAccent,
-            borderRadius: BorderRadius.circular(10),
-            haptic: CntHapticLevel.medium,
-            onTap: onOpenComposer,
-            child: Container(
-              height: 44,
-              constraints: const BoxConstraints(minWidth: 44),
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
-              decoration: BoxDecoration(
-                color: c.chromeButtonBg,
-                borderRadius: BorderRadius.circular(10),
+          Tooltip(
+            message: 'Lançar operação',
+            excludeFromSemantics: true,
+            child: FilledButton(
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? c.chromeElevated
+                      : c.chromeButtonBg,
+                ),
+                foregroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? c.chromeMuted
+                      : c.primaryButtonFg,
+                ),
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
+                ),
               ),
+              onPressed: onOpenComposer == null
+                  ? null
+                  : () {
+                      CntHaptics.trigger(CntHapticLevel.medium);
+                      onOpenComposer?.call();
+                    },
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -940,15 +951,16 @@ class CntTopHeader extends StatelessWidget {
                   Icon(
                     LucideIcons.plus,
                     semanticLabel: isMobile ? 'Lançar' : null,
-                    size: 16,
-                    color: c.primaryButtonFg,
+                    size: 18,
                   ),
                   if (!isMobile) ...[
                     const SizedBox(width: 6),
                     Text(
                       'Lançar',
                       style: context.cntText.labelSemiBold.copyWith(
-                        color: c.primaryButtonFg,
+                        color: onOpenComposer == null
+                            ? c.chromeMuted
+                            : c.primaryButtonFg,
                       ),
                     ),
                   ],
@@ -1172,10 +1184,9 @@ class _MobileBarTab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      child: CntPressable(
-        focusColor: context.cnt.chromeAccent,
-        borderRadius: BorderRadius.circular(10),
-        haptic: CntHapticLevel.selection,
+      child: CntTabButton(
+        chrome: true,
+        selected: active,
         onTap: onTap,
         child: SizedBox(
           height:
@@ -1214,7 +1225,7 @@ class _MobileBarTab extends StatelessWidget {
                     label,
                     maxLines: 1,
                     style: context.cntText.bottomBarLabel.copyWith(
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: fg,
                     ),
                   ),
@@ -1318,47 +1329,19 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    void activate() {
+      CntHaptics.light();
+      onTap();
+    }
 
-    return Material(
-      color: isPrimary ? c.primary : c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: isPrimary
-            ? BorderSide.none
-            : BorderSide(color: c.borderSubtle, width: 1),
-      ),
-      child: CntPressable(
-        borderRadius: BorderRadius.circular(12),
-        haptic: CntHapticLevel.light,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: isPrimary ? Colors.white : c.textPrimary,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isPrimary ? FontWeight.w600 : FontWeight.w500,
-                    color: isPrimary ? Colors.white : c.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final title = Text(label, textAlign: TextAlign.center);
+    return isPrimary
+        ? FilledButton.icon(onPressed: activate, icon: Icon(icon), label: title)
+        : OutlinedButton.icon(
+            onPressed: activate,
+            icon: Icon(icon),
+            label: title,
+          );
   }
 }
 

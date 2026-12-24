@@ -1,9 +1,11 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 import '../../domain/entities/management_report.dart';
 import 'management_returns_table.dart';
@@ -117,9 +119,8 @@ class _ManagementReturnsState extends State<ManagementReturns> {
           const Text('Sem competências nesta revisão.')
         else ...[
           if (!widget.auditOnly) ...[
-            Wrap(
-              spacing: 24,
-              runSpacing: 10,
+            CntMetricGrid(
+              minWidth: 182,
               children: [
                 _figure(
                   context,
@@ -195,13 +196,13 @@ class _ManagementReturnsState extends State<ManagementReturns> {
   }
 
   Widget _figure(BuildContext context, String label, double? value) =>
-      MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: context.cntText.label),
-            Text(_pct(value), style: context.cntText.kpiValueSm),
-          ],
-        ),
+      CntMetric(
+        label: label,
+        value: Text(_pct(value)),
+        valueColor: value == null || value == 0
+            ? null
+            : value > 0
+            ? context.cnt.positive
+            : context.cnt.negative,
       );
 }

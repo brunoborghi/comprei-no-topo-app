@@ -63,7 +63,7 @@ class CatalogPeriod extends StatefulWidget {
 }
 
 class _CatalogPeriodState extends State<CatalogPeriod> {
-  Map<String, String> draft = {'from': '31/02/2026', 'to': '01/02/2026'};
+  Map<String, String> draft = LedgerDateRange.month(DateTime.now());
   @override
   Widget build(BuildContext context) => _Preview(
     title: 'Histórico · período de consulta',

@@ -1,5 +1,11 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+
 import '../widgets/asset_comparison.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
@@ -20,6 +26,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
@@ -79,7 +86,15 @@ class _ExploreViewState extends State<_ExploreView> {
   _SortColumn _sortColumn = _SortColumn.dy;
   bool _sortAsc = false;
 
-  String? _alertError;
+  final _alertTickerFocus = FocusNode();
+  final _alertPriceFocus = FocusNode();
+  bool _showAlertErrors = false;
+
+  bool get _invalidTicker {
+    final value = _alertTickerCtrl.text.trim();
+    return value.isEmpty || value.contains(RegExp(r'\s'));
+  }
+
   String? _pendingAlert;
   String _fundQuery = '';
   Timer? _fundTimer;
@@ -102,7 +117,7 @@ class _ExploreViewState extends State<_ExploreView> {
     _alertTickerCtrl.text = ticker;
     _alertPriceCtrl.clear();
     setState(() {
-      _alertError = null;
+      _showAlertErrors = false;
       _offsets.remove(_ExploreSubTab.alertas);
     });
     _switchTab(_ExploreSubTab.alertas);
@@ -264,6 +279,8 @@ class _ExploreViewState extends State<_ExploreView> {
     _fundSearch.dispose();
     _searchCtrl.dispose();
     _alertTickerCtrl.dispose();
+    _alertTickerFocus.dispose();
+    _alertPriceFocus.dispose();
     _alertPriceCtrl.dispose();
     super.dispose();
   }
@@ -532,9 +549,9 @@ class _ExploreViewState extends State<_ExploreView> {
                 if (mounted) cubit.loadFiis(search: value);
               });
             },
-            decoration: InputDecoration(
+            decoration: cntSearchDecoration(
+              context,
               hintText: 'Ticker ou nome do fundo',
-              prefixIcon: const Icon(LucideIcons.search, size: 18),
               suffixIcon: q.isEmpty
                   ? null
                   : IconButton(
@@ -556,39 +573,28 @@ class _ExploreViewState extends State<_ExploreView> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (segments.isNotEmpty)
-                SizedBox(
-                  width: 240,
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: selected,
-                    items: [
-                      for (final seg in ['Todos', ...segments])
-                        DropdownMenuItem(
-                          value: seg,
-                          child: Text(
-                            seg == 'Todos' ? 'Todos os setores' : seg,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (v) =>
-                        setState(() => _fiiSegmentFilter = v ?? 'Todos'),
-                  ),
+                CntFilterMenu<String>(
+                  tooltip: 'Filtrar por setor',
+                  icon: LucideIcons.layers,
+                  active: selected != 'Todos',
+                  selected: selected,
+                  options: {
+                    'Todos': 'Todos os setores',
+                    for (final seg in segments) seg: seg,
+                  },
+                  onSelected: (value) =>
+                      setState(() => _fiiSegmentFilter = value),
                 ),
               if (!isDesktopTable) ...[
-                DropdownButton<_SortColumn>(
-                  value: _sortColumn,
-                  items: [
+                CntFilterMenu<_SortColumn>(
+                  tooltip: 'Ordenar fundos',
+                  selected: _sortColumn,
+                  options: {
                     for (final col in _SortColumn.values)
-                      DropdownMenuItem(
-                        value: col,
-                        child: Text(
-                          ['Ativo', 'Preço', 'P/VP', 'DY 12M'][col.index],
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null && v != _sortColumn) _toggleSort(v);
+                      col: ['Ativo', 'Preço', 'P/VP', 'DY 12M'][col.index],
+                  },
+                  onSelected: (col) {
+                    if (col != _sortColumn) _toggleSort(col);
                   },
                 ),
                 IconButton(
@@ -755,11 +761,9 @@ class _ExploreViewState extends State<_ExploreView> {
                       ),
                     ),
                   );
-                  return Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: c.borderSubtle)),
-                    ),
+                  return CntDataRow(
+                    index: i,
+                    selected: compared,
                     child: Row(
                       children: [
                         Expanded(
@@ -883,11 +887,11 @@ class _ExploreViewState extends State<_ExploreView> {
                                   initialTicker: fii.ticker,
                                   initialAssetClass: fii.assetClass,
                                 ),
-                                icon: Icon(
-                                  LucideIcons.plus,
-                                  size: 16,
-                                  color: c.primary,
+                                style: CntActionStyles.of(
+                                  context,
+                                  CntActionKind.shortcut,
                                 ),
+                                icon: const Icon(LucideIcons.plus),
                               ),
                             ],
                           ),
@@ -972,9 +976,9 @@ class _ExploreViewState extends State<_ExploreView> {
                       autofocus: true,
                       onChanged: (v) =>
                           update(() => search = v.trim().toLowerCase()),
-                      decoration: const InputDecoration(
+                      decoration: cntSearchDecoration(
+                        ctx,
                         hintText: 'Ticker, nome ou setor',
-                        prefixIcon: Icon(LucideIcons.search, size: 18),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1415,10 +1419,9 @@ class _ExploreViewState extends State<_ExploreView> {
                         return Container(
                           width: isMobile ? double.infinity : 228,
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: c.elevated.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: c.borderSubtle),
+                          decoration: CntCardSurface.decoration(
+                            c,
+                            tone: CntCardTone.inset,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1478,7 +1481,10 @@ class _ExploreViewState extends State<_ExploreView> {
                               Wrap(
                                 alignment: WrapAlignment.spaceBetween,
                                 children: [
-                                  Text(priceStr, style: t.tableValue),
+                                  Text(
+                                    priceStr,
+                                    style: t.tableValue.copyWith(fontSize: 18),
+                                  ),
                                   if (metricBestVal.values.any(
                                     (v) => v != null,
                                   ))
@@ -1653,17 +1659,22 @@ class _ExploreViewState extends State<_ExploreView> {
           subtitle: 'Informe o ticker, a condição e o preço-alvo. O alerta não executa operações.',
           child: LayoutBuilder(
             builder: (ctx, box) {
-              final isCompact = box.maxWidth < 600;
+              final isCompact =
+                  box.maxWidth < MediaQuery.textScalerOf(context).scale(810);
               final tickerField = SizedBox(
                 width: isCompact ? double.infinity : 170,
                 child: CntFieldWell(
                   label: 'Ticker',
+                  enabled: !alertsState.saving,
+                  errorText: _showAlertErrors && _invalidTicker
+                      ? 'Informe um ticker sem espaços.'
+                      : null,
                   child: TextField(
+                    focusNode: _alertTickerFocus,
+                    textInputAction: TextInputAction.next,
                     controller: _alertTickerCtrl,
                     onChanged: (_) {
-                      if (_alertError != null) {
-                        setState(() => _alertError = null);
-                      }
+                      if (_showAlertErrors) setState(() {});
                     },
                     enabled: !alertsState.saving,
                     textCapitalization: TextCapitalization.characters,
@@ -1679,29 +1690,25 @@ class _ExploreViewState extends State<_ExploreView> {
                 width: isCompact ? double.infinity : 250,
                 child: CntFieldWell(
                   label: 'Condição do gatilho',
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<AlertRuleType>(
-                      value: _alertRuleType,
-                      isExpanded: true,
-                      dropdownColor: c.elevated,
-                      style: t.body,
-                      items: const [
-                        DropdownMenuItem(
-                          value: AlertRuleType.belowPrice,
-                          child: Text('Preço cair para ou abaixo de'),
-                        ),
-                        DropdownMenuItem(
-                          value: AlertRuleType.abovePrice,
-                          child: Text('Preço subir para ou acima de'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          CntHaptics.selection();
-                          setState(() => _alertRuleType = v);
-                        }
-                      },
-                    ),
+                  padding: EdgeInsets.zero,
+                  child: CntDropdown<AlertRuleType>(
+                    value: _alertRuleType,
+                    items: const [
+                      DropdownMenuItem(
+                        value: AlertRuleType.belowPrice,
+                        child: Text('Preço cair para ou abaixo de'),
+                      ),
+                      DropdownMenuItem(
+                        value: AlertRuleType.abovePrice,
+                        child: Text('Preço subir para ou acima de'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) {
+                        CntHaptics.selection();
+                        setState(() => _alertRuleType = v);
+                      }
+                    },
                   ),
                 ),
               );
@@ -1709,13 +1716,20 @@ class _ExploreViewState extends State<_ExploreView> {
                 width: isCompact ? double.infinity : 200,
                 child: CntFieldWell(
                   label: 'Preço-alvo',
+                  enabled: !alertsState.saving,
+                  errorText:
+                      _showAlertErrors &&
+                          (parseContribution(_alertPriceCtrl.text.trim()) ??
+                                  0) <=
+                              0
+                      ? 'Informe um preço maior que zero, como 30,50.'
+                      : null,
                   prefixText: 'R\$',
                   child: TextField(
                     controller: _alertPriceCtrl,
+                    focusNode: _alertPriceFocus,
                     onChanged: (_) {
-                      if (_alertError != null) {
-                        setState(() => _alertError = null);
-                      }
+                      if (_showAlertErrors) setState(() {});
                     },
                     enabled: !alertsState.saving,
                     keyboardType: const TextInputType.numberWithOptions(
@@ -1742,19 +1756,16 @@ class _ExploreViewState extends State<_ExploreView> {
                         final target = parseContribution(
                           _alertPriceCtrl.text.trim(),
                         );
-                        if (ticker.isEmpty ||
-                            ticker.contains(RegExp(r'\s')) ||
-                            target == null ||
-                            target <= 0) {
-                          setState(
-                            () => _alertError =
-                                ticker.isEmpty || ticker.contains(RegExp(r'\s'))
-                                ? 'Informe um ticker sem espaços.'
-                                : 'Informe um preço maior que zero, como 30,50.',
+                        if (_invalidTicker || target == null || target <= 0) {
+                          setState(() => _showAlertErrors = true);
+                          focusInvalidField(
+                            _invalidTicker
+                                ? _alertTickerFocus
+                                : _alertPriceFocus,
                           );
                           return;
                         }
-                        setState(() => _alertError = null);
+                        setState(() => _showAlertErrors = false);
                         CntHaptics.medium();
                         final now = DateTime.now();
                         _pendingAlert = 'alert-${now.microsecondsSinceEpoch}';
@@ -1794,20 +1805,22 @@ class _ExploreViewState extends State<_ExploreView> {
               return Wrap(
                 spacing: 14,
                 runSpacing: 14,
-                crossAxisAlignment: WrapCrossAlignment.end,
-                children: [tickerField, ruleField, priceField, submitBtn],
+                crossAxisAlignment: WrapCrossAlignment.start,
+                children: [
+                  tickerField,
+                  ruleField,
+                  priceField,
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.textScalerOf(context).scale(26),
+                    ),
+                    child: submitBtn,
+                  ),
+                ],
               );
             },
           ),
         ),
-        if (_alertError != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              _alertError!,
-              style: t.body.copyWith(color: c.negative),
-            ),
-          ),
         if (alertsState.errorMessage != null)
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -1930,24 +1943,20 @@ class _ExploreViewState extends State<_ExploreView> {
                             onPressed: () async {
                               final confirmed = await showDialog<bool>(
                                 context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(
-                                    'Excluir alerta de ${alert.ticker}?',
-                                  ),
+                                builder: (ctx) => CntActionDialog(
+                                  title: 'Excluir alerta de ${alert.ticker}?',
                                   content: const Text(
                                     'Você deixará de acompanhar esta condição de preço.',
                                   ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(ctx, false),
-                                      child: const Text('Cancelar'),
+                                  primary: FilledButton.icon(
+                                    style: CntActionStyles.of(
+                                      ctx,
+                                      CntActionKind.danger,
                                     ),
-                                    FilledButton(
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child: const Text('Excluir alerta'),
-                                    ),
-                                  ],
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    icon: const Icon(LucideIcons.trash2),
+                                    label: const Text('Excluir alerta'),
+                                  ),
                                 ),
                               );
                               if (confirmed == true &&
@@ -1979,13 +1988,8 @@ class _ExploreViewState extends State<_ExploreView> {
     columns,
     required double trailingWidth,
   }) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.borderSubtle)),
-      ),
+    final style = CntTableHeader.style(context);
+    return CntTableHeader(
       child: Row(
         children: [
           for (final col in columns)
@@ -1999,13 +2003,11 @@ class _ExploreViewState extends State<_ExploreView> {
                         textAlign: col.alignRight
                             ? TextAlign.right
                             : TextAlign.left,
-                        style: t.micro.copyWith(
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
-                        ),
+                        style: style,
                       ),
                     )
-                  : ExploreSortHeading(
+                  : CntSortHeading(
+                      inset: 10,
                       label: col.label,
                       active: _sortColumn == col.sort,
                       ascending: _sortAsc,
@@ -2016,14 +2018,7 @@ class _ExploreViewState extends State<_ExploreView> {
           const SizedBox(width: 12),
           SizedBox(
             width: trailingWidth,
-            child: Text(
-              'Ações',
-              textAlign: TextAlign.center,
-              style: t.micro.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
-              ),
-            ),
+            child: Text('Ações', textAlign: TextAlign.center, style: style),
           ),
         ],
       ),
@@ -2045,8 +2040,9 @@ class _ScreenerMobileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+    return CntDataRow(
+      selected: isCompared,
+      inset: 6,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2078,15 +2074,14 @@ class _ScreenerMobileCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                MarketColumn.price.cell(sec),
+                Flexible(child: MarketColumn.price.cell(sec)),
                 const Icon(LucideIcons.chevronRight, size: 16),
               ],
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 18,
-            runSpacing: 10,
+          CntMetricGrid(
+            minWidth: 120,
             children: [
               MarketColumn.pvp.cell(sec, mobile: true),
               MarketColumn.dy.cell(sec, mobile: true),
@@ -2121,7 +2116,14 @@ class _ScreenerMobileCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(m.$1, style: t.micro),
-                      Text(m.$2, style: t.labelSemiBold),
+                      Text(
+                        m.$2,
+                        style: t.tableValue.copyWith(
+                          color: m.$2 == "N/D"
+                              ? c.textSecondary
+                              : c.textPrimary,
+                        ),
+                      ),
                     ],
                   ),
             ],

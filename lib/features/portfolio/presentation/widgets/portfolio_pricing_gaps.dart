@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -154,12 +155,9 @@ class _GapListState extends State<_GapList> {
             setState(() => _selected = asset.id);
             widget.onOpenPosition(context, asset);
           },
-          child: Container(
-            decoration: BoxDecoration(
-              color: selected ? c.primarySoft : null,
-              border: Border(top: BorderSide(color: c.borderSubtle)),
-            ),
-            padding: const EdgeInsets.all(12),
+          child: CntDataRow(
+            selected: selected,
+            inset: 12,
             child: Row(
               children: [
                 Expanded(
@@ -167,7 +165,7 @@ class _GapListState extends State<_GapList> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(asset.ticker, style: t.bodySemiBold),
-                      Text(asset.pricingLabel, style: t.body),
+                      Text(asset.pricingLabel, style: t.label),
                     ],
                   ),
                 ),

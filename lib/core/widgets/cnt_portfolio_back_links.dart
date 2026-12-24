@@ -10,22 +10,14 @@ class CntPortfolioBackLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final t = context.cntText;
-
-    Widget link(String label, String path) {
-      return CntPressable(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => context.go(path),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Text(
-            label,
-            style: t.labelSemiBold.copyWith(color: c.primary),
-          ),
-        ),
-      );
-    }
+    Widget link(String label, String path) => TextButton(
+      onPressed: () {
+        CntHaptics.light();
+        context.go(path);
+      },
+      child: Text(label),
+    );
 
     return Wrap(
       spacing: 4,
