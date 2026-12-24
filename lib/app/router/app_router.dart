@@ -148,9 +148,34 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.proventos.path,
                   name: AppDestination.proventos.id,
+                  redirect: (_, state) {
+                    final params = state.uri.queryParameters;
+                    if (params['tab'] != 'extrato' &&
+                        !params.containsKey('month')) {
+                      return null;
+                    }
+                    final filters = {...params}..remove('tab');
+                    return Uri(
+                      path: AppDestination.extrato.path,
+                      queryParameters: filters.isEmpty ? null : filters,
+                    ).toString();
+                  },
+                  builder: (context, state) => DividendsLedgerPage(
+                    initialTicker: state.uri.queryParameters['ticker'],
+                    showMap: state.uri.queryParameters['tab'] == 'mapa',
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.extrato.path,
+                  name: AppDestination.extrato.id,
                   builder: (context, state) => DividendsLedgerPage(
                     initialMonth: state.uri.queryParameters['month'],
-                    openLedger: state.uri.queryParameters['tab'] == 'extrato',
+                    initialTicker: state.uri.queryParameters['ticker'],
+                    openLedger: true,
                   ),
                 ),
               ],

@@ -1,5 +1,9 @@
 import '../widgets/ledger_date_range.dart';
 
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
@@ -25,10 +29,12 @@ class LedgerPanel extends StatefulWidget {
     this.year,
     this.month,
     this.instrument,
+    this.compact = false,
   });
   final Dio dio;
   final String initialView;
   final bool masked;
+  final bool compact;
   final int? year, month;
   final String? instrument;
   @override
@@ -52,17 +58,28 @@ class _LauncherState extends State<LedgerPanel> {
   }
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    icon: const Icon(LucideIcons.history, size: 16),
-    label: const Text('Consultar histórico'),
-    onPressed: () => showCntRightDrawer<void>(
+  Widget build(BuildContext context) {
+    void open() => showCntRightDrawer<void>(
       context: context,
+      useCardSurface: true,
       title: 'Histórico da carteira',
-      subtitle: 'Consulte outros períodos sem alterar os filtros do extrato.',
+      subtitle: 'Movimentos, renda e direitos têm consultas separadas. Os filtros daqui não alteram o extrato.',
       width: 700,
       body: _History(panel: widget, session: session),
-    ),
-  );
+    );
+    const icon = Icon(LucideIcons.history, size: 17);
+    return widget.compact
+        ? IconButton(
+            tooltip: 'Consultar histórico',
+            onPressed: open,
+            icon: icon,
+          )
+        : TextButton.icon(
+            onPressed: open,
+            icon: icon,
+            label: const Text('Consultar histórico'),
+          );
+  }
 }
 
 class _HistorySession {
@@ -216,29 +233,35 @@ class _LedgerPanelState extends State<_History> {
 
   @override
   Widget build(BuildContext context) {
-    Widget recordTile(Map? row) => ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: row == null
-          ? const CntBone(.8, 16)
-          : Text(
-              '${row["instrument"]} · ${row["type"]} · ${amount(row["amountBrl"])}',
-            ),
-      subtitle: row == null
-          ? const CntBone(.55, 14)
-          : Text(
-              [
-                if (row['date'] != null)
-                  row['date']
-                      .toString()
-                      .split('T')
-                      .first
-                      .split('-')
-                      .reversed
-                      .join('/'),
-                row['source'],
-                row['status'],
-              ].whereType<String>().join(' · '),
-            ),
+    Widget recordTile(Map? row) => CntDataRow(
+      child: CntRecord(
+        title: row == null
+            ? const CntBone(.8, 16)
+            : Text(
+                [row["instrument"], row["type"]]
+                    .whereType<String>()
+                    .where((part) => part.trim().isNotEmpty)
+                    .join(' · '),
+              ),
+        subtitle: row == null
+            ? const CntBone(.55, 14)
+            : Text(
+                [
+                      if (row['date'] != null)
+                        CntFormat.dateBr(
+                          row['date'].toString().split('T').first,
+                        ),
+                      row['source'],
+                      row['status'],
+                    ]
+                    .whereType<String>()
+                    .where((part) => part.trim().isNotEmpty)
+                    .join(' · '),
+              ),
+        trailing: row == null
+            ? const SizedBox(width: 72, child: CntBone(1, 16))
+            : Text(amount(row["amountBrl"])),
+      ),
     );
     final result = data;
     final count = result?['knownCount'] as int? ?? 0;
@@ -270,6 +293,7 @@ class _LedgerPanelState extends State<_History> {
             reset();
           },
         ),
+        const SizedBox(height: 14),
         CntFilterBar<Map<String, String>>(
           key: ValueKey(view),
           controller: search,
@@ -354,7 +378,7 @@ class _LedgerPanelState extends State<_History> {
           else
             const SizedBox(height: 16),
           Text(
-            '${count == 1 ? "1 registro conhecido" : "$count registros conhecidos"}${result["coverageStart"] == null ? "" : " · Desde ${result["coverageStart"].toString().split("T").first.split("-").reversed.join("/")}"}',
+            '${count == 1 ? "1 registro conhecido" : "${CntFormat.decimal(count.toDouble(), decimals: 0)} registros conhecidos"}${result["coverageStart"] == null ? "" : " · Desde ${CntFormat.dateBr(result["coverageStart"].toString().split("T").first)}"}',
           ),
           if (unpriced > 0)
             Text(
@@ -379,7 +403,7 @@ class _LedgerPanelState extends State<_History> {
               message: 'Cobertura parcial. Meses sem dados não indicam ausência de pagamentos. Exportação indisponível.',
             ),
           if ((result['months'] as List).isNotEmpty)
-            CntSegmentedTabs<bool>(
+            CntUnderlineTabs<bool>.labels(
               items: const [
                 (id: false, label: 'Registros'),
                 (id: true, label: 'Totais mensais'),
@@ -389,12 +413,13 @@ class _LedgerPanelState extends State<_History> {
             ),
           if (monthly && (result['months'] as List).isNotEmpty)
             for (final m in result['months'] as List)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  m['month'].toString().split('-').reversed.join('/'),
+              CntDataRow(
+                child: CntRecord(
+                  title: Text(
+                    m['month'].toString().split('-').reversed.join('/'),
+                  ),
+                  trailing: Text(amount(m['amountBrl'])),
                 ),
-                subtitle: Text(amount(m['amountBrl'])),
               )
           else if ((result['rows'] as List).isEmpty)
             const CntNotice(
@@ -414,7 +439,8 @@ class _LedgerPanelState extends State<_History> {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (!monthly) ...[
+              if (!monthly &&
+                  (history.length > 1 || result['nextCursor'] != null)) ...[
                 IconButton(
                   tooltip: 'Anterior',
                   onPressed: busy || history.length < 2

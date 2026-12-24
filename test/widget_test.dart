@@ -3,10 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'AppDestination defines 10 investor sections and a restricted admin area',
+    'AppDestination defines 11 investor sections and a restricted admin area',
     () {
-      expect(AppDestination.values.length, 11);
-      expect(AppDestination.values.where((d) => !d.adminOnly).length, 10);
+      expect(AppDestination.values.length, 12);
+      expect(AppDestination.values.where((d) => !d.adminOnly).length, 11);
+      expect(AppDestination.extrato.path, '/extrato');
+      expect(AppDestination.proventos.label, 'Proventos');
+      expect(AppDestination.mobileOverflow, contains(AppDestination.extrato));
       expect(AppNavGroup.values.length, 4);
       expect(AppDestination.mobilePrimary, [
         AppDestination.visaoGeral,
@@ -22,8 +25,8 @@ void main() {
         AppDestination.mobileOverflow,
         contains(AppDestination.pendencias),
       );
-      expect(AppDestination.mobileOverflow.length, 6);
-      expect(AppDestination.mobileOverflowFor(isAdmin: true).length, 7);
+      expect(AppDestination.mobileOverflow.length, 7);
+      expect(AppDestination.mobileOverflowFor(isAdmin: true).length, 8);
     },
   );
 }

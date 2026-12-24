@@ -44,7 +44,7 @@ class LoadingPagePreview extends StatelessWidget {
           ),
         ),
         AppDestination.ativos => section(const AssetPositionRow(byClass: true)),
-        AppDestination.proventos => section(
+        AppDestination.extrato || AppDestination.proventos => section(
           DividendKpiCard(topLeft: 'Recebido em ${DateTime.now().year}'),
         ),
         AppDestination.risco => section(const RiskKpiStrip()),

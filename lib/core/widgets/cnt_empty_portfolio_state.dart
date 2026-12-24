@@ -210,8 +210,7 @@ class CntClosedPortfolioState extends StatelessWidget {
           const Text('Seu histórico de movimentações permanece disponível.'),
           const SizedBox(height: 16),
           OutlinedButton(
-            onPressed: () =>
-                context.go('${AppDestination.proventos.path}?tab=extrato'),
+            onPressed: () => context.go(AppDestination.extrato.path),
             child: const Text('Consultar extrato'),
           ),
         ],

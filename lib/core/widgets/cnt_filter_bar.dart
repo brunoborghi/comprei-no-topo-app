@@ -1,8 +1,123 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+InputDecoration cntSearchDecoration(
+  BuildContext context, {
+  required String hintText,
+  Widget? suffixIcon,
+}) {
+  final c = context.cnt;
+  final outline = OutlineInputBorder(
+    borderRadius: CntRadius.fields,
+    borderSide: BorderSide(
+      color: c.highContrast ? c.borderStrong : c.borderSubtle,
+    ),
+  );
+  return InputDecoration(
+    border: outline,
+    enabledBorder: outline,
+    focusedBorder: outline.copyWith(
+      borderSide: BorderSide(color: c.focus, width: 2),
+    ),
+    constraints: const BoxConstraints(minHeight: 48),
+    isDense: true,
+    hintText: hintText,
+    hintMaxLines: 3,
+    hintStyle: context.cntText.label.copyWith(color: c.textSecondary),
+    prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
+    prefixIcon: const Icon(LucideIcons.search, size: 17),
+    suffixIconConstraints: const BoxConstraints.tightFor(width: 48, height: 48),
+    suffixIcon: suffixIcon,
+    contentPadding: const EdgeInsets.only(right: 10, top: 8, bottom: 8),
+  );
+}
+
+/// Compact class and sort menus. A null key represents "all", so the popup
+/// returns an entry to distinguish it from dismissing the menu.
+class CntFilterMenu<T> extends StatelessWidget {
+  const CntFilterMenu({
+    super.key,
+    required this.tooltip,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.icon,
+    this.active = false,
+    this.compact = false,
+  });
+
+  final String tooltip;
+  final IconData? icon;
+  final Map<T, String> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final bool active;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final style = context.cntText.labelSemiBold.copyWith(fontSize: 13);
+    final outline = c.highContrast ? c.borderStrong : c.borderSubtle;
+    return PopupMenuButton<MapEntry<T, String>>(
+      tooltip: tooltip,
+      color: c.card,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: CntRadius.panels,
+        side: BorderSide(color: outline),
+      ),
+      position: PopupMenuPosition.under,
+      onSelected: (entry) => onSelected(entry.key),
+      itemBuilder: (_) => [
+        for (final entry in options.entries)
+          CheckedPopupMenuItem(
+            checked: entry.key == selected,
+            value: entry,
+            child: Text(
+              entry.value,
+              style: style.copyWith(
+                color: entry.key == selected ? c.accent : c.textPrimary,
+              ),
+            ),
+          ),
+      ],
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 12,
+          vertical: 8,
+        ),
+        constraints: const BoxConstraints(minHeight: 44),
+        decoration: BoxDecoration(
+          color: active ? c.primarySoft : c.fieldWell,
+          borderRadius: CntRadius.panels,
+          border: Border.all(color: active ? c.primary : outline),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: compact ? 4 : 8,
+          children: [
+            if (icon != null)
+              Icon(icon, size: 16, color: active ? c.accent : c.textSecondary),
+            Flexible(
+              child: Text(
+                options[selected]!,
+                style: style.copyWith(color: active ? c.accent : c.textPrimary),
+              ),
+            ),
+            Icon(LucideIcons.chevronDown, size: 15, color: c.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Search commits independently. A panel edits a draft until Apply.
 class CntFilterBar<T extends Object> extends StatefulWidget {
@@ -10,6 +125,8 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
     super.key,
     required this.controller,
     required this.placeholder,
+    this.inlineMinWidth = 320,
+    this.compactSearch = false,
     required this.applied,
     required this.empty,
     required this.tags,
@@ -22,6 +139,8 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
   });
   final TextEditingController controller;
   final String placeholder;
+  final double inlineMinWidth;
+  final bool compactSearch;
   final String? query;
   final T applied, empty;
   final Map<String, T> tags;
@@ -82,20 +201,9 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
               );
             }
           },
-          decoration: InputDecoration(
-            constraints: const BoxConstraints(minHeight: 48),
+          decoration: cntSearchDecoration(
+            context,
             hintText: widget.placeholder,
-            hintMaxLines: 3,
-            hintStyle: t.label.copyWith(color: c.textSecondary),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 48,
-              minHeight: 48,
-            ),
-            prefixIcon: Icon(
-              LucideIcons.search,
-              size: 18,
-              color: c.textSecondary,
-            ),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
@@ -106,32 +214,38 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
                     },
                     icon: const Icon(LucideIcons.x, size: 18),
                   ),
-            filled: true,
-            fillColor: c.elevated,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: c.textSecondary),
-            ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(width: 2, color: c.primary),
-            ),
           ),
         ),
       ),
     );
-    final toggle = Semantics(
+    final active = open || tags.isNotEmpty;
+    Widget toggle({required bool compact}) => Semantics(
       expanded: open,
       child: TextButton(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.standard,
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          foregroundColor: open || tags.isNotEmpty ? c.primary : c.textPrimary,
-          backgroundColor: open || tags.isNotEmpty ? c.primarySoft : c.elevated,
-          shape: RoundedRectangleBorder(borderRadius: CntRadius.controls),
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+          padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+          ),
+          textStyle: WidgetStatePropertyAll(t.labelSemiBold),
+          foregroundColor: WidgetStatePropertyAll(
+            active ? c.accent : c.textPrimary,
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            active ? c.primarySoft : c.card,
+          ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(color: c.focus, width: 2);
+            }
+            return BorderSide(
+              color: active
+                  ? c.primary.withValues(alpha: c.highContrast ? 1 : .4)
+                  : c.highContrast
+                  ? c.borderStrong
+                  : c.borderSubtle,
+            );
+          }),
         ),
         onPressed: () {
           FocusScope.of(context).unfocus();
@@ -143,11 +257,29 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
           children: [
             const Icon(LucideIcons.slidersHorizontal, size: 17),
             const Text('Filtros'),
-            if (tags.isNotEmpty) Text('${tags.length}'),
-            Icon(
-              open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-              size: 15,
-            ),
+            if (tags.isNotEmpty)
+              Container(
+                alignment: Alignment.center,
+                width: 21 * MediaQuery.textScalerOf(context).scale(1),
+                height: 21 * MediaQuery.textScalerOf(context).scale(1),
+                decoration: BoxDecoration(
+                  color: c.primaryButtonBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${tags.length}',
+                  style: t.labelSemiBold.copyWith(
+                    fontSize: 12,
+                    color: c.primaryButtonFg,
+                    fontFeatures: CntTheme.tabular,
+                  ),
+                ),
+              ),
+            if (!compact)
+              Icon(
+                open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                size: 15,
+              ),
           ],
         ),
       ),
@@ -158,63 +290,44 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (box.maxWidth < 445 * scale) ...[
+            if (box.maxWidth < widget.inlineMinWidth * scale) ...[
               field,
               const SizedBox(height: 8),
-              toggle,
+              toggle(compact: false),
             ] else
               Row(
                 children: [
-                  Expanded(child: field),
+                  Flexible(
+                    fit: widget.compactSearch ? FlexFit.loose : FlexFit.tight,
+                    child: !widget.compactSearch
+                        ? field
+                        : ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: 460 * scale),
+                            child: field,
+                          ),
+                  ),
                   const SizedBox(width: 8),
-                  toggle,
+                  toggle(compact: box.maxWidth < 445 * scale),
                 ],
               ),
-            if (tags.isNotEmpty && !open) const SizedBox(height: 8),
+            if (tags.isNotEmpty && !open) const SizedBox(height: 6),
             if (tags.isNotEmpty && !open)
-              _AppliedFilters(
-                tags: [
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
                   for (final tag in tags.entries)
-                    Tooltip(
-                      message: 'Remover ${tag.key}',
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.standard,
-                          minimumSize: const Size(44, 44),
-                          padding: EdgeInsets.zero,
-                          foregroundColor: c.primary,
-                        ),
-                        onPressed: () => apply(tag.value),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                            horizontal: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.primarySoft,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 6,
-                            children: [
-                              Text(tag.key),
-                              const Icon(LucideIcons.x, size: 14),
-                            ],
-                          ),
-                        ),
-                      ),
+                    CntFilterChip(
+                      label: tag.key,
+                      selected: true,
+                      removeTooltip: 'Remover ${tag.key}',
+                      onTap: () => apply(tag.value),
                     ),
-                ],
-                clear: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: c.primary,
-                    visualDensity: VisualDensity.standard,
-                    minimumSize: const Size(44, 44),
+                  TextButton(
+                    onPressed: () => apply(widget.empty),
+                    child: const Text('Limpar filtros'),
                   ),
-                  onPressed: () => apply(widget.empty),
-                  child: const Text('Limpar filtros'),
-                ),
+                ],
               ),
             if (open) panel(context, draft!, box.maxWidth >= 670 * scale),
           ],
@@ -226,94 +339,39 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
   Widget panel(BuildContext context, T state, bool wide) {
     final c = context.cnt;
     return Container(
-      margin: const EdgeInsets.only(top: 8),
+      margin: const EdgeInsets.only(top: 10),
       padding: EdgeInsets.all(wide ? 20 : 14),
       decoration: BoxDecoration(
-        color: c.elevated,
-        borderRadius: CntRadius.panels,
+        color: c.card,
+        border: Border.all(
+          color: c.highContrast ? c.borderStrong : c.borderSubtle,
+        ),
+        borderRadius: CntRadius.cards,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           widget.builder(context, state, edit, wide),
-          Divider(height: 32, color: c.borderSubtle),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
-            runSpacing: 10,
-            children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: c.primary,
-                  visualDensity: VisualDensity.standard,
-                  minimumSize: const Size(44, 44),
-                ),
-                onPressed: () => edit(widget.empty),
-                child: const Text('Redefinir'),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: c.primary,
-                  visualDensity: VisualDensity.standard,
-                  minimumSize: const Size(44, 44),
-                ),
-                onPressed: () => setState(() => draft = null),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                onPressed: widget.canApply?.call(state) == false
-                    ? null
-                    : () => apply(state),
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.primaryButtonBg,
-                  foregroundColor: c.primaryButtonFg,
-                  visualDensity: VisualDensity.standard,
-                  minimumSize: const Size(44, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: CntRadius.controls,
-                  ),
-                ),
-                child: const Text('Aplicar filtros'),
-              ),
-            ],
+          Divider(height: 28, color: c.borderSubtle),
+          CntActionBar(
+            leading: TextButton.icon(
+              onPressed: () => edit(widget.empty),
+              icon: const Icon(LucideIcons.rotateCcw),
+              label: const Text('Redefinir'),
+            ),
+            secondary: CntCancelButton(
+              onPressed: () => setState(() => draft = null),
+            ),
+            primary: FilledButton.icon(
+              onPressed: widget.canApply?.call(state) == false
+                  ? null
+                  : () => apply(state),
+              icon: const Icon(LucideIcons.check),
+              label: const Text('Aplicar filtros'),
+            ),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Keep the reset action visible while scrolling selected filters on phones.
-class _AppliedFilters extends StatelessWidget {
-  const _AppliedFilters({required this.tags, required this.clear});
-  final List<Widget> tags;
-  final Widget clear;
-
-  @override
-  Widget build(BuildContext context) {
-    final tagsRow = Wrap(
-      spacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: tags,
-    );
-    if (MediaQuery.sizeOf(context).width < 768 &&
-        MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
-      return Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: tagsRow,
-            ),
-          ),
-          clear,
-        ],
-      );
-    }
-    return Wrap(
-      spacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [...tags, clear],
     );
   }
 }
