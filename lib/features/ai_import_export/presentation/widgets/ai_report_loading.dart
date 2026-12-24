@@ -1,0 +1,45 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The report has a verdict, an explanation, topic lists and model metadata.
+/// Only a market briefing includes a separate sentiment alongside its headline.
+class AiReportLoading extends StatelessWidget {
+  const AiReportLoading({super.key, required this.briefing});
+  final bool briefing;
+
+  @override
+  Widget build(BuildContext context) => CntAreaSkeleton.custom(
+    label: briefing ? 'Carregando briefing' : 'Carregando análise',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (briefing)
+          const Row(
+            children: [
+              Expanded(flex: 4, child: CntBone(.86, 16)),
+              Expanded(child: CntBone(1, 12)),
+            ],
+          )
+        else
+          const CntBone(.38, 16),
+        const SizedBox(height: 8),
+        const CntBone(1, 12),
+        const SizedBox(height: 5),
+        const CntBone(.74, 12),
+        for (var group = 0; group < (briefing ? 1 : 2); group++) ...[
+          const SizedBox(height: 14),
+          CntBone(briefing ? .78 : .3, 11),
+          const SizedBox(height: 8),
+          const Row(
+            children: [
+              SizedBox(width: 8, child: CntBone(.7, 6)),
+              Expanded(child: CntBone(.82, 12)),
+            ],
+          ),
+        ],
+        const SizedBox(height: 14),
+        const CntBone(.35, 10),
+      ],
+    ),
+  );
+}

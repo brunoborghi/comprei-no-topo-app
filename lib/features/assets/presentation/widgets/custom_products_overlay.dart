@@ -18,48 +18,11 @@ class CustomProductsOverlay extends StatefulWidget {
   const CustomProductsOverlay({super.key});
 
   static Future<void> show(BuildContext context) {
-    final isDesktop = MediaQuery.sizeOf(context).width >= 768;
-    if (isDesktop) {
-      return showGeneralDialog<void>(
-        context: context,
-        barrierDismissible: true,
-        barrierLabel: 'Fechar produtos customizados',
-        barrierColor: Colors.black.withValues(alpha: 0.55),
-        transitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (dialogCtx, _, _) => Align(
-          alignment: Alignment.centerRight,
-          child: Material(
-            color: Colors.transparent,
-            child: SizedBox(
-              width: 460,
-              height: double.infinity,
-              child: const CustomProductsOverlay(),
-            ),
-          ),
-        ),
-        transitionBuilder: (ctx, anim, _, child) {
-          final offset = Tween<Offset>(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
-          return SlideTransition(position: offset, child: child);
-        },
-      );
-    }
-
-    return showModalBottomSheet<void>(
+    return showCntAdaptivePanel<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const FractionallySizedBox(
-        heightFactor: 0.90,
-        child: CntBottomSheetContainer(
-          minBottomPadding: 8,
-          child: CustomProductsOverlay(),
-        ),
-      ),
+      closeLabel: 'Fechar produtos customizados',
+      builder: (_) =>
+          const SafeArea(top: false, child: CustomProductsOverlay()),
     );
   }
 
@@ -239,23 +202,17 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                   for (final asset in state.snapshot.assets)
                     asset.ticker: asset,
                 };
-                if ((state.readInProgress ||
+                final loading =
+                    (state.readInProgress ||
                         state.status == PortfolioLoadStatus.loading) &&
-                    products.isEmpty) {
-                  return const SingleChildScrollView(
-                    child: CntAreaSkeleton.compact(
-                      rows: 3,
-                      label: 'Carregando produtos',
-                    ),
-                  );
-                }
+                    products.isEmpty;
 
                 return ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
                     // Create Form
                     AbsorbPointer(
-                      absorbing: _savingId != null,
+                      absorbing: loading || _savingId != null,
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -537,7 +494,8 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                             const SizedBox(height: 10),
                             FilledButton.icon(
                               onPressed:
-                                  _savingId == null &&
+                                  !loading &&
+                                      _savingId == null &&
                                       _validRate &&
                                       _nameCtrl.text.trim().length >= 2
                                   ? () => _handleCreate(context, state.ownerId)
@@ -557,7 +515,9 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
 
                     // Registered Custom Products List
                     Text(
-                      'Produtos cadastrados (${products.length})',
+                      loading
+                          ? 'Produtos cadastrados'
+                          : 'Produtos cadastrados (${products.length})',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -565,7 +525,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    if (products.isEmpty)
+                    if (!loading && products.isEmpty)
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
@@ -583,7 +543,10 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                         ),
                       )
                     else
-                      for (final prod in products) ...[
+                      for (final prod
+                          in loading
+                              ? List<CustomProductEntity?>.filled(3, null)
+                              : products) ...[
                         Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(14),
@@ -595,24 +558,33 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '${prod.code} · ${prod.name}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.textPrimary,
+                              if (prod == null)
+                                const CntAreaSkeleton.custom(
+                                  label: 'Carregando produto',
+                                  child: CntBone(.6, 16),
+                                )
+                              else
+                                Text(
+                                  '${prod.code} · ${prod.name}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.textPrimary,
+                                  ),
                                 ),
-                              ),
                               const SizedBox(height: 3),
-                              Text(
-                                '${prod.category} · ${prod.institution} · ${prod.taxRegime}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: c.textSecondary,
+                              if (prod == null)
+                                const CntBone(.8, 14)
+                              else
+                                Text(
+                                  '${prod.category} · ${prod.institution} · ${prod.taxRegime}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.textSecondary,
+                                  ),
                                 ),
-                              ),
                               const SizedBox(height: 10),
                               Divider(height: 1, color: c.borderSubtle),
                               const SizedBox(height: 8),
@@ -621,37 +593,53 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
-                                    child: Text(
-                                      'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)}'
-                                      '\n${positions[prod.code]?.pricingLabel ?? "Sem avaliação da posição"}',
-                                      style: CntTheme.monoNum(
-                                        fontSize: 12,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
+                                    child: prod == null
+                                        ? const Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            spacing: 4,
+                                            children: [
+                                              CntBone(.7, 14),
+                                              CntBone(.9, 14),
+                                            ],
+                                          )
+                                        : Text(
+                                            'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)}'
+                                            '\n${positions[prod.code]?.pricingLabel ?? "Sem avaliação da posição"}',
+                                            style: CntTheme.monoNum(
+                                              fontSize: 12,
+                                              color: c.textSecondary,
+                                            ),
+                                          ),
                                   ),
                                   const SizedBox(width: 8),
-                                  CntPressable(
-                                    borderRadius: BorderRadius.circular(6),
-                                    haptic: CntHapticLevel.medium,
-                                    onTap: () {
-                                      Navigator.of(context).pop();
-                                      QuickComposerSheet.show(
-                                        context,
-                                        initialTicker: prod.code,
-                                        initialAssetClass:
-                                            AssetClass.previdenciaOutros,
-                                      );
-                                    },
-                                    child: Text(
-                                      '+ Lançar aporte',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: c.accent,
+                                  if (prod == null)
+                                    const SizedBox(
+                                      width: 90,
+                                      child: CntBone(1, 14),
+                                    )
+                                  else
+                                    CntPressable(
+                                      borderRadius: BorderRadius.circular(6),
+                                      haptic: CntHapticLevel.medium,
+                                      onTap: () {
+                                        Navigator.of(context).pop();
+                                        QuickComposerSheet.show(
+                                          context,
+                                          initialTicker: prod.code,
+                                          initialAssetClass:
+                                              AssetClass.previdenciaOutros,
+                                        );
+                                      },
+                                      child: Text(
+                                        '+ Lançar aporte',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: c.accent,
+                                        ),
                                       ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ],

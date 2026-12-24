@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -76,31 +76,33 @@ class _CheckingGateScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.cnt.canvas,
     body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CntBrandMark(size: 54),
-                const SizedBox(height: 16),
-                Text('Comprei no Topo', style: context.cntText.pageTitle),
-                const SizedBox(height: 12),
-                Text(
-                  'Preparando sua carteira...',
-                  style: context.cntText.label,
+      child: Column(
+        children: [
+          const CntTopProgress(label: 'Verificando sua sessão'),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CntBrandMark(size: 54),
+                      const SizedBox(height: 16),
+                      Text('Comprei no Topo', style: context.cntText.pageTitle),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Preparando sua carteira...',
+                        style: context.cntText.label,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 20),
-                const CntAreaSkeleton.compact(
-                  rows: 2,
-                  label: 'Verificando sua sessão',
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     ),
   );
@@ -125,6 +127,13 @@ class _SignInGateScreen extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           _AmbientAuthBackdrop(isDark: isDark, primary: c.primaryButtonBg),
+          if (isBusy)
+            const SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: CntTopProgress(label: 'Autenticando'),
+              ),
+            ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -335,7 +344,7 @@ class _AuthActionCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Entre com sua conta Google autorizada para sincronizar seus investimentos, proventos e alertas em tempo real.',
+            'Entre com sua conta Google autorizada para acompanhar seus investimentos, proventos e alertas.',
             style: t.body.copyWith(color: c.textSecondary, height: 1.45),
           ),
           if (errorMessage != null && errorMessage!.isNotEmpty) ...[
@@ -383,7 +392,7 @@ class _AuthActionCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Acesso protegido via Google • Dados sincronizados em nuvem',
+                    'Acesso restrito a contas autorizadas',
                     style: t.micro.copyWith(
                       color: c.textSecondary,
                       height: 1.35,
@@ -428,26 +437,16 @@ class _GoogleSignInButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (isBusy)
-              const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            else
-              Container(
-                width: 26,
-                height: 26,
-                padding: const EdgeInsets.all(4.5),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
+            Container(
+              width: 26,
+              height: 26,
+              padding: const EdgeInsets.all(4.5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
               ),
+              child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
+            ),
             const SizedBox(width: 12),
             Flexible(
               child: Text(

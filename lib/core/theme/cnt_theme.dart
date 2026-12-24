@@ -980,11 +980,14 @@ final class CntTheme {
         inactiveTrackColor: c.borderStrong,
         thumbColor: c.primary,
         overlayColor: c.primarySoft,
-        trackHeight: 3,
+        // RoundedRectSliderTrackShape adds 2 dp on the filled side.
+        // Keep both sides at the same weight, including discrete sliders.
+        trackShape: const RectangularSliderTrackShape(),
+        trackHeight: 2,
         thumbShape: const RoundSliderThumbShape(
-          enabledThumbRadius: 7,
-          elevation: 1,
-          pressedElevation: 2,
+          enabledThumbRadius: 6,
+          elevation: 0,
+          pressedElevation: 0,
         ),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
         tickMarkShape: SliderTickMarkShape.noTickMark,

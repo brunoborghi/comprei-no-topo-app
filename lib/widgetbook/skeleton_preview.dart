@@ -1,7 +1,9 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/widgets/cnt_primitives.dart';
 import 'catalog_fixtures.dart' show catalogWealth;
 import '../core/widgets/cnt_analytical_charts.dart';
 
@@ -22,159 +24,126 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
     final loaded = mode == 'Conteúdo';
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final wide = MediaQuery.sizeOf(context).width >= 840 * scale;
-    Widget fit(String text) => FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(text, style: t.bodySemiBold),
+    final chart = area == SkeletonArea.overview || area == SkeletonArea.ledger;
+    final rows = Column(
+      children: [
+        for (int i = 0; i < 6; i++) ...[
+          _SampleRow(area: area, index: i, wide: wide),
+          Divider(height: 1, color: c.borderSubtle),
+        ],
+      ],
     );
-    final rows = area == SkeletonArea.ledger
-        ? LedgerLoadingLayout(
-            header: fit(
-              'Análise e ano a ano        Extrato e fluxos        Mapa anual',
-            ),
-            indicators: [
-              for (final text in const [
-                'Recebido\nR\$ 1.740,00',
-                'Média mensal\nR\$ 145,00',
-                'YoC\n6,4%',
-                'Renda diária\nR\$ 4,77',
-                'A receber\nR\$ 120,00',
-              ])
-                fit(text),
-            ],
-            title: fit('Evolução mensal de proventos'),
-            chart: CntStackedDividendsChart(
-              data: [
-                for (final m in const [
-                  'Jan',
-                  'Fev',
-                  'Mar',
-                  'Abr',
-                  'Mai',
-                  'Jun',
-                  'Jul',
-                  'Ago',
-                  'Set',
-                  'Out',
-                  'Nov',
-                  'Dez',
-                ])
-                  MonthlyDividendBarPoint(
-                    monthLabel: m,
-                    received: m == 'Dez' ? 200 : 140,
-                    announced: m == 'Dez' ? 120 : 0,
-                    estimated: 0,
-                    prevYear: 0,
-                  ),
-              ],
-              isMasked: false,
-              height: 245,
-            ),
-          )
-        : area == SkeletonArea.overview
-        ? OverviewLoadingLayout(
-            indicators: [
-              for (final label in [
-                'Patrimônio total',
-                'Resultado sobre custo',
-                'Proventos projetados',
-                'Score Fundamentalista',
-              ])
-                Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, style: t.bodySemiBold),
-                  ),
-                ),
-            ],
-            chart: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Evolução Patrimonial', style: t.bodySemiBold),
-                  const SizedBox(height: 16),
-                  const CntWealthEvolutionChart(
-                    data: catalogWealth,
-                    isMasked: false,
-                  ),
-                ],
-              ),
-            ),
-            health: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Saúde e Risco da Carteira', style: t.bodySemiBold),
-                  const SizedBox(height: 16),
-                  const Text('Volatilidade anual · 12%'),
-                  const Text('Índice de Sharpe · 0,85'),
-                  const Text('Beta vs IBOV · 0,92'),
-                  const Text('Índice HHI · 870'),
-                ],
-              ),
-            ),
-          )
-        : Column(
-            children: [
-              for (int i = 0; i < 6; i++) ...[
-                _SampleRow(area: area, index: i, wide: wide),
-                Divider(height: 1, color: c.borderSubtle),
-              ],
-            ],
-          );
     return Scaffold(
       backgroundColor: c.canvas,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(wide ? 24 : 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Primeira carga  /  Dados fictícios', style: t.label),
-            const SizedBox(height: 8),
-            Text(area.title, style: t.bodySemiBold),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final option in ['Carregando', 'Conteúdo'])
-                  Semantics(
-                    selected: mode == option,
-                    child: TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: mode == option
-                            ? c.primary
-                            : c.textSecondary,
-                        backgroundColor: mode == option
-                            ? c.primary.withValues(alpha: .1)
-                            : null,
-                        minimumSize: const Size(44, 44),
+      body: CntLoadingHost(
+        loading: !loaded,
+        paused: paused,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(wide ? 24 : 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Primeira carga  /  Dados fictícios', style: t.label),
+              const SizedBox(height: 8),
+              Text(area.title, style: t.bodySemiBold),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final option in ['Carregando', 'Conteúdo'])
+                    Semantics(
+                      selected: mode == option,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: mode == option
+                              ? c.primary
+                              : c.textSecondary,
+                          backgroundColor: mode == option
+                              ? c.primary.withValues(alpha: .1)
+                              : null,
+                          minimumSize: const Size(44, 44),
+                        ),
+                        onPressed: () {
+                          setState(() => mode = option);
+                        },
+                        child: Text(option),
                       ),
-                      onPressed: () {
-                        setState(() => mode = option);
-                      },
-                      child: Text(option),
                     ),
-                  ),
-                if (!MediaQuery.disableAnimationsOf(context))
-                  Visibility(
-                    visible: !loaded,
-                    maintainState: true,
-                    maintainAnimation: true,
-                    maintainSize: true,
-                    child: IconButton(
-                      tooltip: paused ? 'Retomar animação' : 'Pausar animação',
-                      onPressed: () {
-                        setState(() => paused = !paused);
-                      },
-                      icon: Icon(paused ? Icons.play_arrow : Icons.pause),
+                  if (!MediaQuery.disableAnimationsOf(context))
+                    Visibility(
+                      visible: !loaded,
+                      maintainState: true,
+                      maintainAnimation: true,
+                      maintainSize: true,
+                      child: IconButton(
+                        tooltip: paused
+                            ? 'Retomar animação'
+                            : 'Pausar animação',
+                        onPressed: () {
+                          setState(() => paused = !paused);
+                        },
+                        icon: Icon(paused ? Icons.play_arrow : Icons.pause),
+                      ),
                     ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (chart)
+                CntSectionCard(
+                  title: area == SkeletonArea.overview
+                      ? 'Evolução Patrimonial'
+                      : 'Evolução mensal de proventos',
+                  child: SizedBox(
+                    height: 256,
+                    child: !loaded
+                        ? CntAreaSkeleton.custom(
+                            area: area,
+                            label: 'Carregando ${area.title}',
+                            paused: paused,
+                            child: const CntBone(1, 256),
+                          )
+                        : area == SkeletonArea.overview
+                        ? const CntWealthEvolutionChart(
+                            data: catalogWealth,
+                            isMasked: false,
+                            height: 256,
+                          )
+                        : CntStackedDividendsChart(
+                            data: [
+                              for (final m in const [
+                                'Jan',
+                                'Fev',
+                                'Mar',
+                                'Abr',
+                                'Mai',
+                                'Jun',
+                                'Jul',
+                                'Ago',
+                                'Set',
+                                'Out',
+                                'Nov',
+                                'Dez',
+                              ])
+                                MonthlyDividendBarPoint(
+                                  monthLabel: m,
+                                  received: m == 'Dez' ? 200 : 140,
+                                  announced: m == 'Dez' ? 120 : 0,
+                                  estimated: 0,
+                                  prevYear: 0,
+                                ),
+                            ],
+                            isMasked: false,
+                            height: 256,
+                          ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (loaded) rows else CntAreaSkeleton(area: area, paused: paused),
-          ],
+                )
+              else if (loaded)
+                rows
+              else
+                CntAreaSkeleton(area: area, paused: paused),
+            ],
+          ),
         ),
       ),
     );

@@ -10,60 +10,69 @@ class BcbMacroAndEttjSection extends StatelessWidget {
     final c = context.cnt;
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
 
+    Widget rateGrid(List<Widget> rateCards) => isDesktop
+        ? CntEqualHeightRow(gap: 12, children: rateCards)
+        : Column(
+            children: [
+              CntEqualHeightRow(
+                gap: 10,
+                children: [rateCards[0], rateCards[1]],
+              ),
+              const SizedBox(height: 10),
+              CntEqualHeightRow(
+                gap: 10,
+                children: [rateCards[2], rateCards[3]],
+              ),
+            ],
+          );
     return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
       builder: (context, state) {
         final macro = state.macro;
-        if (state.waitingFor(MarketSection.macro) && macro == null) {
-          return CntSectionCard(
-            title: 'Indicadores macroeconômicos & Curva ETTJ',
-            subtitle: 'Consultando taxas e curva de juros…',
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: CntAreaSkeleton.compact(
-                metrics: 4,
-                label: 'Carregando taxas oficiais',
-              ),
-            ),
-          );
-        }
-
-        if (macro == null) {
+        if (macro == null && !state.waitingFor(MarketSection.macro)) {
           return CntLoadFailure(
             subject: 'as taxas oficiais',
             onRetry: () => context.read<MarketIntelligenceCubit>().loadAll(),
           );
         }
 
-        final rates = macro.currentRates;
+        final rates = macro?.currentRates;
         final rateCards = [
           _MacroRateTile(
             label: 'Meta Selic',
-            source: macro.rateSources['selicPct'],
-            value: rates.selicPct == null
+            source: macro?.rateSources['selicPct'],
+            value: rates == null
+                ? null
+                : rates.selicPct == null
                 ? 'N/D'
                 : '${rates.selicPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
             accent: c.primary,
           ),
           _MacroRateTile(
             label: 'CDI Anualizado',
-            source: macro.rateSources['cdiPct'],
-            value: rates.cdiPct == null
+            source: macro?.rateSources['cdiPct'],
+            value: rates == null
+                ? null
+                : rates.cdiPct == null
                 ? 'N/D'
                 : '${rates.cdiPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
             accent: c.benchmarkColor('cdi'),
           ),
           _MacroRateTile(
             label: 'IPCA 12 meses',
-            source: macro.rateSources['ipca12mPct'],
-            value: rates.ipca12mPct == null
+            source: macro?.rateSources['ipca12mPct'],
+            value: rates == null
+                ? null
+                : rates.ipca12mPct == null
                 ? 'N/D'
                 : '${rates.ipca12mPct!.toStringAsFixed(2).replaceAll('.', ',')}%',
             accent: c.benchmarkColor('ipca'),
           ),
           _MacroRateTile(
             label: 'Dólar PTAX',
-            source: macro.rateSources['usdBrl'],
-            value: rates.usdBrl == null
+            source: macro?.rateSources['usdBrl'],
+            value: rates == null
+                ? null
+                : rates.usdBrl == null
                 ? 'N/D'
                 : AppFormatters.brl(rates.usdBrl!),
             accent: c.benchmarkColor('sp500'),
@@ -84,7 +93,9 @@ class BcbMacroAndEttjSection extends StatelessWidget {
               ),
             CntSectionCard(
               title: 'Indicadores macroeconômicos',
-              subtitle: macro.source == 'reference'
+              subtitle: macro == null
+                  ? 'Consultando taxas e curva de juros…'
+                  : macro.source == 'reference'
                   ? 'Dados ilustrativos · série de referência'
                   : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
               action: OutlinedButton.icon(
@@ -94,42 +105,32 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                 icon: const Icon(LucideIcons.refreshCw, size: 14),
                 label: const Text('Atualizar'),
               ),
-              child: isDesktop
-                  ? CntEqualHeightRow(gap: 12, children: rateCards)
-                  : Column(
-                      children: [
-                        CntEqualHeightRow(
-                          gap: 10,
-                          children: [rateCards[0], rateCards[1]],
-                        ),
-                        const SizedBox(height: 10),
-                        CntEqualHeightRow(
-                          gap: 10,
-                          children: [rateCards[2], rateCards[3]],
-                        ),
-                      ],
-                    ),
+              child: rateGrid(rateCards),
             ),
-            if (macro.yieldCurves.isNotEmpty) ...[
+            if (macro == null || macro.yieldCurves.isNotEmpty) ...[
               const SizedBox(height: 16),
               CntSectionCard(
                 title: 'Curva de Juros ETTJ',
                 subtitle: 'Prefixado, juro real e inflação implícita por prazo. A curva pode incluir valores de referência.',
+                loadingPlaceholder: macro == null
+                    ? const CntBone(1, 260)
+                    : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CntYieldCurveChart(
-                      data: [
-                        for (final point in macro.yieldCurves)
-                          (
-                            label:
-                                "${point.label} · ${point.provenance['referenceDate'] ?? 'N/D'}",
-                            pre: point.preRatePct,
-                            real: point.ipcaRealRatePct,
-                            implied: point.impliedInflationPct,
-                          ),
-                      ],
-                    ),
+                    if (macro != null)
+                      CntYieldCurveChart(
+                        data: [
+                          for (final point in macro.yieldCurves)
+                            (
+                              label:
+                                  "${point.label} · ${point.provenance['referenceDate'] ?? 'N/D'}",
+                              pre: point.preRatePct,
+                              real: point.ipcaRealRatePct,
+                              implied: point.impliedInflationPct,
+                            ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -156,7 +157,7 @@ class _MacroRateTile extends StatelessWidget {
   });
 
   final String label;
-  final String value;
+  final String? value;
   final Color accent;
   final Object? source;
 
@@ -181,18 +182,21 @@ class _MacroRateTile extends StatelessWidget {
             style: t.micro.copyWith(color: c.textSecondary),
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: CntTheme.monoNum(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: accent,
+          if (value == null)
+            const CntBone(.8, 24)
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value!,
+                style: CntTheme.monoNum(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: accent,
+                ),
               ),
             ),
-          ),
           if (source case final Map data) ...[
             const SizedBox(height: 6),
             Tooltip(

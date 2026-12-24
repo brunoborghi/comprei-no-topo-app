@@ -94,9 +94,13 @@ final class AppRouter {
               profileName: authState.session.profile.displayName,
               profileInitials: authState.session.profile.initials,
               profilePhotoUrl: authState.session.profile.photoUrl,
-              isCloudSynced: authState.isAuthenticated,
+              isAccountConnected:
+                  authState.isAuthenticated && !authState.isForbidden,
               isAdmin: canAdmin,
               liveQuotesCount: portfolioState.liveQuotes.length,
+              loading:
+                  portfolioState.readInProgress ||
+                  portfolioState.status == PortfolioLoadStatus.loading,
               quotesLoading:
                   portfolioState.status == PortfolioLoadStatus.refreshing,
               triggeredAlertsCount: triggeredAlertsCount,
@@ -263,7 +267,10 @@ class _LazyBranchStackState extends State<_LazyBranchStack> {
       children: [
         for (var i = 0; i < widget.children.length; i++)
           _activatedBranches.contains(i)
-              ? widget.children[i]
+              ? TickerMode(
+                  enabled: i == widget.currentIndex,
+                  child: widget.children[i],
+                )
               : const SizedBox.shrink(),
       ],
     );

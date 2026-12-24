@@ -550,7 +550,7 @@ void main() {
   testWidgets('overview chart has no Recalcular on desktop and mobile', (
     tester,
   ) async {
-    Future<void> pumpOverview(Size size) async {
+    Future<void> pumpOverview(Size size, {bool withManagement = false}) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -563,6 +563,30 @@ void main() {
         PortfolioState(
           status: PortfolioLoadStatus.ready,
           snapshot: PortfolioSnapshot(
+            returnReport: withManagement
+                ? {
+                    'revision': 'demo',
+                    'through': '2026-12-14',
+                    'dailyTwr': {
+                      'method': 'daily_twr',
+                      'managementOnly': true,
+                      'scope': 'portfolio_including_rdb',
+                      'rdbSource': 'ledger',
+                      'months': [
+                        {
+                          'month': '2026-12',
+                          'returnPct': -2.25,
+                          'linkedPct': -2.25,
+                          'dietzPct': -2,
+                          'provisional': true,
+                          'quality': 'estimated',
+                          'estimates': {'ledger_cost': 1},
+                          'blockers': <String, int>{},
+                        },
+                      ],
+                    },
+                  }
+                : null,
             assets: [
               PortfolioAssetEntity(
                 id: 'wege3',
@@ -657,6 +681,24 @@ void main() {
     expect(find.text('Retorno %'), findsWidgets);
     expect(find.textContaining('Rebalancear'), findsWidgets);
     expect(find.text('Recalcular'), findsNothing);
+    for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpOverview(size, withManagement: true);
+      expect(find.text('Rentabilidade indisponível'), findsNothing);
+      expect(
+        find.textContaining('acumulada · TWR diário · com RDB · Estimado'),
+        findsOneWidget,
+      );
+      final shortcut = find.textContaining('-2,25% desde a origem');
+      await tester.ensureVisible(shortcut);
+      await tester.pumpAndSettle();
+      await tester.tap(shortcut);
+      await tester.pumpAndSettle();
+      expect(find.text('TWR diário · com RDB'), findsOneWidget);
+      expect(find.text('Histórico mensal e anual'), findsOneWidget);
+      expect(find.text('Comparar:'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('account menu Recalcular carteira dispatches reconcile', (
@@ -710,7 +752,7 @@ void main() {
         .called(1);
   });
 
-  testWidgets('mobile Mais to Conta e Nuvem shows Recalcular carteira', (
+  testWidgets('mobile Mais to Conta e preferências shows Recalcular carteira', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -753,7 +795,7 @@ void main() {
 
     await tester.tap(find.text('Mais'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Conta e Nuvem'));
+    await tester.tap(find.text('Conta e preferências'));
     await tester.pumpAndSettle();
     expect(find.text('Recalcular carteira'), findsOneWidget);
     await tester.ensureVisible(

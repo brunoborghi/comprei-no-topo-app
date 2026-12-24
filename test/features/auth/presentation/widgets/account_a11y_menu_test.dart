@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.da
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/account_preference_status.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -54,6 +55,34 @@ void main() {
     );
     when(() => portfolioBloc.state).thenReturn(const PortfolioState());
     when(() => healthCubit.state).thenReturn(const ApiHealthState());
+  });
+
+  testWidgets('Only an acknowledged preference write is saved to the account', (
+    tester,
+  ) async {
+    for (final row in {
+      'unknown': 'Nenhuma gravação',
+      'saving': 'Salvando preferências',
+      'failed': 'Não foi possível salvar',
+      'local': 'Preferências salvas neste dispositivo',
+      'confirmed': 'Preferências salvas na conta',
+    }.entries) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(
+            body: AccountPreferenceStatus(preferenceStatus: row.key),
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel(RegExp(row.value)), findsOneWidget);
+      if (row.key != 'confirmed') {
+        expect(
+          find.textContaining('Preferências salvas na conta'),
+          findsNothing,
+        );
+      }
+    }
   });
 
   Future<void> openMenu(
@@ -136,7 +165,11 @@ void main() {
               ),
             );
             await openMenu(tester, Size(width, 900), dark: dark);
-            expect(find.textContaining('falha ao sincronizar'), findsOneWidget);
+            expect(find.text('Conta conectada'), findsOneWidget);
+            expect(
+              find.textContaining('Não foi possível salvar as preferências'),
+              findsOneWidget,
+            );
             expect(find.text('Sincronizada'), findsNothing);
             if (failed) {
               expect(find.text('Tentar carregar novamente'), findsOneWidget);

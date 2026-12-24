@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -24,6 +25,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+String _barTimeLabel(CandleSeriesEntity series) {
+  final time = DateTime.fromMillisecondsSinceEpoch(
+    series.bars.last.time * 1000,
+    isUtc: true,
+  );
+  if (!series.isIntraday) return DateFormat('dd/MM/yyyy', 'pt_BR').format(time);
+  return "${DateFormat('dd/MM HH:mm', 'pt_BR').format(time.toLocal())} local";
+}
 
 /// Route symbol wins. Otherwise the listed wallet weight, or `^BVSP` when empty.
 String resolveLiveMarketStartSymbol({
@@ -85,6 +95,47 @@ class LiveMarketPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class MarketChartLoadingLayout extends StatelessWidget {
+  const MarketChartLoadingLayout({super.key});
+  @override
+  Widget build(BuildContext context) => const CntAreaSkeleton.custom(
+    label: 'Carregando gráfico',
+    child: Padding(
+      padding: EdgeInsets.all(12),
+      child: Column(
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: SizedBox.expand(child: CntBone(1, double.infinity)),
+                ),
+                SizedBox(width: 12),
+                SizedBox(
+                  width: 44,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [CntBone(1, 10), CntBone(1, 10), CntBone(1, 10)],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SizedBox(width: 42, child: CntBone(1, 10)),
+              SizedBox(width: 42, child: CntBone(1, 10)),
+              SizedBox(width: 42, child: CntBone(1, 10)),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _LiveMarketView extends StatefulWidget {
@@ -631,7 +682,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     final stamp = [
       if (source != null && source.isNotEmpty && source != 'undefined') source,
       if (traded != null && DateTime.tryParse(traded) != null)
-        CntFormat.dateTimeBr(traded),
+        'Negócio em ${CntFormat.dateTimeBr(traded)}',
     ].map((part) => ' · $part').join();
     final change = useLive ? liveQuote?.changePct : series?.changePct;
     final isLoading = state.status == LiveMarketStatus.loading;
@@ -661,38 +712,28 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 ),
               ],
             ),
-            if (state.isSymbolSwitching) ...[
-              const SizedBox(height: 6),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: c.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text('Carregando cotação...', style: t.label),
-                ],
+            if (isLoading && series != null && series.bars.isNotEmpty)
+              const CntRefreshMark(label: 'Atualizando gráfico'),
+            if (state.isSymbolSwitching ||
+                (price == null &&
+                    (isLoading ||
+                        state.status == LiveMarketStatus.initial))) ...[
+              const SizedBox(height: 4),
+              const SizedBox(
+                width: 212,
+                child: Row(
+                  children: [
+                    Expanded(flex: 2, child: CntBone(.9, 26)),
+                    Expanded(child: CntBone(1, 18)),
+                  ],
+                ),
               ),
             ] else if (price != null) ...[
-              Text(
-                useLive
-                    ? "Cotação · ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
-                    : "Série consultada · ${DateFormat('dd/MM HH:mm', 'pt_BR').format(series!.fetchedAt.toLocal())} local",
-                style: t.micro,
-              ),
-              if (series != null && series.bars.isNotEmpty)
-                Text(
-                  'Último fechamento do gráfico · ${series.currency == 'USD' ? AppFormatters.usd(series.bars.last.close) : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, series.bars.last.close)}',
-                  style: t.micro,
-                ),
-              const SizedBox(height: 2),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     (useLive ? liveQuote?.currency : series?.currency) == 'USD'
@@ -704,7 +745,6 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                     style: t.kpiValue.copyWith(fontSize: 22),
                   ),
                   if (change != null) ...[
-                    const SizedBox(width: 10),
                     Text(
                       AppFormatters.percent(change),
                       style: t.tableValue.copyWith(
@@ -716,8 +756,20 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                       ),
                     ),
                   ],
+                  Text(
+                    useLive
+                        ? "Cotação atualizada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
+                        : "Série consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(series!.fetchedAt.toLocal())} local",
+                    style: t.label,
+                  ),
                 ],
               ),
+              if (series != null && series.bars.isNotEmpty)
+                Text(
+                  'Último fechamento do gráfico · ${series.currency == 'USD' ? AppFormatters.usd(series.bars.last.close) : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, series.bars.last.close)}'
+                  ' · ${_barTimeLabel(series)}',
+                  style: t.micro,
+                ),
             ],
           ],
         ),
@@ -1227,14 +1279,10 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
       clipBehavior: Clip.antiAlias,
       child: series == null || series.bars.isEmpty
           ? Center(
-              child: state.status == LiveMarketStatus.loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: CntAreaSkeleton.compact(
-                        rows: 4,
-                        label: 'Carregando gráfico',
-                      ),
-                    )
+              child:
+                  state.status == LiveMarketStatus.loading ||
+                      state.status == LiveMarketStatus.initial
+                  ? const MarketChartLoadingLayout()
                   : SingleChildScrollView(
                       padding: const EdgeInsets.all(16),
                       child: Column(

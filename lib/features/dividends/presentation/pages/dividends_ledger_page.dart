@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 
 import 'ledger_panel.dart';
+import '../widgets/monthly_income_summary.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
@@ -129,6 +130,12 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   int _compareYear = DateTime.now().year - 1;
   _HeatmapScale _heatmapScale = _HeatmapScale.global;
   int? _selectedMonthIdx;
+  String? _incomeTicker;
+  void _clearMonth() {
+    _incomeTicker = null;
+    _selectedMonthIdx = null;
+  }
+
   AssetClass? _payerClassFilter;
   _PayerStatus _payerStatus = _PayerStatus.recebido;
   _PayerSort _payerSort = _PayerSort.valor;
@@ -161,6 +168,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     if (m == null || m < 1 || m > 12) return;
     void apply() {
       _subTab = _DividendsSubTab.extrato;
+      _incomeTicker = null;
       _selectedMonthIdx = m - 1;
       final parsedYear = int.tryParse(parts[0]);
       if (parsedYear != null) {
@@ -191,30 +199,21 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
     return BlocBuilder<DividendsLedgerCubit, DividendsLedgerState>(
       builder: (context, state) {
-        final summary = state.summary;
+        final source = state.summary;
         final cubit = context.read<DividendsLedgerCubit>();
         final allTransactions = cubit.ledger;
         final noData =
             assets.isEmpty &&
             allTransactions.isEmpty &&
             portfolioState.snapshot.dividendsSummary == null;
-        if ((summary == null || noData) && portfolioState.unavailable) {
+        if ((source == null || noData) && portfolioState.unavailable) {
           return const SingleChildScrollView(child: PortfolioReadFailure());
         }
-        if (summary == null ||
-            (noData && portfolioState.pending) ||
-            (state.isLoadingEvents && allTransactions.isEmpty)) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: CntAreaSkeleton(
-              area: SkeletonArea.ledger,
-              ledgerList: _subTab == _DividendsSubTab.extrato,
-              label: _subTab == _DividendsSubTab.extrato
-                  ? 'Carregando extrato'
-                  : 'Carregando proventos',
-            ),
-          );
-        }
+        final summary =
+            noData && (portfolioState.pending || state.isLoadingEvents)
+            ? null
+            : source;
+        final loading = summary == null;
         if (state.selectedYear != _year || state.compareYear != _compareYear) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -225,7 +224,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           });
         }
 
-        final monthlyBars = _buildMonthlyBars(summary);
+        final monthlyBars = loading
+            ? const <MonthlyDividendBarPoint>[]
+            : _buildMonthlyBars(summary);
         final receivedTotal = monthlyBars.fold<double>(
           0,
           (s, p) => s + p.received,
@@ -239,9 +240,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         final dailyAvg =
             receivedTotal /
             DateTime.utc(_year + 1).difference(DateTime.utc(_year)).inDays;
-        final bestMonth = monthlyBars.reduce(
-          (a, b) => a.received >= b.received ? a : b,
-        );
+        final bestMonth = monthlyBars.isEmpty
+            ? null
+            : monthlyBars.reduce((a, b) => a.received >= b.received ? a : b);
         final walletBalanceBrl = assets.fold<double>(
           0,
           (sum, asset) => sum + asset.balanceBrl,
@@ -254,6 +255,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         final monthFilteredTx = _selectedMonthIdx == null
             ? state.filteredTransactions
             : state.filteredTransactions.where((tx) {
+                if (_incomeTicker != null &&
+                    (!(tx.type.isIncome ||
+                            tx.group == TransactionGroup.renda) ||
+                        (tx.ticker ?? 'OUTROS').toUpperCase() !=
+                            _incomeTicker)) {
+                  return false;
+                }
                 final parts = tx.date.split('-');
                 if (parts.length < 2) return false;
                 final m = int.tryParse(parts[1]);
@@ -276,8 +284,8 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                 children: [
                   if (portfolioState.unavailable)
                     const PortfolioReadFailure(stale: true),
-                  if (portfolioState.pending || state.isLoadingEvents)
-                    const CntRefreshMark(),
+                  if (state.isLoadingEvents)
+                    const CntRefreshMark(label: 'Atualizando proventos'),
                   if (state.eventsErrorMessage != null &&
                       !state.isLoadingEvents)
                     CntLoadFailure(
@@ -293,45 +301,14 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: CntNotice(
-                        type: CntNoticeType.warning,
-                        message: 'Cobertura parcial. Confira as datas de pagamento, o câmbio e os vínculos no extrato.',
+                        type: CntNoticeType.info,
+                        message: 'Cobertura parcial. Os totais incluem os pagamentos disponíveis e podem mudar.',
                       ),
                     ),
-                  // Acesso direto às três abas.
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      CntUnderlineTabs<_DividendsSubTab>(
-                        wrap: MediaQuery.sizeOf(context).width < 768,
-                        selected: _subTab,
-                        onChanged: (t) => setState(() => _subTab = t),
-                        items: [
-                          const (
-                            id: _DividendsSubTab.analise,
-                            label: 'Análise',
-                            count: null,
-                          ),
-                          (
-                            id: _DividendsSubTab.extrato,
-                            label: 'Extrato',
-                            count: monthFilteredTx.length,
-                          ),
-                          (
-                            id: _DividendsSubTab.mapa,
-                            label: 'Mapa anual',
-                            count: summary.heatmapRows.length,
-                          ),
-                        ],
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => QuickComposerSheet.show(context),
-                        icon: const Icon(LucideIcons.plus, size: 15),
-                        label: const Text('Registrar aporte / provento'),
-                      ),
-                    ],
+                  _navigation(
+                    context,
+                    loading ? null : monthFilteredTx.length,
+                    summary?.heatmapRows.length,
                   ),
                   const SizedBox(height: 16),
 
@@ -353,6 +330,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
                     _buildMonthlyStackedChartCard(
                       context,
+                      loading: loading,
                       monthlyBars: monthlyBars,
                       isMasked: isMasked,
                     ),
@@ -374,13 +352,14 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       allTransactions: allTransactions,
                       filteredTransactions: monthFilteredTx,
                       isTablet: isTablet,
+                      loading: loading,
                     )
                   else ...[
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        for (final year in summary.availableYears)
+                        for (final year in summary?.availableYears ?? [_year])
                           CntFilterChip(
                             label: '$year',
                             selected: _year == year,
@@ -389,7 +368,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                               setState(() {
                                 if (_compareYear == year) _compareYear = _year;
                                 _year = year;
-                                _selectedMonthIdx = null;
+                                _clearMonth();
                                 _heatmapPage = 1;
                                 _heatmapLots = 1;
                               });
@@ -406,7 +385,17 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       context,
                       summary: summary,
                       assets: assets,
-                      transactions: allTransactions,
+                      complete:
+                          portfolioState.unavailable ||
+                              state.eventsErrorMessage != null
+                          ? false
+                          : switch (portfolioState
+                                .snapshot
+                                .dividendsSummary
+                                ?.incomeBook?['complete']) {
+                              bool flag => flag,
+                              _ => null,
+                            },
                       isMasked: isMasked,
                     ),
                   ],
@@ -420,15 +409,43 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     );
   }
 
+  Widget _navigation(
+    BuildContext context,
+    int? transactions,
+    int? payers,
+  ) => Wrap(
+    spacing: 12,
+    runSpacing: 10,
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      CntUnderlineTabs<_DividendsSubTab>(
+        wrap: MediaQuery.sizeOf(context).width < 768,
+        selected: _subTab,
+        onChanged: (t) => setState(() => _subTab = t),
+        items: [
+          const (id: _DividendsSubTab.analise, label: 'Análise', count: null),
+          (id: _DividendsSubTab.extrato, label: 'Extrato', count: transactions),
+          (id: _DividendsSubTab.mapa, label: 'Mapa anual', count: payers),
+        ],
+      ),
+      OutlinedButton.icon(
+        onPressed: () => QuickComposerSheet.show(context),
+        icon: const Icon(LucideIcons.plus, size: 15),
+        label: const Text('Registrar aporte / provento'),
+      ),
+    ],
+  );
+
   Widget _buildFiveKpiCards(
     BuildContext context, {
-    required DividendsSummaryEntity summary,
+    required DividendsSummaryEntity? summary,
     required double receivedTotal,
     required double announcedTotal,
 
     required double monthlyAvg,
     required double dailyAvg,
-    required MonthlyDividendBarPoint bestMonth,
+    required MonthlyDividendBarPoint? bestMonth,
     required double fireCoveragePct,
     required FireGoal goal,
     required double width,
@@ -438,213 +455,249 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     final isMobile = width < 680;
     final kpiFontSize = isMobile ? 17.0 : 20.0;
 
-    final hasBase = summary.monthlyComparison.any((m) => m.previousYearBrl > 0);
+    final hasBase =
+        summary != null &&
+        summary.monthlyComparison.any((m) => m.previousYearBrl > 0);
     final cards = [
-      _DivKpiCard(
+      DividendKpiCard(
         compact: isMobile,
         topLeft: isMobile
             ? 'Recebido (${'$_year'})'
             : 'Recebido em ${'$_year'}',
-        topRight: CntMaskedValue(
-          !hasBase
-              ? 'Sem base'
-              : isMobile || _compareYear != _year - 1
-              ? AppFormatters.percent(summary.yoyGrowthPct, decimals: 1)
-              : '${AppFormatters.percent(summary.yoyGrowthPct)} YoY',
-          placeholder: '••• YoY',
-          style: CntTheme.monoNum(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: !hasBase
-                ? c.textSecondary
-                : summary.yoyGrowthPct >= 0
-                ? c.positive
-                : c.negative,
-          ),
-        ),
-        mainWidget: CntMaskedValue(
-          AppFormatters.brl(receivedTotal),
-          style: CntTheme.monoNum(
-            fontSize: kpiFontSize,
-            fontWeight: FontWeight.w700,
-            color: c.textPrimary,
-          ),
-        ),
-        bottomWidget: Text(
-          'Recebimentos em BRL · comparação com $_compareYear',
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
-        ),
-      ),
-      _DivKpiCard(
-        topLeft: 'A receber em $_year',
-        topRight: Icon(LucideIcons.info, size: 13, color: c.textSecondary),
-        mainWidget: Column(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    'Anunciado',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.info,
-                    ),
-                  ),
-                  CntMaskedValue(
-                    AppFormatters.brl(announcedTotal),
-                    placeholder: 'R\$ •••',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    'Estimado',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.warning,
-                    ),
-                  ),
-                  Text(
-                    'N/D',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        bottomWidget: Text(
-          'Fora do total recebido',
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
-        ),
-      ),
-      _DivKpiCard(
-        compact: isMobile,
-        topLeft: isMobile ? 'Média mensal' : 'Média mensal · 12 meses',
-        topRight: Text(
-          bestMonth.received <= 0
-              ? '—'
-              : isMobile
-              ? bestMonth.monthLabel
-              : 'Recorde: ${bestMonth.monthLabel}',
-          style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
-        ),
-        mainWidget: CntMaskedValue(
-          AppFormatters.brl(monthlyAvg),
-          style: CntTheme.monoNum(
-            fontSize: kpiFontSize,
-            fontWeight: FontWeight.w700,
-            color: c.textPrimary,
-          ),
-        ),
-        bottomWidget: Row(
-          children: [
-            Text(
-              'Melhor: ',
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
-            ),
-            Flexible(
-              child: CntMaskedValue(
-                AppFormatters.brl(bestMonth.received),
-                placeholder: 'R\$ •••',
+        topRight: summary == null
+            ? null
+            : CntMaskedValue(
+                !hasBase
+                    ? 'Sem base'
+                    : isMobile || _compareYear != _year - 1
+                    ? AppFormatters.percent(summary.yoyGrowthPct, decimals: 1)
+                    : '${AppFormatters.percent(summary.yoyGrowthPct)} YoY',
+                placeholder: '••• YoY',
                 style: CntTheme.monoNum(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
+                  color: !hasBase
+                      ? c.textSecondary
+                      : summary.yoyGrowthPct >= 0
+                      ? c.positive
+                      : c.negative,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-      _DivKpiCard(
-        compact: isMobile,
-        topLeft: isMobile ? 'YoC' : 'Yield on Cost (YoC)',
-        topRight: CntMaskedValue(
-          'DY ${CntFormat.percent(summary.averageDyPct, decimals: 2)}',
-          placeholder: 'DY •••%',
-          style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
-        ),
-        mainWidget: CntMaskedValue(
-          CntFormat.percent(summary.averageYocPct, decimals: 2),
-          placeholder: '•••%',
-          style: CntTheme.monoNum(
-            fontSize: kpiFontSize,
-            fontWeight: FontWeight.w700,
-            color: c.positive,
-          ),
-        ),
-        bottomWidget: Text(
-          'Base de custo · 12 meses',
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
-        ),
-      ),
-      _DivKpiCard(
-        compact: isMobile,
-        topLeft: isMobile ? 'Renda diária' : 'Renda diária média',
-        topRight: CntMaskedValue(
-          isMobile
-              ? 'FIRE · ${CntFormat.percent(fireCoveragePct, decimals: 1)}'
-              : '${CntFormat.percent(fireCoveragePct, decimals: 1)} · Progresso FIRE',
-          placeholder: '•••% · Progresso FIRE',
-          style: CntTheme.monoNum(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: c.accent,
-          ),
-        ),
-        mainWidget: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: CntMaskedValue(
-                AppFormatters.brl(dailyAvg),
-                placeholder: 'R\$ ••',
+        mainWidget: summary == null
+            ? null
+            : CntMaskedValue(
+                AppFormatters.brl(receivedTotal),
                 style: CntTheme.monoNum(
                   fontSize: kpiFontSize,
                   fontWeight: FontWeight.w700,
                   color: c.textPrimary,
                 ),
               ),
-            ),
-            Text(
-              '/dia',
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
-            ),
-          ],
-        ),
-        bottomWidget: Text(
-          '${goal.revision == null ? 'Meta padrão' : 'Meta da carteira'} · ${CntFormat.brlCompact(goal.capital)}',
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
-        ),
+        bottomWidget: summary == null
+            ? null
+            : Text(
+                'Recebimentos em BRL · comparação com $_compareYear',
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
+      ),
+      DividendKpiCard(
+        topLeft: 'A receber em $_year',
+        topRight: summary == null
+            ? null
+            : Icon(LucideIcons.info, size: 13, color: c.textSecondary),
+        mainWidget: summary == null
+            ? null
+            : Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          'Anunciado',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.info,
+                          ),
+                        ),
+                        CntMaskedValue(
+                          AppFormatters.brl(announcedTotal),
+                          placeholder: 'R\$ •••',
+                          style: CntTheme.monoNum(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          'Estimado',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.warning,
+                          ),
+                        ),
+                        Text(
+                          'N/D',
+                          style: CntTheme.monoNum(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+        bottomWidget: summary == null
+            ? null
+            : Text(
+                'Fora do total recebido',
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
+      ),
+      DividendKpiCard(
+        compact: isMobile,
+        topLeft: isMobile ? 'Média mensal' : 'Média mensal · 12 meses',
+        topRight: summary == null
+            ? null
+            : Text(
+                bestMonth == null || bestMonth.received <= 0
+                    ? '—'
+                    : isMobile
+                    ? bestMonth.monthLabel
+                    : 'Recorde: ${bestMonth.monthLabel}',
+                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+              ),
+        mainWidget: summary == null
+            ? null
+            : CntMaskedValue(
+                AppFormatters.brl(monthlyAvg),
+                style: CntTheme.monoNum(
+                  fontSize: kpiFontSize,
+                  fontWeight: FontWeight.w700,
+                  color: c.textPrimary,
+                ),
+              ),
+        bottomWidget: summary == null
+            ? null
+            : Row(
+                children: [
+                  Text(
+                    'Melhor: ',
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  ),
+                  Flexible(
+                    child: CntMaskedValue(
+                      bestMonth == null ? '—' : AppFormatters.brl(bestMonth.received),
+                      placeholder: 'R\$ •••',
+                      style: CntTheme.monoNum(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+      DividendKpiCard(
+        compact: isMobile,
+        topLeft: isMobile ? 'YoC' : 'Yield on Cost (YoC)',
+        topRight: summary == null
+            ? null
+            : CntMaskedValue(
+                'DY ${CntFormat.percent(summary.averageDyPct, decimals: 2)}',
+                placeholder: 'DY •••%',
+                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+              ),
+        mainWidget: summary == null
+            ? null
+            : CntMaskedValue(
+                CntFormat.percent(summary.averageYocPct, decimals: 2),
+                placeholder: '•••%',
+                style: CntTheme.monoNum(
+                  fontSize: kpiFontSize,
+                  fontWeight: FontWeight.w700,
+                  color: c.positive,
+                ),
+              ),
+        bottomWidget: summary == null
+            ? null
+            : Text(
+                'Base de custo · 12 meses',
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
+      ),
+      DividendKpiCard(
+        compact: isMobile,
+        topLeft: isMobile ? 'Renda diária' : 'Renda diária média',
+        topRight: summary == null
+            ? null
+            : CntMaskedValue(
+                isMobile
+                    ? 'FIRE · ${CntFormat.percent(fireCoveragePct, decimals: 1)}'
+                    : '${CntFormat.percent(fireCoveragePct, decimals: 1)} · Progresso FIRE',
+                placeholder: '•••% · Progresso FIRE',
+                style: CntTheme.monoNum(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: c.accent,
+                ),
+              ),
+        mainWidget: summary == null
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    child: CntMaskedValue(
+                      AppFormatters.brl(dailyAvg),
+                      placeholder: 'R\$ ••',
+                      style: CntTheme.monoNum(
+                        fontSize: kpiFontSize,
+                        fontWeight: FontWeight.w700,
+                        color: c.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '/dia',
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  ),
+                ],
+              ),
+        bottomWidget: summary == null
+            ? null
+            : Text(
+                '${goal.revision == null ? 'Meta padrão' : 'Meta da carteira'} · ${CntFormat.brlCompact(goal.capital)}',
+                style: TextStyle(fontSize: 12, color: c.textSecondary),
+              ),
       ),
     ];
 
+    return _dividendGrid(cards, width);
+  }
+
+  static Widget _dividendGrid(List<Widget> cards, double width) {
     if (width >= 1260) {
       return CntEqualHeightRow(gap: 12, children: cards);
     }
@@ -680,12 +733,14 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   Widget _buildMonthlyStackedChartCard(
     BuildContext context, {
+    required bool loading,
     required List<MonthlyDividendBarPoint> monthlyBars,
     required bool isMasked,
   }) {
     final c = context.cnt;
 
     return CntSectionCard(
+      loadingPlaceholder: loading ? const CntBone(1, 255) : null,
       title: 'Evolução Mensal de Proventos (${'$_year'})',
       subtitle: _selectedMonthIdx != null
           ? 'Mês selecionado: ${_months[_selectedMonthIdx!]}/${'$_year'} — extrato filtrado automaticamente.'
@@ -699,7 +754,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             CntPressable(
               borderRadius: BorderRadius.circular(8),
               haptic: CntHapticLevel.selection,
-              onTap: () => setState(() => _selectedMonthIdx = null),
+              onTap: () => setState(_clearMonth),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -746,7 +801,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     setState(() {
                       if (_compareYear == year) _compareYear = _year;
                       _year = year;
-                      _selectedMonthIdx = null;
+                      _clearMonth();
                       _heatmapPage = 1;
                       _heatmapLots = 1;
                     });
@@ -789,6 +844,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             selectedMonthIndex: _selectedMonthIdx,
             onMonthTapped: (idx) {
               setState(() {
+                _incomeTicker = null;
                 _selectedMonthIdx = idx;
                 _subTab = _DividendsSubTab.extrato;
               });
@@ -826,7 +882,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   Widget _buildAnalysisTab(
     BuildContext context, {
-    required DividendsSummaryEntity summary,
+    required DividendsSummaryEntity? summary,
     required List<PortfolioAssetEntity> assets,
     required List<MonthlyDividendBarPoint> monthlyBars,
     required bool isMasked,
@@ -838,6 +894,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         .toList(growable: false);
 
     final yoyCard = CntSectionCard(
+      loadingPlaceholder: summary == null ? const CntBone(1, 250) : null,
       title: _yoyMode == _YoyChartMode.anual
           ? 'Evolução Anual de Proventos'
           : 'Comparativo Mensal: $_compareYear vs $_year',
@@ -857,7 +914,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               (id: _YoyChartMode.mensal, label: '$_compareYear vs $_year'),
             ],
           ),
-          for (final year in summary.availableYears.where((y) => y != _year))
+          for (final year
+              in summary?.availableYears.where((y) => y != _year) ??
+                  const <int>[])
             CntPressable(
               onTap: () {
                 setState(() => _compareYear = year);
@@ -927,11 +986,12 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   Widget _buildClassIncomeCard(
     BuildContext context,
-    DividendsSummaryEntity summary,
+    DividendsSummaryEntity? summary,
   ) {
     final c = context.cnt;
-    final byClass = Map<AssetClass, double>.from(summary.distributionByClass)
-      ..removeWhere((_, value) => value <= 0);
+    final byClass = Map<AssetClass, double>.from(
+      summary?.distributionByClass ?? const {},
+    )..removeWhere((_, value) => value <= 0);
     final total = byClass.values.fold<double>(0, (s, v) => s + v);
 
     final entries = byClass.entries.toList()
@@ -939,6 +999,26 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
     return CntSectionCard(
       title: 'Proventos por Classe',
+      loadingPlaceholder: summary == null
+          ? Column(
+              spacing: 14,
+              children: [
+                for (int i = 0; i < 4; i++)
+                  const Column(
+                    spacing: 6,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: CntBone(.5, 14)),
+                          SizedBox(width: 80, child: CntBone(1, 14)),
+                        ],
+                      ),
+                      CntBone(1, 6),
+                    ],
+                  ),
+              ],
+            )
+          : null,
       subtitle: 'Renda recebida no ano selecionado',
       child: entries.isEmpty
           ? Text(
@@ -1037,12 +1117,12 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   Widget _buildTopPayersCard(
     BuildContext context,
-    DividendsSummaryEntity summary,
+    DividendsSummaryEntity? summary,
     List<PortfolioAssetEntity> assets,
   ) {
     final c = context.cnt;
     final assetByTicker = {for (final a in assets) a.ticker.toUpperCase(): a};
-    var payers = [...summary.topPayers];
+    var payers = <DividendPayerRank>[...?summary?.topPayers];
     if (_payerStatus == _PayerStatus.anunciado) {
       final announced = <String, DividendPayerRank>{};
       final txs = context.read<DividendsLedgerCubit>().ledger;
@@ -1182,7 +1262,23 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             ],
           ),
           const SizedBox(height: 12),
-          if (payers.isEmpty)
+          if (summary == null)
+            CntAreaSkeleton.custom(
+              label: 'Carregando pagadores',
+              child: Column(
+                children: [
+                  for (int i = 0; i < 3; i++)
+                    const ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: SizedBox(width: 36, child: CntBone(1, 36)),
+                      title: CntBone(.6, 14),
+                      subtitle: CntBone(.8, 12),
+                      trailing: SizedBox(width: 78, child: CntBone(1, 16)),
+                    ),
+                ],
+              ),
+            )
+          else if (payers.isEmpty)
             Text(
               'Nenhum pagador corresponde aos filtros atuais.',
               style: TextStyle(fontSize: 12, color: c.textSecondary),
@@ -1500,6 +1596,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     required List<PortfolioTransactionEntity> allTransactions,
     required List<PortfolioTransactionEntity> filteredTransactions,
     required bool isTablet,
+    bool loading = false,
   }) {
     final c = context.cnt;
     final cubit = context.read<DividendsLedgerCubit>();
@@ -1511,9 +1608,22 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         sells = sum(TransactionType.venda);
     final external =
         sum(TransactionType.aporte) - sum(TransactionType.retirada);
+    final payerView = _incomeTicker != null && _selectedMonthIdx != null;
     final paid = filteredTransactions
-        .where((tx) => tx.type.isIncome && !_upcoming(tx))
-        .fold<double>(0, (acc, tx) => acc + tx.totalBrl);
+        .where(
+          (tx) =>
+              (tx.type.isIncome || tx.group == TransactionGroup.renda) &&
+              !_upcoming(tx),
+        )
+        .toList();
+    final paidTotal = paid.fold<double>(0, (acc, tx) => acc + tx.totalBrl);
+    final expected = payerView
+        ? filteredTransactions.where(_upcoming).toList()
+        : const <PortfolioTransactionEntity>[];
+    final expectedTotal = expected.fold<double>(
+      0,
+      (acc, tx) => acc + tx.totalBrl,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1524,22 +1634,29 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, box) {
-            final n = isTablet && box.maxWidth >= 740 ? 4 : 2;
+            final n = !payerView && isTablet && box.maxWidth >= 740 ? 4 : 2;
             return Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
                 for (final item in [
-                  ('Aportes − retiradas', external, c.info),
-                  ('Proventos recebidos', paid, c.positive),
-                  ('Compras', buys, c.textPrimary),
-                  ('Vendas', sells, c.textPrimary),
+                  if (!payerView) ('Aportes − retiradas', external, c.info),
+                  if (!payerView || paid.isNotEmpty)
+                    (
+                      'Proventos recebidos',
+                      paidTotal,
+                      paidTotal < 0 ? c.negative : c.positive,
+                    ),
+                  if (expected.isNotEmpty)
+                    ('Proventos previstos', expectedTotal, c.info),
+                  if (!payerView) ('Compras', buys, c.textPrimary),
+                  if (!payerView) ('Vendas', sells, c.textPrimary),
                 ])
                   SizedBox(
                     width: (box.maxWidth - 10 * (n - 1)) / n,
                     child: _FlowMiniCard(
                       label: item.$1,
-                      value: AppFormatters.brl(item.$2),
+                      value: loading ? null : AppFormatters.brl(item.$2),
                       color: item.$3,
                     ),
                   ),
@@ -1560,14 +1677,29 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               ? LedgerPanel(
                   dio: getIt<Dio>(),
                   initialView: 'transactions',
+                  year: _selectedMonthIdx == null ? null : _year,
+                  month: _selectedMonthIdx == null
+                      ? null
+                      : _selectedMonthIdx! + 1,
+                  instrument: _incomeTicker,
                   masked: context.watch<PrivacyCubit>().state,
                 )
               : null,
-          subtitle:
-              '${CntFormat.plural(filteredTransactions.length, 'movimentação', 'movimentações')} · ${_selectedMonthIdx == null ? 'Todos os períodos' : '${_months[_selectedMonthIdx!]}/$_year'}',
+          subtitle: loading
+              ? 'Carregando extrato'
+              : '${CntFormat.plural(filteredTransactions.length, 'movimentação', 'movimentações')} · ${_selectedMonthIdx == null ? 'Todos os períodos' : '${_months[_selectedMonthIdx!]}/$_year'}',
           child: CntSearchRegion(
             query: cubitState.searchQuery,
             children: [
+              if (_incomeTicker != null && _selectedMonthIdx != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    label: Text('Proventos · $_incomeTicker'),
+                    deleteButtonTooltipMessage: 'Remover filtro de pagador',
+                    onDeleted: () => setState(() => _incomeTicker = null),
+                  ),
+                ),
               PortfolioFilters(
                 area: FilterArea.ledger,
                 controller: _searchCtrl,
@@ -1584,12 +1716,28 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     cubit.setGroupFilter(next.group);
                   }
                   if (next.month == null && _selectedMonthIdx != null) {
-                    setState(() => _selectedMonthIdx = null);
+                    setState(_clearMonth);
                   }
                 },
               ),
               const SizedBox(height: 14),
-              if (filteredTransactions.isEmpty)
+              if (loading)
+                CntAreaSkeleton.custom(
+                  area: SkeletonArea.ledger,
+                  label: 'Carregando extrato',
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < 5; i++) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          child: _LedgerRow(tx: null),
+                        ),
+                        if (i < 4) Divider(height: 16, color: c.borderSubtle),
+                      ],
+                    ],
+                  ),
+                )
+              else if (filteredTransactions.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 28),
                   child: Text(
@@ -1604,7 +1752,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                 CntPagedList<PortfolioTransactionEntity>(
                   items: filteredTransactions,
                   filterKey:
-                      '${cubitState.selectedGroup?.name}|${cubitState.searchQuery}|$_selectedMonthIdx|$_year',
+                      '${cubitState.selectedGroup?.name}|${cubitState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker',
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemBuilder: (context, tx, index) => Column(
@@ -1630,15 +1778,35 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   Widget _buildHeatmapTab(
     BuildContext context, {
-    required DividendsSummaryEntity summary,
+    required DividendsSummaryEntity? summary,
     required List<PortfolioAssetEntity> assets,
-    required List<PortfolioTransactionEntity> transactions,
+    required bool? complete,
     required bool isMasked,
   }) {
     final c = context.cnt;
     final t = context.cntText;
 
-    final allRows = summary.heatmapRows;
+    final allRows = summary?.mapRows ?? const <DividendHeatmapRow>[];
+    final receivedTickers =
+        (summary?.heatmapRows ?? const <DividendHeatmapRow>[])
+            .map((row) => row.ticker)
+            .toSet();
+    String annual(DividendHeatmapRow row) =>
+        receivedTickers.contains(row.ticker)
+        ? AppFormatters.brl(row.annualTotalBrl)
+        : (complete == true ? '—' : 'N/D');
+    String cell(String ticker, int index, double value) {
+      if (isMasked) return '•••';
+      final month = summary?.incomeMonths[(ticker, index + 1)];
+      if (month == null) return complete == true ? '—' : 'N/D';
+      if (month.received.isEmpty) return 'Prev.';
+      final amount = CntFormat.decimal(
+        value,
+        decimals: value != 0 && value.abs() < 1 ? 2 : 0,
+      );
+      return month.expected.isEmpty ? amount : '$amount*';
+    }
+
     final usePager = MediaQuery.sizeOf(context).width >= 768;
     final pageSize = watchPageSize(context);
     final totalPages = allRows.isEmpty
@@ -1775,7 +1943,10 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                             amountBrl: v,
                             annualTotalBrl: rowTotal,
 
-                            transactions: transactions,
+                            income:
+                                summary?.incomeMonths[(row.ticker, mIdx + 1)] ??
+                                const IncomeMonth(),
+                            complete: complete,
                           ),
                           child: Container(
                             height: 42,
@@ -1788,22 +1959,18 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                                 width: 0.8,
                               ),
                             ),
-                            child: v > 0
-                                ? Text(
-                                    isMasked
-                                        ? '•••'
-                                        : CntFormat.decimal(v, decimals: 0),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: CntTheme.monoNum(
-                                      fontSize: 12,
-                                      fontWeight: level >= 4
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
-                                      color: textColor,
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            child: Text(
+                              cell(row.ticker, mIdx, v),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: CntTheme.monoNum(
+                                fontSize: 12,
+                                fontWeight: level >= 4
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: textColor,
+                              ),
+                            ),
                           ),
                         ),
                       );
@@ -1813,7 +1980,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: CntMaskedValue(
-                        AppFormatters.brl(rowTotal),
+                        annual(row),
                         placeholder: 'R\$ •••',
                         style: t.tableValue.copyWith(fontSize: 12),
                       ),
@@ -1828,8 +1995,44 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
     return CntSectionCard(
       title: 'Mapa de recebimentos · $_year',
-      subtitle: rows.isEmpty ? null : 'Selecione um mês para conferir os pagamentos. Valores em reais, arredondados na grade.',
-      action: rows.isEmpty
+      loadingPlaceholder: summary == null
+          ? Column(
+              spacing: 12,
+              children: [
+                for (int i = 0; i < 4; i++)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      const CntBone(.20, 14),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final month in _months)
+                            SizedBox(
+                              width: 44,
+                              child: Column(
+                                spacing: 4,
+                                children: [
+                                  Text(month, style: context.cntText.label),
+                                  const CntBone(1, 28),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+              ],
+            )
+          : null,
+      subtitle: rows.isEmpty
+          ? null
+          : isMasked
+          ? 'Selecione um mês para conferir os lançamentos protegidos.'
+          : 'Recebido em reais, com arredondamento. Prev. indica previsão e * indica previsão além do recebido. Selecione um mês para conferir.',
+      action: rows.isEmpty || isMasked
           ? null
           : CntSegmentedTabs<_HeatmapScale>(
               selected: _heatmapScale,
@@ -1859,12 +2062,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                                 child: Text(row.ticker, style: t.labelSemiBold),
                               ),
                               CntMaskedValue(
-                                AppFormatters.brl(
-                                  row.monthlyValues.fold<double>(
-                                    0,
-                                    (a, b) => a + b,
-                                  ),
-                                ),
+                                annual(row),
                                 style: t.labelSemiBold,
                               ),
                             ],
@@ -1910,7 +2108,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                                           amountBrl: value,
                                           annualTotalBrl: row.monthlyValues
                                               .fold<double>(0, (a, b) => a + b),
-                                          transactions: transactions,
+                                          income:
+                                              summary?.incomeMonths[(
+                                                row.ticker,
+                                                i + 1,
+                                              )] ??
+                                              const IncomeMonth(),
+                                          complete: complete,
                                         ),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
@@ -1935,14 +2139,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                                                 ),
                                               ),
                                               Text(
-                                                isMasked
-                                                    ? '•••'
-                                                    : value == 0
-                                                    ? '—'
-                                                    : CntFormat.decimal(
-                                                        value,
-                                                        decimals: 0,
-                                                      ),
+                                                cell(row.ticker, i, value),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: t.labelSemiBold.copyWith(
@@ -1991,7 +2188,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                 Divider(height: 1, color: c.borderSubtle),
                 const SizedBox(height: 12),
                 Text(
-                  'Quanto mais intensa a cor, maior o valor recebido. Traço indica mês sem pagamento.',
+                  isMasked
+                      ? 'Modo privacidade ativo. Valores e intensidade das cores estão ocultos.'
+                      : 'Quanto mais intensa a cor, maior o valor recebido. O traço indica um mês sem lançamentos. N/D indica cobertura incompleta ou não confirmada.',
                   style: t.micro,
                 ),
               ],
@@ -2019,176 +2218,82 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     required double amountBrl,
     required double annualTotalBrl,
 
-    required List<PortfolioTransactionEntity> transactions,
+    required IncomeMonth income,
+    required bool? complete,
   }) {
-    final c = context.cnt;
     final t = context.cntText;
-    final monthLabel = _months[monthIdx];
-    final monthNum = (monthIdx + 1).toString().padLeft(2, '0');
-    final yearMonthPrefix = '${'$_year'}-$monthNum';
-    final classColor = asset != null
-        ? (CntColors.assetClassColors[asset.assetClass.label] ?? c.primary)
-        : c.primary;
-
-    final matchingEvents = transactions.where((tx) {
-      final isIncome = tx.type.isIncome || tx.group == TransactionGroup.renda;
-      return isIncome &&
-          !_upcoming(tx) &&
-          (tx.ticker ?? 'OUTROS').toUpperCase() == ticker.toUpperCase() &&
-          tx.date.startsWith(yearMonthPrefix);
-    }).toList();
-
-    final sharePct = annualTotalBrl > 0
-        ? (amountBrl / annualTotalBrl) * 100
-        : 0.0;
-    final statusLabel = amountBrl <= 0 ? 'Sem registro (N/D)' : 'Recebido';
-
+    final period = '${_months[monthIdx]}/$_year';
     showCntRightDrawer<void>(
       context: context,
-      title: 'Auditoria · $ticker',
-      subtitle: '$monthLabel/${'$_year'} · Mapa Anual de Proventos',
+      title: 'Proventos do mês',
+      subtitle: asset?.name,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: c.elevated.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: c.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                CntAssetMonogram(
-                  ticker: ticker,
-                  accentColor: classColor,
-                  size: 40,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(ticker, style: t.sectionTitle),
-                      Text(
-                        asset?.name ?? 'Histórico de pagamentos',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.label,
-                      ),
-                    ],
-                  ),
-                ),
-                CntStatusText(statusLabel),
-              ],
-            ),
+          MonthlyIncomeSummary(
+            ticker: ticker,
+            period: period,
+            receivedBrl: amountBrl,
+            receivedCount: income.received.length,
+            expectedBrl: income.expectedBrl,
+            expectedCount: income.expected.length,
+            complete: complete,
+            onOpenLedger: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              _searchCtrl.clear();
+              context.read<DividendsLedgerCubit>()
+                ..setGroupFilter(null)
+                ..setSearchQuery('');
+              setState(() {
+                _incomeTicker = ticker;
+                _selectedMonthIdx = monthIdx;
+                _subTab = _DividendsSubTab.extrato;
+              });
+              _top();
+            },
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.borderSubtle),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Total em $monthLabel', style: t.micro),
-                      const SizedBox(height: 4),
-                      CntMaskedValue(
-                        AppFormatters.brl(amountBrl),
-                        style: t.kpiValueSm.copyWith(
-                          color: amountBrl > 0 ? c.positive : c.textSecondary,
+          if (annualTotalBrl > 0 && income.received.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Peso no ano do ativo', style: t.label),
+            CntMaskedValue(
+              CntFormat.percent(
+                amountBrl / annualTotalBrl * 100,
+                decimals: 1,
+                showPlusSign: false,
+              ),
+              style: t.tableValue,
+            ),
+          ],
+          for (final (label, events) in [
+            ('Recebidos', income.received),
+            ('Previstos', income.expected),
+          ])
+            if (events.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Text('$label (${events.length})', style: t.labelSemiBold),
+              for (final ev in events)
+                CntPressable(
+                  onTap: () => _transactionDetail(context, ev, nested: true),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${ev.type.label} · ${CntFormat.dateBr(ev.date)}',
+                          style: t.label,
                         ),
-                      ),
-                    ],
+                        CntMaskedValue(
+                          AppFormatters.brl(ev.totalBrl),
+                          style: t.tableValue,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.borderSubtle),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Peso no ano do ativo', style: t.micro),
-                      const SizedBox(height: 4),
-                      CntMaskedValue(
-                        CntFormat.percent(
-                          sharePct,
-                          decimals: 1,
-                          showPlusSign: false,
-                        ),
-                        style: t.kpiValueSm,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
             ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Eventos registrados (${matchingEvents.length})',
-            style: t.labelSemiBold,
-          ),
-          const SizedBox(height: 10),
-          if (matchingEvents.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.elevated.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.borderSubtle),
-              ),
-              child: Text(
-                amountBrl > 0
-                    ? 'O serviço não detalhou os pagamentos de $monthLabel/${'$_year'}.'
-                    : 'Nenhum pagamento de dividendo, JCP ou rendimento registrado para $ticker em $monthLabel/${'$_year'}.',
-                style: t.label.copyWith(height: 1.45),
-              ),
-            )
-          else
-            for (final ev in matchingEvents)
-              CntPressable(
-                onTap: () => _transactionDetail(context, ev, nested: true),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: c.borderSubtle),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(ev.type.label, style: t.labelSemiBold),
-                            Text(CntFormat.dateBr(ev.date), style: t.micro),
-                          ],
-                        ),
-                      ),
-                      CntMaskedValue(
-                        AppFormatters.brl(ev.totalBrl),
-                        style: t.tableValue.copyWith(color: c.positive),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
         ],
       ),
       footer: asset == null
@@ -2280,19 +2385,20 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   }
 }
 
-class _DivKpiCard extends StatelessWidget {
-  const _DivKpiCard({
+class DividendKpiCard extends StatelessWidget {
+  const DividendKpiCard({
+    super.key,
     required this.topLeft,
-    required this.topRight,
-    required this.mainWidget,
-    required this.bottomWidget,
+    this.topRight,
+    this.mainWidget,
+    this.bottomWidget,
     this.compact = false,
   });
 
   final String topLeft;
-  final Widget topRight;
-  final Widget mainWidget;
-  final Widget bottomWidget;
+  final Widget? topRight;
+  final Widget? mainWidget;
+  final Widget? bottomWidget;
   final bool compact;
 
   @override
@@ -2316,7 +2422,7 @@ class _DivKpiCard extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             const SizedBox(height: 4),
-            topRight,
+            topRight ?? const CntBone(.5, 14),
           ] else
             Row(
               children: [
@@ -2327,19 +2433,25 @@ class _DivKpiCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Flexible(child: topRight),
+                Flexible(child: topRight ?? const CntBone(.5, 14)),
               ],
             ),
           SizedBox(height: compact ? 6 : 8),
-          compact
+          mainWidget == null
+              ? CntAreaSkeleton.custom(
+                  area: SkeletonArea.ledger,
+                  label: 'Carregando $topLeft',
+                  child: CntBone(.65, compact ? 20 : 24),
+                )
+              : compact
               ? FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: mainWidget,
+                  child: mainWidget!,
                 )
-              : mainWidget,
+              : mainWidget!,
           SizedBox(height: compact ? 4 : 6),
-          bottomWidget,
+          bottomWidget ?? const CntBone(.7, 14),
         ],
       ),
     );
@@ -2354,7 +2466,7 @@ class _FlowMiniCard extends StatelessWidget {
   });
 
   final String label;
-  final String value;
+  final String? value;
   final Color color;
 
   @override
@@ -2378,18 +2490,21 @@ class _FlowMiniCard extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: CntMaskedValue(
-              value,
-              style: CntTheme.monoNum(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: color,
+          if (value == null)
+            const CntBone(.8, 20)
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: CntMaskedValue(
+                value!,
+                style: CntTheme.monoNum(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -2399,16 +2514,20 @@ class _FlowMiniCard extends StatelessWidget {
 class _LedgerRow extends StatelessWidget {
   const _LedgerRow({required this.tx});
 
-  final PortfolioTransactionEntity tx;
+  final PortfolioTransactionEntity? tx;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final tx = this.tx;
     final isInbound =
-        tx.type.isIncome ||
-        tx.type == TransactionType.aporte ||
-        tx.type == TransactionType.compra;
-    final accent = tx.type.isIncome
+        tx != null &&
+        (tx.type.isIncome ||
+            tx.type == TransactionType.aporte ||
+            tx.type == TransactionType.compra);
+    final accent = tx == null
+        ? c.textSecondary
+        : tx.type.isIncome
         ? c.positive
         : tx.type == TransactionType.venda ||
               tx.type == TransactionType.retirada
@@ -2417,70 +2536,91 @@ class _LedgerRow extends StatelessWidget {
 
     return Row(
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(10),
+        if (tx == null)
+          const SizedBox(width: 34, child: CntBone(1, 34))
+        else
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              tx.type.isIncome
+                  ? LucideIcons.coins
+                  : isInbound
+                  ? LucideIcons.arrowDownLeft
+                  : LucideIcons.arrowUpRight,
+              size: 16,
+              color: accent,
+            ),
           ),
-          alignment: Alignment.center,
-          child: Icon(
-            tx.type.isIncome
-                ? LucideIcons.coins
-                : isInbound
-                ? LucideIcons.arrowDownLeft
-                : LucideIcons.arrowUpRight,
-            size: 16,
-            color: accent,
-          ),
-        ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 2,
-                children: [
-                  Text(
-                    (tx.ticker ?? '').isNotEmpty ? tx.ticker! : tx.type.label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
+          child: tx == null
+              ? const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    CntBone(.55, 14),
+                    CntBone(.8, 12),
+                    CntBone(.65, 12),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          (tx.ticker ?? '').isNotEmpty
+                              ? tx.ticker!
+                              : tx.type.label,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
+                        ),
+                        if ((tx.ticker ?? '').isNotEmpty)
+                          Text(
+                            '· ${tx.type.label}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                  if ((tx.ticker ?? '').isNotEmpty)
+                    if (tx.status.trim().isNotEmpty)
+                      Text(tx.status, style: context.cntText.micro),
+                    const SizedBox(height: 2),
                     Text(
-                      '· ${tx.type.label}',
+                      '${CntFormat.dateBr(tx.date)} · ${tx.group.label}${tx.notes.isNotEmpty && !context.watch<PrivacyCubit>().state ? ' · ${tx.notes}' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
-                ],
-              ),
-              if (tx.status.trim().isNotEmpty)
-                Text(tx.status, style: context.cntText.micro),
-              const SizedBox(height: 2),
-              Text(
-                '${CntFormat.dateBr(tx.date)} · ${tx.group.label}${tx.notes.isNotEmpty && !context.watch<PrivacyCubit>().state ? ' · ${tx.notes}' : ''}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              ),
-            ],
-          ),
+                  ],
+                ),
         ),
         const SizedBox(width: 12),
-        CntMaskedValue(
-          AppFormatters.brl(tx.totalBrl),
-          placeholder: 'R\$ •••',
-          style: CntTheme.monoNum(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: accent,
+        if (tx == null)
+          const SizedBox(width: 78, child: CntBone(1, 16))
+        else
+          CntMaskedValue(
+            AppFormatters.brl(tx.totalBrl),
+            placeholder: 'R\$ •••',
+            style: CntTheme.monoNum(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: accent,
+            ),
           ),
-        ),
       ],
     );
   }

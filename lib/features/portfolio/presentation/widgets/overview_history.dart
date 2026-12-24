@@ -18,7 +18,7 @@ class OverviewHistory {
     }
     final period = '${labels.first} – ${labels.last}';
     final base = performance
-        ? 'Retorno estimado em % desde o primeiro mês exibido'
+        ? 'Série legada · retorno em % no período'
         : 'Histórico mensal de patrimônio e capital aplicado em R\$';
     final note = labels.length < months
         ? ' · Cobertura parcial (${labels.length} de $months meses)'
@@ -81,17 +81,26 @@ class OverviewHistory {
     ];
     final points = latest(rates);
     final returns = <BenchmarkReturnPoint>[];
-    if (points.length >= 2) {
+    if (points.isNotEmpty) {
       final first = points.first;
-      double rebase(double value, double base) =>
-          ((100 + value) / (100 + base) - 1) * 100;
-      if (first.portfolioTwrPct > -100 && first.cdiTwrPct > -100) {
+      // A legacy point is the cumulative return at month-end. The denominator
+      // for a shorter window is the previous close, never the first close shown.
+      final start = index(first.month)!;
+      final previous = rates[start - 1];
+      double rebase(double value, double? base) =>
+          base == null ? value : ((100 + value) / (100 + base) - 1) * 100;
+      final atOrigin = start == keys.first;
+      if ((atOrigin || previous != null) &&
+          (previous?.portfolioTwrPct ?? 0) > -100 &&
+          (previous?.cdiTwrPct ?? 0) > -100 &&
+          first.portfolioTwrPct > -100 &&
+          first.cdiTwrPct > -100) {
         for (final p in points) {
           returns.add(
             BenchmarkReturnPoint(
               label: p.label,
-              personalPct: rebase(p.portfolioTwrPct, first.portfolioTwrPct),
-              cdiPct: rebase(p.cdiTwrPct, first.cdiTwrPct),
+              personalPct: rebase(p.portfolioTwrPct, previous?.portfolioTwrPct),
+              cdiPct: rebase(p.cdiTwrPct, previous?.cdiTwrPct),
               ipcaPct: double.nan,
               ibovPct: double.nan,
               ifixPct: double.nan,

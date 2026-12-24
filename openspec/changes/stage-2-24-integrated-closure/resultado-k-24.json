@@ -1,0 +1,203 @@
+{
+  "payments": {
+    "gross_match": 980,
+    "outside_source": 131,
+    "no_dated_event": 99,
+    "ambiguous": 14,
+    "taxable_pending": 31,
+    "amortization": 1,
+    "gross_diff": 3
+  },
+  "Instruments": [
+    {
+      "unavailable": 2062,
+      "estimated": 663,
+      "verified": 35
+    },
+    {
+      "unavailable": 1807,
+      "estimated": 918,
+      "verified": 35
+    }
+  ],
+  "Classes": [
+    {
+      "unavailable": 431,
+      "estimated": 7,
+      "verified": 35
+    },
+    {
+      "unavailable": 369,
+      "estimated": 69,
+      "verified": 35
+    }
+  ],
+  "Portfolio": [
+    {
+      "unavailable": 82
+    },
+    {
+      "unavailable": 82
+    }
+  ],
+  "firstGap": {
+    "income_coverage": 81,
+    "missing_close": 1
+  },
+  "coverageByWindow": {
+    "1": {
+      "Portfolio": {
+        "unavailable": 1
+      },
+      "Classes": {
+        "unavailable": 7,
+        "verified": 1
+      },
+      "Instruments": {
+        "unavailable": 39,
+        "estimated": 2,
+        "verified": 1
+      }
+    },
+    "3": {
+      "Portfolio": {
+        "unavailable": 3
+      },
+      "Classes": {
+        "unavailable": 19,
+        "estimated": 2,
+        "verified": 3
+      },
+      "Instruments": {
+        "unavailable": 97,
+        "estimated": 26,
+        "verified": 3
+      }
+    },
+    "6": {
+      "Portfolio": {
+        "unavailable": 6
+      },
+      "Classes": {
+        "unavailable": 37,
+        "estimated": 5,
+        "verified": 6
+      },
+      "Instruments": {
+        "unavailable": 181,
+        "estimated": 62,
+        "verified": 6
+      }
+    },
+    "12": {
+      "Portfolio": {
+        "unavailable": 12
+      },
+      "Classes": {
+        "unavailable": 74,
+        "estimated": 10,
+        "verified": 12
+      },
+      "Instruments": {
+        "unavailable": 333,
+        "estimated": 129,
+        "verified": 12
+      }
+    },
+    "24": {
+      "Portfolio": {
+        "unavailable": 24
+      },
+      "Classes": {
+        "unavailable": 150,
+        "estimated": 18,
+        "verified": 24
+      },
+      "Instruments": {
+        "unavailable": 572,
+        "estimated": 280,
+        "verified": 24
+      }
+    },
+    "36": {
+      "Portfolio": {
+        "unavailable": 36
+      },
+      "Classes": {
+        "unavailable": 214,
+        "estimated": 30,
+        "verified": 33
+      },
+      "Instruments": {
+        "unavailable": 791,
+        "estimated": 446,
+        "verified": 33
+      }
+    },
+    "60": {
+      "Portfolio": {
+        "unavailable": 60
+      },
+      "Classes": {
+        "unavailable": 307,
+        "estimated": 54,
+        "verified": 33
+      },
+      "Instruments": {
+        "unavailable": 1284,
+        "estimated": 776,
+        "verified": 33
+      }
+    },
+    "82": {
+      "Portfolio": {
+        "unavailable": 82
+      },
+      "Classes": {
+        "unavailable": 369,
+        "estimated": 69,
+        "verified": 35
+      },
+      "Instruments": {
+        "unavailable": 1807,
+        "estimated": 918,
+        "verified": 35
+      }
+    }
+  },
+  "partial": [
+    {
+      "months": 82,
+      "usable": 73,
+      "estimated": 72,
+      "included": 698,
+      "excluded": 2062,
+      "reasons": {
+        "income_coverage": 1645,
+        "missing_close": 249,
+        "missing_open": 1,
+        "conversion_basis": 7,
+        "split_basis": 60,
+        "unmatched_withdrawal": 97,
+        "unsupported_book": 3
+      }
+    },
+    {
+      "months": 82,
+      "usable": 79,
+      "estimated": 78,
+      "included": 953,
+      "excluded": 1807,
+      "reasons": {
+        "income_coverage": 1388,
+        "missing_close": 249,
+        "missing_open": 1,
+        "conversion_basis": 7,
+        "split_basis": 60,
+        "unmatched_withdrawal": 97,
+        "nonpositive_base": 2,
+        "unsupported_book": 3
+      }
+    }
+  ]
+}

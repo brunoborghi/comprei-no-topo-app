@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -28,7 +29,7 @@ class AllocationGoalsCard extends StatefulWidget {
     required this.isDesktop,
     required this.isWideCards,
   });
-  final PortfolioSummaryEntity summary;
+  final PortfolioSummaryEntity? summary;
   final Map<AssetClass, double> serverTargets;
   final bool isDesktop, isWideCards;
   @override
@@ -107,9 +108,50 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
 
   @override
   Widget build(BuildContext context) {
+    Widget allocationCard({
+      Widget? action,
+      Widget? child,
+      Widget? loadingPlaceholder,
+    }) => CntSectionCard(
+      title: 'Metas e rebalanceamento',
+      subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
+      action: action,
+      loadingPlaceholder: loadingPlaceholder,
+      child: child ?? const SizedBox.shrink(),
+    );
     final summary = widget.summary;
     final serverTargets = widget.serverTargets;
     final isDesktop = widget.isDesktop, isWideCards = widget.isWideCards;
+    if (summary == null) {
+      const chart = Center(
+        child: SizedBox(
+          width: 200,
+          height: 200,
+          child: ClipOval(child: CntBone(1, 200)),
+        ),
+      );
+      final sliders = Column(
+        spacing: 16,
+        children: [
+          for (var i = 0; i < 4; i++)
+            const Column(
+              spacing: 10,
+              children: [CntBone(.54, 14), CntBone(1, 6)],
+            ),
+        ],
+      );
+      return allocationCard(
+        loadingPlaceholder: isDesktop
+            ? Row(
+                spacing: 24,
+                children: [
+                  chart,
+                  Expanded(child: sliders),
+                ],
+              )
+            : Column(spacing: 20, children: [chart, sliders]),
+      );
+    }
     _ensureDraftSynced(serverTargets);
     final portfolio = context.watch<PortfolioBloc>().state;
     final saving = portfolio.savingTargets;
@@ -339,9 +381,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
 
     return AbsorbPointer(
       absorbing: saving,
-      child: CntSectionCard(
-        title: 'Metas e rebalanceamento',
-        subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
+      child: allocationCard(
         action: Wrap(
           spacing: 8,
           runSpacing: 8,

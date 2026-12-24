@@ -200,8 +200,8 @@ class _CntCommandBarState extends State<CntCommandBar> {
               ),
               (
                 icon: LucideIcons.settings,
-                title: 'Abrir Conta, Nuvem & Preferências',
-                subtitle: 'Ajustar tema, texto e sincronização da conta',
+                title: 'Conta e preferências',
+                subtitle: 'Ajustar tema, texto e preferências na nuvem',
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.account);
                 },

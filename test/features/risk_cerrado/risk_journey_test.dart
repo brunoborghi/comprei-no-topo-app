@@ -158,7 +158,8 @@ void main() {
           await tester.pump();
 
           await tester.pump(const Duration(seconds: 6));
-          expect(find.byType(CntAreaSkeleton), findsOneWidget);
+          expect(find.byType(CntAreaSkeleton), findsWidgets);
+          expect(find.text('Índice de Sharpe'), findsOneWidget);
           current = const PortfolioState(
             status: PortfolioLoadStatus.failure,
             readFailed: true,

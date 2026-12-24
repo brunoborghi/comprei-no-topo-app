@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -423,12 +426,14 @@ class CntSectionCard extends StatelessWidget {
     this.action,
     required this.child,
     this.padding,
+    this.loadingPlaceholder,
   });
 
   final String? title;
   final String? subtitle;
   final Widget? action;
   final Widget child;
+  final Widget? loadingPlaceholder;
   final EdgeInsetsGeometry? padding;
 
   @override
@@ -498,7 +503,13 @@ class CntSectionCard extends StatelessWidget {
                   ),
                 SizedBox(height: isCompactPadding ? 16 : 20),
               ],
-              child,
+              if (loadingPlaceholder case final placeholder?)
+                CntAreaSkeleton.custom(
+                  label: title == null ? 'Carregando' : 'Carregando $title',
+                  child: placeholder,
+                )
+              else
+                child,
             ],
           ),
         );
@@ -692,43 +703,96 @@ class CntUnderlineTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    if (items.isEmpty) return const SizedBox.shrink();
+    final buttons = [
+      for (final item in items)
+        _UnderlineTabButton(
+          label: item.label,
+          count: item.count,
+          isActive: item.id == selected,
+          onTap: () => onChanged(item.id),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!box.hasBoundedWidth) {
+          return Row(mainAxisSize: MainAxisSize.min, children: buttons);
+        }
+        // Reserve enough room for the selected weight before distributing
+        // space. Changing the selection must not move a tab to another row.
+        double measure(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: text,
+              style: DefaultTextStyle.of(context).style.merge(style),
+            ),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final width = painter.width.ceilToDouble();
+          painter.dispose();
+          return width;
+        }
 
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.borderSubtle, width: 1)),
-      ),
-      child: wrap
-          ? Wrap(
+        final widths = [
+          for (final item in items)
+            (28 +
+                    measure(item.label, _UnderlineTabButton.labelStyle) +
+                    (item.count == null
+                        ? 0
+                        : 18 +
+                              measure(
+                                '${item.count}',
+                                _UnderlineTabButton.countStyle,
+                              )))
+                .clamp(44.0, double.infinity)
+                .toDouble(),
+        ];
+        final rows = <Widget>[];
+        var start = 0;
+        while (start < items.length) {
+          var end = start + 1;
+          var used = widths[start];
+          while (end < items.length && used + widths[end] <= box.maxWidth) {
+            used += widths[end++];
+          }
+          if (!wrap && end < items.length) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: buttons),
+            );
+          }
+          final share = box.maxWidth / (end - start);
+          final equal = widths.getRange(start, end).every((w) => w <= share);
+          final extra = (box.maxWidth - used) / (end - start);
+          rows.add(
+            Row(
               children: [
-                for (final item in items)
-                  _UnderlineTabButton(
-                    label: item.label,
-                    count: item.count,
-                    isActive: item.id == selected,
-                    onTap: () => onChanged(item.id),
+                for (var i = start; i < end; i++)
+                  SizedBox(
+                    width: equal ? share : widths[i] + extra,
+                    child: buttons[i],
                   ),
               ],
-            )
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final item in items)
-                    _UnderlineTabButton(
-                      label: item.label,
-                      count: item.count,
-                      isActive: item.id == selected,
-                      onTap: () => onChanged(item.id),
-                    ),
-                ],
-              ),
             ),
+          );
+          start = end;
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
+      },
     );
   }
 }
 
 class _UnderlineTabButton extends StatelessWidget {
+  static const labelStyle = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+  static final countStyle = CntTheme.monoNum(
+    color: Colors.transparent,
+    fontSize: 10,
+  );
   const _UnderlineTabButton({
     required this.label,
     required this.count,
@@ -767,12 +831,13 @@ class _UnderlineTabButton extends StatelessWidget {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 13,
+                textAlign: TextAlign.center,
+                style: labelStyle.copyWith(
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                   color: isActive ? c.textPrimary : c.textSecondary,
                 ),
@@ -788,9 +853,7 @@ class _UnderlineTabButton extends StatelessWidget {
                 ),
                 child: Text(
                   '$count',
-                  style: CntTheme.monoNum(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                  style: countStyle.copyWith(
                     color: isActive ? c.primary : c.textSecondary,
                   ),
                 ),
@@ -881,7 +944,7 @@ class CntBottomSheetContainer extends StatelessWidget {
   }
 }
 
-/// Editorial slim slider control (`3px` track, compact thumb, no cluttered tick dots,
+/// Editorial slim slider control (`2dp` track, compact thumb, no cluttered tick dots,
 /// and subtle haptic selection feedback on mobile).
 class CntSlider extends StatelessWidget {
   const CntSlider({
@@ -910,19 +973,9 @@ class CntSlider extends StatelessWidget {
 
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
-        trackHeight: 3,
         activeTrackColor: accent,
-        inactiveTrackColor: c.borderStrong.withValues(alpha: 0.65),
         thumbColor: accent,
         overlayColor: accent.withValues(alpha: 0.14),
-        thumbShape: const RoundSliderThumbShape(
-          enabledThumbRadius: 7,
-          elevation: 1,
-          pressedElevation: 2,
-        ),
-        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-        tickMarkShape: SliderTickMarkShape.noTickMark,
-        trackShape: const RoundedRectSliderTrackShape(),
       ),
       child: Slider(
         value: value.clamp(min, max),
@@ -1088,26 +1141,127 @@ class _RenderCntEqualHeightRow extends RenderBox
   }
 }
 
-/// Unified Right-Side Drawer (`460px` on Desktop/Tablet, `24px` BottomSheet on Mobile)
-/// matching `CntDetailOverlay` & `ControlSheet` in `DesignSystem.tsx` and
-/// `openspec/antigravity/reference/cnt_design_system.dart`.
+/// A single route keeps the draft and scroll position when the window changes
+/// size. Compact windows get a draggable sheet, larger windows a right panel.
+Future<T?> showCntAdaptivePanel<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  String closeLabel = 'Fechar painel',
+  double width = AppLayoutTokens.drawerMinWidth,
+  bool useRootNavigator = true,
+}) {
+  final contentKey = GlobalKey();
+  return showGeneralDialog<T>(
+    context: context,
+    useRootNavigator: useRootNavigator,
+    barrierDismissible: true,
+    barrierLabel: closeLabel,
+    barrierColor: Colors.black.withValues(alpha: .55),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220),
+    pageBuilder: (ctx, _, _) {
+      final mq = MediaQuery.of(ctx);
+      final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
+      final content = Material(
+        key: contentKey,
+        color: Colors.transparent,
+        child: CntLoadingHost(child: Builder(builder: builder)),
+      );
+      return SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+          child: Align(
+            alignment: mobile ? Alignment.bottomCenter : Alignment.centerRight,
+            child: mobile
+                ? FractionallySizedBox(
+                    heightFactor: .90,
+                    widthFactor: 1,
+                    child: _CntMobilePanel(child: content),
+                  )
+                : SizedBox(
+                    key: const ValueKey('cnt-detail-drawer'),
+                    width: AppLayoutTokens.drawerWidth(
+                      mq.size.width,
+                      minimum: width,
+                    ),
+                    height: double.infinity,
+                    child: content,
+                  ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (ctx, animation, _, child) {
+      final mobile =
+          MediaQuery.sizeOf(ctx).width < AppLayoutTokens.tabletMinWidth;
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: mobile ? const Offset(0, 1) : const Offset(1, 0),
+          end: Offset.zero,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
+        child: child,
+      );
+    },
+  );
+}
+
+class _CntMobilePanel extends StatefulWidget {
+  const _CntMobilePanel({required this.child});
+  final Widget child;
+  @override
+  State<_CntMobilePanel> createState() => _CntMobilePanelState();
+}
+
+class _CntMobilePanelState extends State<_CntMobilePanel>
+    with SingleTickerProviderStateMixin {
+  late final _drag = BottomSheet.createAnimationController(this)..value = 1;
+
+  @override
+  void dispose() {
+    _drag.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SlideTransition(
+    position: Tween<Offset>(
+      begin: const Offset(0, 1),
+      end: Offset.zero,
+    ).animate(_drag),
+    child: BottomSheet(
+      animationController: _drag,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      constraints: const BoxConstraints.expand(),
+      onClosing: () {
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
+      },
+      builder: (_) => widget.child,
+    ),
+  );
+}
+
 Future<T?> showCntRightDrawer<T>({
   required BuildContext context,
   required String title,
   String? subtitle,
   required Widget body,
   Widget? footer,
-  double width = 460,
+  double width = AppLayoutTokens.drawerMinWidth,
   bool scrollBody = true,
   bool useRootNavigator = true,
+  String closeLabel = 'Fechar painel',
 }) {
-  final isMobile = MediaQuery.sizeOf(context).width < 768;
-
   Widget buildContent(BuildContext sheetCtx) {
     final c = sheetCtx.cnt;
     final t = sheetCtx.cntText;
     final mq = MediaQuery.of(sheetCtx);
-    final bottomInset = isMobile
+    final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
+    final bottomInset = mobile
         ? (mq.viewPadding.bottom > mq.padding.bottom
               ? mq.viewPadding.bottom
               : mq.padding.bottom)
@@ -1116,7 +1270,13 @@ Future<T?> showCntRightDrawer<T>({
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: CntRadius.dialogs,
+        borderRadius: mobile
+            ? const BorderRadius.vertical(
+                top: Radius.circular(CntRadius.overlay),
+              )
+            : const BorderRadius.horizontal(
+                left: Radius.circular(CntRadius.overlay),
+              ),
         border: Border.all(color: c.borderSubtle, width: 1),
       ),
       child: Column(
@@ -1127,19 +1287,33 @@ Future<T?> showCntRightDrawer<T>({
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: t.pageTitle),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 3),
-                        Text(subtitle, style: t.label.copyWith(height: 1.35)),
-                      ],
-                    ],
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: (mq.size.height - mq.viewInsets.bottom) * .3,
+                    ),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(title, style: t.pageTitle),
+                          ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              subtitle,
+                              style: t.label.copyWith(height: 1.35),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Fechar painel',
+                  tooltip: closeLabel,
                   onPressed: () => Navigator.of(sheetCtx).pop(),
                   icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
                 ),
@@ -1180,45 +1354,12 @@ Future<T?> showCntRightDrawer<T>({
     );
   }
 
-  if (isMobile) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      useRootNavigator: useRootNavigator,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) => FractionallySizedBox(
-        heightFactor: 0.90,
-        child: buildContent(sheetCtx),
-      ),
-    );
-  }
-
-  return showGeneralDialog<T>(
+  return showCntAdaptivePanel<T>(
     context: context,
+    builder: buildContent,
+    width: width,
+    closeLabel: closeLabel,
     useRootNavigator: useRootNavigator,
-    barrierDismissible: true,
-    barrierLabel: 'Fechar painel',
-    barrierColor: Colors.black.withValues(alpha: 0.55),
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (dialogCtx, _, _) => Align(
-      alignment: Alignment.centerRight,
-      child: Material(
-        color: Colors.transparent,
-        child: SizedBox(
-          width: width,
-          height: double.infinity,
-          child: buildContent(dialogCtx),
-        ),
-      ),
-    ),
-    transitionBuilder: (_, anim, _, child) {
-      final offset = Tween<Offset>(
-        begin: const Offset(1, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
-      return SlideTransition(position: offset, child: child);
-    },
   );
 }
 

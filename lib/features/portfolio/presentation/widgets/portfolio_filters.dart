@@ -17,6 +17,7 @@ enum FilterArea {
 enum PortfolioFlag {
   margin('Resultado sobre custo até +12%'),
   payers('Pagadores de proventos'),
+  pricingGap('Dados de avaliação ausentes'),
   mine('Somente minha carteira');
 
   const PortfolioFlag(this.label);
@@ -165,6 +166,7 @@ class PortfolioFilters extends StatelessWidget {
         group('Características', [
           flag(PortfolioFlag.margin),
           flag(PortfolioFlag.payers),
+          flag(PortfolioFlag.pricingGap),
         ]),
       ],
       FilterArea.ledger => [

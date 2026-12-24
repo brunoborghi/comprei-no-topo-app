@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import 'management_returns.dart';
+
 String returnQualityLabel(dynamic quality) => switch (quality) {
   'verified' => 'Comprovada',
   'estimated' => 'Estimada',
@@ -33,7 +35,7 @@ class ReturnsAudit extends StatelessWidget {
     onPressed: () => showCntRightDrawer<void>(
       context: context,
       title: 'Memória da rentabilidade',
-      subtitle: 'Método Dietz modificado mensal',
+      subtitle: 'Métodos, cobertura e origem dos dados',
       width: 600,
       body: _AuditBody(report: report, masked: masked),
     ),
@@ -76,12 +78,15 @@ class _ReturnsAuditState extends State<_AuditBody> {
   @override
   Widget build(BuildContext context) {
     final r = widget.report;
+    final management = r['dailyTwr'] != null || r['managementScope'] != null
+        ? ManagementReturns(report: r, masked: widget.masked, auditOnly: true)
+        : null;
     final series = [
       r['portfolio'],
       ...?r['classes'] as List?,
       ...?r['instruments'] as List?,
     ].whereType<Map>().toList();
-    if (series.isEmpty) return const Text('Série indisponível.');
+    if (series.isEmpty) return management ?? const Text('Série indisponível.');
     final id = selected < series.length ? selected : 0;
     final current = series[id];
     final points = (current['points'] as List? ?? [])
@@ -101,6 +106,11 @@ class _ReturnsAuditState extends State<_AuditBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
+        if (management != null) ...[management, const Divider()],
+        Text(
+          'Série de referência · Dietz modificado mensal',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         CntSelectField<int>(
           label: 'Consultar rentabilidade',
           value: id,

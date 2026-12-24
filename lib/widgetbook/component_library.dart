@@ -557,28 +557,27 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                 child: const Text('Abrir painel'),
               ),
               OutlinedButton(
-                onPressed: () => showModalBottomSheet<void>(
+                onPressed: () => showCntRightDrawer<void>(
                   context: context,
-                  builder: (ctx) => CntBottomSheetContainer(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Ações do ativo', style: t.sectionTitle),
-                          for (final label in ['Comparar', 'Criar alerta'])
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                announce(label);
-                              },
-                              child: Text(label),
-                            ),
-                        ],
-                      ),
+                  title: 'Ações do ativo',
+                  useRootNavigator: false,
+                  body: Builder(
+                    builder: (ctx) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final label in ['Comparar', 'Criar alerta'])
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              announce(label);
+                            },
+                            child: Text(label),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-                child: const Text('Abrir folha'),
+                child: const Text('Ações do ativo'),
               ),
             ]),
           ]),

@@ -35,3 +35,29 @@ Resolver a recuperação abandonada e concluir o aceite por evidência independe
 ## Migration Plan
 
 Inventariar operações antigas e preparar testes com manifestos anteriores. Publicar primeiro leitores e regras compatíveis, depois retomada e retenção em modo de diagnóstico. Habilitar escrita apenas em ambiente isolado de teste. Ensaiar interrupção, reversão e reativação. Documentar o plano de promoção remota separadamente. Não remover leitores antigos até comprovar equivalência e ausência de transferências incompatíveis.
+
+## Decisões implementadas em 24/12
+
+- [Retomada e descarte](continuidade.md) usam o processo da API com modo explícito e o cursor transacional já publicado. O selo v1 mantém a data de admissão e o prazo efetivo usa a hora do commit.
+- [Comparação gerencial](guardrails-api.md) aplica Modified Dietz por competência apenas às bases observáveis. A composição pode variar. Não encadear o recorte.
+- A [matriz da rodada](matriz.md) complementa a da 23 e mantém os impedimentos por ambiente.
+
+## Seções 3 e 4 · segunda rodada da API
+
+A [medição por fase](desempenho-api.md) identificou custo na paginação da conferência final de uma transferência. Apenas essa consulta pode usar o tamanho já verificado mais um registro de controle na mesma transação. A regra de página pública e os lotes de escrita continuam inalterados.
+
+A [função de menor guardrail](guardrails-api.md) depende da revisão autorizada. A insuficiência de cobertura de mercado permite um cálculo mensal parcial com exclusões. Divergência de titular, integridade ou posse da transferência continua impedindo a leitura. [Catálogo e FIRE](dominios-api.md) aplicam a regra de preservar dados válidos sem imputação. [Ensaios operacionais](operacao-api.md) cobrem corte de conexão e bloqueio de resposta privada.
+
+## Referência K e fontes
+
+A [política de evidência](fonte-oficial.md) aceita um documento oficial adequado por fato. A geração alternativa é separada da 14, com [manifesto](manifesto-oficial.json) e retorno aos pinos anteriores. Os controles de [reprodutibilidade](referencia-k-24.md) usam a chave externa no desempate de fluxos importados, mantendo ordem temporal e fórmula. A [conferência fiscal](fiscal-24.md) permanece independente. A [grade de aceite](fechamento-24.md) não herda aprovação da cobertura documental.
+
+## Cotização diária com RDB
+
+A [decisão de método principal](twr-principal-24.md) seleciona o TWR na visão gerencial e mantém Dietz como controle com os mesmos insumos. A referência de pagamentos substitui exclusivamente a janela do titular no cálculo gerencial.
+
+O [cenário paralelo](twr-diario-24.md) adiciona uma projeção gerencial opcional. A origem dos fluxos e as marcações de cada titular permanecem separadas do arquivo de mercado compartilhado. O controle Dietz utiliza exatamente os insumos da cotização. A integração de interface fica limitada ao Flutter em outra frente.
+
+## Cenário integral gerencial sem RDB
+
+O [contrato da série integral](integral-gerencial-24.md) amplia a decisão gerencial anterior. Calcular durante a consolidação, antes de truncar o livro de rendimentos para a resposta. Incluir o cenário na revisão do relatório e manter os mesmos limites do documento comprimido. A leitura não produz recálculo. Os consumidores devem distinguir esta série do recorte parcial da raiz. A exposição em tela fica para a frente de interface.

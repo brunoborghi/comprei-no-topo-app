@@ -796,11 +796,13 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       transactions: transactions,
       customProducts: customProducts,
       classTargets: classTargets,
-      returnReport: rawSummary is Map && rawSummary['returns'] is Map
+      // Preserve the complete report, including its optional management
+      // branches. The partial managementComparison at the root is unrelated.
+      returnReport: report is Map
           ? {
-              ...Map<String, dynamic>.from(rawSummary['returns'] as Map),
+              ...Map<String, dynamic>.from(report),
               if (data['risk'] is Map &&
-                  data['risk']['revision'] == rawSummary['returns']['revision'])
+                  data['risk']['revision'] == report['revision'])
                 'risk': data['risk'],
             }
           : null,

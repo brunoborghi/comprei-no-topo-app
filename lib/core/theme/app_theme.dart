@@ -18,6 +18,27 @@ final class AppLayoutTokens {
   static const double mobileBottomBarHeight = 64;
   static const double touchTargetMin = 44;
 
+  static const double drawerMinWidth = 560;
+  static const double drawerMaxWidth = 960;
+  static const double drawerFraction = 0.5;
+
+  /// Wide reports may request extra room, keeping part of the source visible.
+  static double drawerWidth(
+    double viewport, {
+    double minimum = drawerMinWidth,
+  }) {
+    final preferred = (viewport * drawerFraction).clamp(
+      drawerMinWidth,
+      drawerMaxWidth,
+    );
+    return (minimum > preferred ? minimum : preferred)
+        .clamp(
+          0.0,
+          (viewport - sidebarCollapsedWidth).clamp(0.0, drawerMaxWidth),
+        )
+        .toDouble();
+  }
+
   static const double radiusSm = CntRadius.control;
   static const double radiusMd = CntRadius.panel;
   static const double radiusLg = CntRadius.card;

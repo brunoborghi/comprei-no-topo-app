@@ -75,9 +75,38 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
               ? '${state.data!.companyName} · Série histórica contábil CVM'
               : 'DRE, Balanço Patrimonial, Fluxo de Caixa e documentos CVM',
           child: state.loading && state.data == null
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: CntAreaSkeleton.compact(label: 'Carregando CVM'),
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._metricsAndTabs([
+                      for (final label in [
+                        'ROE',
+                        'Margem Líq.',
+                        'Dív. Líq./EBITDA',
+                        'CAGR Rec. 5a',
+                      ])
+                        _RatioMiniCard(label: label, value: null),
+                    ], isWide),
+                    CntAreaSkeleton.custom(
+                      label: 'Carregando demonstrativos CVM',
+                      child: Column(
+                        spacing: 16,
+                        children: [
+                          for (int row = 0; row < 5; row++)
+                            Row(
+                              children: [
+                                for (
+                                  int col = 0;
+                                  col < (_tab == _CvmSubTab.docs ? 2 : 5);
+                                  col++
+                                )
+                                  const Expanded(child: CntBone(.75, 14)),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 )
               : state.notFound || state.data == null
               ? Container(
@@ -149,35 +178,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           const Text(
             'CAGR de 5 anos exige seis exercícios consecutivos, sem conflito de versão e com valores positivos.',
           ),
-        if (isWide)
-          CntEqualHeightRow(gap: 10, children: ratioCards)
-        else
-          Column(
-            children: [
-              CntEqualHeightRow(
-                gap: 10,
-                children: [ratioCards[0], ratioCards[1]],
-              ),
-              const SizedBox(height: 10),
-              CntEqualHeightRow(
-                gap: 10,
-                children: [ratioCards[2], ratioCards[3]],
-              ),
-            ],
-          ),
-        const SizedBox(height: 14),
-        CntSegmentedTabs<_CvmSubTab>(
-          selected: _tab,
-          expand: true,
-          onChanged: (next) => setState(() => _tab = next),
-          items: const [
-            (id: _CvmSubTab.dre, label: 'DRE 10a'),
-            (id: _CvmSubTab.balanco, label: 'Balanço'),
-            (id: _CvmSubTab.dfc, label: 'Fluxo de Caixa'),
-            (id: _CvmSubTab.docs, label: 'Docs CVM'),
-          ],
-        ),
-        const SizedBox(height: 12),
+        ..._metricsAndTabs(ratioCards, isWide),
         if (_tab == _CvmSubTab.dre)
           _buildTable(
             context,
@@ -291,6 +292,32 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
     );
   }
 
+  List<Widget> _metricsAndTabs(List<Widget> ratioCards, bool isWide) => [
+    if (isWide)
+      CntEqualHeightRow(gap: 10, children: ratioCards)
+    else
+      Column(
+        children: [
+          CntEqualHeightRow(gap: 10, children: [ratioCards[0], ratioCards[1]]),
+          const SizedBox(height: 10),
+          CntEqualHeightRow(gap: 10, children: [ratioCards[2], ratioCards[3]]),
+        ],
+      ),
+    const SizedBox(height: 14),
+    CntSegmentedTabs<_CvmSubTab>(
+      selected: _tab,
+      expand: true,
+      onChanged: (next) => setState(() => _tab = next),
+      items: const [
+        (id: _CvmSubTab.dre, label: 'DRE 10a'),
+        (id: _CvmSubTab.balanco, label: 'Balanço'),
+        (id: _CvmSubTab.dfc, label: 'Fluxo de Caixa'),
+        (id: _CvmSubTab.docs, label: 'Docs CVM'),
+      ],
+    ),
+    const SizedBox(height: 12),
+  ];
+
   Widget _buildTable(
     BuildContext context, {
     required List<String> headers,
@@ -357,7 +384,7 @@ class _RatioMiniCard extends StatelessWidget {
   const _RatioMiniCard({required this.label, required this.value});
 
   final String label;
-  final String value;
+  final String? value;
 
   @override
   Widget build(BuildContext context) {
@@ -375,18 +402,21 @@ class _RatioMiniCard extends StatelessWidget {
         children: [
           Text(label, style: t.micro.copyWith(color: c.textSecondary)),
           const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: CntTheme.monoNum(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
+          if (value == null)
+            const CntBone(.65, 20)
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value!,
+                style: CntTheme.monoNum(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: c.textPrimary,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

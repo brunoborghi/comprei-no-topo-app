@@ -38,9 +38,35 @@ void main() {
             of: skeleton,
             matching: find.byType(Opacity),
           );
-          expect(tester.widget<Opacity>(opacity).opacity, lessThan(1));
+          final bone = find.descendant(
+            of: skeleton,
+            matching: find.byType(CntBone),
+          );
+          double alpha() =>
+              ((tester
+                              .widget<Container>(
+                                find
+                                    .descendant(
+                                      of: bone.first,
+                                      matching: find.byType(Container),
+                                    )
+                                    .first,
+                              )
+                              .decoration
+                          as BoxDecoration)
+                      .color!)
+                  .a;
+          final custom = tester.widget<CntAreaSkeleton>(skeleton).child != null;
+          final faded = custom ? alpha() : 0.0;
+          if (!custom) {
+            expect(tester.widget<Opacity>(opacity).opacity, lessThan(1));
+          }
           await tester.pump(const Duration(milliseconds: 4300));
-          expect(tester.widget<Opacity>(opacity).opacity, 1);
+          if (custom) {
+            expect(alpha(), greaterThan(faded));
+          } else {
+            expect(tester.widget<Opacity>(opacity).opacity, 1);
+          }
           await tester.tap(find.byTooltip('Pausar animação'));
           await tester.pumpAndSettle();
           final body = find.byType(SingleChildScrollView).first;

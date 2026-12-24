@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -210,6 +211,10 @@ void main() {
         );
         await tester.tap(find.text('Manchete sintética'));
         await tester.pumpAndSettle();
+        expect(
+          find.byType(BottomSheet),
+          width < 768 ? findsOneWidget : findsNothing,
+        );
         expect(find.text('Publicação sem data informada'), findsOneWidget);
         expect(find.text('Ler na fonte'), findsNothing);
         await tester.tap(find.byTooltip('Fechar detalhes'));
@@ -665,11 +670,13 @@ void main() {
       MaterialApp(
         theme: CntTheme.light(),
         home: Scaffold(
-          body: LiveMarketMacroStripPreview(quotes: first, chart: chart),
+          body: LiveMarketMacroStripPreview(quotes: first, chart: chart, loading: true),
         ),
       ),
     );
     expect(chartBuilds, 1);
+    expect(find.text('131.000'), findsOneWidget);
+    expect(find.byType(CntAreaSkeleton), findsNWidgets(4));
 
     final preview = tester.state<LiveMarketMacroStripPreviewState>(
       find.byType(LiveMarketMacroStripPreview),

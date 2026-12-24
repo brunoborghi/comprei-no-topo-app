@@ -131,11 +131,16 @@ final class PortfolioAssetEntity extends Equatable {
   bool get hasPricingGap =>
       pricing != null &&
       (pricing!['valueBrl'] == null || pricing!['costBrl'] == null);
+  bool get estimatedValuation =>
+      !hasPricingGap &&
+      const {'curve', 'monthly_close'}.contains(pricing?['method']);
   String get pricingLabel {
     final p = pricing;
     if (p == null) return '';
     final method = switch (p['method']) {
       'manual' => 'Saldo informado',
+      'curve' when p['estimatedAfter'] is String =>
+        'Taxa estimada após ${(p['estimatedAfter'] as String).split('-').reversed.join('/')}',
       'curve' => 'Estimativa por curva',
       'redemption' => 'PU de resgate',
       'market' => 'Preço de mercado',
@@ -203,6 +208,7 @@ final class PortfolioAssetEntity extends Equatable {
     double? manualBalanceBrl,
     AssetDisplayProfileEntity? displayProfile,
     double? dailyChangePct,
+    bool clearDailyChange = false,
     double? investedNative,
     double? balanceNative,
     double? grossProfitBrl,
@@ -250,7 +256,9 @@ final class PortfolioAssetEntity extends Equatable {
       yieldCurve: yieldCurve ?? this.yieldCurve,
       manualBalanceBrl: manualBalanceBrl ?? this.manualBalanceBrl,
       displayProfile: displayProfile ?? this.displayProfile,
-      dailyChangePct: dailyChangePct ?? this.dailyChangePct,
+      dailyChangePct: clearDailyChange
+          ? null
+          : dailyChangePct ?? this.dailyChangePct,
       investedNative: investedNative ?? this.investedNative,
       balanceNative: balanceNative ?? this.balanceNative,
       grossProfitBrl: grossProfitBrl ?? this.grossProfitBrl,
@@ -288,6 +296,7 @@ final class PortfolioAssetEntity extends Equatable {
     balanceBrl,
     investedBrl,
     priceChangePct,
+    dailyChangePct,
     personalReturnPct,
     personalReturnStatus,
     weightPct,

@@ -9,12 +9,14 @@ final class QuoteUpdateInput {
   const QuoteUpdateInput({
     required this.price,
     this.changePct,
+    this.operational = true,
     this.currency,
     this.label = 'Ao vivo',
   });
 
   final double price;
   final double? changePct;
+  final bool operational;
   final String? currency;
   final String label;
 }
@@ -58,8 +60,7 @@ final class PortfolioValuationService {
   }) {
     final updated = assets
         .map((asset) {
-          if (asset.pricing != null ||
-              asset.manualBalanceBrl != null ||
+          if (asset.manualBalanceBrl != null ||
               asset.isCustomCurveAsset ||
               asset.assetClass == AssetClass.rendaFixa ||
               asset.assetClass == AssetClass.tesouro ||
@@ -67,7 +68,7 @@ final class PortfolioValuationService {
             return asset;
           }
 
-          final quote = quotes[asset.ticker.toUpperCase()];
+          final quote = quotes[asset.ticker.trim().toUpperCase()];
           final effectiveFx = asset.currency == CurrencyCode.usd
               ? (usdBrlRate ?? asset.fxRate)
               : 1.0;
@@ -89,8 +90,19 @@ final class PortfolioValuationService {
                       quote.currency!.toUpperCase() != asset.currency.code))) {
             return asset;
           }
-          if (isCryptoUsdToBrl && (usdBrlRate == null || usdBrlRate <= 0)) {
-            return asset;
+          final change = quote?.changePct;
+          final observed = change != null && change.isFinite ? change : null;
+          // A session move is a price ratio in the instrument's own currency.
+          // It can be read after closing without repricing the portfolio.
+          if (asset.pricing != null ||
+              quote?.operational == false ||
+              (isCryptoUsdToBrl && (usdBrlRate == null || usdBrlRate <= 0))) {
+            if (quote == null) return asset;
+            return asset.copyWith(
+              dailyChangePct: observed,
+              clearDailyChange: observed == null,
+              priceChangePct: observed ?? 0,
+            );
           }
           final newPrice = quote != null
               ? (isCryptoUsdToBrl ? quote.price * usdBrlRate! : quote.price)
@@ -105,7 +117,11 @@ final class PortfolioValuationService {
             currentPrice: newPrice,
             fxRate: effectiveFx,
             balanceBrl: newBalanceBrl,
-            priceChangePct: quote?.changePct ?? asset.priceChangePct,
+            dailyChangePct: observed,
+            clearDailyChange: quote != null && observed == null,
+            priceChangePct: quote == null
+                ? asset.priceChangePct
+                : observed ?? 0,
             personalReturnPct: personalReturn,
             lastQuoteLabel: quote?.label ?? asset.lastQuoteLabel,
           );
@@ -296,7 +312,15 @@ final class PortfolioValuationService {
 
     // Movers & Top positions
     final listedAssets = normalizedAssets
-        .where((a) => !a.isCustomCurveAsset)
+        .where(
+          (a) =>
+              !a.isCustomCurveAsset &&
+              a.quantity > 0 &&
+              a.manualBalanceBrl == null &&
+              a.assetClass != AssetClass.rendaFixa &&
+              a.assetClass != AssetClass.tesouro &&
+              a.dailyChangePct?.isFinite == true,
+        )
         .toList();
     final gainers = [...listedAssets]
       ..sort(

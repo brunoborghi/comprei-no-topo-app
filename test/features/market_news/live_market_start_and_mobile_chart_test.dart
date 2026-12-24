@@ -199,10 +199,11 @@ void main() {
         tester.view.physicalSize = Size(width, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        for (final step in [0, 1, 2]) {
+        for (final step in [-1, 0, 1, 2, 3]) {
           final bloc = _MarketMock();
           when(() => bloc.state).thenReturn(
             LiveMarketState(
+              indicesLoading: step == -1 || step == 3,
               macroStripSymbols: const ['^BVSP'],
               indexQuotes: {
                 if (step > 0)
@@ -212,7 +213,7 @@ void main() {
                     currency: 'BRL',
                     source: 'test',
                     updatedAt: DateTime(2025),
-                    changePct: step == 2 ? 0 : null,
+                    changePct: step >= 2 ? 0 : null,
                   ),
               },
             ),
@@ -235,9 +236,22 @@ void main() {
           );
           expect(
             find.textContaining('%'),
-            step == 2 ? findsOneWidget : findsNothing,
+            step >= 2 ? findsOneWidget : findsNothing,
           );
-          expect(find.text('—'), findsNWidgets(2 - step));
+          expect(
+            find.byKey(const Key('cnt-list-skeleton')),
+            step == -1 ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('—'),
+            findsNWidgets(
+              step == 0
+                  ? 2
+                  : step == 1
+                  ? 1
+                  : 0,
+            ),
+          );
           expect(
             find.text('Atualizar índices'),
             step == 0 ? findsOneWidget : findsNothing,
