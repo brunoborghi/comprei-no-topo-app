@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -41,26 +43,20 @@ class FocusIndicatorGrid extends StatelessWidget {
     builder: (context, box) {
       final loading = indicators.isEmpty;
       final c = context.cnt;
+      final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
       final count = loading ? 4 : indicators.length;
       final safeIdx = loading ? -1 : selectedIndex;
-      final isRowGrid = box.maxWidth >= 900 && box.maxWidth >= count * 210;
-      final isTwoCols = box.maxWidth >= 540;
+      final isRowGrid = width >= 900 && width >= count * 210;
+      final isTwoCols = width >= 540;
       Widget buildFocusCard(int i) {
         return CntPressable(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: CntRadius.cards,
           haptic: CntHapticLevel.selection,
           onTap: loading ? null : () => onSelect?.call(i),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: i == safeIdx ? c.primarySoft : c.card,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: i == safeIdx ? c.primary : c.borderSubtle,
-                width: 1,
-              ),
-            ),
+            padding: EdgeInsets.all(context.cntDensity.cardPadding),
+            decoration: CntCardSurface.decoration(c, selected: i == safeIdx),
             child: loading
                 ? const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +71,9 @@ class FocusIndicatorGrid extends StatelessWidget {
                     children: [
                       Text(
                         indicators[i].name,
-                        style: context.cntText.labelSemiBold,
+                        style: context.cntText.bodySemiBold.copyWith(
+                          color: i == safeIdx ? c.primary : c.textPrimary,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -84,7 +82,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                         children: [
                           for (final horizon in indicators[i].visibleHorizons)
                             SizedBox(
-                              width: 72,
+                              width: MediaQuery.textScalerOf(context).scale(78),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -98,6 +96,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                                       indicators[i].unit,
                                     ),
                                     style: context.cntText.tableValue.copyWith(
+                                      fontSize: 17,
                                       color:
                                           horizon.year ==
                                               indicators[i]
@@ -105,7 +104,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                                                   .first
                                                   .year
                                           ? c.textPrimary
-                                          : c.info,
+                                          : c.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -123,30 +122,25 @@ class FocusIndicatorGrid extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (isRowGrid)
-            Row(
-              children: [
-                for (var i = 0; i < count; i++) ...[
-                  Expanded(child: buildFocusCard(i)),
-                  if (i < count - 1) const SizedBox(width: 12),
-                ],
-              ],
+            CntEqualHeightRow(
+              gap: 12,
+              children: [for (var i = 0; i < count; i++) buildFocusCard(i)],
             )
           else if (isTwoCols)
             Column(
+              spacing: 12,
               children: [
-                for (var i = 0; i < count; i += 2) ...[
-                  Row(
+                for (var i = 0; i < count; i += 2)
+                  CntEqualHeightRow(
+                    gap: 12,
                     children: [
-                      Expanded(child: buildFocusCard(i)),
-                      const SizedBox(width: 12),
+                      buildFocusCard(i),
                       if (i + 1 < count)
-                        Expanded(child: buildFocusCard(i + 1))
+                        buildFocusCard(i + 1)
                       else
-                        const Expanded(child: SizedBox.shrink()),
+                        const SizedBox.shrink(),
                     ],
                   ),
-                  if (i + 2 < count) const SizedBox(height: 12),
-                ],
               ],
             )
           else
@@ -441,16 +435,9 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   filterKey: '${state.onlyPortfolio}|$_newsQuery',
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemBuilder: (_, item, i) => SizedBox(
-                    width: double.infinity,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _NewsItemCard(item: item),
-                        if (i < items.length - 1)
-                          Divider(height: 18, color: c.borderSubtle),
-                      ],
-                    ),
+                  itemBuilder: (_, item, i) => CntDataRow(
+                    divider: i < items.length - 1,
+                    child: _NewsItemCard(item: item),
                   ),
                 ),
               ],
@@ -711,71 +698,69 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, e, i) {
-                return Column(
-                  children: [
-                    CntPressable(
-                      onTap: () => _details(context, _calendarTitle(e.title), [
-                        'Data · ${_eventDate(e.date)}',
-                        'Tipo · ${e.category}',
-                        if (e.source != null) 'Fonte · ${e.source}',
-                        if (e.confirmation != null)
-                          'Confirmação · ${const {'scheduled': 'agendado', 'estimated': 'estimativa'}[e.confirmation] ?? 'a confirmar'}',
-                        if (e.recordDate != null)
-                          'Direito · ${_eventDate(e.recordDate!)}',
-                        if (e.exDate != null)
-                          'Data ex · ${_eventDate(e.exDate!)}',
-                        if (e.paymentDate != null)
-                          'Pagamento · ${_eventDate(e.paymentDate!)}',
-                        if (e.ticker?.isNotEmpty == true)
-                          'Ativo · ${CntFormat.friendlyTicker(e.ticker!)}',
-                        switch (e.category) {
-                          'Datas-Com' => 'A data-com indica a data de referência do direito ao provento. O pagamento pode ocorrer em outro dia.',
-                          'Copom' => 'Reunião de política monetária do Banco Central do Brasil.',
-                          'Fed' =>
-                            'Agenda de política monetária dos Estados Unidos.',
-                          'Balanços' => 'Previsão de divulgação de resultados. A empresa pode alterar a data.',
-                          _ => 'Consulte a fonte oficial para confirmar a programação.',
-                        },
-                      ], ticker: e.ticker),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
+                return CntDataRow(
+                  divider: i < events.length - 1,
+                  onTap: () => _details(context, _calendarTitle(e.title), [
+                    'Data · ${_eventDate(e.date)}',
+                    'Tipo · ${e.category}',
+                    if (e.source != null) 'Fonte · ${e.source}',
+                    if (e.confirmation != null)
+                      'Confirmação · ${const {'scheduled': 'agendado', 'estimated': 'estimativa'}[e.confirmation] ?? 'a confirmar'}',
+                    if (e.recordDate != null)
+                      'Direito · ${_eventDate(e.recordDate!)}',
+                    if (e.exDate != null) 'Data ex · ${_eventDate(e.exDate!)}',
+                    if (e.paymentDate != null)
+                      'Pagamento · ${_eventDate(e.paymentDate!)}',
+                    if (e.ticker?.isNotEmpty == true)
+                      'Ativo · ${CntFormat.friendlyTicker(e.ticker!)}',
+                    switch (e.category) {
+                      'Datas-Com' => 'A data-com indica a data de referência do direito ao provento. O pagamento pode ocorrer em outro dia.',
+                      'Copom' => 'Reunião de política monetária do Banco Central do Brasil.',
+                      'Fed' =>
+                        'Agenda de política monetária dos Estados Unidos.',
+                      'Balanços' => 'Previsão de divulgação de resultados. A empresa pode alterar a data.',
+                      _ => 'Consulte a fonte oficial para confirmar a programação.',
+                    },
+                  ], ticker: e.ticker),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: c.primarySoft,
+                          borderRadius: CntRadius.panels,
+                        ),
+                        child: Icon(
+                          LucideIcons.calendar,
+                          size: 18,
+                          color: c.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              LucideIcons.calendar,
-                              size: 18,
-                              color: c.primary,
+                            Text(
+                              _calendarTitle(e.title),
+                              style: context.cntText.bodySemiBold,
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _calendarTitle(e.title),
-                                    style: context.cntText.bodySemiBold,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    '${_eventDate(e.date)} · ${e.category}${e.ticker?.isNotEmpty == true ? ' · ${CntFormat.friendlyTicker(e.ticker!)}' : ''}',
-                                    style: context.cntText.label,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              LucideIcons.chevronRight,
-                              size: 16,
-                              color: c.textSecondary,
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_eventDate(e.date)} · ${e.category}${e.ticker?.isNotEmpty == true ? ' · ${CntFormat.friendlyTicker(e.ticker!)}' : ''}',
+                              style: context.cntText.label,
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    if (i < events.length - 1)
-                      Divider(height: 18, color: c.borderSubtle),
-                  ],
+                      const SizedBox(width: 8),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 16,
+                        color: c.textSecondary,
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
@@ -841,12 +826,14 @@ void _details(
               },
               child: Text('Ver ${CntFormat.friendlyTicker(ticker)} no mercado'),
             ),
-          if (link != null)
-            OutlinedButton.icon(
+          if (link != null) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
               onPressed: () => openExternalArticle(sheet, link),
               icon: const Icon(LucideIcons.externalLink, size: 16),
               label: const Text('Ler na fonte'),
             ),
+          ],
         ],
       ),
     ),
@@ -889,12 +876,7 @@ class _NewsItemCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
               item.title,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: c.textPrimary,
-                height: 1.35,
-              ),
+              style: t.bodySemiBold.copyWith(height: 1.35),
             ),
           ),
         ),
@@ -904,14 +886,7 @@ class _NewsItemCard extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              item.publisher,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: c.textSecondary,
-              ),
-            ),
+            Text(item.publisher, style: t.labelSemiBold),
             Text(
               item.publishedAt == null
                   ? 'Data não informada'
@@ -927,8 +902,13 @@ class _NewsItemCard extends StatelessWidget {
                   '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
                 ),
                 child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  constraints: const BoxConstraints(
+                    minHeight: 32,
+                    minWidth: 44,
+                  ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
+                    horizontal: 9,
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
@@ -937,43 +917,19 @@ class _NewsItemCard extends StatelessWidget {
                   ),
                   child: Text(
                     CntFormat.friendlyTicker(ticker),
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: c.primary,
-                    ),
+                    style: t.labelSemiBold.copyWith(color: c.accent),
                   ),
                 ),
               ),
             if (hasLink)
-              CntPressable(
-                borderRadius: BorderRadius.circular(6),
-                haptic: CntHapticLevel.light,
-                onTap: () => openExternalArticle(context, item.link),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Ler matéria',
-                        style: t.micro.copyWith(
-                          color: c.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        LucideIcons.externalLink,
-                        size: 11,
-                        color: c.primary,
-                      ),
-                    ],
-                  ),
-                ),
+              TextButton.icon(
+                onPressed: () {
+                  CntHaptics.light();
+                  openExternalArticle(context, item.link);
+                },
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(LucideIcons.externalLink, size: 15),
+                label: const Text('Ler matéria'),
               ),
           ],
         ),

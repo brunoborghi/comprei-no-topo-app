@@ -19,7 +19,7 @@ enum AppDestination {
     path: '/visao-geral',
     label: 'Visão Geral',
     mobileLabel: 'Início',
-    subtitle: 'Painel executivo, saúde da carteira, altas/baixas e alocação',
+    subtitle: 'Patrimônio, rentabilidade e principais posições',
     group: AppNavGroup.carteira,
     icon: LucideIcons.layoutDashboard,
     isMobilePrimary: true,
@@ -114,6 +114,16 @@ enum AppDestination {
     icon: LucideIcons.receiptText,
     isMobilePrimary: false,
   ),
+  pendencias(
+    id: 'pendencias',
+    path: '/pendencias',
+    label: 'Pendências',
+    mobileLabel: 'Pendências',
+    subtitle: 'O que conferir na carteira e o que depende de atualização',
+    group: AppNavGroup.carteira,
+    icon: LucideIcons.listChecks,
+    isMobilePrimary: false,
+  ),
   administracao(
     id: 'admin',
     path: '/admin',
@@ -165,6 +175,7 @@ enum AppDestination {
   /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
     AppDestination.extrato,
+    AppDestination.pendencias,
     AppDestination.risco,
     AppDestination.noticias,
     AppDestination.explorar,

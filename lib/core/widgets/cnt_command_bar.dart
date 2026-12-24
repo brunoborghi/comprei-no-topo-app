@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -251,26 +252,23 @@ class _CntCommandBarState extends State<CntCommandBar> {
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
               child: Row(
                 children: [
-                  Icon(LucideIcons.search, size: 18, color: c.textSecondary),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
                       controller: _queryCtrl,
                       autofocus: true,
                       onChanged: (_) => setState(() {}),
                       style: t.body,
-                      decoration: const InputDecoration(
+                      textInputAction: TextInputAction.search,
+                      decoration: cntSearchDecoration(
+                        context,
                         hintText: 'Ativo, seção ou ação',
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        contentPadding: EdgeInsets.zero,
                       ),
                     ),
                   ),
-                  if (MediaQuery.sizeOf(context).width >= 680)
+                  if (MediaQuery.sizeOf(context).width >= 680) ...[
+                    const SizedBox(width: 12),
                     Text('Esc', style: t.kbdShortcut),
+                  ],
                   IconButton(
                     tooltip: 'Fechar busca',
                     onPressed: () => Navigator.of(context).pop(),

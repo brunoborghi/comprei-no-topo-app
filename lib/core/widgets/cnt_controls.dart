@@ -22,31 +22,35 @@ class CntSelectField<T extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CntFieldWell(
     label: label,
+    readOnly: onChanged == null,
+    padding: EdgeInsets.zero,
     errorText: errorText,
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<T>(
-        value: value,
-        isExpanded: true,
-        itemHeight: null,
-        dropdownColor: context.cnt.card,
-        style: context.cntText.body,
-        items: [
-          for (final item in options.entries)
-            DropdownMenuItem(
-              value: item.key,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(item.value),
+    child: onChanged == null
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Text(
+              options[value] ?? '',
+              style: context.cntText.body.copyWith(
+                color: context.cnt.textSecondary,
               ),
             ),
-        ],
-        onChanged: onChanged == null
-            ? null
-            : (v) {
-                if (v != null) onChanged!(v);
-              },
-      ),
-    ),
+          )
+        : CntDropdown<T>(
+            value: value,
+            items: [
+              for (final item in options.entries)
+                DropdownMenuItem(
+                  value: item.key,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(item.value),
+                  ),
+                ),
+            ],
+            onChanged: (v) {
+              if (v != null) onChanged!(v);
+            },
+          ),
   );
 }
 
@@ -73,8 +77,24 @@ class CntDateField extends StatelessWidget {
         : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
     return CntFieldWell(
       label: label,
+      readOnly: onChanged == null,
+      padding: EdgeInsets.zero,
       errorText: errorText,
       child: TextButton(
+        style: ButtonStyle(
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          ),
+          textStyle: WidgetStatePropertyAll(
+            context.cntText.body.copyWith(fontFeatures: CntTheme.tabular),
+          ),
+          foregroundColor: WidgetStatePropertyAll(
+            date == null || onChanged == null
+                ? context.cnt.textSecondary
+                : context.cnt.textPrimary,
+          ),
+        ),
         onPressed: onChanged == null
             ? null
             : () async {
@@ -93,9 +113,17 @@ class CntDateField extends StatelessWidget {
               },
         child: Row(
           children: [
-            const Icon(LucideIcons.calendar, size: 18),
-            const SizedBox(width: 10),
             Expanded(child: Text(text)),
+            if (onChanged != null) ...[
+              const SizedBox(width: 10),
+              Icon(
+                LucideIcons.calendar,
+                size: 17,
+                color: errorText == null
+                    ? context.cnt.primary
+                    : context.cnt.negative,
+              ),
+            ],
           ],
         ),
       ),
@@ -208,14 +236,20 @@ class CntActionMenu<T extends Object> extends StatelessWidget {
     super.key,
     required this.label,
     required this.actions,
+    this.icons = const {},
     required this.onSelected,
   });
   final String label;
   final Map<T, String> actions;
+  final Map<T, IconData> icons;
   final ValueChanged<T>? onSelected;
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
     tooltip: label,
+    position: PopupMenuPosition.under,
+    offset: const Offset(0, 4),
+    style: CntActionStyles.of(context, CntActionKind.icon),
+    elevation: 0,
     enabled: onSelected != null && actions.isNotEmpty,
     icon: const Icon(LucideIcons.ellipsis, size: 20),
     color: context.cnt.card,
@@ -224,7 +258,17 @@ class CntActionMenu<T extends Object> extends StatelessWidget {
       for (final entry in actions.entries)
         PopupMenuItem(
           value: entry.key,
-          child: Text(entry.value, style: context.cntText.body),
+          height: 44,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icons[entry.key] case final icon?) ...[
+                Icon(icon, size: 17, color: context.cnt.primary),
+                const SizedBox(width: 10),
+              ],
+              Flexible(child: Text(entry.value, style: context.cntText.body)),
+            ],
+          ),
         ),
     ],
   );

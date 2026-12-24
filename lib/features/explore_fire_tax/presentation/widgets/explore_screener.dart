@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -104,7 +105,8 @@ class _ExploreScreenerState extends State<ExploreScreener> {
     sort = column;
   });
 
-  Widget heading(MarketColumn col) => ExploreSortHeading(
+  Widget heading(MarketColumn col) => CntSortHeading(
+    inset: 10,
     label: col.label,
     active: col == sort,
     ascending: asc,
@@ -160,7 +162,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
             ? Text(
                 'Ações',
                 textAlign: TextAlign.center,
-                style: context.cntText.labelSemiBold,
+                style: CntTableHeader.style(context),
               )
             : actions(asset, table: true),
       ),
@@ -231,12 +233,12 @@ class _ExploreScreenerState extends State<ExploreScreener> {
       IconData icon,
       ValueChanged<Security> callback,
     ) => IconButton(
-      style: IconButton.styleFrom(
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
+      style: icon == LucideIcons.plus
+          ? CntActionStyles.of(context, CntActionKind.shortcut)
+          : null,
       constraints: const BoxConstraints.tightFor(height: 44, width: 44),
       tooltip: name,
-      icon: Icon(icon, size: 18, color: context.cnt.textSecondary),
+      icon: Icon(icon, size: 18),
       onPressed: () => callback(asset),
     );
     return Wrap(
@@ -247,11 +249,11 @@ class _ExploreScreenerState extends State<ExploreScreener> {
           selected: selected,
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(44, 44),
               textStyle: context.cntText.labelSemiBold,
               maximumSize: table ? const Size(132, double.infinity) : null,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              foregroundColor: context.cnt.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              backgroundColor: selected ? context.cnt.primarySoft : null,
+              foregroundColor: selected ? context.cnt.primary : null,
             ),
             onPressed: !selected && widget.compared.length >= 4
                 ? null
@@ -269,18 +271,13 @@ class _ExploreScreenerState extends State<ExploreScreener> {
   Widget card(Security asset) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          Expanded(child: identity(asset)),
-          const SizedBox(width: 8),
-          Flexible(child: MarketColumn.price.cell(asset)),
-        ],
+      CntRecord(
+        title: identity(asset),
+        trailing: MarketColumn.price.cell(asset),
       ),
       const SizedBox(height: 12),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
-        runSpacing: 8,
+      CntMetricGrid(
+        minWidth: 67,
         children: [
           for (final col in MarketColumn.values.skip(2))
             col.cell(asset, mobile: true),
@@ -329,27 +326,22 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (wide)
-                      ColoredBox(
-                        color: context.cnt.elevated,
-                        child: tableLine(),
-                      )
+                      CntTableHeader(child: tableLine())
                     else
                       Wrap(
                         spacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text('Ordenar por', style: context.cntText.label),
-                          DropdownButton<MarketColumn>(
-                            value: sort,
-                            items: [
+                          CntFilterMenu<MarketColumn>(
+                            tooltip: 'Ordenar ativos',
+                            selected: sort,
+                            options: {
                               for (final col in MarketColumn.values)
-                                DropdownMenuItem(
-                                  value: col,
-                                  child: Text(col.label),
-                                ),
-                            ],
-                            onChanged: (col) {
-                              if (col != null && col != sort) order(col);
+                                col: col.label,
+                            },
+                            onSelected: (col) {
+                              if (col != sort) order(col);
                             },
                           ),
                           IconButton(
@@ -364,7 +356,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                           ),
                         ],
                       ),
-                    Divider(height: 1, color: context.cnt.borderStrong),
+                    if (!wide) const SizedBox(height: 6),
                     if (widget.loading && items.isEmpty)
                       CntAreaSkeleton.custom(
                         area: SkeletonArea.explore,
@@ -445,18 +437,11 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         onVisibleItems: widget.onVisible,
-                        itemBuilder: (context, asset, index) => Container(
+                        itemBuilder: (context, asset, index) => CntDataRow(
                           key: ValueKey(asset.ticker),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: context.cnt.borderSubtle,
-                              ),
-                            ),
-                          ),
-                          padding: EdgeInsets.symmetric(
-                            vertical: wide ? 8 : 16,
-                          ),
+                          index: wide ? index : null,
+                          selected: widget.compared.contains(asset.ticker),
+                          inset: wide ? 0 : 6,
                           child: wide ? tableLine(asset: asset) : card(asset),
                         ),
                       ),
@@ -476,70 +461,6 @@ class _ExploreScreenerState extends State<ExploreScreener> {
               child: const Text('Carregar mais ativos'),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class ExploreSortHeading extends StatelessWidget {
-  const ExploreSortHeading({
-    super.key,
-    required this.label,
-    required this.active,
-    required this.ascending,
-    required this.right,
-    required this.onPressed,
-  });
-  final String label;
-  final bool active, ascending, right;
-  final VoidCallback onPressed;
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? context.cnt.primary : context.cnt.textSecondary;
-    return SizedBox(
-      width: double.infinity,
-      child: Semantics(
-        header: true,
-        selected: active,
-        value: active ? (ascending ? 'Crescente' : 'Decrescente') : null,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: color,
-            alignment: right ? Alignment.centerRight : Alignment.centerLeft,
-            backgroundColor: active ? context.cnt.primarySoft : null,
-            minimumSize: const Size(44, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-          ),
-          onPressed: onPressed,
-          child: Row(
-            mainAxisAlignment: right
-                ? MainAxisAlignment.end
-                : MainAxisAlignment.start,
-            children: [
-              if (active && right) ...[
-                Icon(
-                  ascending ? LucideIcons.arrowUp : LucideIcons.arrowDown,
-                  size: 14,
-                ),
-                const SizedBox(width: 4),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  style: context.cntText.labelSemiBold.copyWith(color: color),
-                ),
-              ),
-              if (active && !right) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  ascending ? LucideIcons.arrowUp : LucideIcons.arrowDown,
-                  size: 14,
-                ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }

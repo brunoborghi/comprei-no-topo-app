@@ -119,17 +119,12 @@ void main() {
       for (final label in [
         'Patrimônio total',
         'Evolução Patrimonial',
-        'Retorno %',
-        'Volatilidade anual',
+        'Rentabilidade acumulada',
         'Maiores altas',
-        'Próximos proventos',
-        'Metas e rebalanceamento',
       ]) {
         expect(find.text(label), findsOneWidget);
       }
-      await tester.ensureVisible(find.text('Retorno %'));
-      await tester.tap(find.text('Retorno %'));
-      await tester.pumpAndSettle();
+      expect(find.text('Retorno %'), findsNothing);
       expect(find.byType(CntAreaSkeleton), findsWidgets);
       expect(tester.takeException(), isNull);
     },
@@ -201,7 +196,7 @@ void main() {
               expect(find.text('Evolução Patrimonial'), findsOneWidget);
               expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
               expect(find.text('Patrimônio total'), findsOneWidget);
-              expect(find.text('Retorno %'), findsOneWidget);
+              expect(find.text('Rentabilidade acumulada'), findsOneWidget);
               expect(find.byType(LinearProgressIndicator), findsNothing);
             }
             expect(find.text('Importar'), findsNothing);

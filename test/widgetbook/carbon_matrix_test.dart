@@ -163,5 +163,8 @@ void main() {
       }
     }
   }
-  test('Matriz completa dos oito grupos com Extrato', () => expect(n, 63));
+  test(
+    'Matriz completa dos oito grupos, incluindo Pendências e Extrato',
+    () => expect(n, 65),
+  );
 }

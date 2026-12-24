@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -166,38 +167,39 @@ class _ReturnsAuditState extends State<_AuditBody> {
               itemBuilder: (context, index) {
                 final p = points.elementAt(index);
                 final input = p['input'] as Map? ?? const {};
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${input["month"]} · ${pct(p["returnPct"])} · CDI ${pct(input["cdiPct"])}',
-                  ),
-                  subtitle: Text(
-                    [
-                      returnQualityLabel(
-                        p['quality'] ??
-                            (p['returnPct'] == null ? 'unavailable' : null),
-                      ),
-                      if (input['estimate'] == 'ptax')
-                        'Custo estimado pela PTAX de venda',
-                      if (input['estimate'] == 'distribution' &&
-                          p['returnPct'] != null)
-                        'Renda estimada por eventos conferidos',
-                      if (input['estimate'] == 'equity_income' &&
-                          p['returnPct'] != null)
-                        'Proventos estimados · comunicado, calendário e fechamento B3',
-                      if (input['estimate'] == 'market')
-                        'Fechamento complementar estimado',
-                      if (input['estimate'] == 'tax') 'Retenção estimada',
-                      if (input['estimate'] == 'curve')
-                        'Saldo estimado pela curva',
-                      if (input['fxEvidence'] case final String evidence)
-                        ...evidence.split(';').map(fxDescription),
-                      if (p['gap'] != null) gap(p['gap']),
-                      if (input['cdiPct'] == null) 'CDI incompleto',
-                      'Saldo ${brl(input["balance"])} · Capital ${brl(input["capital"])}',
-                      'Fluxo ${brl(input["flow"])} · Renda ${brl(input["income"])}',
-                      'Variação ${brl(p["changeBrl"])} · Resultado ${brl(p["resultBrl"])}',
-                    ].join('\n'),
+                return CntDataRow(
+                  child: CntRecord(
+                    title: Text(
+                      '${input["month"]} · ${pct(p["returnPct"])} · CDI ${pct(input["cdiPct"])}',
+                    ),
+                    subtitle: Text(
+                      [
+                        returnQualityLabel(
+                          p['quality'] ??
+                              (p['returnPct'] == null ? 'unavailable' : null),
+                        ),
+                        if (input['estimate'] == 'ptax')
+                          'Custo estimado pela PTAX de venda',
+                        if (input['estimate'] == 'distribution' &&
+                            p['returnPct'] != null)
+                          'Renda estimada por eventos conferidos',
+                        if (input['estimate'] == 'equity_income' &&
+                            p['returnPct'] != null)
+                          'Proventos estimados · comunicado, calendário e fechamento B3',
+                        if (input['estimate'] == 'market')
+                          'Fechamento complementar estimado',
+                        if (input['estimate'] == 'tax') 'Retenção estimada',
+                        if (input['estimate'] == 'curve')
+                          'Saldo estimado pela curva',
+                        if (input['fxEvidence'] case final String evidence)
+                          ...evidence.split(';').map(fxDescription),
+                        if (p['gap'] != null) gap(p['gap']),
+                        if (input['cdiPct'] == null) 'CDI incompleto',
+                        'Saldo ${brl(input["balance"])} · Capital ${brl(input["capital"])}',
+                        'Fluxo ${brl(input["flow"])} · Renda ${brl(input["income"])}',
+                        'Variação ${brl(p["changeBrl"])} · Resultado ${brl(p["resultBrl"])}',
+                      ].join('\n'),
+                    ),
                   ),
                 );
               },
@@ -244,10 +246,12 @@ class _Evidence extends StatelessWidget {
                 'Inclui variação do ativo e proventos brutos convertidos pela PTAX. Não desconta retenções sobre os proventos e não integra o retorno líquido da carteira.',
               ),
               for (final item in gross.whereType<Map>())
-                ListTile(
-                  title: Text('${item["ticker"]} · ${item["month"]}'),
-                  subtitle: Text(
-                    'Retorno bruto estimado · ${value(item["returnPct"])}%\nProventos brutos · R\$ ${value(item["grossBrl"])}',
+                CntDataRow(
+                  child: CntRecord(
+                    title: Text('${item["ticker"]} · ${item["month"]}'),
+                    subtitle: Text(
+                      'Retorno bruto estimado · ${value(item["returnPct"])}%\nProventos brutos · R\$ ${value(item["grossBrl"])}',
+                    ),
                   ),
                 ),
             ],
@@ -257,10 +261,12 @@ class _Evidence extends StatelessWidget {
           if (item['estimatedFractionBrl'] is num &&
               item['fraction'] is num &&
               item['fraction'] > 0)
-            ListTile(
-              title: const Text('IRDM11 · Leilão de frações'),
-              subtitle: Text(
-                'Reembolso estimado · R\$ ${value(item["estimatedFractionBrl"])}\nPagamento previsto · ${item["fractionPaymentDay"]}\nCrédito individual não confirmado · Fundos.NET ${item["fractionDocument"]}',
+            CntDataRow(
+              child: CntRecord(
+                title: const Text('IRDM11 · Leilão de frações'),
+                subtitle: Text(
+                  'Reembolso estimado · R\$ ${value(item["estimatedFractionBrl"])}\nPagamento previsto · ${item["fractionPaymentDay"]}\nCrédito individual não confirmado · Fundos.NET ${item["fractionDocument"]}',
+                ),
               ),
             ),
         if (rows.isEmpty) const Text('Sem eventos para esta carteira.'),
@@ -284,34 +290,36 @@ class _Evidence extends StatelessWidget {
                   'Bruto estimado · ${row["currency"]} ${value(row["estimatedGross"])}',
                 _ => 'Posição em revisão',
               };
-              return ListTile(
-                title: Text('${row["ticker"]} · ${row["pay"]}'),
-                subtitle: Text(
-                  [
-                    reason,
-                    if (row['quantity'] != null)
-                      'Quantidade · ${value(row["quantity"])}',
-                    if (row['eligibilityDay'] != null)
-                      '${row["currency"] == "USD" ? "Data ex" : "Data-base"} · ${row["eligibilityDay"]}',
-                    if (row['isin'] != null) 'ISIN ${row["isin"]}',
-                    if (c != null) 'Em reais · R\$ ${value(c["grossBrl"])}',
-                    if (c?['fxDay'] != null)
-                      'PTAX ${c!["fxDay"]} · ${value(c["fxRate"])}',
-                    if (c != null)
-                      c['percentagePoints'] is num
-                          ? 'Contribuição · ${value(c["percentagePoints"])} p.p.'
-                          : switch (c['basisGap']) {
-                              'conversion_basis' =>
-                                'Custo da conversão não confirmado',
-                              'no_monthly_position' =>
-                                'Sem base mensal na data de pagamento',
-                              'missing_close' => 'Sem fechamento confirmado',
-                              'missing_fx' => 'Sem câmbio confirmado',
-                              _ => 'Contribuição indisponível',
-                            },
-                    if (row['sources'] is List)
-                      'Fonte · ${hosts.isEmpty ? "Fundos.NET" : hosts.join(", ")}',
-                  ].join('\n'),
+              return CntDataRow(
+                child: CntRecord(
+                  title: Text('${row["ticker"]} · ${row["pay"]}'),
+                  subtitle: Text(
+                    [
+                      reason,
+                      if (row['quantity'] != null)
+                        'Quantidade · ${value(row["quantity"])}',
+                      if (row['eligibilityDay'] != null)
+                        '${row["currency"] == "USD" ? "Data ex" : "Data-base"} · ${row["eligibilityDay"]}',
+                      if (row['isin'] != null) 'ISIN ${row["isin"]}',
+                      if (c != null) 'Em reais · R\$ ${value(c["grossBrl"])}',
+                      if (c?['fxDay'] != null)
+                        'PTAX ${c!["fxDay"]} · ${value(c["fxRate"])}',
+                      if (c != null)
+                        c['percentagePoints'] is num
+                            ? 'Contribuição · ${value(c["percentagePoints"])} p.p.'
+                            : switch (c['basisGap']) {
+                                'conversion_basis' =>
+                                  'Custo da conversão não confirmado',
+                                'no_monthly_position' =>
+                                  'Sem base mensal na data de pagamento',
+                                'missing_close' => 'Sem fechamento confirmado',
+                                'missing_fx' => 'Sem câmbio confirmado',
+                                _ => 'Contribuição indisponível',
+                              },
+                      if (row['sources'] is List)
+                        'Fonte · ${hosts.isEmpty ? "Fundos.NET" : hosts.join(", ")}',
+                    ].join('\n'),
+                  ),
                 ),
               );
             },

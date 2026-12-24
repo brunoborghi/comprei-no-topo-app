@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,7 +62,17 @@ class _AssetComparisonState extends State<AssetComparison> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(text, textAlign: TextAlign.end, style: t.tableValue),
+            Text(
+              text,
+              textAlign: TextAlign.end,
+              style: t.tableValue.copyWith(
+                color: text == 'N/D'
+                    ? c.textSecondary
+                    : highlight
+                    ? c.accent
+                    : c.textPrimary,
+              ),
+            ),
             if (period != null)
               Text(period, style: t.micro, textAlign: TextAlign.end),
             if (highlight)
@@ -94,63 +105,56 @@ class _AssetComparisonState extends State<AssetComparison> {
                   widget.onMetricChanged?.call(label);
                 },
               ),
-              for (var i = 0; i < tickers.length; i++) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+              const SizedBox(height: 10),
+              for (var i = 0; i < tickers.length; i++)
+                CntDataRow(
+                  index: i,
+                  inset: 10,
                   child: Row(
                     children: [
-                      Expanded(child: Text(tickers[i], style: t.bodySemiBold)),
+                      Expanded(child: Text(tickers[i], style: t.tableValue)),
                       Expanded(flex: 2, child: value(current, i)),
                     ],
                   ),
                 ),
-                Divider(height: 1, color: c.borderSubtle),
-              ],
             ],
           );
         }
 
         // Repeat asset names at each section to keep long comparisons readable.
-        Widget line(ComparisonRow row, {bool header = false}) => Container(
-          alignment: Alignment.center,
-          constraints: const BoxConstraints(minHeight: 48),
-          color: header ? c.elevated : null,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 200 * scale,
-                child: Text(
-                  header ? row.group : row.label,
-                  style: header ? t.bodySemiBold : t.body,
+        Widget line(ComparisonRow row, {bool header = false}) => Row(
+          children: [
+            SizedBox(
+              width: 200 * scale,
+              child: Text(
+                header ? row.group : row.label,
+                style: header ? CntTableHeader.style(context) : t.body,
+              ),
+            ),
+            for (var i = 0; i < tickers.length; i++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: header
+                      ? Semantics(
+                          header: true,
+                          child: Text(
+                            tickers[i],
+                            style: t.labelSemiBold.copyWith(color: c.accent),
+                            textAlign: TextAlign.end,
+                          ),
+                        )
+                      : value(row, i),
                 ),
               ),
-              for (var i = 0; i < tickers.length; i++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: header
-                        ? Semantics(
-                            header: true,
-                            child: Text(
-                              tickers[i],
-                              style: t.bodySemiBold,
-                              textAlign: TextAlign.end,
-                            ),
-                          )
-                        : value(row, i),
-                  ),
-                ),
-            ],
-          ),
+          ],
         );
         return Column(
           children: [
             for (var i = 0; i < rows.length; i++) ...[
               if (i == 0 || rows[i - 1].group != rows[i].group)
-                line(rows[i], header: true),
-              line(rows[i]),
-              Divider(height: 1, color: c.borderSubtle),
+                CntTableHeader(inset: 12, child: line(rows[i], header: true)),
+              CntDataRow(index: i, inset: 12, child: line(rows[i])),
             ],
           ],
         );

@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -88,7 +89,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CntSegmentedTabs<bool>(
+        CntUnderlineTabs<bool>.labels(
           items: const [
             (id: false, label: 'Mensal'),
             (id: true, label: 'Anual'),
@@ -135,14 +136,22 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
                 box.maxWidth >=
                 (w.daily ? 540 : 410) *
                     MediaQuery.textScalerOf(context).scale(1);
+            TextStyle valueStyle(String cell) => t.tableValue.copyWith(
+              color: cell == '—' ? c.textSecondary : c.textPrimary,
+            );
             Widget row(List<String> cells, {bool heading = false}) => Row(
+              spacing: 8,
               children: [
                 for (final (i, cell) in cells.indexed)
                   Expanded(
                     child: Text(
                       cell,
                       textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-                      style: heading ? t.labelSemiBold : t.tableValue,
+                      style: heading
+                          ? CntTableHeader.style(context)
+                          : i == 0
+                          ? t.labelSemiBold
+                          : valueStyle(cell),
                     ),
                   ),
               ],
@@ -151,11 +160,9 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (wide)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: row(labels, heading: true),
-                  ),
-                for (final key in groups.keys.toList().reversed.take(visible))
+                  CntTableHeader(inset: 10, child: row(labels, heading: true)),
+                for (final (index, key)
+                    in groups.keys.toList().reversed.take(visible).indexed)
                   Builder(
                     builder: (context) {
                       final ms = groups[key]!;
@@ -237,45 +244,48 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
                             '${labels[i]} ${cells[i] == '—' ? 'indisponível' : cells[i]}',
                           if (detail.isNotEmpty) detail,
                         ].join(', '),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Divider(height: 1, color: c.borderSubtle),
-                            const SizedBox(height: 10),
-                            if (wide)
-                              row(cells)
-                            else ...[
-                              Text(title, style: t.bodySemiBold),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 18,
-                                runSpacing: 8,
-                                children: [
-                                  for (var i = 1; i < cells.length; i++)
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(labels[i], style: t.micro),
-                                        Text(cells[i], style: t.tableValue),
-                                      ],
+                        child: CntDataRow(
+                          index: index,
+                          inset: wide ? 10 : 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (wide)
+                                row(cells)
+                              else ...[
+                                Text(title, style: t.tableValue),
+                                const SizedBox(height: 6),
+                                CntMetricGrid(
+                                  minWidth: 95,
+                                  children: [
+                                    for (var i = 1; i < cells.length; i++)
+                                      Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(labels[i], style: t.micro),
+                                          Text(
+                                            cells[i],
+                                            style: valueStyle(cells[i]),
+                                          ),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                              ],
+                              if (detail.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    detail,
+                                    style: t.label.copyWith(
+                                      color: c.textSecondary,
                                     ),
-                                ],
-                              ),
-                            ],
-                            if (detail.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  detail,
-                                  style: t.label.copyWith(
-                                    color: c.textSecondary,
                                   ),
                                 ),
-                              ),
-                            const SizedBox(height: 10),
-                          ],
+                            ],
+                          ),
                         ),
                       );
                     },

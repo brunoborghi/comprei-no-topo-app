@@ -13,18 +13,7 @@ InputDecoration cntSearchDecoration(
   Widget? suffixIcon,
 }) {
   final c = context.cnt;
-  final outline = OutlineInputBorder(
-    borderRadius: CntRadius.fields,
-    borderSide: BorderSide(
-      color: c.highContrast ? c.borderStrong : c.borderSubtle,
-    ),
-  );
   return InputDecoration(
-    border: outline,
-    enabledBorder: outline,
-    focusedBorder: outline.copyWith(
-      borderSide: BorderSide(color: c.focus, width: 2),
-    ),
     constraints: const BoxConstraints(minHeight: 48),
     isDense: true,
     hintText: hintText,
@@ -32,7 +21,6 @@ InputDecoration cntSearchDecoration(
     hintStyle: context.cntText.label.copyWith(color: c.textSecondary),
     prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
     prefixIcon: const Icon(LucideIcons.search, size: 17),
-    suffixIconConstraints: const BoxConstraints.tightFor(width: 48, height: 48),
     suffixIcon: suffixIcon,
     contentPadding: const EdgeInsets.only(right: 10, top: 8, bottom: 8),
   );

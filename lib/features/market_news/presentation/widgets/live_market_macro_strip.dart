@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -169,25 +170,13 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
       children: [
         Align(
           alignment: Alignment.centerRight,
-          child: CntPressable(
-            borderRadius: BorderRadius.circular(8),
-            haptic: CntHapticLevel.selection,
-            onTap: () => _openPicker(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.slidersHorizontal,
-                    size: 14,
-                    color: context.cnt.textSecondary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text('Personalizar faixa', style: context.cntText.micro),
-                ],
-              ),
-            ),
+          child: TextButton.icon(
+            onPressed: () {
+              CntHaptics.selection();
+              _openPicker(context);
+            },
+            icon: const Icon(LucideIcons.slidersHorizontal),
+            label: const Text('Personalizar faixa'),
           ),
         ),
         const SizedBox(height: 8),
@@ -231,9 +220,10 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                 runSpacing: 8,
                 children: [
                   for (final spec in GlobalIndexSpec.catalog)
-                    CntPressable(
-                      borderRadius: BorderRadius.circular(8),
-                      haptic: CntHapticLevel.selection,
+                    CntFilterChip(
+                      label: spec.shortLabel,
+                      selected: selected.contains(spec.symbol),
+                      multi: true,
                       onTap: () {
                         setSheet(() {
                           if (selected.contains(spec.symbol)) {
@@ -245,32 +235,11 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                           }
                         });
                       },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: selected.contains(spec.symbol)
-                              ? context.cnt.primarySoft
-                              : context.cnt.elevated.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: selected.contains(spec.symbol)
-                                ? context.cnt.primary
-                                : context.cnt.borderSubtle,
-                          ),
-                        ),
-                        child: Text(
-                          spec.shortLabel,
-                          style: context.cntText.micro,
-                        ),
-                      ),
                     ),
                 ],
               ),
               const SizedBox(height: 16),
-              OutlinedButton(
+              FilledButton.icon(
                 onPressed: () {
                   final next = [
                     for (final spec in GlobalIndexSpec.catalog)
@@ -281,7 +250,8 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                   );
                   Navigator.of(sheetCtx).pop();
                 },
-                child: const Text('Aplicar'),
+                icon: const Icon(LucideIcons.check),
+                label: const Text('Aplicar'),
               ),
             ],
           ),
@@ -321,16 +291,12 @@ class _MacroStripTile extends StatelessWidget {
         ? rawPrice
         : null;
     final change = price == null ? null : quote?.changePct;
-    final deltaColor = change == null || change == 0
-        ? c.textSecondary
-        : change > 0
-        ? c.positive
-        : c.negative;
+    final surface = CntCardSurface.decoration(c, selected: selected);
     final flashColor = flashDir > 0
         ? c.positive.withValues(alpha: 0.16)
         : flashDir < 0
         ? c.negative.withValues(alpha: 0.16)
-        : (selected ? c.primarySoft : c.card);
+        : surface.color;
     final formattedPrice =
         price == null || !CntFormat.isPlausibleMarketPrice(spec.symbol, price)
         ? '—'
@@ -339,16 +305,9 @@ class _MacroStripTile extends StatelessWidget {
     return AnimatedContainer(
       key: ValueKey('macro-flash-${spec.symbol}-$flashDir-${price ?? 0}'),
       duration: const Duration(milliseconds: 420),
-      decoration: BoxDecoration(
-        color: flashDir == 0 ? (selected ? c.primarySoft : c.card) : flashColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: selected ? c.primary : c.borderSubtle,
-          width: 1,
-        ),
-      ),
+      decoration: surface.copyWith(color: flashColor),
       child: CntPressable(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: CntRadius.cards,
         haptic: CntHapticLevel.selection,
         onTap: onTap,
         child: Padding(
@@ -359,7 +318,14 @@ class _MacroStripTile extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(spec.shortLabel, style: t.labelSemiBold),
+                  Flexible(
+                    child: Text(
+                      spec.shortLabel,
+                      style: t.labelSemiBold.copyWith(
+                        color: selected ? c.primary : c.textPrimary,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -394,17 +360,17 @@ class _MacroStripTile extends StatelessWidget {
                       Text(
                         formattedPrice,
                         style: t.tableValue.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        change == null ? '—' : AppFormatters.percent(change),
-                        style: t.micro.copyWith(
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: deltaColor,
                         ),
                       ),
+                      if (change == null)
+                        const Text('—')
+                      else
+                        CntMetricChange(
+                          change: change,
+                          child: Text(AppFormatters.percent(change)),
+                        ),
                     ],
                   ),
                 ),

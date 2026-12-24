@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 import 'dart:convert';
 
@@ -272,12 +273,13 @@ class _ReportState extends State<_Report> {
           pageSize: 10,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemBuilder: (context, row, _) => CntSectionCard(
-            title: row['title'],
-            subtitle: row['detail'],
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
+          itemBuilder: (context, row, index) => CntDataRow(
+            index: index,
+            inset: 10,
+            child: CntRecord(
+              title: Text(row['title']),
+              subtitle: Text(row['detail']),
+              trailing: TextButton(
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: row['copy']));
                   if (context.mounted) {

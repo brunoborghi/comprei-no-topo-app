@@ -46,6 +46,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
   final _institutionCtrl = TextEditingController();
   final _rateCtrl = TextEditingController(text: '6,5');
   String? _savingId;
+  bool _nameEdited = false;
   bool get _validRate {
     final v = double.tryParse(_rateCtrl.text.replaceAll(',', '.'));
     return v != null && v.isFinite && v >= 0 && v <= 500;
@@ -188,6 +189,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                 )) {
                   setState(() {
                     _savingId = null;
+                    _nameEdited = false;
                     _nameCtrl.clear();
                     _codeCtrl.clear();
                     _institutionCtrl.clear();
@@ -244,8 +246,16 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                             const SizedBox(height: 14),
                             CntFieldWell(
                               label: 'Nome do produto',
+                              helperText: 'Use pelo menos 2 caracteres.',
+                              onBlur: () => setState(() => _nameEdited = true),
+                              errorText:
+                                  _nameEdited &&
+                                      _nameCtrl.text.trim().length < 2
+                                  ? 'Informe um nome com pelo menos 2 caracteres.'
+                                  : null,
                               child: TextField(
                                 controller: _nameCtrl,
+                                textInputAction: TextInputAction.next,
                                 onChanged: (_) => setState(() {}),
                                 style: context.cntText.body,
                                 decoration: CntFieldWell.innerDecoration(
@@ -256,181 +266,131 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: CntFieldWell(
-                                    label: 'Código / Apelido',
-                                    child: TextField(
-                                      controller: _codeCtrl,
-                                      textCapitalization:
-                                          TextCapitalization.characters,
-                                      style: context.cntText.bodySemiBold,
-                                      decoration: CntFieldWell.innerDecoration(
-                                        context,
-                                        hintText: 'PREV-SULA',
-                                      ),
-                                    ),
+                            CntFieldPair(
+                              first: CntFieldWell(
+                                label: 'Código / Apelido',
+                                hint: 'Opcional',
+                                child: TextField(
+                                  controller: _codeCtrl,
+                                  textInputAction: TextInputAction.next,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  style: context.cntText.bodySemiBold,
+                                  decoration: CntFieldWell.innerDecoration(
+                                    context,
+                                    hintText: 'PREV-SULA',
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: CntFieldWell(
-                                    label: 'Instituição',
-                                    child: TextField(
-                                      controller: _institutionCtrl,
-                                      style: context.cntText.body,
-                                      decoration: CntFieldWell.innerDecoration(
-                                        context,
-                                        hintText: 'XP, BTG, Itaú...',
-                                      ),
-                                    ),
+                              ),
+                              second: CntFieldWell(
+                                label: 'Instituição',
+                                child: TextField(
+                                  controller: _institutionCtrl,
+                                  textInputAction: TextInputAction.next,
+                                  style: context.cntText.body,
+                                  decoration: CntFieldWell.innerDecoration(
+                                    context,
+                                    hintText: 'XP, BTG, Itaú...',
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                             const SizedBox(height: 12),
-                            Flex(
-                              direction: isDesktop
-                                  ? Axis.horizontal
-                                  : Axis.vertical,
-                              crossAxisAlignment: isDesktop
-                                  ? CrossAxisAlignment.center
-                                  : CrossAxisAlignment.stretch,
-                              children: [
-                                Flexible(
-                                  flex: isDesktop ? 1 : 0,
-                                  child: CntFieldWell(
-                                    label: 'Categoria',
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<String>(
-                                        value: _category,
-                                        isExpanded: true,
-                                        dropdownColor: c.elevated,
-                                        style: context.cntText.body,
-                                        items: [
-                                          for (final cat in _categories)
-                                            DropdownMenuItem(
-                                              value: cat,
-                                              child: Text(
-                                                cat,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                        onChanged: (v) {
-                                          if (v != null) {
-                                            CntHaptics.selection();
-                                            setState(() => _category = v);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10, height: 12),
-                                Flexible(
-                                  flex: isDesktop ? 1 : 0,
-                                  child: CntFieldWell(
-                                    label: 'Regime tributário',
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<String>(
-                                        value: _taxRegime,
-                                        isExpanded: true,
-                                        dropdownColor: c.elevated,
-                                        style: context.cntText.body,
-                                        items: [
-                                          for (final tr in _taxRegimes)
-                                            DropdownMenuItem(
-                                              value: tr,
-                                              child: Text(
-                                                tr,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                        onChanged: (v) {
-                                          if (v != null) {
-                                            CntHaptics.selection();
-                                            setState(() => _taxRegime = v);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: CntFieldWell(
-                                    label: 'Curva de juros',
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<YieldCurveType>(
-                                        value: _curveType,
-                                        isExpanded: true,
-                                        dropdownColor: c.elevated,
-                                        style: context.cntText.body,
-                                        items: [
-                                          for (final ct
-                                              in YieldCurveType.values)
-                                            DropdownMenuItem(
-                                              value: ct,
-                                              child: Text(
-                                                ct.label,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                        onChanged: (v) {
-                                          if (v != null) {
-                                            CntHaptics.selection();
-                                            setState(() => _curveType = v);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: CntFieldWell(
-                                    label: _curveType == YieldCurveType.pctCdi
-                                        ? '% do CDI'
-                                        : 'Taxa anual',
-                                    suffixText:
-                                        _curveType == YieldCurveType.pctCdi
-                                        ? '% CDI'
-                                        : '% a.a.',
-                                    child: TextField(
-                                      controller: _rateCtrl,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.allow(
-                                          RegExp(r'[0-9.,]'),
+                            CntFieldPair(
+                              first: CntFieldWell(
+                                label: 'Categoria',
+                                padding: EdgeInsets.zero,
+                                child: CntDropdown<String>(
+                                  value: _category,
+                                  items: [
+                                    for (final cat in _categories)
+                                      DropdownMenuItem(
+                                        value: cat,
+                                        child: Text(
+                                          cat,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ],
-                                      onChanged: (_) => setState(() {}),
-                                      style: context.cntText.tableValue,
-                                      decoration: CntFieldWell.innerDecoration(
-                                        context,
                                       ),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      CntHaptics.selection();
+                                      setState(() => _category = v);
+                                    }
+                                  },
+                                ),
+                              ),
+                              second: CntFieldWell(
+                                label: 'Regime tributário',
+                                padding: EdgeInsets.zero,
+                                child: CntDropdown<String>(
+                                  value: _taxRegime,
+                                  items: [
+                                    for (final tr in _taxRegimes)
+                                      DropdownMenuItem(
+                                        value: tr,
+                                        child: Text(tr),
+                                      ),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      CntHaptics.selection();
+                                      setState(() => _taxRegime = v);
+                                    }
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            CntFieldPair(
+                              first: CntFieldWell(
+                                label: 'Curva de juros',
+                                padding: EdgeInsets.zero,
+                                child: CntDropdown<YieldCurveType>(
+                                  value: _curveType,
+                                  items: [
+                                    for (final ct in YieldCurveType.values)
+                                      DropdownMenuItem(
+                                        value: ct,
+                                        child: Text(ct.label),
+                                      ),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      CntHaptics.selection();
+                                      setState(() => _curveType = v);
+                                    }
+                                  },
+                                ),
+                              ),
+                              second: CntFieldWell(
+                                errorText: !_validRate
+                                    ? 'Informe uma taxa entre 0 e 500.'
+                                    : null,
+                                label: _curveType == YieldCurveType.pctCdi
+                                    ? '% do CDI'
+                                    : 'Taxa anual',
+                                suffixText: _curveType == YieldCurveType.pctCdi
+                                    ? '% CDI'
+                                    : '% a.a.',
+                                child: TextField(
+                                  controller: _rateCtrl,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(
+                                      RegExp(r'[0-9.,]'),
                                     ),
+                                  ],
+                                  onChanged: (_) => setState(() {}),
+                                  style: context.cntText.tableValue,
+                                  decoration: CntFieldWell.innerDecoration(
+                                    context,
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                             const SizedBox(height: 12),
                             Container(
@@ -472,14 +432,8 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            if (!_validRate)
-                              Text(
-                                'Informe uma taxa entre 0 e 500.',
-                                style: context.cntText.label.copyWith(
-                                  color: c.negative,
-                                ),
-                              )
-                            else if (_curveType != YieldCurveType.prefixado)
+                            if (_validRate &&
+                                _curveType != YieldCurveType.prefixado)
                               Text(
                                 'Simulação com referências fixas de CDI (13,15%) e IPCA (4,50%).',
                                 style: context.cntText.micro,
@@ -588,41 +542,42 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                               const SizedBox(height: 10),
                               Divider(height: 1, color: c.borderSubtle),
                               const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 6,
                                 children: [
-                                  Expanded(
-                                    child: prod == null
-                                        ? const Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            spacing: 4,
-                                            children: [
-                                              CntBone(.7, 14),
-                                              CntBone(.9, 14),
-                                            ],
-                                          )
-                                        : Text(
-                                            'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)}'
-                                            '\n${positions[prod.code]?.pricingLabel ?? "Sem avaliação da posição"}',
-                                            style: CntTheme.monoNum(
-                                              fontSize: 12,
-                                              color: c.textSecondary,
-                                            ),
+                                  prod == null
+                                      ? const Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          spacing: 4,
+                                          children: [
+                                            CntBone(.7, 14),
+                                            CntBone(.9, 14),
+                                          ],
+                                        )
+                                      : Text(
+                                          'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)}'
+                                          '\n${positions[prod.code]?.pricingLabel ?? "Sem avaliação da posição"}',
+                                          style: CntTheme.monoNum(
+                                            fontSize: 12,
+                                            color: c.textSecondary,
                                           ),
-                                  ),
-                                  const SizedBox(width: 8),
+                                        ),
                                   if (prod == null)
                                     const SizedBox(
                                       width: 90,
                                       child: CntBone(1, 14),
                                     )
                                   else
-                                    CntPressable(
-                                      borderRadius: BorderRadius.circular(6),
-                                      haptic: CntHapticLevel.medium,
-                                      onTap: () {
+                                    TextButton.icon(
+                                      icon: const Icon(LucideIcons.plus),
+                                      onPressed: () {
+                                        CntHaptics.trigger(
+                                          CntHapticLevel.medium,
+                                        );
                                         Navigator.of(context).pop();
                                         QuickComposerSheet.show(
                                           context,
@@ -631,14 +586,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                               AssetClass.previdenciaOutros,
                                         );
                                       },
-                                      child: Text(
-                                        '+ Lançar aporte',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: c.accent,
-                                        ),
-                                      ),
+                                      label: const Text('Lançar aporte'),
                                     ),
                                 ],
                               ),

@@ -1,4 +1,7 @@
 import 'composer_summary.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+
 import 'open_portfolio_position.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -118,6 +121,19 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   bool _reviewing = false;
   bool _lostContext = false;
   String? _formError;
+  bool _showErrors = false;
+  late final _fieldFocus = {
+    for (final field in [
+      _tickerCtrl,
+      _qtyCtrl,
+      _unitPriceCtrl,
+      _institutionCtrl,
+      _rateCtrl,
+      _totalCtrl,
+      _feesCtrl,
+    ])
+      field: FocusNode(),
+  };
 
   late final TextEditingController _tickerCtrl;
   late final TextEditingController _nameCtrl;
@@ -211,6 +227,9 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
 
   @override
   void dispose() {
+    for (final node in _fieldFocus.values) {
+      node.dispose();
+    }
     _tickerCtrl.dispose();
     _nameCtrl.dispose();
     _qtyCtrl.dispose();
@@ -246,6 +265,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   }
 
   void _clearAmounts() {
+    _showErrors = false;
     _qtyCtrl.clear();
     _unitPriceCtrl.clear();
     _totalCtrl.clear();
@@ -499,7 +519,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          CntSegmentedTabs<bool>(
+                          CntUnderlineTabs<bool>.labels(
                             selected: _isCustomMode,
                             items: const [
                               (id: false, label: 'Bolsa / Padrão'),
@@ -529,78 +549,83 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                             _buildCustomProductFields(context, customProducts),
                           ],
                           const SizedBox(height: 12),
-                          _ComposerFieldPair(
-                            children: [
-                              Expanded(
-                                child: CntFieldWell(
-                                  label: 'Data',
-                                  child: InkWell(
-                                    onTap: () async {
-                                      final current =
-                                          DateTime.tryParse(_dateCtrl.text) ??
-                                          DateTime.now();
-                                      final picked = await showDatePicker(
-                                        context: context,
-                                        helpText:
-                                            'Selecione a data do lançamento',
-                                        cancelText: 'Cancelar',
-                                        confirmText: 'Confirmar',
-                                        fieldLabelText: 'Data',
-                                        initialDate: current,
-                                        firstDate: DateTime(2000),
-                                        lastDate: DateTime(2100),
-                                      );
-                                      if (picked != null && mounted) {
-                                        final iso =
-                                            '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-                                        setState(() => _dateCtrl.text = iso);
-                                      }
-                                    },
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              CntFormat.dateBr(_dateCtrl.text),
-                                              style: t.tableValue,
-                                            ),
-                                          ),
-                                          Icon(
-                                            LucideIcons.calendar,
-                                            size: 15,
-                                            color: c.textSecondary,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                          CntFieldPair(
+                            minFieldWidth: 158,
+                            first: CntFieldWell(
+                              label: 'Data',
+                              padding: EdgeInsets.zero,
+                              child: InkWell(
+                                borderRadius: CntRadius.fields,
+                                onTap: () async {
+                                  final current =
+                                      DateTime.tryParse(_dateCtrl.text) ??
+                                      DateTime.now();
+                                  final picked = await showDatePicker(
+                                    context: context,
+                                    helpText: 'Selecione a data do lançamento',
+                                    cancelText: 'Cancelar',
+                                    confirmText: 'Confirmar',
+                                    fieldLabelText: 'Data',
+                                    initialDate: current,
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime(2100),
+                                  );
+                                  if (picked != null && mounted) {
+                                    final iso =
+                                        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                                    setState(() => _dateCtrl.text = iso);
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: CntFieldWell(
-                                  label: 'Taxas / Emolumentos',
-                                  prefixText: 'R\$',
-                                  child: TextField(
-                                    controller: _feesCtrl,
-                                    keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                          decimal: true,
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          CntFormat.dateBr(_dateCtrl.text),
+                                          style: t.tableValue,
                                         ),
-                                    style: t.tableValue,
-                                    decoration: CntFieldWell.innerDecoration(
-                                      context,
-                                      hintText: '0,00',
-                                    ),
+                                      ),
+                                      Icon(
+                                        LucideIcons.calendar,
+                                        size: 15,
+                                        color: c.textSecondary,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
+                            second: CntFieldWell(
+                              label: 'Taxas / Emolumentos',
+                              prefixText: 'R\$',
+
+                              errorText: _showErrors
+                                  ? _validate(_feesCtrl)
+                                  : null,
+                              child: TextField(
+                                controller: _feesCtrl,
+                                focusNode: _fieldFocus[_feesCtrl],
+                                textInputAction: TextInputAction.next,
+                                onChanged: (_) {
+                                  if (_showErrors) setState(() {});
+                                },
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                style: t.tableValue,
+                                decoration: CntFieldWell.innerDecoration(
+                                  context,
+                                  hintText: '0,00',
+                                ),
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 12),
                           CntFieldWell(
@@ -646,33 +671,41 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       child: const Text('Atualizar extrato para conferência'),
                     ),
                   const SizedBox(height: 18),
-                  FilledButton.icon(
-                    onPressed: busy || blocked
-                        ? null
-                        : (_txType == TransactionType.venda && !_reviewing
-                              ? _reviewSale
-                              : _submit),
-                    icon: const Icon(LucideIcons.check, size: 16),
-                    label: Text(
-                      busy
-                          ? 'Registrando…'
-                          : _txType == TransactionType.venda
-                          ? (_reviewing
-                                ? 'Registrar venda no extrato'
-                                : 'Revisar venda')
-                          : 'Registrar Lançamento',
+                  CntActionBar(
+                    leading: _reviewing
+                        ? TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => setState(() => _reviewing = false),
+                            child: const Text('Editar venda'),
+                          )
+                        : null,
+                    secondary: CntCancelButton(
+                      onPressed: busy ? null : _cancel,
                     ),
-                  ),
-                  if (_reviewing)
-                    TextButton(
-                      onPressed: busy
+                    primary: FilledButton.icon(
+                      onPressed: busy || blocked
                           ? null
-                          : () => setState(() => _reviewing = false),
-                      child: const Text('Editar venda'),
+                          : (_txType == TransactionType.venda && !_reviewing
+                                ? _reviewSale
+                                : _submit),
+                      icon: Icon(
+                        busy
+                            ? LucideIcons.clock
+                            : _txType == TransactionType.venda && !_reviewing
+                            ? LucideIcons.arrowRight
+                            : LucideIcons.check,
+                      ),
+                      label: Text(
+                        busy
+                            ? 'Registrando…'
+                            : _txType == TransactionType.venda
+                            ? (_reviewing
+                                  ? 'Registrar venda no extrato'
+                                  : 'Revisar venda')
+                            : 'Registrar Lançamento',
+                      ),
                     ),
-                  TextButton(
-                    onPressed: busy ? null : _cancel,
-                    child: const Text('Cancelar'),
                   ),
                 ],
               ),
@@ -755,7 +788,12 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(matchedAsset.showPricingContext ? matchedAsset.pricingLabel : 'Cotação ref.', style: t.micro),
+                        Text(
+                          matchedAsset.showPricingContext
+                              ? matchedAsset.pricingLabel
+                              : 'Cotação ref.',
+                          style: t.micro,
+                        ),
                         Text(
                           matchedAsset.currency == CurrencyCode.usd
                               ? AppFormatters.usd(matchedAsset.currentPrice)
@@ -827,8 +865,12 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         CntFieldWell(
           label: 'Ticker do ativo',
           hint: 'B3, EUA ou Cripto',
+
+          errorText: _showErrors ? _validate(_tickerCtrl) : null,
           child: TextField(
             controller: _tickerCtrl,
+            focusNode: _fieldFocus[_tickerCtrl],
+            textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.characters,
             style: t.bodySemiBold,
             decoration: CntFieldWell.innerDecoration(
@@ -924,167 +966,133 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           },
         ),
         const SizedBox(height: 12),
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Tipo',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<TransactionType>(
-                    value: _txType,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: TransactionType.values
-                        .map(
-                          (item) => DropdownMenuItem(
-                            value: item,
-                            child: Text(item.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() {
-                          if (_txType != v) _clearAmounts();
-                          _txType = v;
-                        });
-                      }
-                    },
-                  ),
-                ),
-              ),
+        CntFieldPair(
+          minFieldWidth: 150,
+          first: CntFieldWell(
+            label: 'Tipo',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<TransactionType>(
+              value: _txType,
+              items: TransactionType.values
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.label)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  setState(() {
+                    if (_txType != v) _clearAmounts();
+                    _txType = v;
+                  });
+                }
+              },
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Classe',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<AssetClass>(
-                    value: _assetClass,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: AssetClass.values
-                        .where((cls) => cls != AssetClass.previdenciaOutros)
-                        .map(
-                          (cls) => DropdownMenuItem(
-                            value: cls,
-                            child: Text(cls.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() {
-                          if (_assetClass != v) _clearAmounts();
-                          _assetClass = v;
-                          _currency = v == AssetClass.stocksEua
-                              ? CurrencyCode.usd
-                              : CurrencyCode.brl;
-                        });
-                      }
-                    },
-                  ),
-                ),
-              ),
+          ),
+          second: CntFieldWell(
+            label: 'Classe',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<AssetClass>(
+              value: _assetClass,
+              items: AssetClass.values
+                  .where((cls) => cls != AssetClass.previdenciaOutros)
+                  .map(
+                    (cls) =>
+                        DropdownMenuItem(value: cls, child: Text(cls.label)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  setState(() {
+                    if (_assetClass != v) _clearAmounts();
+                    _assetClass = v;
+                    _currency = v == AssetClass.stocksEua
+                        ? CurrencyCode.usd
+                        : CurrencyCode.brl;
+                  });
+                }
+              },
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Quantidade',
-                suffixText: 'un',
-                child: TextField(
-                  key: const Key('composer_quantity'),
-                  controller: _qtyCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: t.tableValue,
-                  decoration: CntFieldWell.innerDecoration(context),
-                  onChanged: (_) => setState(_recalcTotal),
-                ),
+        CntFieldPair(
+          minFieldWidth: 150,
+          first: CntFieldWell(
+            label: 'Quantidade',
+            suffixText: 'un',
+
+            errorText: _showErrors ? _validate(_qtyCtrl) : null,
+            child: TextField(
+              key: const Key('composer_quantity'),
+              controller: _qtyCtrl,
+              focusNode: _fieldFocus[_qtyCtrl],
+              textInputAction: TextInputAction.next,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              style: t.tableValue,
+              decoration: CntFieldWell.innerDecoration(context),
+              onChanged: (_) => setState(_recalcTotal),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Preço unitário',
-                prefixText: currencyPrefix,
-                child: TextField(
-                  key: const Key('composer_unit_price'),
-                  controller: _unitPriceCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: t.tableValue,
-                  decoration: CntFieldWell.innerDecoration(
-                    context,
-                    hintText: '0,00',
-                  ),
-                  onChanged: (_) => _recalcTotal(),
-                ),
+          ),
+          second: CntFieldWell(
+            label: 'Preço unitário',
+            prefixText: currencyPrefix,
+
+            errorText: _showErrors ? _validate(_unitPriceCtrl) : null,
+            child: TextField(
+              key: const Key('composer_unit_price'),
+              controller: _unitPriceCtrl,
+              focusNode: _fieldFocus[_unitPriceCtrl],
+              textInputAction: TextInputAction.next,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              style: t.tableValue,
+              decoration: CntFieldWell.innerDecoration(
+                context,
+                hintText: '0,00',
+              ),
+              onChanged: (_) {
+                _recalcTotal();
+                if (_showErrors) setState(() {});
+              },
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 8),
-        // Tactile quick-quantity chips
         Wrap(
           spacing: 6,
-          runSpacing: 6,
+          runSpacing: 4,
           children: [
             for (final qty in const [10, 25, 50, 100])
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.selection,
+              CntFilterChip(
+                label: '$qty un',
+                selected: _number(_qtyCtrl.text) == qty,
                 onTap: () {
                   setState(() {
                     _qtyCtrl.text = '$qty';
                     _recalcTotal();
                   });
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _number(_qtyCtrl.text) == qty
-                        ? c.primarySoft
-                        : c.elevated.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _number(_qtyCtrl.text) == qty
-                          ? c.primary.withValues(alpha: 0.45)
-                          : c.borderSubtle,
-                    ),
-                  ),
-                  child: Text(
-                    '$qty un',
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: _number(_qtyCtrl.text) == qty
-                          ? c.primary
-                          : c.textSecondary,
-                    ),
-                  ),
-                ),
               ),
           ],
         ),
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Total da operação (BRL)',
+          errorText: _showErrors ? _validate(_totalCtrl) : null,
           prefixText: 'R\$',
           child: TextField(
             controller: _totalCtrl,
+            focusNode: _fieldFocus[_totalCtrl],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_showErrors) setState(() {});
+            },
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: t.bodySemiBold,
             decoration: CntFieldWell.innerDecoration(
@@ -1109,7 +1117,6 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     BuildContext context,
     List<CustomProductEntity> products,
   ) {
-    final c = context.cnt;
     final t = context.cntText;
 
     return Column(
@@ -1119,105 +1126,104 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           CntFieldWell(
             label: 'Produto cadastrado',
             hint: 'Ou crie um novo abaixo',
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String?>(
-                value: products.any((p) => p.id == _selectedCustomProductId)
-                    ? _selectedCustomProductId
-                    : null,
-                isExpanded: true,
-                dropdownColor: c.elevated,
-                style: t.body,
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('+ Novo produto customizado'),
-                  ),
-                  for (final p in products)
-                    DropdownMenuItem<String?>(
-                      value: p.id,
-                      child: Text(
-                        '${p.code} — ${p.name}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+            padding: EdgeInsets.zero,
+            child: CntDropdown<String?>(
+              value: products.any((p) => p.id == _selectedCustomProductId)
+                  ? _selectedCustomProductId
+                  : null,
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('+ Novo produto customizado'),
+                ),
+                for (final p in products)
+                  DropdownMenuItem<String?>(
+                    value: p.id,
+                    child: Text(
+                      '${p.code} — ${p.name}',
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
-                onChanged: (id) {
-                  CntHaptics.selection();
-                  setState(() {
-                    if (_selectedCustomProductId == id) return;
-                    _resetProduct();
-                    _selectedCustomProductId = id;
-                    if (id != null) {
-                      final match = products.firstWhere((p) => p.id == id);
-                      _tickerCtrl.text = match.code;
-                      _nameCtrl.text = match.name;
-                      _customCategory = match.category;
-                      _institutionCtrl.text = match.institution;
-                      _curveType = match.curveType;
-                      _rateCtrl.text = match.rateValue.toString();
-                    }
-                  });
-                },
-              ),
+                  ),
+              ],
+              onChanged: (id) {
+                CntHaptics.selection();
+                setState(() {
+                  if (_selectedCustomProductId == id) return;
+                  _resetProduct();
+                  _selectedCustomProductId = id;
+                  if (id != null) {
+                    final match = products.firstWhere((p) => p.id == id);
+                    _tickerCtrl.text = match.code;
+                    _nameCtrl.text = match.name;
+                    _customCategory = match.category;
+                    _institutionCtrl.text = match.institution;
+                    _curveType = match.curveType;
+                    _rateCtrl.text = match.rateValue.toString();
+                  }
+                });
+              },
             ),
           ),
           const SizedBox(height: 12),
         ],
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Código',
-                child: TextField(
-                  readOnly: _selectedCustomProductId != null,
-                  controller: _tickerCtrl,
-                  textCapitalization: TextCapitalization.characters,
-                  style: t.bodySemiBold,
-                  decoration: CntFieldWell.innerDecoration(
-                    context,
-                    hintText: 'VGBL-IPCA',
-                  ),
-                ),
+        CntFieldPair(
+          first: CntFieldWell(
+            label: 'Código',
+            readOnly: _selectedCustomProductId != null,
+            errorText: _showErrors ? _validate(_tickerCtrl) : null,
+            child: TextField(
+              readOnly: _selectedCustomProductId != null,
+              controller: _tickerCtrl,
+              focusNode: _fieldFocus[_tickerCtrl],
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                if (_showErrors) setState(() {});
+              },
+              textCapitalization: TextCapitalization.characters,
+              style: t.bodySemiBold,
+              decoration: CntFieldWell.innerDecoration(
+                context,
+                hintText: 'VGBL-IPCA',
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Categoria',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _customCategory,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: const [
-                      DropdownMenuItem(value: 'VGBL', child: Text('VGBL')),
-                      DropdownMenuItem(value: 'PGBL', child: Text('PGBL')),
-                      DropdownMenuItem(
-                        value: 'Renda Fixa Customizada',
-                        child: Text('Renda Fixa Custom.'),
-                      ),
-                      DropdownMenuItem(value: 'Fundo', child: Text('Fundo')),
-                      DropdownMenuItem(value: 'Outro', child: Text('Outro')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() => _customCategory = v);
-                      }
-                    },
-                  ),
+          ),
+          second: CntFieldWell(
+            label: 'Categoria',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<String>(
+              value: _customCategory,
+              items: const [
+                DropdownMenuItem(value: 'VGBL', child: Text('VGBL')),
+                DropdownMenuItem(value: 'PGBL', child: Text('PGBL')),
+                DropdownMenuItem(
+                  value: 'Renda Fixa Customizada',
+                  child: Text('Renda Fixa Custom.'),
                 ),
-              ),
+                DropdownMenuItem(value: 'Fundo', child: Text('Fundo')),
+                DropdownMenuItem(value: 'Outro', child: Text('Outro')),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  setState(() => _customCategory = v);
+                }
+              },
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Instituição',
+          readOnly: _selectedCustomProductId != null,
+          errorText: _showErrors ? _validate(_institutionCtrl) : null,
           child: TextField(
             key: const Key('composer_institution'),
             controller: _institutionCtrl,
+            focusNode: _fieldFocus[_institutionCtrl],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_showErrors) setState(() {});
+            },
             readOnly: _selectedCustomProductId != null,
             decoration: CntFieldWell.innerDecoration(
               context,
@@ -1228,6 +1234,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Nome do produto',
+          readOnly: _selectedCustomProductId != null,
           child: TextField(
             readOnly: _selectedCustomProductId != null,
             controller: _nameCtrl,
@@ -1239,65 +1246,65 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Curva anualizada *',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<YieldCurveType>(
-                    value: _curveType,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: YieldCurveType.values
-                        .map(
-                          (ct) => DropdownMenuItem(
-                            value: ct,
-                            child: Text(ct.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        if (_curveType != v) {
-                          setState(() {
-                            _curveType = v;
-                            _rateCtrl.clear();
-                          });
-                        }
-                      }
-                    },
-                  ),
-                ),
-              ),
+        CntFieldPair(
+          first: CntFieldWell(
+            label: 'Curva anualizada *',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<YieldCurveType>(
+              value: _curveType,
+              items: YieldCurveType.values
+                  .map(
+                    (ct) => DropdownMenuItem(value: ct, child: Text(ct.label)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  if (_curveType != v) {
+                    setState(() {
+                      _curveType = v;
+                      _rateCtrl.clear();
+                    });
+                  }
+                }
+              },
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Taxa *',
-                suffixText: _curveType == YieldCurveType.pctCdi
-                    ? '% CDI'
-                    : '% a.a.',
-                child: TextField(
-                  controller: _rateCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: t.tableValue,
-                  decoration: CntFieldWell.innerDecoration(context),
-                ),
+          ),
+          second: CntFieldWell(
+            label: 'Taxa *',
+            suffixText: _curveType == YieldCurveType.pctCdi
+                ? '% CDI'
+                : '% a.a.',
+
+            errorText: _showErrors ? _validate(_rateCtrl) : null,
+            child: TextField(
+              controller: _rateCtrl,
+              focusNode: _fieldFocus[_rateCtrl],
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                if (_showErrors) setState(() {});
+              },
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              style: t.tableValue,
+              decoration: CntFieldWell.innerDecoration(context),
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Valor do aporte *',
           prefixText: 'R\$',
+
+          errorText: _showErrors ? _validate(_totalCtrl) : null,
           child: TextField(
             controller: _totalCtrl,
+            focusNode: _fieldFocus[_totalCtrl],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_showErrors) setState(() {});
+            },
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: t.bodySemiBold,
             decoration: CntFieldWell.innerDecoration(
@@ -1307,49 +1314,69 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        // Tactile quick-amount chips
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final amt in const [500, 1000, 2500, 5000])
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.selection,
-                onTap: () {
-                  setState(() => _totalCtrl.text = amt.toStringAsFixed(2));
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _totalCtrl.text.trim() == amt.toStringAsFixed(2)
-                        ? c.primarySoft
-                        : c.elevated.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _totalCtrl.text.trim() == amt.toStringAsFixed(2)
-                          ? c.primary.withValues(alpha: 0.45)
-                          : c.borderSubtle,
-                    ),
-                  ),
-                  child: Text(
-                    'R\$ ${amt >= 1000 ? '${(amt ~/ 1000)}.${(amt % 1000).toString().padLeft(3, '0')}' : '$amt'}',
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: _totalCtrl.text.trim() == amt.toStringAsFixed(2)
-                          ? c.primary
-                          : c.textSecondary,
-                    ),
-                  ),
+        ValueListenableBuilder(
+          valueListenable: _totalCtrl,
+          builder: (context, value, _) => Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final amt in const [500, 1000, 2500, 5000])
+                CntFilterChip(
+                  label:
+                      'R\$ ${CntFormat.decimal(amt.toDouble(), decimals: 0)}',
+                  selected: _number(value.text, money: true) == amt,
+                  onTap: () {
+                    setState(() => _totalCtrl.text = amt.toStringAsFixed(2));
+                  },
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );
+  }
+
+  String? _validate(TextEditingController field) {
+    final value = field.text.trim();
+    if (field == _tickerCtrl && value.isEmpty) {
+      return _isCustomMode
+          ? 'Informe o código do produto.'
+          : 'Informe o ticker do ativo.';
+    }
+    if (!_isCustomMode && (field == _qtyCtrl || field == _unitPriceCtrl)) {
+      final trading =
+          _txType == TransactionType.venda || _txType == TransactionType.compra;
+      final number = _number(value);
+      if (trading && (number == null || number <= 0)) {
+        return field == _qtyCtrl
+            ? 'Informe uma quantidade maior que zero.'
+            : 'Informe um preço unitário maior que zero.';
+      }
+      if (field.text.isNotEmpty && number == null) {
+        return field == _qtyCtrl
+            ? 'Confira a quantidade.'
+            : 'Confira o preço unitário.';
+      }
+    }
+    if (field == _totalCtrl && (_number(value, money: true) ?? 0) <= 0) {
+      return 'Informe um total maior que zero. Exemplo: 1.250,50.';
+    }
+    if (field == _feesCtrl &&
+        value.isNotEmpty &&
+        _number(value, money: true) == null) {
+      return 'Confira as taxas. Use zero se não houver cobrança.';
+    }
+    if (_isCustomMode) {
+      if (field == _institutionCtrl &&
+          _selectedCustomProductId == null &&
+          value.isEmpty) {
+        return 'Informe a instituição do produto.';
+      }
+      if (field == _rateCtrl && _number(value) == null) {
+        return 'Informe uma taxa válida para o produto.';
+      }
+    }
+    return null;
   }
 
   void _reviewSale() {
@@ -1375,40 +1402,18 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         ? 0.0
         : _number(_feesCtrl.text, money: true);
     final rate = _number(_rateCtrl.text) ?? double.nan;
-    final trading =
-        !_isCustomMode &&
-        (_txType == TransactionType.venda || _txType == TransactionType.compra);
-    String? error;
-    if (ticker.isEmpty) {
-      error = _isCustomMode
-          ? 'Informe o código do produto.'
-          : 'Informe o ticker do ativo.';
-    } else if (trading && qty <= 0) {
-      error = 'Informe uma quantidade maior que zero.';
-    } else if (trading && unitPrice <= 0) {
-      error = 'Informe um preço unitário maior que zero.';
-    } else if (!_isCustomMode &&
-        ((_qtyCtrl.text.isNotEmpty && _number(_qtyCtrl.text) == null) ||
-            (_unitPriceCtrl.text.isNotEmpty &&
-                _number(_unitPriceCtrl.text) == null))) {
-      error = 'Confira a quantidade e o preço unitário.';
-    } else if (total <= 0) {
-      error = 'Informe um total maior que zero. Exemplo: 1.250,50.';
-    } else if (fees == null) {
-      error = 'Confira as taxas. Use zero se não houver cobrança.';
-    } else if (_isCustomMode &&
-        _selectedCustomProductId == null &&
-        _institutionCtrl.text.trim().isEmpty) {
-      error = 'Informe a instituição do produto.';
-    } else if (_isCustomMode && !rate.isFinite) {
-      error = 'Informe uma taxa válida para o produto.';
-    }
-    if (error != null) {
+    final invalid = _fieldFocus.keys
+        .where((field) => _validate(field) != null)
+        .firstOrNull;
+    if (invalid != null) {
       CntHaptics.heavy();
-      setState(() => _formError = error);
+      setState(() {
+        _showErrors = true;
+        _formError = null;
+      });
+      focusInvalidField(_fieldFocus[invalid]!);
       return;
     }
-
     if (reviewOnly) {
       FocusScope.of(context).unfocus();
       setState(() {
@@ -1494,30 +1499,4 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       ),
     );
   }
-}
-
-/// Stack the two editorial field wells when a row would compress inputs or
-/// truncate dates. Preserve the same field instances and tab order.
-class _ComposerFieldPair extends StatelessWidget {
-  const _ComposerFieldPair({required this.children});
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      if (constraints.maxWidth >= 420 &&
-          MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final child in children)
-            if (child is Expanded) child.child else const SizedBox(height: 12),
-        ],
-      );
-    },
-  );
 }

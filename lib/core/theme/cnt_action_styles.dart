@@ -42,12 +42,6 @@ abstract final class CntActionStyles {
             ? c.textSecondary.withValues(alpha: c.highContrast ? .75 : .55)
             : c.textSecondary;
       }
-      if (shortcut &&
-          c.isDarkPalette &&
-          (states.contains(WidgetState.pressed) ||
-              states.contains(WidgetState.hovered))) {
-        return c.primaryHover;
-      }
       if (!filled && states.contains(WidgetState.selected)) return c.primary;
       if ((secondary || icon) && states.contains(WidgetState.hovered)) {
         return c.primary;

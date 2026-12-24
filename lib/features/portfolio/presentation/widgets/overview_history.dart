@@ -1,9 +1,170 @@
+import '../../domain/entities/management_report.dart';
+
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 
 /// Both views share the same calendar window. Only a contiguous run may be
 /// drawn as a line. A missing month ends the run, never a zero-value point.
 class OverviewHistory {
+  static ({
+    List<BenchmarkReturnPoint> points,
+    Set<BenchmarkSeriesKey> available,
+  })
+  compare(
+    ManagementWindow window,
+    Map<String, dynamic>? report,
+    Set<BenchmarkSeriesKey> selected,
+  ) {
+    Map<String, double> rates(dynamic branch, String list, String field) {
+      final rows = branch is Map ? branch[list] : null;
+      final result = <String, double>{};
+      if (rows is List) {
+        for (final row in rows.whereType<Map>()) {
+          final item = list == 'points' ? row['input'] : row;
+          if (item is! Map) continue;
+          final month = item['month'], value = item[field];
+          if (month is String &&
+              value is num &&
+              value.isFinite &&
+              value > -100) {
+            result[month] = value.toDouble();
+          }
+        }
+      }
+      return result;
+    }
+
+    final indices = {
+      BenchmarkSeriesKey.cdi: rates(report?['portfolio'], 'points', 'cdiPct'),
+      BenchmarkSeriesKey.ipca: rates(report?['dailyTwr'], 'months', 'ipcaPct'),
+    };
+    final months = window.months;
+    final available = {
+      for (final e in indices.entries)
+        if (months.any((m) => m.available && e.value.containsKey(m.month)))
+          e.key,
+    };
+    final active = available.intersection(selected);
+    final result = <BenchmarkReturnPoint>[];
+    // Use the latest continuous common interval. Never bridge a missing rate.
+    var end = months.length - 1, start = 0;
+    if (active.isNotEmpty) {
+      bool common(int i) =>
+          months[i].available &&
+          active.every((b) => indices[b]!.containsKey(months[i].month));
+      while (end >= 0 && !common(end)) {
+        end--;
+      }
+      start = end;
+      while (start > 0 && common(start - 1)) {
+        start--;
+      }
+      if (end < 0) return (points: result, available: available);
+    }
+    var personal = 1.0;
+    final factors = {for (final b in active) b: 1.0};
+    for (var i = start; i <= end; i++) {
+      final m = months[i];
+      final rate = m.returnPct;
+      if (!m.available || rate == null) break;
+      personal *= 1 + rate / 100;
+      final value = active.isEmpty
+          ? window.accumulated[i]
+          : (personal - 1) * 100;
+      if (value == null || !value.isFinite) break;
+      double link(BenchmarkSeriesKey b) {
+        if (!active.contains(b)) return double.nan;
+        final factor = factors[b]! * (1 + indices[b]![m.month]! / 100);
+        factors[b] = factor;
+        return (factor - 1) * 100;
+      }
+
+      result.add(
+        BenchmarkReturnPoint(
+          label: m.month,
+          personalPct: value,
+          cdiPct: link(BenchmarkSeriesKey.cdi),
+          ipcaPct: link(BenchmarkSeriesKey.ipca),
+          ibovPct: double.nan,
+          ifixPct: double.nan,
+          sp500Pct: double.nan,
+        ),
+      );
+    }
+    return (points: result, available: available);
+  }
+
+  static List<WealthPoint> balances(
+    List<MonthlyWealthPointEntity> history,
+    Map<String, dynamic>? report,
+    int? limit, {
+    ({String month, double balance, double invested})? current,
+  }) {
+    final byMonth = {
+      for (final p in history)
+        p.month: WealthPoint(
+          label: p.label,
+          wealth: p.wealthBrl,
+          invested: p.investedBrl,
+        ),
+    };
+    final portfolio = report?['portfolio'];
+    final rows = portfolio is Map ? portfolio['points'] : null;
+    if (rows is List) {
+      for (final row in rows.whereType<Map>()) {
+        final input = row['input'];
+        if (input is! Map) continue;
+        final month = input['month'],
+            capital = input['capital'],
+            balance = input['balance'];
+        if (month is! String ||
+            !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month) ||
+            capital is! num ||
+            !capital.isFinite) {
+          continue;
+        }
+        byMonth.putIfAbsent(
+          month,
+          () => WealthPoint(
+            label: month,
+            wealth: balance is num && balance.isFinite
+                ? balance.toDouble()
+                : null,
+            invested: capital.toDouble(),
+          ),
+        );
+      }
+    }
+    final keys = byMonth.keys.toList()..sort();
+    // Only the provisional point may follow live quotes from the overview.
+    final daily = report?['dailyTwr'];
+    final months = daily is Map ? daily['months'] : null;
+    final last = months is List && months.isNotEmpty ? months.last : null;
+    final through = report?['through'];
+    if (current != null &&
+        current.balance.isFinite &&
+        current.balance > 0 &&
+        current.invested.isFinite &&
+        keys.lastOrNull == current.month &&
+        through is String &&
+        through.startsWith('${current.month}-') &&
+        last is Map &&
+        last['month'] == current.month &&
+        last['provisional'] == true) {
+      byMonth[current.month] = WealthPoint(
+        label: byMonth[current.month]!.label,
+        wealth: current.balance,
+        invested: current.invested,
+      );
+    }
+    return keys.reversed
+        .take(limit ?? keys.length)
+        .map((k) => byMonth[k]!)
+        .toList()
+        .reversed
+        .toList();
+  }
+
   const OverviewHistory(this.wealth, this.returns, this.months);
   final List<WealthPoint> wealth;
   final List<BenchmarkReturnPoint> returns;

@@ -1,5 +1,28 @@
 ## ADDED Requirements
 
+### Requirement: Recuperação de fechamentos e consulta da carteira
+A API SHALL conservar fechamentos diários válidos por símbolo, data e moeda no armazenamento compartilhado sem identificar carteiras. O Flutter SHALL apresentar o retorno gerencial disponível na abertura e separar pendências da Visão Geral.
+
+#### Scenario: Reinício com fonte indisponível
+- **WHEN** outro processo consolida a carteira após uma gravação bem-sucedida e a fonte de mercado não responde
+- **THEN** recuperar os fechamentos persistidos antes da janela de consulta externa e preservar a referência privada
+- **AND** converter preços em dólar somente com PTAX aplicável
+
+#### Scenario: Cobertura desigual entre ativos
+- **WHEN** um ativo já tem preço mais recente que outro
+- **THEN** calcular o corte por ativo, excluir o dia em curso e preservar preços conhecidos
+- **AND** restaurar a série persistida inclusive para ativos fora do limite da consulta externa
+
+#### Scenario: Primeira leitura do dia
+- **WHEN** há operações confirmadas e o retorno diário está ausente ou defasado na leitura autenticada
+- **THEN** manter a leitura disponível e solicitar atualização silenciosa no máximo uma vez por conta e dia de Brasília por instalação
+- **AND** manter o TWR diário como padrão sem seletor de método na Visão Geral
+
+#### Scenario: Consulta das pendências
+- **WHEN** o investidor abre Pendências pela Carteira ou pelo menu Mais
+- **THEN** explicar o impacto, a próxima ação e os ativos ou períodos disponíveis, separando conferência do usuário e atualização das fontes
+- **AND** ocultar o conteúdo sensível em modo privado e manter o histórico detalhado fora da Visão Geral
+
 ### Requirement: Leitura gerencial por indicador
 A API e o Flutter SHALL manter cada indicador utilizável visível com sua qualidade, independentemente da paridade com uma plataforma externa. Estimativas gerenciais SHALL preservar o histórico e os critérios fiscais.
 
@@ -214,3 +237,14 @@ A API SHALL publicar em consolidatedSummary.returns.managementScope uma série i
 #### Scenario: Relatório antigo e reprocessamento
 - **WHEN** uma revisão prévia sem managementScope é lida ou uma nova revisão é gravada
 - **THEN** aceitar ausência do campo legado e preservar a série da revisão selecionada na persistência e no GET autenticado
+
+#### Scenario: Evolução mensal da carteira com RDB
+- **WHEN** há custo mensal e fechamento consolidado ou valor válido das posições ao fim do mês na mesma revisão
+- **THEN** a API SHALL preservar o fechamento observado e preencher apenas lacunas com dailyTwr.months[].closingBalanceBrl
+- **AND** manter ausentes saldos inválidos sem substituir por capital, interpolação ou zero e preservar os retornos auditados
+
+#### Scenario: Gráfico principal e comparação por período
+- **WHEN** o investidor abre a Visão Geral
+- **THEN** o Flutter SHALL exibir um único card com toda a largura disponível, abas Evolução Patrimonial e Rentabilidade, filtro de período interno e cards inferiores preservados
+- **AND** manter o TWR diário automático e permitir CDI e IPCA no último intervalo comum consecutivo, recompondo as três séries a partir da mesma origem
+- **AND** informar o intervalo e impedir que o IPCA de um mês completo represente um mês parcial

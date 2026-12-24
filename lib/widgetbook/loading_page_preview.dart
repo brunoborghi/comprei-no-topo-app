@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
@@ -47,6 +48,7 @@ class LoadingPagePreview extends StatelessWidget {
           DividendKpiCard(topLeft: 'Recebido em ${DateTime.now().year}'),
         ),
         AppDestination.risco => section(const RiskKpiStrip()),
+        AppDestination.pendencias => section(const IssuesLoading()),
         AppDestination.mercado => section(
           const SizedBox(height: 360, child: MarketChartLoadingLayout()),
         ),

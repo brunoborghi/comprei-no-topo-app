@@ -7,19 +7,14 @@ class DumpsHubTab extends StatelessWidget {
   Future<bool> _confirm(BuildContext context, String message) async {
     return await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Alterar dados compartilhados?'),
+          builder: (ctx) => CntActionDialog(
+            title: 'Alterar dados compartilhados?',
             content: Text(message),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Confirmar atualização'),
-              ),
-            ],
+            primary: FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(LucideIcons.check),
+              label: const Text('Confirmar atualização'),
+            ),
           ),
         ) ??
         false;
@@ -271,8 +266,8 @@ class _DumpDatasetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
+    return CntDataRow(
+      divider: false,
       child: Row(
         children: [
           Container(

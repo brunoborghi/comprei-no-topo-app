@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -13,6 +14,9 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -224,6 +228,94 @@ class _CatalogSectionBody extends StatelessWidget {
         child: Text('Sem vendas identificadas nas classes monitoradas.'),
       ),
     };
+  }
+}
+
+class CatalogKpiPreview extends StatelessWidget {
+  const CatalogKpiPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final masked = context.watch<PrivacyCubit>().state;
+    Widget title(String text) => Semantics(
+      header: true,
+      child: Text(text, style: context.cntText.sectionTitle),
+    );
+    return Material(
+      color: context.cnt.canvas,
+      child: ListView(
+        padding: EdgeInsets.all(context.cntDensity.cardPadding),
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              title('Carteira de exemplo'),
+              TextButton.icon(
+                onPressed: () =>
+                    context.read<PrivacyCubit>().setMasked(!masked),
+                icon: Icon(
+                  masked ? LucideIcons.eye : LucideIcons.eyeOff,
+                  size: 16,
+                ),
+                label: Text(masked ? 'Mostrar valores' : 'Ocultar valores'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (_, box) => ExecutiveKpiStrip(
+              summary: catalogSummary,
+              assetCount: 18,
+              columns: box.maxWidth >= 1040
+                  ? 4
+                  : box.maxWidth >= 328
+                  ? 2
+                  : 1,
+              totalProfitabilityPct: 21.31,
+              monthlyReturn: -.64,
+              monthLabel: '12/2026',
+            ),
+          ),
+          const SizedBox(height: 24),
+          title('Independência financeira'),
+          const SizedBox(height: 12),
+          const FireKpiStrip(
+            data: (
+              fireNumberBrl: 2400000.0,
+              progressPct: 17.86,
+              baseTimeLabel: '14 anos e 5 meses',
+              optimisticTimeLabel: '11 anos e 8 meses',
+              finalMonthlyIncome: 8934.90,
+              realReturnPct: 5.5,
+            ),
+          ),
+          const SizedBox(height: 24),
+          title('Risco da carteira'),
+          const SizedBox(height: 12),
+          const RiskKpiStrip(
+            summary: RiskMetricsSummary(
+              weightedVolatilityPct: 14.2,
+              weightedBeta: .92,
+              estimatedSharpe: 1.18,
+              top3ConcentrationPct: 41.5,
+              correlationClasses: [],
+              correlationMatrix: [],
+              cerradoAllocations: [],
+              report: {
+                'benchmarkSource': 'IBOV',
+                'portfolio': {
+                  'sharpe': {'n': 36, 'value': 1.18},
+                  'beta': {'n': 36, 'value': .92},
+                  'volatility': {'n': 36, 'value': 14.2},
+                },
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -848,23 +940,10 @@ class _CatalogKpi extends StatelessWidget {
   final Widget caption;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.cntText;
-    return SizedBox(
-      width: 220,
-      child: CntSectionCard(
-        title: label,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            value,
-            const SizedBox(height: 6),
-            DefaultTextStyle.merge(style: t.label, child: caption),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    child: CntKpiCard(label: label, value: value, caption: caption),
+  );
 }
 
 class CatalogLoginPreview extends StatelessWidget {

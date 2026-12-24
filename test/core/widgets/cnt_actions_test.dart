@@ -21,11 +21,8 @@ void main() {
             );
             await tester.pumpAndSettle();
             final context = tester.element(find.byType(Scaffold));
-            final primary = CntActionStyles.of(context, CntActionKind.primary);
-            final secondary = CntActionStyles.of(
-              context,
-              CntActionKind.secondary,
-            );
+            final primary = theme.filledButtonTheme.style!;
+            final secondary = theme.outlinedButtonTheme.style!;
             final danger = CntActionStyles.of(context, CntActionKind.danger);
             expect(primary.backgroundColor!.resolve({}), c.primaryButtonBg);
             expect(secondary.backgroundColor!.resolve({}), c.card);
@@ -35,9 +32,8 @@ void main() {
             for (final style in [
               primary,
               secondary,
-              CntActionStyles.of(context, CntActionKind.text),
-              CntActionStyles.of(context, CntActionKind.icon),
-              CntActionStyles.of(context, CntActionKind.shortcut),
+              theme.textButtonTheme.style!,
+              theme.iconButtonTheme.style!,
               danger,
               CntActionStyles.of(context, CntActionKind.quiet),
             ]) {

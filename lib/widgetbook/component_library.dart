@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart'
+    show parseContribution;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,8 +26,8 @@ enum LibraryCase {
     'Use uma ação principal por grupo. As ações secundárias continuam acessíveis pelo teclado.',
   ),
   fields(
-    'Seleção e data',
-    'Altere a classe, abra o calendário ou tente continuar sem data.',
+    'Campos e validação',
+    'Edite os valores e escolha uma data. Esta simulação não altera a carteira.',
   ),
   choice(
     'Checkbox, rádio e switch',
@@ -59,10 +62,9 @@ class ComponentLibrary extends StatefulWidget {
 }
 
 class _ComponentLibraryState extends State<ComponentLibrary> {
-  String asset = 'Ações', basis = 'Pagamento', message = '';
+  String basis = 'Pagamento', message = '';
   final selected = {'Ações'};
-  bool notify = false, attempted = false, recovered = false;
-  DateTime? date;
+  bool notify = false, recovered = false;
   int page = 1, size = 10, level = 2, destination = 0;
   final destinations = ['Carteira', 'Mercado', 'Conta'];
 
@@ -283,39 +285,105 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
         ];
       case LibraryCase.actions:
         return [
-          group('Hierarquia', [
+          group('Carteira', [
+            CntActionGroup(
+              primary: FilledButton.icon(
+                onPressed: () => announce('Lançamento de exemplo.'),
+                icon: const Icon(LucideIcons.plus),
+                label: const Text('Lançar operação'),
+              ),
+              secondary: [
+                OutlinedButton.icon(
+                  onPressed: () => announce('Cotações atualizadas no exemplo.'),
+                  icon: const Icon(LucideIcons.refreshCw),
+                  label: const Text('Atualizar preços'),
+                ),
+                CntActionLink(
+                  label: 'Ver extrato',
+                  onTap: () => announce('Extrato de exemplo.'),
+                ),
+              ],
+            ),
+          ]),
+          group('Filtros', [
+            CntActionBar(
+              leading: TextButton.icon(
+                onPressed: () => announce('Filtros redefinidos.'),
+                icon: const Icon(LucideIcons.rotateCcw),
+                label: const Text('Redefinir'),
+              ),
+              secondary: CntCancelButton(
+                onPressed: () => announce('Alterações descartadas.'),
+              ),
+              primary: FilledButton.icon(
+                onPressed: () => announce('Aplicado no exemplo.'),
+                icon: const Icon(LucideIcons.check),
+                label: const Text('Aplicar filtros'),
+              ),
+            ),
+          ]),
+          group('Ações por ativo', [
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ALFA3', style: t.bodySemiBold),
+                    Text('Energia', style: t.label),
+                  ],
+                ),
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    IconButton(
+                      tooltip: 'Criar alerta',
+                      onPressed: () => announce('Alerta selecionado.'),
+                      icon: const Icon(LucideIcons.bell),
+                    ),
+                    IconButton(
+                      tooltip: 'Lançar na carteira',
+                      style: CntActionStyles.of(
+                        context,
+                        CntActionKind.shortcut,
+                      ),
+                      onPressed: () =>
+                          announce('Lançamento de ALFA3 selecionado.'),
+                      icon: const Icon(LucideIcons.plus),
+                    ),
+                    CntActionMenu<String>(
+                      label: 'Mais ações',
+                      actions: const {
+                        'Comparar': 'Comparar',
+                        'Detalhes': 'Ver detalhes',
+                      },
+                      icons: const {
+                        'Comparar': LucideIcons.scale,
+                        'Detalhes': LucideIcons.scanSearch,
+                      },
+                      onSelected: announce,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ]),
+          group('Confirmação', [
             flow([
               FilledButton.icon(
-                onPressed: () => announce('Aplicado no exemplo.'),
-                icon: const Icon(LucideIcons.check, size: 18),
-                label: const Text('Aplicar'),
+                style: CntActionStyles.of(context, CntActionKind.danger),
+                onPressed: () =>
+                    announce('Simulação local. Nenhum dado foi excluído.'),
+                icon: const Icon(LucideIcons.trash2),
+                label: const Text('Zerar carteira'),
               ),
-              OutlinedButton(
-                onPressed: () => announce('Alterações descartadas.'),
-                child: const Text('Cancelar'),
-              ),
-              TextButton(
-                onPressed: () => announce(''),
-                child: const Text('Redefinir'),
-              ),
-              const FilledButton(onPressed: null, child: Text('Indisponível')),
-            ]),
-          ]),
-          group('Ações de linha', [
-            flow([
-              Text('ALFA3', style: t.bodySemiBold),
-              IconButton(
-                tooltip: 'Criar alerta',
-                onPressed: () => announce('Alerta selecionado.'),
-                icon: const Icon(LucideIcons.bell),
-              ),
-              CntActionMenu<String>(
-                label: 'Mais ações',
-                actions: const {
-                  'Comparar': 'Comparar',
-                  'Detalhes': 'Ver detalhes',
-                },
-                onSelected: announce,
+              FilledButton.icon(
+                onPressed: null,
+                icon: const Icon(LucideIcons.lock),
+                label: const Text('Indisponível'),
               ),
             ]),
           ]),
@@ -323,53 +391,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
         ];
       case LibraryCase.fields:
         return [
-          group('Movimentação', [
-            CntSelectField<String>(
-              label: 'Classe',
-              value: asset,
-              options: const {'Ações': 'Ações', 'FIIs': 'FIIs', 'ETFs': 'ETFs'},
-              onChanged: (v) => setState(() => asset = v),
-            ),
-            const SizedBox(height: 20),
-            CntDateField(
-              label: 'Data da operação',
-              value: date,
-              firstDate: DateTime(2000),
-              lastDate: DateTime.now(),
-              onChanged: (v) => setState(() => date = v),
-              errorText: attempted && date == null
-                  ? 'Selecione uma data.'
-                  : null,
-            ),
-            const SizedBox(height: 20),
-            flow([
-              FilledButton(
-                onPressed: () => setState(() => attempted = true),
-                child: const Text('Continuar'),
-              ),
-              TextButton(
-                onPressed: () => setState(() {
-                  date = null;
-                  attempted = false;
-                  asset = 'Ações';
-                }),
-                child: const Text('Limpar'),
-              ),
-            ]),
-            if (attempted && date != null)
-              CntNotice(
-                type: CntNoticeType.success,
-                message: '$asset · Data preenchida. Nenhuma operação gravada.',
-              ),
-          ]),
-          group('Somente leitura', [
-            const CntSelectField<String>(
-              label: 'Moeda',
-              options: {'BRL': 'Real brasileiro'},
-              value: 'BRL',
-              onChanged: null,
-            ),
-          ]),
+          group('Movimentação', [const _MovementForm()]),
         ];
       case LibraryCase.choice:
         return [
@@ -520,21 +542,17 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                   final result = await showDialog<bool>(
                     context: context,
                     useRootNavigator: false,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('Descartar alterações?'),
+                    builder: (ctx) => CntActionDialog(
+                      title: 'Descartar alterações?',
                       content: const Text(
                         'O rascunho deste exemplo será removido.',
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Cancelar'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Descartar'),
-                        ),
-                      ],
+                      primary: FilledButton.icon(
+                        style: CntActionStyles.of(ctx, CntActionKind.danger),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        icon: const Icon(LucideIcons.trash2),
+                        label: const Text('Descartar'),
+                      ),
                     ),
                   );
                   if (mounted) {
@@ -584,5 +602,155 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
           feedback(),
         ];
     }
+  }
+}
+
+class _MovementForm extends StatefulWidget {
+  const _MovementForm();
+
+  @override
+  State<_MovementForm> createState() => _MovementFormState();
+}
+
+class _MovementFormState extends State<_MovementForm> {
+  final ticker = TextEditingController(text: 'ALFA3');
+  final quantity = TextEditingController(text: '100');
+  final price = TextEditingController(text: '32,50');
+  String asset = 'Ações';
+  bool attempted = false;
+  DateTime? date;
+
+  @override
+  void dispose() {
+    ticker.dispose();
+    quantity.dispose();
+    price.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tickerValid = ticker.text.trim().isNotEmpty;
+    final quantityValid = (parseContribution(quantity.text.trim()) ?? 0) > 0;
+    final priceValid = (parseContribution(price.text.trim()) ?? 0) > 0;
+
+    void refresh(String _) {
+      if (attempted) setState(() {});
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        CntFieldPair(
+          minFieldWidth: 146,
+          first: CntFieldWell(
+            label: 'Ativo',
+            errorText: attempted && !tickerValid ? 'Informe o ticker.' : null,
+            child: TextField(
+              controller: ticker,
+              onChanged: refresh,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.characters,
+              style: context.cntText.bodySemiBold,
+              decoration: CntFieldWell.innerDecoration(
+                context,
+                hintText: 'Ticker',
+              ),
+            ),
+          ),
+          second: CntSelectField<String>(
+            label: 'Classe',
+            value: asset,
+            options: const {'Ações': 'Ações', 'FIIs': 'FIIs', 'ETFs': 'ETFs'},
+            onChanged: (v) => setState(() => asset = v),
+          ),
+        ),
+        CntFieldPair(
+          minFieldWidth: 146,
+          first: CntFieldWell(
+            label: 'Quantidade',
+            suffixText: 'un',
+            errorText: attempted && !quantityValid
+                ? 'Use um valor maior que zero.'
+                : null,
+            child: TextField(
+              controller: quantity,
+              onChanged: refresh,
+              textInputAction: TextInputAction.next,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: context.cntText.tableValue,
+              decoration: CntFieldWell.innerDecoration(context, hintText: '0'),
+            ),
+          ),
+          second: CntFieldWell(
+            label: 'Preço unitário',
+            prefixText: r'R$',
+            errorText: attempted && !priceValid
+                ? 'Use um preço maior que zero.'
+                : null,
+            child: TextField(
+              controller: price,
+              onChanged: refresh,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: context.cntText.tableValue,
+              decoration: CntFieldWell.innerDecoration(
+                context,
+                hintText: '0,00',
+              ),
+            ),
+          ),
+        ),
+        CntFieldPair(
+          first: CntDateField(
+            label: 'Data da operação',
+            value: date,
+            firstDate: DateTime(2000),
+            lastDate: DateTime.now(),
+            onChanged: (v) => setState(() => date = v),
+            errorText: attempted && date == null ? 'Selecione uma data.' : null,
+          ),
+          second: const CntSelectField<String>(
+            label: 'Moeda',
+            options: {'BRL': 'Real brasileiro'},
+            value: 'BRL',
+            onChanged: null,
+          ),
+        ),
+        Divider(height: 1, color: context.cnt.borderSubtle),
+        CntActionBar(
+          primary: FilledButton.icon(
+            onPressed: () => setState(() => attempted = true),
+            icon: const Icon(LucideIcons.arrowRight),
+            iconAlignment: IconAlignment.end,
+            label: const Text('Continuar'),
+          ),
+          secondary: TextButton(
+            onPressed: () => setState(() {
+              date = null;
+              attempted = false;
+              asset = 'Ações';
+              ticker.clear();
+              price.clear();
+              quantity.clear();
+            }),
+            child: const Text('Limpar'),
+          ),
+        ),
+        if (attempted &&
+            tickerValid &&
+            quantityValid &&
+            priceValid &&
+            date != null)
+          CntNotice(
+            type: CntNoticeType.success,
+            message: '$asset · Data preenchida. Nenhuma operação gravada.',
+          ),
+      ],
+    );
   }
 }

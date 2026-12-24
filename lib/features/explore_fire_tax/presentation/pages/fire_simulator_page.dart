@@ -1,4 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -124,6 +127,13 @@ class FireSimulatorPage extends StatelessWidget {
 }
 
 Widget _fireGrid(double width, List<Widget> cards) {
+  if (width < 312) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: cards,
+    );
+  }
   // The strip is inside the page padding (24 on each side at desktop width).
   if (width >= 1040 - 48) {
     return CntEqualHeightRow(gap: 12, children: cards);
@@ -154,70 +164,63 @@ class FireKpiStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = this.data;
     final c = context.cnt;
-    final t = context.cntText;
 
     final cards = [
-      _FireKpiCard(
+      CntKpiCard(
         label: 'Patrimônio FIRE',
         icon: LucideIcons.flame,
-        iconColor: c.warning,
-        valueWidget: data == null
+        tone: CntCardTone.featured,
+        value: data == null
             ? null
-            : CntMaskedValue(
-                AppFormatters.brl(data.fireNumberBrl),
-                style: t.kpiValue.copyWith(fontSize: 20, color: c.primary),
-              ),
-        captionWidget: data == null
+            : CntMaskedValue(AppFormatters.brl(data.fireNumberBrl)),
+        caption: data == null
             ? null
             : CntMaskedValue(
                 'Progresso FIRE ${CntFormat.percent(data.progressPct, decimals: 1)}',
                 placeholder: 'Progresso FIRE •••%',
-                style: t.micro,
                 maxLines: 2,
+                overflow: TextOverflow.visible,
               ),
       ),
-      _FireKpiCard(
+      CntKpiCard(
         label: 'Prazo Base',
         icon: LucideIcons.clock,
-        iconColor: c.info,
-        valueWidget: data == null
-            ? null
-            : _FireDeadline(
-                data.baseTimeLabel,
-                style: t.kpiValue.copyWith(fontSize: 20),
-              ),
+
+        value: data == null ? null : _FireDeadline(data.baseTimeLabel),
         caption: data == null
             ? null
-            : 'Juro real ${CntFormat.percent(data.realReturnPct, decimals: 1)} a.a.',
+            : Text(
+                'Juro real ${CntFormat.percent(data.realReturnPct, decimals: 1)} a.a.',
+              ),
       ),
-      _FireKpiCard(
+      CntKpiCard(
         label: 'Cenário Otimista',
         icon: LucideIcons.trendingUp,
-        iconColor: c.positive,
-        valueWidget: data == null
-            ? null
-            : _FireDeadline(
-                data.optimisticTimeLabel,
-                style: t.kpiValue.copyWith(fontSize: 20, color: c.positive),
-              ),
-        caption: '+2,0 pp retorno real',
+        valueColor: c.positive,
+
+        value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
+        caption: const Text('+2,0 pp retorno real'),
       ),
-      _FireKpiCard(
+      CntKpiCard(
         label: 'Retirada mensal',
         icon: LucideIcons.coins,
-        iconColor: c.accent,
-        valueWidget: data == null
+
+        value: data == null
             ? null
             : CntMaskedValue(
                 '${AppFormatters.brl(data.finalMonthlyIncome)}/mês',
                 placeholder: 'R\$ •••/mês',
-                style: t.kpiValue.copyWith(fontSize: 19),
               ),
-        caption: 'Base em $years anos',
+        caption: Text('Base em $years anos'),
       ),
     ];
 
-    return LayoutBuilder(builder: (_, box) => _fireGrid(box.maxWidth, cards));
+    return LayoutBuilder(
+      builder: (_, box) => _fireGrid(
+        box.maxWidth / MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
+        cards,
+      ),
+    );
   }
 }
 
@@ -236,6 +239,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   final FireProjectionService _projectionService =
       getIt<FireProjectionService>();
   late final ValueNotifier<_FireDraft> _draftNotifier;
+  final _amountFocus = List.generate(3, (_) => FocusNode());
   int _years = 30;
   bool _manual = false;
   @override
@@ -276,6 +280,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 
   @override
   void dispose() {
+    for (final node in _amountFocus) {
+      node.dispose();
+    }
     _draftNotifier.dispose();
     super.dispose();
   }
@@ -434,6 +441,29 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if (width >=
+                                  740 *
+                                      MediaQuery.textScalerOf(context).scale(1))
+                                const CntTableHeader(
+                                  inset: 8,
+                                  child: Row(
+                                    children: [
+                                      Expanded(child: Text('Cenário')),
+                                      Expanded(
+                                        child: Text(
+                                          'Saldo projetado',
+                                          textAlign: TextAlign.end,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          'Prazo',
+                                          textAlign: TextAlign.end,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               for (final row in [
                                 (
                                   'Conservador',
@@ -454,10 +484,8 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                                   proj.yearsToFireOptimistic,
                                 ),
                               ]) ...[
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 6,
-                                  ),
+                                CntDataRow(
+                                  inset: 8,
                                   child: _scenarioRow(
                                     context,
                                     width,
@@ -466,7 +494,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                                     fmtYears(row.$4),
                                   ),
                                 ),
-                                const Divider(),
                               ],
                               const SizedBox(height: 8),
                               Text(
@@ -523,7 +550,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                   title: 'Renda da carteira',
                   subtitle: received == null && announced == null
                       ? 'Proventos indisponíveis'
-                      : income?['complete'] != true || received == null || announced == null
+                      : income?['complete'] != true ||
+                            received == null ||
+                            announced == null
                       ? 'Estimado · cobertura parcial'
                       : taxCount is num && taxCount > 0
                       ? 'Estimado · impostos previstos'
@@ -537,27 +566,29 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                               ('Recebido em 12 meses', received),
                               ('Anunciado a receber', announced),
                             ])
-                              Text(
-                                '${item.$1} · ${item.$2 ?? "indisponível"}',
-                              ),
+                              Text('${item.$1} · ${item.$2 ?? "indisponível"}'),
                             if (income != null)
                               OutlinedButton(
                                 onPressed: () => showCntRightDrawer<void>(
                                   context: context,
                                   title: 'Detalhes dos proventos',
-                                  body: Text([
-                                    if (income['fromExclusive'] != null && income['through'] != null)
-                                      "${income['fromExclusive']} a ${income['through']}",
-                                    if (origins is List && origins.isNotEmpty)
-                                      "Fontes · ${origins.join(', ')}",
-                                    if (income['unresolved'] is num)
-                                      "Pendências · ${income['unresolved']}",
-                                    if (taxCount is num)
-                                      'Imposto estimado em $taxCount parcelas',
-                                    if (fx is List)
-                                      for (final ref in fx) 'Câmbio · $ref',
-                                    'Os valores anunciados são separados dos recebidos.',
-                                  ].join('\n'), style: t.label),
+                                  body: Text(
+                                    [
+                                      if (income['fromExclusive'] != null &&
+                                          income['through'] != null)
+                                        "${income['fromExclusive']} a ${income['through']}",
+                                      if (origins is List && origins.isNotEmpty)
+                                        "Fontes · ${origins.join(', ')}",
+                                      if (income['unresolved'] is num)
+                                        "Pendências · ${income['unresolved']}",
+                                      if (taxCount is num)
+                                        'Imposto estimado em $taxCount parcelas',
+                                      if (fx is List)
+                                        for (final ref in fx) 'Câmbio · $ref',
+                                      'Os valores anunciados são separados dos recebidos.',
+                                    ].join('\n'),
+                                    style: t.label,
+                                  ),
                                 ),
                                 child: const Text('Detalhes dos proventos'),
                               ),
@@ -754,9 +785,14 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   ) {
     final t = context.cntText;
     final name = Text(title, style: t.bodySemiBold);
-    final value = CntMaskedValue(balance, style: t.bodySemiBold);
+    final value = CntMaskedValue(
+      balance,
+      style: t.tableValue,
+      maxLines: null,
+      overflow: TextOverflow.clip,
+    );
     final date = _FireDeadline(deadline, style: t.label);
-    if (width < 740) {
+    if (width < 740 * MediaQuery.textScalerOf(context).scale(1)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -791,6 +827,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 
   Future<void> _editAmounts(_FireDraft d) async {
     final key = GlobalKey<FormState>();
+    final fields = List.generate(
+      _amountFocus.length,
+      (_) => GlobalKey<FormFieldState<String>>(),
+    );
     final amounts = [
       d.currentBalanceBrl,
       d.monthlyContributionBrl,
@@ -799,9 +839,8 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     const labels = ['Saldo inicial', 'Aporte mensal', 'Renda mensal alvo'];
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Editar valores'),
-        scrollable: true,
+      builder: (ctx) => CntActionDialog(
+        title: 'Editar valores',
         content: Form(
           key: key,
           child: Column(
@@ -811,13 +850,20 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: TextFormField(
+                    key: fields[i],
+                    focusNode: _amountFocus[i],
+                    style: ctx.cntText.tableValue,
+                    textInputAction: i == 2
+                        ? TextInputAction.done
+                        : TextInputAction.next,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     initialValue: amounts[i]
                         .toStringAsFixed(2)
                         .replaceAll('.', ','),
                     decoration: InputDecoration(
                       labelText: labels[i],
                       prefixText: 'R\$ ',
-                      errorMaxLines: 2,
+                      hintText: "0,00",
                     ),
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -838,20 +884,20 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!key.currentState!.validate()) return;
-              key.currentState!.save();
-              Navigator.pop(ctx, true);
-            },
-            child: const Text('Simular'),
-          ),
-        ],
+        primary: FilledButton(
+          onPressed: () {
+            if (!key.currentState!.validate()) {
+              final index = fields.indexWhere(
+                (field) => field.currentState!.hasError,
+              );
+              if (index != -1) focusInvalidField(_amountFocus[index]);
+              return;
+            }
+            key.currentState!.save();
+            Navigator.pop(ctx, true);
+          },
+          child: const Text('Simular'),
+        ),
       ),
     );
     if (!mounted || accepted != true) return;
@@ -907,11 +953,13 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               spacing: 8,
               children: [
                 if (!context.watch<PrivacyCubit>().state)
-                  TextButton(
+                  FilledButton.icon(
                     onPressed: () => _editAmounts(draft),
-                    child: const Text('Editar valores'),
+                    icon: const Icon(LucideIcons.pencil),
+                    label: const Text('Editar valores'),
                   ),
-                TextButton(
+                TextButton.icon(
+                  icon: const Icon(LucideIcons.rotateCcw),
                   onPressed: () {
                     setState(() {
                       _manual = false;
@@ -932,7 +980,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       ),
                     );
                   },
-                  child: const Text('Restaurar padrões'),
+                  label: const Text('Restaurar padrões'),
                 ),
               ],
             ),
@@ -1083,9 +1131,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 }
 
 class _FireDeadline extends StatelessWidget {
-  const _FireDeadline(this.value, {required this.style});
+  const _FireDeadline(this.value, {this.style});
   final String value;
-  final TextStyle style;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -1095,78 +1143,8 @@ class _FireDeadline extends StatelessWidget {
     return Text(
       '••• anos',
       semanticsLabel: 'Prazo protegido',
-      style: style.copyWith(color: context.cnt.textSecondary),
-    );
-  }
-}
-
-class _FireKpiCard extends StatelessWidget {
-  const _FireKpiCard({
-    required this.label,
-    required this.icon,
-    required this.iconColor,
-    required this.valueWidget,
-    this.caption,
-    this.captionWidget,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color iconColor;
-  final Widget? valueWidget;
-  final String? caption;
-  final Widget? captionWidget;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.micro,
-                ),
-              ),
-              Icon(icon, size: 15, color: iconColor),
-            ],
-          ),
-          const SizedBox(height: 8),
-          CntPending(
-            loading: valueWidget == null,
-            label: label,
-            placeholder: const CntBone(.7, 24),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: valueWidget,
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (valueWidget == null && caption == null)
-            const CntBone(.84, 14)
-          else
-            captionWidget ??
-                Text(
-                  caption ?? '',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.micro,
-                ),
-        ],
+      style: (style ?? DefaultTextStyle.of(context).style).copyWith(
+        color: context.cnt.textSecondary,
       ),
     );
   }

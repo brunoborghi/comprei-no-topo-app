@@ -44,7 +44,7 @@ class CntMarketValue extends StatelessWidget {
     final t = context.cntText;
     final output = Text(
       text,
-      textAlign: TextAlign.end,
+      textAlign: showLabel ? TextAlign.start : TextAlign.end,
       style: t.tableValue.copyWith(
         color: missing ? context.cnt.textSecondary : context.cnt.textPrimary,
       ),
@@ -53,7 +53,10 @@ class CntMarketValue extends StatelessWidget {
       label: '$label, ${missing ? "indisponível" : text}',
       excludeSemantics: true,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: showLabel
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        spacing: 2,
         children: [
           if (showLabel) Text(label, style: t.micro),
           if (missing)

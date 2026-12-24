@@ -1,5 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -23,46 +29,15 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/entities/management_report.dart';
-
-/// Separate from the observed profitability KPI and the valuation summary.
-class ManagementReturnShortcut extends StatelessWidget {
-  const ManagementReturnShortcut({
-    super.key,
-    required this.window,
-    required this.onOpen,
-  });
-  final ManagementWindow window;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = window.accumulated.lastOrNull;
-    return OutlinedButton.icon(
-      icon: const Icon(LucideIcons.chartLine, size: 16),
-      onPressed: onOpen,
-      label: Text(
-        [
-          window.label,
-          value == null
-              ? 'Acumulado indisponível'
-              : '${CntFormat.percent(value, showPlusSign: true)} desde a origem',
-          if (value != null) window.statusLabel,
-          if (window.months.lastOrNull?.provisional == true) 'Mês em andamento',
-          'Ver histórico',
-        ].join(' · '),
-      ),
-    );
-  }
-}
-
 /// Section 1: 4-KPI Executive Strip (1:1 with `ExecutiveKpiStrip` in `OverviewWidgets.tsx`).
 class ExecutiveKpiStrip extends StatelessWidget {
   const ExecutiveKpiStrip({
     super.key,
     required this.summary,
     required this.assetCount,
-    required this.activeAlertsCount,
+    int? activeAlertsCount,
+    this.monthlyReturn,
+    this.monthLabel,
     required this.columns,
     this.totalProfitabilityPct,
     this.qualityLabel,
@@ -73,7 +48,8 @@ class ExecutiveKpiStrip extends StatelessWidget {
 
   final PortfolioSummaryEntity? summary;
   final int assetCount;
-  final int activeAlertsCount;
+  final double? monthlyReturn;
+  final String? monthLabel;
   final int columns;
   final String? qualityLabel;
   final double? totalProfitabilityPct;
@@ -96,214 +72,153 @@ class ExecutiveKpiStrip extends StatelessWidget {
         summary == null ||
         (!incomeComplete && summary.projectedAnnualDividendsBrl <= 0);
 
+    final note = CntMetric.captionStyle(context);
+    final secondary = note.copyWith(fontWeight: FontWeight.w600);
     final cards = [
-      _ExecutiveKpiCard(
+      CntKpiCard(
+        loadingArea: SkeletonArea.overview,
+        tone: CntCardTone.featured,
         label: partial ? 'Patrimônio parcial' : 'Patrimônio total',
         icon: LucideIcons.wallet,
-        iconColor: c.primary,
-        valueWidget: summary == null
+        value: summary == null
             ? null
             : CntMaskedValue(
                 AppFormatters.brl(summary.totalBalanceBrl),
-                style: context.cntText.kpiValue,
                 overflow: TextOverflow.visible,
               ),
-        footerWidget: summary == null
+        caption: summary == null
             ? null
             : partial
-            ? Text(
-                '$assetCount ativos · avaliação parcial',
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              )
+            ? Text('$assetCount ativos · avaliação parcial')
             : Wrap(
-                runSpacing: 4,
+                spacing: 8,
+                runSpacing: 2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    '${estimated ? "Estimado · " : ""}$assetCount ativos · Aplicado ',
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
+                  Text('${estimated ? "Estimado · " : ""}$assetCount ativos'),
                   CntMaskedValue(
-                    AppFormatters.brl(summary.totalInvestedBrl),
-                    placeholder: 'R\$ •••',
+                    'Aplicado ${AppFormatters.brl(summary.totalInvestedBrl)}',
+                    placeholder: 'Aplicado R\$ •••',
                     maxLines: null,
                     overflow: TextOverflow.visible,
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      color: c.textSecondary,
-                    ),
                   ),
                 ],
               ),
       ),
-      _ExecutiveKpiCard(
+      CntKpiCard(
+        loadingArea: SkeletonArea.overview,
         label: 'Resultado sobre custo',
-        icon: summary == null
-            ? LucideIcons.info
-            : partial
+        icon: summary == null || partial
             ? LucideIcons.info
             : masked
             ? LucideIcons.eyeOff
             : isPositive
             ? LucideIcons.trendingUp
             : LucideIcons.trendingDown,
-        iconColor: summary == null || partial ? c.textSecondary : profitColor,
-        valueWidget: summary == null
+        value: summary == null
             ? null
             : partial
-            ? Text('—', style: context.cntText.kpiValue)
+            ? const Text('—')
             : CntMaskedValue(
                 AppFormatters.brl(summary.totalProfitBrl),
-                style: context.cntText.kpiValue.copyWith(color: profitColor),
                 overflow: TextOverflow.visible,
               ),
-        footerWidget: summary == null
+        valueColor: partial ? null : profitColor,
+        caption: summary == null
             ? null
             : partial
-            ? Text(
-                'Resultado indisponível',
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              )
-            : Wrap(
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  CntMaskedValue(
-                    'Var. ${AppFormatters.percent(summary.totalProfitPct)} sobre custo',
-                    placeholder: 'Var. •••',
-                    maxLines: null,
-                    overflow: TextOverflow.visible,
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: masked
-                          ? c.textSecondary
-                          : summary.totalProfitPct >= 0
-                          ? c.positive
-                          : c.negative,
-                    ),
-                  ),
-                  if (totalProfitabilityPct != null) ...[
-                    const SizedBox(width: 6),
-                    CntMaskedValue(
-                      '· Rent. ${AppFormatters.percent(totalProfitabilityPct!)} acumulada · ${qualityLabel ?? "Série de referência"}',
-                      placeholder: '· Rent. •••',
-                      maxLines: null,
-                      overflow: TextOverflow.visible,
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: masked
-                            ? c.textSecondary
-                            : totalProfitabilityPct! >= 0
-                            ? c.positive
-                            : c.negative,
-                      ),
-                    ),
-                  ] else ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      'Rentabilidade indisponível',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
-                ],
+            ? const Text('Resultado indisponível')
+            : CntMetricChange(
+                change: masked ? null : summary.totalProfitPct,
+                child: CntMaskedValue(
+                  'Var. ${AppFormatters.percent(summary.totalProfitPct)}',
+                  placeholder: 'Var. •••',
+                  maxLines: null,
+                  overflow: TextOverflow.visible,
+                ),
               ),
       ),
-      _ExecutiveKpiCard(
+      CntKpiCard(
+        loadingArea: SkeletonArea.overview,
         label: 'Proventos projetados / ano',
         icon: LucideIcons.coins,
-        iconColor: c.positive,
-        valueWidget: summary == null
+        value: summary == null
             ? null
             : noProjection
-            ? Text("—", style: context.cntText.kpiValue)
+            ? const Text('—')
             : CntMaskedValue(
                 AppFormatters.brl(summary.projectedAnnualDividendsBrl),
-                style: context.cntText.kpiValue,
                 overflow: TextOverflow.visible,
               ),
-        footerWidget: summary == null
+        caption: summary == null
             ? null
             : noProjection
-            ? Text(
-                "Projeção indisponível",
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              )
+            ? const Text('Projeção indisponível')
             : Wrap(
-                runSpacing: 4,
+                spacing: 8,
+                runSpacing: 2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   CntMaskedValue(
-                    'DY 12M ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} · ',
-                    placeholder: 'DY 12M ••• · ',
+                    'DY 12M ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)}',
+                    placeholder: 'DY 12M •••',
                     maxLines: null,
                     overflow: TextOverflow.visible,
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.positive,
-                    ),
+                    style: secondary,
                   ),
                   CntMaskedValue(
                     '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)}/mês',
                     placeholder: 'R\$ •••/mês',
                     maxLines: null,
                     overflow: TextOverflow.visible,
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
-                      color: c.textSecondary,
-                    ),
                   ),
                 ],
               ),
       ),
-      _ExecutiveKpiCard(
-        label: 'Score Fundamentalista',
-        icon: LucideIcons.shieldCheck,
-        iconColor: c.info,
-        valueWidget: summary == null
+      CntKpiCard(
+        loadingArea: SkeletonArea.overview,
+        label: 'Rentabilidade acumulada',
+        icon: LucideIcons.chartLine,
+        value: summary == null
             ? null
-            : Text(
-                summary.weightedFundamentalScore == null
+            : CntMaskedValue(
+                totalProfitabilityPct == null
                     ? '—'
-                    : '${summary.weightedFundamentalScore!.toStringAsFixed(0)} / 100',
-                style: context.cntText.kpiValue,
+                    : AppFormatters.percent(totalProfitabilityPct!),
+                placeholder: '•••%',
+                overflow: TextOverflow.visible,
               ),
-        footerWidget: summary == null
+        caption: summary == null
             ? null
-            : Row(
+            : masked
+            ? const Text('Rentabilidade oculta')
+            : Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(
-                    activeAlertsCount == 0
-                        ? LucideIcons.info
-                        : LucideIcons.bellRing,
-                    size: 13,
-                    color: c.textSecondary,
+                  Text(
+                    totalProfitabilityPct == null
+                        ? 'Acumulado indisponível'
+                        : qualityLabel ?? 'Desde a origem',
                   ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      activeAlertsCount == 0
-                          ? summary.weightedFundamentalScore == null
-                                ? 'Sem nota disponível'
-                                : 'Média ponderada'
-                          : CntFormat.plural(
-                              activeAlertsCount,
-                              'alerta monitorado',
-                              'alertas monitorados',
-                            ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  if (monthlyReturn != null && monthLabel != null)
+                    CntMetricChange(
+                      change: monthlyReturn,
+                      child: Text(
+                        '$monthLabel · ${AppFormatters.percent(monthlyReturn!)}',
+                      ),
                     ),
-                  ),
                 ],
               ),
       ),
     ];
-
-    return _executiveGrid(cards, columns);
+    return _executiveGrid(
+      cards,
+      MediaQuery.textScalerOf(context).scale(14) > 18
+          ? (columns == 4 ? 2 : 1)
+          : columns,
+    );
   }
 }
 
@@ -332,90 +247,6 @@ Widget _executiveGrid(List<Widget> cards, int columns) {
   return CntEqualHeightRow(gap: 12, children: cards);
 }
 
-class _ExecutiveKpiCard extends StatelessWidget {
-  const _ExecutiveKpiCard({
-    required this.label,
-    required this.icon,
-    required this.iconColor,
-    required this.valueWidget,
-    required this.footerWidget,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color iconColor;
-  final Widget? valueWidget;
-  final Widget? footerWidget;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final isMobile = MediaQuery.sizeOf(context).width < 768;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 18,
-        vertical: isMobile ? 14 : 16,
-      ),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: CntRadius.cards,
-        border: Border.all(color: c.borderSubtle, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-
-                  style: context.cntText.label.copyWith(
-                    fontSize: isMobile ? 12 : null,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                width: isMobile ? 26 : 28,
-                height: isMobile ? 26 : 28,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
-                  borderRadius: CntRadius.smallCorners,
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, size: isMobile ? 14 : 15, color: iconColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (valueWidget == null)
-            CntAreaSkeleton.custom(
-              area: SkeletonArea.overview,
-              label: 'Carregando $label',
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [CntBone(.78, 24), CntBone(.64, 14)],
-              ),
-            )
-          else ...[
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: valueWidget!,
-            ),
-            const SizedBox(height: 6),
-            footerWidget!,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Section 2 (Right): Saúde e Risco da Carteira (1:1 with `PortfolioHealthRiskCard`).
 class PortfolioHealthRiskCard extends StatelessWidget {
   final Map? report;
@@ -434,7 +265,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
     return CntSectionCard(
       title: 'Saúde e Risco da Carteira',
       subtitle: 'Risco e concentração · N/D indica dados insuficientes',
-      action: _InlineNavButton(
+      action: CntActionLink(
         label: 'Risco',
         onTap: () => context.go(AppDestination.risco.path),
       ),
@@ -459,81 +290,68 @@ class PortfolioHealthRiskCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        CntEqualHeightRow(
+          gap: 10,
           children: [
-            Expanded(
-              child: _RiskMetricCell(
-                loading: summary == null,
-                label: 'Volatilidade anual',
-                value: metrics.volatilityPct == null
-                    ? 'N/D'
-                    : CntFormat.percent(metrics.volatilityPct!, decimals: 1),
-                caption: metrics.volatilityPct == null
-                    ? 'Série insuficiente'
-                    : 'Desvio padrão da série',
-                valueColor: c.textPrimary,
-              ),
+            _RiskMetricCell(
+              loading: summary == null,
+              label: 'Volatilidade anual',
+              value: metrics.volatilityPct == null
+                  ? 'N/D'
+                  : CntFormat.percent(metrics.volatilityPct!, decimals: 1),
+              caption: metrics.volatilityPct == null
+                  ? 'Série insuficiente'
+                  : 'Desvio padrão da série',
+              valueColor: c.textPrimary,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _RiskMetricCell(
-                loading: summary == null,
-                label: 'Índice de Sharpe',
-                value: metrics.sharpe == null
-                    ? 'N/D'
-                    : CntFormat.decimal(metrics.sharpe!, decimals: 2),
-                caption: metrics.sharpe == null
-                    ? 'Série insuficiente'
-                    : 'Excesso sobre CDI · anualizado',
-                valueColor: metrics.sharpe == null
-                    ? c.textSecondary
-                    : metrics.sharpe! >= 1
-                    ? c.positive
-                    : metrics.sharpe! >= 0.4
-                    ? c.warning
-                    : c.textPrimary,
-              ),
+            _RiskMetricCell(
+              loading: summary == null,
+              label: 'Índice de Sharpe',
+              value: metrics.sharpe == null
+                  ? 'N/D'
+                  : CntFormat.decimal(metrics.sharpe!, decimals: 2),
+              caption: metrics.sharpe == null
+                  ? 'Série insuficiente'
+                  : 'Excesso sobre CDI · anualizado',
+              valueColor: metrics.sharpe == null
+                  ? c.textSecondary
+                  : metrics.sharpe! >= 1
+                  ? c.positive
+                  : metrics.sharpe! >= 0.4
+                  ? c.warning
+                  : c.textPrimary,
             ),
           ],
         ),
         const SizedBox(height: 10),
-        Row(
+        CntEqualHeightRow(
+          gap: 10,
           children: [
-            Expanded(
-              child: _RiskMetricCell(
-                loading: summary == null,
-                label: 'Beta vs IBOV',
-                value: metrics.beta == null
-                    ? 'N/D'
-                    : CntFormat.decimal(metrics.beta!, decimals: 2),
-                caption: metrics.beta == null
-                    ? 'Sem série do IBOV'
-                    : 'Sensibilidade ao IBOV · índice de referência = 1',
-                valueColor: metrics.beta == null ? c.textSecondary : c.info,
-              ),
+            _RiskMetricCell(
+              loading: summary == null,
+              label: 'Beta vs IBOV',
+              value: metrics.beta == null
+                  ? 'N/D'
+                  : CntFormat.decimal(metrics.beta!, decimals: 2),
+              caption: metrics.beta == null
+                  ? 'Sem série do IBOV'
+                  : 'Sensibilidade ao IBOV · índice de referência = 1',
+              valueColor: metrics.beta == null ? c.textSecondary : c.info,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _RiskMetricCell(
-                loading: summary == null,
-                label: 'Índice HHI',
-                value: metrics.hhi <= 0
-                    ? "N/D"
-                    : CntFormat.decimal(metrics.hhi, decimals: 0),
-                caption: metrics.hhi <= 0 ? "Sem posição positiva" : hhiLabel,
-                valueColor: metrics.hhi <= 0 ? c.textSecondary : hhiColor,
-              ),
+            _RiskMetricCell(
+              loading: summary == null,
+              label: 'Índice HHI',
+              value: metrics.hhi <= 0
+                  ? "N/D"
+                  : CntFormat.decimal(metrics.hhi, decimals: 0),
+              caption: metrics.hhi <= 0 ? "Sem posição positiva" : hhiLabel,
+              valueColor: metrics.hhi <= 0 ? c.textSecondary : hhiColor,
             ),
           ],
         ),
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: c.elevated.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.borderSubtle, width: 1),
-          ),
+        CntCardSurface(
+          tone: CntCardTone.inset,
           child: Column(
             children: [
               Row(
@@ -542,7 +360,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'VaR Mensal (95%)',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      style: CntMetric.captionStyle(context),
                     ),
                   ),
                   if (summary == null)
@@ -560,6 +378,8 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                             ? 'N/D'
                             : '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
                         placeholder: 'R\$ •••',
+                        maxLines: null,
+                        overflow: TextOverflow.visible,
                         style: CntTheme.monoNum(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -579,9 +399,8 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Maior posição individual',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+
+                      style: CntMetric.captionStyle(context),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -595,8 +414,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                             metrics.topAssetTicker != null
                                 ? '${metrics.topAssetTicker} (${CntFormat.percent(metrics.topAssetWeightPct, decimals: 1)})'
                                 : 'N/D',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+
                             textAlign: TextAlign.right,
                             style: CntTheme.monoNum(
                               fontSize: 12,
@@ -631,55 +449,13 @@ class _RiskMetricCell extends StatelessWidget {
   final Color valueColor;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
-          ),
-          const SizedBox(height: 6),
-          if (loading)
-            CntAreaSkeleton.custom(
-              label: 'Carregando $label',
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 3,
-                children: [CntBone(.66, 22), CntBone(.88, 15)],
-              ),
-            )
-          else ...[
-            Text(
-              value,
-              style: CntTheme.monoNum(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: valueColor,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              caption,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CntKpiCard(
+    tone: CntCardTone.inset,
+    label: label,
+    valueColor: valueColor,
+    value: loading ? null : Text(value),
+    caption: Text(caption),
+  );
 }
 
 class _HealthMetrics {
@@ -912,10 +688,8 @@ class _MoverColumn extends StatelessWidget {
             ),
           )
         else
-          for (var i = 0; i < items.length; i++) ...[
+          for (var i = 0; i < items.length; i++)
             _MoverItemTile(asset: items[i]),
-            if (i < items.length - 1) const SizedBox(height: 8),
-          ],
       ],
     );
   }
@@ -931,64 +705,24 @@ class _MoverItemTile extends StatelessWidget {
     final c = context.cnt;
     final change = asset.effectiveDailyChangePct;
     final color = change >= 0 ? c.positive : c.negative;
-    final classColor =
-        CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(10),
-      haptic: CntHapticLevel.light,
+    return CntDataRow(
       onTap: () => context.go(
         '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(asset.ticker)}',
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: c.elevated.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: c.borderSubtle, width: 1),
+      child: CntRecord(
+        leading: CntAssetMonogram(
+          ticker: asset.ticker,
+          brandCode: asset.brandCode,
+          accentColor: c.assetClassColor(asset.assetClass.label),
+          size: 32,
         ),
-        child: Row(
-          children: [
-            CntAssetMonogram(
-              ticker: asset.ticker,
-              brandCode: asset.brandCode,
-              accentColor: classColor,
-              size: 30,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    asset.ticker,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    asset.sector,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              AppFormatters.percent(change),
-              style: CntTheme.monoNum(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
+        title: Text(asset.ticker),
+        subtitle: asset.sector.isEmpty
+            ? null
+            : Text(asset.sector, maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: Text(
+          AppFormatters.percent(change),
+          style: context.cntText.tableValue.copyWith(color: color),
         ),
       ),
     );
@@ -1036,7 +770,7 @@ class _TopPositionsCard extends StatelessWidget {
     return CntSectionCard(
       title: 'Principais Posições (Top 5)',
       subtitle: 'Maior representatividade patrimonial',
-      action: _InlineNavButton(
+      action: CntActionLink(
         label: 'Ver todos',
         onTap: () => context.go(AppDestination.ativos.path),
       ),
@@ -1048,11 +782,8 @@ class _TopPositionsCard extends StatelessWidget {
             )
           : Column(
               children: [
-                for (var i = 0; i < positions.length && i < 5; i++) ...[
+                for (var i = 0; i < positions.length && i < 5; i++)
                   _TopPositionRow(asset: positions[i]),
-                  if (i < math.min(positions.length, 5) - 1)
-                    Divider(height: 16, color: c.borderSubtle),
-                ],
               ],
             ),
     );
@@ -1069,102 +800,71 @@ class _TopPositionRow extends StatelessWidget {
     final c = context.cnt;
     final positive = asset.profitPct >= 0;
     final masked = context.select<PrivacyCubit, bool>((c) => c.state);
-    final classColor =
-        CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(10),
-      haptic: CntHapticLevel.light,
+    final t = context.cntText;
+    return CntDataRow(
       onTap: () => context.go(
         '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(asset.ticker)}',
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 420;
-            return Row(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final compact =
+              box.maxWidth < 420 * MediaQuery.textScalerOf(context).scale(1);
+          return CntRecord(
+            leading: CntAssetMonogram(
+              ticker: asset.ticker,
+              brandCode: asset.brandCode,
+              accentColor: c.assetClassColor(asset.assetClass.label),
+              size: 34,
+            ),
+            title: Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                CntAssetMonogram(
-                  ticker: asset.ticker,
-                  brandCode: asset.brandCode,
-                  accentColor: classColor,
-                  size: 34,
+                Text(asset.ticker),
+                CntMaskedValue(
+                  CntFormat.percent(asset.weightPct, decimals: 1),
+                  placeholder: '•••%',
+                  style: t.micro,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            asset.ticker,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: c.textPrimary,
-                            ),
-                          ),
-
-                          CntMaskedValue(
-                            CntFormat.percent(asset.weightPct, decimals: 1),
-                            placeholder: '•••%',
-                            style: CntTheme.monoNum(
-                              fontSize: 12,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        asset.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: c.textSecondary),
-                      ),
-                      if (compact && !masked)
-                        PositionSparkline(asset: asset, hideMissing: true),
-                    ],
-                  ),
-                ),
-                if (!compact && !masked) ...[
-                  const SizedBox(width: 10),
-                  PositionSparkline(asset: asset),
-                ],
-                const SizedBox(width: 12),
+              ],
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(asset.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (compact && !masked)
+                  PositionSparkline(asset: asset, hideMissing: true),
+              ],
+            ),
+            trailing: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              children: [
+                if (!compact && !masked) PositionSparkline(asset: asset),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 2,
                   children: [
                     CntMaskedValue(
                       AppFormatters.brl(asset.balanceBrl),
                       placeholder: 'R\$ •••',
-                      style: CntTheme.monoNum(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
+                      style: t.tableValue,
+                      maxLines: null,
+                      overflow: TextOverflow.clip,
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       AppFormatters.percent(asset.profitPct),
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                      style: t.labelSemiBold.copyWith(
                         color: positive ? c.positive : c.negative,
                       ),
                     ),
                   ],
                 ),
               ],
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1334,7 +1034,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
     return CntSectionCard(
       title: 'Pulso de Mercado & Focus BCB',
       subtitle: 'Referências macro e índices globais',
-      action: _InlineNavButton(
+      action: CntActionLink(
         label: 'Gráficos',
         onTap: () => context.go(AppDestination.mercado.path),
       ),
@@ -1446,9 +1146,7 @@ class _IndexMiniTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final change = item.change;
-    final positive = (change ?? 0) >= 0;
 
     final symbol = switch (item.label.toUpperCase()) {
       'IBOV' || 'IBOVESPA' => '^BVSP',
@@ -1460,59 +1158,21 @@ class _IndexMiniTile extends StatelessWidget {
     };
 
     return CntPressable(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: CntRadius.panels,
       haptic: CntHapticLevel.light,
       onTap: () => context.go(
         '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(symbol)}',
       ),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: c.elevated.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: c.borderSubtle, width: 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: c.textSecondary),
-            ),
-            const SizedBox(height: 6),
-            if (loading && item.value == '—')
-              CntAreaSkeleton.custom(
-                label: 'Carregando ${item.label}',
-                child: const Column(
-                  spacing: 3,
-                  children: [CntBone(.76, 18), CntBone(.45, 14)],
-                ),
-              )
-            else ...[
-              Text(
-                item.value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: CntTheme.monoNum(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: c.textPrimary,
-                ),
+      child: CntKpiCard(
+        tone: CntCardTone.inset,
+        label: item.label,
+        value: loading && item.value == '—' ? null : Text(item.value),
+        caption: change == null
+            ? const Text('—')
+            : CntMetricChange(
+                change: change,
+                child: Text(AppFormatters.percent(change)),
               ),
-              const SizedBox(height: 3),
-              Text(
-                change == null ? '—' : AppFormatters.percent(change),
-                style: CntTheme.monoNum(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: positive ? c.positive : c.negative,
-                ),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -1528,13 +1188,14 @@ class _RecentNewsPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
 
+    final t = context.cntText;
     final isMobile = MediaQuery.sizeOf(context).width < 768;
     final headlines = news.take(4).toList(growable: false);
 
     return CntSectionCard(
       title: 'Últimas Notícias e Fatos Relevantes',
       subtitle: 'Monitoramento contínuo da sua carteira e macroeconomia',
-      action: _InlineNavButton(
+      action: CntActionLink(
         label: 'Notícias',
         onTap: () => context.go(AppDestination.noticias.path),
       ),
@@ -1571,121 +1232,40 @@ class _RecentNewsPreviewCard extends StatelessWidget {
             )
           : Column(
               children: [
-                for (var i = 0; i < headlines.length; i++) ...[
-                  CntPressable(
-                    borderRadius: BorderRadius.circular(10),
-                    haptic: CntHapticLevel.light,
+                for (var i = 0; i < headlines.length; i++)
+                  CntDataRow(
+                    divider: i < headlines.length - 1,
                     onTap: () => context.go(AppDestination.noticias.path),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: isMobile
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: c.primarySoft,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        headlines[i].category,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
-                                          color: c.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: c.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 5,
+                      children: [
+                        Text(
+                          headlines[i].title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.bodySemiBold.copyWith(height: 1.35),
+                        ),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            if (headlines[i].category.isNotEmpty)
+                              Text(
+                                headlines[i].category,
+                                style: t.labelSemiBold.copyWith(
+                                  color: c.accent,
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  headlines[i].title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: c.textPrimary,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: c.primarySoft,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    headlines[i].category,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: c.primary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        headlines[i].title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: c.textPrimary,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: c.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                              ),
+                            Text(
+                              '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
+                              style: t.micro,
                             ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  if (i < headlines.length - 1)
-                    Divider(height: 14, color: c.borderSubtle),
-                ],
               ],
             ),
     );
@@ -1909,16 +1489,10 @@ class _TriadCard extends StatelessWidget {
     final c = context.cnt;
 
     return CntPressable(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: CntRadius.cards,
       haptic: CntHapticLevel.light,
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: c.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: c.borderSubtle, width: 1),
-        ),
+      child: CntCardSurface(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1931,26 +1505,10 @@ class _TriadCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: iconColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, size: 15, color: iconColor),
-                    ),
+                    CntCardIcon(icon, color: iconColor),
                     const SizedBox(width: 10),
                     Flexible(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: c.textPrimary,
-                        ),
-                      ),
+                      child: Text(title, style: context.cntText.bodySemiBold),
                     ),
                   ],
                 ),
@@ -1975,41 +1533,6 @@ class _TriadCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InlineNavButton extends StatelessWidget {
-  const _InlineNavButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    return CntPressable(
-      borderRadius: BorderRadius.circular(8),
-      haptic: CntHapticLevel.light,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: c.primary,
-              ),
-            ),
-            const SizedBox(width: 3),
-            Icon(LucideIcons.arrowRight, size: 13, color: c.primary),
           ],
         ),
       ),

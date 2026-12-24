@@ -1,4 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -91,7 +94,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   }
 
   double? get _resolvedPrice {
-    if (!widget.asset.lacksValuation && widget.asset.currentPrice > 0) return widget.asset.currentPrice;
+    if (!widget.asset.lacksValuation && widget.asset.currentPrice > 0) {
+      return widget.asset.currentPrice;
+    }
     final profilePrice = _marketProfile?.price;
     if (profilePrice != null && profilePrice > 0) return profilePrice;
     return null;
@@ -207,7 +212,6 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         ? _subTab
         : availableTabs.first.id;
     final dailyChange = asset.dailyChangePct;
-    final dailyPositive = dailyChange != null && dailyChange >= 0;
     final curveBadge = _formatCurveBadge(asset);
 
     final content = Column(
@@ -224,13 +228,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 8),
         ],
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: CntRadius.dialogs,
-            border: Border.all(color: c.borderSubtle, width: 1),
-          ),
+        CntCardSurface(
+          padding: EdgeInsets.all(context.cntDensity.compact ? 12 : 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -309,42 +308,21 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                         : profile.isTreasury
                                         ? 'PU ${_formatNative(asset, price)}'
                                         : _formatNative(asset, price),
-                                    style: CntTheme.monoNum(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.textPrimary,
+                                    style: context.cntText.kpiValueSm.copyWith(
+                                      fontSize: 20,
                                     ),
                                   ),
                                 if (profile.hasDailyChange &&
                                     !widget.marketOnly &&
                                     dailyChange != null)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        dailyPositive
-                                            ? LucideIcons.trendingUp
-                                            : LucideIcons.trendingDown,
-                                        size: 13,
-                                        color: dailyPositive
-                                            ? c.positive
-                                            : c.negative,
+                                  CntMetricChange(
+                                    change: dailyChange,
+                                    child: Text(
+                                      AppFormatters.percent(dailyChange),
+                                      key: const Key(
+                                        'raiox_header_daily_change',
                                       ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        AppFormatters.percent(dailyChange),
-                                        key: const Key(
-                                          'raiox_header_daily_change',
-                                        ),
-                                        style: CntTheme.monoNum(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: dailyPositive
-                                              ? c.positive
-                                              : c.negative,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                 if (asset.currency == CurrencyCode.usd &&
                                     asset.fxRate > 0)
@@ -403,10 +381,17 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       ),
                     ],
                   ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
+                  CntActionGroup(
+                    primary: FilledButton.icon(
+                      onPressed: () => QuickComposerSheet.show(
+                        context,
+                        initialTicker: asset.ticker,
+                        initialAssetClass: asset.assetClass,
+                      ),
+                      icon: const Icon(LucideIcons.plus),
+                      label: const Text('Lançar'),
+                    ),
+                    secondary: [
                       if (profile.isFixedIncome || profile.isTreasury)
                         OutlinedButton.icon(
                           key: const Key('configure_valuation_button'),
@@ -447,18 +432,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                   '${AppDestination.explorar.path}?tab=alertas&ticker=${Uri.encodeComponent(asset.ticker)}',
                                 );
                               },
-                          icon: const Icon(LucideIcons.bell, size: 15),
+                          icon: const Icon(LucideIcons.bell),
                           label: const Text('Alerta'),
                         ),
-                      FilledButton.icon(
-                        onPressed: () => QuickComposerSheet.show(
-                          context,
-                          initialTicker: asset.ticker,
-                          initialAssetClass: asset.assetClass,
-                        ),
-                        icon: const Icon(LucideIcons.plus, size: 15),
-                        label: const Text('Lançar'),
-                      ),
                     ],
                   ),
                 ],
@@ -602,6 +578,17 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final bloc = context.read<PortfolioBloc>();
 
     var selectedCurve = asset.yieldCurve?.curveType ?? YieldCurveType.pctCdi;
+    final rateFocus = FocusNode();
+    final balanceFocus = FocusNode();
+    var attempted = false;
+    double? parse(String raw) =>
+        double.tryParse(raw.trim().replaceAll('.', '').replaceAll(',', '.'));
+    bool invalid(String raw) {
+      final value = parse(raw);
+      return raw.trim().isNotEmpty &&
+          (value == null || !value.isFinite || value < 0);
+    }
+
     final rateCtrl = TextEditingController(
       text: asset.yieldCurve != null
           ? asset.yieldCurve!.rateValue.toStringAsFixed(2).replaceAll('.', ',')
@@ -666,63 +653,72 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                 ],
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: rateCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Taxa da curva (ex.: 100 para 100% CDI ou 12,5)',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              CntFieldWell(
+                label: 'Taxa da curva',
+                suffixText: selectedCurve == YieldCurveType.pctCdi
+                    ? '% CDI'
+                    : '% a.a.',
+                helperText: selectedCurve == YieldCurveType.pctCdi
+                    ? 'Digite 100 para acompanhar 100% do CDI.'
+                    : 'Use vírgula para separar os decimais.',
+                errorText: attempted && invalid(rateCtrl.text)
+                    ? 'Informe uma taxa igual ou maior que zero.'
+                    : null,
+                child: TextField(
+                  controller: rateCtrl,
+                  focusNode: rateFocus,
+                  textInputAction: TextInputAction.next,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  style: t.tableValue,
+                  onChanged: (_) {
+                    if (attempted) setModalState(() {});
+                  },
+                  decoration: CntFieldWell.innerDecoration(
+                    context,
+                    hintText: selectedCurve == YieldCurveType.pctCdi
+                        ? '100'
+                        : '12,5',
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: balanceCtrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Saldo atual manual em R\$ (opcional)',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 14),
+              CntFieldWell(
+                label: 'Saldo atual manual',
+                prefixText: r'R$',
+                hint: 'Opcional',
+                errorText: attempted && invalid(balanceCtrl.text)
+                    ? 'Informe um saldo igual ou maior que zero.'
+                    : null,
+                child: TextField(
+                  controller: balanceCtrl,
+                  focusNode: balanceFocus,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) {
+                    if (attempted) setModalState(() {});
+                  },
+                  style: t.tableValue,
+                  decoration: CntFieldWell.innerDecoration(
+                    context,
+                    hintText: '0,00',
                   ),
                 ),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () {
-                  final parsedRate = double.tryParse(
-                    rateCtrl.text
-                        .trim()
-                        .replaceAll('.', '')
-                        .replaceAll(',', '.'),
-                  );
-                  final parsedBal = double.tryParse(
-                    balanceCtrl.text
-                        .trim()
-                        .replaceAll('.', '')
-                        .replaceAll(',', '.'),
-                  );
-                  if ((balanceCtrl.text.trim().isNotEmpty &&
-                          (parsedBal == null ||
-                              !parsedBal.isFinite ||
-                              parsedBal < 0)) ||
-                      (rateCtrl.text.trim().isNotEmpty &&
-                          (parsedRate == null ||
-                              !parsedRate.isFinite ||
-                              parsedRate < 0))) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Revise o saldo e a taxa antes de salvar.',
-                        ),
-                      ),
+                  if (invalid(rateCtrl.text) || invalid(balanceCtrl.text)) {
+                    setModalState(() => attempted = true);
+                    focusInvalidField(
+                      invalid(rateCtrl.text) ? rateFocus : balanceFocus,
                     );
                     return;
                   }
+                  final parsedRate = parse(rateCtrl.text);
+                  final parsedBal = parse(balanceCtrl.text);
                   final hasManualBal = parsedBal != null;
                   bloc.add(
                     PortfolioAssetValuationUpdated(
@@ -751,6 +747,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       ),
     );
 
+    rateFocus.dispose();
+    balanceFocus.dispose();
     rateCtrl.dispose();
     balanceCtrl.dispose();
   }
@@ -784,25 +782,28 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     BuildContext context,
     PortfolioAssetEntity asset,
   ) {
-    final c = context.cnt;
     final profile = asset.effectiveDisplayProfile;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.52),
-        borderRadius: CntRadius.cards,
-        border: Border.all(color: c.borderSubtle, width: 1),
-      ),
+    return CntCardSurface(
+      tone: CntCardTone.inset,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final cols = constraints.maxWidth >= 560 ? 4 : 2;
+          final width =
+              constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+          final cols = width >= 560 ? 4 : 2;
           final cells = profile.isFixedIncome
               ? _buildFixedIncomeStripCells(context, asset)
               : profile.isTreasury
               ? _buildTreasuryStripCells(context, asset, cols: cols)
               : _buildListedStripCells(context, asset, cols: cols);
 
+          if (width < 245) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: cells,
+            );
+          }
           if (cols == 4) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -865,15 +866,19 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Saldo bruto',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
-          CntMaskedValue(
-            AppFormatters.brl(asset.balanceBrl),
-            style: CntTheme.monoNum(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: c.textPrimary,
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: CntMaskedValue(
+              AppFormatters.brl(asset.balanceBrl),
+              overflow: TextOverflow.visible,
+              style: context.cntText.tableValue.copyWith(
+                fontSize: 18,
+                color: c.textPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -888,15 +893,19 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Valor aplicado',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
-          CntMaskedValue(
-            AppFormatters.brl(asset.investedBrl),
-            style: CntTheme.monoNum(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: c.textPrimary,
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: CntMaskedValue(
+              AppFormatters.brl(asset.investedBrl),
+              overflow: TextOverflow.visible,
+              style: context.cntText.tableValue.copyWith(
+                fontSize: 18,
+                color: c.textPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -911,7 +920,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Rentabilidade (TWR)',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
           Text(
@@ -943,15 +952,19 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Rendimento líquido',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
-          CntMaskedValue(
-            AppFormatters.brl(netProfit),
-            style: CntTheme.monoNum(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: netProfit >= 0 ? c.positive : c.negative,
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: CntMaskedValue(
+              AppFormatters.brl(netProfit),
+              overflow: TextOverflow.visible,
+              style: context.cntText.tableValue.copyWith(
+                fontSize: 18,
+                color: netProfit >= 0 ? c.positive : c.negative,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -986,15 +999,19 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Saldo bruto',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
-          CntMaskedValue(
-            AppFormatters.brl(asset.balanceBrl),
-            style: CntTheme.monoNum(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: c.textPrimary,
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: CntMaskedValue(
+              AppFormatters.brl(asset.balanceBrl),
+              overflow: TextOverflow.visible,
+              style: context.cntText.tableValue.copyWith(
+                fontSize: 18,
+                color: c.textPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -1009,7 +1026,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'PU médio vs Atual',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
           if (cols == 2) ...[
@@ -1032,8 +1049,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ] else
             Text(
               '${AppFormatters.brl(asset.avgPrice)} → ${AppFormatters.brl(asset.currentPrice)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+
               style: CntTheme.monoNum(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -1052,7 +1068,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Rentabilidade (TWR)',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
           Text(
@@ -1083,15 +1099,19 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         children: [
           Text(
             'Valor aplicado',
-            style: TextStyle(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
-          CntMaskedValue(
-            AppFormatters.brl(asset.investedBrl),
-            style: CntTheme.monoNum(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: c.textPrimary,
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: CntMaskedValue(
+              AppFormatters.brl(asset.investedBrl),
+              overflow: TextOverflow.visible,
+              style: context.cntText.tableValue.copyWith(
+                fontSize: 18,
+                color: c.textPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -1320,13 +1340,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final grahamPrice = valuation?.grahamPrice;
     final bazinMargin = valuation?.bazinMarginPct;
     final grahamMargin = valuation?.grahamMarginPct;
-    final bazinCard = Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.35),
-        borderRadius: CntRadius.cards,
-        border: Border.all(color: c.borderSubtle),
-      ),
+    final bazinCard = CntCardSurface(
+      tone: CntCardTone.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1410,11 +1425,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               children: [
                 Text(
                   bazinPrice != null ? AppFormatters.brl(bazinPrice) : '—',
-                  style: CntTheme.monoNum(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary,
-                  ),
+                  style: context.cntText.kpiValueSm.copyWith(fontSize: 22),
                 ),
                 if (bazinMargin != null)
                   Text(
@@ -1438,13 +1449,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       ),
     );
 
-    final grahamCard = Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.35),
-        borderRadius: CntRadius.cards,
-        border: Border.all(color: c.borderSubtle),
-      ),
+    final grahamCard = CntCardSurface(
+      tone: CntCardTone.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1484,11 +1490,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       : grahamPrice != null
                       ? AppFormatters.brl(grahamPrice)
                       : '—',
-                  style: CntTheme.monoNum(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: c.textPrimary,
-                  ),
+                  style: context.cntText.kpiValueSm.copyWith(fontSize: 22),
                 ),
                 if (grahamMargin != null)
                   Text(
@@ -1732,39 +1734,15 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             runSpacing: 10,
             children: [
               for (final m in multiples)
-                Container(
-                  width: box.maxWidth < 250
+                SizedBox(
+                  width:
+                      box.maxWidth < MediaQuery.textScalerOf(context).scale(250)
                       ? box.maxWidth
                       : (box.maxWidth - 10) / 2,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: c.elevated.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.borderSubtle),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        m.label,
-                        style: TextStyle(fontSize: 12, color: c.textSecondary),
-                      ),
-                      const SizedBox(height: 5),
-                      if (_pending && m.value == '—')
-                        CntAreaSkeleton.custom(
-                          label: 'Carregando ${m.label}',
-                          child: const CntBone(.6, 19),
-                        )
-                      else
-                        Text(
-                          m.value,
-                          style: CntTheme.monoNum(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                    ],
+                  child: CntKpiCard(
+                    tone: CntCardTone.inset,
+                    label: m.label,
+                    value: _pending && m.value == '—' ? null : Text(m.value),
                   ),
                 ),
             ],
@@ -1872,60 +1850,34 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               filterKey: asset.ticker,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, tx, index) {
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${tx.type.label} · ${CntFormat.dateBr(tx.date)}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: c.textPrimary,
-                                  ),
-                                ),
-                                if (tx.notes.isNotEmpty)
-                                  Text(
-                                    tx.notes,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: c.textSecondary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          CntMaskedValue(
-                            AppFormatters.brl(tx.totalBrl),
-                            placeholder: 'R\$ •••',
-                            style: CntTheme.monoNum(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: tx.type.isIncome
-                                  ? c.positive
-                                  : c.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
+              itemBuilder: (context, tx, index) => CntDataRow(
+                index: index,
+                inset: 12,
+                divider: index < transactions.length - 1,
+                child: CntRecord(
+                  title: Text(
+                    '${tx.type.label} · ${CntFormat.dateBr(tx.date)}',
+                    style: context.cntText.labelSemiBold,
+                  ),
+                  subtitle:
+                      tx.notes.isEmpty || context.watch<PrivacyCubit>().state
+                      ? null
+                      : Text(
+                          tx.notes,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                  trailing: CntMaskedValue(
+                    AppFormatters.brl(tx.totalBrl),
+                    placeholder: 'R\$ •••',
+                    maxLines: null,
+                    overflow: TextOverflow.clip,
+                    style: context.cntText.tableValue.copyWith(
+                      color: tx.type.isIncome ? c.positive : c.textPrimary,
                     ),
-                    if (index < transactions.length - 1)
-                      Divider(height: 1, color: c.borderSubtle),
-                  ],
-                );
-              },
+                  ),
+                ),
+              ),
             ),
           ),
       ],
