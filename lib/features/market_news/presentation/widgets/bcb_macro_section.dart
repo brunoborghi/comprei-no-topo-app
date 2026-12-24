@@ -8,32 +8,26 @@ class BcbMacroAndEttjSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final width =
-        MediaQuery.sizeOf(context).width /
-        MediaQuery.textScalerOf(context).scale(1);
-    final isDesktop = width >= 900;
-
-    Widget rateGrid(List<Widget> rateCards) => width < 340
-        ? Column(
+    Widget rateGrid(List<Widget> rates) => LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+        if (width >= 780) return CntEqualHeightRow(gap: 20, children: rates);
+        if (width < 304) {
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: rateCards,
-          )
-        : isDesktop
-        ? CntEqualHeightRow(gap: 12, children: rateCards)
-        : Column(
-            children: [
-              CntEqualHeightRow(
-                gap: 10,
-                children: [rateCards[0], rateCards[1]],
-              ),
-              const SizedBox(height: 10),
-              CntEqualHeightRow(
-                gap: 10,
-                children: [rateCards[2], rateCards[3]],
-              ),
-            ],
+            spacing: 18,
+            children: rates,
           );
+        }
+        return Column(
+          spacing: 18,
+          children: [
+            CntEqualHeightRow(gap: 12, children: rates.take(2).toList()),
+            CntEqualHeightRow(gap: 12, children: rates.skip(2).toList()),
+          ],
+        );
+      },
+    );
     return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
       builder: (context, state) {
         final macro = state.macro;
@@ -101,24 +95,26 @@ class BcbMacroAndEttjSection extends StatelessWidget {
                     context.read<MarketIntelligenceCubit>().loadAll(),
               ),
             CntSectionCard(
+              embedded: true,
               title: 'Indicadores macroeconômicos',
               subtitle: macro == null
                   ? 'Consultando taxas e curva de juros…'
                   : macro.source == 'reference'
                   ? 'Dados ilustrativos · série de referência'
                   : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
-              action: OutlinedButton.icon(
+              action: TextButton.icon(
                 onPressed: state.waitingFor(MarketSection.macro)
                     ? null
                     : () => context.read<MarketIntelligenceCubit>().loadAll(),
                 icon: const Icon(LucideIcons.refreshCw, size: 14),
-                label: const Text('Atualizar'),
+                label: const Text('Atualizar taxas'),
               ),
               child: rateGrid(rateCards),
             ),
             if (macro == null || macro.yieldCurves.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 28),
               CntSectionCard(
+                embedded: true,
                 title: 'Curva de Juros ETTJ',
                 subtitle: 'Prefixado, juro real e inflação implícita por prazo. A curva pode incluir valores de referência.',
                 loadingPlaceholder: macro == null
@@ -171,8 +167,7 @@ class _MacroRateTile extends StatelessWidget {
   final Object? source;
 
   @override
-  Widget build(BuildContext context) => CntKpiCard(
-    tone: CntCardTone.inset,
+  Widget build(BuildContext context) => CntMetric(
     label: label,
     valueColor: accent,
     value: value == null ? null : Text(value!),

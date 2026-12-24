@@ -104,7 +104,7 @@ class CatalogApp extends StatelessWidget {
           ),
           themes: const [
             WidgetbookTheme(name: 'Grafite sóbrio', data: 'dark'),
-            WidgetbookTheme(name: 'Papel quente', data: 'light'),
+            WidgetbookTheme(name: 'Claro', data: 'light'),
             WidgetbookTheme(name: 'Grafite alto contraste', data: 'dark-hc'),
             WidgetbookTheme(name: 'Papel alto contraste', data: 'light-hc'),
           ],

@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -126,28 +126,6 @@ class FireSimulatorPage extends StatelessWidget {
   }
 }
 
-Widget _fireGrid(double width, List<Widget> cards) {
-  if (width < 312) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: cards,
-    );
-  }
-  // The strip is inside the page padding (24 on each side at desktop width).
-  if (width >= 1040 - 48) {
-    return CntEqualHeightRow(gap: 12, children: cards);
-  }
-
-  return Column(
-    children: [
-      CntEqualHeightRow(gap: 12, children: [cards[0], cards[1]]),
-      const SizedBox(height: 12),
-      CntEqualHeightRow(gap: 12, children: [cards[2], cards[3]]),
-    ],
-  );
-}
-
 class FireKpiStrip extends StatelessWidget {
   const FireKpiStrip({super.key, this.data, this.years = 30});
   final int years;
@@ -166,9 +144,8 @@ class FireKpiStrip extends StatelessWidget {
     final c = context.cnt;
 
     final cards = [
-      CntKpiCard(
+      CntMetric(
         label: 'Patrimônio FIRE',
-        icon: LucideIcons.flame,
         tone: CntCardTone.featured,
         value: data == null
             ? null
@@ -182,9 +159,8 @@ class FireKpiStrip extends StatelessWidget {
                 overflow: TextOverflow.visible,
               ),
       ),
-      CntKpiCard(
+      CntMetric(
         label: 'Prazo Base',
-        icon: LucideIcons.clock,
 
         value: data == null ? null : _FireDeadline(data.baseTimeLabel),
         caption: data == null
@@ -193,17 +169,15 @@ class FireKpiStrip extends StatelessWidget {
                 'Juro real ${CntFormat.percent(data.realReturnPct, decimals: 1)} a.a.',
               ),
       ),
-      CntKpiCard(
+      CntMetric(
         label: 'Cenário Otimista',
-        icon: LucideIcons.trendingUp,
         valueColor: c.positive,
 
         value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
         caption: const Text('+2,0 pp retorno real'),
       ),
-      CntKpiCard(
+      CntMetric(
         label: 'Retirada mensal',
-        icon: LucideIcons.coins,
 
         value: data == null
             ? null
@@ -216,10 +190,13 @@ class FireKpiStrip extends StatelessWidget {
     ];
 
     return LayoutBuilder(
-      builder: (_, box) => _fireGrid(
-        box.maxWidth / MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
-        cards,
-      ),
+      builder: (context, box) {
+        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+        return CntMetricGrid(
+          minWidth: width >= 992 ? 240 : (width / 2 - 10).clamp(144, 490),
+          children: cards,
+        );
+      },
     );
   }
 }
@@ -328,7 +305,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final isDesktop = width >= 1040;
+        final isDesktop = width >= MediaQuery.textScalerOf(context).scale(1040);
         final scenarioSource = widget.loading
             ? 'Consultando a carteira'
             : goal.revision == null
@@ -341,13 +318,40 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const CntPortfolioBackLinks(),
-              const SizedBox(height: 12),
-              CntNotice(
-                type: CntNoticeType.info,
-                message:
-                    '$scenarioSource · Simulação em reais de hoje, com a inflação já descontada. Alterar o cenário não modifica a meta.',
+              if (context.findAncestorWidgetOfExactType<AppShell>() ==
+                  null) ...[
+                const CntPortfolioBackLinks(),
+                const SizedBox(height: 12),
+              ],
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 16,
+                runSpacing: 10,
+                children: [
+                  Text('Independência financeira', style: t.headerTitle),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.target,
+                        size: 16,
+                        color: context.cnt.primary,
+                      ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(scenarioSource, style: t.labelSemiBold),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+              const SizedBox(height: 6),
+              Text(
+                'Valores em reais de hoje, já descontada a inflação. A simulação não altera sua meta.',
+                style: t.label,
+              ),
+              const SizedBox(height: 12),
               if (widget.notice != null) widget.notice!,
               const SizedBox(height: 12),
               // Reactive 60 FPS section driven purely by local ValueNotifier (Lei P4)
@@ -409,9 +413,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                                 realReturnPct: draft.expectedRealReturnPct,
                               ),
                       ),
-                      const SizedBox(height: 16),
+                      Divider(height: 40, color: context.cnt.borderSubtle),
                       if (isDesktop)
                         CntEqualHeightRow(
+                          gap: 36,
                           flexes: const [4, 7],
                           children: [
                             _buildControlsCard(context, draft),
@@ -433,9 +438,11 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                         const SizedBox(height: 16),
                         _buildControlsCard(context, draft),
                       ],
-                      const SizedBox(height: 16),
+                      if (!widget.loading)
+                        Divider(height: 42, color: context.cnt.borderSubtle),
                       if (!widget.loading)
                         CntSectionCard(
+                          embedded: true,
                           title: 'Resultado em ${now.year + _years}',
                           subtitle: 'Estimado com base nos aportes e no retorno real escolhido.',
                           child: Column(
@@ -525,8 +532,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                                   ),
                                 ),
                               const SizedBox(height: 12),
-                              OutlinedButton(
-                                child: const Text('Premissas do cálculo'),
+                              TextButton.icon(
+                                icon: const Icon(LucideIcons.info, size: 16),
+                                label: const Text('Premissas do cálculo'),
                                 onPressed: () => showCntRightDrawer<void>(
                                   context: context,
                                   title: 'Premissas do cálculo',
@@ -543,10 +551,11 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
-
+              if (!widget.loading)
+                Divider(height: 42, color: context.cnt.borderSubtle),
               if (!widget.loading)
                 CntSectionCard(
+                  embedded: true,
                   title: 'Renda da carteira',
                   subtitle: received == null && announced == null
                       ? 'Proventos indisponíveis'
@@ -562,13 +571,23 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final item in [
-                              ('Recebido em 12 meses', received),
-                              ('Anunciado a receber', announced),
-                            ])
-                              Text('${item.$1} · ${item.$2 ?? "indisponível"}'),
+                            CntMetricGrid(
+                              minWidth: 180,
+                              children: [
+                                for (final item in [
+                                  ('Recebido em 12 meses', received),
+                                  ('Anunciado a receber', announced),
+                                ])
+                                  CntMetric(
+                                    tone: CntCardTone.inset,
+                                    label: item.$1,
+                                    value: Text(item.$2 ?? 'Indisponível'),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
                             if (income != null)
-                              OutlinedButton(
+                              TextButton(
                                 onPressed: () => showCntRightDrawer<void>(
                                   context: context,
                                   title: 'Detalhes dos proventos',
@@ -598,10 +617,11 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                           ],
                         ),
                 ),
-              const SizedBox(height: 16),
-              // 3. NÚMERO MÁGICO — RESPONSIVE 2–3 COLUMN GRID ON DESKTOP
+              if (!widget.loading)
+                Divider(height: 42, color: context.cnt.borderSubtle),
               if (!widget.loading)
                 CntSectionCard(
+                  embedded: true,
                   title: 'Número Mágico — Efeito Bola de Neve',
                   subtitle: 'Estimativa para comprar uma unidade por mês ao preço atual. Extrapolação pelo DY anual informado e pela posição atual. Sem reinvestimento automático.',
                   child: isMasked
@@ -647,9 +667,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: c.elevated.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: c.borderSubtle),
+          color: c.elevated,
+          borderRadius: CntRadius.panels,
+          border: c.highContrast ? Border.all(color: c.borderStrong) : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -917,6 +937,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     final t = context.cntText;
 
     return CntSectionCard(
+      embedded: true,
       title: 'Parâmetros da Simulação',
       subtitle: 'Alterações locais, válidas enquanto esta tela estiver aberta.',
       child: Column(
@@ -1087,8 +1108,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     required bool isMasked,
   }) {
     return CntSectionCard(
+      embedded: true,
       title: 'Projeção Patrimonial FIRE',
-      subtitle: 'Simulação em R\$ de hoje por ano. O saldo depende dos aportes e do retorno real escolhido.',
+      subtitle: 'Escolha o prazo para comparar o saldo projetado com a meta.',
       child: Column(
         children: [
           CntSegmentedTabs<int>(

@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 import '../widgets/asset_comparison.dart';
@@ -342,8 +340,9 @@ class _ExploreViewState extends State<_ExploreView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: pad),
+                    padding: EdgeInsets.fromLTRB(pad, 10, pad, 0),
                     child: CntUnderlineTabs<_ExploreSubTab>(
+                      expand: false,
                       wrap: false,
                       selected: _tab,
                       onChanged: (t) {
@@ -358,7 +357,7 @@ class _ExploreViewState extends State<_ExploreView> {
                       items: [
                         (
                           id: _ExploreSubTab.buscador,
-                          label: width < 768 ? 'Buscar' : 'Buscador (Screener)',
+                          label: width < 768 ? 'Buscar' : 'Buscar ativos',
                           count: null,
                         ),
                         (
@@ -379,6 +378,19 @@ class _ExploreViewState extends State<_ExploreView> {
                       ],
                     ),
                   ),
+                  if (state.compareTickers.isNotEmpty &&
+                      (_tab == _ExploreSubTab.buscador ||
+                          _tab == _ExploreSubTab.fiis))
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(pad, 10, pad, 0),
+                      child: _ComparisonSelection(
+                        tickers: state.compareTickers,
+                        onRemove: context
+                            .read<ExploreCubit>()
+                            .toggleCompareTicker,
+                        onOpen: () => _switchTab(_ExploreSubTab.comparador),
+                      ),
+                    ),
                   Expanded(
                     child: SingleChildScrollView(
                       controller: _scroll,
@@ -531,6 +543,7 @@ class _ExploreViewState extends State<_ExploreView> {
           .toList(),
     );
     return CntSectionCard(
+      embedded: true,
       title: 'Radar de Fundos Imobiliários (FIIs)',
       subtitle: state.loadingFiis && allFiis.isEmpty
           ? 'Buscando fundos…'
@@ -1344,6 +1357,7 @@ class _ExploreViewState extends State<_ExploreView> {
     }
 
     return CntSectionCard(
+      embedded: true,
       title: 'Comparar até 4 ativos',
       subtitle: 'Destaques comparam valores da mesma classe. N/D indica dado indisponível. Sem data confirmada, o período fica em branco.',
       child: waitingForCatalog
@@ -1407,9 +1421,9 @@ class _ExploreViewState extends State<_ExploreView> {
                   children: [
                     for (final s in items)
                       () {
-                        final classColor =
-                            CntColors.assetClassColors[s.assetClass.label] ??
-                            c.primary;
+                        final classColor = c.assetClassColor(
+                          s.assetClass.label,
+                        );
                         final wins = winCounts[s.ticker] ?? 0;
                         final priceStr = s.metric(ScreenerMetric.price) == null
                             ? "N/D"
@@ -1419,9 +1433,12 @@ class _ExploreViewState extends State<_ExploreView> {
                         return Container(
                           width: isMobile ? double.infinity : 228,
                           padding: const EdgeInsets.all(12),
-                          decoration: CntCardSurface.decoration(
-                            c,
-                            tone: CntCardTone.inset,
+                          decoration: BoxDecoration(
+                            color: c.elevated,
+                            borderRadius: CntRadius.panels,
+                            border: c.highContrast
+                                ? Border.all(color: c.borderStrong)
+                                : null,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1655,7 +1672,8 @@ class _ExploreViewState extends State<_ExploreView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CntSectionCard(
-          title: 'Criar Novo Alerta de Preço',
+          embedded: true,
+          title: 'Criar alerta de preço',
           subtitle: 'Informe o ticker, a condição e o preço-alvo. O alerta não executa operações.',
           child: LayoutBuilder(
             builder: (ctx, box) {
@@ -1844,6 +1862,7 @@ class _ExploreViewState extends State<_ExploreView> {
             alertsState.errorMessage == null ||
             alertsState.alerts.isNotEmpty)
           CntSectionCard(
+            embedded: true,
             title: waitingForAlerts
                 ? 'Alertas Monitorados'
                 : 'Alertas Monitorados (${alertsState.evaluated.length})',
@@ -2022,6 +2041,55 @@ class _ExploreViewState extends State<_ExploreView> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Keep the selection accessible across searches and pages of results.
+class _ComparisonSelection extends StatelessWidget {
+  const _ComparisonSelection({
+    required this.tickers,
+    required this.onRemove,
+    required this.onOpen,
+  });
+
+  final List<String> tickers;
+  final ValueChanged<String> onRemove;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 6,
+              children: [
+                for (final ticker in tickers)
+                  CntFilterChip(
+                    selected: true,
+                    label: ticker,
+                    removeTooltip: 'Retirar $ticker da comparação',
+                    onTap: () => onRemove(ticker),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: TextButton(
+            onPressed: onOpen,
+            child: Text(
+              'Comparar (${tickers.length}/4)',
+              style: context.cntText.labelSemiBold.copyWith(color: c.primary),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

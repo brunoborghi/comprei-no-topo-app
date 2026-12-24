@@ -60,6 +60,7 @@ class _AdminRestrictedView extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: CntSectionCard(
             key: const Key('admin_page_restricted'),
+            embedded: true,
             title: 'Acesso Restrito',
             subtitle: 'Área exclusiva para administradores da plataforma',
             child: Row(
@@ -89,8 +90,6 @@ class _AdminPanelContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 768;
     final c = context.cnt;
-    final t = context.cntText;
-
     return SingleChildScrollView(
       padding: EdgeInsets.all(isWide ? 24 : 16),
       child: Column(
@@ -98,31 +97,10 @@ class _AdminPanelContent extends StatelessWidget {
         children: [
           AdminStatusCard(checkingAccess: checkingAccess),
           if (!checkingAccess) ...[
-            const SizedBox(height: 16),
+            Divider(height: 40, color: c.borderSubtle),
             const DividendReconciliationPanel(),
-            const SizedBox(height: 16),
+            Divider(height: 40, color: c.borderSubtle),
             const DumpsHubTab(),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.borderSubtle),
-              ),
-              child: Row(
-                children: [
-                  Icon(LucideIcons.info, size: 16, color: c.textSecondary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Os arquivos enviados aqui atualizam as informações de mercado e proventos de todos os investidores.',
-                      style: t.micro.copyWith(color: c.textSecondary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: 24),
           ],
         ],
@@ -131,8 +109,8 @@ class _AdminPanelContent extends StatelessWidget {
   }
 }
 
-class _AdminMetricPill extends StatelessWidget {
-  const _AdminMetricPill({
+class _AdminMetric extends StatelessWidget {
+  const _AdminMetric({
     required this.icon,
     required this.label,
     required this.value,
@@ -148,30 +126,27 @@ class _AdminMetricPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CntCardSurface(
-      tone: CntCardTone.inset,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CntCardIcon(icon, color: color),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: CntMetric.captionStyle(context)),
-                const SizedBox(height: 2),
-                CntPending(
-                  loading: pending,
-                  label: 'Verificando $label',
-                  placeholder: const SizedBox(width: 96, child: CntBone(1, 15)),
-                  child: Text(value, style: context.cntText.bodySemiBold),
-                ),
-              ],
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CntCardIcon(icon, color: color),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: CntMetric.captionStyle(context)),
+              const SizedBox(height: 2),
+              CntPending(
+                loading: pending,
+                label: 'Verificando $label',
+                placeholder: const SizedBox(width: 96, child: CntBone(1, 15)),
+                child: Text(value, style: context.cntText.bodySemiBold),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -191,18 +166,15 @@ class AdminStatusCard extends StatelessWidget {
     final online = health == HealthLoadStatus.online;
     return CntSectionCard(
       key: const Key('admin_api_health_card'),
+      embedded: true,
       title: 'Administração da plataforma',
-      subtitle: checkingAccess ? 'Verificando acesso à administração' : 'Alterar fontes, arquivos ou dados consolidados afeta todos os investidores.',
+      subtitle: checkingAccess ? 'Verificando acesso à administração' : 'Alterações em fontes, arquivos e dados consolidados afetam todos os investidores.',
       child: Wrap(
-        spacing: 16,
-        runSpacing: 12,
+        spacing: 32,
+        runSpacing: 16,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (health == HealthLoadStatus.offline)
-            OutlinedButton(
-              onPressed: context.read<ApiHealthCubit>().checkHealth,
-              child: const Text('Verificar conexão'),
-            ),
-          _AdminMetricPill(
+          _AdminMetric(
             icon: LucideIcons.server,
             label: 'Status da API',
             pending:
@@ -215,13 +187,19 @@ class AdminStatusCard extends StatelessWidget {
                 ? c.warning
                 : c.textSecondary,
           ),
-          _AdminMetricPill(
+          if (health == HealthLoadStatus.offline)
+            TextButton.icon(
+              onPressed: context.read<ApiHealthCubit>().checkHealth,
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              label: const Text('Verificar conexão'),
+            ),
+          _AdminMetric(
             icon: LucideIcons.database,
             label: 'Escopo',
             value: 'Dados compartilhados',
             color: c.primary,
           ),
-          _AdminMetricPill(
+          _AdminMetric(
             icon: LucideIcons.shieldCheck,
             label: 'Perfil',
             pending: checkingAccess,

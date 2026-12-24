@@ -154,16 +154,16 @@ void main() {
         }
 
         expect(
-          ratio(c.chromeMuted, c.chromeElevated),
+          ratio(c.textSecondary, c.elevated),
           greaterThanOrEqualTo(4.5),
         );
         expect(
-          ratio(c.primaryButtonFg, c.chromeButtonBg),
+          ratio(c.primaryButtonFg, c.primaryButtonBg),
           greaterThanOrEqualTo(4.5),
         );
         expect(ratio(c.textSecondary, c.card), greaterThanOrEqualTo(4.5));
         expect(
-          ratio(button.focusColor ?? c.focus, c.chromeElevated),
+          ratio(button.focusColor ?? c.focus, c.elevated),
           greaterThanOrEqualTo(3),
         );
         if (!mobile) {

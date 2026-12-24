@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 
@@ -26,6 +27,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/port
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum _ChartHorizon {
   m6('6M', 6),
@@ -53,6 +55,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final inShell = context.findAncestorWidgetOfExactType<AppShell>() != null;
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
     final allAlerts = context.select<PriceAlertsBloc, List<PriceAlertEntity>>(
       (b) => b.state.alerts,
@@ -128,7 +131,12 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                final isDesktop = width >= 1040;
+                final scaledWidth =
+                    width /
+                    MediaQuery.textScalerOf(context)
+                        .scale(1)
+                        .clamp(1, double.infinity);
+                final isDesktop = scaledWidth >= 1040;
                 final isTablet = width >= 680;
                 final primarySeries = state.snapshot.managementReturns.primary;
                 final month = primarySeries?.months.lastOrNull;
@@ -170,8 +178,17 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final available =
                     comparison?.available ?? <BenchmarkSeriesKey>{};
                 final selected = available.intersection(_indices);
-                final height = isDesktop ? 350.0 : 256.0;
+                final besideChart =
+                    isDesktop && !isMasked && balances.isNotEmpty;
+                final height = isDesktop
+                    ? 320.0
+                    : isTablet
+                    ? 280.0
+                    : MediaQuery.sizeOf(context).height <= 850
+                    ? 190.0
+                    : 210.0;
                 final chart = CntSectionCard(
+                  embedded: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -201,7 +218,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       if (isMasked)
                         const Text('Patrimônio oculto')
                       else if (summary == null)
@@ -281,46 +298,37 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     ],
                   ),
                 );
+                final priorities = OperationalTriad(
+                  fire: state.snapshot.fire,
+                  summary: summary,
+                  dividends: state.snapshot.dividendsSummary,
+                  alerts: allAlerts,
+                  isWide: !besideChart && scaledWidth >= 850,
+                );
+                final divider = Divider(
+                  height: isTablet ? 48 : 32,
+                  thickness: 1,
+                  color: context.cnt.borderSubtle,
+                );
                 return SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                    vertical: isTablet ? 20 : 16,
-                  ),
+                  padding: EdgeInsets.all(horizontalPadding),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (state.readFailed) recovery(stale: true),
-                      // 1. FAIXA EXECUTIVA DE 4 KPIs (sem toolbar duplicada abaixo do header)
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Text(
+                      if (!inShell) ...[
+                        Semantics(
+                          header: true,
+                          child: Text(
                             'Resumo da carteira',
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: context.cntText.pageTitle,
                           ),
-                          if (summary == null)
-                            const SizedBox(
-                              width: 148,
-                              child: CntAreaSkeleton.custom(
-                                label: 'Carregando horário das cotações',
-                                child: CntBone(1, 14),
-                              ),
-                            )
-                          else
-                            Text(
-                              state.lastQuotesUpdatedAt == null
-                                  ? 'Cotações sem horário informado'
-                                  : 'Cotações · ${DateFormat('dd/MM/yyyy · HH:mm').format(state.lastQuotesUpdatedAt!.toLocal())}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                        ),
+                        SizedBox(height: isTablet ? 20 : 12),
+                      ],
                       ExecutiveKpiStrip(
+                        quoteTime: _QuoteTime(state.lastQuotesUpdatedAt),
                         estimated: state.snapshot.assets.any(
                           (asset) => asset.estimatedValuation,
                         ),
@@ -338,7 +346,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
                         columns: isDesktop
                             ? 4
-                            : width < 360
+                            : scaledWidth < 300
                             ? 1
                             : 2,
                         qualityLabel: primarySeries == null
@@ -354,47 +362,60 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             ? null
                             : '${month.month.substring(5)}/${month.month.substring(0, 4)}',
                       ),
-                      const SizedBox(height: 16),
-                      chart,
+                      if (!isMasked && summary != null && !state.readFailed)
+                        const OverviewReviewLink(),
+                      divider,
+                      if (besideChart)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: chart),
+                            const SizedBox(width: 28),
+                            Container(
+                              width: (width * .29).clamp(302.0, 392.0),
+                              padding: const EdgeInsets.only(left: 24),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(
+                                    color: context.cnt.borderSubtle,
+                                  ),
+                                ),
+                              ),
+                              child: priorities,
+                            ),
+                          ],
+                        )
+                      else ...[
+                        chart,
+                        if (!isMasked) ...[divider, priorities],
+                      ],
                       if (!isMasked) ...[
-                        const SizedBox(height: 16),
+                        divider,
+                        MoversAndTopPositionsGrid(
+                          summary: summary,
+                          isWide: isDesktop,
+                        ),
+                        divider,
                         PortfolioHealthRiskCard(
                           report: state.snapshot.returnReport?['risk'] as Map?,
                           summary: summary,
                           assets: state.snapshot.assets,
                         ),
-                        const SizedBox(height: 16),
-
-                        // 3. MAIORES ALTAS/BAIXAS + TOP 5 POSIÇÕES
-                        MoversAndTopPositionsGrid(
-                          summary: summary,
-                          isWide: isDesktop,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // 4. PULSO DE MERCADO & FOCUS BCB + NOTÍCIAS
-                        MarketIndicesAndNewsRow(
-                          pendingPortfolio: summary == null,
-                          liveQuotes: state.liveQuotes,
-                          isWide: isDesktop,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // 5. TRÍADE OPERACIONAL (FIRE + PROVENTOS + ALERTAS)
-                        OperationalTriad(
-                          fire: state.snapshot.fire,
-                          summary: summary,
-                          alerts: allAlerts,
-                          isWide: isTablet,
-                        ),
-                        const SizedBox(height: 16),
-
+                        divider,
                         AllocationGoalsCard(
                           key: ValueKey(state.ownerId),
                           summary: summary,
                           serverTargets: state.snapshot.classTargets,
                           isDesktop: isDesktop,
-                          isWideCards: width >= 1180,
+                          isWideCards: scaledWidth >= 1180,
+                          embedded: true,
+                        ),
+                        divider,
+                        MarketIndicesAndNewsRow(
+                          key: ValueKey(('news', state.ownerId)),
+                          pendingPortfolio: summary == null,
+                          liveQuotes: state.liveQuotes,
+                          isWide: isDesktop,
                         ),
                       ],
                       const SizedBox(height: 24),
@@ -408,12 +429,47 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       ),
     );
 
-    if (!getIt.isRegistered<MarketIntelligenceCubit>()) {
-      return pulse;
-    }
-    return BlocProvider<MarketIntelligenceCubit>(
-      create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
-      child: pulse,
+    return ColoredBox(
+      color: context.cnt.card,
+      child: getIt.isRegistered<MarketIntelligenceCubit>()
+          ? BlocProvider<MarketIntelligenceCubit>(
+              create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+              child: pulse,
+            )
+          : pulse,
+    );
+  }
+}
+
+class _QuoteTime extends StatelessWidget {
+  const _QuoteTime(this.time);
+  final DateTime? time;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = time == null
+        ? 'Horário indisponível'
+        : DateFormat('dd/MM/yyyy · HH:mm').format(time!.toLocal());
+    final detail = time == null
+        ? 'Cotações sem horário informado'
+        : 'Cotações · $label';
+    return Tooltip(
+      message: detail,
+      excludeFromSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 5,
+        children: [
+          Icon(LucideIcons.clock3, size: 13, color: context.cnt.textSecondary),
+          Flexible(
+            child: Text(
+              label,
+              semanticsLabel: detail,
+              style: context.cntText.micro,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

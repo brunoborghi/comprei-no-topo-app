@@ -670,7 +670,11 @@ void main() {
       MaterialApp(
         theme: CntTheme.light(),
         home: Scaffold(
-          body: LiveMarketMacroStripPreview(quotes: first, chart: chart, loading: true),
+          body: LiveMarketMacroStripPreview(
+            quotes: first,
+            chart: chart,
+            loading: true,
+          ),
         ),
       ),
     );
@@ -746,6 +750,56 @@ void main() {
     expect(find.text('Manchete 11'), findsOneWidget);
     expect(find.text('Manchete 1'), findsNothing);
   });
+
+  for (final width in [320.0, 1200.0]) {
+    testWidgets(
+      'Focus alinha horizontes incompletos e permite trocar indicador $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        int? selected;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: width < 400 ? CntTheme.dark() : CntTheme.light(),
+            home: Scaffold(
+              body: FocusIndicatorGrid(
+                onSelect: (index) => selected = index,
+                indicators: const [
+                  FocusIndicatorEntity(
+                    name: 'Selic',
+                    unit: '%',
+                    value2026: 11.5,
+                    value2027: 10,
+                    trend4Weeks: [],
+                  ),
+                  FocusIndicatorEntity(
+                    name: 'IPCA',
+                    unit: '%',
+                    value2026: null,
+                    value2027: 4.25,
+                    trend4Weeks: [],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(find.text('4,25%'), findsOneWidget);
+        if (width >= 1200) {
+          expect(find.text('—'), findsOneWidget);
+          expect(
+            tester.getTopRight(find.text('4,25%')).dx,
+            closeTo(tester.getTopRight(find.text('10,00%')).dx, 1),
+          );
+        }
+        await tester.tap(find.text('IPCA'));
+        await tester.pump();
+        expect(selected, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('Focus mostra Selic do snapshot e some 12,25', (tester) async {
     tester.view.physicalSize = const Size(1200, 1400);

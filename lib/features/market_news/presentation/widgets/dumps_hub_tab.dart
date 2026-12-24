@@ -91,6 +91,7 @@ class DumpsHubTab extends StatelessWidget {
         final busy = waiting || state.uploading || state.syncingCloud;
 
         return CntSectionCard(
+          embedded: true,
           title: isAdmin
               ? 'Central de Dumps · ADMIN (.jsonl.zip)'
               : 'Central de Dumps (.jsonl.zip)',
@@ -130,7 +131,9 @@ class DumpsHubTab extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: c.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.borderSubtle),
+                    border: c.highContrast
+                        ? Border.all(color: c.borderStrong)
+                        : null,
                   ),
                   child: Text(
                     'A ingestão de dumps e atualização de snapshots globais é restrita a administradores.',
@@ -145,9 +148,9 @@ class DumpsHubTab extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: c.positiveSoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: c.positive.withValues(alpha: 0.35),
-                    ),
+                    border: c.highContrast
+                        ? Border.all(color: c.positive)
+                        : null,
                   ),
                   child: Text(
                     state.feedbackMessage!,
@@ -162,9 +165,9 @@ class DumpsHubTab extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: c.negativeSoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: c.negative.withValues(alpha: 0.35),
-                    ),
+                    border: c.highContrast
+                        ? Border.all(color: c.negative)
+                        : null,
                   ),
                   child: Text(
                     state.error!,

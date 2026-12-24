@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.text('Abrir busca'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Alternar Tema (Grafite sóbrio / Papel quente)'),
+      find.text('Alternar Tema (Grafite sóbrio / Claro)'),
       findsOneWidget,
     );
     expect(find.textContaining('Obsidian Dark'), findsNothing);

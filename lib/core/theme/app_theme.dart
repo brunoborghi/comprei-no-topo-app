@@ -49,7 +49,7 @@ final class AppLayoutTokens {
   static const double spacingUnit = 4;
 }
 
-/// Delegates directly to [CntTheme] (`Grafite Sóbrio` default & `Papel Quente`).
+/// Delegates directly to [CntTheme] (`Grafite Sóbrio` default & `Claro`).
 final class AppTheme {
   const AppTheme._();
 

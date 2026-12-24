@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -43,13 +44,14 @@ void main() {
   PortfolioAssetEntity listed({
     required String ticker,
     required double weightPct,
+    AssetClass assetClass = AssetClass.acoesBr,
   }) {
     return PortfolioAssetEntity(
       id: 'asset_$ticker',
       ownerId: 'uid',
       ticker: ticker,
       name: ticker,
-      assetClass: AssetClass.acoesBr,
+      assetClass: assetClass,
       sector: 'Teste',
       currency: CurrencyCode.brl,
       quantity: 10,
@@ -77,6 +79,7 @@ void main() {
       ),
     ).thenAnswer((invocation) async {
       final symbol = invocation.namedArguments[#symbol] as String;
+      if (symbol == 'FALHA3') return const Err(NetworkFailure());
       return Success(
         CandleSeriesEntity(
           symbol: symbol,
@@ -291,6 +294,55 @@ void main() {
     expect(empty.state.symbol, '^BVSP');
   });
 
+  testWidgets('carteira lateral filtra por classe sem empurrar o gráfico', (
+    tester,
+  ) async {
+    await registerMarket();
+    final market = await pumpMarket(
+      tester,
+      assets: [
+        listed(ticker: 'PETR4', weightPct: 80),
+        listed(ticker: 'HGLG11', weightPct: 20, assetClass: AssetClass.fiis),
+      ],
+      size: const Size(1440, 960),
+    );
+    final rail = find.byKey(const Key('live-market-watchlist'));
+    final chart = find.byKey(const Key('live-market-candlestick'));
+    expect(tester.getRect(rail).left, greaterThan(tester.getRect(chart).right));
+    await tester.tap(find.byTooltip('Filtrar carteira por classe'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('FIIs'));
+    await tester.pumpAndSettle();
+    expect(market.state.symbol, 'HGLG11');
+    expect(
+      find.descendant(of: rail, matching: find.text('PETR4')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: rail, matching: find.text('HGLG11')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('falha na troca de ticker oculta as velas do ativo anterior', (
+    tester,
+  ) async {
+    await registerMarket();
+    final market = await pumpMarket(
+      tester,
+      assets: [listed(ticker: 'PETR4', weightPct: 100)],
+      size: const Size(390, 844),
+    );
+    expect(find.textContaining('Última vela'), findsOneWidget);
+    market.add(const LiveMarketSymbolRequested(symbol: 'FALHA3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(market.state.status, LiveMarketStatus.failure);
+    expect(find.textContaining('Última vela'), findsNothing);
+    expect(find.text('Tentar novamente'), findsOneWidget);
+  });
+
   testWidgets('candlestick mobile aparece sem rolagem longa', (tester) async {
     await registerMarket();
     await pumpMarket(
@@ -311,5 +363,14 @@ void main() {
     expect(indicators.top, greaterThan(style.bottom));
     final search = tester.getRect(find.byType(TextField));
     expect(search.top, greaterThan(chart.top));
+    final refresh = find.textContaining('Ao vivo (');
+    await tester.ensureVisible(refresh);
+    await tester.pump();
+    await tester.tap(refresh);
+    await tester.pump();
+    expect(find.text('Pausado · Retomar'), findsOneWidget);
+    await tester.tap(find.text('Pausado · Retomar'));
+    await tester.pump();
+    expect(refresh, findsOneWidget);
   });
 }

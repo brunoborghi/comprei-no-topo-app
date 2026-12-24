@@ -89,11 +89,11 @@
         }
       },
       "light": {
-        "label": "Papel Quente",
+        "label": "Claro",
         "colors": {
-          "canvas": "#F4F1EA",
-          "bg": "#F4F1EA",
-          "surface": "#FBF8F2",
+          "canvas": "#FFFFFF",
+          "bg": "#FFFFFF",
+          "surface": "#FFFFFF",
           "card": "#FFFFFF",
           "elevated": "#F8F8FB",
           "fieldWell": "#FAFAFC",

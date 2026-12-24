@@ -406,7 +406,9 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     final isMobile = width < AppLayoutTokens.tabletMinWidth;
 
     final hasSearchDropdown = context.select<MarketSearchBloc, bool>(
-      (b) => b.state.results.isNotEmpty,
+      (b) =>
+          b.state.results.isNotEmpty &&
+          b.state.query == _searchCtrl.text.trim(),
     );
     final disableIframePointers =
         hasSearchDropdown ||
@@ -446,96 +448,119 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               );
             }
 
-            final chartCard = CntSectionCard(
-              padding: EdgeInsets.all(isMobile ? 10 : 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildChartHeaderRow(context, state, isMobile),
-                  if (!isMobile) ...[
-                    const SizedBox(height: 12),
-                    _buildToolbarRow(context, state, isMobile),
-                    const SizedBox(height: 10),
-                    _buildIndicatorsRow(context, state),
-                    const SizedBox(height: 10),
-                    _buildIsolatedOhlcvStrip(context, state),
-                  ],
-                  if (state.drawTool != CntTvDrawTool.cursor) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.primarySoft,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: c.primary.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Text(
-                        state.drawTool == CntTvDrawTool.horizontal
-                            ? 'Clique no gráfico para traçar linha horizontal de Suporte/Resistência.'
-                            : (state.pendingTrendStart == null
-                                  ? 'Clique no 1º ponto da linha de tendência.'
-                                  : '1º ponto marcado em ${state.pendingTrendStart!.price.toStringAsFixed(2)}. Clique no 2º ponto.'),
-                        style: t.label.copyWith(color: c.textPrimary),
-                      ),
-                    ),
-                  ],
+            final chart = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildChartHeaderRow(context, state, isMobile),
+                if (!isMobile) ...[
                   const SizedBox(height: 12),
-                  KeyedSubtree(
-                    key: const ValueKey<String>('live-market-candlestick'),
-                    child: _buildTradingViewCanvas(
-                      context,
-                      state,
-                      isDark: isDark,
-                      isMobile: isMobile,
-                      disablePointerEvents: disableIframePointers,
+                  _buildToolbarRow(context, state, isMobile),
+                  const SizedBox(height: 10),
+                  _buildIndicatorsRow(context, state),
+                  const SizedBox(height: 10),
+                  _buildIsolatedOhlcvStrip(context, state),
+                ],
+                if (state.drawTool != CntTvDrawTool.cursor) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.primarySoft,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      state.drawTool == CntTvDrawTool.horizontal
+                          ? 'Clique no gráfico para traçar linha horizontal de Suporte/Resistência.'
+                          : (state.pendingTrendStart == null
+                                ? 'Clique no 1º ponto da linha de tendência.'
+                                : '1º ponto marcado em ${state.pendingTrendStart!.price.toStringAsFixed(2)}. Clique no 2º ponto.'),
+                      style: t.label.copyWith(color: c.textPrimary),
                     ),
                   ),
-                  if (isMobile) ...[
-                    const SizedBox(height: 10),
-                    _buildToolbarRow(context, state, isMobile),
-                    const SizedBox(height: 10),
-                    _buildIsolatedOhlcvStrip(context, state),
-                  ],
                 ],
-              ),
+                const SizedBox(height: 12),
+                KeyedSubtree(
+                  key: const ValueKey<String>('live-market-candlestick'),
+                  child: _buildTradingViewCanvas(
+                    context,
+                    state,
+                    isDark: isDark,
+                    isMobile: isMobile,
+                    disablePointerEvents: disableIframePointers,
+                  ),
+                ),
+                if (isMobile) ...[
+                  const SizedBox(height: 10),
+                  _buildToolbarRow(context, state, isMobile),
+                  const SizedBox(height: 10),
+                  _buildIsolatedOhlcvStrip(context, state),
+                ],
+              ],
             );
-
-            final secondaryChrome = <Widget>[
-              LiveMarketMacroStrip(
-                isMobile: isMobile,
-                onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
-                onPickerVisibilityChanged: (open) {
-                  if (!mounted) return;
-                  setState(() => _modalOverlayOpen = open);
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildSearchAndQuickChips(context, state),
-              const SizedBox(height: 10),
-              LiveMarketPortfolioChips(
-                selectedSymbol: state.displayTicker,
-                onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
-              ),
-            ];
-
+            final search = _buildSearch(context);
+            final references = LiveMarketMacroStrip(
+              search: isMobile
+                  ? null
+                  : LayoutBuilder(
+                      builder: (context, box) {
+                        final refresh = Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _cadenceSelector(),
+                            _countdown(context, state),
+                          ],
+                        );
+                        if (box.maxWidth <
+                            MediaQuery.textScalerOf(context).scale(560)) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 8,
+                            children: [search, refresh],
+                          );
+                        }
+                        return Row(
+                          spacing: 16,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: search),
+                            refresh,
+                          ],
+                        );
+                      },
+                    ),
+              isMobile: isMobile,
+              onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+              onPickerVisibilityChanged: (open) {
+                if (mounted) setState(() => _modalOverlayOpen = open);
+              },
+            );
+            final watchlist = LiveMarketPortfolioChips(
+              chart: isMobile ? null : chart,
+              selectedSymbol: state.displayTicker,
+              onSelectSymbol: (symbol) => _selectSymbol(context, symbol),
+            );
+            final pad = isMobile ? 16.0 : 24.0;
             return SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 12 : 24),
+              padding: EdgeInsets.fromLTRB(pad, 16, pad, pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (isMobile) ...[
-                    chartCard,
+                    chart,
+                    Divider(height: 36, color: c.borderSubtle),
+                    search,
                     const SizedBox(height: 16),
-                    ...secondaryChrome,
+                    watchlist,
+                    const SizedBox(height: 16),
+                    references,
                   ] else ...[
-                    ...secondaryChrome,
-                    const SizedBox(height: 16),
-                    chartCard,
+                    references,
+                    Divider(height: 32, color: c.borderSubtle),
+                    watchlist,
                   ],
                 ],
               ),
@@ -546,54 +571,71 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     );
   }
 
-  Widget _buildSearchAndQuickChips(
-    BuildContext context,
-    LiveMarketState state,
-  ) {
+  Widget _buildSearch(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Instant Autocomplete Search Bar (ZERO manual "Carregar" button)
-        TextField(
-          controller: _searchCtrl,
-          textCapitalization: TextCapitalization.characters,
-          decoration: cntSearchDecoration(
-            context,
-            hintText: 'Buscar ativo na B3 ou global',
-            suffixIcon: _searchCtrl.text.isNotEmpty
-                ? IconButton(
-                    tooltip: 'Limpar busca',
-                    icon: Icon(LucideIcons.x, size: 15, color: c.textSecondary),
-                    onPressed: () {
-                      _searchCtrl.clear();
-                      context.read<MarketSearchBloc>().add(
-                        const MarketSearchCleared(),
-                      );
-                      setState(() {});
-                    },
-                  )
-                : null,
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _searchCtrl,
+          builder: (context, value, _) => TextField(
+            controller: _searchCtrl,
+            textInputAction: TextInputAction.search,
+            textCapitalization: TextCapitalization.characters,
+            decoration: cntSearchDecoration(
+              context,
+              hintText: 'Buscar ativo na B3 ou global',
+              suffixIcon: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar busca',
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: c.textSecondary,
+                      ),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        context.read<MarketSearchBloc>().add(
+                          const MarketSearchCleared(),
+                        );
+                      },
+                    ),
+            ),
+            onChanged: (query) => context.read<MarketSearchBloc>().add(
+              MarketSearchQueryChanged(query),
+            ),
+            onSubmitted: (query) => _selectSymbol(context, query),
           ),
-          onChanged: (value) {
-            setState(() {});
-            context.read<MarketSearchBloc>().add(
-              MarketSearchQueryChanged(value),
-            );
-          },
-          onSubmitted: (value) => _selectSymbol(context, value),
         ),
         BlocBuilder<MarketSearchBloc, MarketSearchState>(
           builder: (context, searchState) {
-            if (searchState.results.isEmpty) return const SizedBox.shrink();
+            if (searchState.query != _searchCtrl.text.trim() ||
+                searchState.query.length < 2) {
+              return const SizedBox.shrink();
+            }
+            if (searchState.status == MarketSearchStatus.searching) {
+              return const CntRefreshMark(label: 'Buscando ativos');
+            }
+            if (searchState.results.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  searchState.status == MarketSearchStatus.failure
+                      ? 'Busca indisponível. Tente novamente ou confirme o ticker.'
+                      : 'Nenhum ativo encontrado para esta busca.',
+                  style: t.label,
+                ),
+              );
+            }
             return Container(
               margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(
                 color: c.card,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.borderStrong),
+                border: Border.all(color: c.borderSubtle),
               ),
               child: Column(
                 children: [
@@ -630,13 +672,27 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     );
   }
 
+  // A symbol change can leave the previous series in memory while fetching
+  // or after a failed request. Never show those candles under a new symbol.
+  CandleSeriesEntity? _visibleSeries(LiveMarketState state) {
+    final series = state.series;
+    if (series == null || state.status == LiveMarketStatus.ready) return series;
+    final ticker = state.displayTicker.toUpperCase();
+    return [series.symbol, series.resolvedSymbol].any(
+          (symbol) =>
+              symbol.toUpperCase().replaceFirst(RegExp(r'\.SA$'), '') == ticker,
+        )
+        ? series
+        : null;
+  }
+
   Widget _buildChartHeaderRow(
     BuildContext context,
     LiveMarketState state,
     bool isMobile,
   ) {
     final t = context.cntText;
-    final series = state.series;
+    final series = _visibleSeries(state);
     final live = context.read<PortfolioBloc>().state.liveQuotes;
     final isIfix =
         state.symbol.toUpperCase().contains('IFIX') ||
@@ -712,6 +768,13 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             ),
             if (isLoading && series != null && series.bars.isNotEmpty)
               const CntRefreshMark(label: 'Atualizando gráfico'),
+            if (state.status == LiveMarketStatus.failure &&
+                series != null &&
+                series.bars.isNotEmpty)
+              Text(
+                'Falha ao atualizar o gráfico · exibindo a série anterior',
+                style: t.label.copyWith(color: context.cnt.warning),
+              ),
             if (state.isSymbolSwitching ||
                 (price == null &&
                     (isLoading ||
@@ -740,7 +803,10 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                             state.symbol,
                             price,
                           ),
-                    style: t.kpiValue.copyWith(fontSize: 22),
+                    style: t.kpiValue.copyWith(
+                      fontSize: isMobile ? 24 : 28,
+                      letterSpacing: -.6,
+                    ),
                   ),
                   if (change != null) ...[
                     CntMetricChange(
@@ -827,29 +893,11 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              // Isolated 15s / 30s cadence selector + live countdown
-              CntSegmentedTabs<int>(
-                selected: _refreshIntervalSec,
-                items: const [(id: 15, label: '15s'), (id: 30, label: '30s')],
-                onChanged: (sec) => setState(() => _refreshIntervalSec = sec),
-              ),
-              CntIsolatedLiveCountdown(
-                intervalSeconds: _refreshIntervalSec,
-                isPaused: _isAutoRefreshPaused,
-                onTogglePause: () => setState(
-                  () => _isAutoRefreshPaused = !_isAutoRefreshPaused,
-                ),
-                onRefreshTick: () {
-                  if (!mounted) return;
-                  context.read<LiveMarketBloc>().add(
-                    LiveMarketSymbolRequested(
-                      symbol: state.symbol,
-                      timeframe: state.timeframe,
-                    ),
-                  );
-                },
-              ),
-              OutlinedButton.icon(
+              if (_isFullscreen) ...[
+                _cadenceSelector(),
+                _countdown(context, state),
+              ],
+              TextButton.icon(
                 onPressed: isLoading
                     ? null
                     : () => context.read<LiveMarketBloc>().add(
@@ -875,7 +923,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 icon: const Icon(LucideIcons.plus, size: 15),
                 label: const Text('Lançar'),
               ),
-              OutlinedButton.icon(
+              TextButton.icon(
                 onPressed: () => setState(() => _isFullscreen = !_isFullscreen),
                 icon: Icon(
                   _isFullscreen ? LucideIcons.minimize2 : LucideIcons.maximize2,
@@ -886,6 +934,33 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             ],
           ),
       ],
+    );
+  }
+
+  Widget _cadenceSelector() => CntSegmentedTabs<int>(
+    selected: _refreshIntervalSec,
+    items: const [(id: 15, label: '15s'), (id: 30, label: '30s')],
+    onChanged: (sec) => setState(() => _refreshIntervalSec = sec),
+  );
+
+  Widget _countdown(BuildContext context, LiveMarketState state) {
+    final visible =
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    return CntIsolatedLiveCountdown(
+      intervalSeconds: _refreshIntervalSec,
+      isPaused: _isAutoRefreshPaused || !visible,
+      onTogglePause: () =>
+          setState(() => _isAutoRefreshPaused = !_isAutoRefreshPaused),
+      onRefreshTick: () {
+        if (!mounted || state.status == LiveMarketStatus.loading) return;
+        context.read<LiveMarketBloc>().add(
+          LiveMarketSymbolRequested(
+            symbol: state.symbol,
+            timeframe: state.timeframe,
+          ),
+        );
+      },
     );
   }
 
@@ -1059,14 +1134,20 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             onChanged: (style) => bloc.add(LiveMarketStyleChanged(style)),
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CntFilterChip(
-              label: 'Indicadores (${state.indicators.activeCount})',
-              icon: LucideIcons.activity,
-              selected: state.indicators.activeCount > 0,
-              onTap: () => _openMobileIndicatorsSheet(context, bloc),
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              CntFilterChip(
+                label: 'Indicadores (${state.indicators.activeCount})',
+                icon: LucideIcons.activity,
+                selected: state.indicators.activeCount > 0,
+                onTap: () => _openMobileIndicatorsSheet(context, bloc),
+              ),
+              _countdown(context, state),
+            ],
           ),
         ],
       );
@@ -1099,54 +1180,37 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               selected: state.chartStyle,
               onChanged: (style) => bloc.add(LiveMarketStyleChanged(style)),
             ),
-            if (isMobile) ...[
-              CntFilterChip(
-                label: 'Indicadores (${state.indicators.activeCount})',
-                icon: LucideIcons.activity,
-                selected: state.indicators.activeCount > 0,
-                onTap: () => _openMobileIndicatorsSheet(context, bloc),
-              ),
-              CntFilterChip(
-                label: state.activeDrawings.isEmpty
-                    ? 'Desenho'
-                    : 'Desenho (${state.activeDrawings.length})',
-                icon: LucideIcons.pencil,
-                selected: state.drawTool != CntTvDrawTool.cursor,
-                onTap: () => _openMobileDrawingsSheet(context, bloc),
-              ),
-            ] else ...[
-              CntFilterChip(
-                label: 'Suporte / Resist.',
-                icon: LucideIcons.minus,
-                selected: state.drawTool == CntTvDrawTool.horizontal,
-                onTap: () => bloc.add(
-                  LiveMarketDrawToolChanged(
-                    state.drawTool == CntTvDrawTool.horizontal
-                        ? CntTvDrawTool.cursor
-                        : CntTvDrawTool.horizontal,
-                  ),
+            CntFilterChip(
+              label: 'Suporte / Resist.',
+              icon: LucideIcons.minus,
+              selected: state.drawTool == CntTvDrawTool.horizontal,
+              onTap: () => bloc.add(
+                LiveMarketDrawToolChanged(
+                  state.drawTool == CntTvDrawTool.horizontal
+                      ? CntTvDrawTool.cursor
+                      : CntTvDrawTool.horizontal,
                 ),
               ),
-              CntFilterChip(
-                label: 'Tendência',
-                icon: LucideIcons.trendingUp,
-                selected: state.drawTool == CntTvDrawTool.trendline,
-                onTap: () => bloc.add(
-                  LiveMarketDrawToolChanged(
-                    state.drawTool == CntTvDrawTool.trendline
-                        ? CntTvDrawTool.cursor
-                        : CntTvDrawTool.trendline,
-                  ),
+            ),
+            CntFilterChip(
+              label: 'Tendência',
+              icon: LucideIcons.trendingUp,
+              selected: state.drawTool == CntTvDrawTool.trendline,
+              onTap: () => bloc.add(
+                LiveMarketDrawToolChanged(
+                  state.drawTool == CntTvDrawTool.trendline
+                      ? CntTvDrawTool.cursor
+                      : CntTvDrawTool.trendline,
                 ),
               ),
-              if (state.activeDrawings.isNotEmpty)
-                CntFilterChip(
-                  label: 'Limpar (${state.activeDrawings.length})',
-                  icon: LucideIcons.trash2,
-                  selected: false,
-                  onTap: () => bloc.add(const LiveMarketDrawingsCleared()),
-                ),
-            ],
+            ),
+            if (state.activeDrawings.isNotEmpty)
+              CntFilterChip(
+                label: 'Limpar (${state.activeDrawings.length})',
+                icon: LucideIcons.trash2,
+                selected: false,
+                onTap: () => bloc.add(const LiveMarketDrawingsCleared()),
+              ),
           ],
         ),
       ],
@@ -1163,13 +1227,18 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('Indicadores:', style: t.micro),
+        Text('Indicadores', style: t.label),
         for (final def in _indicatorDefs)
-          CntFilterChip(
-            label: def.label,
-            dotColor: CntColors.tvIndicatorDotColors[def.key] ?? c.primary,
+          CntPressable(
             selected: _isIndicatorActive(state.indicators, def.key),
+            borderRadius: CntRadius.controls,
+            haptic: CntHapticLevel.selection,
             onTap: () => bloc.add(LiveMarketIndicatorToggled(def.key)),
+            child: _IndicatorLabel(
+              label: def.label,
+              active: _isIndicatorActive(state.indicators, def.key),
+              color: CntColors.tvIndicatorDotColors[def.key] ?? c.primary,
+            ),
           ),
       ],
     );
@@ -1180,8 +1249,10 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
   Widget _buildIsolatedOhlcvStrip(BuildContext context, LiveMarketState state) {
     final c = context.cnt;
     final t = context.cntText;
-    final bars = state.series?.bars ?? const <CandleBarEntity>[];
-    final isIntraday = state.series?.isIntraday ?? false;
+    final series = _visibleSeries(state);
+    if (series == null) return const SizedBox.shrink();
+    final bars = series.bars;
+    final isIntraday = series.isIntraday;
     final timeFmt = isIntraday
         ? DateFormat('dd/MM HH:mm', 'pt_BR')
         : DateFormat('dd/MM/yyyy', 'pt_BR');
@@ -1211,7 +1282,6 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
           decoration: BoxDecoration(
             color: c.elevated.withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: c.borderSubtle),
           ),
           child: Wrap(
             spacing: 14,
@@ -1273,7 +1343,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     final c = context.cnt;
     final t = context.cntText;
     final bloc = context.read<LiveMarketBloc>();
-    final series = state.series;
+    final series = _visibleSeries(state);
     final chartHeight =
         overrideHeight ??
         (isMobile
@@ -1283,9 +1353,8 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     return Container(
       height: chartHeight,
       decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle),
+        color: c.card,
+        borderRadius: CntRadius.controls,
       ),
       clipBehavior: Clip.antiAlias,
       child: series == null || series.bars.isEmpty
@@ -1369,6 +1438,53 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 disablePointerEvents: disablePointerEvents,
                 overrideHeight: box.maxHeight,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IndicatorLabel extends StatelessWidget {
+  const _IndicatorLabel({
+    required this.label,
+    required this.active,
+    required this.color,
+  });
+  final String label;
+  final bool active;
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      constraints: const BoxConstraints(minHeight: 34),
+      decoration: BoxDecoration(
+        color: active ? c.primarySoft : null,
+        borderRadius: CntRadius.controls,
+        border: c.highContrast
+            ? Border.all(color: active ? c.primary : c.borderStrong)
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? color : null,
+              border: active ? null : Border.all(color: color, width: 1.5),
+            ),
+            child: const SizedBox.square(dimension: 8),
+          ),
+          Text(
+            label,
+            style: context.cntText.labelSemiBold.copyWith(
+              color: active ? c.accent : c.textSecondary,
             ),
           ),
         ],

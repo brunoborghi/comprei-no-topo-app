@@ -247,8 +247,8 @@ class _ExploreScreenerState extends State<ExploreScreener> {
       children: [
         Semantics(
           selected: selected,
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
+          child: TextButton(
+            style: TextButton.styleFrom(
               textStyle: context.cntText.labelSemiBold,
               maximumSize: table ? const Size(132, double.infinity) : null,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -304,13 +304,17 @@ class _ExploreScreenerState extends State<ExploreScreener> {
         ? '1 ativo encontrado'
         : '$count ativos encontrados';
     return CntSectionCard(
-      title: 'Buscador fundamentalista',
-      subtitle: subtitle,
+      embedded: true,
       child: CntSearchRegion(
         query: widget.query,
         children: [
           widget.toolbar,
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          Semantics(
+            liveRegion: true,
+            child: Text(subtitle, style: context.cntText.labelSemiBold),
+          ),
+          const SizedBox(height: 10),
           CntQueryPanel(
             loading: widget.loading,
             failed: widget.failed,

@@ -60,16 +60,16 @@ final class CntTvIndicatorFlags extends Equatable {
       (macd ? 1 : 0);
 
   CntTvIndicatorFlags toggle(String key) => switch (key) {
-        'volume' => copyWith(volume: !volume),
-        'ema9' => copyWith(ema9: !ema9),
-        'ema21' => copyWith(ema21: !ema21),
-        'sma50' => copyWith(sma50: !sma50),
-        'sma200' => copyWith(sma200: !sma200),
-        'bollinger' => copyWith(bollinger: !bollinger),
-        'rsi' => copyWith(rsi: !rsi),
-        'macd' => copyWith(macd: !macd),
-        _ => this,
-      };
+    'volume' => copyWith(volume: !volume),
+    'ema9' => copyWith(ema9: !ema9),
+    'ema21' => copyWith(ema21: !ema21),
+    'sma50' => copyWith(sma50: !sma50),
+    'sma200' => copyWith(sma200: !sma200),
+    'bollinger' => copyWith(bollinger: !bollinger),
+    'rsi' => copyWith(rsi: !rsi),
+    'macd' => copyWith(macd: !macd),
+    _ => this,
+  };
 
   CntTvIndicatorFlags copyWith({
     bool? volume,
@@ -94,27 +94,27 @@ final class CntTvIndicatorFlags extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-        'volume': volume,
-        'ema9': ema9,
-        'ema21': ema21,
-        'sma50': sma50,
-        'sma200': sma200,
-        'bollinger': bollinger,
-        'rsi': rsi,
-        'macd': macd,
-      };
+    'volume': volume,
+    'ema9': ema9,
+    'ema21': ema21,
+    'sma50': sma50,
+    'sma200': sma200,
+    'bollinger': bollinger,
+    'rsi': rsi,
+    'macd': macd,
+  };
 
   @override
   List<Object?> get props => [
-        volume,
-        ema9,
-        ema21,
-        sma50,
-        sma200,
-        bollinger,
-        rsi,
-        macd,
-      ];
+    volume,
+    ema9,
+    ema21,
+    sma50,
+    sma200,
+    bollinger,
+    rsi,
+    macd,
+  ];
 }
 
 final class CntTvClickPoint extends Equatable {
@@ -135,18 +135,18 @@ final class CntTvDrawing extends Equatable {
     required this.price,
     required this.label,
     this.color = '#F59E0B',
-  })  : kind = 'horizontal',
-        p1 = null,
-        p2 = null;
+  }) : kind = 'horizontal',
+       p1 = null,
+       p2 = null;
 
   const CntTvDrawing.trendline({
     required this.id,
     required this.p1,
     required this.p2,
     this.color = '#38BDF8',
-  })  : kind = 'trendline',
-        price = null,
-        label = '';
+  }) : kind = 'trendline',
+       price = null,
+       label = '';
 
   final String id;
   final String kind;
@@ -290,7 +290,6 @@ final class CntTradingViewHeightHelper {
     return extraPanes == 2 ? 580 : (extraPanes == 1 ? 490 : 410);
   }
 }
-
 
 /// Domain helpers to guarantee 1:1 parity in LiveMarketView (Onda 2).
 final class CntLiveMarketHelpers {
@@ -484,16 +483,12 @@ class _CntIsolatedLiveCountdownState extends State<CntIsolatedLiveCountdown> {
       haptic: CntHapticLevel.selection,
       onTap: widget.onTogglePause,
       child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: widget.isPaused ? c.elevated : c.positiveSoft,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: widget.isPaused
-                ? c.borderSubtle
-                : c.positive.withValues(alpha: 0.35),
-          ),
+          border: c.highContrast ? Border.all(color: c.borderStrong) : null,
         ),
         child: ValueListenableBuilder<int>(
           valueListenable: _remaining,
@@ -507,11 +502,13 @@ class _CntIsolatedLiveCountdownState extends State<CntIsolatedLiveCountdown> {
                   color: widget.isPaused ? c.textSecondary : c.positive,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  widget.isPaused ? 'Pausado · Retomar' : 'Ao vivo (${sec}s)',
-                  style: t.micro.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: widget.isPaused ? c.textSecondary : c.positive,
+                Flexible(
+                  child: Text(
+                    widget.isPaused ? 'Pausado · Retomar' : 'Ao vivo (${sec}s)',
+                    style: t.micro.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: widget.isPaused ? c.textSecondary : c.positive,
+                    ),
                   ),
                 ),
               ],
