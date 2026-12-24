@@ -569,6 +569,13 @@ void main() {
               returnReport: withManagement
                   ? {
                       'revision': 'demo',
+                      'portfolio': {
+                        'points': [
+                          {
+                            'input': {'month': '2026-12', 'cdiPct': 0.4},
+                          },
+                        ],
+                      },
                       'through': '2026-12-14',
                       'dailyTwr': {
                         'method': 'daily_twr',
@@ -680,6 +687,18 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpOverview(size, withManagement: true);
         expect(find.text('Rentabilidade'), findsOneWidget);
+        await tester.ensureVisible(find.text('Rentabilidade'));
+        await tester.tap(find.text('Rentabilidade'));
+        await tester.pumpAndSettle();
+        expect(find.text('Comparar com'), findsOneWidget);
+        await tester.ensureVisible(find.text('CDI').first);
+        await tester.tap(find.text('CDI').first);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Período comum'), findsOneWidget);
+        await tester.ensureVisible(find.text('Evolução Patrimonial'));
+        await tester.tap(find.text('Evolução Patrimonial'));
+        await tester.pumpAndSettle();
+        expect(find.text('Comparar com'), findsNothing);
         expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
         expect(find.text('Metas e rebalanceamento'), findsOneWidget);
         expect(find.text('-2,25%'), findsWidgets);

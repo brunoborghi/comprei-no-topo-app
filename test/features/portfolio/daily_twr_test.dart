@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
@@ -47,6 +48,39 @@ Map<String, dynamic> _report({
 };
 
 void main() {
+  test('Rebases the portfolio, CDI and IPCA only over shared months', () {
+    final data = _report(
+      months: [
+        _month(1, 10, 10),
+        _month(2, -5, 4.5)..['ipcaPct'] = 1,
+        _month(3, 20, 25.4)..['ipcaPct'] = -0.5,
+      ],
+    );
+    data['portfolio'] = {
+      'points': [
+        for (final i in [1, 2, 3])
+          {
+            'input': {'month': '2026-0$i', 'cdiPct': 2},
+          },
+      ],
+    };
+    final window = ManagementReport.read(data).daily!;
+    final selected = {BenchmarkSeriesKey.cdi, BenchmarkSeriesKey.ipca};
+    final values = OverviewHistory.compare(window, data, selected).points;
+    expect(values.map((v) => v.label), ['2026-02', '2026-03']);
+    expect(values.last.personalPct, closeTo(14, 1e-8));
+    expect(values.last.ipcaPct, closeTo(0.495, 1e-8));
+    expect(values.last.cdiPct, closeTo(4.04, 1e-8));
+    expect(
+      OverviewHistory.compare(window, data, {}).points.last.personalPct,
+      closeTo(25.4, 1e-8),
+    );
+    data['portfolio']['points'][1]['input'].remove('cdiPct');
+    expect(
+      OverviewHistory.compare(window, data, selected).points.single.label,
+      '2026-03',
+    );
+  });
   test('Uses the declared scope and compares exactly the same months', () {
     final selector = {
       'series': 'dailyTwr',

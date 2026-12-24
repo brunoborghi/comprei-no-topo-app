@@ -45,3 +45,13 @@ A captura privada da revisão 9 contém 82 competências com capital aplicado e 
 Passaram 43 testes focados, incluindo a reprodução local da captura de produção com 1.682 movimentações, TWR e Dietz em 82 meses e gráfico patrimonial em 390 e 1.200 px. A análise dos sete arquivos Dart alterados passou. A análise global da cópia de trabalho encontrou uma dependência ausente em position_insights.dart, arquivo externo ao PR.
 
 Suíte atual com 1.146 aprovações e dois testes condicionais ignorados. Prévia isolada em localhost:7358, JavaScript servido idêntico ao compilado e preflight da API regional com HTTP 204.
+
+## Curva gerencial na prévia local de 24/12/2026
+
+Esta verificação substitui o resultado de cobertura parcial da prévia anterior. A API preservou maio de 2020 e completou os outros 81 saldos com o valor das posições no fim do dia usado no TWR. Os 82 meses de março de 2020 a dezembro de 2026 têm capital e patrimônio. A série é gerencial estimada com RDB. O mês em andamento é provisório. Não houve interpolação, reinvestimento artificial de proventos ou alteração de lançamentos.
+
+A reprodução privada da revisão 9 usou 1.682 movimentações, conversões, pagamentos e preços da mesma base. Os retornos mensais TWR e Dietz coincidiram com a captura em 82 meses dentro de 0,000001 p.p. Uma execução com preços adicionais mudou dezembro e foi mantida separada. A projeção local foi entregue ao Flutter Web somente para a conta e revisão correspondentes. O complemento local rejeitou a conta de controle com 403 e não integra o produto. O servidor de produção continua na revisão anterior.
+
+No navegador autenticado em localhost:7358, conferidos 82 meses, card em largura integral, alternância e controles internos. A comparação de CDI e IPCA (BCB SGS 433) usa os 80 meses completos de abril de 2020 a novembro de 2026, com nova base comum. Sem índices, a carteira conserva o período inteiro. Os testes Flutter confrontaram os valores de cada ponto em reais e renderizaram a série em 390 e 1.200 px.
+
+O KPI atual é parcial e difere do último ponto gerencial. Verificar composição e datas antes de declarar equivalência entre os dois. Não houve publicação nem nova reconciliação em produção.

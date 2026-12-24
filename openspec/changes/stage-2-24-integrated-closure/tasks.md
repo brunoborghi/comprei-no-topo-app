@@ -101,4 +101,5 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 - [x] Aplicar a [diretriz gerencial no Flutter e na API](gerencial-flutter-api.md), validar os acumulados no leitor Dart e testar atualização de mercado, CDI e comparação de pagamentos.
 - [ ] Validar atualização de mercado com provedores reais, leitura em dispositivo autenticado e persistência após reinício.
 - [x] Restaurar os dois gráficos e os cards da Visão Geral. Testar a exibição de capital com saldo parcial e manter o TWR automático.
-- [ ] Disponibilizar e validar os demais saldos mensais de mercado da carteira com RDB na API, sem inferir patrimônio do percentual acumulado.
+- [x] Recuperar 81 saldos gerenciais com RDB na API local e conferir 82 meses no Flutter autenticado, com gráfico único e CDI e IPCA no card.
+- [ ] Conciliar o KPI parcial de posições atuais com o valor gerencial no gráfico e conferir a persistência dos 82 pontos depois do deploy autorizado.

@@ -16,7 +16,7 @@ A API SHALL conservar fechamentos diários válidos por símbolo, data e moeda n
 #### Scenario: Primeira leitura do dia
 - **WHEN** há operações confirmadas e o retorno diário está ausente ou defasado na leitura autenticada
 - **THEN** manter a leitura disponível e solicitar atualização silenciosa no máximo uma vez por conta e dia de Brasília por instalação
-- **AND** manter o TWR diário como padrão sem seletor de rentabilidade na Visão Geral
+- **AND** manter o TWR diário como padrão sem seletor de método na Visão Geral
 
 #### Scenario: Consulta das pendências
 - **WHEN** o investidor abre Pendências pela Carteira ou pelo menu Mais
@@ -238,7 +238,13 @@ A API SHALL publicar em consolidatedSummary.returns.managementScope uma série i
 - **WHEN** uma revisão prévia sem managementScope é lida ou uma nova revisão é gravada
 - **THEN** aceitar ausência do campo legado e preservar a série da revisão selecionada na persistência e no GET autenticado
 
-#### Scenario: Gráficos simultâneos com histórico patrimonial parcial
-- **WHEN** a carteira possui capital aplicado mensal e apenas parte dos saldos de mercado
-- **THEN** o Flutter SHALL exibir evolução patrimonial e rentabilidade juntas com filtro de período comum e preservar os cards inferiores
-- **AND** representar apenas saldos disponíveis sem substituir lacunas por zero ou capital aplicado
+#### Scenario: Evolução mensal da carteira com RDB
+- **WHEN** há custo mensal e fechamento consolidado ou valor válido das posições ao fim do mês na mesma revisão
+- **THEN** a API SHALL preservar o fechamento observado e preencher apenas lacunas com dailyTwr.months[].closingBalanceBrl
+- **AND** manter ausentes saldos inválidos sem substituir por capital, interpolação ou zero e preservar os retornos auditados
+
+#### Scenario: Gráfico principal e comparação por período
+- **WHEN** o investidor abre a Visão Geral
+- **THEN** o Flutter SHALL exibir um único card com toda a largura disponível, abas Evolução Patrimonial e Rentabilidade, filtro de período interno e cards inferiores preservados
+- **AND** manter o TWR diário automático e permitir CDI e IPCA no último intervalo comum consecutivo, recompondo as três séries a partir da mesma origem
+- **AND** informar o intervalo e impedir que o IPCA de um mês completo represente um mês parcial

@@ -90,7 +90,10 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 | Carteira após ativação | Aprovado em produção | [POST 200, revisão 9](publicacao-gerencial-27.md), releitura estável, histórico preservado e 1.682 operações conferidas no Flutter. |
 | Diferença de 2,329845 p.p. | Explicada em reprodução controlada | [Preços de 21 a 23/12](cotacoes-e-pendencias.md). Apenas dezembro mudou. Os 75 preços aplicáveis reproduziram o cenário de 76. |
 | Persistência dos fechamentos | Aprovada em emulador | Dois processos independentes, leitura sem fonte externa, preservação de preços antigos e conversão de USD com PTAX. |
-| Visão Geral e Pendências | Aprovadas localmente | [TWR automático e orientação por tipo de pendência](cotacoes-e-pendencias.md). Flutter com 1.146 testes padrão aprovados e dois condicionais ignorados nesta rodada. |
+| Visão Geral e Pendências | Aprovadas localmente | [TWR automático e orientação por tipo de pendência](cotacoes-e-pendencias.md). Flutter com 1.147 testes padrão aprovados e dois condicionais ignorados nesta rodada. |
 | Atualização em produção | Pendente | Publicar, medir cobertura com a fonte real, trocar instância e conferir nova revisão e dispositivo. |
-| Prévia local antes do merge | Disponível para revisão | Flutter Web Release em localhost na porta 7358 (IPv6 local, SHA-256 do JavaScript conferido). Login renderizado, arquivos HTTP 200 e preflight HTTP 204 na API regional vigente. Aprovação visual e ensaio com a API nova pendentes. |
-| Gráficos e cards da Visão Geral | Testes locais aprovados, revisão visual pendente | 43 testes focados. Revisão 9 com 82 meses de capital e TWR, um saldo patrimonial consolidado. Faltam 81 saldos para a curva completa. [Detalhes](cotacoes-e-pendencias.md). |
+| Prévia local antes do merge | Disponível para revisão | Flutter Web Release em localhost na porta 7358 (IPv6 local, SHA-256 do JavaScript conferido). Prévia autenticada com projeção local. Aprovação do investidor e produção pendentes. |
+| Curva gerencial com RDB | Aprovada localmente | 82/82 meses, maio de 2020 preservado e outros 81 estimados. [Reprodução e limites](cotacoes-e-pendencias.md). |
+| Gráfico único e índices | Aprovados localmente | Abas, períodos e CDI e IPCA no card. 80 meses comuns no navegador, de abr/20 a nov/26. |
+| KPI de patrimônio e fechamento | Pendente | KPI parcial e saldo gerencial estimado divergem. Verificar ativos e datas antes de equiparar as bases. |
+| Verificação da curva | Aprovada em nova execução | API com 326 testes aprovados. Flutter com 50 testes focados e suíte final com 1.147 aprovados e dois condicionais ignorados. Primeira execução integral interrompida após travamento. OpenSpec estrito e contratos válidos. |
