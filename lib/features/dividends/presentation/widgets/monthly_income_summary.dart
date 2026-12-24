@@ -1,10 +1,12 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 class MonthlyIncomeSummary extends StatelessWidget {
   const MonthlyIncomeSummary({
@@ -30,19 +32,13 @@ class MonthlyIncomeSummary extends StatelessWidget {
     final t = context.cntText;
     final c = context.cnt;
     final masked = context.watch<PrivacyCubit>().state;
-    Widget metric(String label, double value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: t.label),
-        CntMaskedValue(
-          AppFormatters.brl(value),
-          style: t.kpiValueSm.copyWith(
-            color: !masked && value < 0 ? c.negative : c.textPrimary,
-          ),
-          maxLines: null,
-          overflow: TextOverflow.visible,
-        ),
-      ],
+    Widget metric(String label, double value) => CntMetric(
+      label: label,
+      valueColor: !masked && value < 0 ? c.negative : c.textPrimary,
+      value: CntMaskedValue(
+        AppFormatters.brl(value),
+        overflow: TextOverflow.visible,
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,9 +72,8 @@ class MonthlyIncomeSummary extends StatelessWidget {
             style: t.body,
           )
         else
-          Wrap(
-            spacing: 24,
-            runSpacing: 12,
+          CntMetricGrid(
+            minWidth: 154,
             children: [
               if (receivedCount > 0)
                 metric(

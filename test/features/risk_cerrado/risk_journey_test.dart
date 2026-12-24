@@ -167,7 +167,38 @@ void main() {
           changes.add(current);
           await tester.pumpAndSettle();
           expect(find.text('Tentar novamente'), findsOneWidget);
-          final snap = PortfolioSnapshot(assets: [asset('A'), asset('B')]);
+          final snap = PortfolioSnapshot(
+            assets: [asset('A'), asset('B')],
+            returnReport: const {
+              'risk': {
+                'from': '2025-01',
+                'through': '2025-12',
+                'revision': 'rev-1',
+                'rates': [
+                  {
+                    'key': 'RDB TESTE',
+                    'indexer': 'pct_cdi',
+                    'maturity': '2030-03-01',
+                  },
+                ],
+                'rows': [
+                  {
+                    'scope': 'instrument',
+                    'key': 'A',
+                    'volatility': {'value': 12.5, 'n': 12},
+                  },
+                ],
+                'pairs': [
+                  {
+                    'scope': 'class',
+                    'left': 'FIIs',
+                    'right': 'FIIs',
+                    'correlation': {'value': 1, 'n': 12},
+                  },
+                ],
+              },
+            },
+          );
           current = PortfolioState(
             status: PortfolioLoadStatus.ready,
             snapshot: snap,
@@ -176,7 +207,28 @@ void main() {
           changes.add(current);
           await tester.pumpAndSettle();
           expect(find.text('Índice HHI'), findsOneWidget);
-          await tester.tap(find.text('Metas'));
+          expect(find.text('Maiores exposições'), findsOneWidget);
+          expect(find.text('Desvios por classe'), findsOneWidget);
+          expect(find.text('+75,0 p.p.'), findsOneWidget);
+          expect(find.textContaining('Selecione um par'), findsNothing);
+          final matrix = find.text('Ver matriz');
+          await tester.ensureVisible(matrix);
+          await tester.pumpAndSettle();
+          await tester.tap(matrix);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Selecione um par'), findsOneWidget);
+          await tester.tap(find.text('Ocultar matriz'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('01/2025 a 12/2025'), findsOneWidget);
+          expect(find.textContaining('rev-1'), findsNothing);
+          await tester.ensureVisible(find.text('Ver amostras'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Ver amostras'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('12,50% · 12 meses'), findsOneWidget);
+          await tester.ensureVisible(find.text('Ver metas'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Ver metas'));
           await tester.pumpAndSettle();
           expect(find.text('Metas e rebalanceamento'), findsOneWidget);
           await tester.tap(find.text('Notas por ativo'));
@@ -187,11 +239,25 @@ void main() {
           );
           await tester.pump();
           expect(find.text('Use 1.000,00 ou 0.'), findsNothing);
+          expect(find.byTooltip('Aportar em B'), findsOneWidget);
+          await tester.enterText(find.byType(TextField).last, 'a');
+          await tester.pumpAndSettle();
+          expect(find.byTooltip('Aportar em A'), findsOneWidget);
+          expect(find.byTooltip('Aportar em B'), findsNothing);
+          await tester.tap(find.byTooltip('Limpar busca'));
+          await tester.pumpAndSettle();
+          expect(find.byTooltip('Aportar em B'), findsOneWidget);
           await tester.tap(find.text('Simulações'));
           await tester.pumpAndSettle();
+          expect(find.text('Impacto estimado'), findsOneWidget);
+          expect(find.text('Patrimônio pós-choque'), findsOneWidget);
           await tester.tap(find.text('Selic +2 pp'));
           await tester.pumpAndSettle();
           expect(find.textContaining('Duração assumida'), findsOneWidget);
+          expect(
+            find.textContaining('% do CDI · Vencimento em 01/03/2030'),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         },
       );

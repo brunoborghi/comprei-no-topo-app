@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/dividends/domain/services/consolidated_transactions.dart';
+
 import 'package:comprei_no_topo_app/features/dividends/domain/services/corporate_dividend_canonicalizer.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -333,50 +335,13 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     final bffDivs = _bffDividendsSummary;
     if (bffDivs != null &&
         (bffDivs.incomeBook != null || bffDivs.entries.isNotEmpty)) {
-      final nowUtc = DateTime.now().toUtc();
-      final ownerId = _assets.isNotEmpty
-          ? _assets.first.ownerId
-          : (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
-      final nonIncomeTxs = _transactions
-          .where((tx) => !tx.type.isIncome)
-          .toList();
-      final bffEntries = bffDivs.entries.map((e) {
-        final txType = switch (e.type.toUpperCase()) {
-          'JCP' => TransactionType.jcp,
-          'RENDIMENTO' => TransactionType.rendimento,
-          _ => TransactionType.dividendo,
-        };
-        return PortfolioTransactionEntity(
-          id: e.id.isNotEmpty ? e.id : 'bff_div_${e.ticker}_${e.date}',
-          ownerId: ownerId,
-          date: e.date,
-          group: TransactionGroup.renda,
-          type: txType,
-          ticker: e.ticker,
-          assetClass: e.assetClass,
-          quantity: e.quantity,
-          unitPrice: e.unitAmountNative,
-          currency: CurrencyCode.fromContract(e.currency),
-          totalBrl: e.netTotalBrl,
-          feesBrl: 0.0,
-          status: e.status.trim().isEmpty ? 'Pago' : e.status,
-          notes: e.label.isNotEmpty ? e.label : 'Provento consolidado',
-          createdAt: nowUtc,
-          updatedAt: nowUtc,
-        );
-      });
-      final seen = bffDivs.entries.map((e) => e.id).toSet();
-      return [
-        ...nonIncomeTxs,
-        ...bffEntries,
-        if (bffDivs.incomeBook?['complete'] == false)
-          ..._transactions.where(
-            (tx) =>
-                tx.type.isIncome &&
-                !seen.contains(tx.id) &&
-                !['Cancelado', 'Cancelada'].contains(tx.status),
-          ),
-      ];
+      return consolidatedTransactions(
+        bffDivs,
+        _transactions,
+        _assets.firstOrNull?.ownerId ??
+            _transactions.firstOrNull?.ownerId ??
+            '',
+      );
     }
 
     if (eventsMap.isEmpty) return _transactions;

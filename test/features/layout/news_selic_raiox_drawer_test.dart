@@ -287,6 +287,8 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
 

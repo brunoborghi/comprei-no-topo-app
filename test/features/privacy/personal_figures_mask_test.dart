@@ -137,6 +137,8 @@ void main() {
       );
       await tester.pump();
 
+      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Rent. •••'), findsWidgets);
       expect(find.textContaining('Rent. +20,00%'), findsNothing);
       expect(find.textContaining('31.3%'), findsNothing);

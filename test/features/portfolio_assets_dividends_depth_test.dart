@@ -21,10 +21,12 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_perspectives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/statement_widgets.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -41,6 +43,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -475,15 +478,13 @@ void main() {
                   ),
                 ),
               );
-              expect(find.text('Mapa anual'), findsOneWidget);
-              expect(find.text('Registrar aporte / provento'), findsOneWidget);
+              expect(find.text('Registrar aporte / provento'), findsNothing);
               if (statement) {
-                expect(find.text('Extrato de lançamentos'), findsOneWidget);
-                expect(
-                  find.text('Movimentações do período filtrado'),
-                  findsOneWidget,
-                );
+                expect(find.text('Mapa anual'), findsNothing);
+                expect(find.text('Carregando extrato'), findsOneWidget);
+                expect(find.text('Aportes − retiradas'), findsOneWidget);
               } else {
+                expect(find.text('Mapa anual'), findsOneWidget);
                 expect(
                   find.textContaining('Evolução Mensal de Proventos'),
                   findsOneWidget,
@@ -516,8 +517,17 @@ void main() {
             await emitState(PortfolioLoadStatus.loading);
             expect(skeleton, findsWidgets);
             await emitState(PortfolioLoadStatus.ready, data: true);
+            if (!ledger) {
+              expect(find.byType(AssetPositionRow), findsNothing);
+              await tester.tap(find.text(AssetClass.acoesBr.label));
+              await tester.pumpAndSettle();
+            }
             final content = ledger
-                ? find.textContaining('Extrato')
+                ? find.textContaining(
+                    statement
+                        ? 'Todos os períodos'
+                        : 'Top Pagadores de Proventos',
+                  )
                 : find.text('ITUB4');
             expect(content, findsWidgets);
             await emitState(PortfolioLoadStatus.refreshing, data: true);
@@ -542,7 +552,7 @@ void main() {
     }
   }
 
-  testWidgets('lista de ativos ocupa a largura útil no desktop', (
+  testWidgets('Classes fechadas, busca temporária e Raio-X em largura útil', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -550,7 +560,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     final bloc = _MockPortfolioBloc();
-    final snapshot = PortfolioSnapshot(assets: [asset(ticker: 'ITUB4')]);
+    final snapshot = PortfolioSnapshot(
+      assets: [
+        asset(ticker: 'ITUB4'),
+        asset(ticker: 'HGLG11', assetClass: AssetClass.fiis),
+      ],
+    );
     when(() => bloc.state).thenReturn(
       PortfolioState(status: PortfolioLoadStatus.ready, snapshot: snapshot),
     );
@@ -584,6 +599,56 @@ void main() {
       findsNothing,
     );
 
+    expect(find.text('ITUB4'), findsNothing);
+    expect(find.text('HGLG11'), findsNothing);
+    expect(find.text('Cotação · Pregão'), findsNothing);
+    final positions = find.ancestor(
+      of: find.byType(TextField),
+      matching: find.byType(AssetSurface),
+    );
+    expect(positions, findsOneWidget);
+    for (final label in ['Peso na carteira', 'Ações BR', 'FIIs']) {
+      expect(
+        find.descendant(of: positions, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(of: positions, matching: find.byType(AssetSurface)),
+      findsNothing,
+    );
+    final cards = find.descendant(
+      of: find.byType(MarketSnapshotHeader),
+      matching: find.byType(AssetSurface),
+    );
+    expect(cards, findsNWidgets(4));
+    expect(
+      tester.getRect(cards.at(0)).right,
+      lessThan(tester.getRect(cards.at(1)).left),
+    );
+    expect(
+      tester.getSize(cards.at(0)).height,
+      tester.getSize(cards.at(3)).height,
+    );
+    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.pumpAndSettle();
+    expect(find.text('Cotação · Pregão'), findsOneWidget);
+    expect(find.text('ITUB4'), findsOneWidget);
+    expect(find.text('HGLG11'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'HGLG');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(find.text('ITUB4'), findsNothing);
+    expect(find.text('HGLG11'), findsOneWidget);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
+    expect(find.text('ITUB4'), findsOneWidget);
+    expect(find.text('HGLG11'), findsNothing);
+    await tester.tap(find.text(AssetClass.acoesBr.label).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(AssetPositionRow), findsNothing);
+    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
     expect(find.byType(SecurityRaioXPane), findsOneWidget);
@@ -635,6 +700,9 @@ void main() {
           ),
         ),
       );
+      expect(find.byType(AssetPositionRow), findsNothing);
+      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.pumpAndSettle();
       expect(find.text('Sincronizando cotação e perfil…'), findsOneWidget);
       if (scale == 2) {
         final ticker = find.text('ITUB4').first;
@@ -742,6 +810,8 @@ void main() {
     WidgetTester tester, {
     bool dark = false,
     String? month,
+    bool openLedger = false,
+    GoRouter? router,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -824,14 +894,208 @@ void main() {
           BlocProvider<PortfolioBloc>.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
-        child: MaterialApp(
-          theme: dark ? CntTheme.dark() : CntTheme.light(),
-          home: Scaffold(body: DividendsLedgerPage(initialMonth: month)),
-        ),
+        child: router != null
+            ? MaterialApp.router(routerConfig: router, theme: CntTheme.light())
+            : MaterialApp(
+                theme: dark ? CntTheme.dark() : CntTheme.light(),
+                home: Scaffold(
+                  body: DividendsLedgerPage(
+                    initialMonth: month,
+                    openLedger: openLedger,
+                  ),
+                ),
+              ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Proventos preserva o ano e alinha os meses ao redimensionar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpLedger(tester);
+    void checkHeader() {
+      expect(find.text('Extrato'), findsNothing);
+      expect(find.text('Registrar aporte / provento'), findsNothing);
+      expect(find.text('Análise'), findsOneWidget);
+      expect(find.text('Mapa anual'), findsOneWidget);
+    }
+
+    checkHeader();
+    await tester.tap(find.text('2023').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mapa anual'));
+    await tester.pumpAndSettle();
+    checkHeader();
+    expect(find.text('Recebido em 2023'), findsOneWidget);
+    Rect cell(String ticker, int index) =>
+        tester.getRect(find.byKey(ValueKey('income-$ticker-$index')));
+    final jan = cell('HGLG11', 0);
+    final feb = cell('HGLG11', 1);
+    final next = cell('ITUB4', 0);
+    expect(jan.height, greaterThanOrEqualTo(44));
+    expect(next.left, jan.left);
+    expect(next.top - jan.bottom, closeTo(feb.left - jan.right, .1));
+    expect(cell('HGLG11', 11).top, jan.top);
+    final search = find.byType(EditableText);
+    final searchTop = tester.getTopLeft(search).dy;
+    await tester.enterText(search, 'ZZZ999');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum ativo encontrado.'), findsOneWidget);
+    expect(tester.getTopLeft(search).dy, searchTop);
+    expect(tester.widget<EditableText>(search).focusNode.hasFocus, isTrue);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
+    for (final width in [780.0, 390.0, 320.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpAndSettle();
+      final positions = [for (int i = 0; i < 12; i++) cell('HGLG11', i)];
+      final firstLine = positions.where((r) => r.top == positions.first.top);
+      expect(12 % firstLine.length, 0);
+      expect(positions.last.right, closeTo(firstLine.last.right, .1));
+      expect(
+        positions.last.right,
+        closeTo(width - (width >= 680 ? 24 : 16), .1),
+      );
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.text('Análise'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Evolução Mensal de Proventos · 2023'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'Extrato ordena a seleção inteira e protege valores e observações',
+    (tester) async {
+      tester.view.physicalSize = const Size(1440, 950);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpLedger(tester, openLedger: true);
+      final records = find.byType(StatementRecord);
+      String? firstTicker() =>
+          tester.widget<StatementRecord>(records.first).tx.ticker;
+      expect(firstTicker(), 'WEGE3');
+      expect(find.text('Mapa anual'), findsNothing);
+      expect(find.text('Registrar aporte / provento'), findsNothing);
+      expect(find.textContaining('Extrato '), findsWidgets);
+      expect(find.text(AppFormatters.brl(20)), findsWidgets);
+      await tester.tap(find.text('Valor'));
+      await tester.pumpAndSettle();
+      expect(firstTicker(), 'HGLG11');
+      expect(find.text('Página 1 de 5'), findsOneWidget);
+      expect(find.text('10/05/2023'), findsOneWidget);
+      final privacy = BlocProvider.of<PrivacyCubit>(
+        tester.element(records.first),
+      );
+      await privacy.setMasked(true);
+      await tester.pumpAndSettle();
+      expect(firstTicker(), 'WEGE3');
+      expect(find.textContaining('Extrato '), findsNothing);
+      expect(find.text(AppFormatters.brl(20)), findsNothing);
+      expect(find.text('R\$ •••'), findsWidgets);
+      await privacy.setMasked(false);
+      await tester.pumpAndSettle();
+      expect(firstTicker(), 'HGLG11');
+      await tester.tap(find.text('Valor'));
+      await tester.pumpAndSettle();
+      expect(firstTicker(), 'WEGE3');
+      await tester.tap(find.text('Data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Data'));
+      await tester.pumpAndSettle();
+      expect(firstTicker(), 'HGLG11');
+      tester.view.physicalSize = const Size(320, 780);
+      await tester.pumpAndSettle();
+      expect(firstTicker(), 'HGLG11');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Extrato aplica o grupo em uma seleção e preserva a pesquisa', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpLedger(tester, openLedger: true);
+    final menu = find.byTooltip('Grupo do lançamento');
+    Future<void> choose(String option) async {
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(
+          CheckedPopupMenuItem<MapEntry<TransactionGroup?, String>>,
+          option,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Renda');
+    expect(find.text('Aplicar filtros'), findsNothing);
+    expect(find.textContaining('2 movimentações'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'HGLG11');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 movimentação'), findsOneWidget);
+    await choose('Negociação');
+    expect(
+      find.textContaining('Nenhum lançamento corresponde'),
+      findsOneWidget,
+    );
+    await choose('Todos');
+    expect(find.textContaining('1 movimentação'), findsOneWidget);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('47 movimentações'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Extrato sincroniza remoção de pagador e mês com o endereço', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1024);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/extrato?month=2023-05&ticker=HGLG11',
+      routes: [
+        GoRoute(
+          path: '/extrato',
+          builder: (_, state) => Scaffold(
+            body: DividendsLedgerPage(
+              openLedger: true,
+              initialMonth: state.uri.queryParameters['month'],
+              initialTicker: state.uri.queryParameters['ticker'],
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await pumpLedger(tester, router: router);
+    expect(find.text('Proventos · HGLG11'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remover filtro de pagador'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), '/extrato?month=2023-05');
+    await tester.tap(find.text('Limpar filtros'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), '/extrato');
+    expect(
+      find.textContaining('47 movimentações · Todos os períodos'),
+      findsOneWidget,
+    );
+    router.go('/extrato?month=2023-05&ticker=HGLG11');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 movimentação · Mai/2023'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final dark in [false, true]) {
     for (final width in [320.0, 360.0, 390.0, 1200.0, 1440.0]) {
@@ -842,8 +1106,21 @@ void main() {
             tester.view.physicalSize = Size(width, 900);
             tester.view.devicePixelRatio = 1;
             addTearDown(tester.view.reset);
-            await pumpLedger(tester, dark: dark, month: '2023-05');
+            await pumpLedger(tester, dark: dark);
             await tester.tap(find.text('Mapa anual'));
+            await tester.pumpAndSettle();
+            if (width < 680) {
+              await tester.tap(find.byTooltip('Ano de referência'));
+              await tester.pumpAndSettle();
+              await tester.tap(
+                find.widgetWithText(
+                  CheckedPopupMenuItem<MapEntry<int, String>>,
+                  '2023',
+                ),
+              );
+            } else {
+              await tester.tap(find.text('2023').first);
+            }
             await tester.pumpAndSettle();
             expect(find.textContaining('N/D indica cobertura'), findsOneWidget);
             final privacy = BlocProvider.of<PrivacyCubit>(
@@ -936,11 +1213,7 @@ void main() {
         tester.view.physicalSize = Size(width, width == 390 ? 844 : 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        await pumpLedger(tester, dark: dark);
-        final tab = find.text('Extrato');
-        await tester.ensureVisible(tab);
-        await tester.tap(tab);
-        await tester.pumpAndSettle();
+        await pumpLedger(tester, dark: dark, openLedger: true);
         await checkRapidClear(
           tester,
           find.textContaining('47 movimentações'),
@@ -968,8 +1241,7 @@ void main() {
     await tester.tap(find.text('FIIs').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Extrato'));
-    await tester.pumpAndSettle();
+    await pumpLedger(tester, openLedger: true);
     expect(find.text('47 itens'), findsOneWidget);
     expect(find.text('Página 1 de 5'), findsOneWidget);
   });
