@@ -34,9 +34,7 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
       return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
       return const Err(
-        ServerFailure(
-          message: 'Não foi possível obter as cotações ao vivo.',
-        ),
+        ServerFailure(message: 'Não foi possível obter as cotações ao vivo.'),
       );
     }
   }
@@ -51,9 +49,7 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
         query,
         market: market,
       );
-      return Success(
-        items.map((m) => m.toEntity()).toList(growable: false),
-      );
+      return Success(items.map((m) => m.toEntity()).toList(growable: false));
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
@@ -70,6 +66,7 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
     String? sector,
     int limit = 40,
     int page = 1,
+    String? cursor,
   }) async {
     try {
       final catalog = await _remoteDataSource.fetchCatalog(
@@ -78,13 +75,16 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
         sector: sector,
         limit: limit,
         page: page,
+        cursor: cursor,
       );
       return Success(catalog.toEntity());
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
       return const Err(
-        ServerFailure(message: 'Não foi possível carregar o catálogo de ativos.'),
+        ServerFailure(
+          message: 'Não foi possível carregar o catálogo de ativos.',
+        ),
       );
     }
   }

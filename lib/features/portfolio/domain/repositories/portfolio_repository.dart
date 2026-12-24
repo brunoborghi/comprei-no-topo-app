@@ -15,7 +15,7 @@ abstract interface class PortfolioRepository {
   });
 
   /// Atomically records a transaction and updates affected assets (weights summing 100%).
-  Future<Result<PortfolioSnapshot>> saveTransactionAndAssets({
+  Future<Result<PortfolioTransactionWriteResult>> saveTransactionAndAssets({
     required String ownerId,
     required bool isAuthenticated,
     required PortfolioTransactionEntity transaction,
@@ -33,6 +33,7 @@ abstract interface class PortfolioRepository {
 
   /// Persists target allocation percentages across the 6 asset classes.
   Future<Result<Map<AssetClass, double>>> saveClassTargets({
+    int targetRevision = 0,
     required String ownerId,
     required bool isAuthenticated,
     required Map<AssetClass, double> targets,
@@ -51,11 +52,15 @@ abstract interface class PortfolioRepository {
     required String ownerId,
     required bool isAuthenticated,
     required String confirmPhrase,
+    required String preview,
+    required int revision,
   });
 
   /// Imports a batch of transactions via `POST /api/v1/portfolio/import`
   /// with server-side deduplication and position consolidation.
+  Future<ImportCheckpoint?> importProgress(String ownerId, String id);
   Future<Result<PortfolioBatchImportResultEntity>> importTransactionsBatch({
+    required ImportWindow window,
     required String ownerId,
     required bool isAuthenticated,
     required List<PortfolioTransactionEntity> transactions,
@@ -105,4 +110,44 @@ final class PortfolioResetResultEntity {
   final Map<String, int> deletedCounts;
   final String backupJson;
   final String resetAt;
+}
+
+/// A confirmed write can outlive a failed subsequent read. Its server identity
+/// remains authoritative even when the consolidated snapshot is unavailable.
+final class PortfolioTransactionWriteResult {
+  const PortfolioTransactionWriteResult({
+    required this.transaction,
+    this.snapshot,
+  });
+  final PortfolioTransactionEntity transaction;
+  final PortfolioSnapshot? snapshot;
+}
+
+final class ImportCheckpoint {
+  const ImportCheckpoint(
+    this.total,
+    this.confirmed,
+    this.ignored,
+    this.revision,
+  );
+  final int total;
+  final int confirmed;
+  final int ignored;
+  final int revision;
+  int get processed => confirmed + ignored;
+}
+
+final class ImportWindow {
+  const ImportWindow(
+    this.id,
+    this.total,
+    this.index,
+    this.revision,
+    this.decisions,
+  );
+  final String id;
+  final int total;
+  final int index;
+  final int revision;
+  final List<String> decisions;
 }

@@ -1,10 +1,22 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart'
+    show parseContribution;
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+
+import '../widgets/explore_filters.dart';
+
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
@@ -28,11 +40,7 @@ enum _SortColumn { ticker, price, pvp, dy }
 /// - Full-width Comparador table + comparative DY/ROE bar chart
 /// - Clean Alertas form with fixed labels and zero field truncation
 class ExplorePage extends StatelessWidget {
-  const ExplorePage({
-    super.key,
-    this.initialTab,
-    this.initialTicker,
-  });
+  const ExplorePage({super.key, this.initialTab, this.initialTicker});
 
   final String? initialTab;
   final String? initialTicker;
@@ -41,19 +49,13 @@ class ExplorePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<ExploreCubit>(
       create: (_) => getIt<ExploreCubit>(),
-      child: _ExploreView(
-        initialTab: initialTab,
-        initialTicker: initialTicker,
-      ),
+      child: _ExploreView(initialTab: initialTab, initialTicker: initialTicker),
     );
   }
 }
 
 class _ExploreView extends StatefulWidget {
-  const _ExploreView({
-    this.initialTab,
-    this.initialTicker,
-  });
+  const _ExploreView({this.initialTab, this.initialTicker});
 
   final String? initialTab;
   final String? initialTicker;
@@ -63,6 +65,7 @@ class _ExploreView extends StatefulWidget {
 }
 
 class _ExploreViewState extends State<_ExploreView> {
+  bool _showMissing = false;
   final TextEditingController _searchCtrl = TextEditingController();
   final TextEditingController _alertTickerCtrl = TextEditingController();
   final TextEditingController _alertPriceCtrl = TextEditingController();
@@ -72,6 +75,111 @@ class _ExploreViewState extends State<_ExploreView> {
   String _fiiSegmentFilter = 'Todos';
   _SortColumn _sortColumn = _SortColumn.dy;
   bool _sortAsc = false;
+
+  String? _alertError;
+  String? _pendingAlert;
+  String _fundQuery = '';
+  Timer? _fundTimer;
+  final _fundSearch = TextEditingController();
+  final _scroll = ScrollController();
+  final _offsets = <_ExploreSubTab, double>{};
+  void _switchTab(_ExploreSubTab next) {
+    FocusScope.of(context).unfocus();
+    if (_scroll.hasClients) _offsets[_tab] = _scroll.offset;
+    setState(() => _tab = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients || _tab != next) return;
+      _scroll.jumpTo(
+        (_offsets[next] ?? 0.0).clamp(0.0, _scroll.position.maxScrollExtent),
+      );
+    });
+  }
+
+  void _prepareAlert(String ticker) {
+    _alertTickerCtrl.text = ticker;
+    _alertPriceCtrl.clear();
+    setState(() {
+      _alertError = null;
+      _offsets.remove(_ExploreSubTab.alertas);
+    });
+    _switchTab(_ExploreSubTab.alertas);
+  }
+
+  void _detail(Security s) {
+    final owned = context
+        .read<PortfolioBloc>()
+        .state
+        .snapshot
+        .assets
+        .where(
+          (a) =>
+              a.ticker.toUpperCase() == s.ticker.toUpperCase() &&
+              a.assetClass == s.assetClass,
+        )
+        .firstOrNull;
+    final now = DateTime.now();
+    final asset =
+        owned ??
+        PortfolioAssetEntity(
+          id: 'explore_${s.ticker}',
+          ownerId: 'explore',
+          ticker: s.ticker,
+          name: s.name,
+          assetClass: s.assetClass,
+          sector: s.sector,
+          currency: s.assetClass == AssetClass.stocksEua
+              ? CurrencyCode.usd
+              : CurrencyCode.brl,
+          quantity: 0,
+          avgPrice: 0,
+          currentPrice: s.metric(ScreenerMetric.price) ?? 0,
+          fxRate: 0,
+          balanceBrl: 0,
+          investedBrl: 0,
+          dy12m: s.metric(ScreenerMetric.dy),
+          createdAt: now,
+          updatedAt: now,
+        );
+    final desktop = MediaQuery.sizeOf(context).width >= 768;
+    final pane = Builder(
+      builder: (inner) => SecurityRaioXPane(
+        asset: asset,
+        marketOnly: owned == null,
+        embedInDrawer: desktop,
+        showBackHeader: !desktop,
+        onAlert: () {
+          Navigator.pop(inner);
+          _prepareAlert(s.ticker);
+        },
+        onChart: () {
+          Navigator.pop(inner);
+          context.go(
+            '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(s.ticker)}',
+          );
+        },
+      ),
+    );
+    if (desktop) {
+      showCntRightDrawer<void>(
+        context: context,
+        title: s.ticker,
+        subtitle: s.name == s.ticker ? s.assetClass.label : s.name,
+        width: 520,
+        scrollBody: false,
+        body: pane,
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (ctx) => Scaffold(
+            backgroundColor: ctx.cnt.canvas,
+            body: SafeArea(child: pane),
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -111,6 +219,11 @@ class _ExploreViewState extends State<_ExploreView> {
           _alertTickerCtrl.text = ticker;
         } else if (_tab == _ExploreSubTab.buscador) {
           _searchCtrl.text = ticker;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _searchCtrl.text == ticker) {
+              context.read<ExploreCubit>().setFilters(query: ticker);
+            }
+          });
         }
       }
     }
@@ -128,7 +241,9 @@ class _ExploreViewState extends State<_ExploreView> {
       });
     }
 
-    if (ticker != null && ticker.isNotEmpty && _tab == _ExploreSubTab.comparador) {
+    if (ticker != null &&
+        ticker.isNotEmpty &&
+        _tab == _ExploreSubTab.comparador) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final cubit = context.read<ExploreCubit>();
@@ -141,6 +256,9 @@ class _ExploreViewState extends State<_ExploreView> {
 
   @override
   void dispose() {
+    _scroll.dispose();
+    _fundTimer?.cancel();
+    _fundSearch.dispose();
     _searchCtrl.dispose();
     _alertTickerCtrl.dispose();
     _alertPriceCtrl.dispose();
@@ -161,13 +279,12 @@ class _ExploreViewState extends State<_ExploreView> {
   List<ScreenerSecurityEntity> _sorted(List<ScreenerSecurityEntity> raw) {
     final copy = List<ScreenerSecurityEntity>.from(raw);
     copy.sort((a, b) {
-      final cmp = switch (_sortColumn) {
-        _SortColumn.ticker => a.ticker.compareTo(b.ticker),
-        _SortColumn.price => a.price.compareTo(b.price),
-        _SortColumn.pvp => a.pvp.compareTo(b.pvp),
-        _SortColumn.dy => a.dyPct.compareTo(b.dyPct),
-      };
-      return _sortAsc ? cmp : -cmp;
+      return [
+        MarketColumn.ticker,
+        MarketColumn.price,
+        MarketColumn.pvp,
+        MarketColumn.dy,
+      ][_sortColumn.index].compare(a, b, _sortAsc);
     });
     return copy;
   }
@@ -179,299 +296,164 @@ class _ExploreViewState extends State<_ExploreView> {
         ? alertsState.triggeredCount
         : alertsState.alerts.length;
 
-    return BlocBuilder<ExploreCubit, ExploreState>(
-      builder: (context, state) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final isDesktopTable = width >= 860;
-            final pad = width >= 680 ? 24.0 : 16.0;
-
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(pad),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  CntUnderlineTabs<_ExploreSubTab>(
-                    selected: _tab,
-                    onChanged: (t) {
-                      setState(() => _tab = t);
-                      if (t == _ExploreSubTab.fiis) {
-                        context.read<ExploreCubit>().loadFiis();
-                      }
-                    },
-                    items: [
-                      const (
-                        id: _ExploreSubTab.buscador,
-                        label: 'Buscador (Screener)',
-                        count: null,
-                      ),
-                      const (
-                        id: _ExploreSubTab.fiis,
-                        label: 'Fundos Imobiliários',
-                        count: null,
-                      ),
-                      (
-                        id: _ExploreSubTab.comparador,
-                        label: 'Comparador',
-                        count: state.compareTickers.length,
-                      ),
-                      (
-                        id: _ExploreSubTab.alertas,
-                        label: 'Alertas de Preço',
-                        count: alertsBadge,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (_tab == _ExploreSubTab.buscador)
-                    _buildScreenerTab(context, state, isDesktopTable)
-                  else if (_tab == _ExploreSubTab.fiis)
-                    _buildFiisTab(context, state, isDesktopTable)
-                  else if (_tab == _ExploreSubTab.comparador)
-                    _buildComparatorTab(context, state)
-                  else
-                    _buildAlertsTab(context, alertsState),
-                  const SizedBox(height: 24),
-                ],
-              ),
-            );
-          },
-        );
+    return BlocListener<PriceAlertsBloc, PriceAlertsState>(
+      listenWhen: (prev, next) => prev.saving && !next.saving,
+      listener: (ctx, next) {
+        if (_pendingAlert == null) return;
+        if (next.savedId == _pendingAlert) {
+          _alertTickerCtrl.clear();
+          _alertPriceCtrl.clear();
+          ScaffoldMessenger.of(ctx)
+              .showSnackBar(const SnackBar(content: Text('Alerta salvo.')));
+        }
+        setState(() => _pendingAlert = null);
       },
+      child: BlocBuilder<ExploreCubit, ExploreState>(
+        builder: (context, state) {
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final isDesktopTable =
+                  width >= 1100 &&
+                  MediaQuery.textScalerOf(context).scale(14) <= 16;
+              final pad = width >= 680 ? 24.0 : 16.0;
+
+              return SingleChildScrollView(
+                controller: _scroll,
+                padding: EdgeInsets.all(pad),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CntUnderlineTabs<_ExploreSubTab>(
+                      wrap: true,
+                      selected: _tab,
+                      onChanged: (t) {
+                        _switchTab(t);
+                        if (t == _ExploreSubTab.fiis &&
+                            state.fiiItems.isEmpty &&
+                            state.fiiStatus.isEmpty &&
+                            !state.loadingFiis) {
+                          context.read<ExploreCubit>().loadFiis();
+                        }
+                      },
+                      items: [
+                        const (
+                          id: _ExploreSubTab.buscador,
+                          label: 'Buscador (Screener)',
+                          count: null,
+                        ),
+                        const (
+                          id: _ExploreSubTab.fiis,
+                          label: 'Fundos Imobiliários',
+                          count: null,
+                        ),
+                        (
+                          id: _ExploreSubTab.comparador,
+                          label: 'Comparador',
+                          count: state.compareTickers.length,
+                        ),
+                        (
+                          id: _ExploreSubTab.alertas,
+                          label: 'Alertas de Preço',
+                          count: alertsBadge,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Offstage(
+                      offstage: _tab != _ExploreSubTab.buscador,
+                      child: TickerMode(
+                        enabled: _tab == _ExploreSubTab.buscador,
+                        child: _buildScreenerTab(context, state),
+                      ),
+                    ),
+                    if (_tab == _ExploreSubTab.fiis ||
+                        state.fiiItems.isNotEmpty)
+                      Offstage(
+                        offstage: _tab != _ExploreSubTab.fiis,
+                        child: _buildFiisTab(context, state, isDesktopTable),
+                      ),
+                    if (_tab == _ExploreSubTab.comparador)
+                      _buildComparatorTab(context, state),
+                    if (_tab == _ExploreSubTab.alertas)
+                      _buildAlertsTab(context, alertsState),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildScreenerTab(
-    BuildContext context,
-    ExploreState state,
-    bool isDesktopTable,
-  ) {
-    final c = context.cnt;
-    final t = context.cntText;
+  Widget _buildScreenerTab(BuildContext context, ExploreState state) {
     final cubit = context.read<ExploreCubit>();
-    final items = _sorted(state.filteredItems);
+    void clear() {
+      _searchCtrl.clear();
+      cubit.setFilters(
+        clearClass: true,
+        query: '',
+        minDy: 0,
+        maxPvp: 50,
+        maxPl: 50,
+        minRoe: 0,
+      );
+    }
 
-    final chips = <CntActiveFilterChip>[
-      if (state.selectedClass != null)
-        CntActiveFilterChip(
-          id: 'cls',
-          label: 'Classe: ${state.selectedClass!.label}',
-          onRemove: () => cubit.setFilters(clearClass: true),
-        ),
-      if (state.minDy > 0)
-        CntActiveFilterChip(
-          id: 'dy',
-          label: 'DY >= ${state.minDy.toStringAsFixed(1)}%',
-          onRemove: () => cubit.setFilters(minDy: 0),
-        ),
-      if (state.maxPvp < 50)
-        CntActiveFilterChip(
-          id: 'pvp',
-          label: 'P/VP <= ${CntFormat.multiple(state.maxPvp, decimals: 1)}',
-          onRemove: () => cubit.setFilters(maxPvp: 50),
-        ),
-      if (state.maxPl < 50)
-        CntActiveFilterChip(
-          id: 'pl',
-          label: 'P/L <= ${CntFormat.multiple(state.maxPl, decimals: 1)}',
-          onRemove: () => cubit.setFilters(maxPl: 50),
-        ),
-      if (state.minRoe > 0)
-        CntActiveFilterChip(
-          id: 'roe',
-          label:
-              'ROE >= ${CntFormat.percent(state.minRoe, decimals: 1, showPlusSign: false)}',
-          onRemove: () => cubit.setFilters(minRoe: 0),
-        ),
-    ];
-
-    return CntSectionCard(
-      title: 'Buscador Fundamentalista (Screener)',
-      subtitle: '${items.length} ativo(s) encontrado(s) no universo de mercado',
-      child: Column(
+    return ExploreScreener(
+      query: state.query,
+      items: state.filteredItems,
+      loading: state.isLoading,
+      failed: state.errorMessage != null,
+      filterKey:
+          '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}|${state.maxPl}|${state.minRoe}',
+      compared: state.compareTickers,
+      onRetry: () => cubit.loadCatalog(),
+      onClear: state.hasCriteria || state.query.isNotEmpty ? clear : null,
+      onVisible: (visible) =>
+          cubit.hydrateProfiles(visible.map((item) => item.ticker)),
+      onDetail: _detail,
+      onCompare: (asset) => cubit.toggleCompareTicker(asset.ticker),
+      onChart: (asset) => context.go(
+        '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
+      ),
+      onRecord: (asset) => QuickComposerSheet.show(
+        context,
+        initialTicker: asset.ticker,
+        initialAssetClass: asset.assetClass,
+      ),
+      onAlert: (asset) => _prepareAlert(asset.ticker),
+      toolbar: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CntFilterBar(
-            searchController: _searchCtrl,
-            onSearchChanged: (q) => cubit.setFilters(query: q),
-            searchPlaceholder: 'Filtrar por ticker, empresa ou setor...',
-            chips: chips,
-            onClearAll: () {
-              _searchCtrl.clear();
+          ExploreFilters(
+            controller: _searchCtrl,
+            applied: state,
+            onSearch: (q) => cubit.setFilters(query: q),
+            onApply: (next) {
+              final changed = next.selectedClass != state.selectedClass;
               cubit.setFilters(
-                clearClass: true,
-                query: '',
-                minDy: 0,
-                maxPvp: 50,
-                maxPl: 50,
-                minRoe: 0,
+                assetClass: changed ? next.selectedClass : null,
+                clearClass: changed && next.selectedClass == null,
+                query: next.query == state.query ? null : next.query,
+                minDy: next.minDy,
+                maxPvp: next.maxPvp,
+                maxPl: next.maxPl,
+                minRoe: next.minRoe,
               );
             },
-            panelTitle: 'Filtros fundamentalistas',
-            panelContent: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    CntFilterChip(
-                      label: 'Todas',
-                      selected: state.selectedClass == null,
-                      onTap: () => cubit.setFilters(clearClass: true),
-                    ),
-                    for (final cls in const [
-                      AssetClass.acoesBr,
-                      AssetClass.fiis,
-                      AssetClass.stocksEua,
-                    ])
-                      CntFilterChip(
-                        label: cls.label,
-                        selected: state.selectedClass == cls,
-                        onTap: () => cubit.setFilters(assetClass: cls),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _ExploreMetricSlider(
-                  label: 'DY mínimo: ${CntFormat.percent(state.minDy, decimals: 1, showPlusSign: false)}',
-                  value: state.minDy.clamp(0, 14),
-                  min: 0,
-                  max: 14,
-                  divisions: 28,
-                  onChanged: (v) => cubit.setFilters(minDy: v),
-                ),
-                _ExploreMetricSlider(
-                  label: state.maxPvp >= 50
-                      ? 'P/VP máximo: Sem limite'
-                      : 'P/VP máximo: ${CntFormat.multiple(state.maxPvp, decimals: 1)}',
-                  value: state.maxPvp.clamp(0.5, 10),
-                  min: 0.5,
-                  max: 10,
-                  divisions: 19,
-                  onChanged: (v) => cubit.setFilters(
-                    maxPvp: v >= 9.9 ? 50 : v,
-                  ),
-                ),
-                _ExploreMetricSlider(
-                  label: state.maxPl >= 50
-                      ? 'P/L máximo: Sem limite'
-                      : 'P/L máximo: ${CntFormat.multiple(state.maxPl, decimals: 1)}',
-                  value: state.maxPl.clamp(1, 40),
-                  min: 1,
-                  max: 40,
-                  divisions: 39,
-                  onChanged: (v) => cubit.setFilters(
-                    maxPl: v >= 39.5 ? 50 : v,
-                  ),
-                ),
-                _ExploreMetricSlider(
-                  label:
-                      'ROE mínimo: ${CntFormat.percent(state.minRoe, decimals: 1, showPlusSign: false)}',
-                  value: state.minRoe.clamp(0, 40),
-                  min: 0,
-                  max: 40,
-                  divisions: 40,
-                  onChanged: (v) => cubit.setFilters(minRoe: v),
-                ),
-              ],
-            ),
           ),
-          const SizedBox(height: 16),
-          if (state.isLoading && items.isEmpty)
-            const CntListSkeleton(label: 'Carregando catálogo')
-          else if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28),
-              child: Text(
-                'Nenhum ativo atende a esses critérios.',
-                textAlign: TextAlign.center,
-                style: t.label,
-              ),
-            )
-          else if (isDesktopTable) ...[
-            _buildTableHeader(
-              context,
-              columns: [
-                (
-                  flex: 4,
-                  label: 'ATIVO / SETOR',
-                  alignRight: false,
-                  sort: _SortColumn.ticker,
-                ),
-                (
-                  flex: 2,
-                  label: 'PREÇO',
-                  alignRight: true,
-                  sort: _SortColumn.price,
-                ),
-                (flex: 2, label: 'P/L', alignRight: true, sort: null),
-                (
-                  flex: 2,
-                  label: 'P/VP',
-                  alignRight: true,
-                  sort: _SortColumn.pvp,
-                ),
-                (
-                  flex: 2,
-                  label: 'DY 12M',
-                  alignRight: true,
-                  sort: _SortColumn.dy,
-                ),
-                (flex: 2, label: 'ROE', alignRight: true, sort: null),
-              ],
-              trailingWidth: 272,
+          if (state.catalogStatus == "continue")
+            TextButton(
+              onPressed: state.isLoading ? null : cubit.moreCatalog,
+              child: const Text("Resultados parciais · Carregar mais ativos"),
             ),
-            CntPagedList<ScreenerSecurityEntity>(
-              items: items,
-              filterKey:
-                  '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}|$_sortColumn|$_sortAsc',
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              onVisibleItems: (visible) => cubit.hydrateProfiles(
-                visible.map((item) => item.ticker),
-              ),
-              itemBuilder: (_, sec, i) {
-                final isCompared = state.compareTickers.contains(sec.ticker);
-                return Column(
-                  children: [
-                    _ScreenerDesktopRow(
-                      sec: sec,
-                      isCompared: isCompared,
-                      onToggleCompare: () =>
-                          cubit.toggleCompareTicker(sec.ticker),
-                      onQuickAlert: () {
-                        _alertTickerCtrl.text = sec.ticker;
-                        _alertPriceCtrl.text =
-                            (sec.price * 0.95).toStringAsFixed(2);
-                        setState(() => _tab = _ExploreSubTab.alertas);
-                      },
-                    ),
-                    if (i < items.length - 1)
-                      Divider(height: 1, color: c.borderSubtle),
-                  ],
-                );
-              },
-            ),
-          ] else
-            CntPagedList<ScreenerSecurityEntity>(
-              items: items,
-              filterKey:
-                  '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}',
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              onVisibleItems: (visible) => cubit.hydrateProfiles(
-                visible.map((item) => item.ticker),
-              ),
-              itemBuilder: (_, sec, i) {
-                return _ScreenerMobileCard(
-                  sec: sec,
-                  isCompared: state.compareTickers.contains(sec.ticker),
-                  onToggleCompare: () => cubit.toggleCompareTicker(sec.ticker),
-                );
-              },
-            ),
+          if (state.catalogStatus == "partial")
+            const Text("Catálogo parcial · refine a busca"),
+          if (state.catalogStatus == "expired")
+            const Text("A revisão expirou. Atualize a consulta."),
         ],
       ),
     );
@@ -486,56 +468,183 @@ class _ExploreViewState extends State<_ExploreView> {
     final t = context.cntText;
     final cubit = context.read<ExploreCubit>();
     final allFiis = state.fiiItems;
+    final hasVacancy = allFiis.any((s) => s.vacancyPct != null);
+    final hasCapRate = allFiis.any((s) => s.capRatePct != null);
+    final segments =
+        allFiis
+            .map((s) => s.fiiSegment)
+            .whereType<String>()
+            .where((s) => s.isNotEmpty && s != 'Todos')
+            .toSet()
+            .toList()
+          ..sort();
+    final selected = segments.contains(_fiiSegmentFilter)
+        ? _fiiSegmentFilter
+        : 'Todos';
+    final q = _fundQuery.trim().toLowerCase();
     final fiis = _sorted(
-      _fiiSegmentFilter == 'Todos'
-          ? allFiis
-          : allFiis
-              .where((f) => (f.fiiSegment ?? '') == _fiiSegmentFilter)
-              .toList(),
+      allFiis
+          .where(
+            (s) =>
+                (selected == 'Todos' || s.fiiSegment == selected) &&
+                [
+                  s.ticker,
+                  s.name,
+                  s.sector,
+                ].any((v) => v.toLowerCase().contains(q)),
+          )
+          .toList(),
     );
-
     return CntSectionCard(
       title: 'Radar de Fundos Imobiliários (FIIs)',
-      subtitle: 'P/VP, Dividend Yield, vacância física e último rendimento',
-      action: CntSegmentedTabs<String>(
-        selected: _fiiSegmentFilter,
-        onChanged: (seg) => setState(() => _fiiSegmentFilter = seg),
-        items: const [
-          (id: 'Todos', label: 'Todos'),
-          (id: 'Tijolo', label: 'Tijolo'),
-          (id: 'Papel', label: 'Papel'),
-          (id: 'Híbrido', label: 'Híbrido'),
-          (id: 'FOF', label: 'FOF'),
-        ],
-      ),
+      subtitle: state.loadingFiis && allFiis.isEmpty
+          ? 'Buscando fundos…'
+          : state.failedFiis && allFiis.isEmpty
+          ? 'Consulta indisponível'
+          : 'Exibindo ${fiis.length} de ${allFiis.length} FIIs únicos${state.fiiStatus == "end" ? " · classificação desconhecida: ${state.fiiUnknown}" : " · consulta parcial"} · N/D indica dado indisponível.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (state.isLoading && fiis.isEmpty)
-            const CntListSkeleton(label: 'Carregando FIIs')
+          TextField(
+            controller: _fundSearch,
+            onChanged: (value) {
+              setState(() => _fundQuery = value);
+              _fundTimer?.cancel();
+              _fundTimer = Timer(const Duration(milliseconds: 350), () {
+                if (mounted) cubit.loadFiis(search: value);
+              });
+            },
+            decoration: InputDecoration(
+              hintText: 'Ticker ou nome do fundo',
+              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              suffixIcon: q.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar busca',
+                      onPressed: () {
+                        _fundTimer?.cancel();
+                        _fundSearch.clear();
+                        cubit.loadFiis(search: '');
+                        setState(() => _fundQuery = '');
+                      },
+                      icon: const Icon(LucideIcons.x, size: 18),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (segments.isNotEmpty)
+                SizedBox(
+                  width: 240,
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: selected,
+                    items: [
+                      for (final seg in ['Todos', ...segments])
+                        DropdownMenuItem(
+                          value: seg,
+                          child: Text(
+                            seg == 'Todos' ? 'Todos os setores' : seg,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _fiiSegmentFilter = v ?? 'Todos'),
+                  ),
+                ),
+              if (!isDesktopTable) ...[
+                DropdownButton<_SortColumn>(
+                  value: _sortColumn,
+                  items: [
+                    for (final col in _SortColumn.values)
+                      DropdownMenuItem(
+                        value: col,
+                        child: Text(
+                          ['Ativo', 'Preço', 'P/VP', 'DY 12M'][col.index],
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null && v != _sortColumn) _toggleSort(v);
+                  },
+                ),
+                IconButton(
+                  tooltip: _sortAsc ? 'Ordem crescente' : 'Ordem decrescente',
+                  onPressed: () => _toggleSort(_sortColumn),
+                  icon: Icon(
+                    _sortAsc ? LucideIcons.arrowUp : LucideIcons.arrowDown,
+                    size: 18,
+                  ),
+                ),
+              ],
+              IconButton(
+                tooltip: 'Atualizar fundos',
+                onPressed: state.loadingFiis ? null : cubit.loadFiis,
+                icon: const Icon(LucideIcons.refreshCw, size: 16),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (state.fiiStatus == "continue")
+            TextButton(
+              onPressed: state.loadingFiis
+                  ? null
+                  : () => cubit.loadFiis(append: true),
+              child: const Text("Carregar mais fundos"),
+            ),
+          if (state.fiiStatus == "expired")
+            const Text("A revisão expirou. Atualize os fundos."),
+          if (state.failedFiis)
+            CntLoadFailure(
+              subject: 'os fundos',
+              stale: allFiis.isNotEmpty,
+              onRetry: cubit.loadFiis,
+            ),
+          if (state.loadingFiis && allFiis.isNotEmpty) const CntRefreshMark(),
+          if (state.loadingFiis && allFiis.isEmpty)
+            const CntAreaSkeleton(
+              area: SkeletonArea.explore,
+              label: 'Carregando FIIs',
+            )
+          else if (allFiis.isEmpty && state.failedFiis)
+            const SizedBox.shrink()
+          else if (fiis.isEmpty && state.fiiStatus == "partial")
+            const Text(
+              "Consulta parcial. Refine a busca para verificar outros fundos.",
+            )
+          else if (fiis.isEmpty && state.fiiStatus == "continue")
+            const Text(
+              "Sem correspondência no recorte carregado. Há mais páginas.",
+            )
           else if (fiis.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
+              padding: const EdgeInsets.symmetric(vertical: 24),
               child: Column(
                 children: [
-                  Icon(LucideIcons.searchX, size: 28, color: c.textSecondary),
-                  const SizedBox(height: 10),
                   Text(
-                    'Nenhum FII encontrado na categoria "$_fiiSegmentFilter".',
-                    textAlign: TextAlign.center,
+                    allFiis.isEmpty
+                        ? 'Nenhum fundo disponível.'
+                        : 'Nenhum fundo corresponde à pesquisa.',
                     style: t.bodySemiBold,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Limpe o filtro para visualizar todos os fundos monitorados.',
-                    textAlign: TextAlign.center,
-                    style: t.label,
-                  ),
-                  const SizedBox(height: 14),
-                  OutlinedButton(
-                    onPressed: () => setState(() => _fiiSegmentFilter = 'Todos'),
-                    child: const Text('Mostrar todos'),
-                  ),
+                  if (allFiis.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        _fundTimer?.cancel();
+                        _fundSearch.clear();
+                        cubit.loadFiis(search: '');
+                        setState(() {
+                          _fiiSegmentFilter = 'Todos';
+                          _fundQuery = '';
+                        });
+                      },
+                      child: const Text('Mostrar todos'),
+                    ),
                 ],
               ),
             )
@@ -550,7 +659,7 @@ class _ExploreViewState extends State<_ExploreView> {
                   sort: _SortColumn.ticker,
                 ),
                 (
-                  flex: 2,
+                  flex: 3,
                   label: 'COTAÇÃO',
                   alignRight: true,
                   sort: _SortColumn.price,
@@ -567,172 +676,150 @@ class _ExploreViewState extends State<_ExploreView> {
                   alignRight: true,
                   sort: _SortColumn.dy,
                 ),
-                (flex: 2, label: 'VACÂNCIA', alignRight: true, sort: null),
-                (flex: 2, label: 'CAP RATE', alignRight: true, sort: null),
-                (flex: 2, label: 'ÚLT. REND.', alignRight: true, sort: null),
-                (flex: 2, label: 'LIQUIDEZ', alignRight: true, sort: null),
+                if (hasVacancy)
+                  (flex: 2, label: 'VACÂNCIA', alignRight: true, sort: null),
+                if (hasCapRate)
+                  (flex: 2, label: 'CAP RATE', alignRight: true, sort: null),
+                (flex: 3, label: 'ÚLT. REND.', alignRight: true, sort: null),
+                (flex: 3, label: 'LIQUIDEZ', alignRight: true, sort: null),
               ],
               trailingWidth: 196,
             ),
             CntPagedList<ScreenerSecurityEntity>(
               items: fiis,
-              filterKey: '$_fiiSegmentFilter|$_sortColumn|$_sortAsc',
+              filterKey: (selected, q, _sortColumn, _sortAsc).toString(),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              onVisibleItems: (visible) => cubit.hydrateProfiles(
-                visible.map((item) => item.ticker),
-              ),
+              onVisibleItems: (visible) =>
+                  cubit.hydrateProfiles(visible.map((item) => item.ticker)),
               itemBuilder: (_, fii, i) {
-                final isCompared = state.compareTickers.contains(fii.ticker);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
+                final compared = state.compareTickers.contains(fii.ticker);
+                Widget number(String value, {int flex = 2}) => Expanded(
+                  flex: flex,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: t.tableValue,
+                    ),
+                  ),
+                );
+                return Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: c.borderSubtle)),
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         flex: 4,
-                        child: Row(
-                          children: [
-                            CntAssetMonogram(
-                              ticker: fii.ticker,
-                              accentColor:
-                                  CntColors.assetClassColors['FIIs'] ?? c.info,
-                              size: 32,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(fii.ticker, style: t.bodySemiBold),
-                                  Text(
-                                    () {
-                                      final parts = <String>[
-                                        if ((fii.fiiSegment ?? '')
-                                            .trim()
-                                            .isNotEmpty)
-                                          fii.fiiSegment!.trim(),
-                                        if (fii.sector.trim().isNotEmpty &&
-                                            !fii.sector
-                                                .toLowerCase()
-                                                .contains('miscellaneous'))
-                                          fii.sector.trim(),
-                                      ];
-                                      return parts.isEmpty
-                                          ? 'FII'
-                                          : parts.join(' · ');
-                                    }(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.micro,
+                        child: CntPressable(
+                          onTap: () => _detail(fii),
+                          borderRadius: CntRadius.controls,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Row(
+                              children: [
+                                CntAssetMonogram(
+                                  ticker: fii.ticker,
+                                  accentColor: c.info,
+                                  size: 32,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        fii.ticker,
+                                        style: t.bodySemiBold.copyWith(
+                                          color: c.primary,
+                                        ),
+                                      ),
+                                      Tooltip(
+                                        message: fii.name,
+                                        child: Text(
+                                          fii.fiiSegment ?? fii.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: t.micro,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          AppFormatters.brl(fii.price),
-                          textAlign: TextAlign.right,
-                          style: t.tableValue,
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          fii.pvp > 0
-                              ? CntFormat.multiple(fii.pvp)
-                              : '—',
-                          textAlign: TextAlign.right,
-                          style: t.tableValue.copyWith(
-                            color: fii.pvp > 0 && fii.pvp <= 1.0
-                                ? c.positive
-                                : c.textPrimary,
                           ),
                         ),
                       ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          fii.dyPct > 0
-                              ? CntFormat.percent(
-                                  fii.dyPct,
-                                  decimals: 2,
-                                  showPlusSign: false,
-                                )
-                              : '—',
-                          textAlign: TextAlign.right,
-                          style: t.tableValue.copyWith(color: c.positive),
-                        ),
+                      number(
+                        fii.metric(ScreenerMetric.price) == null
+                            ? 'N/D'
+                            : AppFormatters.brl(fii.price),
+                        flex: 3,
                       ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          fii.vacancyPct != null
-                              ? CntFormat.percent(
+                      number(
+                        fii.metric(ScreenerMetric.pvp) == null
+                            ? 'N/D'
+                            : CntFormat.multiple(fii.pvp),
+                      ),
+                      number(
+                        fii.metric(ScreenerMetric.dy) == null
+                            ? 'N/D'
+                            : CntFormat.percent(
+                                fii.dyPct,
+                                decimals: 1,
+                                showPlusSign: false,
+                              ),
+                      ),
+                      if (hasVacancy)
+                        number(
+                          fii.vacancyPct == null
+                              ? 'N/D'
+                              : CntFormat.percent(
                                   fii.vacancyPct!,
                                   decimals: 1,
                                   showPlusSign: false,
-                                )
-                              : '—',
-                          textAlign: TextAlign.right,
-                          style: t.label.copyWith(
-                            fontFeatures: CntTheme.tabular,
-                          ),
+                                ),
                         ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          fii.capRatePct != null
-                              ? CntFormat.percent(
+                      if (hasCapRate)
+                        number(
+                          fii.capRatePct == null
+                              ? 'N/D'
+                              : CntFormat.percent(
                                   fii.capRatePct!,
                                   decimals: 1,
                                   showPlusSign: false,
-                                )
-                              : '—',
-                          textAlign: TextAlign.right,
-                          style: t.label.copyWith(
-                            fontFeatures: CntTheme.tabular,
-                          ),
+                                ),
                         ),
+                      number(
+                        fii.lastDividendBrl == null
+                            ? 'N/D'
+                            : AppFormatters.brl(fii.lastDividendBrl!),
+                        flex: 3,
                       ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          fii.lastDividendBrl != null
-                              ? AppFormatters.brl(fii.lastDividendBrl!)
-                              : '—',
-                          textAlign: TextAlign.right,
-                          style: t.tableValue,
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          fii.dailyLiquidityM != null
-                              ? AppFormatters.brl(fii.dailyLiquidityM! * 1000000)
-                              : '—',
-                          textAlign: TextAlign.right,
-                          style: t.tableValue,
-                        ),
+                      number(
+                        fii.dailyLiquidityM == null
+                            ? 'N/D'
+                            : CntFormat.brlCompact(fii.dailyLiquidityM! * 1e6),
+                        flex: 3,
                       ),
                       const SizedBox(width: 12),
                       SizedBox(
                         width: 196,
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             OutlinedButton(
-                              onPressed: () =>
-                                  cubit.toggleCompareTicker(fii.ticker),
-                              child: Text(
-                                isCompared ? 'No Comp.' : 'Comparar',
-                              ),
+                              onPressed:
+                                  !compared && state.compareTickers.length >= 4
+                                  ? null
+                                  : () => cubit.toggleCompareTicker(fii.ticker),
+                              child: Text(compared ? 'Remover' : 'Comparar'),
                             ),
-                            const SizedBox(width: 4),
                             IconButton(
                               tooltip: 'Lançar na carteira',
                               onPressed: () => QuickComposerSheet.show(
@@ -757,16 +844,20 @@ class _ExploreViewState extends State<_ExploreView> {
           ] else
             CntPagedList<ScreenerSecurityEntity>(
               items: fiis,
-              filterKey: _fiiSegmentFilter,
+              filterKey: (selected, q, _sortColumn, _sortAsc).toString(),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              onVisibleItems: (visible) => cubit.hydrateProfiles(
-                visible.map((item) => item.ticker),
-              ),
+              onVisibleItems: (visible) =>
+                  cubit.hydrateProfiles(visible.map((item) => item.ticker)),
               itemBuilder: (_, fii, i) => _ScreenerMobileCard(
                 sec: fii,
                 isCompared: state.compareTickers.contains(fii.ticker),
-                onToggleCompare: () => cubit.toggleCompareTicker(fii.ticker),
+                onOpen: () => _detail(fii),
+                onToggleCompare:
+                    state.compareTickers.length >= 4 &&
+                        !state.compareTickers.contains(fii.ticker)
+                    ? null
+                    : () => cubit.toggleCompareTicker(fii.ticker),
               ),
             ),
         ],
@@ -774,21 +865,212 @@ class _ExploreViewState extends State<_ExploreView> {
     );
   }
 
+  Future<void> _chooseAsset(List<Security> pool) async {
+    var search = '';
+    final ticker = await showDialog<String>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (ctx, update) {
+          final results = pool
+              .where(
+                (s) => [
+                  s.ticker,
+                  s.name,
+                  s.sector,
+                ].any((v) => v.toLowerCase().contains(search)),
+              )
+              .toList();
+          return Dialog(
+            insetPadding: const EdgeInsets.all(16),
+            backgroundColor: ctx.cnt.card,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520, maxHeight: 570),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Adicionar à comparação',
+                            style: ctx.cntText.sectionTitle,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Fechar',
+                          onPressed: () => Navigator.pop(dialog),
+                          icon: const Icon(LucideIcons.x, size: 18),
+                        ),
+                      ],
+                    ),
+                    TextField(
+                      autofocus: true,
+                      onChanged: (v) =>
+                          update(() => search = v.trim().toLowerCase()),
+                      decoration: const InputDecoration(
+                        hintText: 'Ticker, nome ou setor',
+                        prefixIcon: Icon(LucideIcons.search, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${results.length} disponíveis no catálogo carregado',
+                      style: ctx.cntText.label,
+                    ),
+                    if (results.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Text(
+                          'Tente outro ticker ou pesquise no Buscador.',
+                        ),
+                      ),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: results.length,
+                        itemBuilder: (_, i) {
+                          final s = results[i];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(s.ticker),
+                            subtitle: Text(
+                              s.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: const Icon(LucideIcons.plus, size: 18),
+                            onTap: () => Navigator.pop(dialog, s.ticker),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (mounted && ticker != null) {
+      context.read<ExploreCubit>().toggleCompareTicker(ticker);
+    }
+  }
+
   Widget _buildComparatorTab(BuildContext context, ExploreState state) {
     final c = context.cnt;
     final t = context.cntText;
     final cubit = context.read<ExploreCubit>();
     final items = state.compareSecurities;
-    final isMobile = MediaQuery.sizeOf(context).width < 768;
+    double? roe(ScreenerSecurityEntity s) =>
+        state.ratios[s.ticker]?.roePct ?? s.metric(ScreenerMetric.roe);
+    final sameCurrency =
+        items.map((s) => s.assetClass == AssetClass.stocksEua).toSet().length ==
+        1;
+    String money(double v) => items.first.assetClass == AssetClass.stocksEua
+        ? AppFormatters.usd(v)
+        : AppFormatters.brl(v);
+    if (state.isLoading && state.allCatalogItems.isEmpty) {
+      return const CntAreaSkeleton.compact(
+        label: 'Carregando comparador',
+        rows: 5,
+      );
+    }
+    if (state.errorMessage != null && state.allCatalogItems.isEmpty) {
+      return CntLoadFailure(
+        subject: 'os ativos para comparação',
+        onRetry: () => cubit.loadCatalog(),
+      );
+    }
+    final chartItems = items
+        .where((s) => s.metric(ScreenerMetric.dy) != null && roe(s) != null)
+        .toList();
+    final isMobile =
+        MediaQuery.sizeOf(context).width < 1050 ||
+        MediaQuery.textScalerOf(context).scale(14) > 16;
 
-    // 15 official comparator metrics matching openspec/_web_ref/src/views/ComparatorView.tsx
-    final metrics = <_CompareMetricSpec>[
+    final allMetrics = <_CompareMetricSpec>[
+      _CompareMetricSpec(
+        group: 'Mercado',
+        label: 'Variação diária',
+        extract: (s) => s.change,
+        format: (v) => CntFormat.percent(v, showPlusSign: true),
+      ),
+      if (sameCurrency) ...[
+        if (items.every(
+          (s) =>
+              s.assetClass == AssetClass.acoesBr ||
+              s.assetClass == AssetClass.fiis,
+        )) ...[
+          _CompareMetricSpec(
+            group: 'Mercado',
+            label: 'Valor de mercado',
+            extract: (s) => s.marketCapBi,
+            format: (v) => 'R\$ ${CntFormat.decimal(v)} bi',
+          ),
+          _CompareMetricSpec(
+            group: 'Mercado',
+            label: 'Liquidez média financeira',
+            extract: (s) => s.dailyLiquidityM,
+            format: (v) => CntFormat.brlCompact(v * 1e6),
+          ),
+          _CompareMetricSpec(
+            group: 'Proventos',
+            label: 'Último provento por papel',
+            extract: (s) => s.lastDividendBrl,
+            format: (v) => AppFormatters.brl(v),
+          ),
+        ],
+        _CompareMetricSpec(
+          group: 'Mercado',
+          label: 'Mínima em 52 semanas',
+          extract: (s) => s.low52,
+          format: money,
+        ),
+        _CompareMetricSpec(
+          group: 'Mercado',
+          label: 'Máxima em 52 semanas',
+          extract: (s) => s.high52,
+          format: money,
+        ),
+        _CompareMetricSpec(
+          group: 'Fundamentos',
+          label: 'Lucro por ação',
+          extract: (s) => s.lpa,
+          format: money,
+        ),
+        _CompareMetricSpec(
+          group: 'Fundamentos',
+          label: 'Valor patrimonial por ação',
+          extract: (s) => s.vpa,
+          format: money,
+        ),
+      ],
+      _CompareMetricSpec(
+        group: 'CVM',
+        label: 'Margem EBITDA',
+        extract: (s) => state.ratios[s.ticker]?.ebitdaMarginPct,
+        format: (v) => CntFormat.percent(v, showPlusSign: false),
+      ),
+      _CompareMetricSpec(
+        group: 'CVM',
+        label: 'Liquidez corrente',
+        extract: (s) => state.ratios[s.ticker]?.currentLiquidity,
+        format: (v) => CntFormat.decimal(v),
+      ),
       _CompareMetricSpec(
         group: 'Qualidade & Valuation',
         label: 'Score Fundamentalista (0–100)',
         higherIsBetter: true,
-        extract: (s) => s.pl > 0 || s.pvp > 0 || s.dyPct > 0 || s.roePct > 0
-            ? s.fundamentalScore.toDouble()
+        extract: (s) =>
+            [
+              ScreenerMetric.pl,
+              ScreenerMetric.pvp,
+              ScreenerMetric.dy,
+              ScreenerMetric.roe,
+            ].every((m) => s.metric(m) != null)
+            ? s.fundamentalScore?.toDouble()
             : null,
         format: (v) => '${v.round()} pts',
       ),
@@ -797,102 +1079,114 @@ class _ExploreViewState extends State<_ExploreView> {
         label: 'Margem Preço Teto Bazin (6%)',
         higherIsBetter: true,
         extract: (s) => s.bazinMarginPct,
-        format: (v) => '${v > 0 ? '+' : ''}${v.toStringAsFixed(1)}%',
+        format: (v) =>
+            '${v > 0 ? '+' : ''}${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Qualidade & Valuation',
         label: 'Margem Valor Justo Graham',
         higherIsBetter: true,
         extract: (s) => s.grahamMarginPct,
-        format: (v) => '${v > 0 ? '+' : ''}${v.toStringAsFixed(1)}%',
+        format: (v) =>
+            '${v > 0 ? '+' : ''}${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Múltiplos',
         label: 'P/L',
         higherIsBetter: false,
-        extract: (s) => s.pl > 0 ? s.pl : null,
-        format: (v) => '${v.toStringAsFixed(1)}x',
+        extract: (s) => s.metric(ScreenerMetric.pl),
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}x',
       ),
       _CompareMetricSpec(
         group: 'Múltiplos',
         label: 'P/VP',
         higherIsBetter: false,
-        extract: (s) => s.pvp > 0 ? s.pvp : null,
-        format: (v) => '${v.toStringAsFixed(2)}x',
+        extract: (s) => s.metric(ScreenerMetric.pvp),
+        format: (v) => '${CntFormat.decimal(v, decimals: 2)}x',
       ),
       _CompareMetricSpec(
         group: 'Múltiplos',
         label: 'EV / EBITDA',
         higherIsBetter: false,
         extract: (s) => s.evEbitda,
-        format: (v) => '${v.toStringAsFixed(1)}x',
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}x',
       ),
       _CompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'Dividend Yield (12m)',
         higherIsBetter: true,
-        extract: (s) => s.dyPct > 0 ? s.dyPct : null,
-        format: (v) => '${v.toStringAsFixed(2)}%',
+        extract: (s) => s.metric(ScreenerMetric.dy),
+        format: (v) => '${CntFormat.decimal(v, decimals: 2)}%',
       ),
       _CompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'ROE',
         higherIsBetter: true,
-        extract: (s) => s.roePct > 0 ? s.roePct : null,
-        format: (v) => '${v.toStringAsFixed(1)}%',
+        extract: roe,
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'ROIC',
         higherIsBetter: true,
-        extract: (s) => s.roicPct,
-        format: (v) => '${v.toStringAsFixed(1)}%',
+        extract: (s) => s.roicPct ?? state.ratios[s.ticker]?.roicPct,
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'Margem Líquida',
         higherIsBetter: true,
-        extract: (s) => s.netMarginPct,
-        format: (v) => '${v.toStringAsFixed(1)}%',
+        extract: (s) => s.netMarginPct ?? state.ratios[s.ticker]?.netMarginPct,
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'Dívida Líq. / EBITDA',
         higherIsBetter: false,
-        extract: (s) => s.debtEbitda,
-        format: (v) => '${v.toStringAsFixed(2)}x',
+        extract: (s) => s.debtEbitda ?? state.ratios[s.ticker]?.netDebtToEbitda,
+        format: (v) => '${CntFormat.decimal(v, decimals: 2)}x',
       ),
       _CompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'CAGR Receitas (5a)',
         higherIsBetter: true,
-        extract: (s) => s.cagrRev5yPct,
-        format: (v) => '${v.toStringAsFixed(1)}%',
+        extract: (s) =>
+            s.cagrRev5yPct ?? state.ratios[s.ticker]?.cagrRevenue5yPct,
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'CAGR Lucros (5a)',
         higherIsBetter: true,
-        extract: (s) => s.cagrNet5yPct,
-        format: (v) => '${v.toStringAsFixed(1)}%',
+        extract: (s) =>
+            s.cagrNet5yPct ?? state.ratios[s.ticker]?.cagrNetIncome5yPct,
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Risco',
         label: 'Volatilidade Anualizada',
         higherIsBetter: false,
-        extract: (s) => s.annualVolatilityPct,
-        format: (v) => '${v.toStringAsFixed(1)}%',
+        extract: (s) => null,
+        format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Risco',
         label: 'Beta vs IBOV',
         higherIsBetter: false,
-        extract: (s) => s.beta,
-        format: (v) => v.toStringAsFixed(2),
+        extract: (s) => null,
+        format: (v) => CntFormat.decimal(v, decimals: 2),
       ),
     ];
 
-    // Automatic win tally per ticker across all 15 metrics
+    final available = allMetrics
+        .where((m) => items.any((item) => m.extract(item) != null))
+        .toSet();
+    final metrics = [
+      ...available,
+      if (_showMissing) ...allMetrics.where((m) => !available.contains(m)),
+    ];
+
+    // Automatic win tally per ticker across all metrics
     final winCounts = <String, int>{for (final s in items) s.ticker: 0};
     final metricBestVal = <int, double?>{};
     if (items.length >= 2) {
@@ -901,15 +1195,34 @@ class _ExploreViewState extends State<_ExploreView> {
         final valid = <({String ticker, double val})>[];
         for (final s in items) {
           final v = metric.extract(s);
-          if (v != null) valid.add((ticker: s.ticker, val: v));
+          if (v != null &&
+              (!(metric.label == "P/L" || metric.label == "P/VP") || v > 0)) {
+            valid.add((ticker: s.ticker, val: v));
+          }
         }
-        if (valid.length < 2) {
+        final fiscal = const {
+          "ROE",
+          "ROIC",
+          "Margem Líquida",
+          "Dívida Líq. / EBITDA",
+          "CAGR Receitas (5a)",
+          "CAGR Lucros (5a)",
+          "Margem EBITDA",
+          "Liquidez corrente",
+        }.contains(metric.label);
+        final years = valid
+            .map((e) => state.ratios[e.ticker]?.fiscalYear)
+            .toSet();
+        if (metric.higherIsBetter == null ||
+            valid.length < 2 ||
+            items.map((e) => e.assetClass).toSet().length != 1 ||
+            fiscal && (years.length != 1 || years.contains(null))) {
           metricBestVal[mIdx] = null;
           continue;
         }
         double best = valid.first.val;
         for (final entry in valid.skip(1)) {
-          if (metric.higherIsBetter ? entry.val > best : entry.val < best) {
+          if (metric.higherIsBetter! ? entry.val > best : entry.val < best) {
             best = entry.val;
           }
         }
@@ -927,7 +1240,7 @@ class _ExploreViewState extends State<_ExploreView> {
         .toList(growable: false);
 
     Widget buildMatrixTable() {
-      if (MediaQuery.sizeOf(context).width < 768) {
+      if (isMobile) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -948,14 +1261,8 @@ class _ExploreViewState extends State<_ExploreView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        metric.label,
-                        style: t.labelSemiBold,
-                      ),
-                      Text(
-                        metric.group,
-                        style: t.micro,
-                      ),
+                      Text(metric.label, style: t.labelSemiBold),
+                      Text(metric.group, style: t.micro),
                       const SizedBox(height: 8),
                       if (items.length <= 2)
                         Row(
@@ -965,7 +1272,8 @@ class _ExploreViewState extends State<_ExploreView> {
                                 child: () {
                                   final s = items[sIdx];
                                   final raw = metric.extract(s);
-                                  final isWinner = raw != null &&
+                                  final isWinner =
+                                      raw != null &&
                                       bestVal != null &&
                                       raw == bestVal;
                                   return Container(
@@ -1019,8 +1327,8 @@ class _ExploreViewState extends State<_ExploreView> {
                                                   color: isWinner
                                                       ? c.positive
                                                       : (raw == null
-                                                          ? c.textSecondary
-                                                          : c.textPrimary),
+                                                            ? c.textSecondary
+                                                            : c.textPrimary),
                                                   fontWeight: isWinner
                                                       ? FontWeight.w700
                                                       : FontWeight.w500,
@@ -1042,28 +1350,33 @@ class _ExploreViewState extends State<_ExploreView> {
                       else
                         Column(
                           children: [
-                            for (var rowStart = 0;
-                                rowStart < items.length;
-                                rowStart += 2) ...[
+                            for (
+                              var rowStart = 0;
+                              rowStart < items.length;
+                              rowStart += 2
+                            ) ...[
                               Row(
                                 children: [
-                                  for (var sIdx = rowStart;
-                                      sIdx < rowStart + 2;
-                                      sIdx++) ...[
+                                  for (
+                                    var sIdx = rowStart;
+                                    sIdx < rowStart + 2;
+                                    sIdx++
+                                  ) ...[
                                     Expanded(
                                       child: sIdx < items.length
                                           ? () {
                                               final s = items[sIdx];
                                               final raw = metric.extract(s);
-                                              final isWinner = raw != null &&
+                                              final isWinner =
+                                                  raw != null &&
                                                   bestVal != null &&
                                                   raw == bestVal;
                                               return Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                  vertical: 8,
-                                                ),
+                                                      horizontal: 10,
+                                                      vertical: 8,
+                                                    ),
                                                 decoration: BoxDecoration(
                                                   color: isWinner
                                                       ? c.positive.withValues(
@@ -1110,25 +1423,26 @@ class _ExploreViewState extends State<_ExploreView> {
                                                         Flexible(
                                                           child: Text(
                                                             raw != null
-                                                                ? metric
-                                                                    .format(raw)
+                                                                ? metric.format(
+                                                                    raw,
+                                                                  )
                                                                 : 'N/D',
                                                             maxLines: 1,
                                                             overflow:
                                                                 TextOverflow
                                                                     .ellipsis,
-                                                            style: t.tableValue
-                                                                .copyWith(
+                                                            style: t.tableValue.copyWith(
                                                               color: isWinner
                                                                   ? c.positive
                                                                   : (raw == null
-                                                                      ? c.textSecondary
-                                                                      : c.textPrimary),
-                                                              fontWeight: isWinner
+                                                                        ? c.textSecondary
+                                                                        : c.textPrimary),
+                                                              fontWeight:
+                                                                  isWinner
                                                                   ? FontWeight
-                                                                      .w700
+                                                                        .w700
                                                                   : FontWeight
-                                                                      .w500,
+                                                                        .w500,
                                                             ),
                                                           ),
                                                         ),
@@ -1179,7 +1493,7 @@ class _ExploreViewState extends State<_ExploreView> {
                   horizontal: 12,
                   vertical: 10,
                 ),
-                child: Text('INDICADOR (15 MÉTRICAS)', style: t.micro),
+                child: Text('INDICADOR', style: t.micro),
               ),
               for (final s in items)
                 Padding(
@@ -1209,8 +1523,14 @@ class _ExploreViewState extends State<_ExploreView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(metric.label, style: t.label.copyWith(color: c.textPrimary)),
-                        Text(metric.group, style: t.micro.copyWith(fontSize: 10)),
+                        Text(
+                          metric.label,
+                          style: t.label.copyWith(color: c.textPrimary),
+                        ),
+                        Text(
+                          metric.group,
+                          style: t.micro.copyWith(fontSize: 10),
+                        ),
                       ],
                     ),
                   ),
@@ -1248,8 +1568,8 @@ class _ExploreViewState extends State<_ExploreView> {
                                   color: isWinner
                                       ? c.positive
                                       : (raw == null
-                                          ? c.textSecondary
-                                          : c.textPrimary),
+                                            ? c.textSecondary
+                                            : c.textPrimary),
                                   fontWeight: isWinner
                                       ? FontWeight.w700
                                       : FontWeight.w500,
@@ -1269,11 +1589,24 @@ class _ExploreViewState extends State<_ExploreView> {
 
     return CntSectionCard(
       title: 'Comparador Lado a Lado (até 4 ativos)',
-      subtitle:
-          'O melhor indicador em cada linha é destacado automaticamente com troféu para acelerar sua decisão.',
+      subtitle: 'Selecione até quatro ativos. O destaque compara ao menos dois valores disponíveis por linha. N/D indica ausência de dados.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          for (final ticker in state.compareTickers.where(
+            (t) => !items.any((s) => s.ticker == t),
+          ))
+            TextButton(
+              onPressed: () => cubit.toggleCompareTicker(ticker),
+              child: Text('$ticker indisponível · Remover'),
+            ),
+          if (state.isLoading) const CntRefreshMark(),
+          if (state.errorMessage != null)
+            CntLoadFailure(
+              subject: 'o catálogo',
+              stale: true,
+              onRetry: () => cubit.loadCatalog(),
+            ),
           // Selected Asset Cards (Logo + Clickable Ticker + Win Counter + Remove X) + Add Picker
           Wrap(
             spacing: 12,
@@ -1283,9 +1616,11 @@ class _ExploreViewState extends State<_ExploreView> {
                 () {
                   final classColor =
                       CntColors.assetClassColors[s.assetClass.label] ??
-                          c.primary;
+                      c.primary;
                   final wins = winCounts[s.ticker] ?? 0;
-                  final priceStr = s.assetClass == AssetClass.stocksEua
+                  final priceStr = s.metric(ScreenerMetric.price) == null
+                      ? "N/D"
+                      : s.assetClass == AssetClass.stocksEua
                       ? AppFormatters.usd(s.price)
                       : AppFormatters.brl(s.price);
                   return Container(
@@ -1311,9 +1646,7 @@ class _ExploreViewState extends State<_ExploreView> {
                               child: CntPressable(
                                 borderRadius: BorderRadius.circular(6),
                                 haptic: CntHapticLevel.light,
-                                onTap: () => context.go(
-                                  '/assets?ticker=${Uri.encodeComponent(s.ticker)}',
-                                ),
+                                onTap: () => _detail(s),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1334,18 +1667,18 @@ class _ExploreViewState extends State<_ExploreView> {
                               ),
                             ),
                             CntPressable(
-                                borderRadius: BorderRadius.circular(6),
-                                haptic: CntHapticLevel.selection,
-                                onTap: () => cubit.toggleCompareTicker(s.ticker),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Icon(
-                                    LucideIcons.x,
-                                    size: 14,
-                                    color: c.textSecondary,
-                                  ),
+                              borderRadius: BorderRadius.circular(6),
+                              haptic: CntHapticLevel.selection,
+                              onTap: () => cubit.toggleCompareTicker(s.ticker),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  LucideIcons.x,
+                                  size: 14,
+                                  color: c.textSecondary,
                                 ),
                               ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -1353,47 +1686,46 @@ class _ExploreViewState extends State<_ExploreView> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(priceStr, style: t.tableValue),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: wins > 0
-                                    ? c.positiveSoft
-                                    : c.elevated,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (wins > 0) ...[
-                                    Icon(
-                                      LucideIcons.award,
-                                      size: 11,
-                                      color: c.positive,
+                            if (metricBestVal.values.any((v) => v != null))
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: wins > 0 ? c.positiveSoft : c.elevated,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (wins > 0) ...[
+                                      Icon(
+                                        LucideIcons.award,
+                                        size: 11,
+                                        color: c.positive,
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    Text(
+                                      '$wins ${wins == 1 ? 'vitória' : 'vitórias'}',
+                                      style: t.micro.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: wins > 0
+                                            ? c.positive
+                                            : c.textSecondary,
+                                      ),
                                     ),
-                                    const SizedBox(width: 4),
                                   ],
-                                  Text(
-                                    '$wins ${wins == 1 ? 'vitória' : 'vitórias'}',
-                                    style: t.micro.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: wins > 0
-                                          ? c.positive
-                                          : c.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ],
                     ),
                   );
                 }(),
-              if (items.length < 4 && availableToAdd.isNotEmpty)
+              if (state.compareTickers.length < 4 && availableToAdd.isNotEmpty)
                 Container(
                   width: isMobile ? double.infinity : 228,
                   padding: const EdgeInsets.all(12),
@@ -1405,31 +1737,20 @@ class _ExploreViewState extends State<_ExploreView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('+ Adicionar ativo (${items.length}/4)', style: t.micro),
+                      Text(
+                        '+ Adicionar ativo (${items.length}/4)',
+                        style: t.micro,
+                      ),
                       const SizedBox(height: 6),
-                      DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          isExpanded: true,
-                          isDense: true,
-                          hint: Text('Escolher ticker...', style: t.label),
-                          dropdownColor: c.elevated,
-                          style: t.body,
-                          items: [
-                            for (final avail in availableToAdd)
-                              DropdownMenuItem(
-                                value: avail.ticker,
-                                child: Text(
-                                  '${avail.ticker} · ${avail.sector}',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (tk) {
-                            if (tk != null) {
-                              CntHaptics.selection();
-                              cubit.toggleCompareTicker(tk);
-                            }
-                          },
+                      OutlinedButton.icon(
+                        onPressed: state.isLoading
+                            ? null
+                            : () => _chooseAsset(availableToAdd),
+                        icon: const Icon(LucideIcons.search, size: 16),
+                        label: Text(
+                          state.isLoading
+                              ? 'Carregando catálogo…'
+                              : 'Escolher ticker...',
                         ),
                       ),
                     ],
@@ -1440,28 +1761,63 @@ class _ExploreViewState extends State<_ExploreView> {
           const SizedBox(height: 18),
           if (items.isEmpty)
             Text(
-              'Adicione de 1 a 4 ativos para comparar. A mesa começa vazia até a sua escolha.',
+              'Adicione de 1 a 4 ativos para comparar. Pesquise por ticker, nome ou setor.',
               style: t.label,
             )
           else ...[
-            buildMatrixTable(),
-            const SizedBox(height: 20),
-            Text('Comparativo Visual — DY 12m vs ROE (%)', style: t.bodySemiBold),
-            const SizedBox(height: 8),
-            CntFundamentalsBarChart(
-              data: [
-                for (final s in items)
-                  FundamentalBarItem(
-                    label: s.ticker,
-                    primaryValue: s.dyPct,
-                    secondaryValue: s.roePct,
-                  ),
-              ],
-              primaryLabel: 'DY 12m',
-              secondaryLabel: 'ROE',
-              valueSuffix: '%',
-              height: 200,
+            if (state.comparing) const CntRefreshMark(),
+            Text(
+              '${available.length} de ${allMetrics.length} indicadores com dados',
+              style: t.bodySemiBold,
             ),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (available.length < allMetrics.length)
+                  TextButton(
+                    onPressed: () =>
+                        setState(() => _showMissing = !_showMissing),
+                    child: Text(
+                      _showMissing
+                          ? 'Ocultar indisponíveis'
+                          : 'Mostrar indisponíveis',
+                    ),
+                  ),
+                TextButton(
+                  onPressed: state.comparing
+                      ? null
+                      : () => cubit.refreshComparison(force: true),
+                  child: const Text('Atualizar indicadores'),
+                ),
+              ],
+            ),
+            if (metrics.isNotEmpty) buildMatrixTable(),
+            const SizedBox(height: 20),
+            Text(
+              'Comparativo Visual — DY 12m vs ROE (%)',
+              style: t.bodySemiBold,
+            ),
+            const SizedBox(height: 8),
+            if (chartItems.length < 2 || chartItems.length != items.length)
+              Text(
+                'O gráfico exige pelo menos dois ativos com DY e ROE disponíveis.',
+                style: t.label,
+              ),
+            if (chartItems.length >= 2)
+              CntFundamentalsBarChart(
+                data: [
+                  for (final s in chartItems)
+                    FundamentalBarItem(
+                      label: s.ticker,
+                      primaryValue: s.dyPct,
+                      secondaryValue: roe(s)!,
+                    ),
+                ],
+                primaryLabel: 'DY 12m',
+                secondaryLabel: 'ROE',
+                valueSuffix: '%',
+                height: 200,
+              ),
           ],
         ],
       ),
@@ -1478,7 +1834,7 @@ class _ExploreViewState extends State<_ExploreView> {
       children: [
         CntSectionCard(
           title: 'Criar Novo Alerta de Preço',
-          subtitle: 'Monitore gatilhos de compra ou realização em tempo real',
+          subtitle: 'Informe o ticker, a condição e o preço-alvo. O alerta não executa operações.',
           child: LayoutBuilder(
             builder: (ctx, box) {
               final isCompact = box.maxWidth < 600;
@@ -1488,6 +1844,12 @@ class _ExploreViewState extends State<_ExploreView> {
                   label: 'Ticker',
                   child: TextField(
                     controller: _alertTickerCtrl,
+                    onChanged: (_) {
+                      if (_alertError != null) {
+                        setState(() => _alertError = null);
+                      }
+                    },
+                    enabled: !alertsState.saving,
                     textCapitalization: TextCapitalization.characters,
                     style: t.bodySemiBold,
                     decoration: CntFieldWell.innerDecoration(
@@ -1534,6 +1896,12 @@ class _ExploreViewState extends State<_ExploreView> {
                   prefixText: 'R\$',
                   child: TextField(
                     controller: _alertPriceCtrl,
+                    onChanged: (_) {
+                      if (_alertError != null) {
+                        setState(() => _alertError = null);
+                      }
+                    },
+                    enabled: !alertsState.saving,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -1549,44 +1917,49 @@ class _ExploreViewState extends State<_ExploreView> {
                 ),
               );
               final submitBtn = FilledButton.icon(
-                onPressed: () {
-                  final ticker = _alertTickerCtrl.text.trim().toUpperCase();
-                  final target = double.tryParse(
-                    _alertPriceCtrl.text.replaceAll(',', '.'),
-                  );
-                  if (ticker.isEmpty || target == null || target <= 0) {
-                    CntHaptics.heavy();
-                    return;
-                  }
-                  CntHaptics.medium();
-                  final now = DateTime.now();
-                  bloc.add(
-                    PriceAlertSaved(
-                      PriceAlertEntity(
-                        id: 'alert-${now.millisecondsSinceEpoch}',
-                        ownerId: alertsState.ownerId,
-                        ticker: ticker,
-                        ruleType: _alertRuleType,
-                        targetValue: target,
-                        note: '',
-                        active: true,
-                        createdAt: now,
-                        updatedAt: now,
-                      ),
-                    ),
-                  );
-                  _alertTickerCtrl.clear();
-                  _alertPriceCtrl.clear();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Alerta criado para $ticker (${AppFormatters.brl(target)}).',
-                      ),
-                    ),
-                  );
-                },
+                onPressed: alertsState.saving
+                    ? null
+                    : () {
+                        final ticker = _alertTickerCtrl.text
+                            .trim()
+                            .toUpperCase();
+                        final target = parseContribution(
+                          _alertPriceCtrl.text.trim(),
+                        );
+                        if (ticker.isEmpty ||
+                            ticker.contains(RegExp(r'\s')) ||
+                            target == null ||
+                            target <= 0) {
+                          setState(
+                            () => _alertError =
+                                ticker.isEmpty || ticker.contains(RegExp(r'\s'))
+                                ? 'Informe um ticker sem espaços.'
+                                : 'Informe um preço maior que zero, como 30,50.',
+                          );
+                          return;
+                        }
+                        setState(() => _alertError = null);
+                        CntHaptics.medium();
+                        final now = DateTime.now();
+                        _pendingAlert = 'alert-${now.microsecondsSinceEpoch}';
+                        bloc.add(
+                          PriceAlertSaved(
+                            PriceAlertEntity(
+                              id: _pendingAlert!,
+                              ownerId: alertsState.ownerId,
+                              ticker: ticker,
+                              ruleType: _alertRuleType,
+                              targetValue: target,
+                              note: '',
+                              active: true,
+                              createdAt: now,
+                              updatedAt: now,
+                            ),
+                          ),
+                        );
+                      },
                 icon: const Icon(LucideIcons.bellPlus, size: 15),
-                label: const Text('Criar alerta'),
+                label: Text(alertsState.saving ? 'Salvando…' : 'Criar alerta'),
               );
               if (isCompact) {
                 return Column(
@@ -1611,83 +1984,148 @@ class _ExploreViewState extends State<_ExploreView> {
             },
           ),
         ),
-        const SizedBox(height: 16),
-        CntSectionCard(
-          title: 'Alertas Monitorados (${alertsState.evaluated.length})',
-          subtitle: alertsState.triggeredCount > 0
-              ? '${CntFormat.plural(alertsState.triggeredCount, 'gatilho atingido', 'gatilhos atingidos')} agora'
-              : 'Nenhum gatilho disparado no momento',
-          child: alertsState.evaluated.isEmpty
-              ? Text('Nenhum alerta criado ainda.', style: t.label)
-              : ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: alertsState.evaluated.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 16, color: c.borderSubtle),
-                  itemBuilder: (_, i) {
-                    final ev = alertsState.evaluated[i];
-                    final alert = ev.alert;
-                    return Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: ev.isTriggered ? c.positiveSoft : c.elevated,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            LucideIcons.bellRing,
-                            size: 16,
-                            color: ev.isTriggered ? c.positive : c.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${alert.ticker} · ${alert.ruleType.label} ${AppFormatters.brl(alert.targetValue)}',
-                                style: t.bodySemiBold,
-                              ),
-                              Text(
-                                ev.isTriggered
-                                    ? 'Gatilho atingido!'
-                                    : 'Monitorando ativamente',
-                                style: t.micro.copyWith(
-                                  color: ev.isTriggered
-                                      ? c.positive
-                                      : c.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () =>
-                              bloc.add(PriceAlertDeleted(alert.id)),
-                          icon: Icon(
-                            LucideIcons.trash2,
-                            size: 16,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+        if (_alertError != null)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              _alertError!,
+              style: t.body.copyWith(color: c.negative),
+            ),
+          ),
+        if (alertsState.errorMessage != null)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(alertsState.errorMessage!),
+              TextButton(
+                onPressed: () => bloc.add(
+                  PriceAlertsSubscriptionRequested(
+                    ownerId: alertsState.ownerId,
+                    isAuthenticated: alertsState.isAuthenticated,
+                  ),
                 ),
-        ),
+                child: const Text('Recarregar alertas'),
+              ),
+            ],
+          ),
+        const SizedBox(height: 16),
+        if (alertsState.loading && alertsState.alerts.isEmpty)
+          const CntAreaSkeleton.compact(label: 'Carregando alertas', rows: 3)
+        else if (alertsState.errorMessage == null ||
+            alertsState.alerts.isNotEmpty)
+          CntSectionCard(
+            title: 'Alertas Monitorados (${alertsState.evaluated.length})',
+            subtitle: alertsState.triggeredCount > 0
+                ? '${CntFormat.plural(alertsState.triggeredCount, 'gatilho atingido', 'gatilhos atingidos')} agora'
+                : 'Nenhum gatilho disparado no momento',
+            child: alertsState.evaluated.isEmpty
+                ? Text(
+                    'Crie um alerta acima para acompanhar uma cotação.',
+                    style: t.label,
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: alertsState.evaluated.length,
+                    separatorBuilder: (_, _) =>
+                        Divider(height: 16, color: c.borderSubtle),
+                    itemBuilder: (_, i) {
+                      final ev = alertsState.evaluated[i];
+                      final alert = ev.alert;
+                      return Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: ev.isTriggered
+                                  ? c.positiveSoft
+                                  : c.elevated,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              LucideIcons.bellRing,
+                              size: 16,
+                              color: ev.isTriggered
+                                  ? c.positive
+                                  : c.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${alert.ticker} · ${alert.ruleType.label} ${AppFormatters.brl(alert.targetValue)}',
+                                  style: t.bodySemiBold,
+                                ),
+                                Text(
+                                  ev.isTriggered
+                                      ? 'Gatilho atingido!'
+                                      : 'Monitorando ativamente',
+                                  style: t.micro.copyWith(
+                                    color: ev.isTriggered
+                                        ? c.positive
+                                        : c.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Excluir alerta',
+                            onPressed: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: Text(
+                                    'Excluir alerta de ${alert.ticker}?',
+                                  ),
+                                  content: const Text(
+                                    'Você deixará de acompanhar esta condição de preço.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      child: const Text('Cancelar'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Excluir alerta'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true &&
+                                  mounted &&
+                                  bloc.state.ownerId == alert.ownerId) {
+                                bloc.add(PriceAlertDeleted(alert.id));
+                              }
+                            },
+                            icon: Icon(
+                              LucideIcons.trash2,
+                              size: 16,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+          ),
       ],
     );
   }
 
   Widget _buildTableHeader(
     BuildContext context, {
-    required List<({int flex, String label, bool alignRight, _SortColumn? sort})>
-        columns,
+    required List<
+      ({int flex, String label, bool alignRight, _SortColumn? sort})
+    >
+    columns,
     required double trailingWidth,
   }) {
     final c = context.cnt;
@@ -1703,210 +2141,37 @@ class _ExploreViewState extends State<_ExploreView> {
             Expanded(
               flex: col.flex,
               child: col.sort == null
-                  ? Text(
-                      col.label,
-                      textAlign:
-                          col.alignRight ? TextAlign.right : TextAlign.left,
-                      style: t.micro.copyWith(
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        col.label,
+                        textAlign: col.alignRight
+                            ? TextAlign.right
+                            : TextAlign.left,
+                        style: t.micro.copyWith(
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.6,
+                        ),
                       ),
                     )
-                  : CntPressable(
-                      borderRadius: BorderRadius.circular(6),
-                      haptic: CntHapticLevel.selection,
-                      onTap: () => _toggleSort(col.sort!),
-                      child: Row(
-                        mainAxisAlignment: col.alignRight
-                            ? MainAxisAlignment.end
-                            : MainAxisAlignment.start,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              col.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: col.alignRight
-                                  ? TextAlign.right
-                                  : TextAlign.left,
-                              style: t.micro.copyWith(
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
-                                color: _sortColumn == col.sort
-                                    ? c.primary
-                                    : c.textSecondary,
-                              ),
-                            ),
-                          ),
-                          if (_sortColumn == col.sort) ...[
-                            const SizedBox(width: 3),
-                            Icon(
-                              _sortAsc
-                                  ? LucideIcons.arrowUp
-                                  : LucideIcons.arrowDown,
-                              size: 11,
-                              color: c.primary,
-                            ),
-                          ],
-                        ],
-                      ),
+                  : ExploreSortHeading(
+                      label: col.label,
+                      active: _sortColumn == col.sort,
+                      ascending: _sortAsc,
+                      right: col.alignRight,
+                      onPressed: () => _toggleSort(col.sort!),
                     ),
             ),
+          const SizedBox(width: 12),
           SizedBox(
             width: trailingWidth,
             child: Text(
-              'AÇÕES',
-              textAlign: TextAlign.right,
+              'Ações',
+              textAlign: TextAlign.center,
               style: t.micro.copyWith(
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.6,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScreenerDesktopRow extends StatelessWidget {
-  const _ScreenerDesktopRow({
-    required this.sec,
-    required this.isCompared,
-    required this.onToggleCompare,
-    required this.onQuickAlert,
-  });
-
-  final ScreenerSecurityEntity sec;
-  final bool isCompared;
-  final VoidCallback onToggleCompare;
-  final VoidCallback onQuickAlert;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final classColor =
-        CntColors.assetClassColors[sec.assetClass.label] ?? c.primary;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 4,
-            child: Row(
-              children: [
-                CntAssetMonogram(
-                  ticker: sec.ticker,
-                  accentColor: classColor,
-                  size: 32,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(sec.ticker, style: t.bodySemiBold),
-                      Text(
-                        '${sec.name} · ${sec.sector}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.micro,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              AppFormatters.brl(sec.price),
-              textAlign: TextAlign.right,
-              style: t.tableValue,
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              sec.pl > 0 ? '${sec.pl.toStringAsFixed(1)}x' : 'N/A',
-              textAlign: TextAlign.right,
-              style: t.label.copyWith(fontFeatures: CntTheme.tabular),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              sec.pvp > 0 ? '${sec.pvp.toStringAsFixed(2)}x' : 'N/A',
-              textAlign: TextAlign.right,
-              style: t.tableValue.copyWith(
-                color: sec.pvp > 0 && sec.pvp <= 1.0 ? c.positive : c.textPrimary,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              sec.dyPct > 0 ? '${sec.dyPct.toStringAsFixed(1)}%' : 'N/A',
-              textAlign: TextAlign.right,
-              style: t.tableValue.copyWith(
-                color: sec.dyPct > 0 ? c.positive : c.textSecondary,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              sec.roePct > 0 ? '${sec.roePct.toStringAsFixed(1)}%' : 'N/A',
-              textAlign: TextAlign.right,
-              style: t.label.copyWith(fontFeatures: CntTheme.tabular),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 272,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton(
-                  onPressed: onToggleCompare,
-                  child: Text(isCompared ? 'No Comp.' : 'Comparar'),
-                ),
-                IconButton(
-                  tooltip: 'Gráfico ao Vivo',
-                  onPressed: () {
-                    CntHaptics.light();
-                    context.go(
-                      '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(sec.ticker)}',
-                    );
-                  },
-                  icon: Icon(
-                    LucideIcons.chartCandlestick,
-                    size: 15,
-                    color: c.textSecondary,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Criar Alerta',
-                  onPressed: onQuickAlert,
-                  icon: Icon(
-                    LucideIcons.bell,
-                    size: 15,
-                    color: c.textSecondary,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Lançar na carteira',
-                  onPressed: () => QuickComposerSheet.show(
-                    context,
-                    initialTicker: sec.ticker,
-                    initialAssetClass: sec.assetClass,
-                  ),
-                  icon: Icon(LucideIcons.plus, size: 15, color: c.primary),
-                ),
-              ],
             ),
           ),
         ],
@@ -1920,134 +2185,122 @@ class _ScreenerMobileCard extends StatelessWidget {
     required this.sec,
     required this.isCompared,
     required this.onToggleCompare,
+    required this.onOpen,
   });
-
-  final ScreenerSecurityEntity sec;
+  final Security sec;
   final bool isCompared;
-  final VoidCallback onToggleCompare;
-
+  final VoidCallback? onToggleCompare;
+  final VoidCallback onOpen;
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final classColor =
-        CntColors.assetClassColors[sec.assetClass.label] ?? c.primary;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            CntAssetMonogram(
-              ticker: sec.ticker,
-              accentColor: classColor,
-              size: 32,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(sec.ticker, style: t.bodySemiBold),
-                  Text(
-                    '${sec.name} · ${sec.sector}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.micro,
-                  ),
-                ],
-              ),
-            ),
-            Text(AppFormatters.brl(sec.price), style: t.tableValue),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                'P/VP ${CntFormat.multiple(sec.pvp)} · DY ${CntFormat.percent(sec.dyPct, decimals: 1)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.label.copyWith(
-                  color: c.positive,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            CntPressable(
-              borderRadius: BorderRadius.circular(8),
-              haptic: CntHapticLevel.selection,
-              onTap: onToggleCompare,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isCompared ? c.primarySoft : c.card,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isCompared ? c.primary : c.borderSubtle,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isCompared) ...[
-                      Icon(LucideIcons.check, size: 13, color: c.primary),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      isCompared ? 'No Comparador' : 'Comparar',
-                      style: t.labelSemiBold.copyWith(
-                        color: isCompared ? c.primary : c.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ExploreMetricSlider extends StatelessWidget {
-  const _ExploreMetricSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.divisions,
-  });
-
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final int? divisions;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
+    final c = context.cnt, t = context.cntText;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: context.cntText.micro),
-          CntSlider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
+          CntPressable(
+            onTap: onOpen,
+            borderRadius: CntRadius.controls,
+            child: Row(
+              children: [
+                CntAssetMonogram(
+                  ticker: sec.ticker,
+                  accentColor: c.primary,
+                  size: 32,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        sec.ticker,
+                        style: t.bodySemiBold.copyWith(color: c.primary),
+                      ),
+                      Text(
+                        sec.fiiSegment ?? sec.name,
+                        style: t.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                MarketColumn.price.cell(sec),
+                const Icon(LucideIcons.chevronRight, size: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 18,
+            runSpacing: 10,
+            children: [
+              MarketColumn.pvp.cell(sec, mobile: true),
+              MarketColumn.dy.cell(sec, mobile: true),
+              for (final m in [
+                (
+                  'Último rendimento',
+                  sec.lastDividendBrl == null
+                      ? 'N/D'
+                      : AppFormatters.brl(sec.lastDividendBrl!),
+                ),
+                (
+                  'Vacância',
+                  sec.vacancyPct == null
+                      ? 'N/D'
+                      : CntFormat.percent(sec.vacancyPct!, showPlusSign: false),
+                ),
+                (
+                  'Cap rate',
+                  sec.capRatePct == null
+                      ? 'N/D'
+                      : CntFormat.percent(sec.capRatePct!, showPlusSign: false),
+                ),
+                (
+                  'Liquidez',
+                  sec.dailyLiquidityM == null
+                      ? 'N/D'
+                      : AppFormatters.brl(sec.dailyLiquidityM! * 1e6),
+                ),
+              ])
+                if (m.$2 != 'N/D' || m.$1 == 'Último rendimento')
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(m.$1, style: t.micro),
+                      Text(m.$2, style: t.labelSemiBold),
+                    ],
+                  ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton(
+                onPressed: onToggleCompare,
+                child: Text(
+                  isCompared
+                      ? 'Remover da comparação'
+                      : onToggleCompare == null
+                      ? 'Limite de 4'
+                      : 'Comparar',
+                ),
+              ),
+              TextButton(onPressed: onOpen, child: const Text('Raio-X')),
+              IconButton(
+                tooltip: 'Lançar na carteira',
+                icon: const Icon(LucideIcons.plus, size: 18),
+                onPressed: () => QuickComposerSheet.show(
+                  context,
+                  initialTicker: sec.ticker,
+                  initialAssetClass: sec.assetClass,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -2059,14 +2312,14 @@ class _CompareMetricSpec {
   const _CompareMetricSpec({
     required this.group,
     required this.label,
-    required this.higherIsBetter,
+    this.higherIsBetter,
     required this.extract,
     required this.format,
   });
 
   final String group;
   final String label;
-  final bool higherIsBetter;
+  final bool? higherIsBetter;
   final double? Function(ScreenerSecurityEntity) extract;
   final String Function(double) format;
 }

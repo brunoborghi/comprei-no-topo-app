@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -138,6 +140,53 @@ void main() {
       );
     });
 
+    test('late interval cannot replace newest series', () async {
+      final pending = Completer<void>();
+      final started = Completer<void>();
+      when(
+        () =>
+            liveRepo.fetchCandles(symbol: 'PETR4', range: '1d', interval: '5m'),
+      ).thenAnswer((_) async {
+        started.complete();
+        await pending.future;
+        return Success(
+          CandleSeriesEntity(
+            symbol: 'PETR4',
+            resolvedSymbol: 'PETR4.SA',
+            name: 'PN',
+            exchange: 'B3',
+            currency: 'BRL',
+            regularMarketPrice: 1,
+            changePct: null,
+            range: '1d',
+            interval: '5m',
+            isIntraday: true,
+            bars: const [],
+            fetchedAt: DateTime.now(),
+          ),
+        );
+      });
+      final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs);
+      addTearDown(bloc.close);
+      bloc.add(
+        const LiveMarketSymbolRequested(
+          symbol: 'PETR4',
+          timeframe: CntTvTimeframe.d1,
+        ),
+      );
+      await started.future;
+      final done = bloc.stream.firstWhere((s) => s.series?.range == '6mo');
+      bloc.add(
+        const LiveMarketSymbolRequested(
+          symbol: 'PETR4',
+          timeframe: CntTvTimeframe.m6,
+        ),
+      );
+      await done;
+      pending.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.series?.range, '6mo');
+    });
     blocTest<LiveMarketBloc, LiveMarketState>(
       'toggles styles, indicators, and adds/clears horizontal support drawing',
       build: () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
@@ -154,17 +203,25 @@ void main() {
           ..add(const LiveMarketDrawingsCleared());
       },
       expect: () => [
-        isA<LiveMarketState>()
-            .having((s) => s.chartStyle, 'style', CntTvChartStyle.line),
-        isA<LiveMarketState>()
-            .having((s) => s.indicators.macd, 'macd', isTrue),
-        isA<LiveMarketState>()
-            .having((s) => s.drawTool, 'tool', CntTvDrawTool.horizontal),
+        isA<LiveMarketState>().having(
+          (s) => s.chartStyle,
+          'style',
+          CntTvChartStyle.line,
+        ),
+        isA<LiveMarketState>().having((s) => s.indicators.macd, 'macd', isTrue),
+        isA<LiveMarketState>().having(
+          (s) => s.drawTool,
+          'tool',
+          CntTvDrawTool.horizontal,
+        ),
         isA<LiveMarketState>()
             .having((s) => s.drawTool, 'tool reset', CntTvDrawTool.cursor)
             .having((s) => s.activeDrawings.length, 'drawings', 1),
-        isA<LiveMarketState>()
-            .having((s) => s.activeDrawings, 'cleared', isEmpty),
+        isA<LiveMarketState>().having(
+          (s) => s.activeDrawings,
+          'cleared',
+          isEmpty,
+        ),
       ],
     );
   });

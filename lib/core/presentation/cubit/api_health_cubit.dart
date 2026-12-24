@@ -43,11 +43,11 @@ class ApiHealthCubit extends Cubit<ApiHealthState> {
 
   Future<void> checkHealth() async {
     _cancelToken?.cancel('new_health_check');
-    _cancelToken = CancelToken();
+    final token = _cancelToken = CancelToken();
 
     emit(state.copyWith(status: HealthLoadStatus.loading, clearError: true));
-    final result = await _healthService.checkHealth(cancelToken: _cancelToken);
-    if (isClosed) return;
+    final result = await _healthService.checkHealth(cancelToken: token);
+    if (isClosed || token != _cancelToken) return;
 
     result.fold(
       onSuccess: (health) {

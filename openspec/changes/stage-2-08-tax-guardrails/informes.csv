@@ -1,0 +1,8 @@
+ano;contrato;emissor;produto;compra;resgate;esperado;quantidadeAnual;saldoFiscal;darf
+2025;A;Banco X;CDB;10;10;encerramento a conferir;;;
+2025;B;Banco X;CDB;10;4;resgate parcial a conferir;;;
+2025;C;Banco X;RDB;10;0;conferir informe;;;
+2025;D;Banco X;LCI;10;0;conferir informe;;;
+2025;E;Banco X;LCA;10;0;conferir informe;;;
+2025;F;Empresa Y;Debênture;10;0;conferir modalidade;;;
+2025;G;União;Tesouro;10;0;conferir título;;;

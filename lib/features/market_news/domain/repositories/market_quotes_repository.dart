@@ -18,6 +18,7 @@ abstract interface class MarketQuotesRepository {
     String? sector,
     int limit = 40,
     int page = 1,
+    String? cursor,
   });
 
   /// Fetches dynamic on-demand asset profile from `GET /api/market/profile/{ticker}`.

@@ -243,12 +243,12 @@ O motor de proventos MUST calcular o valor recebido de cada dividendo, JCP ou re
 - **THEN** o provento de `2025-02-01` é ignorado (`qty = 0`), o de `2025-05-01` gera `R$ 50,00` (`100 × 0,50`) e o de `2025-10-01` gera `R$ 75,00` (`150 × 0,50`)
 
 ### Requirement: Área Administrativa segregada em item próprio de menu (`/admin`)
-O aplicativo Flutter MUST segregar a `Central de Dumps (.jsonl.zip)` e o controle de snapshots globais em uma rota e item de menu dedicado **`Administração`** (`/admin`), visível exclusivamente para usuários com `isAdmin == true`, removendo esses controles da tela pública de Notícias e Macro.
+O aplicativo Flutter MUST segregar a `Central de Dumps (.jsonl.zip)`, o controle de snapshots globais e a conciliação de proventos por fonte em uma rota e item de menu dedicado **`Administração`** (`/admin`), visível exclusivamente para usuários com `isAdmin == true`, removendo esses controles da tela pública de Notícias e Macro.
 
 #### Scenario: Navegação para usuário administrador vs investidor padrão
 - **GIVEN** um usuário autenticado no aplicativo
 - **WHEN** `authState.isAdmin == true`
-- **THEN** o menu lateral (desktop) e o menu "Mais" (mobile) exibem o item `Administração` apontando para `/admin` com a `Central de Dumps`, enquanto a tela `Notícias e Focus BCB` não exibe abas administrativas; quando `authState.isAdmin == false`, o item `Administração` não aparece no menu e `/admin` exibe aviso de acesso restrito
+- **THEN** o menu lateral (desktop) e o menu "Mais" (mobile) exibem o item `Administração` apontando para `/admin` com a `Central de Dumps` e a conciliação de proventos por fonte, enquanto a tela `Notícias e Focus BCB` não exibe abas administrativas; quando `authState.isAdmin == false`, o item `Administração` não aparece no menu e `/admin` exibe aviso de acesso restrito
 
 ### Requirement: Atualização automática de cotações ao vivo e exibição de rentabilidade acumulada
 O aplicativo Flutter MUST disparar automaticamente a busca de cotações ao vivo (`PortfolioLiveQuotesRequested`) ao carregar uma carteira com ativos listados, calcular `personalReturnPct` na desserialização do snapshot da API e exibir a rentabilidade acumulada real em cada linha de ativo (não `0,00%` congelado). A API `.NET 10` MUST aplicar cotações ao vivo de mercado aos ativos listados durante `POST /api/v1/portfolio/reconcile`.
@@ -281,3 +281,117 @@ A tela `Mercado ao Vivo` MUST exibir o componente `CntAssetLogo` ao lado do tick
 - **GIVEN** o usuário na tela `Mercado ao Vivo` com um ativo selecionado (ex.: `PETR4` ou `AAPL`)
 - **WHEN** a interface renderiza o cabeçalho e a lista de ativos
 - **THEN** o `CntAssetLogo` correspondente ao ticker é exibido com fallback elegante quando o logo não estiver disponível
+
+### Requirement: Identidade canônica de provento multi-fonte
+A API `.NET 10` MUST consolidar dividendos, JCP e rendimentos de FIIs provenientes de B3, Yahoo, Brapi e CVM em um único fato econômico por `ticker`, tipo, competência mensal e valor por cota. Eventos do mesmo pagamento MUST NOT permanecer duplicados só porque a `exDate` ou a fonte diferem em um dia ou um mês.
+
+#### Scenario: FII com rendimento mensal publicado por B3 e CVM
+- **GIVEN** `HGRU11` com rendimento de competência `2026-06` presente na B3 com `exDate` de fim de mês e na CVM com `exDate` de referência deslocada
+- **WHEN** a API sincroniza ou consulta os eventos corporativos do ticker
+- **THEN** o cache `market_corporate_events/HGRU11` contém um único evento daquela competência, com a fonte oficial B3 prevalecendo quando disponível
+
+#### Scenario: Duas fontes com a mesma exDate e valores arredondados diferentes
+- **GIVEN** o mesmo dividendo de `PETR4` retornado pela B3 e pelo Yahoo com `amountPerShare` diferindo apenas no arredondamento
+- **WHEN** o merge de eventos é persistido
+- **THEN** um único evento é mantido e o valor por cota da B3 é o utilizado no cálculo
+
+### Requirement: Ledger e TWR consomem a mesma série deduplicada de proventos
+O motor de consolidação MUST usar a série canônica de proventos, já deduplicada por competência, tanto no ledger `dividendsSummary` quanto no cálculo de `totalDividendsBrl` e `profitabilityPct` de cada ativo listado e de cada classe listada.
+
+#### Scenario: Rendimento de FII duplicado nas fontes não infla TWR nem ledger
+- **GIVEN** `VISC11` com dois eventos brutos da mesma competência mensal e posição histórica de `360` cotas
+- **WHEN** a carteira é reconciliada
+- **THEN** o ledger registra um único pagamento daquela competência e o TWR do ativo e da classe `FIIs` incorpora esse rendimento uma única vez
+
+### Requirement: Status Pago e A Receber preservado no resumo consolidado
+O resumo `dividendsSummary.entries` MUST expor `status` `Pago` quando a data de pagamento for menor ou igual à data de corte e `A Receber` quando a data de pagamento for posterior. Totais de renda recebida MUST NOT incluir lançamentos `A Receber`.
+
+#### Scenario: Dividendo de PETR4 com pagamento futuro
+- **GIVEN** um evento de `PETR4` com `paymentDate` posterior à data de reconciliação e quantidade histórica elegível
+- **WHEN** o BFF materializa `consolidated/summary`
+- **THEN** o lançamento aparece com `status = A Receber`, entra em `upcomingTotalBrl` e fica de fora dos totais de renda já recebida
+
+### Requirement: Paridade de Rentabilidade das classes listadas após reconciliação
+Após `POST /api/v1/portfolio/reconcile`, `classSummaries[].profitabilityPct` das classes listadas (`FIIs`, `Ações BR`, `Stocks EUA`, `BDRs`, `Cripto`) MUST refletir o TWR da classe com proventos canônicos, fechamentos mensais e, quando aplicável, PTAX. A `variationPct` da classe permanece o retorno simples sobre o custo remanescente.
+
+#### Scenario: Classe FIIs da carteira real após correção de proventos
+- **GIVEN** a carteira real com posições de FIIs e série canônica de rendimentos mensais sem duplicata
+- **WHEN** a API reconcilia a carteira
+- **THEN** `classSummaries` de `FIIs` expõe `variationPct` próxima da variação de preço sobre o custo e `profitabilityPct` distinta, alinhada ao TWR da classe e sem o salto causado por rendimento contado duas vezes
+
+### Requirement: Notícias paginadas no endpoint de mercado
+`GET /api/market/news` e o alias `/api/v1/market/news` MUST aceitar `page` e `limit` além de `tickers`. A resposta MUST incluir `items`, `page`, `limit`, `total`, `cached` e `fetchedAt`. O teto fixo de 28 itens MUST deixar de ser o único recorte. A busca MUST considerar mais do que os 3 primeiros tickers da carteira, até o limite seguro já usado para quotes. `total` MUST ser o tamanho do feed deduplicado, não o tamanho da página.
+
+#### Scenario: Segunda página de notícias
+- **GIVEN** o feed deduplicado tem 45 itens
+- **WHEN** o cliente chama `GET /api/market/news?page=2&limit=10`
+- **THEN** a API retorna os itens 11 a 20, `total = 45` e `page = 2`
+
+### Requirement: Endpoint autenticado de calendário de mercado
+A API MUST expor `GET /api/market/calendar` (e alias v1) autenticado, com filtros `from`, `to`, `tickers`, `category`, `page` e `limit`. Os itens MUST incluir data, título, categoria e ticker quando houver. Eventos macro sem ticker MUST ser retornados mesmo com filtro de carteira, salvo `portfolioOnly` estrito documentado. A resposta MUST incluir Copom, Fed, balanços e datas-com quando essas origens tiverem eventos no intervalo.
+
+#### Scenario: Calendário da carteira no mês corrente
+- **GIVEN** um investidor autenticado com `WEGE3` na carteira
+- **WHEN** o cliente chama `GET /api/market/calendar?tickers=WEGE3&from=2026-12-01&to=2026-12-31`
+- **THEN** a resposta inclui eventos de `WEGE3` no intervalo e os eventos macro do mesmo período
+- **AND** um cliente sem Bearer recebe `401`
+
+#### Scenario: Calendário com mais de uma origem
+- **GIVEN** o intervalo pedido contém reunião do Copom, evento do Fed, balanço e data-com
+- **WHEN** o cliente autenticado consulta o calendário sem filtro de categoria
+- **THEN** a resposta inclui as quatro origens
+
+### Requirement: Focus com horizontes 2028 e 2029
+`GET /api/market/macro` MUST devolver, para cada indicador Focus, os anos 2026, 2027, 2028 e 2029 quando a fonte oficial publicar esses horizontes.
+
+#### Scenario: Macro com quatro anos
+- **GIVEN** o Boletim Focus publica medianas de IPCA, Selic, PIB e Câmbio para 2028 e 2029
+- **WHEN** o cliente autenticado consulta `GET /api/market/macro`
+- **THEN** cada um desses indicadores inclui `y2028` e `y2029` além de 2026 e 2027
+
+### Requirement: Diagnóstico administrativo de proventos por fonte
+A API `.NET 10` MUST expor, só para `admin`, a consulta de um ticker listado brasileiro com o resultado ao vivo de B3, Yahoo, Brapi e CVM quando aplicável, o overlay de dump e o documento atual do cache compartilhado. A consulta MUST NOT gravar o cache. Cada fonte MUST informar status, tempo, quantidade de eventos, cobertura de `paymentDate` e último `exDate`.
+
+#### Scenario: Admin consulta PETR4 com B3 indisponível
+- **GIVEN** um administrador autenticado e a B3 sem resposta útil para `PETR4`
+- **WHEN** ele consulta o diagnóstico de `PETR4` em `/admin`
+- **THEN** a tela mostra a falha da B3 com o tempo decorrido, a série Yahoo sem `paymentDate` quando for o caso, e o cache gravado, sem alterar o documento compartilhado
+
+#### Scenario: Investidor comum não acessa o diagnóstico
+- **GIVEN** um investidor autenticado com `isAdmin: false`
+- **WHEN** ele chama a rota administrativa de diagnóstico de proventos
+- **THEN** a API responde `403 Forbidden` e nenhum fetch de fonte nem leitura privilegiada do cache é executado
+
+### Requirement: Prévia e confirmação da fonte vencedora no cache
+O admin MUST escolher a fonte vencedora somente entre fontes com eventos. A API MUST devolver a prévia do cache proposto sem gravar. A gravação MUST ocorrer só após confirmação explícita e MUST substituir apenas o caixa da janela que começa no primeiro `exDate` da fonte menos 3 dias e segue até a data atual. Histórico anterior, splits e bonificações MUST permanecer.
+
+#### Scenario: Prévia de fonte curta até o presente
+- **GIVEN** o cache de `TRXF11` com proventos até dezembro e a CVM cobrindo só até setembro
+- **WHEN** o admin seleciona CVM e pede a prévia
+- **THEN** a prévia marca outubro a dezembro como saída sem reposição e o cache gravado permanece inalterado
+
+#### Scenario: Confirmação grava a janela e preserva o passado
+- **GIVEN** uma prévia válida de `PETR4` com a fonte escolhida começando em abril de 2026
+- **WHEN** o admin confirma a gravação
+- **THEN** o cache compartilhado troca o caixa a partir dessa janela até hoje, mantém os proventos anteriores a ela e registra o administrador que confirmou
+
+### Requirement: Sync oficial só substitui conciliação quando a B3 traz paymentDate
+Depois de uma gravação administrativa, `POST /api/v1/admin/market/sync-official` MUST substituir a janela daquele ticker somente se a B3 devolver proventos com `paymentDate`. Se a B3 falhar, voltar vazia ou sem `paymentDate`, o cache conciliado MUST permanecer e o fallback Yahoo/Brapi MUST NOT regravar essa janela.
+
+#### Scenario: Sync preserva a escolha do admin quando a B3 falha
+- **GIVEN** o cache de `PETR4` gravado pelo admin a partir de uma fonte com `paymentDate`
+- **WHEN** o sync oficial executa e a B3 não devolve proventos com `paymentDate`
+- **THEN** o documento compartilhado de `PETR4` permanece o da conciliação administrativa
+
+#### Scenario: Sync substitui a janela quando a B3 oficial responde
+- **GIVEN** o cache de `PETR4` gravado pelo admin
+- **WHEN** o sync oficial obtém da B3 proventos com `paymentDate`
+- **THEN** a janela até o presente é atualizada com a série oficial, preservando o histórico anterior
+
+### Requirement: Recalcular do admin após confirmar o cache
+Depois de gravar o cache, a área administrativa MUST disparar `POST /api/v1/portfolio/reconcile` somente da carteira do administrador autenticado. O reconcile MUST ler a série recém-gravada, sem reutilizar cache em memória anterior daquele ticker.
+
+#### Scenario: Confirmação recalcula só a carteira do admin
+- **GIVEN** o admin confirmou a fonte vencedora de um ticker da própria carteira
+- **WHEN** a gravação do cache conclui
+- **THEN** a API reconcilia apenas a carteira desse admin e as carteiras dos demais investidores permanecem como estavam

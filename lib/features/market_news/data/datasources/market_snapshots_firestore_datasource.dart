@@ -36,8 +36,7 @@ class MarketSnapshotsFirestoreDataSource {
       throw ArgumentError('Invalid uid or snapshotId: $snapshotId');
     }
 
-    final safeSource =
-        allowedSources.contains(source) ? source : 'reference';
+    final safeSource = allowedSources.contains(source) ? source : 'reference';
 
     // Enforce contract limit: max 24 native keys in summary map (never JSON string).
     final clampedSummary = <String, dynamic>{};
@@ -76,7 +75,7 @@ class MarketSnapshotsFirestoreDataSource {
   }) async {
     int synced = 0;
 
-    if (macro != null) {
+    if (macro != null && allowedSources.contains(macro.source)) {
       await saveSnapshot(
         uid: uid,
         snapshotId: 'macro',
@@ -96,7 +95,7 @@ class MarketSnapshotsFirestoreDataSource {
       synced += 1;
     }
 
-    if (treasury != null) {
+    if (treasury != null && allowedSources.contains(treasury.source)) {
       final topBond = treasury.bonds.isNotEmpty ? treasury.bonds.first : null;
       await saveSnapshot(
         uid: uid,
@@ -113,7 +112,7 @@ class MarketSnapshotsFirestoreDataSource {
       synced += 1;
     }
 
-    if (investorFlow != null) {
+    if (investorFlow != null && allowedSources.contains(investorFlow.source)) {
       await saveSnapshot(
         uid: uid,
         snapshotId: 'investor_flow',

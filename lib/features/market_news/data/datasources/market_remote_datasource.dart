@@ -38,6 +38,7 @@ abstract interface class MarketRemoteDataSource {
     String? sector,
     int limit = 40,
     int page = 1,
+    String? cursor,
     CancelToken? cancelToken,
   });
 
@@ -54,7 +55,9 @@ abstract interface class MarketRemoteDataSource {
 
   Future<MacroSnapshotEntity> getMacroSnapshot({CancelToken? cancelToken});
 
-  Future<TreasurySnapshotEntity> getTreasurySnapshot({CancelToken? cancelToken});
+  Future<TreasurySnapshotEntity> getTreasurySnapshot({
+    CancelToken? cancelToken,
+  });
 
   Future<InvestorFlowEntity> getInvestorFlow(
     String range, {
@@ -93,9 +96,26 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
         .map((t) => t.trim().toUpperCase())
         .where((t) => t.isNotEmpty)
         .toSet()
-        .take(35)
         .toList(growable: false);
 
+    if (cleaned.length > 35) {
+      final quotes = <String, LiveQuoteModel>{};
+      DateTime? fetched;
+      for (var i = 0; i < cleaned.length; i += 35) {
+        final batch = await fetchQuotes(
+          cleaned.skip(i).take(35).toList(),
+          cancelToken: cancelToken,
+        );
+        quotes.addAll(batch.quotes);
+        fetched = batch.fetchedAt;
+      }
+      return MarketQuotesRemoteResponse(
+        quotes: quotes,
+        liveCount: quotes.length,
+        requestedCount: cleaned.length,
+        fetchedAt: fetched!,
+      );
+    }
     if (cleaned.isEmpty) {
       return MarketQuotesRemoteResponse(
         quotes: const {},
@@ -120,8 +140,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
         final model = LiveQuoteModel.fromJson(
           entry.value as Map<String, dynamic>,
         );
-        final key =
-            model.ticker.isNotEmpty ? model.ticker : entry.key.toUpperCase();
+        final key = model.ticker.isNotEmpty
+            ? model.ticker
+            : entry.key.toUpperCase();
         parsedQuotes[key] = model;
       }
     }
@@ -136,7 +157,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
           : cleaned.length,
       fetchedAt: data['fetchedAt'] is String
           ? (DateTime.tryParse(data['fetchedAt'] as String)?.toUtc() ??
-              DateTime.now().toUtc())
+                DateTime.now().toUtc())
           : DateTime.now().toUtc(),
     );
   }
@@ -175,6 +196,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     String? sector,
     int limit = 40,
     int page = 1,
+    String? cursor,
     CancelToken? cancelToken,
   }) async {
     final response = await _dio.get<Map<String, dynamic>>(
@@ -184,7 +206,8 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
         if (sector != null && sector.trim().isNotEmpty) 'sector': sector.trim(),
         'limit': limit.clamp(1, 60),
-        'page': page.clamp(1, 25),
+        'page': page.clamp(1, 251),
+        'cursor': ?cursor,
       },
       cancelToken: cancelToken,
     );
@@ -236,10 +259,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
 
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/market/events',
-      queryParameters: {
-        'tickers': cleaned.join(','),
-        'range': range,
-      },
+      queryParameters: {'tickers': cleaned.join(','), 'range': range},
       cancelToken: cancelToken,
     );
 
@@ -279,8 +299,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     String range, {
     CancelToken? cancelToken,
   }) async {
-    final normalizedRange =
-        (range == '30d' || range == '12m' || range == '5y') ? range : '30d';
+    final normalizedRange = (range == '30d' || range == '12m' || range == '5y')
+        ? range
+        : '30d';
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/market/investor-flow',
       queryParameters: {'range': normalizedRange},

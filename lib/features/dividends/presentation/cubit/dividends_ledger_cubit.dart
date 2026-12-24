@@ -37,24 +37,22 @@ final class DividendsLedgerState extends Equatable {
 
   @override
   List<Object?> get props => [
-        selectedGroup,
-        searchQuery,
-        filteredTransactions,
-        summary,
-        corporateEventsByTicker,
-        isLoadingEvents,
-        eventsErrorMessage,
-        selectedYear,
-        compareYear,
-      ];
+    selectedGroup,
+    searchQuery,
+    filteredTransactions,
+    summary,
+    corporateEventsByTicker,
+    isLoadingEvents,
+    eventsErrorMessage,
+    selectedYear,
+    compareYear,
+  ];
 }
 
 @injectable
 class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
-  DividendsLedgerCubit(
-    this._analyticsService, [
-    this._marketQuotesRepository,
-  ]) : super(const DividendsLedgerState());
+  DividendsLedgerCubit(this._analyticsService, [this._marketQuotesRepository])
+    : super(const DividendsLedgerState());
 
   final DividendsAnalyticsService _analyticsService;
   final MarketQuotesRepository? _marketQuotesRepository;
@@ -63,6 +61,15 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   List<PortfolioTransactionEntity> _transactions = const [];
   DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
+  int _generation = 0;
+  List<PortfolioTransactionEntity> _ledger = const [];
+  List<PortfolioTransactionEntity> get ledger => _ledger;
+  void retryEvents() {
+    if (_lastFetchedTickersKey.isNotEmpty) {
+      unawaited(loadCorporateEvents(_lastFetchedTickersKey.split(',')));
+    }
+  }
+
   DateTime _asOf = DateTime.now().toUtc();
   int? _selectedYear;
   int? _compareYear;
@@ -103,11 +110,20 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     _transactions = transactions;
     _bffDividendsSummary = bffDividendsSummary;
     _asOf = now ?? DateTime.now().toUtc();
-    _recompute(now: now);
 
     // When the BFF already provides the pre-computed consolidated dividends summary
     // (persisted in Firestore consolidated/summary), skip chunked /api/market/events calls.
-    if (bffDividendsSummary != null && bffDividendsSummary.entries.isNotEmpty) {
+    if (bffDividendsSummary != null &&
+        (bffDividendsSummary.incomeBook != null ||
+            bffDividendsSummary.entries.isNotEmpty)) {
+      _generation++;
+      _lastFetchedTickersKey = '';
+      _recompute(
+        now: now,
+        corporateEventsByTicker: const {},
+        isLoadingEvents: false,
+        clearEventsError: true,
+      );
       return;
     }
 
@@ -119,11 +135,22 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         if (tx.ticker != null &&
             isListedTicker(tx.ticker!, assetClass: tx.assetClass))
           tx.ticker!.trim().toUpperCase(),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
 
     final bounded = listedTickers.take(60).toList(growable: false);
     final key = bounded.join(',');
+    if (key != _lastFetchedTickersKey) {
+      _generation++;
+      _recompute(
+        now: now,
+        corporateEventsByTicker: const {},
+        isLoadingEvents: false,
+        clearEventsError: true,
+      );
+    } else {
+      _recompute(now: now);
+    }
+    if (key.isEmpty) _lastFetchedTickersKey = '';
     if (_marketQuotesRepository != null &&
         bounded.isNotEmpty &&
         key != _lastFetchedTickersKey) {
@@ -139,6 +166,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     String range = '5y',
     DateTime? now,
   }) async {
+    final generation = ++_generation;
     final repo = _marketQuotesRepository;
     final cleanTickers = tickers
         .map((t) => t.trim().toUpperCase())
@@ -167,11 +195,11 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     var anySuccess = false;
 
     for (var i = 0; i < cleanTickers.length; i += eventsChunkSize) {
-      if (isClosed) return;
+      if (isClosed || generation != _generation) return;
       final end = (i + eventsChunkSize).clamp(0, cleanTickers.length);
       final chunk = cleanTickers.sublist(i, end);
       final result = await repo.fetchCorporateEvents(chunk, range: range);
-      if (isClosed) return;
+      if (isClosed || generation != _generation) return;
 
       result.fold(
         onSuccess: (batch) {
@@ -189,7 +217,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         now: now,
         corporateEventsByTicker: merged,
         isLoadingEvents: false,
-        clearEventsError: true,
+        clearEventsError: lastError == null,
+        eventsError: lastError,
       );
     } else {
       emit(
@@ -210,9 +239,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   }
 
   void setGroupFilter(TransactionGroup? group) {
-    final effectiveTx = _mergeEventsIntoTransactions(
-      state.corporateEventsByTicker,
-    );
+    final effectiveTx = _ledger;
     emit(
       DividendsLedgerState(
         selectedGroup: group,
@@ -233,9 +260,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   }
 
   void setSearchQuery(String query) {
-    final effectiveTx = _mergeEventsIntoTransactions(
-      state.corporateEventsByTicker,
-    );
+    final effectiveTx = _ledger;
     emit(
       DividendsLedgerState(
         selectedGroup: state.selectedGroup,
@@ -260,9 +285,10 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     Map<String, List<CorporateEventEntity>>? corporateEventsByTicker,
     bool? isLoadingEvents,
     bool clearEventsError = false,
+    String? eventsError,
   }) {
     final eventsMap = corporateEventsByTicker ?? state.corporateEventsByTicker;
-    final effectiveTx = _mergeEventsIntoTransactions(eventsMap);
+    final effectiveTx = _ledger = _mergeEventsIntoTransactions(eventsMap);
     final analysisYear = _selectedYear ?? (now ?? _asOf).year;
     final summary = _analyticsService.computeSummary(
       assets: _assets,
@@ -284,7 +310,9 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
         summary: summary,
         corporateEventsByTicker: eventsMap,
         isLoadingEvents: isLoadingEvents ?? state.isLoadingEvents,
-        eventsErrorMessage: clearEventsError ? null : state.eventsErrorMessage,
+        eventsErrorMessage: clearEventsError
+            ? null
+            : (eventsError ?? state.eventsErrorMessage),
         selectedYear: analysisYear,
         compareYear: summary.compareYear,
       ),
@@ -303,13 +331,15 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     Map<String, List<CorporateEventEntity>> eventsMap,
   ) {
     final bffDivs = _bffDividendsSummary;
-    if (bffDivs != null && bffDivs.entries.isNotEmpty) {
+    if (bffDivs != null &&
+        (bffDivs.incomeBook != null || bffDivs.entries.isNotEmpty)) {
       final nowUtc = DateTime.now().toUtc();
       final ownerId = _assets.isNotEmpty
           ? _assets.first.ownerId
           : (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
-      final nonIncomeTxs =
-          _transactions.where((tx) => !tx.type.isIncome).toList();
+      final nonIncomeTxs = _transactions
+          .where((tx) => !tx.type.isIncome)
+          .toList();
       final bffEntries = bffDivs.entries.map((e) {
         final txType = switch (e.type.toUpperCase()) {
           'JCP' => TransactionType.jcp,
@@ -326,15 +356,27 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
           assetClass: e.assetClass,
           quantity: e.quantity,
           unitPrice: e.unitAmountNative,
+          currency: CurrencyCode.fromContract(e.currency),
           totalBrl: e.netTotalBrl,
           feesBrl: 0.0,
           status: e.status.trim().isEmpty ? 'Pago' : e.status,
-          notes: e.label.isNotEmpty ? e.label : 'Provento consolidado BFF',
+          notes: e.label.isNotEmpty ? e.label : 'Provento consolidado',
           createdAt: nowUtc,
           updatedAt: nowUtc,
         );
       });
-      return [...nonIncomeTxs, ...bffEntries];
+      final seen = bffDivs.entries.map((e) => e.id).toSet();
+      return [
+        ...nonIncomeTxs,
+        ...bffEntries,
+        if (bffDivs.incomeBook?['complete'] == false)
+          ..._transactions.where(
+            (tx) =>
+                tx.type.isIncome &&
+                !seen.contains(tx.id) &&
+                !['Cancelado', 'Cancelada'].contains(tx.status),
+          ),
+      ];
     }
 
     if (eventsMap.isEmpty) return _transactions;
@@ -344,8 +386,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     };
     final existingKeys = <String>{
       for (final tx in _transactions)
-        if (tx.type.isIncome && tx.ticker != null)
-          '${tx.ticker!.toUpperCase()}_${tx.date}',
+        if (tx.type.isIncome && tx.ticker != null) tx.id,
     };
 
     final txTickers = <String>{
@@ -369,8 +410,11 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
       if (asset == null && !hasTxHistory) continue;
 
       final assetClass =
-          asset?.assetClass ?? txAssetClassByTicker[ticker] ?? AssetClass.acoesBr;
-      final ownerId = asset?.ownerId ??
+          asset?.assetClass ??
+          txAssetClassByTicker[ticker] ??
+          AssetClass.acoesBr;
+      final ownerId =
+          asset?.ownerId ??
           (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
 
       final cashEvents = _canonicalizer.canonicalize(
@@ -393,23 +437,34 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
                 ticker: ticker,
                 exDate: ev.exDate,
               )
-            : (asset?.quantity ?? 0.0);
+            : 0.0;
         if (qtyOnExDate <= 1e-6) continue;
 
-        final date = (ev.paymentDate != null && ev.paymentDate!.isNotEmpty)
-            ? ev.paymentDate!
-            : ev.exDate;
-        final dedupKey = '${ticker}_$date';
-        if (existingKeys.contains(dedupKey)) continue;
-        existingKeys.add(dedupKey);
+        final date = ev.paymentDate;
+        if (date == null ||
+            date.isEmpty ||
+            ev.currency.toUpperCase() != 'BRL') {
+          continue;
+        }
+        final dedupKey = 'api_ev_${ev.id}';
+        if (!existingKeys.add(dedupKey)) continue;
 
         final total = amountPerShare * qtyOnExDate;
         final txType = ev.kind == CorporateEventKind.jcp
             ? TransactionType.jcp
             : (assetClass == AssetClass.fiis
-                ? TransactionType.rendimento
-                : TransactionType.dividendo);
+                  ? TransactionType.rendimento
+                  : TransactionType.dividendo);
 
+        if (_transactions.any(
+          (t) =>
+              t.ticker?.toUpperCase() == ticker &&
+              t.type == txType &&
+              t.date == date &&
+              (t.totalBrl - total).abs() < 0.005,
+        )) {
+          continue;
+        }
         derived.add(
           PortfolioTransactionEntity(
             id: 'api_ev_${ev.id}',

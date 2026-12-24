@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -34,11 +35,15 @@ class SecurityRaioXPane extends StatefulWidget {
     required this.asset,
     this.showBackHeader = false,
     this.embedInDrawer = false,
+    this.marketOnly = false,
+    this.onAlert,
+    this.onChart,
   });
 
   final PortfolioAssetEntity asset;
   final bool showBackHeader;
-  final bool embedInDrawer;
+  final bool embedInDrawer, marketOnly;
+  final VoidCallback? onAlert, onChart;
 
   @override
   State<SecurityRaioXPane> createState() => _SecurityRaioXPaneState();
@@ -48,6 +53,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   _RaioXTab _subTab = _RaioXTab.valuation;
   int _desiredDyPct = 6;
   DynamicAssetProfileEntity? _marketProfile;
+  bool _pending = false, _failed = false;
+  int _generation = 0;
 
   @override
   void initState() {
@@ -67,10 +74,18 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   Future<void> _loadMarketProfile() async {
     if (!getIt.isRegistered<MarketQuotesRepository>()) return;
     final ticker = widget.asset.ticker;
-    final result =
-        await getIt<MarketQuotesRepository>().fetchAssetProfile(ticker);
-    if (!mounted || widget.asset.ticker != ticker) return;
-    setState(() => _marketProfile = result.dataOrNull);
+    final generation = ++_generation;
+    _pending = true;
+    _failed = false;
+    final result = await getIt<MarketQuotesRepository>().fetchAssetProfile(
+      ticker,
+    );
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _pending = false;
+      _failed = result.dataOrNull == null;
+      _marketProfile = result.dataOrNull;
+    });
   }
 
   double? get _resolvedPrice {
@@ -83,8 +98,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   double? get _resolvedDy {
     final assetDy = widget.asset.dy12m;
     if (assetDy != null && assetDy > 0) return assetDy;
-    final profileDy = _marketProfile?.dy12m ??
-        _marketProfile?.fundamentals.dividendYieldPct;
+    final profileDy =
+        _marketProfile?.dy12m ?? _marketProfile?.fundamentals.dividendYieldPct;
     if (profileDy != null && profileDy > 0) return profileDy;
     return null;
   }
@@ -133,35 +148,39 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           )
         : null;
 
-    final checklist = profile.hasScore && valuation != null && dy != null
+    final checklist =
+        !widget.marketOnly &&
+            profile.hasScore &&
+            valuation != null &&
+            valuation.bazinMarginPct != null &&
+            valuation.grahamMarginPct != null &&
+            dy != null
         ? _buildChecklist(asset, valuation, dy)
         : null;
     final scoreColor = checklist == null
         ? c.textSecondary
         : checklist.score >= 82
-            ? c.positive
-            : checklist.score >= 62
-                ? c.info
-                : c.warning;
+        ? c.positive
+        : checklist.score >= 62
+        ? c.info
+        : c.warning;
 
-    final transactions = context.select<PortfolioBloc,
-        List<PortfolioTransactionEntity>>(
-      (b) => b.state.snapshot.transactions
-          .where(
-            (tx) => (tx.ticker ?? '').toUpperCase() == asset.ticker.toUpperCase(),
-          )
-          .toList(),
-    );
+    final transactions = context
+        .select<PortfolioBloc, List<PortfolioTransactionEntity>>(
+          (b) => b.state.snapshot.transactions
+              .where(
+                (tx) =>
+                    (tx.ticker ?? '').toUpperCase() ==
+                    asset.ticker.toUpperCase(),
+              )
+              .toList(),
+        );
 
-    final availableTabs = <({
-      _RaioXTab id,
-      String label,
-      int? count,
-    })>[
+    final availableTabs = <({_RaioXTab id, String label, int? count})>[
       if (profile.hasValuation)
-        const (
+        (
           id: _RaioXTab.valuation,
-          label: 'Valuation, Checklist & IA',
+          label: widget.marketOnly ? 'Valuation' : 'Valuation, Checklist & IA',
           count: null,
         ),
       if (profile.hasMultiples)
@@ -187,296 +206,347 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final curveBadge = _formatCurveBadge(asset);
 
     final content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.showBackHeader) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(LucideIcons.arrowLeft, size: 16),
-                label: const Text('Voltar à lista'),
-              ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showBackHeader) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+              label: const Text('Voltar à lista'),
             ),
-            const SizedBox(height: 8),
-          ],
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: c.card,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: c.borderSubtle, width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // HEADER
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CntAssetMonogram(
-                          ticker: asset.ticker,
-                          brandCode: asset.brandCode,
-                          accentColor: classColor,
-                          size: 46,
-                        ),
-                        const SizedBox(width: 14),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 2,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
+          ),
+          const SizedBox(height: 8),
+        ],
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: c.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: c.borderSubtle, width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // HEADER
+              Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CntAssetMonogram(
+                        ticker: asset.ticker,
+                        brandCode: asset.brandCode,
+                        accentColor: classColor,
+                        size: 46,
+                      ),
+                      const SizedBox(width: 14),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  asset.ticker,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textPrimary,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                Text(
+                                  [
+                                    '·',
+                                    asset.assetClass.label,
+                                    if (asset.sector !=
+                                            asset.assetClass.label &&
+                                        asset.sector.isNotEmpty) ...[
+                                      '·',
+                                      asset.sector,
+                                    ],
+                                  ].join(' '),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              asset.name,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (profile.hasUnitPrice)
                                   Text(
-                                    asset.ticker,
-                                    style: TextStyle(
-                                      fontSize: 20,
+                                    price == null
+                                        ? '—'
+                                        : profile.isTreasury
+                                        ? 'PU ${_formatNative(asset, price)}'
+                                        : _formatNative(asset, price),
+                                    style: CntTheme.monoNum(
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: c.textPrimary,
-                                      letterSpacing: -0.3,
                                     ),
                                   ),
-                                  Text(
-                                    '· ${asset.assetClass.label} · ${asset.sector}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: c.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                asset.name,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  if (profile.hasUnitPrice)
-                                    Text(
-                                      price == null
-                                          ? '—'
-                                          : profile.isTreasury
-                                              ? 'PU ${_formatNative(asset, price)}'
-                                              : _formatNative(asset, price),
-                                      style: CntTheme.monoNum(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: c.textPrimary,
+                                if (profile.hasDailyChange &&
+                                    !widget.marketOnly)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        dailyPositive
+                                            ? LucideIcons.trendingUp
+                                            : LucideIcons.trendingDown,
+                                        size: 13,
+                                        color: dailyPositive
+                                            ? c.positive
+                                            : c.negative,
                                       ),
-                                    ),
-                                  if (profile.hasDailyChange)
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          dailyPositive
-                                              ? LucideIcons.trendingUp
-                                              : LucideIcons.trendingDown,
-                                          size: 13,
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        AppFormatters.percent(dailyChange),
+                                        key: const Key(
+                                          'raiox_header_daily_change',
+                                        ),
+                                        style: CntTheme.monoNum(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
                                           color: dailyPositive
                                               ? c.positive
                                               : c.negative,
                                         ),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          AppFormatters.percent(dailyChange),
-                                          key: const Key('raiox_header_daily_change'),
-                                          style: CntTheme.monoNum(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: dailyPositive
-                                                ? c.positive
-                                                : c.negative,
-                                          ),
-                                        ),
-                                      ],
+                                      ),
+                                    ],
+                                  ),
+                                if (asset.currency == CurrencyCode.usd &&
+                                    asset.fxRate > 0)
+                                  Text(
+                                    '· USD/BRL ${asset.fxRate.toStringAsFixed(2)}',
+                                    style: CntTheme.monoNum(
+                                      fontSize: 12,
+                                      color: c.textSecondary,
                                     ),
-                                  if (asset.currency == CurrencyCode.usd &&
-                                      asset.fxRate > 0)
-                                    Text(
-                                      '· USD/BRL ${asset.fxRate.toStringAsFixed(2)}',
-                                      style: CntTheme.monoNum(
-                                        fontSize: 12,
-                                        color: c.textSecondary,
-                                      ),
+                                  ),
+                                if (profile.isFixedIncome)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
                                     ),
-                                  if (profile.isFixedIncome)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: c.primarySoft,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: c.primary.withValues(alpha: 0.35),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        curveBadge,
-                                        style: CntTheme.monoNum(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: c.primary,
+                                    decoration: BoxDecoration(
+                                      color: c.primarySoft,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: c.primary.withValues(
+                                          alpha: 0.35,
                                         ),
                                       ),
                                     ),
-                                  if (profile.hasScore && checklist != null)
-                                    Text(
-                                      '· Score ${checklist.score}/100 (${checklist.label})',
+                                    child: Text(
+                                      curveBadge,
                                       style: CntTheme.monoNum(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: scoreColor,
+                                        color: c.primary,
                                       ),
                                     ),
-                                  if (profile.hasDividends && asset.dy12m != null)
-                                    Text(
-                                      '· DY 12m: ${CntFormat.percent(asset.dy12m!, decimals: 2)}',
-                                      style: CntTheme.monoNum(
-                                        fontSize: 12,
-                                        color: c.textSecondary,
-                                      ),
+                                  ),
+                                if (profile.hasScore && checklist != null)
+                                  Text(
+                                    '· Score ${checklist.score}/100 (${checklist.label})',
+                                    style: CntTheme.monoNum(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scoreColor,
                                     ),
-                                ],
-                              ),
-                            ],
+                                  ),
+                                if (profile.hasDividends && asset.dy12m != null)
+                                  Text(
+                                    '· DY 12m: ${CntFormat.percent(asset.dy12m!, decimals: 2)}',
+                                    style: CntTheme.monoNum(
+                                      fontSize: 12,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (profile.isFixedIncome || profile.isTreasury)
+                        OutlinedButton.icon(
+                          key: const Key('configure_valuation_button'),
+                          onPressed: () => _openValuationEditor(context, asset),
+                          icon: const Icon(
+                            LucideIcons.slidersHorizontal,
+                            size: 15,
+                          ),
+                          label: Text(
+                            profile.isFixedIncome
+                                ? 'Configurar Curva'
+                                : 'Curva / Saldo',
                           ),
                         ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (profile.isFixedIncome || profile.isTreasury)
-                          OutlinedButton.icon(
-                            key: const Key('configure_valuation_button'),
-                            onPressed: () =>
-                                _openValuationEditor(context, asset),
-                            icon: const Icon(
-                              LucideIcons.slidersHorizontal,
-                              size: 15,
-                            ),
-                            label: Text(
-                              profile.isFixedIncome
-                                  ? 'Configurar Curva'
-                                  : 'Curva / Saldo',
-                            ),
+                      if (profile.hasLiveChart)
+                        OutlinedButton.icon(
+                          onPressed:
+                              widget.onChart ??
+                              () {
+                                CntHaptics.light();
+                                context.go(
+                                  '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
+                                );
+                              },
+                          icon: const Icon(
+                            LucideIcons.chartCandlestick,
+                            size: 15,
                           ),
-                        if (profile.hasLiveChart)
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              CntHaptics.light();
-                              context.go(
-                                '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
-                              );
-                            },
-                            icon: const Icon(
-                              LucideIcons.chartCandlestick,
-                              size: 15,
-                            ),
-                            label: const Text('Gráfico ao Vivo'),
-                          ),
-                        if (profile.hasUnitPrice)
-                          OutlinedButton.icon(
-                            onPressed: () {
-                              CntHaptics.light();
-                              context.go(
-                                '${AppDestination.explorar.path}?tab=alertas&ticker=${Uri.encodeComponent(asset.ticker)}',
-                              );
-                            },
-                            icon: const Icon(LucideIcons.bell, size: 15),
-                            label: const Text('Alerta'),
-                          ),
-                        FilledButton.icon(
-                          onPressed: () => QuickComposerSheet.show(
-                            context,
-                            initialTicker: asset.ticker,
-                            initialAssetClass: asset.assetClass,
-                          ),
-                          icon: const Icon(LucideIcons.plus, size: 15),
-                          label: const Text('Lançar'),
+                          label: const Text('Gráfico ao Vivo'),
                         ),
-                      ],
+                      if (profile.hasUnitPrice)
+                        OutlinedButton.icon(
+                          onPressed:
+                              widget.onAlert ??
+                              () {
+                                CntHaptics.light();
+                                context.go(
+                                  '${AppDestination.explorar.path}?tab=alertas&ticker=${Uri.encodeComponent(asset.ticker)}',
+                                );
+                              },
+                          icon: const Icon(LucideIcons.bell, size: 15),
+                          label: const Text('Alerta'),
+                        ),
+                      FilledButton.icon(
+                        onPressed: () => QuickComposerSheet.show(
+                          context,
+                          initialTicker: asset.ticker,
+                          initialAssetClass: asset.assetClass,
+                        ),
+                        icon: const Icon(LucideIcons.plus, size: 15),
+                        label: const Text('Lançar'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              // OWNED POSITION STRIP
+              if (!widget.marketOnly && asset.pricing != null)
+                Text(asset.pricingLabel),
+              if (!widget.marketOnly && asset.hasPricingGap)
+                const Text(
+                  'Retorno indisponível até completar os dados da posição.',
+                )
+              else if (!widget.marketOnly)
+                _buildOwnedPositionStrip(context, asset)
+              else
+                Text(
+                  'Consulta de mercado · Sem posição na carteira',
+                  style: context.cntText.label.copyWith(color: c.textSecondary),
+                ),
+              const SizedBox(height: 18),
+
+              // SUB-TABS
+              CntUnderlineTabs<_RaioXTab>(
+                selected: effectiveSubTab,
+                onChanged: (tab) => setState(() => _subTab = tab),
+                items: availableTabs,
+                wrap: true,
+              ),
+              const SizedBox(height: 18),
+
+              if (_failed)
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    const Text('Não foi possível atualizar o perfil.'),
+                    TextButton(
+                      onPressed: () {
+                        _loadMarketProfile();
+                        setState(() {});
+                      },
+                      child: const Text('Tentar novamente'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-
-                // OWNED POSITION STRIP
-                _buildOwnedPositionStrip(context, asset),
-                const SizedBox(height: 18),
-
-                // SUB-TABS
-                CntUnderlineTabs<_RaioXTab>(
-                  selected: effectiveSubTab,
-                  onChanged: (tab) => setState(() => _subTab = tab),
-                  items: availableTabs,
-                  wrap: MediaQuery.sizeOf(context).width >= 520,
+              if (_pending)
+                const CntAreaSkeleton.compact(
+                  rows: 4,
+                  label: 'Carregando Raio-X',
+                )
+              else if (effectiveSubTab == _RaioXTab.valuation &&
+                  valuation != null &&
+                  (checklist != null ||
+                      widget.marketOnly &&
+                          (avgDps5y != null || (lpa != null && vpa != null))))
+                _buildValuationTab(
+                  context,
+                  asset: asset,
+                  valuation: valuation,
+                  checklist: checklist,
+                  isFii: isFii,
+                  price: price,
+                  vpa: vpa,
+                  avgDps5y: avgDps5y,
+                )
+              else if (effectiveSubTab == _RaioXTab.valuation &&
+                  profile.hasValuation)
+                Text(
+                  'Valuation indisponível: faltam preço, LPA, VPA ou DPA reais.',
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
+                )
+              else if (effectiveSubTab == _RaioXTab.indicadores &&
+                  profile.hasMultiples)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildIndicadoresTab(context, asset, isFii: isFii),
+                    const SizedBox(height: 16),
+                    if (profile.profileKind == 'equities_br')
+                      CvmFinancialsSection(ticker: asset.ticker),
+                  ],
+                )
+              else
+                _buildProventosTab(
+                  context,
+                  asset: asset,
+                  transactions: transactions,
+                  showDividendChart: profile.hasDividends,
                 ),
-                const SizedBox(height: 18),
-
-                if (effectiveSubTab == _RaioXTab.valuation &&
-                    valuation != null &&
-                    checklist != null)
-                  _buildValuationTab(
-                    context,
-                    asset: asset,
-                    valuation: valuation,
-                    checklist: checklist,
-                    isFii: isFii,
-                    price: price,
-                    vpa: vpa,
-                    avgDps5y: avgDps5y,
-                  )
-                else if (effectiveSubTab == _RaioXTab.valuation &&
-                    profile.hasValuation)
-                  Text(
-                    'Valuation indisponível: faltam preço, LPA, VPA ou DPA reais.',
-                    style: TextStyle(fontSize: 13, color: c.textSecondary),
-                  )
-                else if (effectiveSubTab == _RaioXTab.indicadores &&
-                    profile.hasMultiples)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildIndicadoresTab(context, asset, isFii: isFii),
-                      const SizedBox(height: 16),
-                      if (profile.profileKind == 'equities_br')
-                        CvmFinancialsSection(ticker: asset.ticker),
-                    ],
-                  )
-                else
-                  _buildProventosTab(
-                    context,
-                    asset: asset,
-                    transactions: transactions,
-                    showDividendChart: profile.hasDividends,
-                  ),
-              ],
-            ),
+            ],
           ),
-        ],
+        ),
+      ],
     );
 
     if (widget.embedInDrawer) {
@@ -507,7 +577,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           : '',
     );
     final balanceCtrl = TextEditingController(
-      text: asset.manualBalanceBrl != null && asset.manualBalanceBrl! > 0
+      text: asset.manualBalanceBrl != null
           ? asset.manualBalanceBrl!.toStringAsFixed(2).replaceAll('.', ',')
           : '',
     );
@@ -538,7 +608,11 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(sheetCtx).pop(),
-                      icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 18,
+                        color: c.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -616,7 +690,10 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                 FilledButton.icon(
                   onPressed: () {
                     final parsedRate = double.tryParse(
-                      rateCtrl.text.trim().replaceAll('.', '').replaceAll(',', '.'),
+                      rateCtrl.text
+                          .trim()
+                          .replaceAll('.', '')
+                          .replaceAll(',', '.'),
                     );
                     final parsedBal = double.tryParse(
                       balanceCtrl.text
@@ -624,13 +701,33 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                           .replaceAll('.', '')
                           .replaceAll(',', '.'),
                     );
-                    final hasManualBal = parsedBal != null && parsedBal > 0;
+                    if ((balanceCtrl.text.trim().isNotEmpty &&
+                            (parsedBal == null ||
+                                !parsedBal.isFinite ||
+                                parsedBal < 0)) ||
+                        (rateCtrl.text.trim().isNotEmpty &&
+                            (parsedRate == null ||
+                                !parsedRate.isFinite ||
+                                parsedRate < 0))) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Revise o saldo e a taxa antes de salvar.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    final hasManualBal = parsedBal != null;
                     bloc.add(
                       PortfolioAssetValuationUpdated(
                         ticker: asset.ticker,
                         manualBalanceBrl: hasManualBal ? parsedBal : null,
                         clearManualBalance: !hasManualBal,
-                        yieldCurve: parsedRate != null && parsedRate > 0
+                        yieldCurve:
+                            parsedRate != null &&
+                                parsedRate >= 0 &&
+                                !asset.effectiveDisplayProfile.isTreasury
                             ? YieldCurveConfig(
                                 curveType: selectedCurve,
                                 rateValue: parsedRate,
@@ -656,8 +753,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
 
   String _formatNative(PortfolioAssetEntity asset, double value) =>
       asset.currency == CurrencyCode.usd
-          ? AppFormatters.usd(value)
-          : AppFormatters.brl(value);
+      ? AppFormatters.usd(value)
+      : AppFormatters.brl(value);
 
   String _formatCurveBadge(PortfolioAssetEntity asset) {
     final curve = asset.yieldCurve;
@@ -667,7 +764,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           : 'Sem curva configurada';
     }
     final rateStr = curve.rateValue
-        .toStringAsFixed(curve.rateValue == curve.rateValue.roundToDouble() ? 0 : 2)
+        .toStringAsFixed(
+          curve.rateValue == curve.rateValue.roundToDouble() ? 0 : 2,
+        )
         .replaceAll('.', ',');
     return switch (curve.curveType) {
       YieldCurveType.pctCdi => '$rateStr% CDI',
@@ -697,8 +796,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           final cells = profile.isFixedIncome
               ? _buildFixedIncomeStripCells(context, asset)
               : profile.isTreasury
-                  ? _buildTreasuryStripCells(context, asset, cols: cols)
-                  : _buildListedStripCells(context, asset, cols: cols);
+              ? _buildTreasuryStripCells(context, asset, cols: cols)
+              : _buildListedStripCells(context, asset, cols: cols);
 
           if (cols == 4) {
             return Row(
@@ -753,8 +852,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final irLabel = irRate == null
         ? 'Estimado'
         : irRate <= 0
-            ? 'Isento de IR'
-            : 'IR est. ${irRate.toStringAsFixed(1).replaceAll('.', ',')}%';
+        ? 'Isento de IR'
+        : 'IR est. ${irRate.toStringAsFixed(1).replaceAll('.', ',')}%';
 
     return [
       Column(
@@ -812,7 +911,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 4),
           Text(
-            AppFormatters.percent(asset.effectiveProfitabilityPct),
+            (asset.missingObservedReturn
+                ? '—'
+                : AppFormatters.percent(asset.effectiveProfitabilityPct)),
             key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
@@ -951,7 +1052,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 4),
           Text(
-            AppFormatters.percent(asset.effectiveProfitabilityPct),
+            (asset.missingObservedReturn
+                ? '—'
+                : AppFormatters.percent(asset.effectiveProfitabilityPct)),
             key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
@@ -1041,20 +1144,14 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             children: [
               Text(
                 'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Qtd. ',
-                style: CntTheme.monoNum(
-                  fontSize: 12,
-                  color: c.textSecondary,
-                ),
+                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
               ),
               CntMaskedValue(
                 asset.quantity.toStringAsFixed(
                   asset.quantity == asset.quantity.roundToDouble() ? 0 : 2,
                 ),
                 placeholder: '•••',
-                style: CntTheme.monoNum(
-                  fontSize: 12,
-                  color: c.textSecondary,
-                ),
+                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
               ),
             ],
           ),
@@ -1119,7 +1216,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 2),
           CntMaskedValue(
-            'Rent. ${AppFormatters.percent(asset.effectiveProfitabilityPct)}',
+            'Rent. ${(asset.missingObservedReturn ? '—' : AppFormatters.percent(asset.effectiveProfitabilityPct))}',
             key: const Key('raiox_twr_profitability'),
             placeholder: 'Rent. •••',
             style: CntTheme.monoNum(
@@ -1206,7 +1303,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     BuildContext context, {
     required PortfolioAssetEntity asset,
     required SecurityValuationResult valuation,
-    required _ChecklistResult checklist,
+    required _ChecklistResult? checklist,
     required bool isFii,
     required double? price,
     required double? vpa,
@@ -1368,9 +1465,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               Text(
                 isFii && vpa != null
                     ? AppFormatters.brl(vpa)
-                        : valuation.grahamPrice != null
-                        ? AppFormatters.brl(valuation.grahamPrice!)
-                        : '—',
+                    : valuation.grahamPrice != null
+                    ? AppFormatters.brl(valuation.grahamPrice!)
+                    : '—',
                 style: CntTheme.monoNum(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -1418,119 +1515,115 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                bazinCard,
-                const SizedBox(height: 12),
-                grahamCard,
-              ],
+              children: [bazinCard, const SizedBox(height: 12), grahamCard],
             );
           },
         ),
         const SizedBox(height: 20),
 
-        // Checklist Fundamentalista (0-100)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Checklist Fundamentalista Automático',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
-                  ),
-                ),
-                Text(
-                  '${checklist.passed} de ${checklist.items.length} critérios aprovados',
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-              ],
-            ),
-            ),
-            Text(
-              '${checklist.score}/100',
-              style: CntTheme.monoNum(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: checklist.score >= 82
-                    ? c.positive
-                    : checklist.score >= 62
-                        ? c.info
-                        : c.warning,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: c.borderSubtle),
-          ),
-          child: Column(
+        if (checklist != null) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (var i = 0; i < checklist.items.length; i++) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        checklist.items[i].passed
-                            ? LucideIcons.circleCheck
-                            : LucideIcons.circleX,
-                        size: 16,
-                        color: checklist.items[i].passed
-                            ? c.positive
-                            : c.warning,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Checklist Fundamentalista Automático',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          checklist.items[i].label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        isMasked &&
-                                (checklist.items[i].label.startsWith(
-                                      'Rentabilidade',
-                                    ) ||
-                                    checklist.items[i].label.startsWith(
-                                      'Concentração',
-                                    ))
-                            ? '•••'
-                            : checklist.items[i].metric,
-                        style: CntTheme.monoNum(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: c.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      '${checklist.passed} de ${checklist.items.length} critérios aprovados',
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                  ],
                 ),
-                if (i < checklist.items.length - 1)
-                  Divider(height: 1, color: c.borderSubtle),
-              ],
+              ),
+              Text(
+                '${checklist.score}/100',
+                style: CntTheme.monoNum(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: checklist.score >= 82
+                      ? c.positive
+                      : checklist.score >= 62
+                      ? c.info
+                      : c.warning,
+                ),
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: 20),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: c.borderSubtle),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < checklist.items.length; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          checklist.items[i].passed
+                              ? LucideIcons.circleCheck
+                              : LucideIcons.circleX,
+                          size: 16,
+                          color: checklist.items[i].passed
+                              ? c.positive
+                              : c.warning,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            checklist.items[i].label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: c.textPrimary,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          isMasked &&
+                                  (checklist.items[i].label.startsWith(
+                                        'Rentabilidade',
+                                      ) ||
+                                      checklist.items[i].label.startsWith(
+                                        'Concentração',
+                                      ))
+                              ? '•••'
+                              : checklist.items[i].metric,
+                          style: CntTheme.monoNum(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (i < checklist.items.length - 1)
+                    Divider(height: 1, color: c.borderSubtle),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
 
-        // AI Analyst (Server-side Cloud Run)
-        AiAssetAnalysisCard(asset: asset),
+          AiAssetAnalysisCard(asset: asset),
+        ],
       ],
     );
   }
@@ -1545,7 +1638,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     final dy = _resolvedDy;
 
     String multipleOrDash(double? value, {int decimals = 2}) {
-      if (value == null || value <= 0) return '—';
+      if (value == null || !value.isFinite) return '—';
       return CntFormat.multiple(value, decimals: decimals);
     }
 
@@ -1561,12 +1654,19 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       ),
       (label: 'P/VP', value: multipleOrDash(fundamentals?.pvp)),
       (label: 'ROE', value: percentOrDash(fundamentals?.roePct)),
-      (label: 'Margem Líq.', value: '—'),
+      if (fundamentals?.sessionVolumeUnits != null)
+        (
+          label: 'Volume da sessão (un.)',
+          value: CntFormat.decimal(
+            fundamentals!.sessionVolumeUnits!,
+            decimals: 0,
+          ),
+        ),
+
       (
         label: 'DY 12m',
         value: dy == null ? '—' : CntFormat.percent(dy, decimals: 2),
       ),
-      (label: 'Dív. Líq./EBITDA', value: '—'),
     ];
 
     return Column(
@@ -1612,54 +1712,60 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 16),
         ],
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final m in multiples)
-              Container(
-                width: 150,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: c.elevated.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: c.borderSubtle),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      m.label,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      m.value,
-                      style: CntTheme.monoNum(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: c.textPrimary,
+        LayoutBuilder(
+          builder: (context, box) => Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final m in multiples)
+                Container(
+                  width: box.maxWidth < 250
+                      ? box.maxWidth
+                      : (box.maxWidth - 10) / 2,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: c.elevated.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: c.borderSubtle),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        m.label,
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 5),
+                      Text(
+                        m.value,
+                        style: CntTheme.monoNum(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: c.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Text(
-          'DRE 5 Anos — Receita vs Lucro Líquido (R\$ bi)',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: c.textPrimary,
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Sem série de DRE neste perfil. Os demonstrativos CVM aparecem abaixo quando existirem.',
-          style: TextStyle(fontSize: 13, color: c.textSecondary),
-        ),
+        if (!isFii) ...[
+          const SizedBox(height: 20),
+          Text(
+            'DRE 5 Anos — Receita vs Lucro Líquido (R\$ bi)',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: c.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Sem série de DRE neste perfil. Os demonstrativos CVM aparecem abaixo quando existirem.',
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+        ],
       ],
     );
   }
@@ -1695,7 +1801,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const SizedBox(height: 8),
           if (dpsBars.isEmpty)
             Text(
-              '—',
+              'Histórico de proventos indisponível.',
               style: TextStyle(fontSize: 13, color: c.textSecondary),
             )
           else
@@ -1867,8 +1973,8 @@ _ChecklistResult _buildChecklist(
   final label = score >= 82
       ? 'Sólido'
       : score >= 62
-          ? 'Equilibrado'
-          : 'Atenção';
+      ? 'Equilibrado'
+      : 'Atenção';
   return _ChecklistResult(
     score: score,
     label: label,

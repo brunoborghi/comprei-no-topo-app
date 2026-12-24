@@ -17,8 +17,13 @@ final class InvestorFlowProfileInsight extends Equatable {
   final double? deltaVsPreviousMn;
 
   @override
-  List<Object?> get props =>
-      [profile, netMn, streakDays, streakInflow, deltaVsPreviousMn];
+  List<Object?> get props => [
+    profile,
+    netMn,
+    streakDays,
+    streakInflow,
+    deltaVsPreviousMn,
+  ];
 }
 
 /// Deterministic reading of a B3 investor-flow series.
@@ -28,10 +33,13 @@ final class InvestorFlowInsights {
   static List<InvestorFlowProfileInsight> fromSeries(
     List<InvestorFlowPointEntity> series, {
     List<InvestorFlowPointEntity> history = const [],
+    bool fullPeriod = false,
   }) {
     if (series.isEmpty) return const [];
     final ordered = [...series]..sort((a, b) => a.date.compareTo(b.date));
-    final windows = _windows(ordered, history);
+    final windows = fullPeriod
+        ? (current: ordered, previous: const <InvestorFlowPointEntity>[])
+        : _windows(ordered, history);
     return [
       _profile(
         'Estrangeiro',
@@ -57,7 +65,8 @@ final class InvestorFlowInsights {
   static ({
     List<InvestorFlowPointEntity> current,
     List<InvestorFlowPointEntity> previous,
-  }) _windows(
+  })
+  _windows(
     List<InvestorFlowPointEntity> series,
     List<InvestorFlowPointEntity> history,
   ) {
@@ -79,7 +88,10 @@ final class InvestorFlowInsights {
     final window = series.length ~/ 2;
     return (
       current: series.sublist(series.length - window),
-      previous: series.sublist(series.length - window * 2, series.length - window),
+      previous: series.sublist(
+        series.length - window * 2,
+        series.length - window,
+      ),
     );
   }
 

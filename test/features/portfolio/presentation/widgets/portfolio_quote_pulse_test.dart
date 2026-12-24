@@ -81,7 +81,7 @@ void main() {
       return Success(
         MarketQuotesBatchEntity(
           quotes: {
-            'ITUB4': LiveQuoteEntity(
+            'ITUB4': LiveQuoteEntity(clock:const {'operational':true},
               ticker: 'ITUB4',
               price: nextPrice,
               changePct: nextChange,

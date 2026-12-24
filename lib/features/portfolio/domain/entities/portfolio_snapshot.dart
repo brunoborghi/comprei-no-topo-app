@@ -45,14 +45,14 @@ final class AssetClassPerformanceSummaryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        assetClass,
-        assetCount,
-        balanceBrl,
-        investedBrl,
-        weightPct,
-        variationPct,
-        profitabilityPct,
-      ];
+    assetClass,
+    assetCount,
+    balanceBrl,
+    investedBrl,
+    weightPct,
+    variationPct,
+    profitabilityPct,
+  ];
 }
 
 final class MonthlyProfitabilityPointEntity extends Equatable {
@@ -107,21 +107,21 @@ final class ConsolidatedDividendEntryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        date,
-        exDate,
-        ticker,
-        assetClass,
-        type,
-        quantity,
-        unitAmountNative,
-        currency,
-        fxRate,
-        netTotalBrl,
-        source,
-        label,
-        status,
-      ];
+    id,
+    date,
+    exDate,
+    ticker,
+    assetClass,
+    type,
+    quantity,
+    unitAmountNative,
+    currency,
+    fxRate,
+    netTotalBrl,
+    source,
+    label,
+    status,
+  ];
 }
 
 final class ConsolidatedDividendsByTickerEntity extends Equatable {
@@ -143,13 +143,13 @@ final class ConsolidatedDividendsByTickerEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        ticker,
-        assetClass,
-        totalAllTimeBrl,
-        total12mBrl,
-        sharePct,
-        eventsCount,
-      ];
+    ticker,
+    assetClass,
+    totalAllTimeBrl,
+    total12mBrl,
+    sharePct,
+    eventsCount,
+  ];
 }
 
 final class ConsolidatedMonthlyDividendEntity extends Equatable {
@@ -178,6 +178,7 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
     required this.byTicker,
     required this.entries,
     this.upcomingTotalBrl = 0.0,
+    this.incomeBook,
   });
 
   final double totalAllTimeBrl;
@@ -189,28 +190,50 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
   final List<ConsolidatedDividendsByTickerEntity> byTicker;
   final List<ConsolidatedDividendEntryEntity> entries;
   final double upcomingTotalBrl;
+  final Map<String, dynamic>? incomeBook;
 
   @override
   List<Object?> get props => [
-        totalAllTimeBrl,
-        total12mBrl,
-        monthlyAverage12mBrl,
-        yoyGrowthPct,
-        projectedAnnualBrl,
-        monthlySeries,
-        byTicker,
-        entries,
-        upcomingTotalBrl,
-      ];
+    totalAllTimeBrl,
+    total12mBrl,
+    monthlyAverage12mBrl,
+    yoyGrowthPct,
+    projectedAnnualBrl,
+    monthlySeries,
+    byTicker,
+    entries,
+    upcomingTotalBrl,
+    incomeBook,
+  ];
 }
 
 /// Full reactive snapshot of a user's portfolio state.
 final class PortfolioSnapshot extends Equatable {
+  final String? resetPreview;
+  final int importEpoch;
+  final String? restoreId;
+  final int? revision;
+  final Map<String, dynamic>? fire;
+  final int targetRevision;
+  final int? projectionRevision;
+  final String? lastProjectionAt;
+  final String? recoveredOperation;
+
   const PortfolioSnapshot({
+    this.resetPreview,
+    this.importEpoch = 0,
+    this.restoreId,
+    this.revision,
+    this.fire,
+    this.targetRevision = 0,
+    this.projectionRevision,
+    this.lastProjectionAt,
+    this.recoveredOperation,
     this.assets = const [],
     this.transactions = const [],
     this.customProducts = const [],
     this.classTargets = defaultClassTargets,
+    this.returnReport,
     this.consolidatedHistory = const [],
     this.totalVariationPct,
     this.totalProfitabilityPct,
@@ -222,6 +245,7 @@ final class PortfolioSnapshot extends Equatable {
   static const Map<AssetClass, double> defaultClassTargets = {
     AssetClass.acoesBr: 25.0,
     AssetClass.fiis: 25.0,
+    AssetClass.etfs: 0,
     AssetClass.bdrs: 5.0,
     AssetClass.stocksEua: 15.0,
     AssetClass.cripto: 5.0,
@@ -234,6 +258,7 @@ final class PortfolioSnapshot extends Equatable {
   final List<PortfolioTransactionEntity> transactions;
   final List<CustomProductEntity> customProducts;
   final Map<AssetClass, double> classTargets;
+  final Map<String, dynamic>? returnReport;
   final List<MonthlyWealthPointEntity> consolidatedHistory;
   final double? totalVariationPct;
   final double? totalProfitabilityPct;
@@ -242,9 +267,11 @@ final class PortfolioSnapshot extends Equatable {
   final DividendsConsolidatedSummaryEntity? dividendsSummary;
 
   PortfolioSnapshot copyWith({
+    String? recoveredOperation,
     List<PortfolioAssetEntity>? assets,
     List<PortfolioTransactionEntity>? transactions,
     List<CustomProductEntity>? customProducts,
+    int? targetRevision,
     Map<AssetClass, double>? classTargets,
     List<MonthlyWealthPointEntity>? consolidatedHistory,
     double? totalVariationPct,
@@ -254,10 +281,20 @@ final class PortfolioSnapshot extends Equatable {
     DividendsConsolidatedSummaryEntity? dividendsSummary,
   }) {
     return PortfolioSnapshot(
+      resetPreview: resetPreview,
+      importEpoch: importEpoch,
+      restoreId: restoreId,
+      revision: revision,
+      fire: fire,
+      targetRevision: targetRevision ?? this.targetRevision,
+      projectionRevision: projectionRevision,
+      lastProjectionAt: lastProjectionAt,
+      recoveredOperation: recoveredOperation,
       assets: assets ?? this.assets,
       transactions: transactions ?? this.transactions,
       customProducts: customProducts ?? this.customProducts,
       classTargets: classTargets ?? this.classTargets,
+      returnReport: returnReport,
       consolidatedHistory: consolidatedHistory ?? this.consolidatedHistory,
       totalVariationPct: totalVariationPct ?? this.totalVariationPct,
       totalProfitabilityPct:
@@ -270,17 +307,27 @@ final class PortfolioSnapshot extends Equatable {
 
   @override
   List<Object?> get props => [
-        assets,
-        transactions,
-        customProducts,
-        classTargets,
-        consolidatedHistory,
-        totalVariationPct,
-        totalProfitabilityPct,
-        classSummaries,
-        monthlyProfitability,
-        dividendsSummary,
-      ];
+    resetPreview,
+    importEpoch,
+    restoreId,
+    revision,
+    fire,
+    targetRevision,
+    projectionRevision,
+    lastProjectionAt,
+    recoveredOperation,
+    assets,
+    transactions,
+    customProducts,
+    classTargets,
+    returnReport,
+    consolidatedHistory,
+    totalVariationPct,
+    totalProfitabilityPct,
+    classSummaries,
+    monthlyProfitability,
+    dividendsSummary,
+  ];
 }
 
 final class ClassAllocationEntry extends Equatable {
@@ -300,12 +347,12 @@ final class ClassAllocationEntry extends Equatable {
 
   @override
   List<Object?> get props => [
-        assetClass,
-        balanceBrl,
-        actualPct,
-        targetPct,
-        deviationPp,
-      ];
+    assetClass,
+    balanceBrl,
+    actualPct,
+    targetPct,
+    deviationPp,
+  ];
 }
 
 final class PortfolioSummaryEntity extends Equatable {
@@ -345,20 +392,20 @@ final class PortfolioSummaryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        totalBalanceBrl,
-        totalInvestedBrl,
-        totalProfitBrl,
-        totalProfitPct,
-        weightedDy12mPct,
-        projectedAnnualDividendsBrl,
-        upcomingDividendsBrl,
-        weightedFundamentalScore,
-        estimatedVolatilityPct,
-        estimatedSharpe,
-        top3ConcentrationPct,
-        allocations,
-        topGainers,
-        topLosers,
-        topPositions,
-      ];
+    totalBalanceBrl,
+    totalInvestedBrl,
+    totalProfitBrl,
+    totalProfitPct,
+    weightedDy12mPct,
+    projectedAnnualDividendsBrl,
+    upcomingDividendsBrl,
+    weightedFundamentalScore,
+    estimatedVolatilityPct,
+    estimatedSharpe,
+    top3ConcentrationPct,
+    allocations,
+    topGainers,
+    topLosers,
+    topPositions,
+  ];
 }

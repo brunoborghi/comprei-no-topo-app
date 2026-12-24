@@ -363,7 +363,7 @@ void main() {
       expect(result.failureOrNull?.code, 'GUEST_DISABLED');
     });
 
-    test('DividendsLedgerCubit fetches /api/market/events and merges dividends', () async {
+    test('DividendsLedgerCubit fetches /api/market/events without inferring past ownership from current position', () async {
       final mockRepo = _MockMarketQuotesRepository();
       final now = DateTime.utc(2026, 12, 19);
 
@@ -436,7 +436,7 @@ void main() {
       expect(cubit.state.corporateEventsByTicker['ITUB4']?.length, 1);
       expect(
         cubit.state.filteredTransactions.any((t) => t.id == 'api_ev_ev_div_1'),
-        isTrue,
+        isFalse,
       );
       await cubit.close();
     });

@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:equatable/equatable.dart';
 
 final class CandleBarEntity extends Equatable {
@@ -34,6 +36,8 @@ final class CandleSeriesEntity extends Equatable {
     required this.bars,
     required this.fetchedAt,
     this.regularMarketPrice,
+    this.clock = const {},
+    this.seriesChangePct,
     this.previousClose,
     this.changePct,
     this.dayHigh,
@@ -45,7 +49,8 @@ final class CandleSeriesEntity extends Equatable {
   final String name;
   final String exchange;
   final String currency;
-  final double? regularMarketPrice;
+  final double? regularMarketPrice, seriesChangePct;
+  final Map<String, dynamic> clock;
   final double? previousClose;
   final double? changePct;
   final double? dayHigh;
@@ -58,22 +63,29 @@ final class CandleSeriesEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        symbol,
-        resolvedSymbol,
-        name,
-        exchange,
-        currency,
-        regularMarketPrice,
-        previousClose,
-        changePct,
-        dayHigh,
-        dayLow,
-        range,
-        interval,
-        isIntraday,
-        bars,
-        fetchedAt,
-      ];
+    symbol,
+    resolvedSymbol,
+    name,
+    exchange,
+    currency,
+    regularMarketPrice,
+    clock,
+    seriesChangePct,
+    previousClose,
+    changePct,
+    dayHigh,
+    dayLow,
+    range,
+    interval,
+    isIntraday,
+    bars,
+    fetchedAt,
+  ];
+}
+
+final class FeedItems<T> extends UnmodifiableListView<T> {
+  FeedItems(super.source, {required this.partial});
+  final bool partial;
 }
 
 final class NewsItemEntity extends Equatable {
@@ -81,6 +93,8 @@ final class NewsItemEntity extends Equatable {
     required this.id,
     required this.title,
     required this.publisher,
+    this.collectedAt,
+    this.language,
     required this.link,
     required this.publishedAt,
     required this.category,
@@ -91,23 +105,27 @@ final class NewsItemEntity extends Equatable {
   final String id;
   final String title;
   final String publisher;
+  final DateTime? collectedAt;
+  final String? language;
   final String link;
-  final DateTime publishedAt;
+  final DateTime? publishedAt;
   final String category;
   final List<String> relatedTickers;
   final String source;
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        publisher,
-        link,
-        publishedAt,
-        category,
-        relatedTickers,
-        source,
-      ];
+    id,
+    title,
+    publisher,
+    collectedAt,
+    language,
+    link,
+    publishedAt,
+    category,
+    relatedTickers,
+    source,
+  ];
 }
 
 final class FocusBulletinEntity extends Equatable {
@@ -134,32 +152,52 @@ final class FocusIndicatorEntity extends Equatable {
     this.value2028,
     this.value2029,
     required this.trend4Weeks,
+    this.weekly = const {},
   });
 
   final String name;
   final String unit;
-  final double value2026;
-  final double value2027;
+  final double? value2026;
+  final double? value2027;
   final double? value2028;
   final double? value2029;
   final List<double> trend4Weeks;
+  final Map<String, List<({String date, double median})>> weekly;
 
   List<({String year, double value})> get visibleHorizons => [
-        (year: '2026', value: value2026),
-        (year: '2027', value: value2027),
-        if (value2028 != null) (year: '2028', value: value2028!),
-        if (value2029 != null) (year: '2029', value: value2029!),
-      ];
+    if (weekly.isNotEmpty) ...[
+      for (final e in weekly.entries)
+        if (e.value.isNotEmpty) (year: e.key, value: e.value.last.median),
+    ] else ...[
+      if (value2026 != null) (year: '2026', value: value2026!),
+      if (value2027 != null) (year: '2027', value: value2027!),
+      if (value2028 != null) (year: '2028', value: value2028!),
+      if (value2029 != null) (year: '2029', value: value2029!),
+    ],
+  ];
 
   @override
-  List<Object?> get props =>
-      [name, unit, value2026, value2027, value2028, value2029, trend4Weeks];
+  List<Object?> get props => [
+    name,
+    unit,
+    value2026,
+    value2027,
+    value2028,
+    value2029,
+    trend4Weeks,
+    weekly,
+  ];
 }
 
 final class MarketEventEntity extends Equatable {
   const MarketEventEntity({
     required this.id,
     required this.date,
+    this.source,
+    this.confirmation,
+    this.recordDate,
+    this.exDate,
+    this.paymentDate,
     required this.title,
     required this.category,
     this.ticker,
@@ -167,6 +205,7 @@ final class MarketEventEntity extends Equatable {
 
   final String id;
   final String date;
+  final String? source, confirmation, recordDate, exDate, paymentDate;
   final String title;
 
   /// `Balanços`, `Copom`, `Fed`, `Datas-Com`
@@ -174,7 +213,18 @@ final class MarketEventEntity extends Equatable {
   final String? ticker;
 
   @override
-  List<Object?> get props => [id, date, title, category, ticker];
+  List<Object?> get props => [
+    id,
+    date,
+    title,
+    category,
+    ticker,
+    source,
+    confirmation,
+    recordDate,
+    exDate,
+    paymentDate,
+  ];
 }
 
 /// Enum aligned 1:1 with `AlertRuleType` in `openspec/contracts/firestore-contract.json`.
@@ -247,16 +297,16 @@ final class PriceAlertEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        ownerId,
-        ticker,
-        ruleType,
-        targetValue,
-        note,
-        active,
-        createdAt,
-        updatedAt,
-      ];
+    id,
+    ownerId,
+    ticker,
+    ruleType,
+    targetValue,
+    note,
+    active,
+    createdAt,
+    updatedAt,
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -271,10 +321,10 @@ final class MacroCurrentRatesEntity extends Equatable {
     required this.usdBrl,
   });
 
-  final double selicPct;
-  final double cdiPct;
-  final double ipca12mPct;
-  final double usdBrl;
+  final double? selicPct;
+  final double? cdiPct;
+  final double? ipca12mPct;
+  final double? usdBrl;
 
   @override
   List<Object?> get props => [selicPct, cdiPct, ipca12mPct, usdBrl];
@@ -296,16 +346,25 @@ final class MacroFocusRowEntity extends Equatable {
   final String id;
   final String indicator;
   final String unit;
-  final double y2026;
-  final double y2027;
+  final double? y2026;
+  final double? y2027;
   final double? y2028;
   final double? y2029;
-  final double weeklyDelta;
+  final double? weeklyDelta;
   final String trend4w;
 
   @override
-  List<Object?> get props =>
-      [id, indicator, unit, y2026, y2027, y2028, y2029, weeklyDelta, trend4w];
+  List<Object?> get props => [
+    id,
+    indicator,
+    unit,
+    y2026,
+    y2027,
+    y2028,
+    y2029,
+    weeklyDelta,
+    trend4w,
+  ];
 }
 
 final class YieldCurvePointEntity extends Equatable {
@@ -315,6 +374,7 @@ final class YieldCurvePointEntity extends Equatable {
     required this.preRatePct,
     required this.ipcaRealRatePct,
     required this.impliedInflationPct,
+    this.provenance = const {},
   });
 
   final int maturityMonths;
@@ -322,15 +382,17 @@ final class YieldCurvePointEntity extends Equatable {
   final double preRatePct;
   final double ipcaRealRatePct;
   final double impliedInflationPct;
+  final Map<String, dynamic> provenance;
 
   @override
   List<Object?> get props => [
-        maturityMonths,
-        label,
-        preRatePct,
-        ipcaRealRatePct,
-        impliedInflationPct,
-      ];
+    maturityMonths,
+    label,
+    preRatePct,
+    ipcaRealRatePct,
+    impliedInflationPct,
+    provenance,
+  ];
 }
 
 final class MacroHistoryPointEntity extends Equatable {
@@ -358,16 +420,16 @@ final class MacroHistoryPointEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        week,
-        ipca2026,
-        ipca2027,
-        selic2026,
-        selic2027,
-        pib2026,
-        pib2027,
-        cambio2026,
-        cambio2027,
-      ];
+    week,
+    ipca2026,
+    ipca2027,
+    selic2026,
+    selic2027,
+    pib2026,
+    pib2027,
+    cambio2026,
+    cambio2027,
+  ];
 }
 
 final class MacroSnapshotEntity extends Equatable {
@@ -376,6 +438,7 @@ final class MacroSnapshotEntity extends Equatable {
     required this.updatedAt,
     required this.referenceDate,
     required this.currentRates,
+    this.rateSources = const {},
     required this.focus,
     required this.yieldCurves,
     required this.history8w,
@@ -385,20 +448,22 @@ final class MacroSnapshotEntity extends Equatable {
   final String updatedAt;
   final String referenceDate;
   final MacroCurrentRatesEntity currentRates;
+  final Map<String, dynamic> rateSources;
   final List<MacroFocusRowEntity> focus;
   final List<YieldCurvePointEntity> yieldCurves;
   final List<MacroHistoryPointEntity> history8w;
 
   @override
   List<Object?> get props => [
-        source,
-        updatedAt,
-        referenceDate,
-        currentRates,
-        focus,
-        yieldCurves,
-        history8w,
-      ];
+    source,
+    updatedAt,
+    referenceDate,
+    currentRates,
+    rateSources,
+    focus,
+    yieldCurves,
+    history8w,
+  ];
 }
 
 final class TreasuryBondEntity extends Equatable {
@@ -407,38 +472,44 @@ final class TreasuryBondEntity extends Equatable {
     required this.name,
     required this.category,
     required this.maturityDate,
+    this.provenance = const {},
     required this.annualRateLabel,
     required this.annualRatePct,
     required this.unitPriceBrl,
     required this.minInvestmentBrl,
     required this.liquidity,
     required this.indexer,
+    this.priceKind = 'reference',
   });
 
   final String id;
   final String name;
   final String category;
   final String maturityDate;
+  final Map<String, dynamic> provenance;
   final String annualRateLabel;
   final double annualRatePct;
   final double unitPriceBrl;
   final double minInvestmentBrl;
   final String liquidity;
   final String indexer;
+  final String priceKind;
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        category,
-        maturityDate,
-        annualRateLabel,
-        annualRatePct,
-        unitPriceBrl,
-        minInvestmentBrl,
-        liquidity,
-        indexer,
-      ];
+    id,
+    name,
+    category,
+    maturityDate,
+    provenance,
+    annualRateLabel,
+    annualRatePct,
+    unitPriceBrl,
+    minInvestmentBrl,
+    liquidity,
+    indexer,
+    priceKind,
+  ];
 }
 
 final class TreasurySnapshotEntity extends Equatable {
@@ -470,8 +541,12 @@ final class InvestorFlowTotalsEntity extends Equatable {
   final double othersMn;
 
   @override
-  List<Object?> get props =>
-      [foreignMn, institutionalMn, individualMn, othersMn];
+  List<Object?> get props => [
+    foreignMn,
+    institutionalMn,
+    individualMn,
+    othersMn,
+  ];
 }
 
 final class InvestorFlowPointEntity extends Equatable {
@@ -490,8 +565,13 @@ final class InvestorFlowPointEntity extends Equatable {
   final double othersMn;
 
   @override
-  List<Object?> get props =>
-      [date, foreignMn, institutionalMn, individualMn, othersMn];
+  List<Object?> get props => [
+    date,
+    foreignMn,
+    institutionalMn,
+    individualMn,
+    othersMn,
+  ];
 }
 
 final class InvestorFlowEntity extends Equatable {
@@ -500,6 +580,9 @@ final class InvestorFlowEntity extends Equatable {
     required this.range,
     required this.updatedAt,
     required this.totalsMn,
+    this.complete = false,
+    this.retained = false,
+    this.frequency = 'unknown',
     required this.series,
   });
 
@@ -507,14 +590,27 @@ final class InvestorFlowEntity extends Equatable {
   final String range;
   final String updatedAt;
   final InvestorFlowTotalsEntity totalsMn;
+  final bool complete, retained;
+  final String frequency;
   final List<InvestorFlowPointEntity> series;
 
   @override
-  List<Object?> get props => [source, range, updatedAt, totalsMn, series];
+  List<Object?> get props => [
+    source,
+    range,
+    updatedAt,
+    totalsMn,
+    complete,
+    retained,
+    frequency,
+    series,
+  ];
 }
 
 final class CvmRatiosEntity extends Equatable {
   const CvmRatiosEntity({
+    this.fiscalYear,
+    this.reasons = const {},
     this.roePct,
     this.roicPct,
     this.netMarginPct,
@@ -526,6 +622,8 @@ final class CvmRatiosEntity extends Equatable {
   });
 
   final double? roePct;
+  final int? fiscalYear;
+  final Map<String, String> reasons;
   final double? roicPct;
   final double? netMarginPct;
   final double? ebitdaMarginPct;
@@ -536,15 +634,17 @@ final class CvmRatiosEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        roePct,
-        roicPct,
-        netMarginPct,
-        ebitdaMarginPct,
-        netDebtToEbitda,
-        currentLiquidity,
-        cagrRevenue5yPct,
-        cagrNetIncome5yPct,
-      ];
+    roePct,
+    roicPct,
+    fiscalYear,
+    reasons,
+    netMarginPct,
+    ebitdaMarginPct,
+    netDebtToEbitda,
+    currentLiquidity,
+    cagrRevenue5yPct,
+    cagrNetIncome5yPct,
+  ];
 }
 
 final class CvmIncomeRowEntity extends Equatable {
@@ -566,19 +666,19 @@ final class CvmIncomeRowEntity extends Equatable {
   final double? ebitdaBn;
   final double? ebitBn;
   final double netIncomeBn;
-  final double netMarginPct;
+  final double? netMarginPct;
 
   @override
   List<Object?> get props => [
-        year,
-        period,
-        revenueBn,
-        grossProfitBn,
-        ebitdaBn,
-        ebitBn,
-        netIncomeBn,
-        netMarginPct,
-      ];
+    year,
+    period,
+    revenueBn,
+    grossProfitBn,
+    ebitdaBn,
+    ebitBn,
+    netIncomeBn,
+    netMarginPct,
+  ];
 }
 
 final class CvmBalanceRowEntity extends Equatable {
@@ -592,21 +692,21 @@ final class CvmBalanceRowEntity extends Equatable {
   });
 
   final int year;
-  final double totalAssetsBn;
-  final double cashAndEquivalentsBn;
-  final double grossDebtBn;
-  final double netDebtBn;
-  final double equityBn;
+  final double? totalAssetsBn;
+  final double? cashAndEquivalentsBn;
+  final double? grossDebtBn;
+  final double? netDebtBn;
+  final double? equityBn;
 
   @override
   List<Object?> get props => [
-        year,
-        totalAssetsBn,
-        cashAndEquivalentsBn,
-        grossDebtBn,
-        netDebtBn,
-        equityBn,
-      ];
+    year,
+    totalAssetsBn,
+    cashAndEquivalentsBn,
+    grossDebtBn,
+    netDebtBn,
+    equityBn,
+  ];
 }
 
 final class CvmCashFlowRowEntity extends Equatable {
@@ -626,12 +726,12 @@ final class CvmCashFlowRowEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        year,
-        operatingCfBn,
-        investingCfBn,
-        financingCfBn,
-        freeCashFlowBn,
-      ];
+    year,
+    operatingCfBn,
+    investingCfBn,
+    financingCfBn,
+    freeCashFlowBn,
+  ];
 }
 
 final class CvmDocumentItemEntity extends Equatable {
@@ -680,17 +780,17 @@ final class CvmFinancialsEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        ticker,
-        companyName,
-        cvmCode,
-        source,
-        updatedAt,
-        ratios,
-        incomes,
-        balances,
-        cashFlows,
-        documents,
-      ];
+    ticker,
+    companyName,
+    cvmCode,
+    source,
+    updatedAt,
+    ratios,
+    incomes,
+    balances,
+    cashFlows,
+    documents,
+  ];
 }
 
 final class DumpDatasetMetaEntity extends Equatable {
@@ -720,17 +820,17 @@ final class DumpDatasetMetaEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        key,
-        label,
-        description,
-        expectedFilePrefix,
-        loaded,
-        fileName,
-        ingestedAt,
-        recordCount,
-        tickersIndexed,
-        bytesStored,
-      ];
+    key,
+    label,
+    description,
+    expectedFilePrefix,
+    loaded,
+    fileName,
+    ingestedAt,
+    recordCount,
+    tickersIndexed,
+    bytesStored,
+  ];
 }
 
 final class DumpStatusSummaryEntity extends Equatable {
@@ -752,13 +852,13 @@ final class DumpStatusSummaryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        dadosDeMercadoConfigured,
-        loadedCount,
-        totalSupported,
-        totalRecordsIndexed,
-        updatedAt,
-        datasets,
-      ];
+    dadosDeMercadoConfigured,
+    loadedCount,
+    totalSupported,
+    totalRecordsIndexed,
+    updatedAt,
+    datasets,
+  ];
 }
 
 final class DumpIngestResultEntity extends Equatable {
@@ -782,12 +882,12 @@ final class DumpIngestResultEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        ok,
-        fileName,
-        dataset,
-        recordCount,
-        tickersIndexed,
-        bytesStored,
-        status,
-      ];
+    ok,
+    fileName,
+    dataset,
+    recordCount,
+    tickersIndexed,
+    bytesStored,
+    status,
+  ];
 }

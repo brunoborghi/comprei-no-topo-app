@@ -69,6 +69,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
           BlocListener<AuthBloc, AuthState>(
             listenWhen: shouldHydrateAuthenticatedProfile,
             listener: (context, state) {
+              _scaffoldMessengerKey.currentState?.clearSnackBars();
               final profile = state.session.profile;
               context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
               context.read<PrivacyCubit>().setMasked(profile.startMasked);
@@ -78,18 +79,30 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 reduceMotion: profile.reduceMotion,
                 density: profile.density,
               );
-              context.read<PortfolioBloc>()
-                ..add(
-                  PortfolioSubscriptionRequested(
-                    ownerId: profile.ownerId,
-                    isAuthenticated: true,
-                  ),
-                )
-                ..add(const PortfolioLiveQuotesRequested());
+              context.read<PortfolioBloc>().add(
+                PortfolioSubscriptionRequested(
+                  ownerId: profile.ownerId,
+                  isAuthenticated: true,
+                ),
+              );
               context.read<PriceAlertsBloc>().add(
                 PriceAlertsSubscriptionRequested(
                   ownerId: profile.ownerId,
                   isAuthenticated: true,
+                ),
+              );
+            },
+          ),
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                previous.isAuthenticated && !current.isAuthenticated,
+            listener: (context, state) {
+              _scaffoldMessengerKey.currentState?.clearSnackBars();
+              context.read<PortfolioBloc>().add(
+                const PortfolioSubscriptionRequested(
+                  ownerId: 'guest',
+                  isAuthenticated: false,
+                  clearOnly: true,
                 ),
               );
             },
@@ -143,29 +156,58 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
           ),
           BlocListener<PortfolioBloc, PortfolioState>(
             listenWhen: (previous, current) =>
+                current.transactionStatus ==
+                    PortfolioTransactionStatus.confirmed &&
+                (previous.transactionStatus != current.transactionStatus ||
+                    previous.transactionAttemptId !=
+                        current.transactionAttemptId),
+            listener: (context, state) {
+              final txId = state.undoTransactionId;
+              final ownerId = state.ownerId;
+              final bloc = context.read<PortfolioBloc>();
+              _scaffoldMessengerKey.currentState
+                ?..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      state.readFailed
+                          ? 'Lançamento confirmado. Atualize a carteira para conferir os saldos.'
+                          : 'Lançamento registrado com sucesso.',
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                    action: txId == null
+                        ? null
+                        : SnackBarAction(
+                            label: 'Desfazer',
+                            onPressed: () {
+                              if (bloc.state.ownerId == ownerId &&
+                                  bloc.state.undoTransactionId == txId) {
+                                bloc.add(
+                                  PortfolioUndoLastTransactionRequested(
+                                    transactionId: txId,
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                  ),
+                );
+            },
+          ),
+          BlocListener<PortfolioBloc, PortfolioState>(
+            listenWhen: (previous, current) =>
                 previous.feedbackMessage != current.feedbackMessage ||
                 previous.errorMessage != current.errorMessage,
             listener: (context, state) {
               final message = state.errorMessage ?? state.feedbackMessage;
               if (message == null || message.isEmpty) return;
 
-              final showUndo = state.errorMessage == null && state.canUndo;
               _scaffoldMessengerKey.currentState
                 ?..hideCurrentSnackBar()
                 ..showSnackBar(
                   SnackBar(
                     content: Text(message),
                     behavior: SnackBarBehavior.floating,
-                    action: showUndo
-                        ? SnackBarAction(
-                            label: 'Desfazer',
-                            onPressed: () {
-                              context.read<PortfolioBloc>().add(
-                                const PortfolioUndoLastTransactionRequested(),
-                              );
-                            },
-                          )
-                        : null,
                   ),
                 );
               context.read<PortfolioBloc>().add(

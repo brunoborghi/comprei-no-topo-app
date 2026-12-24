@@ -65,7 +65,7 @@ void main() {
       CatalogSection.noticias: 'Nenhuma notícia disponível no momento.',
       CatalogSection.explorar: 'Nenhum ativo atende a esses critérios.',
       CatalogSection.fire: 'Sem patrimônio para projetar o FIRE',
-      CatalogSection.ir: 'Nenhuma venda registrada para apuração de DARF.',
+      CatalogSection.ir: 'Sem vendas identificadas nas classes monitoradas.',
     };
     const populatedMarkers = <CatalogSection, String>{
       CatalogSection.visaoGeral: 'Patrimônio total',
@@ -76,7 +76,7 @@ void main() {
       CatalogSection.noticias: 'Boletim Focus BCB',
       CatalogSection.explorar: 'ROE mín. 15%',
       CatalogSection.fire: 'Patrimônio FIRE',
-      CatalogSection.ir: 'DARF Total Apurado (2026)',
+      CatalogSection.ir: 'Imposto de Renda · Revisão necessária',
     };
 
     for (final section in CatalogSection.values) {

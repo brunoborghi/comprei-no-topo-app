@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -22,6 +24,20 @@ import 'package:material_ui/material_ui.dart';
 final class AuthControlSheet {
   const AuthControlSheet._();
 
+  static void toggleTheme(BuildContext context) {
+    final theme = context.read<ThemeCubit>();
+    theme.toggleTheme();
+    final auth = context.read<AuthBloc?>();
+    if (auth != null && auth.state.isAuthenticated) {
+      auth.add(
+        AuthPreferencesRequested(
+          ownerId: auth.state.session.profile.ownerId,
+          theme: AppThemePreference.fromContract(theme.contractValue),
+        ),
+      );
+    }
+  }
+
   static Future<void> show(BuildContext context) {
     return showCntRightDrawer<void>(
       context: context,
@@ -42,110 +58,163 @@ class _ControlSheetBody extends StatelessWidget {
     final isDark = context.watch<ThemeCubit>().isDark;
     final isMasked = context.watch<PrivacyCubit>().state;
     final a11y = context.watch<A11yCubit>().state;
-    final apiOnline =
-        context.watch<ApiHealthCubit>().state.status == HealthLoadStatus.online;
-
+    final health = context.watch<ApiHealthCubit>().state.status;
+    final portfolio = context.watch<PortfolioBloc>().state;
+    final checking =
+        health == HealthLoadStatus.loading ||
+        health == HealthLoadStatus.initial;
+    final waiting =
+        portfolio.readInProgress ||
+        portfolio.status == PortfolioLoadStatus.loading ||
+        portfolio.status == PortfolioLoadStatus.refreshing;
+    final failed =
+        portfolio.readFailed || portfolio.status == PortfolioLoadStatus.failure;
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final profile = state.session.profile;
-        final isCloud = state.isAuthenticated;
+        final isCloud = state.isAuthenticated && !state.isForbidden;
+        final matches =
+            isCloud &&
+            portfolio.isAuthenticated &&
+            profile.ownerId == portfolio.ownerId;
+        final blocked =
+            state.isBusy ||
+            state.isForbidden ||
+            waiting ||
+            (isCloud && !matches);
+        final label = state.isForbidden
+            ? 'Acesso restrito'
+            : !isCloud
+            ? 'Sessão local'
+            : !matches || portfolio.status == PortfolioLoadStatus.initial
+            ? 'Aguardando carteira'
+            : waiting
+            ? 'Atualizando…'
+            : failed
+            ? 'Falha na leitura'
+            : portfolio.transactionStatus == PortfolioTransactionStatus.pending
+            ? 'Salvando…'
+            : portfolio.transactionStatus ==
+                  PortfolioTransactionStatus.uncertain
+            ? 'Confirmação pendente'
+            : 'Dados carregados';
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Account Identity Card
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: c.borderSubtle),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      CntUserAvatar(
-                        initials: profile.initials,
-                        photoUrl: profile.photoUrl,
-                        size: 42,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(profile.displayName, style: t.bodySemiBold),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Icon(
-                                  isCloud
-                                      ? LucideIcons.cloud
-                                      : LucideIcons.cloudOff,
-                                  size: 13,
-                                  color: isCloud ? c.positive : c.textSecondary,
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text(
+            if (state.status == AuthStatus.initial ||
+                state.status == AuthStatus.loading)
+              const CntAreaSkeleton.compact(rows: 2, label: 'Carregando conta')
+            else
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c.borderSubtle),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        CntUserAvatar(
+                          initials: isMasked ? "•" : profile.initials,
+                          photoUrl: isMasked ? null : profile.photoUrl,
+                          size: 42,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isMasked
+                                    ? "Conta protegida"
+                                    : profile.displayName,
+                                style: t.bodySemiBold,
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Icon(
                                     isCloud
-                                        ? profile.email
-                                        : 'Sessão não iniciada',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.micro.copyWith(
-                                      color: isCloud
-                                          ? c.positive
-                                          : c.textSecondary,
+                                        ? LucideIcons.cloud
+                                        : LucideIcons.cloudOff,
+                                    size: 13,
+                                    color: isCloud
+                                        ? c.positive
+                                        : c.textSecondary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      isCloud
+                                          ? isMasked
+                                                ? "E-mail oculto"
+                                                : profile.email
+                                          : 'Sessão não iniciada',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: t.micro.copyWith(
+                                        color: isCloud
+                                            ? c.positive
+                                            : c.textSecondary,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (isCloud)
+                      OutlinedButton.icon(
+                        onPressed: state.isBusy
+                            ? null
+                            : () {
+                                context.read<AuthBloc>().add(
+                                  const AuthSignOutRequested(),
+                                );
+                                Navigator.of(context).pop();
+                              },
+                        icon: const Icon(LucideIcons.logOut, size: 15),
+                        label: const Text('Sair da conta Google'),
+                      )
+                    else
+                      FilledButton.icon(
+                        onPressed: state.isBusy
+                            ? null
+                            : () {
+                                context.read<AuthBloc>().add(
+                                  const AuthSignInWithGoogleRequested(),
+                                );
+                                Navigator.of(context).pop();
+                              },
+                        icon: const Icon(LucideIcons.cloud, size: 15),
+                        label: Text(
+                          state.isBusy
+                              ? 'Conectando...'
+                              : 'Entrar com Google e Sincronizar',
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  if (isCloud)
-                    OutlinedButton.icon(
-                      onPressed: state.isBusy
-                          ? null
-                          : () {
-                              context.read<AuthBloc>().add(
-                                const AuthSignOutRequested(),
-                              );
-                              Navigator.of(context).pop();
-                            },
-                      icon: const Icon(LucideIcons.logOut, size: 15),
-                      label: const Text('Sair da conta Google'),
-                    )
-                  else
-                    FilledButton.icon(
-                      onPressed: state.isBusy
-                          ? null
-                          : () {
-                              context.read<AuthBloc>().add(
-                                const AuthSignInWithGoogleRequested(),
-                              );
-                              Navigator.of(context).pop();
-                            },
-                      icon: const Icon(LucideIcons.cloud, size: 15),
-                      label: Text(
-                        state.isBusy
-                            ? 'Conectando...'
-                            : 'Entrar com Google e Sincronizar',
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 16),
 
             // 2. Appearance, accessibility & privacy
+            if (state.errorMessage != null || state.isForbidden)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  state.isForbidden ? 'Conta sem permissão de acesso.' : 'Falha ao atualizar a conta. Confira sua conexão e tente novamente.',
+                  style: t.label.copyWith(color: c.negative),
+                ),
+              ),
             Text('Preferências da Interface', style: t.labelSemiBold),
             const SizedBox(height: 8),
             Container(
@@ -164,7 +233,7 @@ class _ControlSheetBody extends StatelessWidget {
                         ? 'Grafite sóbrio ativo'
                         : 'Papel quente ativo',
                     value: isDark,
-                    onChanged: (_) => context.read<ThemeCubit>().toggleTheme(),
+                    onChanged: (_) => AuthControlSheet.toggleTheme(context),
                   ),
                   Divider(height: 16, color: c.borderSubtle),
                   _PreferenceToggleRow(
@@ -177,31 +246,47 @@ class _ControlSheetBody extends StatelessWidget {
                   Text('Tamanho de texto', style: t.bodySemiBold),
                   const SizedBox(height: 8),
                   CntSegmentedTabs<int>(
-                    expand: true,
+                    expand: false,
                     selected: a11y.textScale,
                     items: const [
-                      (id: 100, label: '100'),
-                      (id: 115, label: '115'),
-                      (id: 130, label: '130'),
-                      (id: 150, label: '150'),
-                      (id: 200, label: '200'),
+                      (id: 100, label: '100%'),
+                      (id: 115, label: '115%'),
+                      (id: 130, label: '130%'),
+                      (id: 150, label: '150%'),
+                      (id: 200, label: '200%'),
                     ],
                     onChanged: (scale) {
                       context.read<A11yCubit>().setTextScale(scale);
                       context.read<AuthBloc>().add(
-                        AuthPreferencesRequested(textScale: scale),
+                        AuthPreferencesRequested(
+                          ownerId: context
+                              .read<AuthBloc>()
+                              .state
+                              .session
+                              .profile
+                              .ownerId,
+                          textScale: scale,
+                        ),
                       );
                     },
                   ),
                   const SizedBox(height: 12),
                   _PreferenceToggleRow(
                     title: 'Alto contraste',
-                    subtitle: 'Reforça muted, bordas e foco no tema ativo',
+                    subtitle: 'Aumenta o contraste de textos, bordas e foco',
                     value: a11y.highContrast,
                     onChanged: (enabled) {
                       context.read<A11yCubit>().setHighContrast(enabled);
                       context.read<AuthBloc>().add(
-                        AuthPreferencesRequested(highContrast: enabled),
+                        AuthPreferencesRequested(
+                          ownerId: context
+                              .read<AuthBloc>()
+                              .state
+                              .session
+                              .profile
+                              .ownerId,
+                          highContrast: enabled,
+                        ),
                       );
                     },
                   ),
@@ -213,7 +298,15 @@ class _ControlSheetBody extends StatelessWidget {
                     onChanged: (enabled) {
                       context.read<A11yCubit>().setReduceMotion(enabled);
                       context.read<AuthBloc>().add(
-                        AuthPreferencesRequested(reduceMotion: enabled),
+                        AuthPreferencesRequested(
+                          ownerId: context
+                              .read<AuthBloc>()
+                              .state
+                              .session
+                              .profile
+                              .ownerId,
+                          reduceMotion: enabled,
+                        ),
                       );
                     },
                   ),
@@ -233,7 +326,15 @@ class _ControlSheetBody extends StatelessWidget {
                     onChanged: (density) {
                       context.read<A11yCubit>().setDensity(density);
                       context.read<AuthBloc>().add(
-                        AuthPreferencesRequested(density: density),
+                        AuthPreferencesRequested(
+                          ownerId: context
+                              .read<AuthBloc>()
+                              .state
+                              .session
+                              .profile
+                              .ownerId,
+                          density: density,
+                        ),
                       );
                     },
                   ),
@@ -242,8 +343,7 @@ class _ControlSheetBody extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // 3. Cloud & Services Status
-            Text('Conexão & Nuvem', style: t.labelSemiBold),
+            Text('Conexão e carteira', style: t.labelSemiBold),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(14),
@@ -253,96 +353,159 @@ class _ControlSheetBody extends StatelessWidget {
                 border: Border.all(color: c.borderSubtle),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 10,
+                    runSpacing: 6,
                     children: [
-                      Expanded(child: Text('Cotações e IA', style: t.label)),
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: apiOnline ? c.positive : c.warning,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          apiOnline ? 'Online' : 'Offline / Local',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.micro.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: apiOnline ? c.positive : c.warning,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Divider(height: 1, color: c.borderSubtle),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text('Carteira na Nuvem', style: t.label),
-                      ),
+                      Text('API da plataforma', style: t.label),
                       Text(
-                        isCloud ? 'Sincronizada' : 'Local',
-                        style: t.micro.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: isCloud ? c.positive : c.textSecondary,
+                        checking
+                            ? 'Verificando…'
+                            : health == HealthLoadStatus.online
+                            ? 'Online'
+                            : 'Indisponível',
+                        style: t.labelSemiBold.copyWith(
+                          color: checking
+                              ? c.textSecondary
+                              : health == HealthLoadStatus.online
+                              ? c.positive
+                              : c.warning,
                         ),
                       ),
                     ],
                   ),
+                  if (health == HealthLoadStatus.offline)
+                    TextButton(
+                      onPressed: context.read<ApiHealthCubit>().checkHealth,
+                      child: const Text('Verificar conexão'),
+                    ),
+                  Divider(height: 24, color: c.borderSubtle),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      Text('Carteira', style: t.label),
+                      Text(
+                        label,
+                        style: t.labelSemiBold.copyWith(
+                          color: failed ? c.warning : c.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (matches && waiting && portfolio.summary == null)
+                    const CntAreaSkeleton.compact(
+                      rows: 1,
+                      label: 'Carregando carteira',
+                    ),
+                  if (matches && failed && !waiting)
+                    TextButton(
+                      onPressed: () => context.read<PortfolioBloc>().add(
+                        PortfolioSubscriptionRequested(
+                          ownerId: portfolio.ownerId,
+                          isAuthenticated: true,
+                        ),
+                      ),
+                      child: const Text('Tentar carregar novamente'),
+                    ),
+                  if (isCloud) ...[
+                    Text(
+                      'Preferências · ${const {"confirmed": "salvas", "saving": "salvando", "failed": "falha ao sincronizar"}[state.preferenceStatus] ?? "sem gravação confirmada nesta sessão"}',
+                    ),
+                    if (state.lastPreferenceSync != null)
+                      Text(
+                        'Última gravação · ${state.lastPreferenceSync.toString().substring(0, 16)}',
+                      ),
+                  ],
+                  if (matches) ...[
+                    Text(
+                      'Livro · ${portfolio.snapshot.revision ?? "sem versão"}  ·  Projeção · ${portfolio.snapshot.projectionRevision ?? "pendente"}',
+                    ),
+                    if (portfolio.snapshot.lastProjectionAt != null)
+                      Text(
+                        'Projeção atualizada · ${portfolio.snapshot.lastProjectionAt}',
+                      ),
+                    Text(
+                      'Metas · revisão ${portfolio.snapshot.targetRevision}${portfolio.savingTargets
+                          ? " · salvando"
+                          : portfolio.targetsError != null
+                          ? " · falha"
+                          : ""}',
+                    ),
+                  ],
+                  if (portfolio.lastQuotesUpdatedAt != null && matches)
+                    Text(
+                      'Cotações atualizadas às ${portfolio.lastQuotesUpdatedAt!.toLocal().toString().substring(11, 16)}',
+                      style: t.micro,
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-
             // 4. Quick Data Shortcuts
             Text('Ferramentas & Dados', style: t.labelSemiBold),
+            const SizedBox(height: 6),
+            Text(
+              'Gerencie arquivos, backups e produtos personalizados da carteira.',
+              style: t.micro,
+            ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                SmartImportExportSheet.show(context);
-              },
+              onPressed: blocked
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      SmartImportExportSheet.show(context);
+                    },
               icon: const Icon(LucideIcons.fileSpreadsheet, size: 15),
               label: const Text('Importar / Exportar (XLSX, CSV, JSON)'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () {
-                Navigator.of(context).pop();
-                CustomProductsOverlay.show(context);
-              },
+              onPressed: blocked
+                  ? null
+                  : () {
+                      Navigator.of(context).pop();
+                      CustomProductsOverlay.show(context);
+                    },
               icon: const Icon(LucideIcons.landmark, size: 15),
               label: const Text('Outros Ativos'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () {
-                context.read<PortfolioBloc>().add(
-                  const PortfolioLiveQuotesRequested(),
-                );
-                Navigator.of(context).pop();
-              },
+              onPressed: blocked
+                  ? null
+                  : () {
+                      context.read<PortfolioBloc>().add(
+                        const PortfolioLiveQuotesRequested(),
+                      );
+                      Navigator.of(context).pop();
+                    },
               icon: const Icon(LucideIcons.refreshCw, size: 15),
               label: const Text('Forçar sincronização de cotações'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('account_recalculate_portfolio_button'),
-              onPressed: () {
-                context.read<PortfolioBloc>().add(
-                  const PortfolioReconcileRequested(),
-                );
-                Navigator.of(context).pop();
-              },
+              onPressed: blocked
+                  ? null
+                  : () {
+                      context.read<PortfolioBloc>().add(
+                        const PortfolioReconcileRequested(),
+                      );
+                      Navigator.of(context).pop();
+                    },
               icon: const Icon(LucideIcons.rotateCcw, size: 15),
               label: const Text('Recalcular carteira'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'O recálculo atualiza a consolidação com o histórico e as curvas de renda fixa. Não cria lançamentos.',
+              style: t.micro,
             ),
           ],
         );

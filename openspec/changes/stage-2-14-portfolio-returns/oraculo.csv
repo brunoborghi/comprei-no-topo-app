@@ -1,0 +1,7 @@
+mes;saldo;fluxo;resultado;retorno_pct;cdi_pct;caso
+2025-01;100;100;0;0;0;compra dia 1
+2025-02;150;50;0;0;0;aporte dia 1
+2025-03;165;0;15;10;;CDI interrompido
+2025-04;;0;;;;sem fechamento
+2025-05;180;0;;;;base anterior ausente
+2025-06;198;0;18;10;0;retomada sem ligar a lacuna

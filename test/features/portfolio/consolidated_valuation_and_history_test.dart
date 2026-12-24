@@ -64,7 +64,12 @@ void main() {
               'totalProfitBrl': 1400.0,
               'totalProfitPct': 14.0,
               'firstTransactionDate': '2020-04-01',
+              'monthlyProfitability': [
+                {'month': '2020-04', 'portfolioTwrPct': 0, 'cdiTwrPct': 0},
+                {'month': '2020-05', 'portfolioTwrPct': null, 'cdiTwrPct': 2},
+              ],
               'monthlyHistory': [
+                {'month': '2020-05', 'wealthBrl': null, 'investedBrl': 0},
                 {
                   'month': '2020-04',
                   'label': 'Abr/20',
@@ -89,6 +94,7 @@ void main() {
       expect(snap.assets, hasLength(1));
       expect(snap.assets.first.yieldCurve?.curveType, YieldCurveType.pctCdi);
       expect(snap.assets.first.yieldCurve?.rateValue, 120.0);
+      expect(snap.monthlyProfitability.single.portfolioTwrPct, 0);
       expect(snap.consolidatedHistory, hasLength(2));
       expect(snap.consolidatedHistory.first.month, '2020-04');
       expect(snap.consolidatedHistory.first.label, 'Abr/20');
@@ -147,60 +153,63 @@ void main() {
   });
 
   group('PortfolioBloc reconcile & asset valuation', () {
-    test('PortfolioReconcileRequested updates snapshot with 2020+ history', () async {
-      final repo = _MockPortfolioRepository();
-      final quotes = _MockMarketQuotesRepository();
-      final recordUc = _MockRecordTransactionUseCase();
-      final targetsUc = _MockSaveClassTargetsUseCase();
+    test(
+      'PortfolioReconcileRequested updates snapshot with 2020+ history',
+      () async {
+        final repo = _MockPortfolioRepository();
+        final quotes = _MockMarketQuotesRepository();
+        final recordUc = _MockRecordTransactionUseCase();
+        final targetsUc = _MockSaveClassTargetsUseCase();
 
-      const reconciledSnapshot = PortfolioSnapshot(
-        consolidatedHistory: [
-          MonthlyWealthPointEntity(
-            month: '2020-04',
-            label: 'Abr/20',
-            wealthBrl: 4000,
-            investedBrl: 4000,
+        const reconciledSnapshot = PortfolioSnapshot(
+          consolidatedHistory: [
+            MonthlyWealthPointEntity(
+              month: '2020-04',
+              label: 'Abr/20',
+              wealthBrl: 4000,
+              investedBrl: 4000,
+            ),
+            MonthlyWealthPointEntity(
+              month: '2026-12',
+              label: 'Dez/26',
+              wealthBrl: 840000,
+              investedBrl: 650000,
+            ),
+          ],
+        );
+
+        when(
+          () => repo.reconcilePortfolio(
+            ownerId: any(named: 'ownerId'),
+            isAuthenticated: any(named: 'isAuthenticated'),
           ),
-          MonthlyWealthPointEntity(
-            month: '2026-12',
-            label: 'Dez/26',
-            wealthBrl: 840000,
-            investedBrl: 650000,
+        ).thenAnswer((_) async => const Success(reconciledSnapshot));
+
+        final bloc = PortfolioBloc(
+          repo,
+          quotes,
+          const PortfolioValuationService(),
+          recordUc,
+          targetsUc,
+        );
+
+        bloc.add(const PortfolioReconcileRequested());
+
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PortfolioState>()
+                .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
+                .having(
+                  (s) => s.snapshot.consolidatedHistory.first.month,
+                  'firstMonth',
+                  '2020-04',
+                ),
           ),
-        ],
-      );
+        );
 
-      when(
-        () => repo.reconcilePortfolio(
-          ownerId: any(named: 'ownerId'),
-          isAuthenticated: any(named: 'isAuthenticated'),
-        ),
-      ).thenAnswer((_) async => const Success(reconciledSnapshot));
-
-      final bloc = PortfolioBloc(
-        repo,
-        quotes,
-        const PortfolioValuationService(),
-        recordUc,
-        targetsUc,
-      );
-
-      bloc.add(const PortfolioReconcileRequested());
-
-      await expectLater(
-        bloc.stream,
-        emitsThrough(
-          isA<PortfolioState>()
-              .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
-              .having(
-                (s) => s.snapshot.consolidatedHistory.first.month,
-                'firstMonth',
-                '2020-04',
-              ),
-        ),
-      );
-
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
   });
 }

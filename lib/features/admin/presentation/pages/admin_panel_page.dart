@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -6,6 +7,7 @@ import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_div
 import 'package:comprei_no_topo_app/features/admin/presentation/cubit/dividend_reconciliation_cubit.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/widgets/dividend_reconciliation_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,7 +21,18 @@ class AdminPanelPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAdmin = context.select<AuthBloc, bool>((b) => b.state.isAdmin);
+    final account = context.watch<AuthBloc>().state;
+    if (account.status == AuthStatus.initial ||
+        account.status == AuthStatus.loading) {
+      return const SingleChildScrollView(
+        child: CntAreaSkeleton.compact(
+          metrics: 3,
+          label: 'Verificando acesso à administração',
+        ),
+      );
+    }
+    final isAdmin =
+        account.isAdmin && account.isAuthenticated && !account.isForbidden;
     if (!isAdmin) {
       return _AdminRestrictedView();
     }
@@ -27,12 +40,11 @@ class AdminPanelPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<MarketIntelligenceCubit>(
-          create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+          create: (_) => getIt<MarketIntelligenceCubit>()..loadDumps(),
         ),
         BlocProvider<DividendReconciliationCubit>(
-          create: (_) => DividendReconciliationCubit(
-            getIt<AdminDividendRepository>(),
-          ),
+          create: (_) =>
+              DividendReconciliationCubit(getIt<AdminDividendRepository>()),
         ),
       ],
       child: const _AdminPanelContent(),
@@ -92,29 +104,37 @@ class _AdminPanelContent extends StatelessWidget {
               final online = health.status == HealthLoadStatus.online;
               return CntSectionCard(
                 key: const Key('admin_api_health_card'),
-                title: 'Operação & Saúde da API (.NET 10)',
-                subtitle:
-                    'Monitoramento do backend Cloud Run, cache compartilhado e ingestão de dados globais',
+                title: 'Administração da plataforma',
+                subtitle: 'Alterações em fontes, arquivos e snapshots afetam todos os investidores.',
                 child: Wrap(
                   spacing: 16,
                   runSpacing: 12,
                   children: [
+                    if (health.status == HealthLoadStatus.offline)
+                      OutlinedButton(
+                        onPressed: context.read<ApiHealthCubit>().checkHealth,
+                        child: const Text('Verificar conexão'),
+                      ),
                     _AdminMetricPill(
                       icon: LucideIcons.server,
                       label: 'Status da API',
-                      value: online ? 'Online' : 'Verificando / Offline',
+                      value: online
+                          ? 'Online'
+                          : health.status == HealthLoadStatus.offline
+                          ? 'Indisponível'
+                          : 'Verificando…',
                       color: online ? c.positive : c.warning,
                     ),
                     _AdminMetricPill(
                       icon: LucideIcons.database,
-                      label: 'Cache Compartilhado',
-                      value: 'Firestore (market/shared)',
+                      label: 'Escopo',
+                      value: 'Dados compartilhados',
                       color: c.primary,
                     ),
                     _AdminMetricPill(
                       icon: LucideIcons.shieldCheck,
                       label: 'Perfil',
-                      value: 'Administrador (RBAC)',
+                      value: 'Administrador',
                       color: c.info,
                     ),
                   ],

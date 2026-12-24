@@ -33,13 +33,15 @@ class PrivacyMaskText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMasked = isSensitive &&
+    final isMasked =
+        isSensitive &&
         context.select<PrivacyCubit, bool>((cubit) => cubit.state);
 
     final effectiveStyle = _resolveStyle(context);
 
     return Text(
       isMasked ? maskedText : value,
+      semanticsLabel: isMasked ? 'Valor protegido' : null,
       style: effectiveStyle,
       textAlign: textAlign,
       maxLines: maxLines,

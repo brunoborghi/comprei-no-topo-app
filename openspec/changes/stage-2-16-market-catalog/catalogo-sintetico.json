@@ -1,0 +1,73 @@
+{
+  "market": "fiis",
+  "limit": 60,
+  "source": {
+    "totalCount": 703,
+    "template": {
+      "stock": "X{000}11",
+      "name": "Teste",
+      "type": "fund",
+      "subType": "fii",
+      "volume": 10,
+      "close": null
+    },
+    "range": [
+      1,
+      703
+    ],
+    "overrides": [
+      {
+        "range": [
+          61,
+          120
+        ],
+        "subType": "etf"
+      },
+      {
+        "index": 121,
+        "stock": "X00111"
+      },
+      {
+        "index": 122,
+        "subType": "other"
+      }
+    ]
+  },
+  "expected": {
+    "eligibleTotal": 641,
+    "unknownCount": 1,
+    "duplicates": 1,
+    "excludedEtfs": 60,
+    "first": "X00111",
+    "last": "X70311"
+  },
+  "examples": [
+    {
+      "page": 2,
+      "items": [],
+      "rawRead": 120,
+      "rawTotal": 703,
+      "eligibleTotal": null,
+      "totalCount": 0,
+      "totalKnown": false,
+      "unknownCount": 0,
+      "status": "continue",
+      "revision": "exemplo",
+      "nextCursor": "cursor-p3",
+      "hasMore": true
+    },
+    {
+      "page": 12,
+      "rawRead": 703,
+      "rawTotal": 703,
+      "eligibleTotal": 641,
+      "totalCount": 641,
+      "totalKnown": true,
+      "unknownCount": 1,
+      "status": "end",
+      "revision": "exemplo",
+      "nextCursor": null,
+      "hasMore": false
+    }
+  ]
+}

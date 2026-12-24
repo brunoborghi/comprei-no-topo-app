@@ -1,5 +1,9 @@
 part of 'dados_de_mercado_widgets.dart';
 
+String _sourceTime(String source, String time) => source == 'reference'
+    ? 'Dados ilustrativos · série de referência, sem cotação atual'
+    : '${formatMarketSourceLabel(source)} · ${DateTime.tryParse(time) == null ? 'Atualização não informada' : CntFormat.dateTimeBr(time)}';
+
 enum TreasuryFlowSection { treasury, flow }
 
 /// Sub-abas `Tesouro` e `Fluxo B3` dentro de Notícias.
@@ -48,31 +52,56 @@ class _TreasuryAndInvestorFlowTabState
             )
             .toList(growable: false);
 
+        final isTreasury = widget.section == TreasuryFlowSection.treasury;
+        final pending = state.waitingFor(
+          isTreasury ? MarketSection.treasury : MarketSection.flow,
+        );
+        final failed = isTreasury ? state.treasuryFailed : state.flowFailed;
+        final hasData = isTreasury
+            ? treasury != null
+            : flow?.range == state.flowRange;
+        Future<void> retry() =>
+            context.read<MarketIntelligenceCubit>().loadAll();
+        if (isTreasury && !pending && failed && !hasData) {
+          return CntLoadFailure(
+            subject: isTreasury ? 'os títulos do Tesouro' : 'o fluxo B3',
+            onRetry: retry,
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.section == TreasuryFlowSection.treasury)
-            CntSectionCard(
-              action: OutlinedButton.icon(
-                onPressed: () =>
-                    context.read<MarketIntelligenceCubit>().loadAll(),
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
-                label: const Text('Atualizar'),
+            if (pending && hasData)
+              const CntRefreshMark()
+            else if (failed && hasData)
+              CntLoadFailure(
+                subject: isTreasury ? 'os títulos do Tesouro' : 'o fluxo B3',
+                stale: true,
+                onRetry: retry,
               ),
-              title: 'Tesouro Direto Oficial',
-              subtitle: treasury != null
-                  ? '${formatMarketSourceLabel(treasury.source)} · ${CntFormat.dateTimeBr(treasury.updatedAt)}'
-                  : 'Taxas e preços unitários do Tesouro Transparente Gov.BR',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+            if (widget.section == TreasuryFlowSection.treasury)
+              CntSectionCard(
+                action: OutlinedButton.icon(
+                  onPressed: pending
+                      ? null
+                      : () => context.read<MarketIntelligenceCubit>().loadAll(),
+                  icon: const Icon(LucideIcons.refreshCw, size: 14),
+                  label: const Text('Atualizar'),
+                ),
+                title: 'Tesouro Direto',
+                subtitle: treasury != null
+                    ? _sourceTime(treasury.source, treasury.updatedAt)
+                    : 'Taxas e preços unitários do Tesouro Transparente Gov.BR',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      runSpacing: 8,
+                      spacing: 6,
                       children: [
                         for (final cat in _categories) ...[
                           CntPressable(
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(8),
                             haptic: CntHapticLevel.selection,
                             onTap: () =>
                                 setState(() => _selectedCategory = cat),
@@ -85,7 +114,7 @@ class _TreasuryAndInvestorFlowTabState
                                 color: _selectedCategory == cat
                                     ? c.primarySoft
                                     : c.surface,
-                                borderRadius: BorderRadius.circular(999),
+                                borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: _selectedCategory == cat
                                       ? c.primary.withValues(alpha: 0.45)
@@ -107,211 +136,131 @@ class _TreasuryAndInvestorFlowTabState
                         ],
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (state.loading && treasury == null)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: CntListSkeleton(label: 'Carregando Tesouro'),
-                    )
-                  else if (filteredBonds.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Text(
-                        'Nenhum título disponível para a categoria $_selectedCategory.',
-                        style: t.label.copyWith(color: c.textSecondary),
+                    const SizedBox(height: 14),
+                    if (pending && treasury == null)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: CntAreaSkeleton.compact(
+                          label: 'Carregando Tesouro',
+                        ),
+                      )
+                    else if (filteredBonds.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          'Nenhum título disponível para a categoria $_selectedCategory.',
+                          style: t.label.copyWith(color: c.textSecondary),
+                        ),
+                      )
+                    else
+                      Column(
+                        children: [
+                          for (var i = 0; i < filteredBonds.length; i++) ...[
+                            _TreasuryBondRow(
+                              bond: filteredBonds[i],
+                              illustrative: treasury?.source == "reference",
+                            ),
+                            if (i < filteredBonds.length - 1)
+                              Divider(height: 1, color: c.borderSubtle),
+                          ],
+                        ],
                       ),
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (var i = 0; i < filteredBonds.length; i++) ...[
-                          _TreasuryBondRow(bond: filteredBonds[i]),
-                          if (i < filteredBonds.length - 1)
-                            Divider(height: 1, color: c.borderSubtle),
-                        ],
-                      ],
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
             if (widget.section == TreasuryFlowSection.flow)
-            CntSectionCard(
-              title: 'Fluxo de Investidores B3 (R\$ Milhões)',
-              subtitle: flow != null
-                  ? '${formatMarketSourceLabel(flow.source)} · ${CntFormat.dateTimeBr(flow.updatedAt)}'
-                  : 'Saldo líquido por perfil de investidor na B3',
-              action: Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  CntSegmentedTabs<String>(
-                    selected: state.flowRange,
-                    onChanged: (r) => context
-                        .read<MarketIntelligenceCubit>()
-                        .changeFlowRange(r),
-                    items: const [
-                      (id: '30d', label: '30D'),
-                      (id: '12m', label: '12M'),
-                      (id: '5y', label: '5A'),
-                    ],
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        context.read<MarketIntelligenceCubit>().loadAll(),
-                    icon: const Icon(LucideIcons.refreshCw, size: 14),
-                    label: const Text('Atualizar'),
-                  ),
-                ],
-              ),
-              child: flow == null ||
-                      (state.loading && flow.range != state.flowRange)
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: state.loading
-                          ? const CntListSkeleton(
-                              rows: 4,
-                              label: 'Carregando fluxo B3',
-                            )
-                          : Text(
-                              'Dados de fluxo B3 indisponíveis no momento.',
-                              style: t.label.copyWith(color: c.textSecondary),
-                            ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (isWide)
-                          CntEqualHeightRow(
-                            gap: 12,
-                            children: _buildFlowTotalTiles(context, flow),
-                          )
-                        else
-                          Column(
-                            children: [
-                              for (final tile
-                                  in _buildFlowTotalTiles(context, flow)) ...[
-                                tile,
-                                const SizedBox(height: 8),
-                              ],
-                            ],
-                          ),
-                        ..._buildFlowInsights(context, state),
-                        if (flow.series.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          RepaintBoundary(
-                            child: SizedBox(
-                              height: 220,
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  top: 10,
-                                  right: 8,
-                                ),
-                                child: BarChart(
-                                  BarChartData(
-                                    borderData: FlBorderData(show: false),
-                                    gridData: FlGridData(
-                                      show: true,
-                                      drawVerticalLine: false,
-                                      getDrawingHorizontalLine: (_) => FlLine(
-                                        color: c.borderSubtle,
-                                        strokeWidth: 1,
-                                        dashArray: const [3, 4],
-                                      ),
-                                    ),
-                                    titlesData: FlTitlesData(
-                                      topTitles: const AxisTitles(
-                                        sideTitles:
-                                            SideTitles(showTitles: false),
-                                      ),
-                                      rightTitles: const AxisTitles(
-                                        sideTitles:
-                                            SideTitles(showTitles: false),
-                                      ),
-                                      leftTitles: AxisTitles(
-                                        sideTitles: SideTitles(
-                                          showTitles: true,
-                                          reservedSize: 46,
-                                          getTitlesWidget: (v, _) => Text(
-                                            v.toStringAsFixed(0),
-                                            style: CntTheme.monoNum(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w500,
-                                              color: c.textSecondary,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      bottomTitles: AxisTitles(
-                                        sideTitles: SideTitles(
-                                          showTitles: true,
-                                          reservedSize: 22,
-                                          getTitlesWidget: (v, _) {
-                                            final idx = v.round();
-                                            final step =
-                                                (flow.series.length / 5).ceil();
-                                            if (idx < 0 ||
-                                                idx >= flow.series.length ||
-                                                (step > 1 && idx % step != 0)) {
-                                              return const SizedBox.shrink();
-                                            }
-                                            return Padding(
-                                              padding:
-                                                  const EdgeInsets.only(top: 5),
-                                              child: Text(
-                                                flow.series[idx].date,
-                                                style: t.micro.copyWith(
-                                                  color: c.textSecondary,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                    barGroups: [
-                                      for (var i = 0;
-                                          i < flow.series.length;
-                                          i++)
-                                        BarChartGroupData(
-                                          x: i,
-                                          barsSpace: 2,
-                                          barRods: [
-                                            BarChartRodData(
-                                              toY: flow.series[i].foreignMn,
-                                              color: c.primary,
-                                              width: 6,
-                                              borderRadius:
-                                                  BorderRadius.circular(3),
-                                            ),
-                                            BarChartRodData(
-                                              toY:
-                                                  flow.series[i].institutionalMn,
-                                              color: c.benchmarkColor('cdi'),
-                                              width: 6,
-                                              borderRadius:
-                                                  BorderRadius.circular(3),
-                                            ),
-                                            BarChartRodData(
-                                              toY: flow.series[i].individualMn,
-                                              color: c.benchmarkColor('ipca'),
-                                              width: 6,
-                                              borderRadius:
-                                                  BorderRadius.circular(3),
-                                            ),
-                                          ],
-                                        ),
-                                    ],
-                                  ),
-                                  duration: Duration.zero,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+              CntSectionCard(
+                title: 'Fluxo de Investidores B3 (R\$ Milhões)',
+                subtitle: flow != null && flow.range == state.flowRange
+                    ? "${_sourceTime(flow.source, flow.updatedAt)} · ${flow.retained ? "Leitura anterior · " : ""}${flow.complete ? 'Janela completa' : 'Janela parcial'} · ${const {'session': 'pregão', 'month': 'mês', 'year': 'ano'}[flow.frequency] ?? 'frequência desconhecida'}"
+                    : 'Saldo líquido por perfil de investidor na B3',
+                action: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    CntSegmentedTabs<String>(
+                      selected: state.flowRange,
+                      onChanged: (r) => context
+                          .read<MarketIntelligenceCubit>()
+                          .changeFlowRange(r),
+                      items: const [
+                        (id: '30d', label: '30D'),
+                        (id: '12m', label: '12M'),
+                        (id: '5y', label: '5A'),
                       ],
                     ),
-            ),
+                    OutlinedButton.icon(
+                      onPressed: pending
+                          ? null
+                          : () => context
+                                .read<MarketIntelligenceCubit>()
+                                .loadAll(),
+                      icon: const Icon(LucideIcons.refreshCw, size: 14),
+                      label: const Text('Atualizar'),
+                    ),
+                  ],
+                ),
+                child:
+                    flow == null ||
+                        flow.range != state.flowRange ||
+                        flow.series.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: pending
+                            ? const CntAreaSkeleton.compact(
+                                metrics: 3,
+                                label: 'Carregando fluxo B3',
+                              )
+                            : failed
+                            ? CntLoadFailure(
+                                subject: 'o fluxo B3',
+                                onRetry: retry,
+                              )
+                            : Text(
+                                'Dados de fluxo B3 indisponíveis no momento.',
+                                style: t.label.copyWith(color: c.textSecondary),
+                              ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (isWide)
+                            CntEqualHeightRow(
+                              gap: 12,
+                              children: _buildFlowTotalTiles(context, flow),
+                            )
+                          else
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final tile in _buildFlowTotalTiles(
+                                  context,
+                                  flow,
+                                )) ...[tile, const SizedBox(height: 8)],
+                              ],
+                            ),
+                          ..._buildFlowInsights(context, state),
+                          if (flow.series.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            CntInvestorFlowChart(
+                              data: [
+                                for (final point in flow.series)
+                                  (
+                                    date: point.date.length == 10
+                                        ? CntFormat.dateBr(point.date)
+                                        : point.date.length == 7
+                                        ? '${point.date.substring(5)}/${point.date.substring(0, 4)}'
+                                        : point.date,
+                                    foreign: point.foreignMn,
+                                    institutional: point.institutionalMn,
+                                    individual: point.individualMn,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
           ],
         );
       },
@@ -326,14 +275,14 @@ class _TreasuryAndInvestorFlowTabState
     if (flow == null || flow.series.isEmpty) return const [];
     final insights = InvestorFlowInsights.fromSeries(
       flow.series,
-      history: state.flowHistory,
+      fullPeriod: true,
     );
     if (insights.isEmpty) return const [];
     final c = context.cnt;
     final t = context.cntText;
     String fmtMn(double v) {
       final sign = v >= 0 ? '+' : '';
-      return '${sign}R\$ ${v.toStringAsFixed(0)} Mi';
+      return '${sign}R\$ ${CntFormat.decimal(v, decimals: 1)} mi';
     }
 
     return [
@@ -350,7 +299,7 @@ class _TreasuryAndInvestorFlowTabState
               const SizedBox(height: 2),
               Text(
                 'Saldo ${fmtMn(insight.netMn)} · '
-                '${insight.streakDays} pregões de ${insight.streakInflow ? 'entrada' : 'saída'}'
+                '${insight.streakDays == 0 ? 'último saldo neutro' : '${insight.streakDays} registros seguidos de ${insight.streakInflow ? 'entrada' : 'saída'}'}'
                 '${insight.deltaVsPreviousMn == null ? '' : ' · vs anterior ${fmtMn(insight.deltaVsPreviousMn!)}'}',
                 style: t.label.copyWith(
                   color: insight.netMn >= 0 ? c.positive : c.negative,
@@ -370,7 +319,7 @@ class _TreasuryAndInvestorFlowTabState
     final c = context.cnt;
     String fmtMn(double v) {
       final sign = v >= 0 ? '+' : '';
-      return '${sign}R\$ ${v.toStringAsFixed(0)} Mi';
+      return '${sign}R\$ ${CntFormat.decimal(v, decimals: 1)} Mi';
     }
 
     return [
@@ -393,9 +342,9 @@ class _TreasuryAndInvestorFlowTabState
   }
 }
 
-
 class _TreasuryBondRow extends StatelessWidget {
-  const _TreasuryBondRow({required this.bond});
+  const _TreasuryBondRow({required this.bond, required this.illustrative});
+  final bool illustrative;
 
   final TreasuryBondEntity bond;
 
@@ -411,13 +360,79 @@ class _TreasuryBondRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  bond.name,
-                  style: t.bodySemiBold.copyWith(fontSize: 13.5),
+                CntPressable(
+                  onTap: () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    backgroundColor: c.card,
+                    isScrollControlled: true,
+                    builder: (sheet) => SafeArea(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(bond.name, style: t.bodySemiBold),
+                                ),
+                                IconButton(
+                                  tooltip: 'Fechar detalhes',
+                                  onPressed: () => Navigator.pop(sheet),
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ],
+                            ),
+                            if (illustrative)
+                              const Text(
+                                'Dados ilustrativos · série de referência',
+                              ),
+                            const Divider(height: 28),
+                            for (final line in [
+                              '${bond.priceKind == 'buy'
+                                  ? 'Compra'
+                                  : bond.priceKind == 'reference'
+                                  ? 'Referência'
+                                  : 'Natureza não informada'} · ${bond.provenance['referenceDate'] ?? 'Sem data'} · Vencimento · ${CntFormat.dateBr(bond.maturityDate)}',
+                              'Preço unitário · ${AppFormatters.brl(bond.unitPriceBrl)}',
+                              'Aplicação mínima · ${AppFormatters.brl(bond.minInvestmentBrl)}',
+                              if (bond.annualRateLabel.isNotEmpty)
+                                'Taxa · ${bond.annualRateLabel}',
+                              if (bond.indexer.isNotEmpty)
+                                'Indexador · ${bond.indexer}',
+                              if (bond.liquidity.isNotEmpty)
+                                'Liquidez · ${bond.liquidity}',
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(line),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          bond.name,
+                          style: t.bodySemiBold.copyWith(color: c.primary),
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 16,
+                        color: c.primary,
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Venc. ${bond.maturityDate} · Mín. ${AppFormatters.brl(bond.minInvestmentBrl)} · PU ${AppFormatters.brl(bond.unitPriceBrl)}',
+                  'Venc. ${CntFormat.dateBr(bond.maturityDate)} · Mín. ${AppFormatters.brl(bond.minInvestmentBrl)} · PU ${bond.priceKind == "buy" ? "de compra" : "indicativo"} ${AppFormatters.brl(bond.unitPriceBrl)}',
                   style: t.micro.copyWith(color: c.textSecondary),
                 ),
               ],
@@ -430,7 +445,7 @@ class _TreasuryBondRow extends StatelessWidget {
               Text(
                 bond.annualRateLabel.isNotEmpty
                     ? bond.annualRateLabel
-                    : '${bond.annualRatePct.toStringAsFixed(2)}% a.a.',
+                    : '${CntFormat.decimal(bond.annualRatePct, decimals: 2)}% a.a.',
                 style: CntTheme.monoNum(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -438,35 +453,36 @@ class _TreasuryBondRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.light,
-                onTap: () => QuickComposerSheet.show(
-                  context,
-                  initialTicker: bond.id.toUpperCase(),
-                  initialAssetClass: AssetClass.tesouro,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+              if (!illustrative)
+                CntPressable(
+                  borderRadius: BorderRadius.circular(8),
+                  haptic: CntHapticLevel.light,
+                  onTap: () => QuickComposerSheet.show(
+                    context,
+                    initialTicker: bond.id.toUpperCase(),
+                    initialAssetClass: AssetClass.tesouro,
                   ),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: c.primary.withValues(alpha: 0.35),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.primarySoft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: c.primary.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      '+ Aportar',
+                      style: t.micro.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: c.accent,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    '+ Aportar',
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: c.accent,
-                    ),
-                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -474,4 +490,3 @@ class _TreasuryBondRow extends StatelessWidget {
     );
   }
 }
-

@@ -1,3 +1,5 @@
+import '../tax_response.dart';
+
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -8,7 +10,6 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends
 import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
@@ -35,15 +36,14 @@ class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _FakeNotesRepository implements CerradoNotesRepository {
   @override
-  Map<String, int> readLocalNotes() => {};
+  Map<String, int> readLocalNotes({required String ownerId}) => {};
 
   @override
   Future<Result<Map<String, int>>> saveNotes({
     required String ownerId,
     required bool isAuthenticated,
     required Map<String, int> notes,
-  }) async =>
-      Success(notes);
+  }) async => Success(notes);
 }
 
 void main() {
@@ -73,9 +73,7 @@ void main() {
   }
 
   Future<PrivacyCubit> maskedPrivacy() async {
-    SharedPreferences.setMockInitialValues({
-      PrivacyCubit.storageKey: true,
-    });
+    SharedPreferences.setMockInitialValues({PrivacyCubit.storageKey: true});
     final prefs = await SharedPreferences.getInstance();
     return PrivacyCubit(prefs);
   }
@@ -90,64 +88,69 @@ void main() {
     return bloc;
   }
 
-  testWidgets('privacidade mascara figuras pessoais e mantém métricas públicas', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 1800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'privacidade mascara figuras pessoais e mantém métricas públicas',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final privacy = await maskedPrivacy();
-    addTearDown(privacy.close);
-    final asset = stock();
-    final snapshot = PortfolioSnapshot(assets: [asset]);
-    final summary = const PortfolioValuationService().computeSummary(snapshot);
-    final bloc = portfolioBloc(snapshot);
+      final privacy = await maskedPrivacy();
+      addTearDown(privacy.close);
+      final asset = stock();
+      final snapshot = PortfolioSnapshot(assets: [asset]);
+      final summary = const PortfolioValuationService().computeSummary(
+        snapshot,
+      );
+      final bloc = portfolioBloc(snapshot);
 
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
-          BlocProvider<PrivacyCubit>.value(value: privacy),
-        ],
-        child: MaterialApp(
-          theme: CntTheme.light(),
-          home: Scaffold(
-            body: ListView(
-              children: [
-                ExecutiveKpiStrip(
-                  summary: summary,
-                  assetCount: 1,
-                  activeAlertsCount: 0,
-                  columns: 2,
-                  totalProfitabilityPct: 20,
-                ),
-                OperationalTriad(
-                  summary: summary,
-                  alerts: const [],
-                  isWide: true,
-                ),
-                const SizedBox(height: 800, child: AssetsPage()),
-              ],
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<PortfolioBloc>.value(value: bloc),
+            BlocProvider<PrivacyCubit>.value(value: privacy),
+          ],
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: Scaffold(
+              body: ListView(
+                children: [
+                  ExecutiveKpiStrip(
+                    summary: summary,
+                    assetCount: 1,
+                    activeAlertsCount: 0,
+                    columns: 2,
+                    totalProfitabilityPct: 20,
+                  ),
+                  OperationalTriad(
+                    summary: summary,
+                    alerts: const [],
+                    isWide: true,
+                  ),
+                  const SizedBox(height: 800, child: AssetsPage()),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(find.textContaining('Rent. •••'), findsWidgets);
-    expect(find.textContaining('Rent. +20,00%'), findsNothing);
-    expect(find.textContaining('31.3%'), findsNothing);
-    expect(find.textContaining('•••%'), findsWidgets);
-    expect(find.textContaining('Var.'), findsWidgets);
-    expect(find.textContaining('DY'), findsWidgets);
-    expect(find.text('•••%'), findsWidgets);
-    expect(find.textContaining('da meta'), findsNothing);
-  });
+      expect(find.textContaining('Rent. •••'), findsWidgets);
+      expect(find.textContaining('Rent. +20,00%'), findsNothing);
+      expect(find.textContaining('31.3%'), findsNothing);
+      expect(find.textContaining('•••%'), findsWidgets);
+      expect(find.textContaining('Var.'), findsWidgets);
+      expect(find.textContaining('DY'), findsWidgets);
+      expect(find.text('•••%'), findsWidgets);
+      expect(find.textContaining('da meta'), findsNothing);
+    },
+  );
 
-  testWidgets('heatmap, YoY, FIRE, IR e aporte ficam mascarados', (tester) async {
+  testWidgets('heatmap, YoY, FIRE, IR e aporte ficam mascarados', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -215,19 +218,13 @@ void main() {
     if (getIt.isRegistered<TaxReportCubit>()) {
       await getIt.unregister<TaxReportCubit>();
     }
-    getIt.registerFactory<TaxReportCubit>(
-      () => TaxReportCubit(
-        const ComputeTaxReportUseCase(TaxCalculatorService()),
-      ),
-    );
+    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
     if (getIt.isRegistered<RiskCerradoCubit>()) {
       await getIt.unregister<RiskCerradoCubit>();
     }
     getIt.registerFactory<RiskCerradoCubit>(
-      () => RiskCerradoCubit(
-        const RiskCerradoService(),
-        _FakeNotesRepository(),
-      ),
+      () =>
+          RiskCerradoCubit(const RiskCerradoService(), _FakeNotesRepository()),
     );
 
     await tester.pumpWidget(
@@ -248,7 +245,7 @@ void main() {
     expect(find.textContaining('FIRE'), findsWidgets);
     expect(find.text('•••% · Progresso FIRE'), findsOneWidget);
 
-    await tester.tap(find.text('Mapa Anual (Heatmap)'));
+    await tester.tap(find.text('Mapa anual'));
     await tester.pumpAndSettle();
     expect(find.text('150'), findsNothing);
     expect(find.text('•••'), findsWidgets);
@@ -282,9 +279,12 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Declaração Anual (Bens & Direitos)'));
+    await tester.tap(find.text('Bens e Direitos'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Custo R\$ •••'), findsOneWidget);
+    expect(find.textContaining('Dados ocultos'), findsOneWidget);
+    expect(find.text('CDB A'), findsNothing);
+    expect(find.text('Baixar modelo JSON'), findsNothing);
+    expect(find.text('Conferir JSON preenchido'), findsNothing);
     expect(find.textContaining(AppFormatters.brl(100)), findsNothing);
 
     await tester.pumpWidget(

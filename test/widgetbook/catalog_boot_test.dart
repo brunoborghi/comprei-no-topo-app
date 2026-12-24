@@ -32,7 +32,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(catalog.CatalogApp), findsOneWidget);
-    expect(find.text('Foundations'), findsWidgets);
+    expect(find.text('01 Fundamentos'), findsWidgets);
+    expect(find.text('Primitives'), findsNothing);
+    if (find.text('Cores e superfícies').evaluate().isEmpty) {
+      await tester.tap(find.text('01 Fundamentos').first);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Cores e superfícies').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Camadas e elevação'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

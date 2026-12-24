@@ -58,12 +58,16 @@ final class NewsFocusState extends Equatable {
     this.visibleNews = const [],
     this.onlyPortfolio = false,
     this.focusIndicators = const [],
+    this.focusPending = false,
+    this.focusFailed = false,
     this.focusSource = '',
     this.focusUpdatedAt = '',
     this.allEvents = const [],
     this.visibleEvents = const [],
     this.selectedEventCategory,
     this.calendarOnlyPortfolio = false,
+    this.calendarFailed = false,
+    this.calendarPending = false,
     this.errorMessage,
   });
 
@@ -73,30 +77,36 @@ final class NewsFocusState extends Equatable {
   final List<NewsItemEntity> visibleNews;
   final bool onlyPortfolio;
   final List<FocusIndicatorEntity> focusIndicators;
+  final bool focusPending, focusFailed;
   final String focusSource;
   final String focusUpdatedAt;
   final List<MarketEventEntity> allEvents;
   final List<MarketEventEntity> visibleEvents;
   final String? selectedEventCategory;
   final bool calendarOnlyPortfolio;
+  final bool calendarFailed, calendarPending;
   final String? errorMessage;
 
   @override
   List<Object?> get props => [
-        status,
-        portfolioTickers,
-        allNews,
-        visibleNews,
-        onlyPortfolio,
-        focusIndicators,
-        focusSource,
-        focusUpdatedAt,
-        allEvents,
-        visibleEvents,
-        selectedEventCategory,
-        calendarOnlyPortfolio,
-        errorMessage,
-      ];
+    status,
+    portfolioTickers,
+    allNews,
+    visibleNews,
+    onlyPortfolio,
+    focusIndicators,
+    focusPending,
+    focusFailed,
+    focusSource,
+    focusUpdatedAt,
+    allEvents,
+    visibleEvents,
+    selectedEventCategory,
+    calendarOnlyPortfolio,
+    calendarFailed,
+    calendarPending,
+    errorMessage,
+  ];
 }
 
 @injectable
@@ -114,114 +124,80 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     NewsFocusLoaded event,
     Emitter<NewsFocusState> emit,
   ) async {
-    final normalizedTickers = event.portfolioTickers
+    final tickers = event.portfolioTickers
         .map((t) => t.trim().toUpperCase())
         .where((t) => t.isNotEmpty)
-        .toList(growable: false);
-
-    emit(
-      NewsFocusState(
-        status: NewsFocusStatus.loading,
-        portfolioTickers: normalizedTickers,
-        allNews: state.allNews,
-        visibleNews: state.visibleNews,
-        onlyPortfolio: state.onlyPortfolio,
-        focusIndicators: state.focusIndicators,
-        focusSource: state.focusSource,
-        focusUpdatedAt: state.focusUpdatedAt,
-        allEvents: state.allEvents,
-        visibleEvents: state.visibleEvents,
-        selectedEventCategory: state.selectedEventCategory,
-        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-      ),
-    );
-
-    final focusResult = await _repository.fetchFocusIndicators();
-    final calendarResult = await _repository.fetchMarketCalendar(
-      tickers: normalizedTickers,
-    );
-    final bulletin = focusResult.dataOrNull;
-    final focus = bulletin?.indicators ?? const <FocusIndicatorEntity>[];
-    final focusSource = bulletin?.source ?? '';
-    final focusUpdatedAt = bulletin?.updatedAt ?? '';
-    final events = calendarResult.dataOrNull ?? const <MarketEventEntity>[];
-
-    emit(
-      NewsFocusState(
-        status: NewsFocusStatus.loading,
-        portfolioTickers: normalizedTickers,
-        allNews: state.allNews,
-        visibleNews: state.visibleNews,
-        onlyPortfolio: state.onlyPortfolio,
-        focusIndicators: focus,
-        focusSource: focusSource,
-        focusUpdatedAt: focusUpdatedAt,
-        allEvents: events,
-        visibleEvents: _filterEvents(
-          events,
-          state.selectedEventCategory,
-          state.portfolioTickers,
-          state.calendarOnlyPortfolio,
+        .toSet()
+        .toList();
+    final same = tickers.join(',') == state.portfolioTickers.join(',');
+    var news = same ? state.allNews : const <NewsItemEntity>[];
+    var events = same ? state.allEvents : const <MarketEventEntity>[];
+    var focus = state.focusIndicators;
+    var source = state.focusSource, updated = state.focusUpdatedAt;
+    var status = NewsFocusStatus.loading;
+    var calendarPending = true,
+        focusPending = true,
+        calendarFailed = false,
+        focusFailed = false;
+    String? error;
+    void publish() {
+      if (emit.isDone) return;
+      emit(
+        NewsFocusState(
+          status: status,
+          portfolioTickers: tickers,
+          allNews: news,
+          visibleNews: _filterNews(news, tickers, state.onlyPortfolio),
+          onlyPortfolio: state.onlyPortfolio,
+          focusIndicators: focus,
+          focusPending: focusPending,
+          focusFailed: focusFailed,
+          focusSource: source,
+          focusUpdatedAt: updated,
+          allEvents: events,
+          visibleEvents: _filterEvents(
+            events,
+            state.selectedEventCategory,
+            tickers,
+            state.calendarOnlyPortfolio,
+          ),
+          selectedEventCategory: state.selectedEventCategory,
+          calendarOnlyPortfolio: state.calendarOnlyPortfolio,
+          calendarPending: calendarPending,
+          calendarFailed: calendarFailed,
+          errorMessage: error,
         ),
-        selectedEventCategory: state.selectedEventCategory,
-        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-      ),
-    );
+      );
+    }
 
-    final result = await _repository.fetchNews(
-      portfolioTickers: normalizedTickers,
-    );
-
-    result.fold(
-      onSuccess: (items) {
-        emit(
-          NewsFocusState(
-            status: NewsFocusStatus.ready,
-            portfolioTickers: normalizedTickers,
-            allNews: items,
-            visibleNews:
-                _filterNews(items, normalizedTickers, state.onlyPortfolio),
-            onlyPortfolio: state.onlyPortfolio,
-            focusIndicators: focus,
-            focusSource: focusSource,
-            focusUpdatedAt: focusUpdatedAt,
-            allEvents: events,
-            visibleEvents: _filterEvents(
-              events,
-              state.selectedEventCategory,
-              normalizedTickers,
-              state.calendarOnlyPortfolio,
-            ),
-            selectedEventCategory: state.selectedEventCategory,
-            calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-          ),
-        );
-      },
-      onFailure: (failure) {
-        emit(
-          NewsFocusState(
-            status: NewsFocusStatus.failure,
-            portfolioTickers: normalizedTickers,
-            allNews: state.allNews,
-            visibleNews: state.visibleNews,
-            onlyPortfolio: state.onlyPortfolio,
-            focusIndicators: focus,
-            focusSource: focusSource,
-            focusUpdatedAt: focusUpdatedAt,
-            allEvents: events,
-            visibleEvents: _filterEvents(
-              events,
-              state.selectedEventCategory,
-              normalizedTickers,
-              state.calendarOnlyPortfolio,
-            ),
-            selectedEventCategory: state.selectedEventCategory,
-            calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-            errorMessage: failure.message,
-          ),
-        );
-      },
-    );
+    publish();
+    await Future.wait([
+      _repository.fetchFocusIndicators().then((res) {
+        focusPending = false;
+        focusFailed = res.failureOrNull != null;
+        final bulletin = res.dataOrNull;
+        if (bulletin != null) {
+          focus = bulletin.indicators;
+          source = bulletin.source;
+          updated = bulletin.updatedAt;
+        }
+        publish();
+      }),
+      _repository.fetchMarketCalendar(tickers: tickers).then((res) {
+        calendarPending = false;
+        calendarFailed = res.failureOrNull != null;
+        events = res.dataOrNull ?? events;
+        publish();
+      }),
+      _repository.fetchNews(portfolioTickers: tickers).then((res) {
+        news = res.dataOrNull ?? news;
+        error = res.failureOrNull?.message;
+        status = error == null
+            ? NewsFocusStatus.ready
+            : NewsFocusStatus.failure;
+        publish();
+      }),
+    ]);
   }
 
   void _onPortfolioOnlyToggled(
@@ -231,6 +207,11 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     emit(
       NewsFocusState(
         status: state.status,
+        focusPending: state.focusPending,
+        focusFailed: state.focusFailed,
+        calendarFailed: state.calendarFailed,
+        calendarPending: state.calendarPending,
+        errorMessage: state.errorMessage,
         portfolioTickers: state.portfolioTickers,
         allNews: state.allNews,
         visibleNews: _filterNews(
@@ -257,6 +238,11 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     emit(
       NewsFocusState(
         status: state.status,
+        focusPending: state.focusPending,
+        focusFailed: state.focusFailed,
+        calendarFailed: state.calendarFailed,
+        calendarPending: state.calendarPending,
+        errorMessage: state.errorMessage,
         portfolioTickers: state.portfolioTickers,
         allNews: state.allNews,
         visibleNews: state.visibleNews,
@@ -284,6 +270,11 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     emit(
       NewsFocusState(
         status: state.status,
+        focusPending: state.focusPending,
+        focusFailed: state.focusFailed,
+        calendarFailed: state.calendarFailed,
+        calendarPending: state.calendarPending,
+        errorMessage: state.errorMessage,
         portfolioTickers: state.portfolioTickers,
         allNews: state.allNews,
         visibleNews: state.visibleNews,
@@ -300,7 +291,6 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         ),
         selectedEventCategory: state.selectedEventCategory,
         calendarOnlyPortfolio: event.onlyPortfolio,
-        errorMessage: state.errorMessage,
       ),
     );
   }
@@ -311,31 +301,33 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
     bool onlyPortfolio,
   ) {
     if (!onlyPortfolio) return items;
-    final ownedSet = ownedTickers.toSet();
+    final owned = ownedTickers.map(_symbol).toSet();
     return items
         .where(
-          (item) => item.relatedTickers.any(
-            (t) => ownedSet.contains(t.toUpperCase()),
-          ),
+          (item) => item.relatedTickers.any((t) => owned.contains(_symbol(t))),
         )
         .toList(growable: false);
   }
 
+  String _symbol(String raw) =>
+      raw.trim().toUpperCase().replaceFirst(RegExp(r'\.SA$'), '');
   List<MarketEventEntity> _filterEvents(
     List<MarketEventEntity> events,
     String? category,
     List<String> portfolioTickers,
     bool onlyPortfolio,
   ) {
-    final owned = portfolioTickers.map((t) => t.toUpperCase()).toSet();
-    return events.where((e) {
-      if (category != null && category.isNotEmpty && e.category != category) {
-        return false;
-      }
-      if (!onlyPortfolio) return true;
-      final ticker = e.ticker?.trim().toUpperCase();
-      if (ticker == null || ticker.isEmpty) return true;
-      return owned.contains(ticker);
-    }).toList(growable: false);
+    final owned = portfolioTickers.map(_symbol).toSet();
+    return events
+        .where((e) {
+          if (category != null &&
+              category.isNotEmpty &&
+              e.category != category) {
+            return false;
+          }
+          final ticker = _symbol(e.ticker ?? '');
+          return !onlyPortfolio || ticker.isEmpty || owned.contains(ticker);
+        })
+        .toList(growable: false);
   }
 }

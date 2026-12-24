@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -51,6 +53,7 @@ final class PortfolioAssetModel {
     this.variationPct,
     this.profitabilityPct,
     this.totalDividendsBrl,
+    this.pricing,
     this.profitabilityMethod,
     required this.createdAt,
     required this.updatedAt,
@@ -99,6 +102,7 @@ final class PortfolioAssetModel {
   final double? variationPct;
   final double? profitabilityPct;
   final double? totalDividendsBrl;
+  final Map<String, dynamic>? pricing;
   final String? profitabilityMethod;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -131,8 +135,9 @@ final class PortfolioAssetModel {
       brandFg: _clamp(e.brandFg, 20),
       brandCode: _clamp(e.brandCode, 6),
       sparkline: e.sparkline.take(30).toList(growable: false),
-      customProductId:
-          e.customProductId != null ? _clamp(e.customProductId!, 64) : null,
+      customProductId: e.customProductId != null
+          ? _clamp(e.customProductId!, 64)
+          : null,
       yieldCurve: e.yieldCurve,
       manualBalanceBrl: e.manualBalanceBrl,
       displayProfile: e.displayProfile,
@@ -149,6 +154,7 @@ final class PortfolioAssetModel {
       variationPct: e.variationPct,
       profitabilityPct: e.profitabilityPct,
       totalDividendsBrl: e.totalDividendsBrl,
+      pricing: e.pricing,
       profitabilityMethod: e.profitabilityMethod,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
@@ -165,7 +171,10 @@ final class PortfolioAssetModel {
   factory PortfolioAssetModel.fromJson(Map<String, dynamic> map) {
     return PortfolioAssetModel._fromMap(
       map,
-      id: _readString(map['id'], fallback: _readString(map['ticker'], fallback: 'asset')),
+      id: _readString(
+        map['id'],
+        fallback: _readString(map['ticker'], fallback: 'asset'),
+      ),
     );
   }
 
@@ -228,7 +237,9 @@ final class PortfolioAssetModel {
       displayProfile: map['displayProfile'] is Map<String, dynamic>
           ? AssetDisplayProfileEntity.fromJson(
               map['displayProfile'] as Map<String, dynamic>,
-              fallbackClass: AssetClass.fromContract(map['assetClass'] as String?),
+              fallbackClass: AssetClass.fromContract(
+                map['assetClass'] as String?,
+              ),
             )
           : null,
       dailyChangePct: _readNullableDouble(map['dailyChangePct']),
@@ -244,6 +255,9 @@ final class PortfolioAssetModel {
       variationPct: _readNullableDouble(map['variationPct']),
       profitabilityPct: _readNullableDouble(map['profitabilityPct']),
       totalDividendsBrl: _readNullableDouble(map['totalDividendsBrl']),
+      pricing: map['pricingJson'] is String
+          ? jsonDecode(map['pricingJson'] as String) as Map<String, dynamic>
+          : (map['pricing'] as Map?)?.cast<String, dynamic>(),
       profitabilityMethod: map['profitabilityMethod'] is String
           ? (map['profitabilityMethod'] as String).trim()
           : null,
@@ -289,53 +303,54 @@ final class PortfolioAssetModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'ownerId': ownerId,
-        'ticker': ticker,
-        'name': name,
-        'assetClass': assetClass,
-        'sector': sector,
-        'currency': currency,
-        'quantity': quantity,
-        'avgPrice': avgPrice,
-        'currentPrice': currentPrice,
-        'fxRate': fxRate,
-        'fxCoverage': fxCoverage,
-        'balanceBrl': balanceBrl,
-        'investedBrl': investedBrl,
-        'priceChangePct': priceChangePct,
-        'personalReturnPct': personalReturnPct,
-        'personalReturnStatus': personalReturnStatus,
-        'weightPct': weightPct,
-        'targetPct': targetPct,
-        'dy12m': dy12m,
-        'yoc12m': yoc12m,
-        'lastQuoteLabel': lastQuoteLabel,
-        'brandBg': brandBg,
-        'brandFg': brandFg,
-        'brandCode': brandCode,
-        'sparkline': sparkline,
-        'customProductId': customProductId,
-        'yieldCurve': yieldCurve != null ? yieldCurveToMap(yieldCurve!) : null,
-        'manualBalanceBrl': manualBalanceBrl,
-        'displayProfile': displayProfile?.toJson(),
-        'dailyChangePct': dailyChangePct,
-        'investedNative': investedNative,
-        'balanceNative': balanceNative,
-        'grossProfitBrl': grossProfitBrl,
-        'grossProfitPct': grossProfitPct,
-        'estimatedIrRatePct': estimatedIrRatePct,
-        'estimatedIrBrl': estimatedIrBrl,
-        'netBalanceBrl': netBalanceBrl,
-        'netProfitBrl': netProfitBrl,
-        'netProfitPct': netProfitPct,
-        'variationPct': variationPct,
-        'profitabilityPct': profitabilityPct,
-        'totalDividendsBrl': totalDividendsBrl,
-        'profitabilityMethod': profitabilityMethod,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'ownerId': ownerId,
+    'ticker': ticker,
+    'name': name,
+    'assetClass': assetClass,
+    'sector': sector,
+    'currency': currency,
+    'quantity': quantity,
+    'avgPrice': avgPrice,
+    'currentPrice': currentPrice,
+    'fxRate': fxRate,
+    'fxCoverage': fxCoverage,
+    'balanceBrl': balanceBrl,
+    'investedBrl': investedBrl,
+    'priceChangePct': priceChangePct,
+    'personalReturnPct': personalReturnPct,
+    'personalReturnStatus': personalReturnStatus,
+    'weightPct': weightPct,
+    'targetPct': targetPct,
+    'dy12m': dy12m,
+    'yoc12m': yoc12m,
+    'lastQuoteLabel': lastQuoteLabel,
+    'brandBg': brandBg,
+    'brandFg': brandFg,
+    'brandCode': brandCode,
+    'sparkline': sparkline,
+    'customProductId': customProductId,
+    'yieldCurve': yieldCurve != null ? yieldCurveToMap(yieldCurve!) : null,
+    'manualBalanceBrl': manualBalanceBrl,
+    'displayProfile': displayProfile?.toJson(),
+    'dailyChangePct': dailyChangePct,
+    'investedNative': investedNative,
+    'balanceNative': balanceNative,
+    'grossProfitBrl': grossProfitBrl,
+    'grossProfitPct': grossProfitPct,
+    'estimatedIrRatePct': estimatedIrRatePct,
+    'estimatedIrBrl': estimatedIrBrl,
+    'netBalanceBrl': netBalanceBrl,
+    'netProfitBrl': netProfitBrl,
+    'netProfitPct': netProfitPct,
+    'variationPct': variationPct,
+    'profitabilityPct': profitabilityPct,
+    'totalDividendsBrl': totalDividendsBrl,
+    if (pricing != null) 'pricingJson': jsonEncode(pricing),
+    'profitabilityMethod': profitabilityMethod,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   PortfolioAssetEntity toEntity() {
     return PortfolioAssetEntity(
@@ -382,6 +397,7 @@ final class PortfolioAssetModel {
       variationPct: variationPct,
       profitabilityPct: profitabilityPct,
       totalDividendsBrl: totalDividendsBrl,
+      pricing: pricing,
       profitabilityMethod: profitabilityMethod,
       createdAt: createdAt,
       updatedAt: updatedAt,
@@ -389,11 +405,11 @@ final class PortfolioAssetModel {
   }
 
   static Map<String, dynamic> yieldCurveToMap(YieldCurveConfig curve) => {
-        'curveType': curve.curveType.contractValue,
-        'rateValue': curve.rateValue,
-        'cdiReferencePct': curve.cdiReferencePct,
-        'ipcaReferencePct': curve.ipcaReferencePct,
-      };
+    'curveType': curve.curveType.contractValue,
+    'rateValue': curve.rateValue,
+    'cdiReferencePct': curve.cdiReferencePct,
+    'ipcaReferencePct': curve.ipcaReferencePct,
+  };
 
   static YieldCurveConfig? _parseYieldCurve(Object? raw) {
     if (raw is! Map) return null;

@@ -25,3 +25,26 @@ The system MUST allow assigning a conviction score (`1` to `10`) to each portfol
 - GIVEN the user enters a new contribution amount (e.g., `R$ 5.000,00`)
 - WHEN the allocation engine runs
 - THEN it MUST prioritize assets with the largest negative gap between ideal score weight and current portfolio weight, never recommending negative buys.
+
+### Requirement: Cards de KPI na largura útil
+Os cards de Sharpe, volatilidade, beta, concentração e diversificação em `Risco e Metas` MUST ocupar a largura útil do conteúdo. Em viewport médio a grade MUST usar mais de uma coluna quando os cards couberem, sem deixar uma faixa vazia à direita.
+
+#### Scenario: Viewport médio com cinco cards
+- **GIVEN** `Risco e Metas` aberto em uma largura entre tablet e desktop largo
+- **WHEN** os cards de KPI renderizam
+- **THEN** eles se distribuem na largura disponível
+- **AND** a grade não cai para uma única coluna enquanto dois cards cabem lado a lado
+
+### Requirement: Selic de referência e aporte mascarado
+`Risco e Metas` MUST mostrar a Selic ou o CDI de referência vindo da fonte macro já disponível, nunca uma taxa hardcoded. Com privacidade ativa, o campo de novo aporte MUST mascarar o valor em reais. A tela MUST oferecer volta para Visão Geral, Ativos ou Proventos. Diversificação e saúde MUST usar o mesmo serviço da Visão Geral.
+
+#### Scenario: Taxa de referência visível
+- **GIVEN** o snapshot macro com Selic
+- **WHEN** `Risco e Metas` renderiza o Sharpe
+- **THEN** a taxa exibida é a do snapshot
+- **AND** a tela não fixa `11,75%` quando a fonte traz outro valor
+
+#### Scenario: Aporte mascarado
+- **GIVEN** privacidade ativa em `Risco e Metas`
+- **WHEN** o campo de novo aporte renderiza
+- **THEN** o valor em reais não aparece em claro

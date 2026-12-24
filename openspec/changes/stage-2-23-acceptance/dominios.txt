@@ -1,0 +1,27 @@
+01|Contratos e custo|Comparar OpenAPI publicado, campos e políticas por versão. Investigar NU1903 e medir cache e cobrança reais.|Suspender promoção do contrato
+02|Livro e posições|Confirmar 20 mil linhas, última página, limites de commit e revisão consistente durante gravação, com índices reais.|Somente leitura se incompleto
+03|IA e privacidade|Repetir com duas contas, máscara, cache, logs e cota externa. Exigir ausência de dados cruzados no Node e na API.|Desligar consulta privada
+04|Recibos|Interromper rede após confirmação, reiniciar app e reenviar mesma chave. Conferir um lançamento e um recibo.|Pausar mutações, preservar GET de recibos
+05|Backup e reset|Validar banco nomeado, retenção, expiração, descarte, integridade e restauração completa de 5.001 e 20 mil com índices reais.|Pausar novos resets e preservar transferência ativa
+06|Importação|Retomar após perda de resposta, duplicidade e mudança de revisão. Comparar hashes, conversões e lote aceito no reinício.|Pausar publicação e reter checkpoint
+07|Administração|Executar duas prévias concorrentes, cancelamento, resposta tardia e retificação no perfil autorizado. Negar confirmação comum.|Manter diagnóstico sem promover
+08|Contenção fiscal|Validar produtos e exercícios com informes independentes, dois CDBs do mesmo emissor, vencimento e baixa parcial. Verificar ausência de DARF indevido e quantidade de CDB em Bens e Direitos.|Bloquear saída fiscal não validada
+09|Identidade|Ampliar além de PETR3 e PETR4. Conferir aliases, ISIN, classe, moeda, unidade e colisões por vigência.|Reter identificadores e voltar ao leitor anterior
+10|Séries oficiais|Validar universo completo, paginação, feriados e recorrência nas fontes. Conferir HGRU11, VISC11, MCCI11, PETR4, BBSE3, UNIP6, GOOG e IRS.|Pausar promoção sem duplicar agendador
+11|Direitos|Reconciliar bruto, retenções, líquido, câmbio e parcelas por data de direito. Incluir venda posterior, JCP e dividendo simultâneos e retificação.|Suspender leitor novo, preservar eventos manuais
+12|Extrato|Cruzar API, tela e CSV em 499/500/501, 60/61 ativos, 2 mil e 20 mil, datas empatadas e troca de revisão entre páginas.|Invalidar cursor e impedir exportação parcial
+13|Precificação|Planilha independente de fluxos, resgates, moedas, vencimentos e produtos duplicados. Comparar antes e depois do recálculo.|Mostrar última base datada ou indisponível
+14|Rentabilidade|Suspenso o aceite financeiro. Revalidar 1.682 movimentos, 1.259 pagamentos e 82 competências com evidência por janela e escopo.|Selecionar revisão anterior e ocultar lacunas
+14a|Operação das fontes|Medir ciclo remoto recorrente, repetição e reversão do manifesto publicado.|Congelar última geração válida
+14b|FIIs|Comprovar ISIN por competência e meses sem distribuição por documentos independentes.|Manter mês não certificado
+14c|Conciliação nacional|Repetir direitos, baixas e conversões nacionais com base independente, incluindo a fração de IRDM11.|Manter divergências na revisão
+14d|Exterior|Separar PTAX gerencial de custo efetivo, câmbio e retenção documentados por operação.|Excluir estimativas do fiscal
+14e|Aceite financeiro|Conferir quatro baixas em três RDBs, 321 casos da rodada K e histórico de proventos. Exigir comprovantes e aceite por janela.|Manter aceite financeiro suspenso
+15|IRPF e informes|Conferir exercício, regime, prejuízos, resgates e informes por classe. Obter validação fiscal independente antes de liberar exportações.|Restringir a conferência preliminar
+16|Catálogo|Conferir FIIs, página vazia, filtro e estabilidade da paginação em atualização concorrente.|Voltar à geração conhecida
+17|Fundamentos|Comparar período, denominador e unidade por classe, ausência de dados e chamadas por seleção do Comparador.|Ocultar indicador sem fonte
+18|Atualidade|Confirmar data, idade e recuperação de cotações, Focus, juros, Tesouro e fluxo. Medir fonte fria e quente.|Desativar adaptador afetado
+19|Notícias e agenda|Testar URL de origem, retorno, evento ausente, duas contas, latência e cobertura parcial por ativo.|Manter último conteúdo datado
+20|Conta e metas|Validar versão concorrente, 409 e 428, falha parcial, legado de notas e alertas em dois dispositivos.|Bloquear escrita antiga, manter leitura versionada
+21|Risco|Homologar série IBOV e durações com origem, data e vértice. Conferir pares com e sem amostra e custo da matriz.|CNT_DISABLE_RISK=1 e concentração observada
+22|FIRE|Conferir renda paga e anunciada, DY, FX, meta de perfil e restauração local, sem gravação implícita.|CNT_DISABLE_FIRE=1 e preservar cenário local

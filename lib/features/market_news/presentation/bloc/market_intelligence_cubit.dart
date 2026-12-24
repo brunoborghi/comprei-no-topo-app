@@ -24,10 +24,14 @@ double? macroSelicPctOf(BuildContext context) {
 final class MarketIntelligenceState extends Equatable {
   const MarketIntelligenceState({
     this.loading = false,
+    this.pending,
+    this.macroFailed = false,
+    this.treasuryFailed = false,
+    this.flowFailed = false,
+    this.dumpsFailed = false,
     this.macro,
     this.treasury,
     this.investorFlow,
-    this.flowHistory = const [],
     this.flowRange = '30d',
     this.dumpStatus,
     this.uploading = false,
@@ -37,10 +41,14 @@ final class MarketIntelligenceState extends Equatable {
   });
 
   final bool loading;
+  final Set<MarketSection>? pending;
+  bool waitingFor(MarketSection section) =>
+      pending?.contains(section) ?? loading;
+  final bool dumpsFailed;
+  final bool macroFailed, treasuryFailed, flowFailed;
   final MacroSnapshotEntity? macro;
   final TreasurySnapshotEntity? treasury;
   final InvestorFlowEntity? investorFlow;
-  final List<InvestorFlowPointEntity> flowHistory;
   final String flowRange;
   final DumpStatusSummaryEntity? dumpStatus;
   final bool uploading;
@@ -50,10 +58,14 @@ final class MarketIntelligenceState extends Equatable {
 
   MarketIntelligenceState copyWith({
     bool? loading,
+    Set<MarketSection>? pending,
+    bool? macroFailed,
+    bool? treasuryFailed,
+    bool? flowFailed,
+    bool? dumpsFailed,
     MacroSnapshotEntity? macro,
     TreasurySnapshotEntity? treasury,
     InvestorFlowEntity? investorFlow,
-    List<InvestorFlowPointEntity>? flowHistory,
     String? flowRange,
     DumpStatusSummaryEntity? dumpStatus,
     bool? uploading,
@@ -64,98 +76,170 @@ final class MarketIntelligenceState extends Equatable {
     bool clearError = false,
   }) {
     return MarketIntelligenceState(
-      loading: loading ?? this.loading,
+      loading: pending?.isNotEmpty ?? loading ?? this.loading,
+      pending: pending ?? this.pending,
+      macroFailed: macroFailed ?? this.macroFailed,
+      treasuryFailed: treasuryFailed ?? this.treasuryFailed,
+      flowFailed: flowFailed ?? this.flowFailed,
+      dumpsFailed: dumpsFailed ?? this.dumpsFailed,
       macro: macro ?? this.macro,
       treasury: treasury ?? this.treasury,
       investorFlow: investorFlow ?? this.investorFlow,
-      flowHistory: flowHistory ?? this.flowHistory,
       flowRange: flowRange ?? this.flowRange,
       dumpStatus: dumpStatus ?? this.dumpStatus,
       uploading: uploading ?? this.uploading,
       syncingCloud: syncingCloud ?? this.syncingCloud,
-      feedbackMessage:
-          clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
+      feedbackMessage: clearFeedback
+          ? null
+          : (feedbackMessage ?? this.feedbackMessage),
       error: clearError ? null : (error ?? this.error),
     );
   }
 
   @override
   List<Object?> get props => [
-        loading,
-        macro,
-        treasury,
-        investorFlow,
-        flowHistory,
-        flowRange,
-        dumpStatus,
-        uploading,
-        syncingCloud,
-        feedbackMessage,
-        error,
-      ];
+    loading,
+    pending,
+    macroFailed,
+    treasuryFailed,
+    flowFailed,
+    macro,
+    treasury,
+    investorFlow,
+    flowRange,
+    dumpStatus,
+    dumpsFailed,
+    uploading,
+    syncingCloud,
+    feedbackMessage,
+    error,
+  ];
 }
 
 @injectable
 class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
   MarketIntelligenceCubit(this._repository)
-      : super(const MarketIntelligenceState());
+    : super(const MarketIntelligenceState());
 
   final MarketIntelligenceRepository _repository;
 
-  Future<void> loadAll() async {
-    emit(state.copyWith(loading: true, clearError: true));
-    try {
-      final results = await Future.wait<Object?>([
-        _safe(() => _repository.getMacroSnapshot()),
-        _safe(() => _repository.getTreasurySnapshot()),
-        _safe(() => _repository.getInvestorFlow(state.flowRange)),
-        _safe(() => _repository.getInvestorFlow(_historyRange(state.flowRange))),
-        _safe(() => _repository.getDumpStatus()),
-      ]);
-      if (isClosed) return;
-      final history = results[3] as InvestorFlowEntity?;
+  Set<MarketSection> _finish(MarketSection section) =>
+      {...?state.pending}..remove(section);
+  int _request = 0, _flowRequest = 0;
+  Future<void> loadDumps() async {
+    if (state.waitingFor(MarketSection.dumps)) return;
+    emit(
+      state.copyWith(
+        pending: {...?state.pending, MarketSection.dumps},
+        clearError: true,
+      ),
+    );
+    final version = _request;
+    final value = await _safe(() => _repository.getDumpStatus());
+    if (!isClosed && version == _request) {
       emit(
         state.copyWith(
-          loading: false,
-          macro: results[0] as MacroSnapshotEntity?,
-          treasury: results[1] as TreasurySnapshotEntity?,
-          investorFlow: results[2] as InvestorFlowEntity?,
-          flowHistory: history?.series ?? const [],
-          dumpStatus: results[4] as DumpStatusSummaryEntity?,
-        ),
-      );
-    } catch (e) {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          loading: false,
-          error: 'Não foi possível atualizar os dados de mercado.',
+          pending: _finish(MarketSection.dumps),
+          dumpStatus: value,
+          dumpsFailed: value == null,
         ),
       );
     }
   }
 
-  String _historyRange(String _) => '5y';
+  Future<void> loadAll() async {
+    final version = ++_request;
+    final flowVersion = ++_flowRequest;
+    final range = state.flowRange;
+    emit(
+      state.copyWith(
+        pending: MarketSection.values.toSet(),
+        clearError: true,
+        macroFailed: false,
+        treasuryFailed: false,
+        flowFailed: false,
+      ),
+    );
+    bool active() => !isClosed && version == _request;
+    await Future.wait([
+      _safe(() => _repository.getMacroSnapshot()).then((value) {
+        if (active()) {
+          emit(
+            state.copyWith(
+              pending: _finish(MarketSection.macro),
+              macro: value,
+              macroFailed: value == null,
+            ),
+          );
+        }
+      }),
+      _safe(() => _repository.getTreasurySnapshot()).then((value) {
+        if (active()) {
+          emit(
+            state.copyWith(
+              pending: _finish(MarketSection.treasury),
+              treasury: value,
+              treasuryFailed: value == null,
+            ),
+          );
+        }
+      }),
+      _safe(() => _repository.getInvestorFlow(range)).then((value) {
+        if (active() && flowVersion == _flowRequest) {
+          emit(
+            state.copyWith(
+              pending: _finish(MarketSection.flow),
+              investorFlow: value,
+              flowFailed: value == null || value.range != range,
+            ),
+          );
+        }
+      }),
+      _safe(() => _repository.getDumpStatus()).then((value) {
+        if (active()) {
+          emit(
+            state.copyWith(
+              pending: _finish(MarketSection.dumps),
+              dumpStatus: value,
+              dumpsFailed: value == null,
+            ),
+          );
+        }
+      }),
+    ]);
+  }
 
   Future<void> changeFlowRange(String range) async {
-    if (range == state.flowRange && state.investorFlow != null) return;
-    emit(state.copyWith(flowRange: range, loading: true, clearError: true));
+    if (range == state.flowRange &&
+        state.investorFlow?.range == range &&
+        !state.flowFailed) {
+      return;
+    }
+    final version = ++_flowRequest;
+    emit(
+      state.copyWith(
+        flowRange: range,
+        flowFailed: false,
+        pending: {...?state.pending, MarketSection.flow},
+        clearError: true,
+      ),
+    );
     try {
       final flow = await _repository.getInvestorFlow(range);
-      final history = await _repository.getInvestorFlow(_historyRange(range));
-      if (isClosed) return;
+      if (isClosed || version != _flowRequest) return;
       emit(
         state.copyWith(
-          loading: false,
+          pending: _finish(MarketSection.flow),
           investorFlow: flow,
-          flowHistory: history.series,
+          flowFailed: flow.range != range,
         ),
       );
     } catch (_) {
-      if (isClosed) return;
+      if (isClosed || version != _flowRequest) return;
       emit(
         state.copyWith(
-          loading: false,
+          pending: _finish(MarketSection.flow),
+          flowFailed: true,
           error: 'Falha ao carregar fluxo de investidores.',
         ),
       );
@@ -167,12 +251,9 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
     required Uint8List bytes,
     String? datasetType,
   }) async {
+    if (state.uploading || state.syncingCloud) return;
     emit(
-      state.copyWith(
-        uploading: true,
-        clearError: true,
-        clearFeedback: true,
-      ),
+      state.copyWith(uploading: true, clearError: true, clearFeedback: true),
     );
     try {
       final result = await _repository.uploadDumpBytes(
@@ -202,12 +283,9 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
   }
 
   Future<void> refreshAdminSnapshots() async {
+    if (state.uploading || state.syncingCloud) return;
     emit(
-      state.copyWith(
-        syncingCloud: true,
-        clearError: true,
-        clearFeedback: true,
-      ),
+      state.copyWith(syncingCloud: true, clearError: true, clearFeedback: true),
     );
     try {
       final ok = await _repository.refreshAdminSnapshots();
@@ -235,11 +313,7 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
   Future<void> syncToCloud(String uid) async {
     if (uid.trim().isEmpty) return;
     emit(
-      state.copyWith(
-        syncingCloud: true,
-        clearError: true,
-        clearFeedback: true,
-      ),
+      state.copyWith(syncingCloud: true, clearError: true, clearFeedback: true),
     );
     try {
       final count = await _repository.syncSnapshotsToCloud(
@@ -276,3 +350,5 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
     }
   }
 }
+
+enum MarketSection { macro, treasury, flow, dumps }

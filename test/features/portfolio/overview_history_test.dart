@@ -1,0 +1,60 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  MonthlyWealthPointEntity balance(int n) => MonthlyWealthPointEntity(
+    month: '2026-0$n',
+    label: 'm$n',
+    wealthBrl: 100 * n.toDouble(),
+    investedBrl: 0,
+  );
+  MonthlyProfitabilityPointEntity rate(int n, double value) =>
+      MonthlyProfitabilityPointEntity(
+        month: '2026-0$n',
+        label: 'm$n',
+        portfolioTwrPct: value,
+        cdiTwrPct: 0,
+      );
+  test('Histórico ausente não produz curva de demonstração', () {
+    final h = OverviewHistory.select([], []);
+    expect(h.wealth, isEmpty);
+    expect(h.returns, isEmpty);
+    expect(h.coverage(performance: false), contains('insuficiente'));
+  });
+  test('Ordena pelo mês e não conecta pontos separados por uma lacuna', () {
+    final h = OverviewHistory.select(
+      [balance(5), balance(1), balance(4)],
+      [],
+      limit: 6,
+    );
+    expect(h.wealth.map((p) => p.label), ['m4', 'm5']);
+    expect(h.coverage(performance: false), contains('2 de 6'));
+    expect(h.returns, isEmpty);
+  });
+  test('Usa a base do período selecionado e mantém o CDI zero', () {
+    final h = OverviewHistory.select([], [
+      rate(1, 0),
+      rate(2, 10),
+      rate(3, 21),
+    ], limit: 2);
+    expect(h.returns.last.personalPct, closeTo(10, 0.001));
+    expect(h.returns.last.cdiPct, 0);
+    expect(h.returns.last.ibovPct.isNaN, isTrue);
+    expect(h.coverage(performance: true), contains('m2 – m3'));
+  });
+  test('Base inválida e janela sem taxas não criam retorno zero', () {
+    expect(
+      OverviewHistory.select([], [rate(1, -100), rate(2, 1)]).returns,
+      isEmpty,
+    );
+    expect(
+      OverviewHistory.select(
+        [balance(9)],
+        [rate(1, 1), rate(2, 2)],
+        limit: 6,
+      ).returns,
+      isEmpty,
+    );
+  });
+}

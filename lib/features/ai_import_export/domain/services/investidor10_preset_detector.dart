@@ -73,14 +73,23 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
 
       for (final raw in sheet.rows) {
         if (hasTipoRegistro) {
-          final regType = _read(raw, headerLookup, 'tipo_registro').toLowerCase();
+          final regType = _read(
+            raw,
+            headerLookup,
+            'tipo_registro',
+          ).toLowerCase();
           if (regType != 'movimentacao' && regType != 'movimentação') {
             continue;
           }
         }
 
         final ticker = _read(raw, headerLookup, 'ticker').toUpperCase();
-        if (ticker.isEmpty) continue;
+        if (ticker.isEmpty) {
+          return PresetRejectedFile(
+            presetId: id,
+            reason: 'Ativo ausente na linha ${rowCounter + 1}.',
+          );
+        }
 
         final idMov = _read(raw, headerLookup, 'id_movimentacao');
         final externalId = idMov.isNotEmpty ? 'inv10:$idMov' : null;
@@ -93,19 +102,57 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
 
         final rawOp = _read(raw, headerLookup, 'tipo_operacao');
         final rawEffect = _read(raw, headerLookup, 'efeito_na_quantidade');
+        final isConversion = rawOp.toLowerCase().startsWith('convers');
+        final original = _read(
+          raw,
+          headerLookup,
+          'tipo_ordem_original',
+        ).toLowerCase();
+        final effect = rawEffect.toLowerCase();
+        if (isConversion &&
+            (!const ['entrada', 'saída', 'saida'].contains(effect) ||
+                (original.isNotEmpty &&
+                    original != (effect == 'entrada' ? 'compra' : 'venda')))) {
+          return PresetRejectedFile(
+            presetId: id,
+            reason:
+                'Linha ${rowCounter + 1} com direção de conversão inválida.',
+          );
+        }
         final type = _resolveTransactionType(rawOp, rawEffect);
 
         // Always use high-precision `quantidade`, ignoring rounded `quantidade_exibida_investidor10`.
-        final quantity = _readNum(raw, headerLookup, 'quantidade').abs();
-        final unitPrice = _readNum(raw, headerLookup, 'preco_unitario').abs();
-        var total = _readNum(raw, headerLookup, 'valor_total').abs();
-        if (total <= 0 &&
+        final quantity = _readNum(raw, headerLookup, 'quantidade');
+        final unitPrice = _readNum(raw, headerLookup, 'preco_unitario');
+        var total = _readNum(raw, headerLookup, 'valor_total');
+        if (_read(raw, headerLookup, 'valor_total').isEmpty &&
             !type.isCorporateEvent &&
             quantity > 0 &&
             unitPrice > 0) {
           total = quantity * unitPrice;
         }
 
+        final fees = _readNum(
+          raw,
+          headerLookup,
+          headerLookup.containsKey('taxas') ? 'taxas' : 'corretagem',
+        );
+        if ((rawCurrency.isNotEmpty &&
+                !const ['BRL', 'USD'].contains(rawCurrency.toUpperCase())) ||
+            [
+              quantity,
+              unitPrice,
+              total,
+              fees,
+            ].any((x) => !x.isFinite || x < 0) ||
+            DateTime.tryParse(date)?.toIso8601String().split('T').first !=
+                date) {
+          return PresetRejectedFile(
+            presetId: id,
+            reason:
+                'Linha ${rowCounter + 1} inválida. Confira data, moeda, sinais e taxas.',
+          );
+        }
         final rawFactor = _readNum(raw, headerLookup, 'fator_multiplicador');
         final eventFactor = rawFactor > 0 ? rawFactor : null;
 
@@ -115,7 +162,8 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
         final obs = _read(raw, headerLookup, 'observacoes');
 
         final notesParts = <String>[
-          if (rawOp.toLowerCase().startsWith('convers')) 'Conversão ($rawEffect)',
+          if (rawOp.toLowerCase().startsWith('convers'))
+            'Conversão ($rawEffect)',
           if (source.isNotEmpty) 'Fonte: $source',
           if (fatorEvento.isNotEmpty) 'Fator: $fatorEvento',
           if (vencimento.isNotEmpty) 'Vencimento: $vencimento',
@@ -151,15 +199,18 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
             quantity: quantity,
             unitPrice: unitPrice,
             totalBrl: total,
-            feesBrl: 0.0,
+            feesBrl: fees,
             notes: notes,
+            isConversion: isConversion,
             yieldCurve: yieldCurve,
             currency: currency,
             externalId: externalId,
             eventFactor: eventFactor,
             matchStatus: status,
             action: action,
-            reason: reason,
+            reason: currency == CurrencyCode.usd && !type.isCorporateEvent
+                ? '$reason · Total em USD. O arquivo não comprova o custo em reais.'
+                : reason,
           ),
         );
       }
@@ -206,13 +257,17 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
       !h.contains('tipo_operacao') &&
       !h.contains('tipo_registro') &&
       h.contains('ticker') &&
-      (h.contains('preco_medio') || h.contains('sinal_compra') || h.contains('saldo_brl'));
+      (h.contains('preco_medio') ||
+          h.contains('sinal_compra') ||
+          h.contains('saldo_brl'));
 
   static bool _isDividendsOnlySheet(Set<String> h) =>
       !h.contains('tipo_operacao') &&
       !h.contains('tipo_registro') &&
       ((h.contains('data_com') && h.contains('data_pagamento')) ||
-          (h.contains('ano') && h.contains('mes') && h.contains('valor_proventos')));
+          (h.contains('ano') &&
+              h.contains('mes') &&
+              h.contains('valor_proventos')));
 
   static String _read(
     Map<String, dynamic> row,
@@ -235,24 +290,7 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
   ) {
     final originalKey = lookup[normalizedKey];
     if (originalKey == null) return 0.0;
-    final raw = row[originalKey];
-    if (raw is num) return raw.toDouble();
-    if (raw is String) {
-      final cleaned = raw
-          .replaceAll('R\$', '')
-          .replaceAll('US\$', '')
-          .replaceAll('%', '')
-          .trim();
-      if (cleaned.isEmpty) return 0.0;
-      if (cleaned.contains(',') && cleaned.contains('.')) {
-        return double.tryParse(
-              cleaned.replaceAll('.', '').replaceAll(',', '.'),
-            ) ??
-            0.0;
-      }
-      return double.tryParse(cleaned.replaceAll(',', '.')) ?? 0.0;
-    }
-    return 0.0;
+    return parseImportNumber(row[originalKey]);
   }
 
   static CurrencyCode _resolveCurrency(String rawCurrency, String rawClass) {
@@ -296,7 +334,10 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
     if (pctCdi != null) {
       final val = double.tryParse(pctCdi.group(1)!.replaceAll(',', '.'));
       if (val != null && val > 0) {
-        return YieldCurveConfig(curveType: YieldCurveType.pctCdi, rateValue: val);
+        return YieldCurveConfig(
+          curveType: YieldCurveType.pctCdi,
+          rateValue: val,
+        );
       }
     }
 
@@ -319,8 +360,7 @@ final class Investidor10PresetDetector implements ImportPresetDetector {
 
   static String _normalizeDate(String raw) {
     if (raw.isEmpty) {
-      final now = DateTime.now();
-      return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      return '';
     }
     final br = RegExp(r'^(\d{2})/(\d{2})/(\d{4})').firstMatch(raw);
     if (br != null) {

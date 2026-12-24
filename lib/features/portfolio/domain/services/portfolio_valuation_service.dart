@@ -39,12 +39,14 @@ final class PortfolioValuationService {
           .toList(growable: false);
     }
 
-    return assets.map((asset) {
-      final weight = asset.balanceBrl > 0
-          ? (asset.balanceBrl / totalBalance) * 100.0
-          : 0.0;
-      return asset.copyWith(weightPct: weight);
-    }).toList(growable: false);
+    return assets
+        .map((asset) {
+          final weight = asset.balanceBrl > 0
+              ? (asset.balanceBrl / totalBalance) * 100.0
+              : 0.0;
+          return asset.copyWith(weightPct: weight);
+        })
+        .toList(growable: false);
   }
 
   /// Applies live exchange quotes to listed assets while strictly preserving
@@ -54,46 +56,61 @@ final class PortfolioValuationService {
     required Map<String, QuoteUpdateInput> quotes,
     double? usdBrlRate,
   }) {
-    final updated = assets.map((asset) {
-      if (asset.isCustomCurveAsset ||
-          asset.assetClass == AssetClass.rendaFixa ||
-          asset.assetClass == AssetClass.tesouro ||
-          asset.assetClass == AssetClass.previdenciaOutros) {
-        return asset;
-      }
+    final updated = assets
+        .map((asset) {
+          if (asset.pricing != null ||
+              asset.manualBalanceBrl != null ||
+              asset.isCustomCurveAsset ||
+              asset.assetClass == AssetClass.rendaFixa ||
+              asset.assetClass == AssetClass.tesouro ||
+              asset.assetClass == AssetClass.previdenciaOutros) {
+            return asset;
+          }
 
-      final quote = quotes[asset.ticker.toUpperCase()];
-      final effectiveFx = asset.currency == CurrencyCode.usd
-          ? (usdBrlRate ?? asset.fxRate)
-          : 1.0;
+          final quote = quotes[asset.ticker.toUpperCase()];
+          final effectiveFx = asset.currency == CurrencyCode.usd
+              ? (usdBrlRate ?? asset.fxRate)
+              : 1.0;
 
-      if (quote == null &&
-          (asset.currency != CurrencyCode.usd || usdBrlRate == null)) {
-        return asset;
-      }
+          if (quote == null &&
+              (asset.currency != CurrencyCode.usd || usdBrlRate == null)) {
+            return asset;
+          }
 
-      final isCryptoUsdToBrl = asset.assetClass == AssetClass.cripto &&
-          asset.currency == CurrencyCode.brl &&
-          quote?.currency?.toUpperCase() == 'USD';
-      final newPrice = quote != null
-          ? (isCryptoUsdToBrl
-              ? quote.price * (usdBrlRate ?? 5.72)
-              : quote.price)
-          : asset.currentPrice;
-      final newBalanceBrl = asset.quantity * newPrice * effectiveFx;
-      final personalReturn = asset.investedBrl > 0
-          ? ((newBalanceBrl - asset.investedBrl) / asset.investedBrl) * 100.0
-          : asset.personalReturnPct;
+          final isCryptoUsdToBrl =
+              asset.assetClass == AssetClass.cripto &&
+              asset.currency == CurrencyCode.brl &&
+              quote?.currency?.toUpperCase() == 'USD';
+          if (quote != null &&
+              (!quote.price.isFinite ||
+                  quote.price <= 0 ||
+                  (!isCryptoUsdToBrl &&
+                      quote.currency != null &&
+                      quote.currency!.toUpperCase() != asset.currency.code))) {
+            return asset;
+          }
+          if (isCryptoUsdToBrl && (usdBrlRate == null || usdBrlRate <= 0)) {
+            return asset;
+          }
+          final newPrice = quote != null
+              ? (isCryptoUsdToBrl ? quote.price * usdBrlRate! : quote.price)
+              : asset.currentPrice;
+          final newBalanceBrl = asset.quantity * newPrice * effectiveFx;
+          final personalReturn = asset.investedBrl > 0
+              ? ((newBalanceBrl - asset.investedBrl) / asset.investedBrl) *
+                    100.0
+              : asset.personalReturnPct;
 
-      return asset.copyWith(
-        currentPrice: newPrice,
-        fxRate: effectiveFx,
-        balanceBrl: newBalanceBrl,
-        priceChangePct: quote?.changePct ?? asset.priceChangePct,
-        personalReturnPct: personalReturn,
-        lastQuoteLabel: quote?.label ?? asset.lastQuoteLabel,
-      );
-    }).toList(growable: false);
+          return asset.copyWith(
+            currentPrice: newPrice,
+            fxRate: effectiveFx,
+            balanceBrl: newBalanceBrl,
+            priceChangePct: quote?.changePct ?? asset.priceChangePct,
+            personalReturnPct: personalReturn,
+            lastQuoteLabel: quote?.label ?? asset.lastQuoteLabel,
+          );
+        })
+        .toList(growable: false);
 
     return recalculateWeights(updated);
   }
@@ -112,8 +129,9 @@ final class PortfolioValuationService {
       case TransactionType.compra:
         final newQty = existing.quantity + quantity;
         final newAvgPrice = newQty > 0
-            ? ((existing.quantity * existing.avgPrice) + (quantity * unitPrice)) /
-                newQty
+            ? ((existing.quantity * existing.avgPrice) +
+                      (quantity * unitPrice)) /
+                  newQty
             : unitPrice;
         final newInvested = existing.investedBrl + totalBrl;
         final newBalance = newQty * existing.currentPrice * existing.fxRate;
@@ -196,7 +214,10 @@ final class PortfolioValuationService {
         );
 
       case TransactionType.grupamento:
-        final newQty = (existing.quantity - quantity).clamp(0.0, double.infinity);
+        final newQty = (existing.quantity - quantity).clamp(
+          0.0,
+          double.infinity,
+        );
         if (newQty <= 0.000001) return existing;
         final newAvgPrice = existing.investedBrl / newQty;
         final newBalance = newQty * existing.currentPrice * existing.fxRate;
@@ -228,37 +249,50 @@ final class PortfolioValuationService {
       0.0,
       (sum, a) => sum + a.investedBrl,
     );
-    final totalProfit = totalBalance - totalInvested;
-    final totalProfitPct =
-        totalInvested > 0 ? (totalProfit / totalInvested) * 100.0 : 0.0;
+    final comparable = normalizedAssets.where((asset) => !asset.hasPricingGap);
+    final comparableCost = comparable.fold<double>(
+      0,
+      (sum, asset) => sum + asset.investedBrl,
+    );
+    final totalProfit = comparable.fold<double>(
+      0,
+      (sum, asset) => sum + asset.balanceBrl - asset.investedBrl,
+    );
+    final totalProfitPct = comparableCost > 0
+        ? (totalProfit / comparableCost) * 100.0
+        : 0.0;
 
     // Weighted DY 12m & projected annual dividends
     var weightedDySum = 0.0;
     var projectedDividends = 0.0;
     for (final asset in normalizedAssets) {
-      final weightFraction =
-          totalBalance > 0 ? asset.balanceBrl / totalBalance : 0.0;
+      final weightFraction = totalBalance > 0
+          ? asset.balanceBrl / totalBalance
+          : 0.0;
       final dy = asset.dy12m ?? 0.0;
       weightedDySum += dy * weightFraction;
       projectedDividends += asset.balanceBrl * (dy / 100.0);
     }
 
     // Class allocations vs targets
-    final allocations = AssetClass.values.map((assetClass) {
-      final classBalance = normalizedAssets
-          .where((a) => a.assetClass == assetClass)
-          .fold<double>(0.0, (sum, a) => sum + a.balanceBrl);
-      final actualPct =
-          totalBalance > 0 ? (classBalance / totalBalance) * 100.0 : 0.0;
-      final targetPct = snapshot.classTargets[assetClass] ?? 0.0;
-      return ClassAllocationEntry(
-        assetClass: assetClass,
-        balanceBrl: classBalance,
-        actualPct: actualPct,
-        targetPct: targetPct,
-        deviationPp: actualPct - targetPct,
-      );
-    }).toList(growable: false);
+    final allocations = AssetClass.values
+        .map((assetClass) {
+          final classBalance = normalizedAssets
+              .where((a) => a.assetClass == assetClass)
+              .fold<double>(0.0, (sum, a) => sum + a.balanceBrl);
+          final actualPct = totalBalance > 0
+              ? (classBalance / totalBalance) * 100.0
+              : 0.0;
+          final targetPct = snapshot.classTargets[assetClass] ?? 0.0;
+          return ClassAllocationEntry(
+            assetClass: assetClass,
+            balanceBrl: classBalance,
+            actualPct: actualPct,
+            targetPct: targetPct,
+            deviationPp: actualPct - targetPct,
+          );
+        })
+        .toList(growable: false);
 
     // Movers & Top positions
     final listedAssets = normalizedAssets
@@ -266,11 +300,13 @@ final class PortfolioValuationService {
         .toList();
     final gainers = [...listedAssets]
       ..sort(
-        (a, b) => b.effectiveDailyChangePct.compareTo(a.effectiveDailyChangePct),
+        (a, b) =>
+            b.effectiveDailyChangePct.compareTo(a.effectiveDailyChangePct),
       );
     final losers = [...listedAssets]
       ..sort(
-        (a, b) => a.effectiveDailyChangePct.compareTo(b.effectiveDailyChangePct),
+        (a, b) =>
+            a.effectiveDailyChangePct.compareTo(b.effectiveDailyChangePct),
       );
     final topPositions = [...normalizedAssets]
       ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
@@ -280,6 +316,7 @@ final class PortfolioValuationService {
         .fold<double>(0.0, (sum, a) => sum + a.weightPct);
 
     final risk = const RiskCerradoService().compute(
+      report: snapshot.returnReport?['risk'] as Map?,
       assets: normalizedAssets,
       cerradoNotes: const {},
     );
@@ -289,19 +326,18 @@ final class PortfolioValuationService {
     final bffDivs = snapshot.dividendsSummary;
     final effectiveProjectedDividends =
         (bffDivs != null && bffDivs.projectedAnnualBrl > 0)
-            ? bffDivs.projectedAnnualBrl
-            : projectedDividends;
-    final effectiveWeightedDy = (bffDivs != null &&
-            bffDivs.projectedAnnualBrl > 0 &&
-            totalBalance > 0)
+        ? bffDivs.projectedAnnualBrl
+        : projectedDividends;
+    final effectiveWeightedDy =
+        (bffDivs != null && bffDivs.projectedAnnualBrl > 0 && totalBalance > 0)
         ? (bffDivs.projectedAnnualBrl / totalBalance) * 100.0
         : weightedDySum;
     final effectiveUpcomingDividends =
         (bffDivs != null && bffDivs.upcomingTotalBrl > 0)
-            ? bffDivs.upcomingTotalBrl
-            : (bffDivs != null && bffDivs.monthlyAverage12mBrl > 0
-                ? bffDivs.monthlyAverage12mBrl
-                : effectiveProjectedDividends / 12.0);
+        ? bffDivs.upcomingTotalBrl
+        : (bffDivs != null && bffDivs.monthlyAverage12mBrl > 0
+              ? bffDivs.monthlyAverage12mBrl
+              : effectiveProjectedDividends / 12.0);
 
     return PortfolioSummaryEntity(
       totalBalanceBrl: totalBalance,

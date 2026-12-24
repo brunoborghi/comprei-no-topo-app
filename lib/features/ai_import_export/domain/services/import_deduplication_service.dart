@@ -9,73 +9,111 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 final class ImportDeduplicationService {
   const ImportDeduplicationService();
 
+  /// Our workbook repeats dividends on another tab. Only the ledger is authoritative.
+  List<ImportPreviewRowEntity>? nativeLedger(
+    List<ParsedSheetData> sheets,
+    PortfolioSnapshot snapshot,
+  ) {
+    final ledger = sheets
+        .where(
+          (sheet) =>
+              (sheets.length == 1 || sheet.sheetName == 'Extrato') &&
+              sheet.headers
+                  .join(';')
+                  .startsWith(
+                    'Data;Grupo;Tipo;Ticker;Classe;Quantidade;Preco Unitario;Total BRL;Taxas BRL;',
+                  ),
+        )
+        .firstOrNull;
+    if (ledger == null) return null;
+    final source = [
+      ParsedSheetData(
+        sheetName: 'Extrato',
+        headers: ledger.headers,
+        rows: ledger.rows,
+      ),
+    ];
+    return buildPreviewRows(
+      sheets: source,
+      proposal: buildLocalHeuristicProposal(source),
+      existingSnapshot: snapshot,
+    );
+  }
+
   /// Builds a deterministic local header mapping when AI is unavailable or bypassed.
   ImportProposalEntity buildLocalHeuristicProposal(
     List<ParsedSheetData> sheets,
   ) {
-    final mappings = sheets.map((sheet) {
-      final lowerName = sheet.sheetName.toLowerCase();
-      final colMap = <String, String>{};
+    final mappings = sheets
+        .map((sheet) {
+          final lowerName = sheet.sheetName.toLowerCase();
+          final colMap = <String, String>{};
 
-      for (final h in sheet.headers) {
-        final norm = _normalizeHeader(h);
-        if (norm.contains('ticker') ||
-            norm.contains('codigo') ||
-            norm.contains('ativo') ||
-            norm.contains('papel')) {
-          colMap.putIfAbsent('ticker', () => h);
-        } else if (norm.contains('nome') || norm.contains('descricao')) {
-          colMap.putIfAbsent('name', () => h);
-        } else if (norm.contains('data') || norm.contains('date')) {
-          colMap.putIfAbsent('date', () => h);
-        } else if (norm.contains('tipo') || norm.contains('operacao')) {
-          colMap.putIfAbsent('type', () => h);
-        } else if (norm.contains('classe') || norm.contains('categoria')) {
-          colMap.putIfAbsent('assetClass', () => h);
-        } else if (norm.contains('qtd') ||
-            norm.contains('quant') ||
-            norm.contains('cotas')) {
-          colMap.putIfAbsent('quantity', () => h);
-        } else if (norm.contains('preco') ||
-            norm.contains('unitario') ||
-            norm.contains('pm')) {
-          colMap.putIfAbsent('unitPrice', () => h);
-        } else if (norm.contains('total') ||
-            norm.contains('valor') ||
-            norm.contains('saldo')) {
-          colMap.putIfAbsent('totalBrl', () => h);
-        } else if (norm.contains('taxa') || norm.contains('corretagem')) {
-          colMap.putIfAbsent('feesBrl', () => h);
-        } else if (norm.contains('obs') || norm.contains('nota')) {
-          colMap.putIfAbsent('notes', () => h);
-        }
-      }
+          for (final h in sheet.headers) {
+            final norm = _normalizeHeader(h);
+            if (norm.contains('ticker') ||
+                norm.contains('codigo') ||
+                norm.contains('ativo') ||
+                norm.contains('papel')) {
+              colMap.putIfAbsent('ticker', () => h);
+            } else if (norm.contains('nome') || norm.contains('descricao')) {
+              colMap.putIfAbsent('name', () => h);
+            } else if (norm.contains('data') || norm.contains('date')) {
+              colMap.putIfAbsent('date', () => h);
+            } else if (norm.contains('tipo') || norm.contains('operacao')) {
+              colMap.putIfAbsent('type', () => h);
+            } else if (norm.contains('classe') || norm.contains('categoria')) {
+              colMap.putIfAbsent('assetClass', () => h);
+            } else if (norm.contains('qtd') ||
+                norm.contains('quant') ||
+                norm.contains('cotas')) {
+              colMap.putIfAbsent('quantity', () => h);
+            } else if (norm.contains('preco') ||
+                norm.contains('unitario') ||
+                norm.contains('pm')) {
+              colMap.putIfAbsent('unitPrice', () => h);
+            } else if (norm.contains('total') ||
+                norm.contains('valor') ||
+                norm.contains('saldo')) {
+              colMap.putIfAbsent('totalBrl', () => h);
+            } else if (norm.contains('taxa') || norm.contains('corretagem')) {
+              colMap.putIfAbsent('feesBrl', () => h);
+            } else if (norm == 'moeda') {
+              colMap['currency'] = h;
+            } else if (norm.contains('obs') || norm.contains('nota')) {
+              colMap.putIfAbsent('notes', () => h);
+            }
+          }
 
-      String category = 'transactions';
-      String defaultType = TransactionType.compra.label;
-      if (lowerName.contains('provento') || lowerName.contains('dividendo')) {
-        category = 'dividends';
-        defaultType = TransactionType.dividendo.label;
-      } else if (lowerName.contains('posic') || lowerName.contains('carteira')) {
-        category = 'positions';
-      } else if (lowerName.contains('prev') || lowerName.contains('custom')) {
-        category = 'custom_products';
-        defaultType = TransactionType.aporte.label;
-      } else if (lowerName.contains('meta') || lowerName.contains('ir')) {
-        category = 'ignore';
-      }
+          String category = 'transactions';
+          String defaultType = TransactionType.compra.label;
+          if (lowerName.contains('provento') ||
+              lowerName.contains('dividendo')) {
+            category = 'dividends';
+            defaultType = TransactionType.dividendo.label;
+          } else if (lowerName.contains('posic') ||
+              lowerName.contains('carteira')) {
+            category = 'positions';
+          } else if (lowerName.contains('prev') ||
+              lowerName.contains('custom')) {
+            category = 'custom_products';
+            defaultType = TransactionType.aporte.label;
+          } else if (lowerName.contains('meta') || lowerName.contains('ir')) {
+            category = 'ignore';
+          }
 
-      return ImportSheetMappingEntity(
-        sheetName: sheet.sheetName,
-        category: colMap.containsKey('ticker') ? category : 'ignore',
-        confidence: colMap.containsKey('ticker') ? 'media' : 'baixa',
-        notes: 'Mapeamento heurístico local determinístico.',
-        currency: 'BRL',
-        defaultAssetClass: AssetClass.acoesBr.label,
-        defaultTransactionType: defaultType,
-        columnMap: colMap,
-      );
-    }).toList(growable: false);
+          return ImportSheetMappingEntity(
+            sheetName: sheet.sheetName,
+            category: colMap.containsKey('ticker') ? category : 'ignore',
+            confidence: colMap.containsKey('ticker') ? 'media' : 'baixa',
+            notes: 'Mapeamento heurístico local determinístico.',
+            currency: 'BRL',
+            defaultAssetClass: AssetClass.acoesBr.label,
+            defaultTransactionType: defaultType,
+            columnMap: colMap,
+          );
+        })
+        .toList(growable: false);
 
     return ImportProposalEntity(
       detectedSource: 'Mapeamento Local Determinístico',
@@ -88,7 +126,7 @@ final class ImportDeduplicationService {
   }
 
   /// Applies [proposal] across 100% of rows and tags each row as `novo`,
-  /// `duplicado` (default `ignorar`), or `conflito` (default `mesclar`).
+  /// `duplicado` (default `ignorar`), or `conflito` (default `ignorar`).
   List<ImportPreviewRowEntity> buildPreviewRows({
     required List<ParsedSheetData> sheets,
     required ImportProposalEntity proposal,
@@ -116,7 +154,7 @@ final class ImportDeduplicationService {
       final col = mapping.columnMap;
       for (final raw in sheet.rows) {
         final ticker = _readStr(raw[col['ticker']]).toUpperCase();
-        if (ticker.isEmpty) continue;
+        // Keep the original position even when a required field is missing.
 
         final name = _readStr(raw[col['name']], fallback: ticker);
         final date = _normalizeDate(_readStr(raw[col['date']]));
@@ -129,10 +167,26 @@ final class ImportDeduplicationService {
         final qty = _readNum(raw[col['quantity']]);
         final unitPrice = _readNum(raw[col['unitPrice']]);
         var totalBrl = _readNum(raw[col['totalBrl']]);
-        if (totalBrl <= 0 && qty > 0 && unitPrice > 0) {
+        if (_readStr(raw[col['totalBrl']]).isEmpty &&
+            qty > 0 &&
+            unitPrice > 0) {
           totalBrl = qty * unitPrice;
         }
+        final currency = _readStr(
+          raw[col['currency']],
+          fallback: mapping.currency,
+        ).toUpperCase();
         final feesBrl = _readNum(raw[col['feesBrl']]);
+        final invalid =
+            !const ['BRL', 'USD'].contains(currency) ||
+            [
+              qty,
+              unitPrice,
+              totalBrl,
+              feesBrl,
+            ].any((x) => !x.isFinite || x < 0) ||
+            ticker.isEmpty ||
+            DateTime.tryParse(date)?.toIso8601String().split('T').first != date;
         final notes = _readStr(raw[col['notes']]);
 
         final (status, action, reason) = reconcileRow(
@@ -149,21 +203,26 @@ final class ImportDeduplicationService {
         rows.add(
           ImportPreviewRowEntity(
             rowId: 'imp_${rowCounter++}',
+            currency: CurrencyCode.fromContract(
+              _readStr(raw[col['currency']], fallback: mapping.currency),
+            ),
             sheetName: sheet.sheetName,
             category: mapping.category,
             ticker: ticker,
             name: name,
-            date: date,
+            date: invalid ? '' : date,
             type: type,
             assetClass: assetClass,
-            quantity: qty,
-            unitPrice: unitPrice,
-            totalBrl: totalBrl,
-            feesBrl: feesBrl,
+            quantity: qty.isFinite ? qty : 0,
+            unitPrice: unitPrice.isFinite ? unitPrice : 0,
+            totalBrl: totalBrl.isFinite ? totalBrl : 0,
+            feesBrl: feesBrl.isFinite ? feesBrl : 0,
             notes: notes,
-            matchStatus: status,
-            action: action,
-            reason: reason,
+            matchStatus: invalid ? ImportMatchStatus.conflito : status,
+            action: invalid ? ImportRowAction.ignorar : action,
+            reason: invalid
+                ? 'Dados inválidos. Corrija o arquivo ou ignore a linha.'
+                : reason,
           ),
         );
       }
@@ -209,6 +268,9 @@ final class ImportDeduplicationService {
           feesBrl: tx.feesBrl,
           notes: tx.notes,
           yieldCurve: tx.yieldCurve,
+          currency: tx.currency,
+          externalId: tx.externalId,
+          eventFactor: tx.eventFactor,
           matchStatus: status,
           action: action,
           reason: reason,
@@ -244,6 +306,7 @@ final class ImportDeduplicationService {
             feesBrl: 0.0,
             notes: 'Restauração de posição',
             yieldCurve: asset.yieldCurve,
+            currency: asset.currency,
             matchStatus: status,
             action: action,
             reason: reason,
@@ -290,7 +353,7 @@ final class ImportDeduplicationService {
       }
       return (
         ImportMatchStatus.conflito,
-        ImportRowAction.mesclar,
+        ImportRowAction.ignorar,
         'Posição já existe com quantidade ou custo diferente.',
       );
     }
@@ -324,7 +387,7 @@ final class ImportDeduplicationService {
 
     return (
       ImportMatchStatus.conflito,
-      ImportRowAction.mesclar,
+      ImportRowAction.ignorar,
       'Existe lançamento na mesma data e tipo com valor divergente.',
     );
   }
@@ -348,29 +411,11 @@ final class ImportDeduplicationService {
     return s.isEmpty ? fallback : s;
   }
 
-  double _readNum(Object? raw) {
-    if (raw is num) return raw.toDouble();
-    if (raw is String) {
-      final cleaned = raw
-          .replaceAll('R\$', '')
-          .replaceAll('US\$', '')
-          .replaceAll('%', '')
-          .trim();
-      if (cleaned.contains(',') && cleaned.contains('.')) {
-        return double.tryParse(
-              cleaned.replaceAll('.', '').replaceAll(',', '.'),
-            ) ??
-            0.0;
-      }
-      return double.tryParse(cleaned.replaceAll(',', '.')) ?? 0.0;
-    }
-    return 0.0;
-  }
+  double _readNum(Object? raw) => parseImportNumber(raw);
 
   String _normalizeDate(String raw) {
     if (raw.isEmpty) {
-      final now = DateTime.now();
-      return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      return '';
     }
     final brMatch = RegExp(r'^(\d{2})/(\d{2})/(\d{4})').firstMatch(raw);
     if (brMatch != null) {
@@ -378,4 +423,23 @@ final class ImportDeduplicationService {
     }
     return raw.length >= 10 ? raw.substring(0, 10) : raw;
   }
+}
+
+/// Reject ambiguous grouping instead of silently converting malformed values to zero.
+double parseImportNumber(Object? raw) {
+  if (raw is num) return raw.toDouble();
+  var text = (raw?.toString() ?? '').trim();
+  if (text.isEmpty) {
+    return 0;
+  }
+  text = text.replaceFirst(RegExp(r'^(?:US|R)\$\s*'), '');
+  if (RegExp(r'^-?\d{1,3}(?:\.\d{3})+,\d+$').hasMatch(text)) {
+    text = text.replaceAll('.', '');
+  } else if (RegExp(r'^-?\d{1,3}(?:,\d{3})+\.\d+$').hasMatch(text)) {
+    text = text.replaceAll(',', '');
+  }
+  if (!RegExp(r'^-?\d+(?:[.,]\d+)?$').hasMatch(text)) {
+    return double.nan;
+  }
+  return double.tryParse(text.replaceAll(',', '.')) ?? double.nan;
 }

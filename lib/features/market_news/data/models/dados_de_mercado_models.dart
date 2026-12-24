@@ -63,56 +63,61 @@ final class MacroSnapshotModel {
 
   static MacroSnapshotEntity fromJson(Map<String, dynamic> json) {
     final rates = _asMap(json['currentRates']);
-    final focusRows = _asMapList(json['focus']).map((m) {
-      return MacroFocusRowEntity(
-        id: _toStr(m['id'], fallback: _toStr(m['indicator'])),
-        indicator: _toStr(m['indicator']),
-        unit: _toStr(m['unit'], fallback: '%'),
-        y2026: _toDouble(m['y2026']),
-        y2027: _toDouble(m['y2027']),
-        y2028: _toNullableDouble(m['y2028']),
-        y2029: _toNullableDouble(m['y2029']),
-        weeklyDelta: _toDouble(m['weeklyDelta']),
-        trend4w: _toStr(m['trend4w'], fallback: 'Estável'),
-      );
-    }).toList(growable: false);
+    final focusRows = _asMapList(json['focus'])
+        .map((m) {
+          return MacroFocusRowEntity(
+            id: _toStr(m['id'], fallback: _toStr(m['indicator'])),
+            indicator: _toStr(m['indicator']),
+            unit: _toStr(m['unit'], fallback: '%'),
+            y2026: _toNullableDouble(m['y2026']),
+            y2027: _toNullableDouble(m['y2027']),
+            y2028: _toNullableDouble(m['y2028']),
+            y2029: _toNullableDouble(m['y2029']),
+            weeklyDelta: _toNullableDouble(m['weeklyDelta']),
+            trend4w: _toStr(m['trend4w'], fallback: 'Estável'),
+          );
+        })
+        .toList(growable: false);
 
-    final curves = _asMapList(json['yieldCurves']).map((m) {
-      return YieldCurvePointEntity(
-        maturityMonths: _toInt(m['maturityMonths']),
-        label: _toStr(m['label']),
-        preRatePct: _toDouble(m['preRatePct']),
-        ipcaRealRatePct: _toDouble(m['ipcaRealRatePct']),
-        impliedInflationPct: _toDouble(m['impliedInflationPct']),
-      );
-    }).toList(growable: false);
+    final curves = _asMapList(json['yieldCurves'])
+        .map((m) {
+          return YieldCurvePointEntity(
+            maturityMonths: _toInt(m['maturityMonths']),
+            label: _toStr(m['label']),
+            preRatePct: _toDouble(m['preRatePct']),
+            ipcaRealRatePct: _toDouble(m['ipcaRealRatePct']),
+            provenance: _asMap(m['provenance']),
+            impliedInflationPct: _toDouble(m['impliedInflationPct']),
+          );
+        })
+        .toList(growable: false);
 
-    final history = _asMapList(json['history8w']).map((m) {
-      return MacroHistoryPointEntity(
-        week: _toStr(m['week']),
-        ipca2026: _toDouble(m['ipca2026']),
-        ipca2027: _toDouble(m['ipca2027']),
-        selic2026: _toDouble(m['selic2026']),
-        selic2027: _toDouble(m['selic2027']),
-        pib2026: _toDouble(m['pib2026']),
-        pib2027: _toDouble(m['pib2027']),
-        cambio2026: _toDouble(m['cambio2026']),
-        cambio2027: _toDouble(m['cambio2027']),
-      );
-    }).toList(growable: false);
+    final history = _asMapList(json['history8w'])
+        .map((m) {
+          return MacroHistoryPointEntity(
+            week: _toStr(m['week']),
+            ipca2026: _toDouble(m['ipca2026']),
+            ipca2027: _toDouble(m['ipca2027']),
+            selic2026: _toDouble(m['selic2026']),
+            selic2027: _toDouble(m['selic2027']),
+            pib2026: _toDouble(m['pib2026']),
+            pib2027: _toDouble(m['pib2027']),
+            cambio2026: _toDouble(m['cambio2026']),
+            cambio2027: _toDouble(m['cambio2027']),
+          );
+        })
+        .toList(growable: false);
 
     return MacroSnapshotEntity(
       source: _toStr(json['source'], fallback: 'reference'),
-      updatedAt: _toStr(
-        json['updatedAt'],
-        fallback: DateTime.now().toUtc().toIso8601String(),
-      ),
+      updatedAt: _toStr(json['updatedAt'], fallback: ''),
       referenceDate: _toStr(json['referenceDate']),
+      rateSources: _asMap(json['rateSources']),
       currentRates: MacroCurrentRatesEntity(
-        selicPct: _toDouble(rates['selicPct']),
-        cdiPct: _toDouble(rates['cdiPct']),
-        ipca12mPct: _toDouble(rates['ipca12mPct']),
-        usdBrl: _toDouble(rates['usdBrl']),
+        selicPct: _toNullableDouble(rates['selicPct']),
+        cdiPct: _toNullableDouble(rates['cdiPct']),
+        ipca12mPct: _toNullableDouble(rates['ipca12mPct']),
+        usdBrl: _toNullableDouble(rates['usdBrl']),
       ),
       focus: focusRows,
       yieldCurves: curves,
@@ -125,27 +130,28 @@ final class TreasurySnapshotModel {
   const TreasurySnapshotModel._();
 
   static TreasurySnapshotEntity fromJson(Map<String, dynamic> json) {
-    final bonds = _asMapList(json['bonds']).map((m) {
-      return TreasuryBondEntity(
-        id: _toStr(m['id'], fallback: _toStr(m['name'])),
-        name: _toStr(m['name']),
-        category: _toStr(m['category'], fallback: 'IPCA+'),
-        maturityDate: _toStr(m['maturityDate']),
-        annualRateLabel: _toStr(m['annualRateLabel']),
-        annualRatePct: _toDouble(m['annualRatePct']),
-        unitPriceBrl: _toDouble(m['unitPriceBrl']),
-        minInvestmentBrl: _toDouble(m['minInvestmentBrl']),
-        liquidity: _toStr(m['liquidity'], fallback: 'D+1'),
-        indexer: _toStr(m['indexer'], fallback: 'IPCA'),
-      );
-    }).toList(growable: false);
+    final bonds = _asMapList(json['bonds'])
+        .map((m) {
+          return TreasuryBondEntity(
+            id: _toStr(m['id'], fallback: _toStr(m['name'])),
+            name: _toStr(m['name']),
+            category: _toStr(m['category']),
+            provenance: _asMap(m['provenance']),
+            maturityDate: _toStr(m['maturityDate']),
+            annualRateLabel: _toStr(m['annualRateLabel']),
+            annualRatePct: _toDouble(m['annualRatePct']),
+            unitPriceBrl: _toDouble(m['unitPriceBrl']),
+            minInvestmentBrl: _toDouble(m['minInvestmentBrl']),
+            liquidity: _toStr(m['liquidity']),
+            priceKind: _toStr(m['priceKind'], fallback: 'reference'),
+            indexer: _toStr(m['indexer'], fallback: 'IPCA'),
+          );
+        })
+        .toList(growable: false);
 
     return TreasurySnapshotEntity(
       source: _toStr(json['source'], fallback: 'reference'),
-      updatedAt: _toStr(
-        json['updatedAt'],
-        fallback: DateTime.now().toUtc().toIso8601String(),
-      ),
+      updatedAt: _toStr(json['updatedAt'], fallback: ''),
       bonds: bonds,
     );
   }
@@ -156,23 +162,25 @@ final class InvestorFlowModel {
 
   static InvestorFlowEntity fromJson(Map<String, dynamic> json) {
     final totals = _asMap(json['totalsMn']);
-    final series = _asMapList(json['series']).map((m) {
-      return InvestorFlowPointEntity(
-        date: _toStr(m['date']),
-        foreignMn: _toDouble(m['foreignMn']),
-        institutionalMn: _toDouble(m['institutionalMn']),
-        individualMn: _toDouble(m['individualMn']),
-        othersMn: _toDouble(m['othersMn']),
-      );
-    }).toList(growable: false);
+    final series = _asMapList(json['series'])
+        .map((m) {
+          return InvestorFlowPointEntity(
+            date: _toStr(m['date']),
+            foreignMn: _toDouble(m['foreignMn']),
+            institutionalMn: _toDouble(m['institutionalMn']),
+            individualMn: _toDouble(m['individualMn']),
+            othersMn: _toDouble(m['othersMn']),
+          );
+        })
+        .toList(growable: false);
 
     return InvestorFlowEntity(
       source: _toStr(json['source'], fallback: 'reference'),
       range: _toStr(json['range'], fallback: '30d'),
-      updatedAt: _toStr(
-        json['updatedAt'],
-        fallback: DateTime.now().toUtc().toIso8601String(),
-      ),
+      updatedAt: _toStr(json['updatedAt'], fallback: ''),
+      retained: json['retained'] == true,
+      complete: json['complete'] == true,
+      frequency: _toStr(json['frequency'], fallback: 'unknown'),
       totalsMn: InvestorFlowTotalsEntity(
         foreignMn: _toDouble(totals['foreignMn']),
         institutionalMn: _toDouble(totals['institutionalMn']),
@@ -189,49 +197,57 @@ final class CvmFinancialsModel {
 
   static CvmFinancialsEntity fromJson(Map<String, dynamic> json) {
     final r = _asMap(json['ratios']);
-    final incomes = _asMapList(json['incomes']).map((m) {
-      return CvmIncomeRowEntity(
-        year: _toInt(m['year']),
-        period: _toStr(m['period'], fallback: '${_toInt(m['year'])}'),
-        revenueBn: _toDouble(m['revenueBn']),
-        grossProfitBn: _toNullableDouble(m['grossProfitBn']),
-        ebitdaBn: _toNullableDouble(m['ebitdaBn']),
-        ebitBn: _toNullableDouble(m['ebitBn']),
-        netIncomeBn: _toDouble(m['netIncomeBn']),
-        netMarginPct: _toDouble(m['netMarginPct']),
-      );
-    }).toList(growable: false);
+    final incomes = _asMapList(json['incomes'])
+        .map((m) {
+          return CvmIncomeRowEntity(
+            year: _toInt(m['year']),
+            period: _toStr(m['period'], fallback: '${_toInt(m['year'])}'),
+            revenueBn: _toDouble(m['revenueBn']),
+            grossProfitBn: _toNullableDouble(m['grossProfitBn']),
+            ebitdaBn: _toNullableDouble(m['ebitdaBn']),
+            ebitBn: _toNullableDouble(m['ebitBn']),
+            netIncomeBn: _toDouble(m['netIncomeBn']),
+            netMarginPct: _toNullableDouble(m['netMarginPct']),
+          );
+        })
+        .toList(growable: false);
 
-    final balances = _asMapList(json['balances']).map((m) {
-      return CvmBalanceRowEntity(
-        year: _toInt(m['year']),
-        totalAssetsBn: _toDouble(m['totalAssetsBn']),
-        cashAndEquivalentsBn: _toDouble(m['cashAndEquivalentsBn']),
-        grossDebtBn: _toDouble(m['grossDebtBn']),
-        netDebtBn: _toDouble(m['netDebtBn']),
-        equityBn: _toDouble(m['equityBn']),
-      );
-    }).toList(growable: false);
+    final balances = _asMapList(json['balances'])
+        .map((m) {
+          return CvmBalanceRowEntity(
+            year: _toInt(m['year']),
+            totalAssetsBn: _toNullableDouble(m['totalAssetsBn']),
+            cashAndEquivalentsBn: _toNullableDouble(m['cashAndEquivalentsBn']),
+            grossDebtBn: _toNullableDouble(m['grossDebtBn']),
+            netDebtBn: _toNullableDouble(m['netDebtBn']),
+            equityBn: _toNullableDouble(m['equityBn']),
+          );
+        })
+        .toList(growable: false);
 
-    final cashFlows = _asMapList(json['cashFlows']).map((m) {
-      return CvmCashFlowRowEntity(
-        year: _toInt(m['year']),
-        operatingCfBn: _toDouble(m['operatingCfBn']),
-        investingCfBn: _toDouble(m['investingCfBn']),
-        financingCfBn: _toDouble(m['financingCfBn']),
-        freeCashFlowBn: _toDouble(m['freeCashFlowBn']),
-      );
-    }).toList(growable: false);
+    final cashFlows = _asMapList(json['cashFlows'])
+        .map((m) {
+          return CvmCashFlowRowEntity(
+            year: _toInt(m['year']),
+            operatingCfBn: _toDouble(m['operatingCfBn']),
+            investingCfBn: _toDouble(m['investingCfBn']),
+            financingCfBn: _toDouble(m['financingCfBn']),
+            freeCashFlowBn: _toDouble(m['freeCashFlowBn']),
+          );
+        })
+        .toList(growable: false);
 
-    final docs = _asMapList(json['documents']).map((m) {
-      return CvmDocumentItemEntity(
-        id: _toStr(m['id']),
-        date: _toStr(m['date']),
-        category: _toStr(m['category']),
-        title: _toStr(m['title']),
-        url: _toNullableStr(m['url']),
-      );
-    }).toList(growable: false);
+    final docs = _asMapList(json['documents'])
+        .map((m) {
+          return CvmDocumentItemEntity(
+            id: _toStr(m['id']),
+            date: _toStr(m['date']),
+            category: _toStr(m['category']),
+            title: _toStr(m['title']),
+            url: _toNullableStr(m['url']),
+          );
+        })
+        .toList(growable: false);
 
     return CvmFinancialsEntity(
       ticker: _toStr(json['ticker']).toUpperCase(),
@@ -243,6 +259,8 @@ final class CvmFinancialsModel {
         fallback: DateTime.now().toUtc().toIso8601String(),
       ),
       ratios: CvmRatiosEntity(
+        fiscalYear: _toNullableInt(json['fiscalYear']),
+        reasons: Map<String, String>.from(json['reasons'] as Map? ?? const {}),
         roePct: _toNullableDouble(r['roePct']),
         roicPct: _toNullableDouble(r['roicPct']),
         netMarginPct: _toNullableDouble(r['netMarginPct']),
@@ -266,25 +284,29 @@ final class DumpStatusSummaryModel {
   /// Defensive parser aligned 1:1 with `normalizeDumpStatus` in
   /// `openspec/_web_ref/src/services/marketIntelligenceApi.ts`.
   static DumpStatusSummaryEntity fromJson(Map<String, dynamic> json) {
-    final datasets = _asMapList(json['datasets']).map((d) {
-      final key = _toStr(d['key']);
-      return DumpDatasetMetaEntity(
-        key: key,
-        label: _toStr(d['label'], fallback: key),
-        description: _toStr(d['description']),
-        expectedFilePrefix: _toStr(d['expectedFilePrefix'], fallback: key),
-        loaded: d['loaded'] == true,
-        fileName: _toNullableStr(d['fileName']),
-        ingestedAt: _toNullableStr(d['ingestedAt']),
-        recordCount: _toInt(d['recordCount']),
-        tickersIndexed: _toInt(d['tickersIndexed']),
-        bytesStored: _toInt(d['bytesStored']),
-      );
-    }).toList(growable: false);
+    final datasets = _asMapList(json['datasets'])
+        .map((d) {
+          final key = _toStr(d['key']);
+          return DumpDatasetMetaEntity(
+            key: key,
+            label: _toStr(d['label'], fallback: key),
+            description: _toStr(d['description']),
+            expectedFilePrefix: _toStr(d['expectedFilePrefix'], fallback: key),
+            loaded: d['loaded'] == true,
+            fileName: _toNullableStr(d['fileName']),
+            ingestedAt: _toNullableStr(d['ingestedAt']),
+            recordCount: _toInt(d['recordCount']),
+            tickersIndexed: _toInt(d['tickersIndexed']),
+            bytesStored: _toInt(d['bytesStored']),
+          );
+        })
+        .toList(growable: false);
 
     final computedLoaded = datasets.where((d) => d.loaded).length;
-    final computedRecords =
-        datasets.fold<int>(0, (sum, d) => sum + d.recordCount);
+    final computedRecords = datasets.fold<int>(
+      0,
+      (sum, d) => sum + d.recordCount,
+    );
 
     final loadedCount = _toInt(
       json['loadedCount'] ?? json['loadedDumpsCount'],

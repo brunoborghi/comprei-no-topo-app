@@ -69,14 +69,57 @@ void main() {
   });
 
   PortfolioBloc buildPortfolioBloc() => PortfolioBloc(
-        portfolioRepo,
-        marketRepo,
-        valuationService,
-        RecordTransactionUseCase(portfolioRepo, valuationService, curveEngine),
-        SaveClassTargetsUseCase(portfolioRepo),
-      );
+    portfolioRepo,
+    marketRepo,
+    valuationService,
+    RecordTransactionUseCase(portfolioRepo, valuationService, curveEngine),
+    SaveClassTargetsUseCase(portfolioRepo),
+  );
 
   group('PortfolioBloc', () {
+    test(
+      'grava alocação autenticada apenas após confirmação do repositório',
+      () async {
+        const goals = {AssetClass.acoesBr: 65.0, AssetClass.fiis: 35.0};
+        when(
+          () => portfolioRepo.saveClassTargets(
+            ownerId: 'u',
+            isAuthenticated: true,
+            targets: goals,
+            targetRevision: 0,
+          ),
+        ).thenAnswer((_) async => const Success(goals));
+        when(
+          () =>
+              portfolioRepo.watchPortfolio(ownerId: 'u', isAuthenticated: true),
+        ).thenAnswer((_) => Stream.value(sampleSnapshot));
+        final bloc = buildPortfolioBloc();
+        bloc.add(
+          const PortfolioSubscriptionRequested(
+            ownerId: 'u',
+            isAuthenticated: true,
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (s) => s.status == PortfolioLoadStatus.ready,
+        );
+        bloc.add(const PortfolioClassTargetsSaved(goals));
+        final done = await bloc.stream.firstWhere(
+          (s) => s.snapshot.classTargets[AssetClass.acoesBr] == 65,
+        );
+        expect(done.savingTargets, false);
+        expect(done.targetsError, isNull);
+        verify(
+          () => portfolioRepo.saveClassTargets(
+            ownerId: 'u',
+            isAuthenticated: true,
+            targets: goals,
+            targetRevision: 0,
+          ),
+        ).called(1);
+        await bloc.close();
+      },
+    );
     blocTest<PortfolioBloc, PortfolioState>(
       'subscribes to portfolio stream and computes summary KPIs',
       build: () {
@@ -95,8 +138,11 @@ void main() {
         ),
       ),
       expect: () => [
-        isA<PortfolioState>()
-            .having((s) => s.status, 'status', PortfolioLoadStatus.loading),
+        isA<PortfolioState>().having(
+          (s) => s.status,
+          'status',
+          PortfolioLoadStatus.loading,
+        ),
         isA<PortfolioState>()
             .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
             .having(
@@ -104,8 +150,11 @@ void main() {
               'totalBalanceBrl',
               closeTo(3000.0, 0.01),
             ),
-        isA<PortfolioState>()
-            .having((s) => s.status, 'status', PortfolioLoadStatus.refreshing),
+        isA<PortfolioState>().having(
+          (s) => s.status,
+          'status',
+          PortfolioLoadStatus.refreshing,
+        ),
         isA<PortfolioState>()
             .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
             .having(
@@ -116,49 +165,55 @@ void main() {
       ],
     );
 
-    blocTest<PortfolioBloc, PortfolioState>(
-      'recalculates balance and KPIs when live quotes arrive',
-      build: () {
-        when(() => marketRepo.fetchQuotes(any())).thenAnswer(
-          (_) async => Success(
-            MarketQuotesBatchEntity(
-              quotes: {
-                'ITUB4': LiveQuoteEntity(
-                  ticker: 'ITUB4',
-                  price: 40.0,
-                  changePct: 3.2,
-                  currency: 'BRL',
-                  source: 'brapi',
-                  updatedAt: now,
-                ),
-              },
-              liveCount: 1,
-              requestedCount: 4,
-              fetchedAt: now,
+    for (final operational in [true, false]) {
+      blocTest<PortfolioBloc, PortfolioState>(
+        'revalues only operational quotes · operational=$operational',
+        build: () {
+          when(() => marketRepo.fetchQuotes(any())).thenAnswer(
+            (_) async => Success(
+              MarketQuotesBatchEntity(
+                quotes: {
+                  'ITUB4': LiveQuoteEntity(
+                    ticker: 'ITUB4',
+                    clock: {'operational': operational},
+                    price: 40.0,
+                    changePct: 3.2,
+                    currency: 'BRL',
+                    source: 'brapi',
+                    updatedAt: now,
+                  ),
+                },
+                liveCount: 1,
+                requestedCount: 4,
+                fetchedAt: now,
+              ),
             ),
+          );
+          return buildPortfolioBloc();
+        },
+        seed: () => PortfolioState(
+          status: PortfolioLoadStatus.ready,
+          snapshot: sampleSnapshot,
+          summary: valuationService.computeSummary(sampleSnapshot),
+        ),
+        act: (bloc) => bloc.add(const PortfolioLiveQuotesRequested()),
+        expect: () => [
+          isA<PortfolioState>().having(
+            (s) => s.status,
+            'status',
+            PortfolioLoadStatus.refreshing,
           ),
-        );
-        return buildPortfolioBloc();
-      },
-      seed: () => PortfolioState(
-        status: PortfolioLoadStatus.ready,
-        snapshot: sampleSnapshot,
-        summary: valuationService.computeSummary(sampleSnapshot),
-      ),
-      act: (bloc) => bloc.add(const PortfolioLiveQuotesRequested()),
-      expect: () => [
-        isA<PortfolioState>()
-            .having((s) => s.status, 'status', PortfolioLoadStatus.refreshing),
-        isA<PortfolioState>()
-            .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
-            .having((s) => s.isLiveMarketConnected, 'live', isTrue)
-            .having(
-              (s) => s.summary?.totalBalanceBrl,
-              'totalBalanceBrl',
-              closeTo(4000.0, 0.01),
-            ),
-      ],
-    );
+          isA<PortfolioState>()
+              .having((s) => s.status, 'status', PortfolioLoadStatus.ready)
+              .having((s) => s.isLiveMarketConnected, 'live', operational)
+              .having(
+                (s) => s.summary?.totalBalanceBrl,
+                'totalBalanceBrl',
+                closeTo(operational ? 4000.0 : 3000.0, 0.01),
+              ),
+        ],
+      );
+    }
 
     blocTest<PortfolioBloc, PortfolioState>(
       'rejects class targets that do not sum to 100%',
@@ -170,6 +225,7 @@ void main() {
         }),
       ),
       expect: () => [
+        isA<PortfolioState>().having((s) => s.savingTargets, 'saving', true),
         isA<PortfolioState>().having(
           (s) => s.errorMessage,
           'errorMessage',
@@ -202,8 +258,11 @@ void main() {
       },
       wait: const Duration(milliseconds: 420),
       expect: () => [
-        isA<MarketSearchState>()
-            .having((s) => s.status, 'status', MarketSearchStatus.searching),
+        isA<MarketSearchState>().having(
+          (s) => s.status,
+          'status',
+          MarketSearchStatus.searching,
+        ),
         isA<MarketSearchState>()
             .having((s) => s.status, 'status', MarketSearchStatus.ready)
             .having((s) => s.results.length, 'results.length', 1),

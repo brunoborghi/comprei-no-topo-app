@@ -3,12 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Placeholder block used while the first response of a surface is pending.
 class CntSkeleton extends StatelessWidget {
-  const CntSkeleton({
-    super.key,
-    this.height = 16,
-    this.width,
-    this.radius = 8,
-  });
+  const CntSkeleton({super.key, this.height = 16, this.width, this.radius = 0});
 
   final double height;
   final double? width;
@@ -29,35 +24,6 @@ class CntSkeleton extends StatelessWidget {
   }
 }
 
-/// First-load skeleton for lists and cards. Refresh keeps prior content.
-class CntListSkeleton extends StatelessWidget {
-  const CntListSkeleton({
-    super.key,
-    this.rows = 6,
-    this.label = 'Carregando',
-  });
-
-  final int rows;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: label,
-      child: Column(
-        key: const Key('cnt-list-skeleton'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < rows; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            const CntSkeleton(height: 52),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Compact loading mark for an in-place refresh that already has data.
 class CntRefreshMark extends StatelessWidget {
   const CntRefreshMark({super.key});
@@ -72,4 +38,37 @@ class CntRefreshMark extends StatelessWidget {
       ),
     );
   }
+}
+
+class CntLoadFailure extends StatelessWidget {
+  const CntLoadFailure({
+    super.key,
+    required this.subject,
+    required this.onRetry,
+    this.stale = false,
+  });
+  final String subject;
+  final VoidCallback onRetry;
+  final bool stale;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          stale
+              ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
+              : 'Não foi possível carregar $subject.',
+          style: context.cntText.body,
+        ),
+        OutlinedButton(
+          onPressed: onRetry,
+          child: const Text('Tentar novamente'),
+        ),
+      ],
+    ),
+  );
 }

@@ -84,10 +84,14 @@ final class AiAnalystState extends Equatable {
   }) {
     return AiAnalystState(
       assetStatus: assetStatus ?? this.assetStatus,
-      assetAnalysis: assetAnalysis ?? this.assetAnalysis,
+      assetAnalysis: assetStatus == AiLoadStatus.loading
+          ? null
+          : assetAnalysis ?? this.assetAnalysis,
       assetError: clearAssetError ? null : (assetError ?? this.assetError),
       briefingStatus: briefingStatus ?? this.briefingStatus,
-      briefing: briefing ?? this.briefing,
+      briefing: briefingStatus == AiLoadStatus.loading
+          ? null
+          : briefing ?? this.briefing,
       briefingError:
           clearBriefingError ? null : (briefingError ?? this.briefingError),
     );
@@ -109,11 +113,11 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
   AiAnalystBloc(this._repository) : super(const AiAnalystState()) {
     on<AiAssetAnalysisRequested>(
       _onAssetAnalysisRequested,
-      transformer: droppable(),
+      transformer: restartable(),
     );
     on<AiMarketBriefingRequested>(
       _onMarketBriefingRequested,
-      transformer: droppable(),
+      transformer: restartable(),
     );
   }
 
@@ -136,6 +140,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       forceRefresh: event.forceRefresh,
     );
 
+    if (isClosed || emit.isDone) return;
     result.fold(
       onSuccess: (analysis) => emit(
         state.copyWith(
@@ -172,6 +177,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       forceRefresh: event.forceRefresh,
     );
 
+    if (isClosed || emit.isDone) return;
     result.fold(
       onSuccess: (briefing) => emit(
         state.copyWith(

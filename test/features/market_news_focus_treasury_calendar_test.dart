@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -22,6 +23,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -45,6 +47,312 @@ class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
 
 void main() {
   final now = DateTime.utc(2026, 12, 18);
+  test(
+    'Feed disponível enquanto Focus e calendário continuam pendentes',
+    () async {
+      final repo = _MockLiveMarketRepo();
+      final focus = Completer<Result<FocusBulletinEntity>>();
+      final calendar = Completer<Result<List<MarketEventEntity>>>();
+      when(() => repo.fetchFocusIndicators()).thenAnswer((_) => focus.future);
+      when(
+        () => repo.fetchMarketCalendar(
+          tickers: any(named: 'tickers'),
+          from: any(named: 'from'),
+          to: any(named: 'to'),
+          category: any(named: 'category'),
+        ),
+      ).thenAnswer((_) => calendar.future);
+      final item = NewsItemModel.fromJson({
+        'title': 'Notícia sem data',
+        'publishedAt': 'inválida',
+      }).entity;
+      expect(item.publishedAt, isNull);
+      when(
+        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+      ).thenAnswer((_) async => Success([item]));
+      final bloc = NewsFocusBloc(repo);
+      bloc.add(const NewsFocusLoaded(portfolioTickers: []));
+      final ready = await bloc.stream.firstWhere(
+        (s) => s.status == NewsFocusStatus.ready,
+      );
+      expect(ready.visibleNews.single, item);
+      expect(ready.focusPending && ready.calendarPending, isTrue);
+      focus.complete(const Err(ServerFailure(message: 'erro')));
+      calendar.complete(const Success([]));
+      final done = await bloc.stream.firstWhere(
+        (s) => !s.focusPending && !s.calendarPending,
+      );
+      expect(done.focusFailed, isTrue);
+      expect(done.calendarFailed, isFalse);
+      expect(done.visibleNews.single, item);
+      await bloc.close();
+    },
+  );
+  test('late response cannot bring back cleared portfolio', () async {
+    final repo = _MockLiveMarketRepo();
+    final pending = Completer<Result<List<NewsItemEntity>>>();
+    final started = Completer<void>();
+    when(() => repo.fetchFocusIndicators())
+        .thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
+    when(
+      () => repo.fetchMarketCalendar(
+        tickers: any(named: 'tickers'),
+        from: any(named: 'from'),
+        to: any(named: 'to'),
+        category: any(named: 'category'),
+      ),
+    ).thenAnswer((_) async => const Success([]));
+    when(() => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')))
+        .thenAnswer((call) async {
+          if ((call.namedArguments[#portfolioTickers] as List).isNotEmpty) {
+            started.complete();
+            return pending.future;
+          }
+          return const Success([]);
+        });
+    final bloc = NewsFocusBloc(repo);
+    addTearDown(bloc.close);
+    bloc.add(const NewsFocusLoaded(portfolioTickers: ['PETR4']));
+    await started.future;
+    final cleared = bloc.stream.firstWhere(
+      (s) => s.portfolioTickers.isEmpty && s.status == NewsFocusStatus.ready,
+    );
+    bloc.add(const NewsFocusLoaded(portfolioTickers: []));
+    await cleared;
+    pending.complete(
+      Success([
+        NewsItemModel.fromJson({'title': 'Anterior'}).entity,
+      ]),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.allNews, isEmpty);
+    expect(bloc.state.portfolioTickers, isEmpty);
+  });
+  testWidgets('filter survives detail and return with direct link', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final rows = [
+      for (final title in ['Resultado Alpha', 'Resultado Beta'])
+        NewsItemModel.fromJson({
+          'id': title,
+          'title': title,
+          'link': 'https://example.org/a',
+        }).entity,
+    ];
+    await _pumpNewsPage(
+      tester,
+      NewsFocusState(
+        status: NewsFocusStatus.ready,
+        visibleNews: rows,
+        allNews: rows,
+      ),
+    );
+    final search = find.byType(EditableText).first;
+    await tester.enterText(search, 'Alpha');
+    await tester.pumpAndSettle();
+    expect(find.text('Resultado Beta'), findsNothing);
+    await tester.tap(find.text('Resultado Alpha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ler na fonte'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar detalhes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resultado Alpha'), findsOneWidget);
+    expect(find.text('Resultado Beta'), findsNothing);
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    expect(find.text('Resultado Beta'), findsOneWidget);
+  });
+  for (final dark in [false, true]) {
+    for (final width in [390.0, 1440.0]) {
+      testWidgets('Detalhes sem datas válidas $width dark=$dark', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final news = NewsItemModel.fromJson({'title': 'Manchete sintética'})
+            .entity;
+        const event = MarketEventEntity(
+          id: 'x',
+          date: '2026-02-30',
+          title: 'Evento sintético',
+          category: 'Copom',
+        );
+        await _pumpNewsPage(
+          tester,
+          NewsFocusState(
+            status: NewsFocusStatus.ready,
+            visibleNews: [news],
+            allNews: [news],
+            allEvents: const [event],
+            visibleEvents: const [event],
+          ),
+          dark: dark,
+        );
+        await tester.tap(find.text('Manchete sintética'));
+        await tester.pumpAndSettle();
+        expect(find.text('Publicação sem data informada'), findsOneWidget);
+        expect(find.text('Ler na fonte'), findsNothing);
+        await tester.tap(find.byTooltip('Fechar detalhes'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Calendário de Mercado'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Evento sintético'));
+        await tester.pumpAndSettle();
+        expect(find.text('Data · Data a confirmar'), findsOneWidget);
+        await tester.tap(find.byTooltip('Fechar detalhes'));
+        await tester.pumpAndSettle();
+        expect(find.text('Evento sintético'), findsOneWidget);
+        await tester.tap(find.text('Notícias').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Manchete sintética'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+  for (final dark in [false, true]) {
+    for (final width in [390.0, 1200.0]) {
+      for (final calendar in [false, true]) {
+        testWidgets(
+          'Recuperação de feed calendário=$calendar $width dark=$dark',
+          (tester) async {
+            tester.view.physicalSize = Size(width, 844);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            final headline = NewsItemEntity(
+              id: '1',
+              title: 'Manchete preservada',
+              publisher: 'B3',
+              link: '',
+              publishedAt: now,
+              category: 'Macro',
+              relatedTickers: const [],
+              source: 'rss',
+            );
+            final repo = _MockLiveMarketRepo();
+            var news = Completer<Result<List<NewsItemEntity>>>();
+            var events = Completer<Result<List<MarketEventEntity>>>();
+            when(
+              () => repo.fetchNews(
+                portfolioTickers: any(named: 'portfolioTickers'),
+              ),
+            ).thenAnswer((_) => news.future);
+            when(() => repo.fetchFocusIndicators()).thenAnswer(
+              (_) async => const Success(
+                FocusBulletinEntity(
+                  indicators: [],
+                  source: 'bcb',
+                  updatedAt: '',
+                ),
+              ),
+            );
+            when(
+              () => repo.fetchMarketCalendar(
+                tickers: any(named: 'tickers'),
+                from: any(named: 'from'),
+                to: any(named: 'to'),
+                category: any(named: 'category'),
+              ),
+            ).thenAnswer((_) => events.future);
+
+            final bloc = NewsFocusBloc(repo);
+            await _pumpNewsPage(
+              tester,
+              const NewsFocusState(),
+              newsBloc: bloc,
+              dark: dark,
+            );
+            if (calendar) {
+              await tester.tap(find.text('Calendário de Mercado'));
+              await tester.pump();
+            }
+            const event = MarketEventEntity(
+              id: 'copom',
+              date: '2026-12-08',
+              title: 'Reunião do Copom',
+              category: 'Copom',
+            );
+            final skeleton = find.byKey(const Key('cnt-list-skeleton'));
+            final content = find.text(
+              calendar ? 'Reunião do Copom' : 'Manchete preservada',
+            );
+            final retry = find.text('Tentar novamente');
+            Future<void> resolve({
+              bool failed = false,
+              bool empty = false,
+            }) async {
+              events.complete(
+                failed && calendar
+                    ? const Err(NetworkFailure())
+                    : Success([if (!empty) event]),
+              );
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 100));
+              news.complete(
+                failed && !calendar
+                    ? const Err(NetworkFailure())
+                    : Success([if (!empty) headline]),
+              );
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 100));
+              expect(bloc.state.calendarFailed, failed && calendar);
+              expect(
+                bloc.state.status == NewsFocusStatus.failure,
+                failed && !calendar,
+              );
+            }
+
+            Future<void> reload({bool tap = false}) async {
+              events = Completer();
+              news = Completer();
+              if (tap) {
+                await tester.ensureVisible(retry);
+                await tester.pumpAndSettle();
+                await tester.tap(retry);
+              } else {
+                bloc.add(const NewsFocusLoaded(portfolioTickers: []));
+              }
+              await tester.pump();
+              await tester.pump(const Duration(seconds: 6));
+            }
+
+            await tester.pump(const Duration(seconds: 6));
+            expect(skeleton, findsOneWidget);
+            await resolve(failed: true);
+            expect(skeleton, findsNothing);
+            expect(retry, findsOneWidget);
+            expect(find.text('Nenhum evento encontrado.'), findsNothing);
+            await reload(tap: true);
+            expect(skeleton, findsOneWidget);
+            await resolve();
+            expect(content, findsWidgets);
+            await reload();
+            expect(content, findsWidgets);
+            expect(skeleton, findsNothing);
+            await resolve(failed: true);
+            expect(content, findsWidgets);
+            expect(retry, findsOneWidget);
+            await reload(tap: true);
+            await resolve(empty: true);
+            expect(retry, findsNothing);
+            expect(content, findsNothing);
+            expect(
+              find.text(
+                calendar
+                    ? 'Nenhum evento encontrado.'
+                    : 'Nenhuma notícia disponível no momento.',
+              ),
+              findsOneWidget,
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
 
   PortfolioAssetEntity asset({
     required String ticker,
@@ -87,8 +395,9 @@ void main() {
     registerFallbackValue(const NewsCalendarCategoryChanged(null));
   });
 
-  testWidgets('FIIs escondem ações e cada FII mostra só ticker e variação',
-      (tester) async {
+  testWidgets('FIIs escondem ações e cada FII mostra só ticker e variação', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -143,8 +452,9 @@ void main() {
     expect(find.text('dia'), findsWidgets);
   });
 
-  testWidgets('chip da carteira rotula fechamento com mercado fechado',
-      (tester) async {
+  testWidgets('chip da carteira rotula fechamento com mercado fechado', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -213,11 +523,7 @@ void main() {
         range: any(named: 'range'),
         interval: any(named: 'interval'),
       ),
-    ).thenAnswer(
-      (_) async => const Err(
-        ServerFailure(message: 'offline'),
-      ),
-    );
+    ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
 
     final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
       ..add(const LiveMarketStarted());
@@ -233,8 +539,9 @@ void main() {
     await reopened.close();
   });
 
-  testWidgets('aplicar Nasdaq na faixa com o gráfico aberto atualiza o strip',
-      (tester) async {
+  testWidgets('aplicar Nasdaq na faixa com o gráfico aberto atualiza o strip', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -270,9 +577,7 @@ void main() {
         range: any(named: 'range'),
         interval: any(named: 'interval'),
       ),
-    ).thenAnswer(
-      (_) async => const Err(ServerFailure(message: 'offline')),
-    );
+    ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
 
     final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
       ..add(const LiveMarketStarted());
@@ -369,8 +674,9 @@ void main() {
     expect(chartBuilds, 1);
   });
 
-  testWidgets('segunda página de notícias no desktop mostra o próximo lote',
-      (tester) async {
+  testWidgets('segunda página de notícias no desktop mostra o próximo lote', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -480,71 +786,69 @@ void main() {
     expect(find.textContaining('9,00'), findsWidgets);
   });
 
-  testWidgets('primeira carga de notícias mostra skeleton e o refresh preserva a manchete',
-      (tester) async {
-    tester.view.physicalSize = const Size(1200, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'primeira carga de notícias mostra skeleton e o refresh preserva a manchete',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    final headline = NewsItemEntity(
-      id: '1',
-      title: 'Manchete preservada',
-      publisher: 'B3',
-      link: '',
-      publishedAt: now,
-      category: 'Macro',
-      relatedTickers: const [],
-      source: 'rss',
-    );
-    final repo = _MockLiveMarketRepo();
-    final firstNews = Completer<Result<List<NewsItemEntity>>>();
-    final refreshNews = Completer<Result<List<NewsItemEntity>>>();
-    var newsCalls = 0;
-    when(
-      () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
-    ).thenAnswer((_) {
-      newsCalls += 1;
-      return newsCalls == 1 ? firstNews.future : refreshNews.future;
-    });
-    when(() => repo.fetchFocusIndicators()).thenAnswer(
-      (_) async => const Success(
-        FocusBulletinEntity(indicators: [], source: 'bcb', updatedAt: ''),
-      ),
-    );
-    when(
-      () => repo.fetchMarketCalendar(
-        tickers: any(named: 'tickers'),
-        from: any(named: 'from'),
-        to: any(named: 'to'),
-        category: any(named: 'category'),
-      ),
-    ).thenAnswer((_) async => const Success(<MarketEventEntity>[]));
+      final headline = NewsItemEntity(
+        id: '1',
+        title: 'Manchete preservada',
+        publisher: 'B3',
+        link: '',
+        publishedAt: now,
+        category: 'Macro',
+        relatedTickers: const [],
+        source: 'rss',
+      );
+      final repo = _MockLiveMarketRepo();
+      final firstNews = Completer<Result<List<NewsItemEntity>>>();
+      final refreshNews = Completer<Result<List<NewsItemEntity>>>();
+      var newsCalls = 0;
+      when(
+        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+      ).thenAnswer((_) {
+        newsCalls += 1;
+        return newsCalls == 1 ? firstNews.future : refreshNews.future;
+      });
+      when(() => repo.fetchFocusIndicators()).thenAnswer(
+        (_) async => const Success(
+          FocusBulletinEntity(indicators: [], source: 'bcb', updatedAt: ''),
+        ),
+      );
+      when(
+        () => repo.fetchMarketCalendar(
+          tickers: any(named: 'tickers'),
+          from: any(named: 'from'),
+          to: any(named: 'to'),
+          category: any(named: 'category'),
+        ),
+      ).thenAnswer((_) async => const Success(<MarketEventEntity>[]));
 
-    final newsBloc = NewsFocusBloc(repo);
-    await _pumpNewsPage(
-      tester,
-      const NewsFocusState(),
-      newsBloc: newsBloc,
-    );
-    await tester.pump();
-    expect(find.byKey(const Key('cnt-list-skeleton')), findsWidgets);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Manchete preservada'), findsNothing);
+      final newsBloc = NewsFocusBloc(repo);
+      await _pumpNewsPage(tester, const NewsFocusState(), newsBloc: newsBloc);
+      await tester.pump();
+      expect(find.byKey(const Key('cnt-list-skeleton')), findsWidgets);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Manchete preservada'), findsNothing);
 
-    firstNews.complete(Success([headline]));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 40));
-    expect(find.text('Manchete preservada'), findsOneWidget);
+      firstNews.complete(Success([headline]));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(find.text('Manchete preservada'), findsOneWidget);
 
-    await tester.tap(find.text('Atualizar').first);
-    await tester.pump();
-    expect(find.text('Manchete preservada'), findsOneWidget);
-    expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
+      await tester.tap(find.text('Atualizar').first);
+      await tester.pump();
+      expect(find.text('Manchete preservada'), findsOneWidget);
+      expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
 
-    refreshNews.complete(Success([headline]));
-    await tester.pump();
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      refreshNews.complete(Success([headline]));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('abrir Fluxo não lista títulos do Tesouro', (tester) async {
     tester.view.physicalSize = const Size(1200, 1000);
@@ -596,9 +900,7 @@ void main() {
         child: MaterialApp(
           theme: CntTheme.light(),
           home: const Scaffold(
-            body: TreasuryAndInvestorFlowTab(
-              section: TreasuryFlowSection.flow,
-            ),
+            body: TreasuryAndInvestorFlowTab(section: TreasuryFlowSection.flow),
           ),
         ),
       ),
@@ -609,6 +911,32 @@ void main() {
     expect(find.textContaining('Fluxo de Investidores B3'), findsOneWidget);
     expect(find.text('Atualizar'), findsOneWidget);
     expect(find.text('30D'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    final initial = cubit.state;
+    when(() => cubit.state).thenReturn(
+      initial.copyWith(
+        treasury: TreasurySnapshotEntity(
+          source: 'reference',
+          updatedAt: '',
+          bonds: initial.treasury!.bonds,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      BlocProvider<MarketIntelligenceCubit>.value(
+        value: cubit,
+        child: MaterialApp(
+          theme: CntTheme.light(),
+          home: const Scaffold(body: TreasuryAndInvestorFlowTab()),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('+ Aportar'), findsNothing);
+    expect(find.textContaining('Dados ilustrativos'), findsOneWidget);
+    await tester.tap(find.text('Tesouro Selic 2029'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vencimento · 01/03/2029'), findsOneWidget);
   });
 
   testWidgets('calendário da carteira mantém WEGE3 e macro', (tester) async {
@@ -657,12 +985,11 @@ void main() {
       if (event is NewsCalendarPortfolioOnlyToggled) {
         final visible = event.onlyPortfolio
             ? events
-                .where(
-                  (e) =>
-                      e.ticker == null ||
-                      e.ticker!.toUpperCase() == 'WEGE3',
-                )
-                .toList(growable: false)
+                  .where(
+                    (e) =>
+                        e.ticker == null || e.ticker!.toUpperCase() == 'WEGE3',
+                  )
+                  .toList(growable: false)
             : events;
         current = NewsFocusState(
           status: NewsFocusStatus.ready,
@@ -690,14 +1017,17 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Somente minha carteira'));
     await tester.pump();
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Provento WEGE3'), findsOneWidget);
     expect(find.text('Reunião do Copom'), findsOneWidget);
     expect(find.text('Provento ITUB4'), findsNothing);
   });
 
-  testWidgets('calendário filtra Copom, Fed, balanços e datas-com',
-      (tester) async {
+  testWidgets('calendário filtra Copom, Fed, balanços e datas-com', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -750,8 +1080,8 @@ void main() {
         final visible = event.category == null
             ? events
             : events
-                .where((e) => e.category == event.category)
-                .toList(growable: false);
+                  .where((e) => e.category == event.category)
+                  .toList(growable: false);
         current = NewsFocusState(
           status: NewsFocusStatus.ready,
           portfolioTickers: const ['WEGE3'],
@@ -781,21 +1111,35 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Fed'));
     await tester.pump();
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
     expect(find.text('Reunião do FOMC'), findsOneWidget);
     expect(find.text('Reunião do Copom'), findsNothing);
 
+    await tester.tap(find.text('Filtros'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Balanços'));
     await tester.pump();
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
     expect(find.text('Balanço WEGE3'), findsOneWidget);
     expect(find.text('Reunião do FOMC'), findsNothing);
 
+    await tester.tap(find.text('Filtros'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Datas-Com'));
     await tester.pump();
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
     expect(find.text('Provento WEGE3'), findsOneWidget);
     expect(find.text('Balanço WEGE3'), findsNothing);
 
+    await tester.tap(find.text('Filtros'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Copom'));
     await tester.pump();
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
     expect(find.text('Reunião do Copom'), findsOneWidget);
     expect(find.text('Provento WEGE3'), findsNothing);
   });
@@ -818,6 +1162,7 @@ class _ChartProbe extends StatelessWidget {
 Future<void> _pumpNewsPage(
   WidgetTester tester,
   NewsFocusState state, {
+  bool dark = false,
   NewsFocusBloc? newsBloc,
   List<String> portfolioTickers = const [],
 }) async {
@@ -825,6 +1170,8 @@ Future<void> _pumpNewsPage(
   when(() => portfolio.state).thenReturn(
     PortfolioState(
       status: PortfolioLoadStatus.ready,
+      isAuthenticated: true,
+      ownerId: "fixture",
       snapshot: PortfolioSnapshot(
         assets: [
           for (final ticker in portfolioTickers)
@@ -889,7 +1236,7 @@ Future<void> _pumpNewsPage(
     BlocProvider<PortfolioBloc>.value(
       value: portfolio,
       child: MaterialApp(
-        theme: CntTheme.light(),
+        theme: dark ? CntTheme.dark() : CntTheme.light(),
         home: const Scaffold(body: NewsFocusPage()),
       ),
     ),

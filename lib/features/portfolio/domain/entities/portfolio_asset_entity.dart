@@ -52,6 +52,7 @@ final class PortfolioAssetEntity extends Equatable {
     this.variationPct,
     this.profitabilityPct,
     this.totalDividendsBrl,
+    this.pricing,
     this.profitabilityMethod,
   });
 
@@ -98,6 +99,7 @@ final class PortfolioAssetEntity extends Equatable {
   final double? variationPct;
   final double? profitabilityPct;
   final double? totalDividendsBrl;
+  final Map<String, dynamic>? pricing;
   final String? profitabilityMethod;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -106,6 +108,9 @@ final class PortfolioAssetEntity extends Equatable {
   double get effectiveVariationPct => variationPct ?? profitPct;
 
   /// Cumulative Profitability (TWR / Total Return from BFF, fallback to Variation).
+  bool get missingObservedReturn =>
+      profitabilityMethod == 'modified_dietz_monthly' &&
+      profitabilityPct == null;
   double get effectiveProfitabilityPct =>
       profitabilityPct ?? effectiveVariationPct;
 
@@ -123,10 +128,44 @@ final class PortfolioAssetEntity extends Equatable {
       yieldCurve != null ||
       (customProductId != null && customProductId!.isNotEmpty);
 
-  double get profitBrl => balanceBrl - investedBrl;
+  bool get hasPricingGap =>
+      pricing != null &&
+      (pricing!['valueBrl'] == null || pricing!['costBrl'] == null);
+  String get pricingLabel {
+    final p = pricing;
+    if (p == null) return '';
+    final method = switch (p['method']) {
+      'manual' => 'Saldo informado',
+      'curve' => 'Estimativa por curva',
+      'redemption' => 'PU de resgate',
+      'market' => 'Preço de mercado',
+      'monthly_close' => 'Fechamento mensal',
+      _ => 'Última cotação',
+    };
+    final reason = switch (p['reason']) {
+      'contract_conflict' => 'Código usado por mais de um contrato',
+      'missing_cost_fx' => 'Câmbio da compra ausente',
+      'missing_price' => 'Preço indisponível',
+      'missing_pu' => 'PU indisponível',
+      'missing_curve' => 'Informe saldo ou curva',
+      'missing_rate' => 'Série de taxas incompleta',
+      'missing_fx' => 'Câmbio indisponível',
+      'matured' => 'Vencido. Confira o resgate',
+      _ => method,
+    };
+    return [
+      reason,
+      if (p['asOf'] != 'unknown') p['asOf'],
+      'BRL',
+      'vundefined',
+    ].join(' · ');
+  }
 
-  double get profitPct =>
-      investedBrl > 0 ? ((balanceBrl - investedBrl) / investedBrl) * 100 : 0;
+  double get profitBrl => hasPricingGap ? 0 : balanceBrl - investedBrl;
+
+  double get profitPct => !hasPricingGap && investedBrl > 0
+      ? ((balanceBrl - investedBrl) / investedBrl) * 100
+      : 0;
 
   PortfolioAssetEntity copyWith({
     String? id,
@@ -220,6 +259,7 @@ final class PortfolioAssetEntity extends Equatable {
       variationPct: variationPct ?? this.variationPct,
       profitabilityPct: profitabilityPct ?? this.profitabilityPct,
       totalDividendsBrl: totalDividendsBrl ?? this.totalDividendsBrl,
+      pricing: pricing,
       profitabilityMethod: profitabilityMethod ?? this.profitabilityMethod,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -228,35 +268,36 @@ final class PortfolioAssetEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        ownerId,
-        ticker,
-        name,
-        assetClass,
-        sector,
-        currency,
-        quantity,
-        avgPrice,
-        currentPrice,
-        fxRate,
-        fxCoverage,
-        balanceBrl,
-        investedBrl,
-        priceChangePct,
-        personalReturnPct,
-        personalReturnStatus,
-        weightPct,
-        targetPct,
-        dy12m,
-        yoc12m,
-        lastQuoteLabel,
-        brandBg,
-        brandFg,
-        brandCode,
-        sparkline,
-        customProductId,
-        yieldCurve,
-        createdAt,
-        updatedAt,
-      ];
+    pricing,
+    id,
+    ownerId,
+    ticker,
+    name,
+    assetClass,
+    sector,
+    currency,
+    quantity,
+    avgPrice,
+    currentPrice,
+    fxRate,
+    fxCoverage,
+    balanceBrl,
+    investedBrl,
+    priceChangePct,
+    personalReturnPct,
+    personalReturnStatus,
+    weightPct,
+    targetPct,
+    dy12m,
+    yoc12m,
+    lastQuoteLabel,
+    brandBg,
+    brandFg,
+    brandCode,
+    sparkline,
+    customProductId,
+    yieldCurve,
+    createdAt,
+    updatedAt,
+  ];
 }

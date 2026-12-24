@@ -1,0 +1,8 @@
+caso;entradas;calculo;esperado
+CDB;1000 CDI 100% 0.1% dois dias úteis e feriado;1000*1.001^2;1002.00
+previdencia;1000 aporte 500 após 1 dia 0.1% ao dia;1000*1.001^2+500*1.001;1502.50
+manual;saldo observado zero;0;0
+USD;10 unidades 10 USD compra FX 5 venda teórica 12 USD FX 6;120*6-100*5;220
+BDR;10 a 20 taxa 2 preço 22;220-202;18
+tesouro;2 títulos sem PU;indisponível;NA
+resgate;1000 taxa zero retirada parcial 200;1000-200;800

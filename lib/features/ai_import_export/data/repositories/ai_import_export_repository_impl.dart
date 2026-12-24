@@ -14,10 +14,7 @@ import 'package:injectable/injectable.dart';
 
 @LazySingleton(as: AiImportExportRepository)
 class AiImportExportRepositoryImpl implements AiImportExportRepository {
-  AiImportExportRepositoryImpl(
-    this._dio,
-    this._fileService,
-  );
+  AiImportExportRepositoryImpl(this._dio, this._fileService);
 
   final Dio _dio;
   final LocalFileParserAndExporter _fileService;
@@ -127,21 +124,35 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     required List<ParsedSheetData> sheets,
   }) async {
     try {
-      // Strictly send only headers + up to 12 sample rows per sheet (< 2MB contract)
-      final payloadSheets = sheets.take(8).map((s) {
-        return <String, dynamic>{
-          'sheetName': s.sheetName,
-          'headers': s.headers,
-          'rowCount': s.rows.length,
-          'sampleRows': s.sampleRows,
-        };
-      }).toList(growable: false);
+      // Only the schema leaves the device. Restore names after mapping.
+      final payloadSheets = sheets
+          .take(8)
+          .indexed
+          .map((entry) {
+            final (index, sheet) = entry;
+            return <String, dynamic>{
+              'sheetName': 'Planilha ${index + 1}',
+              'headers': sheet.headers
+                  .take(40)
+                  .map((h) => h.trim())
+                  .where(
+                    (h) =>
+                        h.isNotEmpty &&
+                        h.length <= 80 &&
+                        !RegExp(r'[@\x00-\x1f]|\d{5}').hasMatch(h),
+                  )
+                  .toList(),
+              'rowCount': sheet.rows.length,
+              'sampleRows': const [],
+            };
+          })
+          .toList(growable: false);
 
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/ai/analyze-import',
         options: DioClientFactory.aiRequestOptions(),
         data: <String, dynamic>{
-          'fileName': fileName,
+          'fileName': 'arquivo',
           'fileType': fileType,
           'sheets': payloadSheets,
         },
@@ -149,7 +160,16 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
       if (response.data == null) {
         return const Err(AiQuotaOrTimeoutFailure());
       }
-      return Success(ImportProposalModel.fromJson(response.data!).entity);
+      final data = response.data!;
+      final proposal = data['proposal'] ?? data;
+      for (final mapping in proposal['sheets'] as List) {
+        final index = payloadSheets.indexWhere(
+          (s) => s['sheetName'] == mapping['sheetName'],
+        );
+        if (index < 0) throw const FormatException('Aba desconhecida.');
+        mapping['sheetName'] = sheets[index].sheetName;
+      }
+      return Success(ImportProposalModel.fromJson(data).entity);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e, isAiRoute: true));
     } catch (_) {
@@ -168,10 +188,13 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
         format: format,
       );
       return Success(fileName);
+    } on ExportDismissed {
+      return const Err(ImportParseFailure(message: "Exportação cancelada."));
     } catch (_) {
       return const Err(
         ImportParseFailure(
-          message: 'Não foi possível gerar ou compartilhar o arquivo exportado.',
+          message:
+              'Não foi possível gerar ou compartilhar o arquivo exportado.',
         ),
       );
     }

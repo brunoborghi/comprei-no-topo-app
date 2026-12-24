@@ -24,6 +24,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _MarketMock extends Mock implements LiveMarketBloc {}
+
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _MockLiveRepo extends Mock implements LiveMarketRepository {}
@@ -119,9 +121,7 @@ void main() {
     getIt.registerFactory<LiveMarketBloc>(
       () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
     );
-    getIt.registerFactory<MarketSearchBloc>(
-      () => MarketSearchBloc(quotesRepo),
-    );
+    getIt.registerFactory<MarketSearchBloc>(() => MarketSearchBloc(quotesRepo));
   }
 
   Future<LiveMarketBloc> pumpMarket(
@@ -191,6 +191,57 @@ void main() {
     );
   });
 
+  for (final width in [390.0, 1200.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('V08 distingue ausência de zero $width $dark', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        for (final step in [0, 1, 2]) {
+          final bloc = _MarketMock();
+          when(() => bloc.state).thenReturn(
+            LiveMarketState(
+              macroStripSymbols: const ['^BVSP'],
+              indexQuotes: {
+                if (step > 0)
+                  '^BVSP': LiveQuoteEntity(
+                    ticker: '^BVSP',
+                    price: 120000,
+                    currency: 'BRL',
+                    source: 'test',
+                    updatedAt: DateTime(2025),
+                    changePct: step == 2 ? 0 : null,
+                  ),
+              },
+            ),
+          );
+          when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+          await tester.pumpWidget(
+            MaterialApp(
+              key: ValueKey(step),
+              theme: dark ? CntTheme.dark() : CntTheme.light(),
+              home: Scaffold(
+                body: BlocProvider<LiveMarketBloc>.value(
+                  value: bloc,
+                  child: LiveMarketMacroStrip(
+                    isMobile: width < 600,
+                    onSelectSymbol: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(
+            find.textContaining('%'),
+            step == 2 ? findsOneWidget : findsNothing,
+          );
+          expect(find.text('—'), findsNWidgets(2 - step));
+        }
+      });
+    }
+  }
   testWidgets('Mercado abre no maior peso e no índice sem carteira', (
     tester,
   ) async {
@@ -232,6 +283,9 @@ void main() {
     expect(chart.bottom, lessThanOrEqualTo(844));
     expect(chart.height, greaterThan(200));
 
+    final style = tester.getRect(find.text('Candles'));
+    final indicators = tester.getRect(find.textContaining('Indicadores ('));
+    expect(indicators.top, greaterThan(style.bottom));
     final search = tester.getRect(find.byType(TextField));
     expect(search.top, greaterThan(chart.top));
   });

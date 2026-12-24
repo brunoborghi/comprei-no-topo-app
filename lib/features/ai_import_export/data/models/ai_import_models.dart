@@ -34,7 +34,9 @@ final class AiAssetAnalysisModel {
 
     return AiAssetAnalysisModel(
       entity: AiAssetAnalysisEntity(
-        summary: (body['summary'] as String?) ?? '',
+        summary: json['insufficientData'] == true
+            ? 'DRE insuficiente para análise histórica. ${body['summary'] ?? ''}'
+            : (body['summary'] as String?) ?? '',
         strengths: _strList(body['strengths']),
         risks: _strList(body['risks']),
         valuationRead: (body['valuationRead'] as String?) ?? '',

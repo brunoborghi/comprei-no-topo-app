@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -14,10 +14,7 @@ enum _CvmSubTab { dre, balanco, dfc, docs }
 /// Seção `Demonstrativos CVM 10 Anos` embutida no Raio-X do Ativo para tickers B3
 /// (`^[A-Z]{4}\d{1,2}$`).
 class CvmFinancialsSection extends StatefulWidget {
-  const CvmFinancialsSection({
-    super.key,
-    required this.ticker,
-  });
+  const CvmFinancialsSection({super.key, required this.ticker});
 
   final String ticker;
 
@@ -80,35 +77,35 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           child: state.loading && state.data == null
               ? const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: CntListSkeleton(label: 'Carregando CVM'),
+                  child: CntAreaSkeleton.compact(label: 'Carregando CVM'),
                 )
               : state.notFound || state.data == null
-                  ? Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: c.borderSubtle),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(LucideIcons.database, size: 18, color: c.accent),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              state.error ??
-                                  'Demonstrativos CVM de ${widget.ticker.toUpperCase()} ainda não carregados. Importe o arquivo financial-statements-10y.jsonl.zip na Central de Dumps em Notícias & Focus.',
-                              style: t.label.copyWith(
-                                color: c.textSecondary,
-                                height: 1.4,
-                              ),
-                            ),
+              ? Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: c.borderSubtle),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(LucideIcons.database, size: 18, color: c.accent),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          state.error ??
+                              'Demonstrativos CVM de ${widget.ticker.toUpperCase()} ainda não carregados. Importe o arquivo financial-statements-10y.jsonl.zip na Central de Dumps em Notícias & Focus.',
+                          style: t.label.copyWith(
+                            color: c.textSecondary,
+                            height: 1.4,
                           ),
-                        ],
+                        ),
                       ),
-                    )
-                  : _buildFinancialsBody(context, state.data!, isWide),
+                    ],
+                  ),
+                )
+              : _buildFinancialsBody(context, state.data!, isWide),
         );
       },
     );
@@ -121,6 +118,11 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
   ) {
     final c = context.cnt;
     final t = context.cntText;
+    if (data.source == 'reference') {
+      return const Text(
+        'Referência ilustrativa. Indicadores observados indisponíveis.',
+      );
+    }
     final r = data.ratios;
 
     String fmtPct(double? v) =>
@@ -140,6 +142,13 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (r.fiscalYear != null)
+          Text('Exercício ${r.fiscalYear} · ${data.source}'),
+        if (r.reasons.containsKey('cagrRevenue5yPct') ||
+            r.reasons.containsKey('cagrNetIncome5yPct'))
+          const Text(
+            'CAGR de 5 anos exige seis exercícios consecutivos, sem conflito de versão e com valores positivos.',
+          ),
         if (isWide)
           CntEqualHeightRow(gap: 10, children: ratioCards)
         else
@@ -231,10 +240,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
                   final canOpen = _isSafeHttpUrl(doc.url);
                   return CntPressable(
                     onTap: canOpen
-                        ? () => openExternalArticle(
-                              context,
-                              doc.url!,
-                            )
+                        ? () => openExternalArticle(context, doc.url!)
                         : null,
                     enabled: canOpen,
                     borderRadius: BorderRadius.circular(10),
@@ -308,8 +314,8 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
         headingRowHeight: 36,
         dataRowMinHeight: 34,
         dataRowMaxHeight: 40,
-        columnSpacing: 20,
-        horizontalMargin: 8,
+        columnSpacing: 24,
+        horizontalMargin: 12,
         columns: [
           for (final h in headers)
             DataColumn(

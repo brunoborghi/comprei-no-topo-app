@@ -33,22 +33,23 @@ final class CerradoAssetAllocation extends Equatable {
 
   @override
   List<Object?> get props => [
-        ticker,
-        name,
-        assetClass,
-        score,
-        currentBalanceBrl,
-        currentWeightPct,
-        idealWeightPct,
-        gapPp,
-        suggestedContributionBrl,
-      ];
+    ticker,
+    name,
+    assetClass,
+    score,
+    currentBalanceBrl,
+    currentWeightPct,
+    idealWeightPct,
+    gapPp,
+    suggestedContributionBrl,
+  ];
 }
 
 final class RiskMetricsSummary extends Equatable {
   const RiskMetricsSummary({
     this.weightedVolatilityPct,
     this.weightedBeta,
+    this.report,
     this.estimatedSharpe,
     required this.top3ConcentrationPct,
     required this.correlationClasses,
@@ -57,23 +58,55 @@ final class RiskMetricsSummary extends Equatable {
   });
 
   final double? weightedVolatilityPct;
+  final Map? report;
+  String caption(String key) => sampleCaption(report?['portfolio']?[key]);
+  static String sampleCaption(dynamic metric) {
+    final n = metric?['n'] ?? 0;
+    final reason = switch (metric?['reason']) {
+      'constant_benchmark' => 'IBOV sem variância',
+      'constant_series' => 'Série constante',
+      'constant_excess' => 'Excesso constante',
+      _ => metric?['value'] == null ? 'Mínimo de 12 meses' : 'Meses comuns',
+    };
+    return '$reason · n=$n';
+  }
+
+  Map? pair(int x, int y) {
+    final a = correlationClasses[x].label, b = correlationClasses[y].label;
+    for (final p in (report?['pairs'] as List? ?? const []).whereType<Map>()) {
+      if (p['scope'] == 'class' &&
+          ((p['left'] == a && p['right'] == b) ||
+              (p['left'] == b && p['right'] == a))) {
+        return p['correlation'] as Map?;
+      }
+    }
+    return null;
+  }
+
   final double? weightedBeta;
   final double? estimatedSharpe;
   final double top3ConcentrationPct;
+  double get hhi => cerradoAllocations.fold<double>(
+    0,
+    (sum, row) => row.currentWeightPct > 0
+        ? sum + row.currentWeightPct * row.currentWeightPct
+        : sum,
+  );
   final List<AssetClass> correlationClasses;
-  final List<List<double>> correlationMatrix;
+  final List<List<double?>> correlationMatrix;
   final List<CerradoAssetAllocation> cerradoAllocations;
 
   @override
   List<Object?> get props => [
-        weightedVolatilityPct,
-        weightedBeta,
-        estimatedSharpe,
-        top3ConcentrationPct,
-        correlationClasses,
-        correlationMatrix,
-        cerradoAllocations,
-      ];
+    weightedVolatilityPct,
+    report,
+    weightedBeta,
+    estimatedSharpe,
+    top3ConcentrationPct,
+    correlationClasses,
+    correlationMatrix,
+    cerradoAllocations,
+  ];
 }
 
 /// Pure Dart quantitative risk & Diagrama do Cerrado engine per
@@ -81,41 +114,99 @@ final class RiskMetricsSummary extends Equatable {
 final class RiskCerradoService {
   const RiskCerradoService();
 
-  static const double defaultSelicRefPct = 11.25;
+  static ({
+    double exposed,
+    double impact,
+    double projected,
+    double covered,
+    double observedImpact,
+  })
+  simulate({
+    required List<CerradoAssetAllocation> rows,
+    required double total,
+    required double equityShock,
+    double? duration,
+    List rates = const [],
+  }) {
+    final fixed = duration != null;
+    final exposed = rows
+        .where(
+          (row) => fixed
+              ? const {
+                  AssetClass.tesouro,
+                  AssetClass.rendaFixa,
+                }.contains(row.assetClass)
+              : const {
+                  AssetClass.etfs,
+                  AssetClass.acoesBr,
+                  AssetClass.fiis,
+                  AssetClass.bdrs,
+                  AssetClass.stocksEua,
+                  AssetClass.cripto,
+                }.contains(row.assetClass),
+        )
+        .fold<double>(
+          0,
+          (sum, row) => sum + math.max(0.0, row.currentBalanceBrl),
+        );
+    double covered = 0, observedImpact = 0;
+    if (fixed) {
+      for (final r in rates.whereType<Map>()) {
+        if (r['impact200Bp'] is! num || r['balance'] is! num) continue;
+        final amount = (r['balance'] as num).toDouble();
+        if (amount <= 0 || covered + amount > exposed + 0.001) continue;
+        covered += amount;
+        observedImpact += (r['impact200Bp'] as num).toDouble();
+      }
+    }
+    final impact = duration == null
+        ? exposed * equityShock.clamp(-1.0, 0.0)
+        : observedImpact - (exposed - covered) * .02 * duration.clamp(0, 10);
+    return (
+      covered: covered,
+      observedImpact: observedImpact,
+      exposed: exposed,
+      impact: impact,
+      projected: math.max(0.0, total + impact),
+    );
+  }
 
   RiskMetricsSummary compute({
     required List<PortfolioAssetEntity> assets,
     required Map<String, int> cerradoNotes,
     double newContributionBrl = 0.0,
-    double selicRefPct = defaultSelicRefPct,
+    Map? report,
+    double? selicRefPct,
   }) {
     final totalBalance = assets.fold<double>(
       0.0,
       (sum, a) => sum + (a.balanceBrl > 0 ? a.balanceBrl : 0.0),
     );
-    final totalInvested = assets.fold<double>(
-      0.0,
-      (sum, a) => sum + (a.investedBrl > 0 ? a.investedBrl : 0.0),
-    );
+    double? read(dynamic metric) {
+      if (metric is! Map ||
+          metric['n'] is! num ||
+          metric['n'] < 12 ||
+          metric['value'] is! num) {
+        return null;
+      }
+      final v = (metric['value'] as num).toDouble();
+      return v.isFinite ? v : null;
+    }
 
-    final weightedVol = _weightedRealizedVolatility(assets, totalBalance);
-    // Beta vs IBOV needs the index series. Without it the metric stays unavailable.
-    const double? weightedBeta = null;
+    final stats = report?['portfolio'];
+    final weightedVol = read(stats?['volatility']);
+    final weightedBeta = read(stats?['beta']);
+    final sharpe = read(stats?['sharpe']);
 
-    final portfolioReturnPct = totalInvested > 0
-        ? ((totalBalance - totalInvested) / totalInvested) * 100.0
-        : 0.0;
-
-    final sharpe = weightedVol != null && weightedVol > 0
-        ? ((portfolioReturnPct - selicRefPct) / weightedVol).clamp(-3.0, 5.0)
-        : null;
-
-    final sortedByBalance = [...assets]
+    final sortedByBalance = assets.where((a) => a.balanceBrl > 0).toList()
       ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
     final top3Conc = totalBalance > 0
         ? sortedByBalance
-            .take(3)
-            .fold<double>(0.0, (s, a) => s + (a.balanceBrl / totalBalance) * 100.0)
+              .take(3)
+              .fold<double>(
+                0.0,
+                (s, a) => s + (a.balanceBrl / totalBalance) * 100.0,
+              )
         : 0.0;
 
     final cerradoAllocations = computeCerradoContribution(
@@ -125,15 +216,20 @@ final class RiskCerradoService {
     );
 
     const classes = AssetClass.values;
-    final matrix = List<List<double>>.generate(
+    final matrix = List.generate(
       classes.length,
-      (r) => List<double>.generate(
-        classes.length,
-        (c) => _correlationBetween(classes[r], classes[c]),
-      ),
+      (_) => List<double?>.filled(classes.length, null),
     );
-
+    for (final p in (report?['pairs'] as List? ?? const []).whereType<Map>()) {
+      if (p['scope'] != 'class') continue;
+      final i = classes.indexWhere((c) => c.label == p['left']),
+          j = classes.indexWhere((c) => c.label == p['right']);
+      if (i >= 0 && j >= 0) {
+        matrix[i][j] = matrix[j][i] = read(p['correlation']);
+      }
+    }
     return RiskMetricsSummary(
+      report: report,
       weightedVolatilityPct: weightedVol,
       weightedBeta: weightedBeta,
       estimatedSharpe: sharpe,
@@ -154,7 +250,10 @@ final class RiskCerradoService {
   }) {
     if (assets.isEmpty) return const [];
 
-    final safeContribution = newContributionBrl > 0 ? newContributionBrl : 0.0;
+    final safeContribution =
+        newContributionBrl.isFinite && newContributionBrl > 0
+        ? newContributionBrl
+        : 0.0;
     final totalBalance = assets.fold<double>(
       0.0,
       (sum, a) => sum + (a.balanceBrl > 0 ? a.balanceBrl : 0.0),
@@ -163,8 +262,8 @@ final class RiskCerradoService {
 
     final scores = <String, int>{
       for (final a in assets)
-        a.ticker.toUpperCase():
-            (cerradoNotes[a.ticker.toUpperCase()] ?? 5).clamp(1, 10),
+        a.ticker.toUpperCase(): (cerradoNotes[a.ticker.toUpperCase()] ?? 5)
+            .clamp(1, 10),
     };
     final totalScore = scores.values.fold<int>(0, (s, v) => s + v);
 
@@ -182,18 +281,40 @@ final class RiskCerradoService {
       totalDeficit += positiveDeficit;
     }
 
+    // Reconcile the displayed amounts to the contribution, including cents.
+    final cents = (safeContribution * 100).round();
+    final amounts = <String, int>{};
+    if (totalDeficit > 0) {
+      final exact = deficits.map(
+        (k, v) => MapEntry(k, cents * (v / totalDeficit)),
+      );
+      amounts.addAll(exact.map((k, v) => MapEntry(k, v.floor())));
+      final order = exact.keys.toList()
+        ..sort((a, b) {
+          final cmp = (exact[b]! - amounts[b]!).compareTo(
+            exact[a]! - amounts[a]!,
+          );
+          return cmp == 0 ? a.compareTo(b) : cmp;
+        });
+      for (final k in order.take(
+        cents - amounts.values.fold<int>(0, (a, b) => a + b),
+      )) {
+        amounts[k] = amounts[k]! + 1;
+      }
+    }
     final result = assets.map((asset) {
       final key = asset.ticker.toUpperCase();
       final score = scores[key]!;
-      final currentWeight =
-          totalBalance > 0 ? (asset.balanceBrl / totalBalance) * 100.0 : 0.0;
+      final currentWeight = totalBalance > 0
+          ? (asset.balanceBrl / totalBalance) * 100.0
+          : 0.0;
       final idealWeight = totalScore > 0 ? (score / totalScore) * 100.0 : 0.0;
       final gap = currentWeight - idealWeight;
 
       double suggested = 0.0;
       if (safeContribution > 0) {
         if (totalDeficit > 0) {
-          suggested = safeContribution * (deficits[key]! / totalDeficit);
+          suggested = (amounts[key] ?? 0) / 100;
         } else if (totalScore > 0) {
           suggested = safeContribution * (score / totalScore);
         }
@@ -215,60 +336,5 @@ final class RiskCerradoService {
     // Sort by largest negative gap first (most underweight at top)
     result.sort((a, b) => a.gapPp.compareTo(b.gapPp));
     return result;
-  }
-
-  /// Annualized realized volatility from the stored price series.
-  /// Returns null when any funded position lacks at least 5 positive prices.
-  double? _weightedRealizedVolatility(
-    List<PortfolioAssetEntity> assets,
-    double totalBalance,
-  ) {
-    if (assets.isEmpty || totalBalance <= 0) return null;
-    var weighted = 0.0;
-    for (final asset in assets) {
-      if (asset.balanceBrl <= 0) continue;
-      final vol = _realizedVolatilityPct(asset.sparkline);
-      if (vol == null) return null;
-      weighted += vol * (asset.balanceBrl / totalBalance);
-    }
-    return weighted;
-  }
-
-  double? _realizedVolatilityPct(List<double> prices) {
-    if (prices.length < 5) return null;
-    final returns = <double>[];
-    for (var i = 1; i < prices.length; i++) {
-      final previous = prices[i - 1];
-      final current = prices[i];
-      if (previous <= 0 || current <= 0) return null;
-      returns.add(math.log(current / previous));
-    }
-    if (returns.length < 2) return null;
-    final mean = returns.reduce((a, b) => a + b) / returns.length;
-    var variance = 0.0;
-    for (final value in returns) {
-      final delta = value - mean;
-      variance += delta * delta;
-    }
-    final stdev = math.sqrt(variance / (returns.length - 1));
-    return stdev * math.sqrt(252) * 100;
-  }
-
-  double _correlationBetween(AssetClass a, AssetClass b) {
-    if (a == b) return 1.0;
-    final pair = {a, b};
-    if (pair.containsAll({AssetClass.acoesBr, AssetClass.fiis})) return 0.58;
-    if (pair.containsAll({AssetClass.acoesBr, AssetClass.stocksEua})) return 0.34;
-    if (pair.containsAll({AssetClass.acoesBr, AssetClass.tesouro})) return -0.18;
-    if (pair.containsAll({AssetClass.acoesBr, AssetClass.rendaFixa})) return -0.12;
-    if (pair.containsAll({AssetClass.fiis, AssetClass.tesouro})) return 0.22;
-    if (pair.containsAll({AssetClass.tesouro, AssetClass.rendaFixa})) return 0.85;
-    if (pair.containsAll({AssetClass.tesouro, AssetClass.previdenciaOutros})) {
-      return 0.72;
-    }
-    if (pair.containsAll({AssetClass.rendaFixa, AssetClass.previdenciaOutros})) {
-      return 0.78;
-    }
-    return 0.15;
   }
 }

@@ -2,6 +2,7 @@
 enum AssetClass {
   acoesBr('Ações BR'),
   fiis('FIIs'),
+  etfs('ETFs'),
   bdrs('BDRs'),
   stocksEua('Stocks EUA'),
   cripto('Cripto'),
@@ -21,19 +22,37 @@ enum AssetClass {
       }
     }
     return switch (trimmed.toLowerCase()) {
-      'ações br' || 'acoes br' || 'ações' || 'acoes' || 'etfs' || 'etf' =>
-        AssetClass.acoesBr,
-      'fiis' || 'fii' || 'fundos imobiliários' || 'fundos imobiliarios' =>
-        AssetClass.fiis,
+      'ações br' || 'acoes br' || 'ações' || 'acoes' => AssetClass.acoesBr,
+      'etfs' || 'etf' => AssetClass.etfs,
+      'fiis' ||
+      'fii' ||
+      'fundos imobiliários' ||
+      'fundos imobiliarios' => AssetClass.fiis,
       'bdrs' || 'bdr' => AssetClass.bdrs,
-      'stocks eua' || 'stocks' || 'ações eua' || 'acoes eua' || 'reits' || 'reit' || 'etfs internacionais' || 'etf internacional' =>
-        AssetClass.stocksEua,
+      'stocks eua' ||
+      'stocks' ||
+      'ações eua' ||
+      'acoes eua' ||
+      'reits' ||
+      'reit' ||
+      'etfs internacionais' ||
+      'etf internacional' => AssetClass.stocksEua,
       'cripto' || 'criptomoedas' || 'crypto' => AssetClass.cripto,
       'tesouro' || 'tesouro direto' => AssetClass.tesouro,
-      'renda fixa' || 'cdb' || 'lci' || 'lca' || 'rdb' || 'debêntures' || 'debentures' =>
-        AssetClass.rendaFixa,
-      'previdência / outros' || 'previdencia / outros' || 'previdência' || 'previdencia' || 'previdência privada' || 'previdencia privada' || 'outros' =>
-        AssetClass.previdenciaOutros,
+      'renda fixa' ||
+      'cdb' ||
+      'lci' ||
+      'lca' ||
+      'rdb' ||
+      'debêntures' ||
+      'debentures' => AssetClass.rendaFixa,
+      'previdência / outros' ||
+      'previdencia / outros' ||
+      'previdência' ||
+      'previdencia' ||
+      'previdência privada' ||
+      'previdencia privada' ||
+      'outros' => AssetClass.previdenciaOutros,
       _ => AssetClass.acoesBr,
     };
   }
@@ -69,6 +88,7 @@ enum FxCoverage {
 
 enum TransactionGroup {
   negociacao('Negociação'),
+  conversao('Conversão'),
   fluxoExterno('Fluxo externo'),
   renda('Renda'),
   custo('Custo'),
@@ -115,8 +135,10 @@ enum TransactionType {
       if (value.label.toLowerCase() == lower) return value;
     }
     return switch (lower) {
-      'bonificacao' || 'bonificação' || 'bonus' || 'bônus' =>
-        TransactionType.bonificacao,
+      'bonificacao' ||
+      'bonificação' ||
+      'bonus' ||
+      'bônus' => TransactionType.bonificacao,
       'desdobramento' || 'split' => TransactionType.desdobramento,
       'grupamento' || 'inplit' || 'reverse split' => TransactionType.grupamento,
       _ => TransactionType.compra,

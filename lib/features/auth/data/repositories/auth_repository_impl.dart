@@ -229,6 +229,7 @@ class AuthRepositoryImpl implements AuthRepository {
     bool? reduceMotion,
   }) async {
     try {
+      final expectedOwner = _remoteDataSource.currentUser?.uid;
       final localProfile = await _localDataSource.savePreferences(
         theme: theme,
         density: density,
@@ -239,6 +240,7 @@ class AuthRepositoryImpl implements AuthRepository {
       );
 
       final user = _remoteDataSource.currentUser;
+      if (user?.uid != expectedOwner) throw StateError("Sessão alterada");
       if (user == null) {
         return Success(localProfile);
       }

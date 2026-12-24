@@ -6,6 +6,8 @@
     "authProviders": ["google.com"],
     "flutterInitializationNote": "Use FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: firestoreDatabaseId) — NEVER default instance, because the provisioned database is a named Firestore database."
   },
+  "apiReadLimits": { "pageSize": 250 },
+  "directReadProbe": "Fetch one extra document past each direct portfolio bound to detect incomplete results. Never emit the probe as part of the portfolio.",
   "securityInvariants": {
     "ownerIsolation": "Every document under /users/{userId}/** MUST include ownerId == FirebaseAuth.instance.currentUser!.uid.",
     "sharedWriteRestriction": "Global collections under /system/** and /market/** are read-only for clients (allow write: if false) and writable ONLY by the .NET 10 API after verifying AdminInvestor RBAC policy.",
@@ -75,6 +77,8 @@
         "textScale": { "dart": "int", "required": false, "enumValues": [100, 115, 130, 150, 200], "default": 100 },
         "highContrast": { "dart": "bool", "required": false, "default": false },
         "reduceMotion": { "dart": "bool", "required": false, "default": false },
+        "fireTarget": { "dart": "Map<String, dynamic>", "required": false },
+        "targetRevision": { "dart": "int", "required": false, "default": 0 },
         "classTargets": { "dart": "Map<String, double>", "required": false },
         "cerradoNotes": { "dart": "Map<String, int>", "required": false },
         "watchlistIds": { "dart": "List<String>", "required": false, "maxItems": 100 },
@@ -113,6 +117,7 @@
         "variationPct": { "dart": "double?", "required": false },
         "profitabilityPct": { "dart": "double?", "required": false },
         "totalDividendsBrl": { "dart": "double?", "required": false },
+        "pricingJson": { "dart": "String?", "required": false },
         "profitabilityMethod": { "dart": "String?", "required": false },
         "manualBalanceBrl": { "dart": "double?", "required": false },
         "displayProfile": { "dart": "AssetDisplayProfileEntity?", "required": false },
@@ -208,8 +213,178 @@
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
     },
+    "portfolioBackups": {
+      "path": "/users/{userId}/portfolioBackups/{id}",
+      "scope": "user",
+      "notes": "Server only. No client access. Excluded from portfolio reset.",
+      "fields": {
+        "ownerId": {
+          "firestore": "String",
+          "required": true
+        },
+        "id": {
+          "firestore": "String",
+          "required": true
+        },
+        "version": {
+          "firestore": "integer",
+          "required": true
+        },
+        "revision": {
+          "firestore": "integer",
+          "required": true
+        },
+        "counts": {
+          "firestore": "Map",
+          "required": true
+        },
+        "progress": {
+          "firestore": "Map",
+          "required": true
+        },
+        "parts": {
+          "firestore": "integer",
+          "required": true
+        },
+        "checksum": {
+          "firestore": "String",
+          "required": true
+        },
+        "expiresAt": {
+          "firestore": "Timestamp",
+          "required": true
+        },
+        "status": {
+          "firestore": "String",
+          "required": true
+        }
+      }
+    },
+    "portfolioBackupParts": {
+      "path": "/users/{userId}/portfolioBackups/{id}/parts/{part}",
+      "scope": "user",
+      "notes": "Server only. No client access. Excluded from portfolio reset.",
+      "fields": {
+        "ownerId": {
+          "firestore": "String",
+          "required": true
+        },
+        "checksum": {
+          "firestore": "String",
+          "required": true
+        },
+        "items": {
+          "firestore": "Array",
+          "required": true
+        }
+      }
+    },
+    "imports": {
+      "path": "/users/{userId}/imports/{id}",
+      "scope": "user",
+      "notes": "Server only. JSON v1 with ordered receipts, revision, digests and outcomes C/I. Survives portfolio reset.",
+      "fields": {
+        "ownerId": { "firestore": "String", "required": true },
+        "manifest": { "firestore": "String", "required": true }
+      }
+    },
+    "operations": {
+      "path": "/users/{userId}/operations/{operationId}",
+      "scope": "user",
+      "notes": "Server only. Ownership by authenticated user path. Do not include in portfolio reset. Seven days for recovery, no automatic key reuse.",
+      "fields": {
+        "ownerId": { "firestore": "String", "required": true },
+        "action": { "firestore": "String", "required": true },
+        "status": { "firestore": "String", "required": true },
+        "signature": { "firestore": "String", "required": true },
+        "transactionId": { "firestore": "String", "required": false },
+        "revision": { "firestore": "integer", "required": false },
+        "assetCount": { "firestore": "integer", "required": false },
+        "recordedAt": { "firestore": "String", "required": true }
+      }
+    },
+    "portfolioRevision": {
+      "path": "/users/{userId}/consolidated/revision",
+      "scope": "user",
+      "notes": "API only. First complete mutation starts at revision 1. The counter survives reset.",
+      "fields": {
+        "ownerId": { "firestore": "String", "required": true },
+        "revision": { "firestore": "integer", "required": true },
+        "transactions": { "firestore": "integer", "required": true },
+        "assets": { "firestore": "integer", "required": true },
+        "importEpoch": { "firestore": "integer", "required": false },
+        "transfer": { "firestore": "String", "required": false },
+        "phase": { "firestore": "String", "required": false },
+        "cursor": { "firestore": "integer", "required": false },
+        "transferSeal": { "firestore": "String", "required": false },
+        "previousImportEpoch": { "firestore": "integer", "required": false },
+        "restoreId": { "firestore": "String", "required": false },
+        "reset": { "firestore": "boolean", "required": true },
+        "updatedAt": { "firestore": "Timestamp", "required": true }
+      }
+    },
+    "consolidatedSummary": {
+      "path": "/users/{userId}/consolidated/summary",
+      "scope": "user",
+      "notes": "Projeção .NET opcional. Ausência pode provocar recálculo no GET.",
+      "fields": {
+        "ownerId": {
+          "firestore": "String",
+          "required": true
+        },
+        "totalBalanceBrl": {
+          "firestore": "number",
+          "required": true,
+          "unit": "BRL"
+        },
+        "totalInvestedBrl": {
+          "firestore": "number",
+          "required": true,
+          "unit": "BRL"
+        },
+        "totalProfitBrl": {
+          "firestore": "number",
+          "required": true,
+          "unit": "BRL"
+        },
+        "totalProfitPct": {
+          "firestore": "number",
+          "required": true
+        },
+        "returnsV1": { "firestore": "string", "required": false },
+        "previousReturnsV1": { "firestore": "string", "required": false },
+        "monthlyHistory": {
+          "firestore": "Array<Map>",
+          "required": true
+        },
+        "updatedAt": {
+          "firestore": "Timestamp",
+          "required": true
+        },
+        "firstTransactionDate": {
+          "firestore": "String",
+          "required": false
+        },
+        "totalVariationPct": {
+          "firestore": "number",
+          "required": false
+        },
+        "totalProfitabilityPct": {
+          "firestore": "number",
+          "required": false
+        },
+        "projectionRevision": { "firestore": "integer", "required": false },
+        "monthlyProfitability": { "firestore": "Array<Map>", "required": false },
+        "dividendsSummary": { "firestore": "Map", "required": false, "notes": "Optional private incomeBookJson (income.v1) alongside legacy entries, per installment." },
+        "classSummaries": {
+          "firestore": "Array<Map>",
+          "required": false
+        }
+      }
+    },
     "marketSnapshots": {
-      "path": "/market/snapshots/{snapshotId}",
+      "path": "/market/shared/snapshots/{snapshotId}",
+      "logicalPath": "/market/snapshots/{snapshotId}",
       "legacyPath": "/users/{userId}/marketSnapshots/{snapshotId}",
       "scope": "shared",
       "dartEntity": "MarketSnapshotEntity",
@@ -236,7 +411,8 @@
       }
     },
     "sharedCatalog": {
-      "path": "/market/catalog/{ticker}",
+      "path": "/market/shared/catalog/{ticker}",
+      "logicalPath": "/market/catalog/{ticker}",
       "scope": "shared",
       "notes": "Normalized shared asset catalog metadata curated by AdminInvestor via .NET 10 API.",
       "fields": {
@@ -250,15 +426,28 @@
       }
     },
     "sharedFinancials": {
+      "physicalPath": null,
+      "scopeEvidence": "Logical projection only. No physical repository confirmed.",
       "path": "/market/financials/{ticker}",
       "scope": "shared",
-      "notes": "Shared 10-year CVM financials ingested via AdminInvestor dump endpoint.",
+      "notes": "Logical CVM financials projection. GetCvmFinancialsAsync checks dump and process cache before configured provider.",
       "fields": {
         "ticker": { "dart": "String", "required": true, "maxLength": 24 },
         "companyName": { "dart": "String", "required": true, "maxLength": 160 },
         "cvmCode": { "dart": "int?", "required": false },
         "source": { "dart": "String", "enum": "MarketDataSource", "required": true, "maxLength": 32 },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
+    "marketSeriesRevisions": {
+      "path": "/market/shared/monthlyCloses/{ticker}/seriesRevisions/{revision}",
+      "scope": "shared",
+      "notes": "Server-only append per changed symbol and interval. No owner references.",
+      "fields": {
+        "source": { "dart": "String", "required": true },
+        "changes": { "dart": "Map<String, double>", "required": true },
+        "previous": { "dart": "Map<String, dynamic>", "required": true },
+        "collectedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
       }
     },
     "marketMonthlyCloses": {
@@ -268,13 +457,58 @@
       "fields": {
         "ticker": { "dart": "String", "required": true, "maxLength": 24 },
         "closes": { "dart": "Map<String, double>", "required": true },
+        "origins": { "dart": "Map<String, String>", "required": false },
+        "revision": { "dart": "String", "required": false },
+        "through": { "dart": "String", "required": false },
         "updatedAt": { "dart": "DateTime", "firestore": "Timestamp", "required": true }
+      }
+    },
+    "dividendreviews": {
+      "path": "/market/shared/corporateEvents/{ticker}/reviews/{version}",
+      "scope": "shared",
+      "notes": "Server only. AdminInvestor. No direct client reads.",
+      "fields": {
+        "review": {
+          "dart": "String",
+          "required": true
+        },
+        "previousActor": {
+          "dart": "String",
+          "required": false
+        },
+        "restoredAt": {
+          "dart": "DateTime",
+          "required": false
+        }
+      }
+    },
+    "dividendconfirmations": {
+      "path": "/market/shared/corporateEvents/{ticker}/confirmations/{key}",
+      "scope": "shared",
+      "notes": "Server only. AdminInvestor. No direct client reads.",
+      "fields": {
+        "version": {
+          "dart": "String",
+          "required": true
+        },
+        "actor": {
+          "dart": "String",
+          "required": true
+        },
+        "source": {
+          "dart": "String",
+          "required": true
+        },
+        "stamp": {
+          "dart": "String",
+          "required": true
+        }
       }
     },
     "marketCorporateEvents": {
       "path": "/market/shared/corporateEvents/{ticker}",
       "scope": "shared",
-      "notes": "Shared corporate-events cache in the API Firestore (default). Admin diagnosis reads the document with no 24h TTL. Confirm writes chosenSource, chosenBy and chosenAt. Interactive reads still honor the 24h TTL.",
+      "notes": "Shared corporate-events cache in the API Firestore (database selected by deployment). Admin diagnosis reads the document with no 24h TTL. Confirm writes chosenSource, chosenBy and chosenAt. Interactive reads still honor the 24h TTL.",
       "fields": {
         "ticker": { "dart": "String", "required": true, "maxLength": 24 },
         "eventsCount": { "dart": "int", "required": true },

@@ -10,25 +10,33 @@ final class CandleSeriesModel {
 
   factory CandleSeriesModel.fromJson(Map<String, dynamic> json) {
     final rawBars = json['bars'] as List<dynamic>? ?? const [];
-    final bars = rawBars.whereType<Map<String, dynamic>>().map((b) {
-      return CandleBarEntity(
-        time: (b['time'] is num) ? (b['time'] as num).toInt() : 0,
-        open: (b['open'] is num) ? (b['open'] as num).toDouble() : 0.0,
-        high: (b['high'] is num) ? (b['high'] as num).toDouble() : 0.0,
-        low: (b['low'] is num) ? (b['low'] as num).toDouble() : 0.0,
-        close: (b['close'] is num) ? (b['close'] as num).toDouble() : 0.0,
-        volume: (b['volume'] is num) ? (b['volume'] as num).toDouble() : 0.0,
-      );
-    }).toList(growable: false);
+    final bars = rawBars
+        .whereType<Map<String, dynamic>>()
+        .map((b) {
+          return CandleBarEntity(
+            time: (b['time'] is num) ? (b['time'] as num).toInt() : 0,
+            open: (b['open'] is num) ? (b['open'] as num).toDouble() : 0.0,
+            high: (b['high'] is num) ? (b['high'] as num).toDouble() : 0.0,
+            low: (b['low'] is num) ? (b['low'] as num).toDouble() : 0.0,
+            close: (b['close'] is num) ? (b['close'] as num).toDouble() : 0.0,
+            volume: (b['volume'] is num)
+                ? (b['volume'] as num).toDouble()
+                : 0.0,
+          );
+        })
+        .toList(growable: false);
 
     return CandleSeriesModel(
       entity: CandleSeriesEntity(
         symbol: (json['symbol'] as String?) ?? '',
-        resolvedSymbol: (json['resolvedSymbol'] as String?) ??
+        resolvedSymbol:
+            (json['resolvedSymbol'] as String?) ??
             ((json['symbol'] as String?) ?? ''),
         name: (json['name'] as String?) ?? ((json['symbol'] as String?) ?? ''),
         exchange: (json['exchange'] as String?) ?? '',
         currency: (json['currency'] as String?) ?? 'BRL',
+        clock: (json['clock'] as Map?)?.cast<String, dynamic>() ?? const {},
+        seriesChangePct: (json['seriesChangePct'] as num?)?.toDouble(),
         regularMarketPrice: json['regularMarketPrice'] is num
             ? (json['regularMarketPrice'] as num).toDouble()
             : null,
@@ -38,17 +46,19 @@ final class CandleSeriesModel {
         changePct: json['changePct'] is num
             ? (json['changePct'] as num).toDouble()
             : null,
-        dayHigh:
-            json['dayHigh'] is num ? (json['dayHigh'] as num).toDouble() : null,
-        dayLow:
-            json['dayLow'] is num ? (json['dayLow'] as num).toDouble() : null,
+        dayHigh: json['dayHigh'] is num
+            ? (json['dayHigh'] as num).toDouble()
+            : null,
+        dayLow: json['dayLow'] is num
+            ? (json['dayLow'] as num).toDouble()
+            : null,
         range: (json['range'] as String?) ?? '6mo',
         interval: (json['interval'] as String?) ?? '1d',
         isIntraday: (json['isIntraday'] as bool?) ?? false,
         bars: bars,
         fetchedAt: json['fetchedAt'] is String
             ? (DateTime.tryParse(json['fetchedAt'] as String)?.toUtc() ??
-                DateTime.now().toUtc())
+                  DateTime.now().toUtc())
             : DateTime.now().toUtc(),
       ),
     );
@@ -69,15 +79,15 @@ final class NewsItemModel {
 
     return NewsItemModel(
       entity: NewsItemEntity(
-        id: (json['id'] as String?) ??
-            'news_${json['title'].hashCode}',
+        id: (json['id'] as String?) ?? 'news_${json['title'].hashCode}',
         title: (json['title'] as String?) ?? '',
         publisher: (json['publisher'] as String?) ?? 'Mercado',
-        link: (json['link'] as String?) ?? '',
-        publishedAt: json['publishedAt'] is String
-            ? (DateTime.tryParse(json['publishedAt'] as String)?.toUtc() ??
-                DateTime.now().toUtc())
-            : DateTime.now().toUtc(),
+        language: json['language'] as String?,
+        collectedAt: DateTime.tryParse(json['collectedAt']?.toString() ?? '')
+            ?.toUtc(),
+        link: (json['canonicalUrl'] ?? json['link'])?.toString() ?? '',
+        publishedAt: DateTime.tryParse(json['publishedAt']?.toString() ?? '')
+            ?.toUtc(),
         category: (json['category'] as String?) ?? 'Macro',
         relatedTickers: related,
         source: (json['source'] as String?) ?? 'local',
@@ -99,10 +109,7 @@ final class PriceAlertModel {
   }
 
   factory PriceAlertModel.fromJson(Map<String, dynamic> map) {
-    return PriceAlertModel._fromMap(
-      map,
-      id: (map['id'] as String?) ?? 'alert',
-    );
+    return PriceAlertModel._fromMap(map, id: (map['id'] as String?) ?? 'alert');
   }
 
   factory PriceAlertModel._fromMap(
@@ -140,16 +147,16 @@ final class PriceAlertModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': entity.id,
-        'ownerId': entity.ownerId,
-        'ticker': entity.ticker,
-        'ruleType': entity.ruleType.contractValue,
-        'targetValue': entity.targetValue,
-        'note': entity.note,
-        'active': entity.active,
-        'createdAt': entity.createdAt.toIso8601String(),
-        'updatedAt': entity.updatedAt.toIso8601String(),
-      };
+    'id': entity.id,
+    'ownerId': entity.ownerId,
+    'ticker': entity.ticker,
+    'ruleType': entity.ruleType.contractValue,
+    'targetValue': entity.targetValue,
+    'note': entity.note,
+    'active': entity.active,
+    'createdAt': entity.createdAt.toIso8601String(),
+    'updatedAt': entity.updatedAt.toIso8601String(),
+  };
 
   static String _clamp(String raw, int max) {
     final t = raw.trim();

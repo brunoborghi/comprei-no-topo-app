@@ -28,11 +28,6 @@ abstract interface class PortfolioRemoteDataSource {
     required String transactionIdToRemove,
   });
 
-  Future<void> saveClassTargets({
-    required String uid,
-    required Map<AssetClass, double> targets,
-  });
-
   Future<void> upsertCustomProduct({
     required String uid,
     required CustomProductEntity product,
@@ -71,9 +66,10 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
 
     var assetsReady = false;
     var txReady = false;
+    var productsReady = false;
 
     void emitSnapshot() {
-      if (!controller.isClosed && (assetsReady || txReady)) {
+      if (!controller.isClosed && assetsReady && txReady && productsReady) {
         controller.add(
           PortfolioSnapshot(
             assets: assets,
@@ -85,88 +81,104 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
       }
     }
 
-    final subUser = _userDoc(uid).snapshots().listen(
-      (doc) {
-        final data = doc.data();
-        if (data != null && data['classTargets'] is Map) {
-          final raw = data['classTargets'] as Map;
-          final parsed = Map<AssetClass, double>.from(
-            PortfolioSnapshot.defaultClassTargets,
-          );
-          for (final entry in raw.entries) {
-            if (entry.key is String && entry.value is num) {
-              parsed[AssetClass.fromContract(entry.key as String)] =
-                  (entry.value as num).toDouble();
-            }
+    final subUser = _userDoc(uid).snapshots().listen((doc) {
+      final data = doc.data();
+      if (data != null && data['classTargets'] is Map) {
+        final raw = data['classTargets'] as Map;
+        final parsed = Map<AssetClass, double>.from(
+          PortfolioSnapshot.defaultClassTargets,
+        );
+        for (final entry in raw.entries) {
+          if (entry.key is String && entry.value is num) {
+            parsed[AssetClass.fromContract(entry.key as String)] =
+                (entry.value as num).toDouble();
           }
-          classTargets = parsed;
-          emitSnapshot();
         }
-      },
-      onError: controller.addError,
-    );
+        classTargets = parsed;
+        emitSnapshot();
+      }
+    }, onError: controller.addError);
 
     final subAssets = _userDoc(uid)
         .collection('assets')
         .where('ownerId', isEqualTo: uid)
-        .limit(_assetsLimit)
+        .limit(_assetsLimit + 1)
         .snapshots()
-        .listen(
-      (snap) {
-        assets = snap.docs
-            .map(
-              (d) => PortfolioAssetModel.fromFirestore(
-                d.data(),
-                documentId: d.id,
-              ).toEntity(),
-            )
-            .toList(growable: false);
-        assetsReady = true;
-        emitSnapshot();
-      },
-      onError: controller.addError,
-    );
+        .listen((snap) {
+          if (snap.docs.length > _assetsLimit) {
+            assetsReady = false;
+            controller.addError(
+              const FormatException(
+                'Carteira além do limite de leitura direta. Use a API.',
+              ),
+            );
+            return;
+          }
+          assets = snap.docs
+              .map(
+                (d) => PortfolioAssetModel.fromFirestore(
+                  d.data(),
+                  documentId: d.id,
+                ).toEntity(),
+              )
+              .toList(growable: false);
+          assetsReady = true;
+          emitSnapshot();
+        }, onError: controller.addError);
 
     final subTx = _userDoc(uid)
         .collection('transactions')
         .where('ownerId', isEqualTo: uid)
-        .limit(_transactionsLimit)
+        .limit(_transactionsLimit + 1)
         .snapshots()
-        .listen(
-      (snap) {
-        transactions = snap.docs
-            .map(
-              (d) => PortfolioTransactionModel.fromFirestore(
-                d.data(),
-                documentId: d.id,
-              ).toEntity(),
-            )
-            .toList(growable: false);
-        txReady = true;
-        emitSnapshot();
-      },
-      onError: controller.addError,
-    );
+        .listen((snap) {
+          if (snap.docs.length > _transactionsLimit) {
+            txReady = false;
+            controller.addError(
+              const FormatException(
+                'Carteira além do limite de leitura direta. Use a API.',
+              ),
+            );
+            return;
+          }
+          transactions = snap.docs
+              .map(
+                (d) => PortfolioTransactionModel.fromFirestore(
+                  d.data(),
+                  documentId: d.id,
+                ).toEntity(),
+              )
+              .toList(growable: false);
+          txReady = true;
+          emitSnapshot();
+        }, onError: controller.addError);
 
     final subProducts = _userDoc(uid)
         .collection('customProducts')
         .where('ownerId', isEqualTo: uid)
-        .limit(_customProductsLimit)
+        .limit(_customProductsLimit + 1)
         .snapshots()
-        .listen(
-      (snap) {
-        customProducts = snap.docs
-            .map(
-              (d) => CustomProductModel.fromFirestore(
-                d.data(),
-                documentId: d.id,
-              ).toEntity(),
-            )
-            .toList(growable: false);
-        emitSnapshot();
-      },
-      onError: controller.addError,
-    );
+        .listen((snap) {
+          if (snap.docs.length > _customProductsLimit) {
+            productsReady = false;
+            controller.addError(
+              const FormatException(
+                'Carteira além do limite de leitura direta. Use a API.',
+              ),
+            );
+            return;
+          }
+          productsReady = true;
+          customProducts = snap.docs
+              .map(
+                (d) => CustomProductModel.fromFirestore(
+                  d.data(),
+                  documentId: d.id,
+                ).toEntity(),
+              )
+              .toList(growable: false);
+          emitSnapshot();
+        }, onError: controller.addError);
 
     controller.onCancel = () async {
       await Future.wait([
@@ -227,7 +239,9 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
     for (final asset in updatedAssets) {
       final assetId = AppFormatters.sanitizeDocId(asset.id);
       final assetRef = _userDoc(uid).collection('assets').doc(assetId);
-      final model = PortfolioAssetModel.fromEntity(asset.copyWith(ownerId: uid));
+      final model = PortfolioAssetModel.fromEntity(
+        asset.copyWith(ownerId: uid),
+      );
       ops.add(
         (b) => b.set(
           assetRef,
@@ -257,7 +271,9 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
       final assetRef = _userDoc(uid)
           .collection('assets')
           .doc(AppFormatters.sanitizeDocId(asset.id));
-      final model = PortfolioAssetModel.fromEntity(asset.copyWith(ownerId: uid));
+      final model = PortfolioAssetModel.fromEntity(
+        asset.copyWith(ownerId: uid),
+      );
       ops.add(
         (b) => b.set(
           assetRef,
@@ -268,23 +284,6 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
     }
 
     await _commitChunked(ops);
-  }
-
-  @override
-  Future<void> saveClassTargets({
-    required String uid,
-    required Map<AssetClass, double> targets,
-  }) async {
-    await _userDoc(uid).set(
-      <String, dynamic>{
-        'ownerId': uid,
-        'classTargets': {
-          for (final entry in targets.entries) entry.key.label: entry.value,
-        },
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(merge: true),
-    );
   }
 
   @override
@@ -310,12 +309,20 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
         updatedAt: product.updatedAt,
       ),
     );
-    await ref.set(model.toFirestore(isCreate: true), SetOptions(merge: true));
+    await _firestore.runTransaction((tx) async {
+      final existing = await tx.get(ref);
+      if (existing.exists) {
+        throw StateError('Código de contrato já cadastrado.');
+      }
+      tx.set(ref, model.toFirestore(isCreate: true));
+    });
   }
 
   Future<void> _commitChunked(List<void Function(WriteBatch)> ops) async {
     for (var i = 0; i < ops.length; i += _maxBatchOps) {
-      final end = (i + _maxBatchOps < ops.length) ? i + _maxBatchOps : ops.length;
+      final end = (i + _maxBatchOps < ops.length)
+          ? i + _maxBatchOps
+          : ops.length;
       final batch = _firestore.batch();
       for (final op in ops.sublist(i, end)) {
         op(batch);

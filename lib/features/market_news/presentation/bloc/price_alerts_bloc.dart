@@ -63,6 +63,9 @@ final class PriceAlertsState extends Equatable {
     this.evaluated = const [],
     this.livePrices = const {},
     this.errorMessage,
+    this.loading = false,
+    this.saving = false,
+    this.savedId,
   });
 
   final String ownerId;
@@ -70,25 +73,30 @@ final class PriceAlertsState extends Equatable {
   final List<PriceAlertEntity> alerts;
   final List<EvaluatedPriceAlert> evaluated;
   final Map<String, double> livePrices;
+  final bool loading, saving;
+  final String? savedId;
   final String? errorMessage;
 
   int get triggeredCount => evaluated.where((e) => e.isTriggered).length;
 
   @override
   List<Object?> get props => [
-        ownerId,
-        isAuthenticated,
-        alerts,
-        evaluated,
-        livePrices,
-        errorMessage,
-      ];
+    ownerId,
+    isAuthenticated,
+    alerts,
+    evaluated,
+    livePrices,
+    errorMessage,
+    loading,
+    saving,
+    savedId,
+  ];
 }
 
 @lazySingleton
 class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
   PriceAlertsBloc(this._repository, this._evaluator)
-      : super(const PriceAlertsState()) {
+    : super(const PriceAlertsState()) {
     on<PriceAlertsSubscriptionRequested>(
       _onSubscriptionRequested,
       transformer: restartable(),
@@ -105,9 +113,24 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     PriceAlertsSubscriptionRequested event,
     Emitter<PriceAlertsState> emit,
   ) async {
-    final prices =
-        event.livePrices.isNotEmpty ? event.livePrices : state.livePrices;
+    final prices = event.livePrices.isNotEmpty
+        ? event.livePrices
+        : state.livePrices;
 
+    final sameOwner =
+        event.ownerId == state.ownerId &&
+        event.isAuthenticated == state.isAuthenticated;
+    emit(
+      PriceAlertsState(
+        ownerId: event.ownerId,
+        isAuthenticated: event.isAuthenticated,
+        loading: true,
+        alerts: sameOwner ? state.alerts : const [],
+        evaluated: sameOwner ? state.evaluated : const [],
+        livePrices: prices,
+        saving: sameOwner && state.saving,
+      ),
+    );
     await emit.forEach<List<PriceAlertEntity>>(
       _repository.watchPriceAlerts(
         ownerId: event.ownerId,
@@ -117,6 +140,8 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
         ownerId: event.ownerId,
         isAuthenticated: event.isAuthenticated,
         alerts: alerts,
+        saving: state.saving,
+        savedId: state.savedId,
         evaluated: _evaluator.evaluate(alerts: alerts, livePrices: prices),
         livePrices: prices,
       ),
@@ -126,6 +151,7 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
         alerts: state.alerts,
         evaluated: state.evaluated,
         livePrices: prices,
+        saving: state.saving,
         errorMessage: 'Não foi possível carregar alertas de preço.',
       ),
     );
@@ -145,6 +171,10 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
           livePrices: event.livePrices,
         ),
         livePrices: event.livePrices,
+        loading: state.loading,
+        saving: state.saving,
+        savedId: state.savedId,
+        errorMessage: state.errorMessage,
       ),
     );
   }
@@ -153,36 +183,52 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     PriceAlertSaved event,
     Emitter<PriceAlertsState> emit,
   ) async {
+    final owner = state.ownerId;
+    if (event.alert.ownerId != owner) return;
+    emit(_writeState(saving: true));
     final result = await _repository.upsertPriceAlert(
       ownerId: state.ownerId,
       isAuthenticated: state.isAuthenticated,
       alert: event.alert,
     );
+    if (state.ownerId != owner) return;
     result.fold(
-      onSuccess: (_) {},
-      onFailure: (failure) {
-        emit(
-          PriceAlertsState(
-            ownerId: state.ownerId,
-            isAuthenticated: state.isAuthenticated,
-            alerts: state.alerts,
-            evaluated: state.evaluated,
-            livePrices: state.livePrices,
-            errorMessage: failure.message,
-          ),
-        );
-      },
+      onSuccess: (_) => emit(_writeState(savedId: event.alert.id)),
+      onFailure: (failure) => emit(_writeState(error: failure.message)),
     );
   }
+
+  PriceAlertsState _writeState({
+    bool saving = false,
+    String? savedId,
+    String? error,
+  }) => PriceAlertsState(
+    ownerId: state.ownerId,
+    isAuthenticated: state.isAuthenticated,
+    alerts: state.alerts,
+    evaluated: state.evaluated,
+    livePrices: state.livePrices,
+    loading: state.loading,
+    saving: saving,
+    savedId: savedId,
+    errorMessage: error,
+  );
 
   Future<void> _onDeleted(
     PriceAlertDeleted event,
     Emitter<PriceAlertsState> emit,
   ) async {
-    await _repository.deletePriceAlert(
+    final owner = state.ownerId;
+    final result = await _repository.deletePriceAlert(
       ownerId: state.ownerId,
       isAuthenticated: state.isAuthenticated,
       alertId: event.alertId,
+    );
+    if (owner != state.ownerId) return;
+    result.fold(
+      onSuccess: (_) {},
+      onFailure: (failure) =>
+          emit(_writeState(saving: state.saving, error: failure.message)),
     );
   }
 }

@@ -9,11 +9,13 @@ final class LiveQuoteModel {
     required this.source,
     required this.updatedAt,
     this.changePct,
+    this.clock = const {},
   });
 
   final String ticker;
   final double price;
   final double? changePct;
+  final Map<String, dynamic> clock;
   final String currency;
   final String source;
   final DateTime updatedAt;
@@ -22,26 +24,28 @@ final class LiveQuoteModel {
     return LiveQuoteModel(
       ticker: ((json['ticker'] as String?) ?? '').trim().toUpperCase(),
       price: (json['price'] is num) ? (json['price'] as num).toDouble() : 0.0,
+      clock: (json['clock'] as Map?)?.cast<String, dynamic>() ?? const {},
       changePct: (json['changePct'] is num)
           ? (json['changePct'] as num).toDouble()
           : null,
       currency: ((json['currency'] as String?) ?? 'BRL').toUpperCase(),
-      source: (json['source'] as String?) ?? 'yahoo',
+      source: (json['source'] as String?) ?? 'unknown',
       updatedAt: json['updatedAt'] is String
           ? (DateTime.tryParse(json['updatedAt'] as String)?.toUtc() ??
-              DateTime.now().toUtc())
+                DateTime.now().toUtc())
           : DateTime.now().toUtc(),
     );
   }
 
   LiveQuoteEntity toEntity() => LiveQuoteEntity(
-        ticker: ticker,
-        price: price,
-        changePct: changePct,
-        currency: currency,
-        source: source,
-        updatedAt: updatedAt,
-      );
+    ticker: ticker,
+    price: price,
+    changePct: changePct,
+    clock: clock,
+    currency: currency,
+    source: source,
+    updatedAt: updatedAt,
+  );
 }
 
 /// DTO aligned 1:1 with `MarketSearchItem` in `openspec/contracts/openapi.yaml`.
@@ -58,9 +62,11 @@ final class MarketSearchItemModel {
     this.price,
     this.changePct,
     this.volume,
+    this.trace,
     this.source = 'brapi',
   });
 
+  final MarketTrace? trace;
   final String symbol;
   final String displayTicker;
   final String name;
@@ -77,6 +83,9 @@ final class MarketSearchItemModel {
   factory MarketSearchItemModel.fromJson(Map<String, dynamic> json) {
     final symbol = (json['symbol'] as String?) ?? '';
     return MarketSearchItemModel(
+      trace: json["trace"] is Map<String, dynamic>
+          ? MarketTrace(json["trace"])
+          : null,
       symbol: symbol,
       displayTicker: (json['displayTicker'] as String?) ?? symbol,
       name: (json['name'] as String?) ?? symbol,
@@ -89,26 +98,28 @@ final class MarketSearchItemModel {
       changePct: (json['changePct'] is num)
           ? (json['changePct'] as num).toDouble()
           : null,
-      volume:
-          (json['volume'] is num) ? (json['volume'] as num).toDouble() : null,
+      volume: (json['volume'] is num)
+          ? (json['volume'] as num).toDouble()
+          : null,
       source: (json['source'] as String?) ?? 'brapi',
     );
   }
 
   MarketSearchItemEntity toEntity() => MarketSearchItemEntity(
-        symbol: symbol,
-        displayTicker: displayTicker,
-        name: name,
-        exchange: exchange,
-        quoteType: quoteType,
-        assetClass: assetClass,
-        currency: currency,
-        sector: sector,
-        price: price,
-        changePct: changePct,
-        volume: volume,
-        source: source,
-      );
+    trace: trace,
+    symbol: symbol,
+    displayTicker: displayTicker,
+    name: name,
+    exchange: exchange,
+    quoteType: quoteType,
+    assetClass: assetClass,
+    currency: currency,
+    sector: sector,
+    price: price,
+    changePct: changePct,
+    volume: volume,
+    source: source,
+  );
 }
 
 /// DTO aligned 1:1 with `GET /api/market/catalog` response in `openapi.yaml`.
@@ -116,6 +127,9 @@ final class MarketCatalogPageModel {
   const MarketCatalogPageModel({
     required this.items,
     required this.totalCount,
+    this.status,
+    this.nextCursor,
+    this.unknownCount = 0,
     required this.sectors,
     required this.brapiTokenConfigured,
     required this.fetchedAt,
@@ -123,6 +137,9 @@ final class MarketCatalogPageModel {
 
   final List<MarketSearchItemModel> items;
   final int totalCount;
+  final String? status;
+  final String? nextCursor;
+  final int unknownCount;
   final List<String> sectors;
   final bool brapiTokenConfigured;
   final DateTime fetchedAt;
@@ -136,6 +153,9 @@ final class MarketCatalogPageModel {
     final rawSectors = json['sectors'] as List<dynamic>? ?? const [];
     return MarketCatalogPageModel(
       items: items,
+      status: json['status'] as String?,
+      nextCursor: json['nextCursor'] as String?,
+      unknownCount: (json['unknownCount'] as num?)?.toInt() ?? 0,
       totalCount: (json['totalCount'] is num)
           ? (json['totalCount'] as num).toInt()
           : items.length,
@@ -143,18 +163,21 @@ final class MarketCatalogPageModel {
       brapiTokenConfigured: (json['brapiTokenConfigured'] as bool?) ?? false,
       fetchedAt: json['fetchedAt'] is String
           ? (DateTime.tryParse(json['fetchedAt'] as String)?.toUtc() ??
-              DateTime.now().toUtc())
+                DateTime.now().toUtc())
           : DateTime.now().toUtc(),
     );
   }
 
   MarketCatalogPageEntity toEntity() => MarketCatalogPageEntity(
-        items: items.map((e) => e.toEntity()).toList(growable: false),
-        totalCount: totalCount,
-        sectors: sectors,
-        brapiTokenConfigured: brapiTokenConfigured,
-        fetchedAt: fetchedAt,
-      );
+    items: items.map((e) => e.toEntity()).toList(growable: false),
+    totalCount: totalCount,
+    status: status,
+    nextCursor: nextCursor,
+    unknownCount: unknownCount,
+    sectors: sectors,
+    brapiTokenConfigured: brapiTokenConfigured,
+    fetchedAt: fetchedAt,
+  );
 }
 
 /// DTO aligned 1:1 with `CorporateEvent` in `openapi.yaml`.
@@ -208,18 +231,18 @@ final class CorporateEventModel {
   }
 
   CorporateEventEntity toEntity() => CorporateEventEntity(
-        id: id,
-        ticker: ticker,
-        kind: CorporateEventKind.fromValue(kind),
-        exDate: exDate,
-        paymentDate: paymentDate,
-        amountPerShare: amountPerShare,
-        numerator: numerator,
-        denominator: denominator,
-        currency: currency,
-        label: label,
-        source: source,
-      );
+    id: id,
+    ticker: ticker,
+    kind: CorporateEventKind.fromValue(kind),
+    exDate: exDate,
+    paymentDate: paymentDate,
+    amountPerShare: amountPerShare,
+    numerator: numerator,
+    denominator: denominator,
+    currency: currency,
+    label: label,
+    source: source,
+  );
 }
 
 /// DTO aligned 1:1 with `GET /api/market/events` response in `openapi.yaml`.
@@ -268,23 +291,22 @@ final class CorporateEventsBatchModel {
       brapiTokenConfigured: (json['brapiTokenConfigured'] as bool?) ?? false,
       fetchedAt: json['fetchedAt'] is String
           ? (DateTime.tryParse(json['fetchedAt'] as String)?.toUtc() ??
-              DateTime.now().toUtc())
+                DateTime.now().toUtc())
           : DateTime.now().toUtc(),
     );
   }
 
   CorporateEventsBatchEntity toEntity() => CorporateEventsBatchEntity(
-        eventsByTicker: {
-          for (final entry in eventsByTicker.entries)
-            entry.key:
-                entry.value.map((e) => e.toEntity()).toList(growable: false),
-        },
-        tickersCount: tickersCount,
-        totalEvents: totalEvents,
-        range: range,
-        brapiTokenConfigured: brapiTokenConfigured,
-        fetchedAt: fetchedAt,
-      );
+    eventsByTicker: {
+      for (final entry in eventsByTicker.entries)
+        entry.key: entry.value.map((e) => e.toEntity()).toList(growable: false),
+    },
+    tickersCount: tickersCount,
+    totalEvents: totalEvents,
+    range: range,
+    brapiTokenConfigured: brapiTokenConfigured,
+    fetchedAt: fetchedAt,
+  );
 }
 
 /// DTO aligned 1:1 with `DynamicAssetProfile` in `openapi.yaml`.
@@ -311,6 +333,7 @@ final class DynamicAssetProfileModel {
         exchange: (json['exchange'] as String?) ?? '',
         currency: ((json['currency'] as String?) ?? 'BRL').toUpperCase(),
         price: toDouble(json['price']) ?? 0.0,
+        priceAvailable: toDouble(json['price']) != null,
         changePct: toDouble(json['changePct']),
         sparkline: rawSparkline
             .whereType<num>()
@@ -329,7 +352,10 @@ final class DynamicAssetProfileModel {
           lpa: toDouble(rawFundamentals['lpa']),
           vpa: toDouble(rawFundamentals['vpa']),
           valorMercadoBi: toDouble(rawFundamentals['valorMercadoBi']),
-          liquidezMediaM: toDouble(rawFundamentals['liquidezMediaM']),
+          liquidezMediaM: rawFundamentals.containsKey('sessionVolumeUnits')
+              ? toDouble(rawFundamentals['liquidezMediaM'])
+              : null,
+          sessionVolumeUnits: toDouble(rawFundamentals['sessionVolumeUnits']),
           roePct: toDouble(rawFundamentals['roePct']),
           dividendYieldPct: toDouble(rawFundamentals['dividendYieldPct']),
         ),
@@ -341,7 +367,7 @@ final class DynamicAssetProfileModel {
         brapiEnhanced: (json['brapiEnhanced'] as bool?) ?? false,
         fetchedAt: json['fetchedAt'] is String
             ? (DateTime.tryParse(json['fetchedAt'] as String)?.toUtc() ??
-                DateTime.now().toUtc())
+                  DateTime.now().toUtc())
             : DateTime.now().toUtc(),
       ),
     );

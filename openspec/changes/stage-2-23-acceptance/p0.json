@@ -1,0 +1,10 @@
+{
+  "01": "Contratos locais equivalentes. Falta publicação, custo e triagem de NU1903.",
+  "02": "20.000 mapeados, 0 rejeições. Faltam índices e limites no ambiente alvo.",
+  "03": "Isolamento local API e Node exercitado. Faltam máscara, logs e cota externa.",
+  "04": "Recibo e replay preservados após reinício e restauração. Falta perda de rede no dispositivo.",
+  "05": "20.000 restauradas em 51 lotes, inclusive após interrupção no lote 25. Faltam ambiente alvo, retenção e descarte.",
+  "06": "850 linhas em três lotes, retomada em 800. Faltam conversões e conflito real entre sessões.",
+  "07": "Autorização, resposta tardia e replay locais. Falta concorrência entre operadores autenticados.",
+  "08": "24 testes fiscais locais. Impedido sem informes independentes por exercício."
+}

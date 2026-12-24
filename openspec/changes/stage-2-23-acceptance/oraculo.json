@@ -1,0 +1,52 @@
+{
+  "versao": "RC23.1",
+  "revisao": 19,
+  "contas": {
+    "A": {
+      "ticker": "SYN3",
+      "eventos": [
+        [
+          "jan23",
+          "2025-01-01",
+          1000
+        ],
+        [
+          "feb23",
+          "2025-02-03",
+          1000
+        ]
+      ],
+      "informe": {
+        "2025-01": [
+          1,
+          1000,
+          0
+        ],
+        "2025-02": [
+          2,
+          1000,
+          null
+        ]
+      }
+    },
+    "B": {
+      "ticker": "SYN3",
+      "eventos": [],
+      "informe": {}
+    }
+  },
+  "grande": {
+    "movimentos": 20000,
+    "investidoCentavos": 20099000
+  },
+  "fonte": {
+    "original": [
+      1,
+      50
+    ],
+    "retificada": [
+      2,
+      55
+    ]
+  }
+}
