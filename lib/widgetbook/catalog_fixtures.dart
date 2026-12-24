@@ -6,7 +6,6 @@ import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -41,132 +40,6 @@ const catalogWealth = <WealthPoint>[
   WealthPoint(label: 'Dez', wealth: 428750, invested: 361200),
 ];
 
-class CatalogFoundations extends StatelessWidget {
-  const CatalogFoundations({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Grafite / Papel', style: t.pageTitle),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _swatch('Canvas', c.canvas, c.textPrimary),
-            _swatch('Card', c.card, c.textPrimary),
-            _swatch('Chrome', c.chrome, c.chromeText),
-            _swatch('CTA', c.primaryButtonBg, c.primaryButtonFg),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Text('Título de página', style: t.pageTitle),
-        Text('Título de seção', style: t.sectionTitle),
-        Text('Corpo editorial', style: t.body),
-        Text('R\$ 428.750,42', style: t.kpiValue),
-      ],
-    );
-  }
-
-  Widget _swatch(String label, Color color, Color fg) {
-    return Container(
-      width: 140,
-      height: 72,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x33FFFFFF)),
-      ),
-      child: Text(label, style: TextStyle(color: fg)),
-    );
-  }
-}
-
-class CatalogPrimitives extends StatelessWidget {
-  const CatalogPrimitives({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const CntBrandMark(size: 44),
-        const SizedBox(height: 16),
-        CntSectionCard(
-          title: 'Posição',
-          subtitle: 'WEGE3 · Ações BR',
-          child: Row(
-            children: [
-              const CntAssetLogo(ticker: 'WEGE3'),
-              const SizedBox(width: 12),
-              CntMaskedValue('R\$ 38,40', style: context.cntText.kpiValueSm),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        CntPager(page: 1, totalPages: 3, totalItems: 47, onPageChanged: (_) {}),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 360,
-          child: CntPagedList<String>(
-            items: List<String>.generate(24, (i) => 'Ativo ${i + 1}'),
-            itemBuilder: (context, item, index) => ListTile(title: Text(item)),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class CatalogCharts extends StatelessWidget {
-  const CatalogCharts({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        CntSectionCard(
-          title: 'Patrimônio',
-          child: CntWealthEvolutionChart(data: catalogWealth, isMasked: false),
-        ),
-        const SizedBox(height: 16),
-        CntSectionCard(
-          title: 'Alocação',
-          child: CntAllocationDonutChart(
-            totalBrl: 428750.42,
-            slices: [
-              AllocationSlice(
-                label: 'Ações BR',
-                valueBrl: 180000,
-                percentage: 42,
-                color: context.cnt.primary,
-              ),
-              AllocationSlice(
-                label: 'FIIs',
-                valueBrl: 128750,
-                percentage: 30,
-                color: context.cnt.positive,
-              ),
-              AllocationSlice(
-                label: 'Exterior',
-                valueBrl: 120000,
-                percentage: 28,
-                color: context.cnt.info,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class CatalogShellPreview extends StatelessWidget {
   const CatalogShellPreview({super.key, required this.body});
 
@@ -197,7 +70,7 @@ enum CatalogSection {
   noticias('Notícias', 'Feed, Focus e calendário fictícios'),
   explorar('Explorar Ativos', 'Screener, P/L, ROE e FIIs fictícios'),
   fire('Simulador FIRE', 'Projeção de independência com dados fictícios'),
-  ir('Imposto de Renda', 'DARF, isenções e compensações fictícias');
+  ir('Imposto de Renda', 'Conferência de bens e rendimentos');
 
   const CatalogSection(this.label, this.subtitle);
 
@@ -317,13 +190,11 @@ class _CatalogSectionBody extends StatelessWidget {
 
   Widget _emptyFor(CatalogSection section) {
     return switch (section) {
-      CatalogSection.visaoGeral => const CntEmptyPortfolioState(
+      CatalogSection.visaoGeral => const CntEmptyPortfolioState.start(
         title: 'Sua carteira ainda está vazia',
-        message: 'Importe um arquivo, lance a primeira operação ou explore o mercado para começar.',
       ),
-      CatalogSection.meusAtivos => const CntEmptyPortfolioState(
+      CatalogSection.meusAtivos => const CntEmptyPortfolioState.start(
         title: 'Nenhuma posição na carteira',
-        message: 'Importe um arquivo, lance a primeira operação ou explore o mercado para começar.',
       ),
       CatalogSection.proventos => const CntEmptyPortfolioState(
         title: 'Nenhuma renda recebida neste ano',
@@ -348,8 +219,8 @@ class _CatalogSectionBody extends StatelessWidget {
         message: 'Importe a carteira ou lance a primeira posição para calcular o progresso FIRE.',
       ),
       CatalogSection.ir => const CntSectionCard(
-        title: 'Apuração Mensal de Ganho de Capital & DARF (6015)',
-        child: Text('Nenhuma venda registrada para apuração de DARF.'),
+        title: 'Renda variável',
+        child: Text('Sem vendas identificadas nas classes monitoradas.'),
       ),
     };
   }
@@ -927,42 +798,18 @@ class _TaxFixture extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         CntSectionCard(
-          title: 'Premissas da simulação de Imposto de Renda',
+          title: 'Imposto de Renda · Revisão necessária',
           child: Text(
-            'Não é parecer fiscal. A faixa de isenção de ações BR permanece R\$ 20.000/mês.',
+            'Relatório de conferência. Campos em branco não significam zero, isenção ou quitação.',
             style: t.body,
           ),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _CatalogKpi(
-              label: 'DARF Total Apurado (2026)',
-              value: CntMaskedValue(
-                AppFormatters.brl(842.16),
-                style: t.kpiValueSm,
-              ),
-              caption: const Text('DARF 6015'),
-            ),
-            _CatalogKpi(
-              label: 'Prejuízo Compensável Ações',
-              value: CntMaskedValue(
-                AppFormatters.brl(1200),
-                style: t.kpiValueSm,
-              ),
-              caption: const Text('Carry da carteira'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
         CntSectionCard(
-          title: 'Controle Mensal de Isenção — Ações BR (R\$ 20.000/mês)',
-          child: CntMaskedValue(
-            'Vendas no mês ${AppFormatters.brl(14800)}',
-            placeholder: r'Vendas no mês R$ •••••',
-            style: t.tableValue,
+          title: 'Bens e Direitos',
+          child: Text(
+            'CDB · Confira o contrato e o informe da instituição.',
+            style: t.body,
           ),
         ),
       ],
@@ -1045,32 +892,6 @@ class CatalogAdminPreview extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class CatalogOverlayPreview extends StatelessWidget {
-  const CatalogOverlayPreview({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: CntPressable(
-        onTap: () {
-          showCntRightDrawer<void>(
-            context: context,
-            title: 'Conta, Nuvem & Preferências',
-            subtitle: 'Fixture do catálogo',
-            body: const Text(
-              'Drawer de conteúdo em papel, sem chrome grafite.',
-            ),
-          );
-        },
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text('Abrir overlay'),
         ),
       ),
     );

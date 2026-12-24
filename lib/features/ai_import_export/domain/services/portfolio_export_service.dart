@@ -44,11 +44,12 @@ final class PortfolioExportService {
   }) {
     final buf = StringBuffer(utf8Bom);
     buf.writeln(
-      'Data;Grupo;Tipo;Ticker;Classe;Quantidade;Preco Unitario;Total BRL;Taxas BRL;Status;Curva;Observacoes',
+      'Data;Grupo;Tipo;Ticker;Classe;Quantidade;Preco Unitario;Total BRL;Taxas BRL;Status;Curva;Observacoes;Moeda',
     );
     final txs = onlyDividends
-        ? snapshot.transactions
-            .where((t) => t.group == TransactionGroup.renda || t.type.isIncome)
+        ? snapshot.transactions.where(
+            (t) => t.group == TransactionGroup.renda || t.type.isIncome,
+          )
         : snapshot.transactions;
 
     for (final t in txs) {
@@ -66,6 +67,7 @@ final class PortfolioExportService {
           _esc(t.status),
           _esc(t.yieldCurve?.displayLabel ?? ''),
           _esc(t.notes),
+          _esc(t.currency.code),
         ].join(';'),
       );
     }
@@ -115,6 +117,11 @@ final class PortfolioExportService {
               'date': t.date,
               'group': t.group.label,
               'type': t.type.label,
+              'currency': t.currency.code,
+              'externalId': t.externalId,
+              'eventFactor': t.eventFactor,
+              'createdAt': t.createdAt.toIso8601String(),
+              'updatedAt': t.updatedAt.toIso8601String(),
               'ticker': t.ticker,
               'assetClass': t.assetClass.label,
               'quantity': t.quantity,
@@ -156,7 +163,8 @@ final class PortfolioExportService {
       value.toStringAsFixed(decimals).replaceAll('.', ',');
 
   String _esc(String value) {
-    final cleaned = value.replaceAll('\r', ' ').replaceAll('\n', ' ');
+    var cleaned = value.replaceAll('\r', ' ').replaceAll('\n', ' ');
+    if (RegExp(r'^\s*[=+@-]').hasMatch(cleaned)) cleaned = "'$cleaned";
     if (cleaned.contains(';') || cleaned.contains('"')) {
       return '"${cleaned.replaceAll('"', '""')}"';
     }

@@ -35,12 +35,23 @@ void main() {
       ),
     ];
 
+    final total = InvestorFlowInsights.fromSeries(
+      series,
+      fullPeriod: true,
+    ).first;
+    expect(total.netMn, 28);
+    expect(total.deltaVsPreviousMn, isNull);
+    expect(total.streakDays, 4);
     final insights = InvestorFlowInsights.fromSeries(series);
-    final foreign = insights.firstWhere((item) => item.profile == 'Estrangeiro');
-    final institutional =
-        insights.firstWhere((item) => item.profile == 'Institucional');
-    final individual =
-        insights.firstWhere((item) => item.profile == 'Pessoa Física');
+    final foreign = insights.firstWhere(
+      (item) => item.profile == 'Estrangeiro',
+    );
+    final institutional = insights.firstWhere(
+      (item) => item.profile == 'Institucional',
+    );
+    final individual = insights.firstWhere(
+      (item) => item.profile == 'Pessoa Física',
+    );
 
     expect(foreign.netMn, 12);
     expect(foreign.streakDays, 2);

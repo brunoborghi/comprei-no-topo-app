@@ -4,6 +4,14 @@ import 'package:equatable/equatable.dart';
 
 enum PortfolioLoadStatus { initial, loading, ready, refreshing, failure }
 
+enum PortfolioTransactionStatus {
+  idle,
+  pending,
+  confirmed,
+  rejected,
+  uncertain,
+}
+
 final class PortfolioState extends Equatable {
   const PortfolioState({
     this.status = PortfolioLoadStatus.initial,
@@ -20,6 +28,13 @@ final class PortfolioState extends Equatable {
     this.errorMessage,
     this.lastResetBackupJson,
     this.hydratingTickers = const {},
+    this.transactionStatus = PortfolioTransactionStatus.idle,
+    this.transactionAttemptId,
+    this.transactionError,
+    this.savingTargets = false,
+    this.targetsError,
+    this.readFailed = false,
+    this.readInProgress = false,
   });
 
   final PortfolioLoadStatus status;
@@ -36,6 +51,13 @@ final class PortfolioState extends Equatable {
   final String? errorMessage;
   final String? lastResetBackupJson;
   final Set<String> hydratingTickers;
+  final PortfolioTransactionStatus transactionStatus;
+  final String? transactionAttemptId;
+  final String? transactionError;
+  final bool savingTargets;
+  final String? targetsError;
+  final bool readFailed;
+  final bool readInProgress;
 
   bool get canUndo => undoSnapshot != null && undoTransactionId != null;
 
@@ -58,6 +80,14 @@ final class PortfolioState extends Equatable {
     String? lastResetBackupJson,
     bool clearResetBackup = false,
     Set<String>? hydratingTickers,
+    PortfolioTransactionStatus? transactionStatus,
+    String? transactionAttemptId,
+    String? transactionError,
+    bool clearTransactionError = false,
+    bool? savingTargets,
+    String? targetsError,
+    bool? readFailed,
+    bool? readInProgress,
   }) {
     return PortfolioState(
       status: status ?? this.status,
@@ -70,33 +100,51 @@ final class PortfolioState extends Equatable {
           isLiveMarketConnected ?? this.isLiveMarketConnected,
       lastQuotesUpdatedAt: lastQuotesUpdatedAt ?? this.lastQuotesUpdatedAt,
       undoSnapshot: clearUndo ? null : (undoSnapshot ?? this.undoSnapshot),
-      undoTransactionId:
-          clearUndo ? null : (undoTransactionId ?? this.undoTransactionId),
-      feedbackMessage:
-          clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
+      undoTransactionId: clearUndo
+          ? null
+          : (undoTransactionId ?? this.undoTransactionId),
+      feedbackMessage: clearFeedback
+          ? null
+          : (feedbackMessage ?? this.feedbackMessage),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       lastResetBackupJson: clearResetBackup
           ? null
           : (lastResetBackupJson ?? this.lastResetBackupJson),
       hydratingTickers: hydratingTickers ?? this.hydratingTickers,
+      transactionStatus: transactionStatus ?? this.transactionStatus,
+      transactionAttemptId: transactionAttemptId ?? this.transactionAttemptId,
+      transactionError: clearTransactionError
+          ? null
+          : transactionError ?? this.transactionError,
+      savingTargets: savingTargets ?? this.savingTargets,
+      targetsError: savingTargets == null ? this.targetsError : targetsError,
+      readFailed: readFailed ?? this.readFailed,
+      readInProgress: readInProgress ?? this.readInProgress,
     );
   }
 
   @override
   List<Object?> get props => [
-        status,
-        ownerId,
-        isAuthenticated,
-        snapshot,
-        summary,
-        liveQuotes,
-        isLiveMarketConnected,
-        lastQuotesUpdatedAt,
-        undoSnapshot,
-        undoTransactionId,
-        feedbackMessage,
-        errorMessage,
-        lastResetBackupJson,
-        hydratingTickers,
-      ];
+    status,
+    ownerId,
+    isAuthenticated,
+    snapshot,
+    summary,
+    liveQuotes,
+    isLiveMarketConnected,
+    lastQuotesUpdatedAt,
+    undoSnapshot,
+    undoTransactionId,
+    feedbackMessage,
+    errorMessage,
+    lastResetBackupJson,
+    hydratingTickers,
+    transactionStatus,
+    transactionAttemptId,
+    transactionError,
+    savingTargets,
+    targetsError,
+    readFailed,
+    readInProgress,
+  ];
 }

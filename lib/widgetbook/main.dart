@@ -1,3 +1,15 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+
+import 'chart_gallery.dart';
+import 'component_library.dart';
+import 'skeleton_preview.dart';
+import 'design_system_preview.dart';
+
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
+
+import 'portfolio_filter_preview.dart';
+
+import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
@@ -18,23 +30,64 @@ class CatalogApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Widgetbook.material(
+      // Widgetbook uses SDK Material, while the product uses material_ui.
+      // Supply the matching localizations and overlay for fields and menus.
+      appBuilder: (_, child) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Material(child: child),
+      ),
+      initialRoute: const bool.fromEnvironment('CATALOG_LEGACY')
+          ? '/'
+          : '/?path=01-fundamentos%2Fcores-e-superf%C3%ADcies%2Fexemplo',
       directories: catalogDirectories,
       addons: [
-        ViewportAddon(const [
-          ViewportData(
+        ViewportAddon([
+          const ViewportData(
+            name: 'Mobile 320',
+            width: 320,
+            height: 640,
+            pixelRatio: 1,
+            platform: TargetPlatform.android,
+          ),
+          const ViewportData(
+            name: 'Desktop 1440',
+            width: 1440,
+            height: 960,
+            pixelRatio: 1,
+            platform: TargetPlatform.windows,
+          ),
+          const ViewportData(
             name: 'Mobile 390',
             width: 390,
             height: 844,
             pixelRatio: 1,
             platform: TargetPlatform.android,
           ),
-          ViewportData(
+          const ViewportData(
             name: 'Desktop 1200',
             width: 1200,
             height: 900,
             pixelRatio: 1,
             platform: TargetPlatform.windows,
           ),
+          for (final width in [
+            360.0,
+            432.0,
+            679.0,
+            680.0,
+            768.0,
+            1039.0,
+            1040.0,
+          ])
+            ViewportData(
+              name: 'Responsivo ${width.toInt()}',
+              width: width,
+              height: 900,
+              pixelRatio: 1,
+              platform: width < 768
+                  ? TargetPlatform.android
+                  : TargetPlatform.windows,
+            ),
         ]),
         ThemeAddon<String>(
           initialTheme: const WidgetbookTheme(
@@ -55,7 +108,7 @@ class CatalogApp extends StatelessWidget {
             return Theme(data: data, child: child);
           },
         ),
-        TextScaleAddon(min: 1, max: 2, divisions: 4, initialScale: 1),
+        TextScaleAddon(min: 1, max: 2, divisions: 20, initialScale: 1),
         // ignore: experimental_member_use
         SemanticsAddon(),
       ],
@@ -63,78 +116,134 @@ class CatalogApp extends StatelessWidget {
   }
 }
 
-Widget _scoped(
-  Widget child, {
-  bool masked = false,
-  bool compact = false,
-  bool highContrast = false,
-  double textScale = 1,
-}) {
+Widget _scoped(Widget child, {bool masked = false, bool compact = false}) {
   return CatalogScope(
     masked: masked,
     compact: compact,
-    highContrast: highContrast,
-    textScale: textScale,
-    child: child,
+
+    key: ValueKey((child.runtimeType, child.key, masked, compact)),
+    child: Navigator(
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        builder: (_) => Material(color: Colors.transparent, child: child),
+      ),
+    ),
   );
 }
 
-List<WidgetbookNode> get catalogDirectories => [
-  WidgetbookFolder(
-    name: 'Foundations',
-    children: [
-      WidgetbookUseCase(
-        name: 'Tokens e tipografia',
-        builder: (context) => _scoped(const CatalogFoundations()),
+WidgetbookUseCase _case(
+  String name,
+  Widget child, {
+  bool masked = false,
+  bool compact = false,
+}) => WidgetbookUseCase(
+  name: name,
+  builder: (_) => _scoped(child, masked: masked, compact: compact),
+);
+WidgetbookUseCase _example(LibraryCase example) => _case(
+  example.title,
+  ComponentLibrary(key: ValueKey(example), example: example),
+);
+WidgetbookUseCase _pilot(String name, PilotMode mode) =>
+    _case(name, ExplorePilot(key: ValueKey(mode), mode: mode));
+WidgetbookFolder _folder(String name, List<WidgetbookNode> children) =>
+    WidgetbookFolder(
+      name: name,
+      isInitiallyExpanded: name.startsWith('01 '),
+      children: [
+        for (final node in children)
+          if (node is WidgetbookUseCase)
+            WidgetbookComponent(
+              name: node.name,
+              useCases: [
+                WidgetbookUseCase(name: 'Exemplo', builder: node.builder),
+              ],
+            )
+          else
+            node,
+      ],
+    );
+
+List<WidgetbookNode> get catalogDirectories {
+  if (const bool.fromEnvironment('CATALOG_LEGACY')) return _legacyDirectories;
+  return [
+    _folder('01 Fundamentos', [
+      for (final example in [
+        LibraryCase.colors,
+        LibraryCase.type,
+        LibraryCase.space,
+      ])
+        _example(example),
+    ]),
+    _folder('02 Ações', [
+      _example(LibraryCase.actions),
+      _case('Seleção, abas e foco', const CatalogControlsPreview()),
+      _case(
+        'Densidade compacta',
+        const CatalogControlsPreview(),
+        compact: true,
       ),
-    ],
-  ),
-  WidgetbookFolder(
-    name: 'Primitives',
-    children: [
-      WidgetbookUseCase(
-        name: 'Cards, logos e pager',
-        builder: (context) => _scoped(const CatalogPrimitives()),
+    ]),
+    _folder('03 Formulários', [
+      _case('Campo monetário e validação', const CatalogFormPreview()),
+      _example(LibraryCase.fields),
+      _example(LibraryCase.choice),
+    ]),
+    _folder('04 Dados financeiros', [
+      _case('Valores e indicadores', const CatalogFinancialPreview()),
+      _case(
+        'Máscara de privacidade',
+        const CatalogFinancialPreview(),
+        masked: true,
       ),
-    ],
-  ),
-  WidgetbookFolder(
-    name: 'Patterns',
-    children: [
-      WidgetbookUseCase(
-        name: 'Lista paginada',
-        builder: (context) => _scoped(const CatalogPrimitives()),
+    ]),
+    _folder('05 Visualização', [
+      _pilot('Tabela e cartões', PilotMode.loaded),
+      _example(LibraryCase.paging),
+      _pilot('Lista paginada', PilotMode.pages),
+      WidgetbookComponent(
+        name: 'Gráficos',
+        isInitiallyExpanded: false,
+        useCases: [
+          for (final example in ChartCase.values)
+            _case(
+              example.title,
+              ChartGallery(key: ValueKey(example), example: example),
+            ),
+        ],
       ),
-    ],
-  ),
-  WidgetbookFolder(
-    name: 'Charts',
-    children: [
-      WidgetbookUseCase(
-        name: 'Patrimônio e alocação',
-        builder: (context) => _scoped(const CatalogCharts()),
+    ]),
+    _folder('06 Navegação', [_example(LibraryCase.paths)]),
+    _folder('07 Feedback', [
+      _example(LibraryCase.notices),
+      for (final mode in [
+        PilotMode.loading,
+        PilotMode.empty,
+        PilotMode.failed,
+        PilotMode.stale,
+        PilotMode.refresh,
+      ])
+        _pilot(mode.label, mode),
+      WidgetbookComponent(
+        name: 'Skeletons',
+        useCases: [
+          for (final area in SkeletonArea.values)
+            _case(area.title, SkeletonPreview(key: ValueKey(area), area: area)),
+        ],
       ),
-    ],
-  ),
-  WidgetbookFolder(
-    name: 'Shell',
-    children: [
-      WidgetbookUseCase(
-        name: 'Chrome e conteúdo',
-        builder: (context) =>
-            _scoped(const CatalogShellPreview(body: CatalogFoundations())),
-      ),
-    ],
-  ),
-  WidgetbookFolder(
-    name: 'Overlays',
-    children: [
-      WidgetbookUseCase(
-        name: 'Drawer de conteúdo',
-        builder: (context) => _scoped(const CatalogOverlayPreview()),
-      ),
-    ],
-  ),
+    ]),
+    _folder('08 Sobreposições', [_example(LibraryCase.layers)]),
+    _folder('09 Busca e filtros', [
+      _pilot('Explorar Ativos', PilotMode.filters),
+      for (final area in FilterArea.values)
+        _case(
+          area.title,
+          PortfolioFilterPreview(key: ValueKey(area), area: area),
+        ),
+    ]),
+  ];
+}
+
+List<WidgetbookNode> get _legacyDirectories => [
   WidgetbookFolder(
     name: 'Sections',
     children: [
@@ -192,41 +301,6 @@ List<WidgetbookNode> get catalogDirectories => [
         name: 'Privacidade',
         builder: (context) =>
             const CatalogAdminPreview(state: CatalogSectionState.privacy),
-      ),
-    ],
-  ),
-  WidgetbookFolder(
-    name: 'Accessibility',
-    children: [
-      WidgetbookUseCase(
-        name: 'Alto contraste',
-        builder: (context) =>
-            _scoped(const CatalogFoundations(), highContrast: true),
-      ),
-      WidgetbookUseCase(
-        name: 'Densidade compacta',
-        builder: (context) => _scoped(const CatalogPrimitives(), compact: true),
-      ),
-      WidgetbookUseCase(
-        name: 'Texto 200%',
-        builder: (context) => _scoped(
-          const CatalogShellPreview(body: CatalogFoundations()),
-          textScale: 2,
-        ),
-      ),
-      WidgetbookUseCase(
-        name: 'Chrome claro 390',
-        builder: (context) => Theme(
-          data: CntTheme.light(),
-          child: _scoped(const CatalogShellPreview(body: CatalogFoundations())),
-        ),
-      ),
-      WidgetbookUseCase(
-        name: 'Chrome claro 1200',
-        builder: (context) => Theme(
-          data: CntTheme.light(),
-          child: _scoped(const CatalogShellPreview(body: CatalogFoundations())),
-        ),
       ),
     ],
   ),

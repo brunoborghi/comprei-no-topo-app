@@ -1,12 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:equatable/equatable.dart';
@@ -24,15 +25,22 @@ final class SmartImportFileSelected extends SmartImportEvent {
   const SmartImportFileSelected({
     required this.fileName,
     required this.bytes,
+    this.ownerId,
     required this.existingSnapshot,
   });
 
   final String fileName;
   final Uint8List bytes;
+  final String? ownerId;
   final PortfolioSnapshot existingSnapshot;
 
   @override
-  List<Object?> get props => [fileName, bytes.length, existingSnapshot];
+  List<Object?> get props => [
+    fileName,
+    bytes.length,
+    existingSnapshot,
+    ownerId,
+  ];
 }
 
 final class SmartImportRetryAiRequested extends SmartImportEvent {
@@ -75,6 +83,10 @@ final class SmartImportCommitRequested extends SmartImportEvent {
 
   @override
   List<Object?> get props => [ownerId, isAuthenticated, currentSnapshot];
+}
+
+final class SmartImportStopRequested extends SmartImportEvent {
+  const SmartImportStopRequested();
 }
 
 final class SmartImportReset extends SmartImportEvent {
@@ -132,6 +144,7 @@ final class SmartImportReviewingProposal extends SmartImportState {
     required this.sourceLabel,
     required this.usedAi,
     required this.usedFallback,
+    this.checkpoint,
     required this.rows,
   });
 
@@ -139,6 +152,7 @@ final class SmartImportReviewingProposal extends SmartImportState {
   final String sourceLabel;
   final bool usedAi;
   final bool usedFallback;
+  final ImportCheckpoint? checkpoint;
   final List<ImportPreviewRowEntity> rows;
 
   int get newCount =>
@@ -147,11 +161,22 @@ final class SmartImportReviewingProposal extends SmartImportState {
       rows.where((r) => r.matchStatus == ImportMatchStatus.duplicado).length;
   int get conflictCount =>
       rows.where((r) => r.matchStatus == ImportMatchStatus.conflito).length;
-  int get actionableCount =>
-      rows.where((r) => r.action != ImportRowAction.ignorar).length;
+  int get unresolved =>
+      rows.where((r) => r.action == ImportRowAction.revisar).length;
+  int get actionableCount => rows.where(canApply).length;
+  static bool canApply(ImportPreviewRowEntity r) =>
+      r.action == ImportRowAction.importar &&
+      (r.type.isCorporateEvent || r.totalBrl > 0 || r.quantity > 0);
 
   @override
-  List<Object?> get props => [fileName, sourceLabel, usedAi, usedFallback, rows];
+  List<Object?> get props => [
+    fileName,
+    sourceLabel,
+    usedAi,
+    usedFallback,
+    checkpoint,
+    rows,
+  ];
 }
 
 final class SmartImportApplyingBatch extends SmartImportState {
@@ -183,11 +208,12 @@ final class SmartImportCompleted extends SmartImportState {
 }
 
 final class SmartImportError extends SmartImportState {
-  const SmartImportError(this.message);
+  const SmartImportError(this.message, {this.refresh = false});
+  final bool refresh;
   final String message;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, refresh];
 }
 
 @injectable
@@ -199,12 +225,21 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     this._portfolioRepository,
     this._presetRegistry = const ImportPresetRegistry(),
   ]) : super(const SmartImportIdle()) {
-    on<SmartImportFileSelected>(_onFileSelected, transformer: droppable());
+    on<SmartImportFileSelected>(_onFileSelected, transformer: restartable());
     on<SmartImportRetryAiRequested>(_onRetryAi, transformer: droppable());
     on<SmartImportFallbackLocalRequested>(_onFallbackLocal);
     on<SmartImportRowUpdated>(_onRowUpdated);
     on<SmartImportCommitRequested>(_onCommit, transformer: droppable());
-    on<SmartImportReset>((_, emit) => emit(const SmartImportIdle()));
+    on<SmartImportStopRequested>((_, emit) {
+      if (state is SmartImportApplyingBatch) {
+        _stopping = true;
+      }
+    });
+    on<SmartImportReset>((_, emit) {
+      if (state is SmartImportApplyingBatch) return;
+      _generation++;
+      emit(const SmartImportIdle());
+    });
   }
 
   static const int batchChunkSize = 400;
@@ -215,17 +250,107 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   final PortfolioRepository? _portfolioRepository;
   final ImportPresetRegistry _presetRegistry;
 
+  bool _stopping = false;
+  String _fileId = '';
+  String? _owner;
+  int? _revision;
+  ImportCheckpoint? _checkpoint;
+
+  List<ImportPreviewRowEntity> _review(List<ImportPreviewRowEntity> rows) {
+    final seen = <String>{};
+    final result = <ImportPreviewRowEntity>[];
+    for (final (index, row) in rows.indexed) {
+      final key =
+          row.externalId?.trim().toLowerCase() ??
+          [
+            row.date,
+            row.type.label,
+            row.ticker.toUpperCase(),
+            row.quantity.toStringAsFixed(8),
+            row.unitPrice.toStringAsFixed(4),
+            row.totalBrl.toStringAsFixed(2),
+          ].join('|');
+      final repeated = !seen.add(key);
+      if (index < (_checkpoint?.processed ?? 0)) {
+        continue;
+      }
+      result.add(
+        repeated
+            ? row.copyWith(
+                matchStatus: ImportMatchStatus.conflito,
+                action: ImportRowAction.revisar,
+                reason: row.externalId == null
+                    ? 'Valores repetidos no arquivo. Importe somente se for outra operação.'
+                    : 'Identificador externo repetido. Confira a origem.',
+              )
+            : row.matchStatus == ImportMatchStatus.novo
+            ? row
+            : row.copyWith(action: ImportRowAction.revisar),
+      );
+    }
+    return result;
+  }
+
+  int _generation = 0;
   Future<void> _onFileSelected(
     SmartImportFileSelected event,
     Emitter<SmartImportState> emit,
   ) async {
+    if (state is SmartImportApplyingBatch) return;
+    final version = ++_generation;
     emit(SmartImportReadingFile(event.fileName));
 
+    final epoch = event.existingSnapshot.importEpoch;
+    final hash = sha256.convert(event.bytes).toString();
+    _fileId = epoch == 0 ? hash : 'r${epoch}_$hash';
+    _owner = event.ownerId;
+    _revision = event.existingSnapshot.revision;
+    _checkpoint = null;
+    if (event.ownerId != null && _portfolioRepository != null) {
+      try {
+        final progress = await _portfolioRepository.importProgress(
+          event.ownerId!,
+          _fileId,
+        );
+        if (emit.isDone || version != _generation) {
+          return;
+        }
+        if (progress != null && progress.processed == progress.total) {
+          emit(
+            SmartImportCompleted(
+              importedCount: progress.confirmed,
+              ignoredCount: progress.ignored,
+            ),
+          );
+          return;
+        }
+        if (progress != null && progress.revision != _revision) {
+          emit(
+            SmartImportError(
+              'Carteira alterada. ${progress.confirmed} confirmados e ${progress.total - progress.processed} não enviados. Confira o extrato antes de continuar.',
+              refresh: true,
+            ),
+          );
+          return;
+        }
+        _checkpoint = progress;
+      } catch (_) {
+        if (!emit.isDone && version == _generation) {
+          emit(
+            const SmartImportError(
+              'Não foi possível consultar a importação. Nenhum lote enviado.',
+            ),
+          );
+        }
+        return;
+      }
+    }
     final parsedResult = await _repository.parseLocalFile(
       fileName: event.fileName,
       bytes: event.bytes,
     );
 
+    if (emit.isDone || version != _generation) return;
     await parsedResult.fold(
       onSuccess: (parsed) async {
         // Native Comprei no Topo JSON backup -> zero AI calls!
@@ -237,15 +362,33 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           emit(
             SmartImportReviewingProposal(
               fileName: event.fileName,
-              sourceLabel: 'Backup Nativo Comprei no Topo (zero IA)',
+              sourceLabel: 'JSON · somente operações, sem restaurar a carteira',
               usedAi: false,
               usedFallback: false,
-              rows: rows,
+              checkpoint: _checkpoint,
+              rows: _review(rows),
             ),
           );
           return;
         }
 
+        final ledger = _deduplicationService.nativeLedger(
+          parsed.sheets,
+          event.existingSnapshot,
+        );
+        if (ledger != null) {
+          emit(
+            SmartImportReviewingProposal(
+              fileName: event.fileName,
+              sourceLabel: 'Extrato nativo · leitura local',
+              usedAi: false,
+              usedFallback: false,
+              checkpoint: _checkpoint,
+              rows: _review(ledger),
+            ),
+          );
+          return;
+        }
         // Level 1: Deterministic pluggable presets (zero AI calls)
         final presetOutcome = _presetRegistry.tryDetect(
           sheets: parsed.sheets,
@@ -262,7 +405,8 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
               sourceLabel: presetOutcome.sourceLabel,
               usedAi: false,
               usedFallback: false,
-              rows: presetOutcome.rows,
+              checkpoint: _checkpoint,
+              rows: _review(presetOutcome.rows),
             ),
           );
           return;
@@ -320,7 +464,8 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         sourceLabel: proposal.detectedSource,
         usedAi: false,
         usedFallback: true,
-        rows: rows,
+        checkpoint: _checkpoint,
+        rows: _review(rows),
       ),
     );
   }
@@ -333,9 +478,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     if (current is! SmartImportReviewingProposal) return;
 
     final updatedRows = current.rows
-        .map(
-          (r) => r.rowId == event.updatedRow.rowId ? event.updatedRow : r,
-        )
+        .map((r) => r.rowId == event.updatedRow.rowId ? event.updatedRow : r)
         .toList(growable: false);
 
     emit(
@@ -344,6 +487,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         sourceLabel: current.sourceLabel,
         usedAi: current.usedAi,
         usedFallback: current.usedFallback,
+        checkpoint: current.checkpoint,
         rows: updatedRows,
       ),
     );
@@ -356,56 +500,92 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     final current = state;
     if (current is! SmartImportReviewingProposal) return;
 
+    if (current.unresolved > 0) {
+      return;
+    }
     final toApply = current.rows
-        .where((r) => r.action != ImportRowAction.ignorar)
-        .where((r) => r.type.isCorporateEvent || r.totalBrl > 0 || r.quantity > 0)
+        .where(SmartImportReviewingProposal.canApply)
         .toList(growable: false);
+    if (toApply.isEmpty &&
+        current.checkpoint == null &&
+        current.rows.every((r) => r.action == ImportRowAction.ignorar)) {
+      return;
+    }
+    for (final (index, row) in current.rows.indexed) {
+      if (row.action != ImportRowAction.importar) {
+        continue;
+      }
+      final date = DateTime.tryParse(row.date);
+      if (row.ticker.isEmpty ||
+          date == null ||
+          date.toIso8601String().substring(0, 10) != row.date ||
+          ![
+            row.quantity,
+            row.unitPrice,
+            row.totalBrl,
+            row.feesBrl,
+          ].every((n) => n.isFinite && n >= 0) ||
+          (!row.type.isCorporateEvent && row.totalBrl <= 0)) {
+        emit(
+          SmartImportError(
+            'Linha ${(current.checkpoint?.processed ?? 0) + index + 1} rejeitada. Confira data, moeda, valor, sinais e taxas. Nenhum lote enviado.',
+          ),
+        );
+        return;
+      }
+    }
     final ignoredCount = current.rows.length - toApply.length;
 
     if (event.isAuthenticated &&
         event.ownerId != 'guest' &&
         _portfolioRepository != null) {
+      final prior = current.checkpoint;
+      final offset = prior?.processed ?? 0;
+      final total = offset + current.rows.length;
+      final revision = event.currentSnapshot.revision;
+      if (_owner != event.ownerId ||
+          revision == null ||
+          revision != _revision ||
+          (prior != null && prior.total != total) ||
+          total > 100000) {
+        emit(
+          const SmartImportError(
+            'Arquivo, conta ou revisão incompatível. Atualize a carteira e selecione o arquivo novamente.',
+          ),
+        );
+        return;
+      }
+      _stopping = false;
       final now = DateTime.now().toUtc();
-      final entities = toApply
-          .map(
-            (row) => PortfolioTransactionEntity(
-              id: row.rowId,
-              ownerId: event.ownerId,
-              date: row.date,
-              group: row.type.defaultGroup,
-              type: row.type,
-              ticker: row.ticker,
-              assetClass: row.assetClass,
-              quantity: row.quantity,
-              unitPrice: row.unitPrice,
-              totalBrl: row.totalBrl,
-              feesBrl: row.feesBrl,
-              status: 'Confirmado',
-              notes: row.notes,
-              yieldCurve: row.yieldCurve,
-              currency: row.currency,
-              externalId: row.externalId,
-              eventFactor: row.eventFactor,
-              createdAt: now,
-              updatedAt: now,
-            ),
-          )
+      final entities = current.rows
+          .map((row) => row.toImportTransaction(event.ownerId, now))
           .toList(growable: false);
 
-      final totalChunks =
-          entities.isEmpty ? 1 : (entities.length / batchChunkSize).ceil();
-      var imported = 0;
-      var skippedByServer = 0;
-
-      for (var chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-        final start = chunkIndex * batchChunkSize;
+      final totalChunks = (total / batchChunkSize).ceil();
+      var imported = prior?.confirmed ?? 0;
+      var skippedByServer = prior?.ignored ?? 0;
+      final first = offset ~/ batchChunkSize;
+      for (var chunkIndex = first; chunkIndex < totalChunks; chunkIndex++) {
+        if (emit.isDone || isClosed) {
+          return;
+        }
+        if (_stopping) {
+          emit(
+            SmartImportError(
+              'Envio interrompido. $imported confirmados, $skippedByServer ignorados e ${total - imported - skippedByServer} não enviados. Selecione o mesmo arquivo para retomar.',
+              refresh: true,
+            ),
+          );
+          return;
+        }
+        final start = (chunkIndex - first) * batchChunkSize;
         final end = (start + batchChunkSize).clamp(0, entities.length);
         final chunk = entities.sublist(start, end);
         if (chunk.isEmpty) continue;
 
         emit(
           SmartImportApplyingBatch(
-            toApply.length,
+            total,
             currentChunk: chunkIndex + 1,
             totalChunks: totalChunks,
           ),
@@ -415,6 +595,22 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           ownerId: event.ownerId,
           isAuthenticated: event.isAuthenticated,
           transactions: chunk,
+          window: ImportWindow(
+            _fileId,
+            total,
+            chunkIndex,
+            revision + chunkIndex - first,
+            current.rows
+                .sublist(start, end)
+                .map(
+                  (r) => !SmartImportReviewingProposal.canApply(r)
+                      ? 'ignore'
+                      : r.matchStatus == ImportMatchStatus.novo
+                      ? 'include'
+                      : 'distinct',
+                )
+                .toList(),
+          ),
         );
 
         String? chunkError;
@@ -429,7 +625,12 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         );
 
         if (chunkError != null) {
-          emit(SmartImportError(chunkError!));
+          emit(
+            SmartImportError(
+              'Lote ${chunkIndex + 1} de $totalChunks sem confirmação. $imported registros confirmados e $skippedByServer ignorados nos lotes anteriores. Selecione o mesmo arquivo para consultar o progresso. $chunkError',
+              refresh: true,
+            ),
+          );
           return;
         }
       }
@@ -437,7 +638,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
       emit(
         SmartImportCompleted(
           importedCount: imported,
-          ignoredCount: ignoredCount + skippedByServer,
+          ignoredCount: skippedByServer,
         ),
       );
       return;
@@ -449,7 +650,15 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     var imported = 0;
 
     for (final row in toApply) {
-      if (!row.type.isCorporateEvent && row.totalBrl <= 0) continue;
+      if (!row.type.isCorporateEvent && row.totalBrl <= 0) {
+        emit(
+          SmartImportError(
+            'Valor inválido para ${row.ticker}. $imported registros confirmados. Confira o extrato.',
+            refresh: true,
+          ),
+        );
+        return;
+      }
       final res = await _recordTransactionUseCase(
         RecordTransactionParams(
           ownerId: event.ownerId,
@@ -470,20 +679,29 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           yieldCurve: row.yieldCurve,
         ),
       );
+      String? error;
       res.fold(
         onSuccess: (outcome) {
           workingSnapshot = outcome.snapshot;
           imported++;
         },
-        onFailure: (_) {},
+        onFailure: (failure) {
+          error = failure.message;
+        },
       );
+      if (error != null) {
+        emit(
+          SmartImportError(
+            'Importação interrompida. $imported registros confirmados. Confira o extrato antes de reenviar. $error',
+            refresh: true,
+          ),
+        );
+        return;
+      }
     }
 
     emit(
-      SmartImportCompleted(
-        importedCount: imported,
-        ignoredCount: ignoredCount,
-      ),
+      SmartImportCompleted(importedCount: imported, ignoredCount: ignoredCount),
     );
   }
 
@@ -494,6 +712,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     required PortfolioSnapshot existingSnapshot,
     required Emitter<SmartImportState> emit,
   }) async {
+    final version = _generation;
     emit(SmartImportAnalyzingWithAi(fileName));
 
     final aiResult = await _repository.analyzeImportWithAi(
@@ -502,6 +721,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
       sheets: sheets,
     );
 
+    if (emit.isDone || version != _generation) return;
     aiResult.fold(
       onSuccess: (proposal) {
         final rows = _deduplicationService.buildPreviewRows(
@@ -515,7 +735,8 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
             sourceLabel: '${proposal.detectedSource} (${proposal.model})',
             usedAi: true,
             usedFallback: proposal.usedFallback,
-            rows: rows,
+            checkpoint: _checkpoint,
+            rows: _review(rows),
           ),
         );
       },

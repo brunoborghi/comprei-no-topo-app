@@ -1,0 +1,59 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {inventory,storage,current,dart,exceptions,signatures}=require('./check.cjs');
+const {ref,app,collections}=require('./reference.json');
+const clients=dart();
+
+test('remoção e restauração da cópia anterior mantêm clientes, método, versão e política',()=>{
+  const [spec]=current();
+  const original=inventory(ref,spec,clients);
+  const old=structuredClone(spec);
+  for(const p of ['/api/v1/portfolio/reconcile','/api/v1/portfolio/assets/{ticker}/valuation','/api/v1/admin/market/catalog/{ticker}'])
+    delete old.paths[p];
+  const rows=inventory(ref,old,clients);
+  assert.equal(rows.length,original.length);
+  for(const k of ['POST /api/v1/portfolio/reconcile','PUT /api/v1/portfolio/assets/{ticker}/valuation']){
+    const matches=rows.filter(r=>r[0]===k);
+    assert.equal(matches.length,1);
+    const row=matches[0];
+    assert.deepEqual(row.slice(2,5),['AllowlistedInvestor','3.0.0',false]);
+    assert.match(row[7],/portfolio_api_datasource/);
+    assert.match(row[9],/lacuna/);
+  }
+  for(const p of Object.keys(spec.paths)) old.paths[p]??=spec.paths[p];
+  assert.deepEqual(inventory(ref,old,clients),original);
+  assert.deepEqual(signatures(old),app);
+});
+test('alias conserva autorização e aponta para a rota de inteligência',()=>{
+  const [spec]=current(),other=structuredClone(ref);
+  const key='GET /api/market/macro';
+  assert.equal(inventory(ref,spec,clients).find(r=>r[0]===key)[1],'GET /api/v1/intelligence/macro');
+  other.routes[key]='no-policy';
+  assert.throws(()=>inventory(other,spec,clients),/macro/);
+});
+test('rejeita caminho lógico e detecta troca de unidade',()=>{
+  const [,db]=current();
+  const c=db.collections.marketSnapshots,physical=c.path;
+  c.path=c.logicalPath;
+  assert.throws(()=>storage(ref,db),/market\/snapshots/);
+  c.path=physical;
+  assert.deepEqual(storage(ref,db),collections);
+  db.collections.consolidatedSummary.fields.totalBalanceBrl.unit='centavos';
+  assert.notDeepEqual(storage(ref,db),collections);
+});
+test('método, obrigatoriedade, nulabilidade, enum e segurança alteram as assinaturas',()=>{
+  for(const mutate of [
+    s=>{s.paths['/api/v1/portfolio'].patch=s.paths['/api/v1/portfolio'].get;},
+    s=>{s.components.schemas.UpdateAssetValuationRequest.required=['name'];},
+    s=>{s.components.schemas.UpdateAssetValuationRequest.properties.name.type='string';},
+    s=>{s.components.schemas.UpdateAssetValuationRequest.properties.yieldCurve.properties.curveType.enum.push('legacy');},
+    s=>{s.security=[];}
+  ]){
+    const [spec]=current();
+    mutate(spec);
+    assert.notDeepEqual(signatures(spec),app);
+  }
+});
+test('prazo vencido exige revisão',()=>{
+  assert.throws(()=>exceptions(require('./exceptions.json'),'2027-04-01'),/vencida/);
+});

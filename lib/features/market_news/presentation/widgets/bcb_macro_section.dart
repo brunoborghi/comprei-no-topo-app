@@ -8,47 +8,60 @@ class BcbMacroAndEttjSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final t = context.cntText;
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
 
     return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
       builder: (context, state) {
         final macro = state.macro;
-        if (state.loading && macro == null) {
+        if (state.waitingFor(MarketSection.macro) && macro == null) {
           return CntSectionCard(
-            title: 'Taxas Oficiais BCB SGS & Curva ETTJ',
-            subtitle: 'Carregando séries oficiais do Banco Central...',
+            title: 'Indicadores macroeconômicos & Curva ETTJ',
+            subtitle: 'Consultando taxas e curva de juros…',
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: CntListSkeleton(label: 'Carregando taxas oficiais'),
+              child: CntAreaSkeleton.compact(
+                metrics: 4,
+                label: 'Carregando taxas oficiais',
+              ),
             ),
           );
         }
 
         if (macro == null) {
-          return const SizedBox.shrink();
+          return CntLoadFailure(
+            subject: 'as taxas oficiais',
+            onRetry: () => context.read<MarketIntelligenceCubit>().loadAll(),
+          );
         }
 
         final rates = macro.currentRates;
         final rateCards = [
           _MacroRateTile(
             label: 'Meta Selic',
-            value: '${rates.selicPct.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
+            value: rates.selicPct == null
+                ? 'N/D'
+                : '${rates.selicPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
             accent: c.primary,
           ),
           _MacroRateTile(
             label: 'CDI Anualizado',
-            value: '${rates.cdiPct.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
+            value: rates.cdiPct == null
+                ? 'N/D'
+                : '${rates.cdiPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
             accent: c.benchmarkColor('cdi'),
           ),
           _MacroRateTile(
             label: 'IPCA 12 meses',
-            value: '${rates.ipca12mPct.toStringAsFixed(2).replaceAll('.', ',')}%',
+            value: rates.ipca12mPct == null
+                ? 'N/D'
+                : '${rates.ipca12mPct!.toStringAsFixed(2).replaceAll('.', ',')}%',
             accent: c.benchmarkColor('ipca'),
           ),
           _MacroRateTile(
             label: 'Dólar PTAX',
-            value: AppFormatters.brl(rates.usdBrl),
+            value: rates.usdBrl == null
+                ? 'N/D'
+                : AppFormatters.brl(rates.usdBrl!),
             accent: c.benchmarkColor('sp500'),
           ),
         ];
@@ -56,12 +69,26 @@ class BcbMacroAndEttjSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            for (final source in macro.rateSources.entries)
+              Text(
+                "${const {'selicPct': 'Selic', 'cdiPct': 'CDI', 'ipca12mPct': 'IPCA', 'usdBrl': 'PTAX'}[source.key] ?? source.key} · ${source.value['source']} · ${source.value['referenceDate'] ?? 'N/D'} · ${source.value['state']}",
+              ),
+            if (state.waitingFor(MarketSection.macro))
+              const CntRefreshMark()
+            else if (state.macroFailed)
+              CntLoadFailure(
+                subject: 'as taxas oficiais',
+                stale: true,
+                onRetry: () =>
+                    context.read<MarketIntelligenceCubit>().loadAll(),
+              ),
             CntSectionCard(
-              title: 'Taxas Oficiais BCB SGS',
-              subtitle:
-                  '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${macro.referenceDate}' : ''}',
+              title: 'Indicadores macroeconômicos',
+              subtitle: macro.source == 'reference'
+                  ? 'Dados ilustrativos · série de referência'
+                  : '${formatMarketSourceLabel(macro.source)}${macro.referenceDate.isNotEmpty ? ' · Ref. ${CntFormat.dateBr(macro.referenceDate)}' : ''} · Pode incluir valores de referência',
               action: OutlinedButton.icon(
-                onPressed: state.loading
+                onPressed: state.waitingFor(MarketSection.macro)
                     ? null
                     : () => context.read<MarketIntelligenceCubit>().loadAll(),
                 icon: const Icon(LucideIcons.refreshCw, size: 14),
@@ -87,157 +114,38 @@ class BcbMacroAndEttjSection extends StatelessWidget {
               const SizedBox(height: 16),
               CntSectionCard(
                 title: 'Curva de Juros ETTJ',
-                subtitle: 'Prefixado, Juro Real (IPCA+) e Inflação Implícita por vértice',
+                subtitle: 'Prefixado, juro real e inflação implícita por prazo. A curva pode incluir valores de referência.',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 6,
-                      children: [
-                        _ChartLegendChip(
-                          color: c.primary,
-                          label: 'Pré (% a.a.)',
-                        ),
-                        _ChartLegendChip(
-                          color: c.benchmarkColor('cdi'),
-                          label: 'IPCA+ (% a.a.)',
-                        ),
-                        _ChartLegendChip(
-                          color: c.benchmarkColor('ipca'),
-                          label: 'Inflação Implícita (%)',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    RepaintBoundary(
-                      child: SizedBox(
-                        height: 230,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 10, right: 12),
-                          child: LineChart(
-                            LineChartData(
-                              borderData: FlBorderData(show: false),
-                              gridData: FlGridData(
-                                show: true,
-                                drawVerticalLine: false,
-                                getDrawingHorizontalLine: (_) => FlLine(
-                                  color: c.borderSubtle,
-                                  strokeWidth: 1,
-                                  dashArray: const [3, 4],
-                                ),
-                              ),
-                              titlesData: FlTitlesData(
-                                topTitles: const AxisTitles(
-                                  sideTitles: SideTitles(showTitles: false),
-                                ),
-                                rightTitles: const AxisTitles(
-                                  sideTitles: SideTitles(showTitles: false),
-                                ),
-                                leftTitles: AxisTitles(
-                                  sideTitles: SideTitles(
-                                    showTitles: true,
-                                    reservedSize: 44,
-                                    getTitlesWidget: (v, _) => Text(
-                                      '${v.toStringAsFixed(1)}%',
-                                      style: CntTheme.monoNum(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
-                                        color: c.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                bottomTitles: AxisTitles(
-                                  sideTitles: SideTitles(
-                                    showTitles: true,
-                                    interval: 1,
-                                    reservedSize: 24,
-                                    getTitlesWidget: (v, _) {
-                                      final idx = v.round();
-                                      if (idx < 0 ||
-                                          idx >= macro.yieldCurves.length) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 6),
-                                        child: Text(
-                                          macro.yieldCurves[idx].label,
-                                          style: t.micro.copyWith(
-                                            color: c.textSecondary,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                              lineBarsData: [
-                                LineChartBarData(
-                                  isCurved: true,
-                                  color: c.primary,
-                                  barWidth: 2.3,
-                                  dotData: const FlDotData(show: false),
-                                  spots: [
-                                    for (var i = 0;
-                                        i < macro.yieldCurves.length;
-                                        i++)
-                                      FlSpot(
-                                        i.toDouble(),
-                                        macro.yieldCurves[i].preRatePct,
-                                      ),
-                                  ],
-                                ),
-                                LineChartBarData(
-                                  isCurved: true,
-                                  color: c.benchmarkColor('cdi'),
-                                  barWidth: 2.2,
-                                  dotData: const FlDotData(show: false),
-                                  spots: [
-                                    for (var i = 0;
-                                        i < macro.yieldCurves.length;
-                                        i++)
-                                      FlSpot(
-                                        i.toDouble(),
-                                        macro.yieldCurves[i].ipcaRealRatePct,
-                                      ),
-                                  ],
-                                ),
-                                LineChartBarData(
-                                  isCurved: true,
-                                  color: c.benchmarkColor('ipca'),
-                                  barWidth: 1.8,
-                                  dashArray: const [5, 4],
-                                  dotData: const FlDotData(show: false),
-                                  spots: [
-                                    for (var i = 0;
-                                        i < macro.yieldCurves.length;
-                                        i++)
-                                      FlSpot(
-                                        i.toDouble(),
-                                        macro.yieldCurves[i]
-                                            .impliedInflationPct,
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            duration: Duration.zero,
+                    CntYieldCurveChart(
+                      data: [
+                        for (final point in macro.yieldCurves)
+                          (
+                            label:
+                                "${point.label} · ${point.provenance['referenceDate'] ?? 'N/D'}",
+                            pre: point.preRatePct,
+                            real: point.ipcaRealRatePct,
+                            implied: point.impliedInflationPct,
                           ),
-                        ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ],
+            ] else
+              const Padding(
+                padding: EdgeInsets.only(top: 14),
+                child: Text(
+                  'Curva de juros indisponível para esta referência.',
+                ),
+              ),
           ],
         );
       },
     );
   }
 }
-
 
 class _MacroRateTile extends StatelessWidget {
   const _MacroRateTile({
@@ -288,4 +196,3 @@ class _MacroRateTile extends StatelessWidget {
     );
   }
 }
-

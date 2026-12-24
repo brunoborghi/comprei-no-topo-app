@@ -57,10 +57,12 @@ final class RecordTransactionOutcome {
   const RecordTransactionOutcome({
     required this.snapshot,
     required this.recordedTransaction,
+    this.refreshRequired = false,
   });
 
   final PortfolioSnapshot snapshot;
   final PortfolioTransactionEntity recordedTransaction;
+  final bool refreshRequired;
 }
 
 class RecordTransactionUseCase {
@@ -85,21 +87,22 @@ class RecordTransactionUseCase {
     }
     if (params.totalBrl <= 0) {
       return const Err(
-        ValidationFailure(message: 'O valor total em BRL deve ser maior que zero.'),
+        ValidationFailure(
+          message: 'O valor total em BRL deve ser maior que zero.',
+        ),
       );
     }
     if (params.assetClass == AssetClass.previdenciaOutros &&
         params.yieldCurve == null) {
       return const Err(
         ValidationFailure(
-          message:
-              'Ativos de Previdência / Outros exigem uma curva anualizada configurada.',
+          message: 'Ativos de Previdência / Outros exigem uma curva anualizada configurada.',
         ),
       );
     }
 
     final timestamp = params.now ?? DateTime.now().toUtc();
-    final txId = 'tx_${timestamp.millisecondsSinceEpoch}_$normalizedTicker';
+    final txId = 'tx_${timestamp.microsecondsSinceEpoch}_$normalizedTicker';
 
     final transaction = PortfolioTransactionEntity(
       id: txId,
@@ -117,6 +120,7 @@ class RecordTransactionUseCase {
       notes: params.notes.trim(),
       customProductId: params.customProductId,
       yieldCurve: params.yieldCurve,
+      currency: params.currency,
       createdAt: timestamp,
       updatedAt: timestamp,
     );
@@ -188,14 +192,18 @@ class RecordTransactionUseCase {
         sparkline: sparkline,
         customProductId: params.customProductId,
         yieldCurve: params.yieldCurve,
-        lastQuoteLabel: params.yieldCurve != null ? 'Curva anualizada' : 'Manual',
+        lastQuoteLabel: params.yieldCurve != null
+            ? 'Curva anualizada'
+            : 'Manual',
         createdAt: timestamp,
         updatedAt: timestamp,
       );
       updatedAssets.add(newAsset);
     }
 
-    final reweightedAssets = _valuationService.recalculateWeights(updatedAssets);
+    final reweightedAssets = _valuationService.recalculateWeights(
+      updatedAssets,
+    );
 
     final saveResult = await _repository.saveTransactionAndAssets(
       ownerId: params.ownerId,
@@ -206,10 +214,20 @@ class RecordTransactionUseCase {
     );
 
     return saveResult.fold(
-      onSuccess: (snapshot) => Success(
+      onSuccess: (write) => Success(
         RecordTransactionOutcome(
-          snapshot: snapshot,
-          recordedTransaction: transaction,
+          snapshot:
+              write.snapshot ??
+              params.currentSnapshot.copyWith(
+                transactions: [
+                  write.transaction,
+                  ...params.currentSnapshot.transactions.where(
+                    (tx) => tx.id != write.transaction.id,
+                  ),
+                ],
+              ),
+          recordedTransaction: write.transaction,
+          refreshRequired: write.snapshot == null,
         ),
       ),
       onFailure: Err.new,

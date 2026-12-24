@@ -1,3 +1,8 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
@@ -33,7 +38,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
+    implements AuthBloc {}
 
 class _MockPortfolioBloc extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
@@ -146,6 +152,20 @@ AdminDividendDiagnosis _petr4Diagnosis() {
 
 void main() {
   late SharedPreferences prefs;
+  test('Cancelar consulta descarta resposta atrasada', () async {
+    final repo = _MockAdminDividendDataSource();
+    final pending = Completer<AdminDividendDiagnosis>();
+    when(() => repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')))
+        .thenAnswer((_) => pending.future);
+    final cubit = DividendReconciliationCubit(repo);
+    final result = cubit.diagnose('PETR4');
+    cubit.cancelDiagnosis();
+    pending.complete(_petr4Diagnosis());
+    await result;
+    expect(cubit.state.status, DividendReconciliationStatus.idle);
+    expect(cubit.state.diagnosis, isNull);
+    await cubit.close();
+  });
 
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -158,48 +178,189 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  testWidgets('admin diagnosis shows B3 timeout and Yahoo without paymentDate', (
-    tester,
-  ) async {
-    final datasource = _MockAdminDividendDataSource();
-    final portfolioBloc = _MockPortfolioBloc();
-    when(() => portfolioBloc.state).thenReturn(const PortfolioState());
-    when(() => datasource.fetchSources('PETR4')).thenAnswer(
-      (_) async => _petr4Diagnosis(),
-    );
-    final cubit = DividendReconciliationCubit(datasource);
+  test(
+    'Conciliação descarta diagnóstico alterado e fonte indisponível',
+    () async {
+      final repo = _MockAdminDividendDataSource();
+      when(() => repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')))
+          .thenAnswer((_) async => _petr4Diagnosis());
+      final cubit = DividendReconciliationCubit(repo);
+      await cubit.diagnose('  ');
+      expect(cubit.state.status, DividendReconciliationStatus.failure);
+      await cubit.diagnose('petr4');
+      cubit.selectSource('b3');
+      expect(cubit.state.selectedSource, isNull);
+      cubit.selectSource('yahoo');
+      expect(cubit.state.selectedSource, 'yahoo');
+      cubit.editTicker('VALE3');
+      expect(cubit.state.diagnosis, isNull);
+      expect(cubit.state.selectedSource, isNull);
+      await cubit.confirmSelected();
+      verifyNever(
+        () => repo.confirm(
+          ticker: any(named: 'ticker'),
+          chosenSource: any(named: 'chosenSource'),
+          version: 'version1',
+          acceptEventCap: any(named: 'acceptEventCap'),
+        ),
+      );
+      await cubit.close();
+    },
+  );
+  for (final width in [
+    320.0,
+    360.0,
+    390.0,
+    600.0,
+    679.0,
+    680.0,
+    1039.0,
+    1040.0,
+    1200.0,
+    1440.0,
+  ]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        'Consulta administrativa com atraso e nova tentativa $width $dark',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final repo = _MockAdminDividendDataSource();
+          final pending = Completer<AdminDividendDiagnosis>();
+          when(
+            () =>
+                repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
+          ).thenAnswer((_) => pending.future);
+          final cubit = DividendReconciliationCubit(repo);
+          addTearDown(cubit.close);
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(width == 1040 ? 2 : 1),
+                ),
+                child: child!,
+              ),
+              theme: dark ? CntTheme.dark() : CntTheme.light(),
+              home: Scaffold(
+                body: BlocProvider.value(
+                  value: cubit,
+                  child: const SingleChildScrollView(
+                    child: DividendReconciliationPanel(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          void checkAlignment() {
+            final button = tester.getRect(
+              find.byKey(const Key('admin_dividend_consult_button')),
+            );
+            final input = tester.getRect(
+              find
+                  .descendant(
+                    of: find.byType(CntFieldWell),
+                    matching: find.byType(AnimatedContainer),
+                  )
+                  .first,
+            );
+            if (width < 600 || width == 1040) {
+              expect(button.top - input.bottom, closeTo(12, 0.1));
+              expect(button.width, input.width);
+            } else {
+              expect(button.bottom, input.bottom);
+              expect(button.height, greaterThanOrEqualTo(44));
+              expect(button.height, closeTo(input.height, 4));
+            }
+          }
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: CntTheme.dark(),
-        home: Scaffold(
-          body: MultiBlocProvider(
-            providers: [
-              BlocProvider<DividendReconciliationCubit>.value(value: cubit),
-              BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
-            ],
-            child: const SingleChildScrollView(
-              child: DividendReconciliationPanel(),
+          checkAlignment();
+          await tester.tap(
+            find.byKey(const Key('admin_dividend_consult_button')),
+          );
+          await tester.pump();
+          expect(find.byType(CntAreaSkeleton), findsOneWidget);
+          checkAlignment();
+          await cubit.diagnose('PETR4');
+          verify(
+            () =>
+                repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
+          ).called(1);
+          pending.completeError(Exception('internal'));
+          await tester.pumpAndSettle();
+          expect(find.text('Consultar novamente'), findsOneWidget);
+          checkAlignment();
+          expect(find.textContaining('internal'), findsNothing);
+          when(
+            () =>
+                repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
+          ).thenAnswer((_) async => _petr4Diagnosis());
+          await tester.tap(find.text('Consultar novamente'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('B3 · timeout'), findsOneWidget);
+          await tester.enterText(
+            find.byKey(const Key('admin_dividend_ticker_field')),
+            'VALE3',
+          );
+          await tester.pump();
+          expect(find.textContaining('B3 · timeout'), findsNothing);
+        },
+      );
+    }
+  }
+  testWidgets(
+    'admin diagnosis shows B3 timeout and Yahoo without paymentDate',
+    (tester) async {
+      final datasource = _MockAdminDividendDataSource();
+      final portfolioBloc = _MockPortfolioBloc();
+      when(() => portfolioBloc.state).thenReturn(const PortfolioState());
+      when(
+        () => datasource.fetchSources(
+          'PETR4',
+          cancelled: any(named: 'cancelled'),
+        ),
+      ).thenAnswer((_) async => _petr4Diagnosis());
+      final cubit = DividendReconciliationCubit(datasource);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.dark(),
+          home: Scaffold(
+            body: MultiBlocProvider(
+              providers: [
+                BlocProvider<DividendReconciliationCubit>.value(value: cubit),
+                BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+              ],
+              child: const SingleChildScrollView(
+                child: DividendReconciliationPanel(),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.byKey(const Key('admin_dividend_consult_button')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('admin_dividend_consult_button')));
+      await tester.pumpAndSettle();
 
-    expect(find.textContaining('B3 · timeout · 12040 ms'), findsOneWidget);
-    expect(find.textContaining('sem paymentDate'), findsWidgets);
-    verify(() => datasource.fetchSources('PETR4')).called(1);
-    verifyNever(
-      () => datasource.confirm(
-        ticker: any(named: 'ticker'),
-        chosenSource: any(named: 'chosenSource'),
-        acceptEventCap: any(named: 'acceptEventCap'),
-      ),
-    );
-  });
+      expect(find.textContaining('B3 · timeout · 12040 ms'), findsOneWidget);
+      expect(find.textContaining('sem paymentDate'), findsWidgets);
+      verify(
+        () => datasource.fetchSources(
+          'PETR4',
+          cancelled: any(named: 'cancelled'),
+        ),
+      ).called(1);
+      verifyNever(
+        () => datasource.confirm(
+          ticker: any(named: 'ticker'),
+          chosenSource: any(named: 'chosenSource'),
+          version: 'version1',
+          acceptEventCap: any(named: 'acceptEventCap'),
+        ),
+      );
+    },
+  );
 
   testWidgets('preview does not write and confirm calls confirm endpoint', (
     tester,
@@ -207,29 +368,32 @@ void main() {
     final datasource = _MockAdminDividendDataSource();
     final portfolioBloc = _MockPortfolioBloc();
     when(() => portfolioBloc.state).thenReturn(const PortfolioState());
-    when(() => datasource.fetchSources('PETR4')).thenAnswer(
-      (_) async => _petr4Diagnosis(),
-    );
     when(
-      () => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'),
-    ).thenAnswer(
-      (_) async => const AdminDividendPreview(
-        ticker: 'PETR4',
-        chosenSource: 'yahoo',
-        windowStart: '2026-04-20',
-        windowEnd: '2026-12-22',
-        proposedEvents: [],
-        keptEvents: [],
-        removedEvents: [],
-        unreplacedExits: [],
-        exceedsEventCap: false,
-        proposedCount: 4,
-      ),
-    );
+      () =>
+          datasource.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
+    ).thenAnswer((_) async => _petr4Diagnosis());
+    when(() => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'))
+        .thenAnswer(
+          (_) async => AdminDividendPreview(
+            ticker: 'PETR4',
+            chosenSource: 'yahoo',
+            windowStart: '2026-04-20',
+            windowEnd: '2026-12-22',
+            proposedEvents: [],
+            keptEvents: [],
+            removedEvents: [],
+            unreplacedExits: [],
+            version: 'version1',
+            expiresAt: DateTime.utc(2099),
+            exceedsEventCap: false,
+            proposedCount: 0,
+          ),
+        );
     when(
       () => datasource.confirm(
         ticker: 'PETR4',
         chosenSource: 'yahoo',
+        version: 'version1',
         acceptEventCap: false,
       ),
     ).thenAnswer((_) async {});
@@ -254,32 +418,42 @@ void main() {
 
     await cubit.diagnose('PETR4');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('admin_dividend_choose_yahoo')));
+    await tester.ensureVisible(
+      find.byKey(const Key('admin_dividend_choose_yahoo')),
+    );
     await tester.tap(find.byKey(const Key('admin_dividend_choose_yahoo')));
     await tester.pump();
-    await tester.ensureVisible(find.byKey(const Key('admin_dividend_preview_button')));
+    await tester.ensureVisible(
+      find.byKey(const Key('admin_dividend_preview_button')),
+    );
     await tester.tap(find.byKey(const Key('admin_dividend_preview_button')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('admin_dividend_preview_block')), findsOneWidget);
-    verify(
-      () => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'),
-    ).called(1);
+    expect(
+      find.byKey(const Key('admin_dividend_preview_block')),
+      findsOneWidget,
+    );
+    verify(() => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'))
+        .called(1);
     verifyNever(
       () => datasource.confirm(
         ticker: any(named: 'ticker'),
         chosenSource: any(named: 'chosenSource'),
+        version: 'version1',
         acceptEventCap: any(named: 'acceptEventCap'),
       ),
     );
 
-    await tester.ensureVisible(find.byKey(const Key('admin_dividend_confirm_button')));
+    await tester.ensureVisible(
+      find.byKey(const Key('admin_dividend_confirm_button')),
+    );
     await tester.tap(find.byKey(const Key('admin_dividend_confirm_button')));
     await tester.pumpAndSettle();
     verify(
       () => datasource.confirm(
         ticker: 'PETR4',
         chosenSource: 'yahoo',
+        version: 'version1',
         acceptEventCap: false,
       ),
     ).called(1);
@@ -289,29 +463,32 @@ void main() {
     final datasource = _MockAdminDividendDataSource();
     final portfolioBloc = _MockPortfolioBloc();
     when(() => portfolioBloc.state).thenReturn(const PortfolioState());
-    when(() => datasource.fetchSources('PETR4')).thenAnswer(
-      (_) async => _petr4Diagnosis(),
-    );
     when(
-      () => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'),
-    ).thenAnswer(
-      (_) async => const AdminDividendPreview(
-        ticker: 'PETR4',
-        chosenSource: 'yahoo',
-        windowStart: '2026-04-20',
-        windowEnd: '2026-12-22',
-        proposedEvents: [],
-        keptEvents: [],
-        removedEvents: [],
-        unreplacedExits: [],
-        exceedsEventCap: false,
-        proposedCount: 4,
-      ),
-    );
+      () =>
+          datasource.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
+    ).thenAnswer((_) async => _petr4Diagnosis());
+    when(() => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'))
+        .thenAnswer(
+          (_) async => AdminDividendPreview(
+            ticker: 'PETR4',
+            chosenSource: 'yahoo',
+            windowStart: '2026-04-20',
+            windowEnd: '2026-12-22',
+            proposedEvents: [],
+            keptEvents: [],
+            removedEvents: [],
+            unreplacedExits: [],
+            version: 'version1',
+            expiresAt: DateTime.utc(2099),
+            exceedsEventCap: false,
+            proposedCount: 0,
+          ),
+        );
     when(
       () => datasource.confirm(
         ticker: 'PETR4',
         chosenSource: 'yahoo',
+        version: 'version1',
         acceptEventCap: false,
       ),
     ).thenAnswer((_) async {});
@@ -338,13 +515,14 @@ void main() {
     cubit.selectSource('yahoo');
     await cubit.previewSelected();
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('admin_dividend_confirm_button')));
+    await tester.ensureVisible(
+      find.byKey(const Key('admin_dividend_confirm_button')),
+    );
     await tester.tap(find.byKey(const Key('admin_dividend_confirm_button')));
     await tester.pumpAndSettle();
 
-    verify(
-      () => portfolioBloc.add(const PortfolioReconcileRequested()),
-    ).called(1);
+    verify(() => portfolioBloc.add(const PortfolioReconcileRequested()))
+        .called(1);
   });
 
   testWidgets('non-admin still sees restricted admin warning', (tester) async {
@@ -363,7 +541,10 @@ void main() {
 
     expect(find.byKey(const Key('admin_page_restricted')), findsOneWidget);
     expect(find.text('Acesso Restrito'), findsOneWidget);
-    expect(find.byKey(const Key('admin_dividend_reconciliation_card')), findsNothing);
+    expect(
+      find.byKey(const Key('admin_dividend_reconciliation_card')),
+      findsNothing,
+    );
   });
 
   testWidgets('overview chart has no Recalcular on desktop and mobile', (
@@ -460,7 +641,7 @@ void main() {
         ),
       );
       await tester.pump();
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
     }
 
     await pumpOverview(const Size(1200, 900));
@@ -521,11 +702,12 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const Key('account_recalculate_portfolio_button')),
     );
-    await tester.tap(find.byKey(const Key('account_recalculate_portfolio_button')));
+    await tester.tap(
+      find.byKey(const Key('account_recalculate_portfolio_button')),
+    );
     await tester.pumpAndSettle();
-    verify(
-      () => portfolioBloc.add(const PortfolioReconcileRequested()),
-    ).called(1);
+    verify(() => portfolioBloc.add(const PortfolioReconcileRequested()))
+        .called(1);
   });
 
   testWidgets('mobile Mais to Conta e Nuvem shows Recalcular carteira', (
@@ -577,10 +759,11 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const Key('account_recalculate_portfolio_button')),
     );
-    await tester.tap(find.byKey(const Key('account_recalculate_portfolio_button')));
+    await tester.tap(
+      find.byKey(const Key('account_recalculate_portfolio_button')),
+    );
     await tester.pumpAndSettle();
-    verify(
-      () => portfolioBloc.add(const PortfolioReconcileRequested()),
-    ).called(1);
+    verify(() => portfolioBloc.add(const PortfolioReconcileRequested()))
+        .called(1);
   });
 }

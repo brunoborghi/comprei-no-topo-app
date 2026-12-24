@@ -4,38 +4,96 @@ part of 'dados_de_mercado_widgets.dart';
 class DumpsHubTab extends StatelessWidget {
   const DumpsHubTab({super.key});
 
+  Future<bool> _confirm(BuildContext context, String message) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Alterar dados compartilhados?'),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Confirmar atualização'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _refresh(BuildContext context) async {
+    if (await _confirm(
+          context,
+          'Os snapshots de mercado serão atualizados para todos os investidores.',
+        ) &&
+        context.mounted &&
+        context.read<AuthBloc>().state.isAdmin) {
+      await context.read<MarketIntelligenceCubit>().refreshAdminSnapshots();
+    }
+  }
+
   Future<void> _pickAndUpload(
     BuildContext context, {
     String? datasetType,
   }) async {
     final cubit = context.read<MarketIntelligenceCubit>();
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['zip', 'jsonl'],
-    );
-    if (files.isEmpty) return;
-    final file = files.first;
-    final bytes = await file.readAsBytes();
-    if (bytes.isEmpty) return;
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['zip', 'jsonl'],
+      );
+      if (files.isEmpty) return;
+      final file = files.first;
+      if (!context.mounted ||
+          !await _confirm(
+            context,
+            'O arquivo ${file.name} será enviado para a base compartilhada. Confira o conjunto de dados antes de prosseguir.',
+          )) {
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        throw const FormatException();
+      }
+      if (!context.mounted ||
+          !context.read<AuthBloc>().state.isAdmin ||
+          cubit.isClosed) {
+        return;
+      }
 
-    await cubit.uploadDump(
-      fileName: file.name,
-      bytes: bytes,
-      datasetType: datasetType,
-    );
+      await cubit.uploadDump(
+        fileName: file.name,
+        bytes: bytes,
+        datasetType: datasetType,
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Falha ao abrir o arquivo. Confira o formato e tente novamente.",
+            ),
+          ),
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final isAdmin = context.select<AuthBloc, bool>(
-      (b) => b.state.isAdmin,
-    );
+    final isAdmin = context.select<AuthBloc, bool>((b) => b.state.isAdmin);
 
     return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
       builder: (context, state) {
         final status = state.dumpStatus;
+        final waiting = state.waitingFor(MarketSection.dumps);
+        final busy = waiting || state.uploading || state.syncingCloud;
 
         return CntSectionCard(
           title: isAdmin
@@ -51,11 +109,7 @@ class DumpsHubTab extends StatelessWidget {
                   children: [
                     OutlinedButton.icon(
                       key: const Key('admin_refresh_snapshots_button'),
-                      onPressed: state.syncingCloud
-                          ? null
-                          : () => context
-                              .read<MarketIntelligenceCubit>()
-                              .refreshAdminSnapshots(),
+                      onPressed: busy ? null : () => _refresh(context),
                       icon: state.syncingCloud
                           ? const SizedBox(
                               width: 14,
@@ -67,9 +121,7 @@ class DumpsHubTab extends StatelessWidget {
                     ),
                     FilledButton.icon(
                       key: const Key('admin_upload_dump_button'),
-                      onPressed: state.uploading
-                          ? null
-                          : () => _pickAndUpload(context),
+                      onPressed: busy ? null : () => _pickAndUpload(context),
                       icon: state.uploading
                           ? const SizedBox(
                               width: 14,
@@ -140,11 +192,20 @@ class DumpsHubTab extends StatelessWidget {
                   ),
                 ),
               ],
-              if (state.loading && status == null)
+              if (waiting && status != null) const CntRefreshMark(),
+              if (state.dumpsFailed && !waiting)
+                CntLoadFailure(
+                  subject: 'os arquivos de mercado',
+                  stale: status != null,
+                  onRetry: context.read<MarketIntelligenceCubit>().loadDumps,
+                ),
+              if (waiting && status == null)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 16),
-                  child: CntListSkeleton(label: 'Carregando dumps'),
+                  child: CntAreaSkeleton.compact(label: 'Carregando dumps'),
                 )
+              else if (status == null && state.dumpsFailed)
+                const SizedBox.shrink()
               else if (status == null || status.datasets.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 20),
@@ -159,12 +220,12 @@ class DumpsHubTab extends StatelessWidget {
                     for (var i = 0; i < status.datasets.length; i++) ...[
                       _DumpDatasetRow(
                         meta: status.datasets[i],
-                        uploading: state.uploading,
+                        uploading: busy,
                         onUpload: isAdmin
                             ? () => _pickAndUpload(
-                                  context,
-                                  datasetType: status.datasets[i].key,
-                                )
+                                context,
+                                datasetType: status.datasets[i].key,
+                              )
                             : null,
                       ),
                       if (i < status.datasets.length - 1)
@@ -179,7 +240,6 @@ class DumpsHubTab extends StatelessWidget {
     );
   }
 }
-
 
 class _DumpDatasetRow extends StatelessWidget {
   const _DumpDatasetRow({
@@ -219,8 +279,8 @@ class _DumpDatasetRow extends StatelessWidget {
                   meta.loaded
                       ? '${meta.recordCount} registros · ${meta.tickersIndexed} tickers · ${meta.fileName ?? meta.expectedFilePrefix}'
                       : meta.description.isNotEmpty
-                          ? meta.description
-                          : 'Aguardando ${meta.expectedFilePrefix}.jsonl.zip',
+                      ? meta.description
+                      : 'Aguardando ${meta.expectedFilePrefix}.jsonl.zip',
                   style: t.micro.copyWith(color: c.textSecondary),
                 ),
               ],
@@ -238,4 +298,3 @@ class _DumpDatasetRow extends StatelessWidget {
     );
   }
 }
-

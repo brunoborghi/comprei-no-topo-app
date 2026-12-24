@@ -50,3 +50,78 @@ The Boletim Focus BCB summary banner inside the Market Pulse section SHALL stret
 #### Scenario: Viewing Market Pulse on mobile Overview
 - **WHEN** the user scrolls to "Pulso de Mercado & Focus BCB" on mobile
 - **THEN** the Boletim Focus BCB banner spans the full card width rather than shrinking and centering inside the container
+
+### Requirement: Pulse de cotações enquanto a Visão Geral estiver visível
+Enquanto a Visão Geral estiver visível, o app MUST atualizar as cotações dos ativos listados e dos índices de referência em intervalo de 15 segundos. O pulse MUST pausar quando o app ou a aba estiver em background e MUST retomar ao voltar ao primeiro plano. Ativos de curva customizada (`Previdência / Outros`, Tesouro e Renda Fixa) MUST permanecer intocados pelas cotações de bolsa.
+
+#### Scenario: Oscilação diária acompanha o pregão
+- **GIVEN** a Visão Geral aberta com ativos listados e pregão em andamento
+- **WHEN** passam 15 segundos com a tela visível
+- **THEN** preços, saldos, pesos e a variação diária são recalculados com as cotações mais recentes de `GET /api/market/quotes`
+
+#### Scenario: Pulse pausa em background
+- **GIVEN** o pulse de cotações ativo na Visão Geral
+- **WHEN** o app ou a aba vai para background
+- **THEN** novas buscas de cotação param
+- **AND** ao retornar ao primeiro plano o pulse retoma e busca cotações imediatamente
+
+### Requirement: Maiores altas e baixas com pelo menos cinco ativos
+O card `Maiores Altas e Baixas da Carteira` MUST listar até 5 ativos em alta e até 5 em queda, ordenados pela variação diária. A variação exibida MUST ser a oscilação do pregão, nunca o lucro acumulado desde o preço médio. Com o pulse de cotações ativo, a ordem e os percentuais MUST atualizar sem ação manual.
+
+#### Scenario: Carteira com mais de cinco altas e cinco quedas
+- **GIVEN** uma carteira com pelo menos 6 ativos listados em alta e 6 em queda no dia
+- **WHEN** a Visão Geral renderiza o card de maiores altas e baixas
+- **THEN** cada coluna mostra 5 ativos, do maior percentual para o menor em valor absoluto dentro do lado correspondente
+
+#### Scenario: Pulse reordena o ranking
+- **GIVEN** o card visível com o pulse de cotações ativo
+- **WHEN** a variação diária de um ativo listado muda o bastante para alterar o top 5
+- **THEN** o ranking e os percentuais refletem a nova cotação sem o usuário puxar para atualizar
+
+### Requirement: Evolução Patrimonial sem o botão Recalcular
+O card `Evolução Patrimonial` da Visão Geral MUST exibir a série consolidada e os controles de `Patrimônio` / `Retorno %` e, quando houver desvio, `Rebalancear`. O botão `Recalcular` MUST NOT aparecer nesse card, inclusive no mobile quando `Rebalancear` estiver visível.
+
+#### Scenario: Desktop mostra o gráfico sem Recalcular
+- **GIVEN** a Visão Geral em viewport `>= 768px` com histórico consolidado
+- **WHEN** o card `Evolução Patrimonial` renderiza
+- **THEN** o cabeçalho mostra `Rebalancear` se houver desvio e as abas `Patrimônio` / `Retorno %`, sem o botão `Recalcular`
+
+#### Scenario: Mobile com desvio não esconde o recálculo atrás do gráfico
+- **GIVEN** a Visão Geral em viewport `< 768px` com desvio de alocação
+- **WHEN** o card `Evolução Patrimonial` renderiza
+- **THEN** o card pode mostrar `Rebalancear` e as abas do gráfico, e o recálculo da carteira permanece disponível no menu do usuário
+
+### Requirement: Score Fundamentalista honesto na faixa de KPI
+O 4º KPI da Visão Geral MUST se chamar `Score Fundamentalista`. O valor MUST sair só de fundamentos disponíveis. Sem dado suficiente, o KPI MUST mostrar `—`. A UI MUST NOT rotular esse KPI como `Score Cerrado` nem completar o score com nota inicial fixa ou renda fixa constante.
+
+#### Scenario: Home sem score inventado
+- **GIVEN** a Visão Geral aberta
+- **WHEN** a faixa de 4 KPIs renderiza
+- **THEN** o quarto card mostra o rótulo `Score Fundamentalista`
+- **AND** o rótulo `Score Cerrado` não aparece nesse card
+
+### Requirement: Saúde da carteira com o mesmo cálculo de Risco
+Volatilidade, Sharpe e beta da Visão Geral MUST ser os mesmos valores de `Risco e Metas`. A home MUST NOT estimar essas métricas por constante de classe.
+
+#### Scenario: Saúde igual nas duas telas
+- **GIVEN** a mesma carteira sem mudança de posição
+- **WHEN** o usuário compara a saúde da Visão Geral com `Risco e Metas`
+- **THEN** volatilidade, Sharpe e beta coincidem
+
+### Requirement: Empty state da carteira com ação
+Se a Visão Geral não tiver posição, a tela MUST oferecer importar, lançar ou explorar. Depois do skeleton, a UI MUST NOT permanecer em `Carregando carteira...` como estado final.
+
+#### Scenario: Primeiro acesso sem posição
+- **GIVEN** uma conta autenticada sem ativos
+- **WHEN** a Visão Geral termina a carga
+- **THEN** o empty state oferece o próximo passo
+- **AND** não fica preso na mensagem de carregamento
+
+### Requirement: Pulso e alocação em pt_BR
+Percentuais da alocação e do progresso FIRE na Visão Geral MUST usar vírgula decimal. A classe de produtos customizados MUST aparecer como `Outros Ativos`. Manchete do pulso MUST usar título em português quando a fonte ou o payload trouxer esse título. A UI MUST NOT inventar tradução.
+
+#### Scenario: Alocação com vírgula e nome vigente
+- **GIVEN** a Visão Geral com alocação e progresso FIRE
+- **WHEN** os percentuais e o nome da classe customizada renderizam
+- **THEN** o percentual usa vírgula, como `35,5%`
+- **AND** a classe aparece como `Outros Ativos`

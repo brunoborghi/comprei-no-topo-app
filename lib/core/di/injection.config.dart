@@ -81,8 +81,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/ex
     as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
     as _i211;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart'
-    as _i569;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart'
     as _i635;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
@@ -191,11 +189,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i211.FireProjectionService>(
       () => registerModule.provideFireProjectionService(),
     );
-    gh.lazySingleton<_i569.TaxCalculatorService>(
-      () => registerModule.provideTaxCalculatorService(),
-    );
     gh.lazySingleton<_i976.ExploreCatalogService>(
       () => registerModule.provideExploreCatalogService(),
+    );
+    gh.lazySingleton<_i633.ImportPresetRegistry>(
+      () => registerModule.provideImportPresetRegistry(),
     );
     gh.lazySingleton<_i579.ImportDeduplicationService>(
       () => registerModule.provideImportDeduplicationService(),
@@ -250,11 +248,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i566.FireSimulatorCubit>(
       () => _i566.FireSimulatorCubit(gh<_i211.FireProjectionService>()),
     );
-    gh.lazySingleton<_i569.ComputeTaxReportUseCase>(
-      () => registerModule.provideComputeTaxReportUseCase(
-        gh<_i569.TaxCalculatorService>(),
-      ),
-    );
     gh.lazySingleton<_i595.AiImportExportRepository>(
       () => _i80.AiImportExportRepositoryImpl(
         gh<_i361.Dio>(),
@@ -268,7 +261,7 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.factory<_i430.TaxReportCubit>(
-      () => _i430.TaxReportCubit(gh<_i569.ComputeTaxReportUseCase>()),
+      () => _i430.TaxReportCubit(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i1063.MarketSnapshotsFirestoreDataSource>(
       () => _i1063.MarketSnapshotsFirestoreDataSource(
@@ -339,7 +332,7 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.factory<_i635.ExploreCubit>(
-      () => _i635.ExploreCubit(gh<_i706.MarketQuotesRepository>()),
+      () => _i635.ExploreCubit(gh<_i706.MarketQuotesRepository>(),gh<_i344.MarketIntelligenceRepository>()),
     );
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),

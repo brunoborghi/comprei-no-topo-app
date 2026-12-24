@@ -1,0 +1,106 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+
+/// Both views share the same calendar window. Only a contiguous run may be
+/// drawn as a line. A missing month ends the run, never a zero-value point.
+class OverviewHistory {
+  const OverviewHistory(this.wealth, this.returns, this.months);
+  final List<WealthPoint> wealth;
+  final List<BenchmarkReturnPoint> returns;
+  final int months;
+
+  String coverage({required bool performance}) {
+    final labels = performance
+        ? returns.map((p) => p.label)
+        : wealth.map((p) => p.label);
+    if (labels.length < 2) {
+      return 'Histórico insuficiente para o período selecionado.';
+    }
+    final period = '${labels.first} – ${labels.last}';
+    final base = performance
+        ? 'Retorno estimado em % desde o primeiro mês exibido'
+        : 'Histórico mensal de patrimônio e capital aplicado em R\$';
+    final note = labels.length < months
+        ? ' · Cobertura parcial (${labels.length} de $months meses)'
+        : '';
+    return '$base · $period$note';
+  }
+
+  factory OverviewHistory.select(
+    List<MonthlyWealthPointEntity> balances,
+    List<MonthlyProfitabilityPointEntity> performance, {
+    int? limit,
+  }) {
+    final dates = <int>{};
+    int? index(String month) {
+      if (!RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month)) return null;
+      final key =
+          int.parse(month.substring(0, 4)) * 12 + int.parse(month.substring(5));
+      dates.add(key);
+      return key;
+    }
+
+    final amounts = <int, MonthlyWealthPointEntity>{};
+    final rates = <int, MonthlyProfitabilityPointEntity>{};
+    for (final p in balances) {
+      final key = index(p.month);
+      if (key != null && p.wealthBrl.isFinite && p.investedBrl.isFinite) {
+        amounts[key] = p;
+      }
+    }
+    for (final p in performance) {
+      final key = index(p.month);
+      if (key != null && p.portfolioTwrPct.isFinite && p.cdiTwrPct.isFinite) {
+        rates[key] = p;
+      }
+    }
+    if (dates.isEmpty) return const OverviewHistory([], [], 0);
+    final keys = dates.toList()..sort();
+    final end = keys.last;
+    final months = limit ?? (end - keys.first + 1);
+    List<T> latest<T extends Object>(Map<int, T> values) {
+      final result = <T>[];
+      for (var month = end; month > end - months; month--) {
+        final value = values[month];
+        if (value != null) {
+          result.add(value);
+        } else if (result.isNotEmpty) {
+          break;
+        }
+      }
+      return result.reversed.toList();
+    }
+
+    final wealth = [
+      for (final p in latest(amounts))
+        WealthPoint(
+          label: p.label,
+          wealth: p.wealthBrl,
+          invested: p.investedBrl,
+        ),
+    ];
+    final points = latest(rates);
+    final returns = <BenchmarkReturnPoint>[];
+    if (points.length >= 2) {
+      final first = points.first;
+      double rebase(double value, double base) =>
+          ((100 + value) / (100 + base) - 1) * 100;
+      if (first.portfolioTwrPct > -100 && first.cdiTwrPct > -100) {
+        for (final p in points) {
+          returns.add(
+            BenchmarkReturnPoint(
+              label: p.label,
+              personalPct: rebase(p.portfolioTwrPct, first.portfolioTwrPct),
+              cdiPct: rebase(p.cdiTwrPct, first.cdiTwrPct),
+              ipcaPct: double.nan,
+              ibovPct: double.nan,
+              ifixPct: double.nan,
+              sp500Pct: double.nan,
+            ),
+          );
+        }
+      }
+    }
+    return OverviewHistory(wealth, returns, months);
+  }
+}

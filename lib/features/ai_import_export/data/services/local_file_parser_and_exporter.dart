@@ -83,11 +83,15 @@ class LocalFileParserAndExporter {
         );
     }
 
-    await SharePlus.instance.share(
+    final result = await SharePlus.instance.share(
       ShareParams(
+        fileNameOverrides: [fileName],
         files: [XFile.fromData(bytes, name: fileName, mimeType: mimeType)],
       ),
     );
+    if (result.status == ShareResultStatus.dismissed) {
+      throw const ExportDismissed();
+    }
     return fileName;
   }
 
@@ -141,6 +145,7 @@ class LocalFileParserAndExporter {
       TextCellValue('Total BRL'),
       TextCellValue('Taxas BRL'),
       TextCellValue('Observacoes'),
+      TextCellValue('Moeda'),
     ]);
     for (final t in snapshot.transactions) {
       extSheet.appendRow([
@@ -154,6 +159,7 @@ class LocalFileParserAndExporter {
         DoubleCellValue(t.totalBrl),
         DoubleCellValue(t.feesBrl),
         TextCellValue(t.notes),
+        TextCellValue(t.currency.code),
       ]);
     }
 
@@ -228,14 +234,40 @@ class LocalFileParserAndExporter {
   }
 
   ParsedFileOutcome _parseJson(String fileName, Uint8List bytes) {
-    final text = utf8.decode(bytes, allowMalformed: true).trim();
-    final decoded = jsonDecode(text);
+    final text = utf8.decode(bytes).trim();
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(text);
+    } on FormatException {
+      throw const FormatException(
+        'JSON inválido. Confira o arquivo ou selecione outro backup.',
+      );
+    }
 
     // Native Comprei no Topo backup -> zero AI calls!
     if (decoded is Map<String, dynamic> &&
         (decoded['app'] == 'comprei-no-topo' ||
             decoded.containsKey('assets') ||
             decoded.containsKey('transactions'))) {
+      final transactionsJson = decoded['transactions'];
+      if (transactionsJson is List) {
+        for (final tx in transactionsJson) {
+          final date = tx is Map ? tx['date'] : null;
+          if (date is! String ||
+              DateTime.tryParse(date)?.toIso8601String().split('T').first !=
+                  date ||
+              tx['type'] == null ||
+              (tx['currency'] != null &&
+                  !const ['BRL', 'USD'].contains(tx['currency'])) ||
+              ['quantity', 'totalBrl', 'feesBrl', 'unitPrice'].any(
+                (key) => tx[key] != null && (tx[key] is! num || tx[key] < 0),
+              )) {
+            throw const FormatException(
+              'Há lançamentos sem tipo ou com data inválida no backup.',
+            );
+          }
+        }
+      }
       final assets = (decoded['assets'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map((m) => PortfolioAssetModel.fromJson(m).toEntity())
@@ -243,13 +275,20 @@ class LocalFileParserAndExporter {
       final transactions =
           (decoded['transactions'] as List<dynamic>? ?? const [])
               .whereType<Map<String, dynamic>>()
-              .map((m) => PortfolioTransactionModel.fromJson(m).toEntity())
+              .map(
+                (m) => PortfolioTransactionModel.fromJson(m).toEntity(
+                  currency: CurrencyCode.fromContract(
+                    m['currency']?.toString(),
+                  ),
+                  externalId: m['externalId']?.toString(),
+                  eventFactor: (m['eventFactor'] as num?)?.toDouble(),
+                ),
+              )
               .toList(growable: false);
-      final products =
-          (decoded['customProducts'] as List<dynamic>? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map((m) => CustomProductModel.fromJson(m).toEntity())
-              .toList(growable: false);
+      final products = (decoded['customProducts'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((m) => CustomProductModel.fromJson(m).toEntity())
+          .toList(growable: false);
 
       final targets = <AssetClass, double>{
         ...PortfolioSnapshot.defaultClassTargets,
@@ -291,6 +330,16 @@ class LocalFileParserAndExporter {
     throw const FormatException('Estrutura JSON não reconhecida.');
   }
 
+  void _validateHeaders(List<String> headers) {
+    final names = headers
+        .map((h) => h.trim().toLowerCase())
+        .where((h) => h.isNotEmpty)
+        .toList();
+    if (names.toSet().length != names.length) {
+      throw const FormatException('Cabeçalhos repetidos. Confira as colunas.');
+    }
+  }
+
   ParsedFileOutcome _parseCsv(String fileName, Uint8List bytes) {
     var text = utf8.decode(bytes, allowMalformed: true);
     if (text.startsWith('\uFEFF')) {
@@ -307,14 +356,25 @@ class LocalFileParserAndExporter {
     final firstLine = lines.first;
     final delimiter =
         ';'.allMatches(firstLine).length >= ','.allMatches(firstLine).length
-            ? ';'
-            : ',';
+        ? ';'
+        : ',';
 
     final headers = _splitCsvLine(firstLine, delimiter);
+    _validateHeaders(headers);
+    if (headers.length < 2 || lines.length < 2) {
+      throw const FormatException(
+        'Inclua uma linha de cabeçalho e pelo menos um registro no CSV.',
+      );
+    }
     final rows = <Map<String, dynamic>>[];
 
     for (var i = 1; i < lines.length; i++) {
       final cols = _splitCsvLine(lines[i], delimiter);
+      if (cols.length != headers.length) {
+        throw FormatException(
+          'Linha ${i + 1} do CSV com número incorreto de colunas.',
+        );
+      }
       final map = <String, dynamic>{};
       for (var c = 0; c < headers.length; c++) {
         map[headers[c]] = c < cols.length ? cols[c] : '';
@@ -326,11 +386,7 @@ class LocalFileParserAndExporter {
       fileName: fileName,
       fileType: 'csv',
       sheets: [
-        ParsedSheetData(
-          sheetName: fileName,
-          headers: headers,
-          rows: rows,
-        ),
+        ParsedSheetData(sheetName: fileName, headers: headers, rows: rows),
       ],
     );
   }
@@ -347,6 +403,7 @@ class LocalFileParserAndExporter {
           .map((cell) => cell?.value?.toString().trim() ?? '')
           .toList();
       if (headers.every((h) => h.isEmpty)) continue;
+      _validateHeaders(headers);
 
       final rows = <Map<String, dynamic>>[];
       for (var r = 1; r < table.rows.length; r++) {
@@ -355,7 +412,9 @@ class LocalFileParserAndExporter {
         var hasValue = false;
         for (var c = 0; c < headers.length; c++) {
           if (headers[c].isEmpty) continue;
-          final val = c < rawRow.length ? rawRow[c]?.value?.toString() ?? '' : '';
+          final val = c < rawRow.length
+              ? rawRow[c]?.value?.toString() ?? ''
+              : '';
           if (val.trim().isNotEmpty) hasValue = true;
           map[headers[c]] = val;
         }
@@ -403,7 +462,14 @@ class LocalFileParserAndExporter {
         current.write(ch);
       }
     }
+    if (inQuotes) {
+      throw const FormatException('Aspas não fechadas em um campo do CSV.');
+    }
     result.add(current.toString().trim());
     return result;
   }
+}
+
+class ExportDismissed implements Exception {
+  const ExportDismissed();
 }

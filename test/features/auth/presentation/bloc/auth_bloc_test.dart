@@ -46,12 +46,8 @@ void main() {
     signOut = SignOutUseCase(repository);
   });
 
-  AuthBloc buildBloc() => AuthBloc(
-        repository,
-        signInWithGoogle,
-        continueAsGuest,
-        signOut,
-      );
+  AuthBloc buildBloc() =>
+      AuthBloc(repository, signInWithGoogle, continueAsGuest, signOut);
 
   group('AuthBloc', () {
     blocTest<AuthBloc, AuthState>(
@@ -79,8 +75,11 @@ void main() {
       },
       act: (bloc) => bloc.add(const AuthSignInWithGoogleRequested()),
       expect: () => [
-        isA<AuthState>()
-            .having((s) => s.status, 'status', AuthStatus.authenticating),
+        isA<AuthState>().having(
+          (s) => s.status,
+          'status',
+          AuthStatus.authenticating,
+        ),
         isA<AuthState>()
             .having((s) => s.status, 'status', AuthStatus.authenticated)
             .having((s) => s.session, 'session', authenticatedSession)
@@ -103,8 +102,11 @@ void main() {
       },
       act: (bloc) => bloc.add(const AuthSignInWithGoogleRequested()),
       expect: () => [
-        isA<AuthState>()
-            .having((s) => s.status, 'status', AuthStatus.authenticating),
+        isA<AuthState>().having(
+          (s) => s.status,
+          'status',
+          AuthStatus.authenticating,
+        ),
         isA<AuthState>()
             .having((s) => s.status, 'status', AuthStatus.guest)
             .having(
@@ -130,8 +132,7 @@ void main() {
         ).thenAnswer(
           (_) async => const Err(
             FirestoreFailure(
-              message:
-                  'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
+              message: 'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
             ),
           ),
         );
@@ -143,7 +144,14 @@ void main() {
       ),
       act: (bloc) => bloc.add(const AuthPreferencesRequested(textScale: 150)),
       expect: () => [
+        isA<AuthState>().having(
+          (s) => s.preferenceStatus,
+          'gravando',
+          'saving',
+        ),
         isA<AuthState>()
+            .having((s) => s.preferenceStatus, 'falha parcial', 'failed')
+            .having((s) => s.isAuthenticated, 'login', true)
             .having((s) => s.session.profile.textScale, 'textScale', 100)
             .having(
               (s) => s.errorMessage,

@@ -23,7 +23,7 @@ class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _FakeNotesRepository implements CerradoNotesRepository {
   @override
-  Map<String, int> readLocalNotes() => {};
+  Map<String, int> readLocalNotes({required String ownerId}) => {};
 
   @override
   Future<Result<Map<String, int>>> saveNotes({

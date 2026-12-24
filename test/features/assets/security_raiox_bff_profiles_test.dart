@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -283,11 +284,8 @@ void main() {
     testWidgets('BBAS3 sem perfil não inventa DY, P/L, Graham ou Bazin',
         (tester) async {
       final market = _MockMarketQuotesRepository();
-      when(() => market.fetchAssetProfile('BBAS3')).thenAnswer(
-        (_) async => const Err<DynamicAssetProfileEntity>(
-          NetworkFailure(message: 'perfil ausente'),
-        ),
-      );
+      final pending = Completer<Result<DynamicAssetProfileEntity>>();
+      when(() => market.fetchAssetProfile('BBAS3')).thenAnswer((_) => pending.future);
       if (getIt.isRegistered<MarketQuotesRepository>()) {
         getIt.unregister<MarketQuotesRepository>();
       }
@@ -337,6 +335,16 @@ void main() {
       );
 
       await tester.pumpWidget(wrap(SecurityRaioXPane(asset: bbas)));
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
+      expect(find.textContaining('Valuation indisponível'), findsNothing);
+      pending.complete(const Err(NetworkFailure(message: 'perfil ausente')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
+      await tester.ensureVisible(find.text('Tentar novamente'));
+      await tester.tap(find.text('Tentar novamente'));
+      await tester.pumpAndSettle();
+      verify(() => market.fetchAssetProfile('BBAS3')).called(2);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('5,5'), findsNothing);

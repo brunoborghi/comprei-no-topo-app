@@ -1,0 +1,3 @@
+evento;parcela;revisao;direito;ex;pagamento;quantidade;unitario;moeda;bruto;retencao;despesas;liquido;fx;totalBRL;status;lancamento
+abc;1;1;2024-02-28;2024-02-28;2024-03-04;10;2;BRL;20;3;0;17;1;17;linked;m
+abc;2;1;2024-02-28;2024-02-28;2024-03-09;10;2;BRL;20;3;0;17;1;17;paid;

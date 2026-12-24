@@ -15,11 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 @LazySingleton(as: LiveMarketRepository)
 class LiveMarketRepositoryImpl implements LiveMarketRepository {
-  LiveMarketRepositoryImpl(
-    this._dio,
-    this._firestore,
-    this._prefs,
-  );
+  LiveMarketRepositoryImpl(this._dio, this._firestore, this._prefs);
 
   static const String _alertsLocalKey = 'comprei_no_topo_price_alerts_v1';
   static const int _alertsLimit = 100;
@@ -69,10 +65,12 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       final tickersParam = portfolioTickers
           .map((t) => t.trim().toUpperCase())
           .where((t) => t.isNotEmpty)
-          .take(35)
+          .toSet()
           .join(',');
 
-      final items = <NewsItemEntity>[];
+      final items = <String, NewsItemEntity>{};
+      var partial = false;
+      var received = 0;
       var page = 1;
       var total = 0;
       do {
@@ -81,6 +79,8 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
           queryParameters: {
             if (tickersParam.isNotEmpty) 'tickers': tickersParam,
             'page': page,
+            if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
+              'feedVersion': 2,
             'limit': 50,
           },
           options: Options(receiveTimeout: const Duration(seconds: 25)),
@@ -89,17 +89,34 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
             .whereType<Map<String, dynamic>>()
             .map((m) => NewsItemModel.fromJson(m).entity)
             .toList(growable: false);
-        items.addAll(batch);
-        total = (response.data?['total'] as num?)?.toInt() ?? items.length;
+        final coverage = response.data?['coverage'] as Map?;
+        if (coverage?['status'] == 'unavailable') {
+          return const Err(
+            ServerFailure(message: 'Fontes indisponíveis. Tente novamente.'),
+          );
+        }
+        partial = partial || coverage?['status'] == 'partial';
+        received += batch.length;
+        for (final item in batch) {
+          items[item.id] = item;
+        }
+        total = (response.data?['total'] as num?)?.toInt() ?? received;
         if (batch.isEmpty) break;
         page += 1;
-      } while (items.length < total && page <= 40);
-      return Success(items);
+      } while (received < total && page <= 100);
+      return Success(
+        FeedItems(
+          items.values,
+          partial: partial || received < total || items.length < total,
+        ),
+      );
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
       return const Err(
-        ServerFailure(message: 'Não foi possível carregar as notícias do mercado.'),
+        ServerFailure(
+          message: 'Não foi possível carregar as notícias do mercado.',
+        ),
       );
     }
   }
@@ -107,31 +124,47 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
   @override
   Future<Result<FocusBulletinEntity>> fetchFocusIndicators() async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>('/api/market/macro');
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/market/macro',
+      );
       final rows = (response.data?['focus'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map((row) {
-            final indicator = (row['indicator'] ?? row['name'] ?? '').toString();
+            final indicator = (row['indicator'] ?? row['name'] ?? '')
+                .toString();
             final unit = (row['unit'] ?? '').toString();
-            final y2026 = (row['y2026'] as num?)?.toDouble() ??
-                (row['value2026'] as num?)?.toDouble() ??
-                0;
-            final y2027 = (row['y2027'] as num?)?.toDouble() ??
-                (row['value2027'] as num?)?.toDouble() ??
-                0;
+            final y2026 =
+                (row['y2026'] as num?)?.toDouble() ??
+                (row['value2026'] as num?)?.toDouble();
+            final y2027 =
+                (row['y2027'] as num?)?.toDouble() ??
+                (row['value2027'] as num?)?.toDouble();
             return FocusIndicatorEntity(
               name: indicator,
               unit: unit,
               value2026: y2026,
               value2027: y2027,
-              value2028: (row['y2028'] as num?)?.toDouble() ??
+              value2028:
+                  (row['y2028'] as num?)?.toDouble() ??
                   (row['value2028'] as num?)?.toDouble(),
-              value2029: (row['y2029'] as num?)?.toDouble() ??
+              value2029:
+                  (row['y2029'] as num?)?.toDouble() ??
                   (row['value2029'] as num?)?.toDouble(),
+              weekly: {
+                for (final entry in (row['weekly'] as Map? ?? const {}).entries)
+                  entry.key.toString(): [
+                    for (final p in (entry.value as List).whereType<Map>())
+                      if (p['date'] is String && p['median'] is num)
+                        (
+                          date: p['date'] as String,
+                          median: (p['median'] as num).toDouble(),
+                        ),
+                  ],
+              },
               trend4Weeks: const [],
             );
           })
-          .where((row) => row.name.isNotEmpty)
+          .where((row) => row.name.isNotEmpty && row.visibleHorizons.isNotEmpty)
           .toList(growable: false);
       return Success(
         FocusBulletinEntity(
@@ -160,9 +193,11 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       final tickerParam = tickers
           .map((t) => t.trim().toUpperCase())
           .where((t) => t.isNotEmpty)
-          .take(35)
+          .toSet()
           .join(',');
-      final items = <MarketEventEntity>[];
+      final items = <String, MarketEventEntity>{};
+      var partial = false;
+      var received = 0;
       var page = 1;
       var total = 0;
       do {
@@ -174,6 +209,8 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
             'to': ?to,
             if (category != null && category.isNotEmpty) 'category': category,
             'page': page,
+            if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
+              'feedVersion': 2,
             'limit': 100,
           },
           options: Options(receiveTimeout: const Duration(seconds: 25)),
@@ -183,19 +220,39 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
             .map(
               (m) => MarketEventEntity(
                 id: (m['id'] ?? '').toString(),
-                date: (m['date'] ?? '').toString(),
+                date: (m['eventDate'] ?? m['date'] ?? '').toString(),
+                source: m['source']?.toString(),
+                confirmation: m['confirmation']?.toString(),
+                recordDate: m['recordDate']?.toString(),
+                exDate: m['exDate']?.toString(),
+                paymentDate: m['paymentDate']?.toString(),
                 title: (m['title'] ?? '').toString(),
                 category: (m['category'] ?? '').toString(),
                 ticker: m['ticker']?.toString(),
               ),
             )
             .toList(growable: false);
-        items.addAll(batch);
-        total = (response.data?['total'] as num?)?.toInt() ?? items.length;
+        final coverage = response.data?['coverage'] as Map?;
+        if (coverage?['status'] == 'unavailable') {
+          return const Err(
+            ServerFailure(message: 'Fontes indisponíveis. Tente novamente.'),
+          );
+        }
+        partial = partial || coverage?['status'] == 'partial';
+        received += batch.length;
+        for (final item in batch) {
+          items['${item.ticker}|${item.id}'] = item;
+        }
+        total = (response.data?['total'] as num?)?.toInt() ?? received;
         if (batch.isEmpty) break;
         page += 1;
-      } while (items.length < total && page <= 10);
-      return Success(items);
+      } while (received < total && page <= 100);
+      return Success(
+        FeedItems(
+          items.values,
+          partial: partial || received < total || items.length < total,
+        ),
+      );
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
     } catch (_) {
@@ -259,10 +316,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       }
 
       final current = _readLocalAlerts();
-      final next = [
-        ...current.where((a) => a.id != docId),
-        normalized,
-      ];
+      final next = [...current.where((a) => a.id != docId), normalized];
       await _saveLocalAlerts(next);
       return Success(normalized);
     } on FirebaseException catch (e) {

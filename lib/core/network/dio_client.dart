@@ -21,7 +21,10 @@ final class DioClientFactory {
   }) {
     final dio = Dio(
       BaseOptions(
-        baseUrl: (baseUrl ?? EnvConfig.apiBaseUrl).replaceAll(RegExp(r'/+$'), ''),
+        baseUrl: (baseUrl ?? EnvConfig.apiBaseUrl).replaceAll(
+          RegExp(r'/+$'),
+          '',
+        ),
         connectTimeout: marketConnectTimeout,
         receiveTimeout: marketReceiveTimeout,
         headers: const {
@@ -46,10 +49,8 @@ final class DioClientFactory {
   }
 
   /// Request options tailored to AI endpoints (`/api/ai/*`) per contract.
-  static Options aiRequestOptions() => Options(
-        sendTimeout: aiConnectTimeout,
-        receiveTimeout: aiReceiveTimeout,
-      );
+  static Options aiRequestOptions() =>
+      Options(sendTimeout: aiConnectTimeout, receiveTimeout: aiReceiveTimeout);
 
   static Failure mapDioException(DioException e, {bool isAiRoute = false}) {
     if (e.type == DioExceptionType.cancel) {
@@ -95,14 +96,17 @@ final class DioClientFactory {
 
     if (statusCode == 401) {
       return AuthFailure(
-        message: serverMessage ?? 'Sessão não autenticada ou expirada. Faça login novamente.',
+        message:
+            serverMessage ??
+            'Sessão não autenticada ou expirada. Faça login novamente.',
         code: serverCode ?? '401',
       );
     }
 
     if (statusCode == 403) {
       return AuthFailure(
-        message: serverMessage ?? 'Conta não autorizada na allowlist do servidor.',
+        message:
+            serverMessage ?? 'Conta não autorizada na allowlist do servidor.',
         isForbidden: true,
         email: serverEmail,
         code: serverCode ?? 'EMAIL_NOT_ALLOWLISTED',
@@ -111,8 +115,7 @@ final class DioClientFactory {
 
     if (isAiRoute && (statusCode == 429 || statusCode == 503)) {
       return AiQuotaOrTimeoutFailure(
-        message: serverMessage ??
-            'O serviço de IA está temporariamente indisponível ou atingiu o limite de cota.',
+        message: serverMessage ?? 'O serviço de IA está temporariamente indisponível ou atingiu o limite de cota.',
         code: '$statusCode',
       );
     }
@@ -171,6 +174,15 @@ class AuthBearerInterceptor extends Interceptor {
     }
   }
 
+  // A private request queued under one identity must never acquire or refresh
+  // credentials belonging to a different identity. The metadata is local to Dio.
+  bool _matchesIdentity(RequestOptions options) {
+    final expected = options.extra['expectedOwnerId'];
+    return expected == null ||
+        firebaseAuth == null ||
+        firebaseAuth!.currentUser?.uid == expected;
+  }
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -180,14 +192,53 @@ class AuthBearerInterceptor extends Interceptor {
       return handler.next(options);
     }
 
+    if (firebaseAuth != null) {
+      options.extra.putIfAbsent(
+        'expectedOwnerId',
+        () => firebaseAuth!.currentUser?.uid,
+      );
+    }
+    if (!_matchesIdentity(options)) {
+      return handler.reject(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.cancel,
+          message: 'Contexto de autenticação alterado.',
+        ),
+      );
+    }
     final existingAuth = options.headers['Authorization']?.toString();
     if (existingAuth == null || existingAuth.isEmpty) {
       final token = await _getToken(forceRefresh: false);
+      if (!_matchesIdentity(options)) {
+        return handler.reject(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.cancel,
+            message: 'Contexto de autenticação alterado.',
+          ),
+        );
+      }
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
     }
     return handler.next(options);
+  }
+
+  @override
+  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+    final options = response.requestOptions;
+    if (options.path.contains('/ai/') && !_matchesIdentity(options)) {
+      return handler.reject(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.cancel,
+          message: 'Sessão alterada durante a análise.',
+        ),
+      );
+    }
+    handler.next(response);
   }
 
   @override
@@ -198,12 +249,16 @@ class AuthBearerInterceptor extends Interceptor {
     final requestOptions = err.requestOptions;
     final statusCode = err.response?.statusCode;
 
+    if (!_matchesIdentity(requestOptions)) return handler.next(err);
+
     if (statusCode == 401 &&
         !_isPublicPath(requestOptions.path) &&
         requestOptions.extra['auth_retried'] != true) {
-      final previousHeader = requestOptions.headers['Authorization']?.toString();
+      final previousHeader = requestOptions.headers['Authorization']
+          ?.toString();
       final refreshed = await _getToken(forceRefresh: true);
-      if (refreshed != null &&
+      if (_matchesIdentity(requestOptions) &&
+          refreshed != null &&
           refreshed.isNotEmpty &&
           'Bearer $refreshed' != previousHeader) {
         requestOptions.extra['auth_retried'] = true;
@@ -236,9 +291,7 @@ class AuthBearerInterceptor extends Interceptor {
 
 /// Retries idempotent GET requests with exponential backoff on transient failures.
 class _ExponentialRetryInterceptor extends Interceptor {
-  _ExponentialRetryInterceptor({
-    required this.dio,
-  });
+  _ExponentialRetryInterceptor({required this.dio});
 
   static const int _maxRetries = 2;
 
@@ -254,12 +307,16 @@ class _ExponentialRetryInterceptor extends Interceptor {
 
     final isIdempotentGet = requestOptions.method.toUpperCase() == 'GET';
     final statusCode = err.response?.statusCode;
-    final isRetryableError = err.type == DioExceptionType.connectionTimeout ||
+    final isRetryableError =
+        err.type == DioExceptionType.connectionTimeout ||
         err.type == DioExceptionType.receiveTimeout ||
         err.type == DioExceptionType.connectionError ||
         (statusCode != null && statusCode >= 500 && statusCode < 600);
 
-    if (!isIdempotentGet || !isRetryableError || attempt >= _maxRetries) {
+    if (requestOptions.extra['skipAutomaticRetry'] == true ||
+        !isIdempotentGet ||
+        !isRetryableError ||
+        attempt >= _maxRetries) {
       return handler.next(err);
     }
 

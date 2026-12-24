@@ -18,12 +18,12 @@ final class AppLayoutTokens {
   static const double mobileBottomBarHeight = 64;
   static const double touchTargetMin = 44;
 
-  static const double radiusSm = 8;
-  static const double radiusMd = 10;
-  static const double radiusLg = 14;
-  static const double radiusXl = 18;
-  static const double radiusModal = 20;
-  static const double radiusBottomSheet = 24;
+  static const double radiusSm = CntRadius.control;
+  static const double radiusMd = CntRadius.panel;
+  static const double radiusLg = CntRadius.card;
+  static const double radiusXl = CntRadius.overlay;
+  static const double radiusModal = CntRadius.overlay;
+  static const double radiusBottomSheet = CntRadius.overlay;
 
   static const double spacingUnit = 4;
 }

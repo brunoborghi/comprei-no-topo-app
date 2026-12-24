@@ -3,7 +3,7 @@ info:
   title: Comprei no Topo — Shared Cloud Run Backend API
   version: 3.0.0
   description: >
-    API REST compartilhada 1:1 entre o protótipo Web (AI Studio), o app Flutter
+    API REST com cobertura parcial entre o protótipo Web (AI Studio), o app Flutter
     (Android, iOS e Web) e os runtimes Node.js (Preview) e .NET 10 (Cloud Run).
     Todas as rotas de mercado, logos e IA exigem autenticação via OAuth 2.0 PKCE
     ou Firebase Auth Bearer JWT com verificação obrigatória de e-mail na allowlist.
@@ -20,6 +20,70 @@ security:
   - bearerAuth: []
 
 paths:
+  /api/v1/portfolio/ledger:
+    get:
+      operationId: getLedgerV1
+      summary: Lançamentos, renda ou direitos da carteira autenticada
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { in: query, name: view, schema: { type: string, enum: [transactions, income, rights], default: transactions } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: size, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: assetClass, schema: { type: string } }
+        - { in: query, name: source, schema: { type: string } }
+        - { in: query, name: instrument, schema: { type: string } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: cursor, schema: { type: string } }
+        - { in: query, name: exportQuery, schema: { type: string } }
+      responses:
+        '200':
+          description: Página ou todas as linhas ao enviar exportQuery igual ao queryId de uma consulta completa sem cursor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LedgerPage' }
+        '400': { description: Filtros inválidos }
+        '409': { description: Reiniciar consulta por divergência ou cobertura insuficiente }
+  /api/v1/portfolio/tax-report/reconcile:
+    post:
+      operationId: reconcileTaxReportV1
+      summary: Conferência documental privada sem persistência ou emissão de DARF
+      x-policy: AllowlistedInvestor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaxFile15' }
+      responses:
+        '200':
+          description: Seções e pendências calculadas pela API
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxReport' }
+        '400': { description: Documento inválido }
+        '401': { description: Autenticação necessária }
+        '403': { description: Acesso restrito }
+        '409': { description: Carteira desatualizada ou inconsistente }
+        '413': { description: Limite de 4 MiB excedido }
+        '415': { description: Envie JSON }
+  /api/v1/portfolio/tax-report:
+    get:
+      operationId: getTaxReportV1
+      summary: Conferência fiscal privada pela API .NET sem conclusão de imposto
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { in: query, name: year, schema: { type: integer, minimum: 1900 }, description: Ano-calendário até o ano corrente. Padrão anterior ao atual em São Paulo }
+      responses:
+        '200':
+          description: Seções e arquivos para conferência do titular
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxReport' }
+        '400': { description: Ano inválido }
+        '401': { description: Sessão ausente }
+        '403': { description: Sem permissão }
+        '409': { description: Carteira incompleta ou projeção desatualizada }
   /api/health:
     get:
       operationId: getHealth
@@ -139,7 +203,7 @@ paths:
   /api/market/quotes:
     get:
       operationId: getMarketQuotes
-      summary: Cotações ao vivo em lote (até 35 tickers)
+      summary: Cotações em até 3 lotes de 35 tickers
       parameters:
         - name: tickers
           in: query
@@ -249,7 +313,11 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 60, default: 40 }
         - name: page
           in: query
-          schema: { type: integer, minimum: 1, maximum: 25, default: 1 }
+          schema: { type: integer, minimum: 1, maximum: 251, default: 1 }
+        - name: cursor
+          in: query
+          description: Continuação opaca da revisão, com os mesmos filtros, limite e página seguinte
+          schema: { type: string }
       responses:
         '200':
           description: Página do catálogo universal com filtros setoriais
@@ -262,7 +330,16 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/MarketSearchItem'
-                  totalCount: { type: integer }
+                  totalCount: { type: integer, description: Compatibilidade. Consultar totalKnown antes de exibir }
+                  rawTotal: { type: [integer, 'null'] }
+                  rawRead: { type: integer }
+                  eligibleTotal: { type: [integer, 'null'] }
+                  unknownCount: { type: integer }
+                  totalKnown: { type: boolean }
+                  hasMore: { type: boolean }
+                  status: { type: string, enum: [continue, end, partial, interrupted, expired] }
+                  revision: { type: string }
+                  nextCursor: { type: [string, 'null'] }
                   sectors:
                     type: array
                     items: { type: string }
@@ -361,10 +438,20 @@ paths:
       operationId: getMarketNews
       summary: Feed real de notícias do mercado e dos ativos da carteira
       parameters:
+        - name: feedVersion
+          in: query
+          description: Use 2 para incluir manchetes sem link e eventos sem data
+          schema: { type: integer, default: 1 }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
         - name: tickers
           in: query
           required: false
-          description: Tickers da carteira separados por vírgula (até 35)
+          description: Tickers da carteira separados por vírgula (até 105)
           schema: { type: string }
         - name: page
           in: query
@@ -386,6 +473,7 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/NewsItem'
+                  coverage: { $ref: '#/components/schemas/FeedCoverage' }
                   page: { type: integer }
                   limit: { type: integer }
                   total: { type: integer }
@@ -399,6 +487,10 @@ paths:
       operationId: getMarketCalendar
       summary: Calendário autenticado de Copom, Fed, balanços e datas-com
       parameters:
+        - name: feedVersion
+          in: query
+          description: Use 2 para incluir manchetes sem link e eventos sem data
+          schema: { type: integer, default: 1 }
         - name: from
           in: query
           schema: { type: string, format: date }
@@ -431,10 +523,19 @@ paths:
                       type: object
                       properties:
                         id: { type: string }
-                        date: { type: string, format: date }
+                        date: { type: string, description: Campo legado vazio quando sem data }
+                        eventDate: { type: [string, 'null'], format: date }
+                        recordDate: { type: [string, 'null'], format: date }
+                        exDate: { type: [string, 'null'], format: date }
+                        paymentDate: { type: [string, 'null'], format: date }
+                        confirmation: { type: string, enum: [scheduled, estimated, unknown] }
+                        revision: { type: integer }
+                        source: { type: string }
+                        collectedAt: { type: string, format: date-time }
                         title: { type: string }
                         category: { type: string }
                         ticker: { type: string, nullable: true }
+                  coverage: { $ref: '#/components/schemas/FeedCoverage' }
                   page: { type: integer }
                   limit: { type: integer }
                   total: { type: integer }
@@ -456,31 +557,20 @@ paths:
               schema:
                 type: object
                 properties:
-                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference] }
+                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference, mixed, unavailable, tesouro_transparente] }
                   updatedAt: { type: string, format: date-time }
                   referenceDate: { type: string }
                   currentRates:
                     type: object
                     properties:
-                      selicPct: { type: number }
-                      cdiPct: { type: number }
-                      ipca12mPct: { type: number }
-                      usdBrl: { type: number }
-                  focus:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id: { type: string }
-                        indicator: { type: string }
-                        unit: { type: string }
-                        y2026: { type: number }
-                        y2027: { type: number }
-                        y2028: { type: [number, 'null'] }
-                        y2029: { type: [number, 'null'] }
-                        weeklyDelta: { type: number }
-                        trend4w: { type: string }
-                  yieldCurves: { type: array, items: { type: object } }
+                      selicPct: { type: [number, 'null'] }
+                      cdiPct: { type: [number, 'null'] }
+                      ipca12mPct: { type: [number, 'null'] }
+                      usdBrl: { type: [number, 'null'] }
+                  rateSources: { type: object, additionalProperties: { $ref: '#/components/schemas/MarketObservation' } }
+                  focusYears: { type: array, items: { type: integer } }
+                  focus: { type: array, items: { $ref: '#/components/schemas/MarketFocusRow' } }
+                  yieldCurves: { type: array, items: { type: object, properties: { provenance: { $ref: '#/components/schemas/MarketObservation' } } } }
                   history8w: { type: array, items: { type: object } }
 
   /api/market/treasury:
@@ -495,9 +585,9 @@ paths:
               schema:
                 type: object
                 properties:
-                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference] }
+                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference, mixed, unavailable, tesouro_transparente] }
                   updatedAt: { type: string, format: date-time }
-                  bonds: { type: array, items: { type: object } }
+                  bonds: { type: array, items: { type: object, properties: { priceKind: { type: string }, maturityDate: { type: string }, provenance: { $ref: '#/components/schemas/MarketObservation' } } } }
 
   /api/market/investor-flow:
     get:
@@ -518,9 +608,13 @@ paths:
               schema:
                 type: object
                 properties:
-                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference] }
+                  source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference, mixed, unavailable, tesouro_transparente] }
                   range: { type: string, enum: [30d, 12m, 5y] }
                   updatedAt: { type: string, format: date-time }
+                  frequency: { type: string }
+                  complete: { type: boolean }
+                  retained: { type: boolean }
+                  previousTotalsMn: { type: [object, 'null'] }
                   totalsMn: { type: object }
                   series: { type: array, items: { type: object } }
 
@@ -548,7 +642,21 @@ paths:
                   cvmCode: { type: integer, nullable: true }
                   source: { type: string, enum: [dump, dadosdemercado_api, bcb_public, reference] }
                   updatedAt: { type: string, format: date-time }
-                  ratios: { type: object }
+                  method: { type: [string, 'null'], description: annual.v1 para demonstrativos anuais reconciliados }
+                  fiscalYear: { type: [integer, 'null'] }
+                  revisions: { type: [object, 'null'], additionalProperties: { type: [number, 'null'] } }
+                  reasons: { type: [object, 'null'], additionalProperties: { type: string } }
+                  ratios:
+                    type: object
+                    properties:
+                      roePct: { type: [number, 'null'] }
+                      roicPct: { type: [number, 'null'] }
+                      netMarginPct: { type: [number, 'null'] }
+                      ebitdaMarginPct: { type: [number, 'null'] }
+                      netDebtToEbitda: { type: [number, 'null'] }
+                      currentLiquidity: { type: [number, 'null'] }
+                      cagrRevenue5yPct: { type: [number, 'null'] }
+                      cagrNetIncome5yPct: { type: [number, 'null'] }
                   incomes: { type: array, items: { type: object } }
                   balances: { type: array, items: { type: object } }
                   cashFlows: { type: array, items: { type: object } }
@@ -638,7 +746,7 @@ paths:
       summary: Status operacional da orquestração de IA (sem segredos)
       responses:
         '200':
-          description: Metadados dos modelos gratuitos, cooldown e cache
+          description: Metadados dos modelos gratuitos, cooldown e cacheEntries sempre zero
           content:
             application/json:
               schema:
@@ -653,8 +761,9 @@ paths:
 
   /api/ai/analyze-asset:
     post:
+      x-response-cache-control: private, no-store
       operationId: analyzeAssetWithAi
-      summary: Análise fundamentalista educacional com IA (cache 15m)
+      summary: Análise fundamentalista educacional com IA (sem cache de resposta)
       requestBody:
         required: true
         content:
@@ -673,7 +782,7 @@ paths:
                 fundamentals: { type: object }
                 valuation: { type: object }
                 dreSummary: { type: array, items: { type: object } }
-                forceRefresh: { type: boolean }
+                forceRefresh: { type: boolean, description: Compatibilidade. Cada solicitação gera nova resposta. }
       responses:
         '200':
           description: Análise fundamentalista estruturada
@@ -682,6 +791,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  insufficientData: { type: boolean, description: DRE ausente ou vazia }
                   analysis:
                     $ref: '#/components/schemas/AiAssetAnalysisBody'
                   generatedAt: { type: string, format: date-time }
@@ -695,8 +805,9 @@ paths:
 
   /api/ai/market-briefing:
     post:
+      x-response-cache-control: private, no-store
       operationId: generateMarketBriefing
-      summary: Resumo diário inteligente do mercado + Focus + carteira (cache 10m)
+      summary: Resumo diário inteligente do mercado + Focus + carteira (sem cache de resposta)
       requestBody:
         required: true
         content:
@@ -709,7 +820,7 @@ paths:
                 headlines: { type: array, items: {} }
                 focus: { type: array, items: { type: object } }
                 indices: { type: object }
-                forceRefresh: { type: boolean }
+                forceRefresh: { type: boolean, description: Compatibilidade. Cada solicitação gera nova resposta. }
       responses:
         '200':
           description: Briefing diário estruturado
@@ -727,6 +838,7 @@ paths:
 
   /api/ai/analyze-import:
     post:
+      x-response-cache-control: private, no-store
       operationId: analyzeImportSchema
       summary: Mapeamento inteligente de colunas para arquivos XLSX, CSV ou JSON
       requestBody:
@@ -750,6 +862,7 @@ paths:
                       headers: { type: array, items: { type: string } }
                       rowCount: { type: integer }
                       sampleRows:
+                        description: Compatibilidade legada. Clientes enviam lista vazia. O servidor ignora os valores.
                         type: array
                         maxItems: 12
                         items: { type: object }
@@ -761,6 +874,12 @@ paths:
               schema:
                 type: object
                 properties:
+                  coverage:
+                    type: object
+                    properties:
+                      sheets: { type: integer, maximum: 8 }
+                      sampleRows: { type: integer, enum: [0] }
+                      schemaOnly: { type: boolean, enum: [true] }
                   proposal:
                     $ref: '#/components/schemas/ImportAnalysisProposal'
                   model: { type: string }
@@ -774,24 +893,80 @@ paths:
   /api/v1/portfolio:
     get:
       operationId: getPortfolioV1
+      parameters:
+        - { name: returnsRevision, in: query, schema: { type: string }, description: Seleciona a série atual ou a anterior disponível sem alterar o livro }
       tags: [Carteira]
       summary: Retorna o snapshot consolidado da carteira do investidor autenticado
       responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
-          description: Snapshot consolidado da carteira (assets, transactions, customProducts, priceAlerts, corporateEventOverrides, classTargets)
+          description: Snapshot da carteira com resumo opcional e coleções limitadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortfolioSnapshot' }
         '401':
           $ref: '#/components/responses/ErrorResponse'
         '503':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/portfolio/operations/{operationId}:
+    get:
+      operationId: getPortfolioOperationV1
+      summary: Consulta pontual do recibo do titular autenticado
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { in: path, name: operationId, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+      responses:
+        '200':
+          description: Recibo privado do titular
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationResult' }
+        '400': { description: Identificador inválido }
+        '410': { description: Janela de recuperação encerrada }
+        '404': { description: operation_not_found }
+    delete:
+      operationId: cancelPortfolioOperationV1
+      summary: Encerra tentativa ausente ou preserva a gravação confirmada
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { in: path, name: operationId, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+      responses:
+        '200':
+          description: Recibo privado do titular
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationResult' }
+        '400': { description: Identificador inválido }
+        '410': { description: Janela de recuperação encerrada }
+
   /api/v1/portfolio/transactions:
     post:
       operationId: addPortfolioTransactionV1
+      parameters:
+        - { in: header, name: Idempotency-Key, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { in: header, name: X-Expected-Revision, required: false, schema: { type: integer, minimum: 0 } }
       tags: [Carteira]
       summary: Registra uma nova transação e reconsolida posição e preço médio no Firestore
       responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
+        '200':
+          description: Tentativa repetida sem novo efeito
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationResult' }
+        '410': { description: Chave expirada }
         '201':
           description: Transação criada e posição reconsolidada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transaction: { type: object }
+                  consolidatedAssetsCount: { type: integer }
+                  updatedAt: { type: string, format: date-time }
+                  receipt: { $ref: '#/components/schemas/OperationReceipt' }
         '400':
           $ref: '#/components/responses/ErrorResponse'
 
@@ -801,33 +976,116 @@ paths:
       tags: [Carteira]
       summary: Remove uma transação da carteira e reconsolida os ativos afetados
       parameters:
+        - { in: header, name: Idempotency-Key, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { in: header, name: X-Expected-Revision, required: false, schema: { type: integer, minimum: 0 } }
         - name: id
           in: path
           required: true
           schema: { type: string }
       responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
-          description: Transação removida e carteira reconsolidada
+          description: Remoção confirmada ou recibo da repetição
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deletedTransactionId: { type: string }
+                  remainingAssetsCount: { type: integer }
+                  updatedAt: { type: string, format: date-time }
+                  receipt: { $ref: '#/components/schemas/OperationReceipt' }
+        '410': { description: Chave expirada }
         '404':
           $ref: '#/components/responses/ErrorResponse'
 
   /api/v1/portfolio/targets:
     put:
       operationId: updatePortfolioTargetsV1
+      x-policy: AllowlistedInvestor
       tags: [Carteira]
-      summary: Atualiza as metas de alocação por classe de ativo
+      summary: Substitui as metas com a revisão confirmada da conta
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string, pattern: '^"[0-9]+"$' }
+          example: '"7"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [classTargets]
+              properties:
+                classTargets:
+                  type: object
+                  minProperties: 1
+                  additionalProperties: { type: number, minimum: 0, maximum: 100 }
+            example: { classTargets: { FIIs: 49.975, 'Ações BR': 49.975 } }
       responses:
         '200':
-          description: Metas atualizadas com sucesso
-        '400':
-          $ref: '#/components/responses/ErrorResponse'
+          description: Mapa completo após arredondamento e distribuição do resíduo
+          headers:
+            ETag: { schema: { type: string }, example: '"8"' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updated, targetRevision, classTargets, updatedAt]
+                properties:
+                  updated: { type: boolean }
+                  updatedAt: { type: string, format: date-time }
+                  targetRevision: { type: integer, format: int64 }
+                  classTargets: { type: object, additionalProperties: { type: number } }
+        '400': { description: Classe, percentual ou soma inválida }
+        '409':
+          description: Conflito de revisão devolve targetRevision e classTargets atuais
+          headers:
+            ETag: { schema: { type: string } }
+        '428': { description: Revisão obrigatória entre aspas }
 
+  /api/v1/portfolio/imports/{id}:
+    get:
+      operationId: importProgressV1
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 96 } }
+      responses:
+        '200':
+          description: Estado cumulativo da importação
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportProgress' }
+        '400': { description: Identificador inválido }
+        '404': { description: import_not_found na conta autenticada }
+        '409': { description: Manifesto inválido }
+    post:
+      operationId: commitImportBatchV1
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, maxLength: 96 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ImportBatch' }
+      responses:
+        '200':
+          description: Recibo confirmado ou repetição idêntica
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportReceipt' }
+        '409': { description: Linha inválida, revisão, ordem ou conteúdo divergente }
+        '503': { description: Novos lotes pausados }
   /api/v1/portfolio/import:
     post:
       operationId: importPortfolioTransactionsV1
       tags: [Carteira]
       summary: Importa transações em lote com deduplicação determinística e reconsolidação
       responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Resumo de importados, duplicados ignorados e ativos consolidados
         '400':
@@ -844,20 +1102,146 @@ paths:
           required: false
           schema: { type: string, enum: [json, csv], default: json }
       responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Snapshot exportado
 
+  /api/v1/portfolio/reset/{id}:
+    get:
+      operationId: getPortfolioResetV1
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Progresso da cópia privada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResetStatus' }
+        '400': { description: Identificador inválido }
+        '404': { description: Cópia ausente para este titular }
+        '409': { description: Manifesto inválido ou vencido }
+  /api/v1/portfolio/reset/{id}/restore:
+    post:
+      operationId: restorePortfolioV1
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmPhrase]
+              properties:
+                confirmPhrase: { type: string, enum: [RESTAURAR] }
+      responses:
+        '200':
+          description: Restauração confirmada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResetStatus' }
+        '400': { description: Confirmação ou identificador inválido }
+        '409': { description: Revisão alterada ou cópia indisponível }
   /api/v1/portfolio/reset:
     post:
       operationId: resetPortfolioV1
+      x-policy: AllowlistedInvestor
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: resetPreview de coverage }
+        - { name: X-Expected-Revision, in: header, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmPhrase]
+              properties:
+                confirmPhrase: { type: string, enum: [ZERAR] }
       tags: [Carteira]
       summary: Limpa toda a carteira do investidor mediante confirmação explícita (confirmPhrase = ZERAR) retornando backup prévio
       responses:
+        '503': { description: Reset pausado }
+        '409': { description: Cópia incompleta ou revisão incompatível }
         '200':
-          description: Backup gerado e carteira zerada
+          description: Backup gerado e carteira zerada. Repetição com a chave e revisão originais retoma clearing e devolve ResetStatus em cleared.
         '400':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/portfolio/reconcile:
+    post:
+      operationId: reconcilePortfolioV1
+      x-policy: AllowlistedInvestor
+      summary: Reconstruir posições e histórico do titular
+      responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
+        '200':
+          description: Totais após reconciliação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  consolidatedAssetsCount: { type: integer }
+                  monthlyHistoryPoints: { type: integer }
+                  totalBalanceBrl: { type: number, x-unit: BRL }
+                  totalInvestedBrl: { type: number, x-unit: BRL }
+                  reconciledAt: { type: string, format: date-time }
+        '503': { description: Serviço indisponível }
+  /api/v1/portfolio/assets/{ticker}/valuation:
+    put:
+      operationId: updateAssetValuationV1
+      x-policy: AllowlistedInvestor
+      summary: Atualizar a avaliação de um ativo
+      parameters:
+        - { name: preview, in: query, schema: { type: boolean, default: false }, description: Calcula sem gravar }
+        - { name: expected, in: query, schema: { type: integer, minimum: 0 }, description: Versão atual obrigatória para restaurar }
+        - { name: restore, in: query, schema: { type: integer, minimum: 0 }, description: Versão anterior dos parâmetros }
+        - { name: maturity, in: query, schema: { type: string, format: date } }
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateAssetValuationRequest' }
+      responses:
+        '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
+        '200':
+          description: Avaliação atualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated: { type: boolean }
+                  asset: { $ref: '#/components/schemas/PortfolioAsset' }
+        '400': { description: Avaliação inválida }
+        '503': { description: Serviço indisponível }
+  /api/v1/admin/market/catalog/{ticker}:
+    put:
+      operationId: upsertCatalogEntryV1
+      x-policy: AdminInvestor
+      summary: Atualizar catálogo compartilhado
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, assetClass, sector, currency]
+              properties:
+                name: { type: string }
+                assetClass: { type: string }
+                sector: { type: string }
+                currency: { type: string }
+      responses:
+        '200': { description: Entrada do catálogo com ticker e metadados de atualização }
+        '400': { description: Entrada inválida }
+        '503': { description: Serviço indisponível }
   /api/v1/admin/market/dumps/ingest:
     post:
       operationId: adminIngestMarketDumpV1
@@ -882,6 +1266,7 @@ paths:
 
   /api/v1/admin/market/sync-official:
     post:
+      security: [{ bearerAuth: [] }, { syncSecret: [] }]
       operationId: adminSyncOfficialMarketDataV1
       tags: [Administração]
       summary: Sincroniza fontes oficiais gratuitas (BCB PTAX SGS 1, B3 COTAHIST mensal e proventos oficiais B3) no cache compartilhado do Firestore (requer role admin ou header X-Sync-Secret)
@@ -898,18 +1283,35 @@ paths:
                 years:
                   type: array
                   items: { type: integer }
+                includePortfolioTickers: { type: boolean, description: Usa apenas titulares autorizados no servidor }
+                syncCvmFii: { type: boolean, default: true }
+                syncUsCloses: { type: boolean, default: true }
                 syncCotahist: { type: boolean, default: true }
                 syncDividends: { type: boolean, default: true }
                 syncPtax: { type: boolean, default: true }
       responses:
         '200':
-          description: Resumo da sincronização oficial (meses PTAX, anos COTAHIST e tickers sincronizados)
+          description: Conferir synced antes de considerar a execução completa
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [synced, pending, partitions]
+                properties:
+                  synced: { type: boolean }
+                  pending: { type: array, items: { type: string } }
+                  partitions: { type: array, items: { type: object } }
+                  discoveredTickersCount: { type: integer }
+                  syncedAt: { type: string, format: date-time }
+        '400': { description: Símbolo ou intervalo inválido }
+        '503': { description: Publicação pausada ou descoberta incompleta }
         '401':
           $ref: '#/components/responses/ErrorResponse'
 
   /api/v1/admin/market/dividends/{ticker}/sources:
     get:
       operationId: adminDiagnoseDividendSourcesV1
+      x-policy: AdminInvestor
       tags: [Administração]
       summary: Diagnóstico administrativo somente leitura das fontes de proventos de um ticker, o overlay de dump e o documento atual do cache compartilhado, sem TTL de 24h e sem gravar
       parameters:
@@ -930,6 +1332,7 @@ paths:
   /api/v1/admin/market/dividends/{ticker}/preview:
     post:
       operationId: adminPreviewDividendReconciliationV1
+      x-policy: AdminInvestor
       tags: [Administração]
       summary: Prévia da janela da fonte vencedora sem gravar o cache compartilhado
       parameters:
@@ -959,9 +1362,12 @@ paths:
   /api/v1/admin/market/dividends/{ticker}/confirm:
     post:
       operationId: adminConfirmDividendReconciliationV1
+      x-policy: AdminInvestor
       tags: [Administração]
       summary: Grava a janela da fonte vencedora após confirmação explícita e registra chosenSource, chosenBy e chosenAt
       parameters:
+        - { in: header, name: If-Match, required: true, schema: { type: string }, description: Versão da prévia entre aspas duplas }
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string } }
         - in: path
           name: ticker
           required: true
@@ -975,7 +1381,7 @@ paths:
               required: [chosenSource]
               properties:
                 chosenSource: { type: string, enum: [b3, yahoo, brapi, cvm] }
-                acceptEventCap: { type: boolean, default: false }
+                acceptEventCap: { deprecated: true, type: boolean, default: false }
       responses:
         '200':
           description: Cache gravado, memória events:{ticker}|* invalidada
@@ -983,6 +1389,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DividendReconciliationConfirmResult'
+        '503':
+          $ref: '#/components/responses/ErrorResponse'
         '403':
           $ref: '#/components/responses/ErrorResponse'
         '409':
@@ -1012,10 +1420,225 @@ components:
               error: { type: string }
 
   schemas:
+    FireReference:
+      type: [object, 'null']
+      properties:
+        goal:
+          type: [object, 'null']
+          required: [revision, monthlyIncomeBrl, swrPct]
+          properties:
+            revision: { type: integer, format: int64, minimum: 1 }
+            monthlyIncomeBrl: { type: number, exclusiveMinimum: 0, maximum: 1000000000 }
+            swrPct: { type: number, minimum: 3, maximum: 7 }
+        income:
+          type: [object, 'null']
+          required: [source, fromExclusive, through, complete, paidCount, announcedCount, unresolved, estimatedTaxCount, origins, fxReferences]
+          properties:
+            source: { type: string }
+            fromExclusive: { type: string, format: date }
+            through: { type: string, format: date }
+            complete: { type: boolean }
+            receivedBrl: { type: [number, 'null'] }
+            paidCount: { type: integer }
+            announcedBrl: { type: [number, 'null'] }
+            announcedCount: { type: integer }
+            unresolved: { type: integer }
+            estimatedTaxCount: { type: integer }
+            origins: { type: array, items: { type: string } }
+            fxReferences: { type: array, items: { type: string } }
+      example:
+        goal: { revision: 7, monthlyIncomeBrl: 5000, swrPct: 5 }
+        income: { source: income.v1, fromExclusive: '2024-12-31', through: '2025-12-31', complete: true, receivedBrl: 10, paidCount: 1, announcedBrl: 7, announcedCount: 1, unresolved: 0, estimatedTaxCount: 0, origins: [fixture], fxReferences: [] }
+    RiskMetric:
+      type: object
+      required: [n]
+      properties:
+        value: { type: [number, 'null'] }
+        n: { type: integer, minimum: 0, maximum: 36 }
+        reason: { type: [string, 'null'] }
+      example: { value: null, n: 11, reason: insufficient_overlap }
+    RiskRow:
+      type: object
+      required: [scope, key, volatility, sharpe, beta]
+      properties:
+        scope: { type: string }
+        key: { type: string }
+        volatility: { $ref: '#/components/schemas/RiskMetric' }
+        sharpe: { $ref: '#/components/schemas/RiskMetric' }
+        beta: { $ref: '#/components/schemas/RiskMetric' }
+    RiskReport:
+      type: [object, 'null']
+      required: [revision, from, through, minimum, source, portfolio, rows, pairs, rates, omittedInstruments]
+      properties:
+        revision: { type: string }
+        from: { type: string }
+        through: { type: string }
+        minimum: { type: integer, const: 12 }
+        source: { type: string }
+        benchmarkSource: { type: [string, 'null'] }
+        omittedInstruments: { type: integer, minimum: 0 }
+        portfolio: { $ref: '#/components/schemas/RiskRow' }
+        rows: { type: array, items: { $ref: '#/components/schemas/RiskRow' } }
+        pairs:
+          type: array
+          items:
+            type: object
+            required: [scope, left, right, correlation]
+            properties:
+              scope: { type: string }
+              left: { type: string }
+              right: { type: string }
+              correlation: { $ref: '#/components/schemas/RiskMetric' }
+        rates:
+          type: array
+          items:
+            type: object
+            required: [key, balance]
+            properties:
+              key: { type: string }
+              indexer: { type: [string, 'null'] }
+              maturity: { type: [string, 'null'] }
+              balance: { type: number }
+              duration: { type: [number, 'null'] }
+              vertex: { type: [string, 'null'] }
+              source: { type: [string, 'null'] }
+              impact200Bp: { type: [number, 'null'] }
+    LedgerPage:
+      type: object
+      required: [revision, queryId, currency, complete, knownCount, knownAmountBrl, unpriced, months, rows]
+      properties:
+        revision: { type: integer, format: int64 }
+        queryId: { type: string }
+        currency: { const: BRL }
+        coverageStart: { type: [string, 'null'], format: date }
+        complete: { type: boolean }
+        knownCount: { type: integer }
+        totalCount: { type: [integer, 'null'] }
+        omitted: { type: [integer, 'null'] }
+        knownAmountBrl: { type: number }
+        unpriced: { type: integer }
+        nextCursor: { type: [string, 'null'] }
+        months:
+          type: array
+          items:
+            type: object
+            properties:
+              month: { type: string }
+              count: { type: integer }
+              amountBrl: { type: [number, 'null'] }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              date: { type: string, format: date }
+              instrument: { type: string }
+              assetClass: { type: string }
+              type: { type: string }
+              source: { type: string }
+              status: { type: string }
+              amountBrl: { type: [number, 'null'] }
+    Statement15:
+      type: object
+      required: [id, product, ticker, broker, issuer, previousDocument]
+      properties:
+        id: { type: string }
+        product: { type: string }
+        ticker: { type: string }
+        contract: { type: [string, 'null'] }
+        broker: { type: string }
+        issuer: { type: string }
+        previousDocument: { type: string }
+        previousBrl: { type: [number, 'null'] }
+        openingBrl: { type: [number, 'null'] }
+        closingBrl: { type: [number, 'null'] }
+        incomeBrl: { type: [number, 'null'] }
+        withheldBrl: { type: [number, 'null'] }
+        openingUnits: { type: [number, 'null'] }
+        closingUnits: { type: [number, 'null'] }
+    Entry15:
+      type: object
+      required: [statement, note, execution, at, kind, mode, market]
+      properties:
+        statement: { type: string }
+        transaction: { type: [string, 'null'] }
+        note: { type: string }
+        execution: { type: string }
+        at: { type: string, format: date-time }
+        kind: { type: string }
+        mode: { type: string }
+        market: { type: string }
+        costBrl: { type: [number, 'null'] }
+        feesBrl: { type: [number, 'null'] }
+        withheldBrl: { type: [number, 'null'] }
+        incomeBrl: { type: [number, 'null'] }
+        payer: { type: [string, 'null'] }
+        nature: { type: [string, 'null'] }
+        fxSource: { type: [string, 'null'] }
+        transfer: { type: [string, 'null'] }
+        units: { type: [number, 'null'] }
+        grossBrl: { type: [number, 'null'] }
+    Adjustment15:
+      type: object
+      required: [statement, month, mode, document]
+      properties:
+        statement: { type: string }
+        month: { type: integer }
+        mode: { type: string }
+        document: { type: string }
+        priorLossBrl: { type: [number, 'null'] }
+        creditBrl: { type: [number, 'null'] }
+        offsetBrl: { type: [number, 'null'] }
+        paidBrl: { type: [number, 'null'] }
+    TaxFile15:
+      type: object
+      required: [year, revision, residence, statements, entries, adjustments]
+      properties:
+        year: { type: integer }
+        revision: { type: integer, format: int64 }
+        residence: { type: string }
+        statements: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/Statement15' } }
+        entries: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/Entry15' } }
+        adjustments: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/Adjustment15' } }
+    TaxReport:
+      type: object
+      required: [year, exercise, years, version, notice, revision, sections]
+      properties:
+        year: { type: integer }
+        exercise: { type: integer }
+        years: { type: array, items: { type: integer } }
+        version: { type: string }
+        notice: { type: string }
+        revision: { type: integer, format: int64 }
+        reconciliationTemplate: { type: [string, 'null'] }
+        sections: { type: array, items: { $ref: '#/components/schemas/TaxSection' } }
+    TaxSection:
+      type: object
+      required: [title, empty, rows, csv]
+      properties:
+        title: { type: string }
+        empty: { type: string }
+        csv: { type: string }
+        rows: { type: array, items: { $ref: '#/components/schemas/TaxLine' } }
+    TaxLine:
+      type: object
+      required: [title, status, detail, copy]
+      properties:
+        title: { type: string }
+        status: { type: string, enum: [unapproved, incomplete] }
+        detail: { type: string }
+        copy: { type: string }
+        amountBrl: { type: number, nullable: true, description: Ausente ou nulo enquanto não homologado }
     ServerCorporateEvent:
       type: object
       required: [id, ticker, kind, exDate, currency, source, label]
       properties:
+        publicEventId: { type: string, nullable: true }
+        installment: { type: string, default: '1' }
+        revision: { type: integer, default: 1 }
+        announcement: { type: string, format: date, nullable: true }
+        recordDate: { type: string, format: date, nullable: true }
         id: { type: string }
         ticker: { type: string }
         kind: { type: string }
@@ -1033,8 +1656,9 @@ components:
       type: object
       required: [source, status, elapsedMs, eventCount, paymentDateCoveragePct, events]
       properties:
+        truncated: { type: boolean }
         source: { type: string }
-        status: { type: string, description: ok, empty, timeout, http_error, error ou not_applicable }
+        status: { type: string, enum: [ok, empty, partial, timeout, unavailable, not_applicable] }
         elapsedMs: { type: integer }
         eventCount: { type: integer }
         paymentDateCoveragePct: { type: number }
@@ -1052,6 +1676,7 @@ components:
       type: object
       required: [ticker, events]
       properties:
+        revision: { type: string, nullable: true }
         ticker: { type: string }
         events:
           type: array
@@ -1066,6 +1691,8 @@ components:
       type: object
       required: [ticker, sources, dump]
       properties:
+        cacheStatus: { type: string }
+        cacheElapsedMs: { type: integer }
         ticker: { type: string }
         sources:
           type: array
@@ -1080,6 +1707,9 @@ components:
       type: object
       required: [ticker, chosenSource, windowStart, windowEnd, proposedEvents, keptEvents, removedEvents, unreplacedExits, exceedsEventCap, proposedCount]
       properties:
+        version: { type: string, nullable: true }
+        baseRevision: { type: string, nullable: true }
+        expiresAt: { type: string, format: date-time, nullable: true }
         ticker: { type: string }
         chosenSource: { type: string }
         windowStart: { type: string }
@@ -1107,16 +1737,61 @@ components:
       type: object
       required: [preview, cache, memoryInvalidated]
       properties:
+        replayed: { type: boolean }
         preview:
           $ref: '#/components/schemas/DividendReconciliationPreview'
         cache:
           $ref: '#/components/schemas/CorporateEventsCacheDocument'
         memoryInvalidated: { type: boolean }
 
+    MarketClock:
+      type: object
+      properties:
+        source: { type: string }
+        tradedAt: { type: [string, 'null'], format: date-time }
+        timeZone: { type: [string, 'null'] }
+        session: { type: string }
+        collectedAt: { type: string, format: date-time }
+        previousClose: { type: [number, 'null'] }
+        operational: { type: boolean }
+    MarketObservation:
+      type: object
+      properties:
+        source: { type: string }
+        frequency: { type: string }
+        referenceDate: { type: [string, 'null'] }
+        collectedAt: { type: string }
+        publishedAt: { type: [string, 'null'] }
+        revision: { type: [string, 'null'] }
+        state: { type: string }
+    MarketFocusRow:
+      type: object
+      properties:
+        id: { type: string }
+        indicator: { type: string }
+        unit: { type: string }
+        y2026: { type: [number, 'null'] }
+        y2027: { type: [number, 'null'] }
+        y2028: { type: [number, 'null'] }
+        y2029: { type: [number, 'null'] }
+        weeklyDelta: { type: [number, 'null'] }
+        trend4w: { type: string }
+        provenance: { $ref: '#/components/schemas/MarketObservation' }
+        weekly:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                date: { type: string, format: date }
+                median: { type: number }
+
     LiveQuoteEntry:
       type: object
       required: [ticker, price, currency, source, updatedAt]
       properties:
+        clock: { $ref: '#/components/schemas/MarketClock' }
         ticker: { type: string }
         price: { type: number }
         changePct: { type: [number, 'null'] }
@@ -1138,6 +1813,8 @@ components:
     CandleResponse:
       type: object
       properties:
+        clock: { $ref: '#/components/schemas/MarketClock' }
+        seriesChangePct: { type: [number, 'null'] }
         symbol: { type: string }
         resolvedSymbol: { type: string }
         name: { type: string }
@@ -1156,9 +1833,50 @@ components:
           items: { $ref: '#/components/schemas/CandleBar' }
         fetchedAt: { type: string, format: date-time }
 
+    Instrument:
+      type: object
+      required: [id, issuerId, shareClass, venue, currency]
+      properties:
+        id: { type: string }
+        issuerId: { type: string }
+        shareClass: { type: string }
+        venue: { type: string }
+        currency: { type: string }
+        series: { type: [string, 'null'] }
+        maturity: { type: [string, 'null'], format: date }
+    MarketReading:
+      type: object
+      required: [unit, nature, coverage]
+      properties:
+        value: { type: [number, 'null'] }
+        unit: { type: string }
+        nature: { type: string, enum: [observed, illustrative, derived] }
+        asOf: { type: [string, 'null'], format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+        coverage: { type: string, enum: [missing, partial, complete] }
+    MarketTrace:
+      type: object
+      required: [identity, source, currency, collectedAt, revision, fields]
+      properties:
+        identity:
+          type: object
+          properties:
+            status: { type: string, enum: [unknown, resolved, ambiguous, quarantined] }
+            candidates: { type: array, items: { $ref: '#/components/schemas/Instrument' } }
+            match:
+              oneOf:
+                - { $ref: '#/components/schemas/Instrument' }
+                - { type: 'null' }
+        source: { type: string }
+        currency: { type: string }
+        collectedAt: { type: string, format: date-time }
+        revision: { type: string }
+        fields: { type: object, additionalProperties: { $ref: '#/components/schemas/MarketReading' } }
     MarketSearchItem:
       type: object
       properties:
+        trace: { $ref: '#/components/schemas/MarketTrace' }
+        marketCap: { type: [number, 'null'] }
         symbol: { type: string }
         displayTicker: { type: string }
         name: { type: string }
@@ -1213,7 +1931,8 @@ components:
             lpa: { type: [number, 'null'] }
             vpa: { type: [number, 'null'] }
             valorMercadoBi: { type: [number, 'null'] }
-            liquidezMediaM: { type: [number, 'null'] }
+            sessionVolumeUnits: { type: [number, 'null'], description: Volume em unidades na sessão }
+            liquidezMediaM: { type: [number, 'null'], description: Média financeira em milhões somente com janela comprovada }
             roePct: { type: [number, 'null'] }
             dividendYieldPct: { type: [number, 'null'] }
         events:
@@ -1223,14 +1942,32 @@ components:
         brapiEnhanced: { type: boolean }
         fetchedAt: { type: string, format: date-time }
 
+    FeedCoverage:
+      type: object
+      properties:
+        status: { type: string, enum: [available, partial, unavailable] }
+        timeZone: { type: string }
+        requestedFrom: { type: [string, 'null'], format: date }
+        requestedTo: { type: [string, 'null'], format: date }
+        effectiveFrom: { type: [string, 'null'], format: date }
+        effectiveTo: { type: [string, 'null'], format: date }
+        limited: { type: boolean }
+        accepted: { type: array, items: { type: string } }
+        ignored: { type: array, items: { type: string } }
+        successful: { type: array, items: { type: string } }
+        unavailable: { type: array, items: { type: string } }
+
     NewsItem:
       type: object
       properties:
         id: { type: string }
         title: { type: string }
         publisher: { type: string }
-        link: { type: string, format: uri }
-        publishedAt: { type: string, format: date-time }
+        link: { type: [string, 'null'], format: uri }
+        canonicalUrl: { type: [string, 'null'], format: uri }
+        language: { type: [string, 'null'] }
+        collectedAt: { type: string, format: date-time }
+        publishedAt: { type: [string, 'null'], format: date-time }
         category: { type: string, enum: [Carteira, Brasil / B3, Global / EUA, FIIs, Macro] }
         relatedTickers: { type: array, items: { type: string } }
         source: { type: string, enum: [yahoo, rss, local] }
@@ -1333,10 +2070,24 @@ components:
           type: array
           items: { type: string }
 
+    PricingBasis:
+      type: object
+      properties:
+        model: { type: string }
+        method: { type: string }
+        asOf: { type: string }
+        currency: { type: string }
+        valueBrl: { type: [number, 'null'] }
+        costBrl: { type: [number, 'null'] }
+        reason: { type: [string, 'null'] }
+        maturity: { type: [string, 'null'], format: date }
+        version: { type: integer }
+        history: { type: array, items: { type: object } }
     PortfolioAsset:
       type: object
       required: [id, ownerId, ticker, name, assetClass, sector, currency, quantity, avgPrice, currentPrice, fxRate, balanceBrl, investedBrl]
       properties:
+        pricing: { $ref: '#/components/schemas/PricingBasis' }
         id: { type: string }
         ownerId: { type: string }
         ticker: { type: string }
@@ -1364,7 +2115,7 @@ components:
         profitabilityPct: { type: [number, 'null'] }
         totalDividendsBrl: { type: [number, 'null'] }
         profitabilityMethod: { type: [string, 'null'], enum: [twr_daily, twr_treasury, modified_dietz, null] }
-        manualBalanceBrl: { type: [number, 'null'] }
+        manualBalanceBrl: { type: [number, 'null'], x-unit: BRL }
         displayProfile: { $ref: '#/components/schemas/AssetDisplayProfile' }
 
     AssetClassPerformanceSummary:
@@ -1388,6 +2139,222 @@ components:
         portfolioTwrPct: { type: number }
         cdiTwrPct: { type: number }
 
+    OperationResult:
+      type: object
+      required: [receipt]
+      properties:
+        receipt: { $ref: '#/components/schemas/OperationReceipt' }
+    OperationReceipt:
+      type: object
+      required: [operationId, action, status, recordedAt, expiresAt]
+      properties:
+        operationId: { type: string }
+        action: { type: string, enum: [add, delete, cancel] }
+        status: { type: string, enum: [confirmed, cancelled] }
+        transactionId: { type: [string, 'null'] }
+        revision: { type: [integer, 'null'] }
+        assetCount: { type: [integer, 'null'] }
+        recordedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        expired: { type: boolean }
+    ImportBatch:
+      type: object
+      required: [version, total, index, revision, rows]
+      properties:
+        version: { type: integer, const: 1 }
+        total: { type: integer, minimum: 1, maximum: 100000 }
+        index: { type: integer, minimum: 0, maximum: 249 }
+        revision: { type: integer, format: int64, minimum: 0 }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 400
+          items: { $ref: '#/components/schemas/ImportLine' }
+    ImportLine:
+      type: object
+      required: [position, decision, transaction]
+      properties:
+        position: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [include, distinct, ignore] }
+        transaction:
+          type: object
+          description: AddTransactionRequest da API .NET
+          required: [date, type, assetClass, totalBrl]
+          properties:
+            date: { type: string, format: date }
+            type: { type: string }
+            assetClass: { type: string }
+            ticker: { type: [string, 'null'] }
+            quantity: { type: [number, 'null'] }
+            unitPrice: { type: [number, 'null'] }
+            totalBrl: { type: number }
+            feesBrl: { type: [number, 'null'] }
+            currency: { type: string, enum: [BRL, USD] }
+            externalId: { type: [string, 'null'] }
+    ImportReceipt:
+      type: object
+      required: [index, start, outcomes, imported, ignored, revision, digest, assets]
+      properties:
+        index: { type: integer }
+        start: { type: integer }
+        outcomes: { type: string, description: C confirmado ou I ignorado por posição }
+        imported: { type: integer }
+        ignored: { type: integer }
+        revision: { type: integer, format: int64 }
+        digest: { type: string }
+        assets: { type: integer }
+    ImportProgress:
+      type: object
+      required: [id, version, total, revision, processed, confirmed, ignored, remaining, batches]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        total: { type: integer }
+        revision: { type: integer, format: int64 }
+        processed: { type: integer }
+        confirmed: { type: integer }
+        ignored: { type: integer }
+        remaining: { type: integer }
+        batches: { type: array, items: { $ref: '#/components/schemas/ImportReceipt' } }
+    ResetStatus:
+      type: object
+      required: [id, revision, status, expiresAt, counts, progress]
+      properties:
+        id: { type: string, pattern: '^[A-F0-9]{64}$' }
+        revision: { type: integer, format: int64 }
+        status: { type: string, enum: [preparing, clearing, cleared, restoring, restored] }
+        expiresAt: { type: string, format: date-time }
+        counts: { type: object, additionalProperties: { type: integer } }
+        progress: { type: object, additionalProperties: { type: integer } }
+    PortfolioCoverage:
+      type: object
+      required: [revision, transactionCount, assetCount, rejected, complete, status]
+      properties:
+        revision: { type: integer, format: int64, minimum: 0 }
+        importEpoch: { type: integer, minimum: 0, default: 0 }
+        resetEnabled: { type: boolean }
+        resetPreview: { type: [string, 'null'] }
+        restoreId: { type: [string, 'null'] }
+        projectionRevision: { type: [integer, 'null'], format: int64 }
+        targetRevision: { type: integer, format: int64, default: 0 }
+        lastProjectionAt: { type: [string, 'null'], format: date-time }
+        transactionCount: { type: integer, minimum: 0 }
+        assetCount: { type: integer, minimum: 0 }
+        rejected: { type: integer, minimum: 0 }
+        complete: { type: boolean }
+        status: { type: string, enum: [legacy, current, empty, pending] }
+    IncomeRight:
+      type: object
+      properties:
+        eventId: { type: string }
+        installment: { type: string }
+        revision: { type: integer }
+        ticker: { type: string }
+        type: { type: string }
+        source: { type: string }
+        announcement: { type: string, nullable: true }
+        recordDate: { type: string }
+        exDate: { type: string }
+        paymentDate: { type: string, nullable: true }
+        quantity: { type: number }
+        unitNative: { type: number }
+        grossNative: { type: number }
+        withholdingNative: { type: number }
+        feesNative: { type: number }
+        netNative: { type: number }
+        currency: { type: string }
+        fx: { type: number, nullable: true }
+        fxSource: { type: string, nullable: true }
+        fxMonth: { type: string, nullable: true }
+        netBrl: { type: number, nullable: true }
+        status: { type: string }
+        transactionId: { type: string, nullable: true }
+        overrideId: { type: string, nullable: true }
+        estimatedTax: { type: boolean }
+    IncomeBook:
+      type: object
+      properties:
+        version: { type: string }
+        fromExclusive: { type: string, format: date }
+        through: { type: string, format: date }
+        complete: { type: boolean }
+        projectionMethod: { type: string }
+        rights: { type: array, items: { $ref: '#/components/schemas/IncomeRight' } }
+    ReturnSeries:
+      type: object
+      properties:
+        scope: { type: string, enum: [portfolio, class, instrument] }
+        key: { type: string }
+        windows: { type: array, items: { type: object, properties: { from: { type: string }, through: { type: string } } } }
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              input:
+                type: object
+                properties:
+                  month: { type: string }
+                  balance: { type: [number, 'null'] }
+                  capital: { type: [number, 'null'] }
+                  flow: { type: [number, 'null'] }
+                  weightedFlow: { type: [number, 'null'] }
+                  income: { type: [number, 'null'] }
+                  cdiPct: { type: [number, 'null'] }
+                  source: { type: string }
+                  gap: { type: [string, 'null'] }
+              changeBrl: { type: [number, 'null'] }
+              resultBrl: { type: [number, 'null'] }
+              returnPct: { type: [number, 'null'] }
+              linkedPct: { type: [number, 'null'] }
+              commonPortfolioPct: { type: [number, 'null'] }
+              commonCdiPct: { type: [number, 'null'] }
+              gap: { type: [string, 'null'] }
+    ReturnReport:
+      type: object
+      properties:
+        version: { type: string }
+        revision: { type: string }
+        through: { type: string, format: date }
+        method: { type: string }
+        portfolio: { $ref: '#/components/schemas/ReturnSeries' }
+        classes: { type: array, items: { $ref: '#/components/schemas/ReturnSeries' } }
+        instruments: { type: array, items: { $ref: '#/components/schemas/ReturnSeries' } }
+    PortfolioSnapshot:
+      type: object
+      required: [ownerId, assets, transactions, customProducts, priceAlerts, corporateEventOverrides, classTargets, exportedAt]
+      properties:
+        ownerId: { type: string }
+        assets: { type: array, items: { $ref: '#/components/schemas/PortfolioAsset' } }
+        transactions: { type: array, items: { type: object } }
+        customProducts: { type: array, items: { type: object } }
+        priceAlerts: { type: array, items: { type: object } }
+        corporateEventOverrides: { type: array, items: { type: object } }
+        classTargets: { type: object, additionalProperties: { type: number } }
+        exportedAt: { type: string, format: date-time }
+        coverage: { $ref: '#/components/schemas/PortfolioCoverage' }
+        risk: { $ref: '#/components/schemas/RiskReport' }
+        fire: { $ref: '#/components/schemas/FireReference' }
+        consolidatedSummary:
+          type: [object, 'null']
+          properties:
+            totalBalanceBrl: { type: number, x-unit: BRL }
+            totalInvestedBrl: { type: number, x-unit: BRL }
+            totalProfitBrl: { type: number, x-unit: BRL }
+            totalProfitPct: { type: number, x-unit: percent }
+            dividendsSummary:
+              type: object
+              properties:
+                incomeBook: { $ref: '#/components/schemas/IncomeBook' }
+                entries: { type: array, items: { type: object } }
+                projectedAnnualBrl: { type: number, x-unit: BRL }
+            returns: { $ref: '#/components/schemas/ReturnReport' }
+            previousReturnsRevision: { type: [string, 'null'] }
+            returnMethod: { type: string }
+            totalProfitabilityPct: { type: [number, 'null'] }
+            monthlyProfitability: { type: array, items: { type: object } }
+            monthlyHistory: { type: array, items: { type: object } }
+            updatedAt: { type: string, format: date-time }
     UpdateAssetValuationRequest:
       type: object
       properties:
@@ -1395,13 +2362,14 @@ components:
         clearManualBalance: { type: boolean, default: false }
         name: { type: [string, 'null'] }
         yieldCurve:
-          type: object
+          type: [object, 'null']
           properties:
             curveType: { type: string, enum: [prefixado, pct_cdi, ipca_plus, cdi_plus] }
             rateValue: { type: number }
             benchmark: { type: [string, 'null'] }
 
   securitySchemes:
+    syncSecret: { type: apiKey, in: header, name: X-Sync-Secret }
     oauth2Pkce:
       type: oauth2
       description: Fluxo OAuth 2.0 Authorization Code + PKCE (S256) respaldado pelo Firebase Auth e lista de e-mails autorizados.

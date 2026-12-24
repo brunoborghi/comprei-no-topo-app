@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:bloc_test/bloc_test.dart';
@@ -100,6 +101,56 @@ void main() {
       aiRepo = _MockAiRepo();
     });
 
+    test('troca de conta descarta briefing ainda em geração', () async {
+      final pending = Completer<void>();
+      when(
+        () => aiRepo.generateMarketBriefing(
+          portfolioTickers: any(named: 'portfolioTickers'),
+          allocationSummary: any(named: 'allocationSummary'),
+          headlines: any(named: 'headlines'),
+          focus: any(named: 'focus'),
+          forceRefresh: any(named: 'forceRefresh'),
+        ),
+      ).thenAnswer((_) async {
+        await pending.future;
+        return Success(
+          AiMarketBriefingEntity(
+            headline: 'Resumo rápido',
+            summary: 'Failover bem-sucedido.',
+            sentiment: 'Neutro',
+            macroHighlights: const ['IPCA'],
+            portfolioImpact: 'Neutro',
+            watchToday: const ['Copom'],
+            generatedAt: now,
+            model: 'gemini-3.5-flash-lite',
+            usedFallback: true,
+            cached: false,
+          ),
+        );
+      });
+
+      final previous = AiAnalystBloc(aiRepo);
+      final next = AiAnalystBloc(aiRepo);
+      final results = <AiAnalystState>[];
+      previous.stream.listen(results.add);
+      previous.add(
+        const AiMarketBriefingRequested(
+          portfolioTickers: ['AAA3'],
+          allocationSummary: {'A': 90},
+          headlines: ['A'],
+          focus: [],
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(previous.state.briefingStatus, AiLoadStatus.loading);
+      final closing = previous.close();
+      pending.complete();
+      await closing;
+      expect(results.every((s) => s.briefing == null), isTrue);
+      expect(next.state.briefing, isNull);
+      await next.close();
+    });
+
     blocTest<AiAnalystBloc, AiAnalystState>(
       'emits ready briefing with fallback model metadata on failover response',
       build: () {
@@ -138,8 +189,11 @@ void main() {
         ),
       ),
       expect: () => [
-        isA<AiAnalystState>()
-            .having((s) => s.briefingStatus, 'status', AiLoadStatus.loading),
+        isA<AiAnalystState>().having(
+          (s) => s.briefingStatus,
+          'status',
+          AiLoadStatus.loading,
+        ),
         isA<AiAnalystState>()
             .having((s) => s.briefingStatus, 'status', AiLoadStatus.ready)
             .having((s) => s.briefing?.usedFallback, 'usedFallback', isTrue),
@@ -169,8 +223,11 @@ void main() {
         ),
       ),
       expect: () => [
-        isA<AiAnalystState>()
-            .having((s) => s.briefingStatus, 'status', AiLoadStatus.loading),
+        isA<AiAnalystState>().having(
+          (s) => s.briefingStatus,
+          'status',
+          AiLoadStatus.loading,
+        ),
         isA<AiAnalystState>()
             .having((s) => s.briefingStatus, 'status', AiLoadStatus.failure)
             .having((s) => s.briefingError, 'error', isNotNull),

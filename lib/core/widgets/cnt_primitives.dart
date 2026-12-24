@@ -2,7 +2,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,18 +47,24 @@ class CntPressable extends StatefulWidget {
     required this.onTap,
     this.borderRadius = const BorderRadius.all(Radius.circular(10)),
     this.haptic = CntHapticLevel.light,
+    this.focusNode,
+    this.focusColor,
     this.pressedScale = 0.985,
     this.enabled = true,
     this.cursor = SystemMouseCursors.click,
+    this.selected,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final BorderRadius borderRadius;
   final CntHapticLevel haptic;
+  final FocusNode? focusNode;
+  final Color? focusColor;
   final double pressedScale;
   final bool enabled;
   final MouseCursor cursor;
+  final bool? selected;
 
   @override
   State<CntPressable> createState() => _CntPressableState();
@@ -66,6 +72,7 @@ class CntPressable extends StatefulWidget {
 
 class _CntPressableState extends State<CntPressable> {
   bool _pressed = false;
+  bool _focused = false;
 
   void _setPressed(bool next) {
     if (_pressed == next || !mounted) return;
@@ -78,31 +85,54 @@ class _CntPressableState extends State<CntPressable> {
     final active = widget.enabled && widget.onTap != null;
     final c = context.cnt;
 
-    return AnimatedScale(
-      scale: (_pressed && active && !reduceMotion) ? widget.pressedScale : 1.0,
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 140),
-      curve: Curves.easeOutCubic,
-      child: ClipRRect(
-        borderRadius: widget.borderRadius,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: active
-                ? () {
-                    CntHaptics.trigger(widget.haptic);
-                    widget.onTap?.call();
-                  }
-                : null,
-            onHighlightChanged: _setPressed,
-            borderRadius: widget.borderRadius,
-            splashFactory: NoSplash.splashFactory,
-            splashColor: Colors.transparent,
-            hoverColor: c.primary.withValues(alpha: 0.05),
-            highlightColor: c.primary.withValues(alpha: 0.06),
-            mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
-            child: widget.child,
+    return Semantics(
+      selected: widget.selected,
+      child: AnimatedScale(
+        scale: (_pressed && active && !reduceMotion)
+            ? widget.pressedScale
+            : 1.0,
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        child: ClipRRect(
+          borderRadius: widget.borderRadius,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              focusNode: widget.focusNode,
+              onTap: active
+                  ? () {
+                      CntHaptics.trigger(widget.haptic);
+                      widget.onTap?.call();
+                    }
+                  : null,
+              onHighlightChanged: _setPressed,
+              onFocusChange: (focused) {
+                if (mounted && _focused != focused) {
+                  setState(() => _focused = focused);
+                }
+              },
+              borderRadius: widget.borderRadius,
+              splashFactory: NoSplash.splashFactory,
+              splashColor: Colors.transparent,
+              hoverColor: c.primary.withValues(alpha: 0.05),
+              highlightColor: c.primary.withValues(alpha: 0.06),
+              mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: widget.borderRadius,
+                  border: Border.all(
+                    color: _focused && active
+                        ? (widget.focusColor ?? c.focus)
+                        : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                child: widget.child,
+              ),
+            ),
           ),
         ),
       ),
@@ -166,7 +196,7 @@ class _CntFieldWellState extends State<CntFieldWell> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final borderColor = widget.errorText != null
         ? c.negative
-        : (_hasFocus ? c.primaryButtonBg : c.borderSubtle);
+        : (_hasFocus ? c.focus : c.textSecondary);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,7 +212,16 @@ class _CntFieldWellState extends State<CntFieldWell> {
                 ),
               ),
             ),
-            if (widget.hint != null) Text(widget.hint!, style: t.micro),
+            if (widget.hint != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  widget.hint!,
+                  style: t.micro,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 6),
@@ -201,11 +240,9 @@ class _CntFieldWellState extends State<CntFieldWell> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: c.fieldWell,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: borderColor,
-                width: _hasFocus ? 1.5 : 1.0,
-              ),
+              border: _hasFocus || widget.errorText != null
+                  ? Border.all(color: borderColor, width: 2)
+                  : Border(bottom: BorderSide(color: borderColor)),
             ),
             child: Row(
               children: [
@@ -227,7 +264,13 @@ class _CntFieldWellState extends State<CntFieldWell> {
         ),
         if (widget.errorText != null) ...[
           const SizedBox(height: 4),
-          Text(widget.errorText!, style: t.micro.copyWith(color: c.negative)),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              widget.errorText!,
+              style: t.micro.copyWith(color: c.negative),
+            ),
+          ),
         ],
       ],
     );
@@ -410,7 +453,10 @@ class CntSectionCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stackHeader =
-            (width < 768 || constraints.maxWidth < 560) && action != null;
+            (width < 768 ||
+                constraints.maxWidth < 840 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18) &&
+            action != null;
 
         return Container(
           padding:
@@ -420,7 +466,7 @@ class CntSectionCard extends StatelessWidget {
               ),
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: CntRadius.cards,
             border: Border.all(color: c.borderSubtle, width: 1),
           ),
           child: Column(
@@ -441,7 +487,12 @@ class CntSectionCard extends StatelessWidget {
                       Expanded(child: titleBlock),
                       if (action != null) ...[
                         const SizedBox(width: 12),
-                        action!,
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * .56,
+                          ),
+                          child: action!,
+                        ),
                       ],
                     ],
                   ),
@@ -481,27 +532,36 @@ class CntSegmentedTabs<T> extends StatelessWidget {
 
     Widget buildItem(({T id, String label}) item) {
       return CntPressable(
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: CntRadius.panels,
         haptic: CntHapticLevel.selection,
         onTap: () => onChanged(item.id),
+        selected: item.id == selected,
         child: AnimatedContainer(
           duration: reduceMotion
               ? Duration.zero
               : const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: item.id == selected ? c.card : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
+            color: item.id == selected ? c.primarySoft : c.card,
+            borderRadius: CntRadius.controls,
+            border: Border(
+              bottom: BorderSide(
+                color: item.id == selected ? c.primary : c.borderStrong,
+                width: 2,
+              ),
+            ),
           ),
-          child: Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.labelSemiBold.copyWith(
-              color: item.id == selected ? c.textPrimary : c.textSecondary,
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              item.label,
+              textAlign: TextAlign.center,
+              style: t.labelSemiBold.copyWith(
+                color: item.id == selected ? c.textPrimary : c.textSecondary,
+              ),
             ),
           ),
         ),
@@ -509,25 +569,45 @@ class CntSegmentedTabs<T> extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: c.elevated,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: expand
-          ? Row(
+      padding: EdgeInsets.zero,
+      decoration: BoxDecoration(color: c.card),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Keep labels complete and preserve touch targets when segments do
+          // not fit. Use the same controls at every density and text scale.
+          final canExpand =
+              expand &&
+              constraints.hasBoundedWidth &&
+              items.isNotEmpty &&
+              constraints.maxWidth / items.length >= 44 &&
+              (MediaQuery.textScalerOf(context).scale(14) <= 14 ||
+                  items.every((item) {
+                    final painter = TextPainter(
+                      text: TextSpan(text: item.label, style: t.labelSemiBold),
+                      textDirection: Directionality.of(context),
+                      textScaler: MediaQuery.textScalerOf(context),
+                      maxLines: 1,
+                    )..layout();
+                    final fits =
+                        constraints.maxWidth / items.length >=
+                        (painter.width + 28).clamp(44.0, double.infinity);
+                    painter.dispose();
+                    return fits;
+                  }));
+          if (canExpand) {
+            return Row(
               children: [
                 for (final item in items) Expanded(child: buildItem(item)),
               ],
-            )
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [for (final item in items) buildItem(item)],
-              ),
-            ),
+            );
+          }
+          return Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [for (final item in items) buildItem(item)],
+          );
+        },
+      ),
     );
   }
 }
@@ -558,14 +638,13 @@ class CntMaskedValue extends StatelessWidget {
 
     return Text(
       isMasked ? placeholder : value,
+      semanticsLabel: isMasked ? 'Valor protegido' : null,
       maxLines: maxLines,
       overflow: overflow,
       style: isMasked
           ? baseStyle.copyWith(
               letterSpacing: 1.2,
-              color: (baseStyle.color ?? context.cnt.textPrimary).withValues(
-                alpha: 0.75,
-              ),
+              color: context.cnt.textSecondary,
             )
           : baseStyle,
     );
@@ -669,15 +748,19 @@ class _UnderlineTabButton extends StatelessWidget {
     return CntPressable(
       onTap: onTap,
       haptic: CntHapticLevel.selection,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+      selected: isActive,
+      borderRadius: BorderRadius.zero,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: isActive ? c.primary : Colors.transparent,
+              color: isActive ? c.primary : c.borderStrong,
               width: 2,
             ),
           ),
@@ -685,12 +768,14 @@ class _UnderlineTabButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                color: isActive ? c.textPrimary : c.textSecondary,
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: isActive ? c.textPrimary : c.textSecondary,
+                ),
               ),
             ),
             if (count != null) ...[
@@ -735,311 +820,31 @@ class CntFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntPressable(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: CntRadius.controls,
       haptic: CntHapticLevel.selection,
       onTap: onTap,
+      selected: selected,
       child: Container(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? c.primarySoft : c.elevated.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: CntRadius.controls,
           border: Border.all(color: selected ? c.primary : c.borderSubtle),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? c.primary : c.textSecondary,
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: context.cntText.micro.copyWith(
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? c.primary : c.textSecondary,
+            ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Active filter chip descriptor for [CntFilterBar].
-class CntActiveFilterChip {
-  const CntActiveFilterChip({
-    required this.id,
-    required this.label,
-    required this.onRemove,
-  });
-
-  final String id;
-  final String label;
-  final VoidCallback onRemove;
-}
-
-/// Filter bar matching `CntFilterBar` in `DesignSystem.tsx`:
-/// search input + collapsible filter panel + removable active chips.
-class CntFilterBar extends StatefulWidget {
-  const CntFilterBar({
-    super.key,
-    required this.searchController,
-    required this.onSearchChanged,
-    this.searchPlaceholder = 'Buscar...',
-    this.chips = const [],
-    this.onClearAll,
-    this.panelTitle,
-    this.panelContent,
-  });
-
-  final TextEditingController searchController;
-  final ValueChanged<String> onSearchChanged;
-  final String searchPlaceholder;
-  final List<CntActiveFilterChip> chips;
-  final VoidCallback? onClearAll;
-  final String? panelTitle;
-  final Widget? panelContent;
-
-  @override
-  State<CntFilterBar> createState() => _CntFilterBarState();
-}
-
-class _CntFilterBarState extends State<CntFilterBar> {
-  bool _panelOpen = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final hasPanel = widget.panelContent != null;
-    final hasActiveFilters =
-        widget.chips.isNotEmpty || widget.searchController.text.isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: widget.searchController,
-                onChanged: widget.onSearchChanged,
-                style: TextStyle(fontSize: 13, color: c.textPrimary),
-                decoration: InputDecoration(
-                  hintText: widget.searchPlaceholder,
-                  hintStyle: TextStyle(fontSize: 12, color: c.textSecondary),
-                  prefixIcon: Icon(
-                    LucideIcons.search,
-                    size: 16,
-                    color: c.textSecondary,
-                  ),
-                  suffixIcon: widget.searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            LucideIcons.x,
-                            size: 14,
-                            color: c.textSecondary,
-                          ),
-                          onPressed: () {
-                            widget.searchController.clear();
-                            widget.onSearchChanged('');
-                          },
-                        )
-                      : null,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  filled: true,
-                  fillColor: c.elevated.withValues(alpha: 0.65),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: c.borderSubtle),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: c.borderSubtle),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: c.primary),
-                  ),
-                ),
-              ),
-            ),
-            if (hasPanel) ...[
-              const SizedBox(width: 8),
-              CntPressable(
-                borderRadius: BorderRadius.circular(10),
-                haptic: CntHapticLevel.selection,
-                onTap: () => setState(() => _panelOpen = !_panelOpen),
-                child: Container(
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 11),
-                  decoration: BoxDecoration(
-                    color: _panelOpen || widget.chips.isNotEmpty
-                        ? c.primarySoft
-                        : c.elevated.withValues(alpha: 0.65),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: _panelOpen || widget.chips.isNotEmpty
-                          ? c.primary.withValues(alpha: 0.45)
-                          : c.borderSubtle,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.slidersHorizontal,
-                        size: 15,
-                        color: _panelOpen || widget.chips.isNotEmpty
-                            ? c.primary
-                            : c.textSecondary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Filtros',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _panelOpen || widget.chips.isNotEmpty
-                              ? c.primary
-                              : c.textPrimary,
-                        ),
-                      ),
-                      if (widget.chips.isNotEmpty) ...[
-                        const SizedBox(width: 5),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '${widget.chips.length}',
-                            style: CntTheme.monoNum(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (_panelOpen && hasPanel) ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: c.elevated.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderStrong),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.panelTitle != null) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        widget.panelTitle!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: c.textPrimary,
-                        ),
-                      ),
-                      CntPressable(
-                        borderRadius: BorderRadius.circular(6),
-                        haptic: CntHapticLevel.light,
-                        onTap: () => setState(() => _panelOpen = false),
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: Icon(
-                            LucideIcons.x,
-                            size: 15,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                widget.panelContent!,
-              ],
-            ),
-          ),
-        ],
-        if (widget.chips.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final chip in widget.chips)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: c.primary.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        chip.label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: c.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 5),
-                      CntPressable(
-                        borderRadius: BorderRadius.circular(4),
-                        haptic: CntHapticLevel.selection,
-                        onTap: chip.onRemove,
-                        child: Icon(LucideIcons.x, size: 12, color: c.primary),
-                      ),
-                    ],
-                  ),
-                ),
-              if (hasActiveFilters && widget.onClearAll != null)
-                CntPressable(
-                  borderRadius: BorderRadius.circular(6),
-                  haptic: CntHapticLevel.selection,
-                  onTap: widget.onClearAll,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    child: Text(
-                      'Limpar',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ],
     );
   }
 }
@@ -1294,6 +1099,7 @@ Future<T?> showCntRightDrawer<T>({
   Widget? footer,
   double width = 460,
   bool scrollBody = true,
+  bool useRootNavigator = true,
 }) {
   final isMobile = MediaQuery.sizeOf(context).width < 768;
 
@@ -1310,15 +1116,13 @@ Future<T?> showCntRightDrawer<T>({
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: isMobile
-            ? const BorderRadius.vertical(top: Radius.circular(24))
-            : const BorderRadius.horizontal(left: Radius.circular(20)),
+        borderRadius: CntRadius.dialogs,
         border: Border.all(color: c.borderSubtle, width: 1),
       ),
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1335,6 +1139,7 @@ Future<T?> showCntRightDrawer<T>({
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Fechar painel',
                   onPressed: () => Navigator.of(sheetCtx).pop(),
                   icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
                 ),
@@ -1380,7 +1185,7 @@ Future<T?> showCntRightDrawer<T>({
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      useRootNavigator: true,
+      useRootNavigator: useRootNavigator,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) => FractionallySizedBox(
         heightFactor: 0.90,
@@ -1391,6 +1196,7 @@ Future<T?> showCntRightDrawer<T>({
 
   return showGeneralDialog<T>(
     context: context,
+    useRootNavigator: useRootNavigator,
     barrierDismissible: true,
     barrierLabel: 'Fechar painel',
     barrierColor: Colors.black.withValues(alpha: 0.55),
@@ -1413,5 +1219,24 @@ Future<T?> showCntRightDrawer<T>({
       ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
       return SlideTransition(position: offset, child: child);
     },
+  );
+}
+
+/// Keyboard equivalent of system back for non-dismissible modal barriers.
+/// maybePop preserves PopScope guards during writes and nested confirmations.
+class CntModalEscape extends StatelessWidget {
+  const CntModalEscape({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.escape): () {
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).maybePop();
+        }
+      },
+    },
+    child: child,
   );
 }

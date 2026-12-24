@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
@@ -15,7 +16,6 @@ import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_pr
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -57,14 +57,12 @@ abstract class RegisterModule {
   @lazySingleton
   SignInWithGoogleUseCase provideSignInWithGoogleUseCase(
     AuthRepository repository,
-  ) =>
-      SignInWithGoogleUseCase(repository);
+  ) => SignInWithGoogleUseCase(repository);
 
   @lazySingleton
   ContinueAsGuestUseCase provideContinueAsGuestUseCase(
     AuthRepository repository,
-  ) =>
-      ContinueAsGuestUseCase(repository);
+  ) => ContinueAsGuestUseCase(repository);
 
   @lazySingleton
   SignOutUseCase provideSignOutUseCase(AuthRepository repository) =>
@@ -73,8 +71,7 @@ abstract class RegisterModule {
   @lazySingleton
   UpdateUserPreferencesUseCase provideUpdateUserPreferencesUseCase(
     AuthRepository repository,
-  ) =>
-      UpdateUserPreferencesUseCase(repository);
+  ) => UpdateUserPreferencesUseCase(repository);
 
   // Wave 1 Pure Domain Services & UseCases
   @lazySingleton
@@ -95,28 +92,24 @@ abstract class RegisterModule {
   @lazySingleton
   ComputeValuationUseCase provideComputeValuationUseCase(
     SecurityValuationService service,
-  ) =>
-      ComputeValuationUseCase(service);
+  ) => ComputeValuationUseCase(service);
 
   @lazySingleton
   AccrueYieldCurveUseCase provideAccrueYieldCurveUseCase(
     CustomCurveEngine engine,
-  ) =>
-      AccrueYieldCurveUseCase(engine);
+  ) => AccrueYieldCurveUseCase(engine);
 
   @lazySingleton
   RecordTransactionUseCase provideRecordTransactionUseCase(
     PortfolioRepository repository,
     PortfolioValuationService valuationService,
     CustomCurveEngine curveEngine,
-  ) =>
-      RecordTransactionUseCase(repository, valuationService, curveEngine);
+  ) => RecordTransactionUseCase(repository, valuationService, curveEngine);
 
   @lazySingleton
   SaveClassTargetsUseCase provideSaveClassTargetsUseCase(
     PortfolioRepository repository,
-  ) =>
-      SaveClassTargetsUseCase(repository);
+  ) => SaveClassTargetsUseCase(repository);
 
   // Wave 2 Pure Domain Services & UseCases
   @lazySingleton
@@ -135,18 +128,12 @@ abstract class RegisterModule {
       const FireProjectionService();
 
   @lazySingleton
-  TaxCalculatorService provideTaxCalculatorService() =>
-      const TaxCalculatorService();
-
-  @lazySingleton
-  ComputeTaxReportUseCase provideComputeTaxReportUseCase(
-    TaxCalculatorService service,
-  ) =>
-      ComputeTaxReportUseCase(service);
-
-  @lazySingleton
   ExploreCatalogService provideExploreCatalogService() =>
       const ExploreCatalogService();
+
+  @lazySingleton
+  ImportPresetRegistry provideImportPresetRegistry() =>
+      const ImportPresetRegistry();
 
   // Wave 3 Pure Domain Services
   @lazySingleton

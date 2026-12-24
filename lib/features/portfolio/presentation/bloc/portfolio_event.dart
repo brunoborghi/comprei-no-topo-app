@@ -14,13 +14,15 @@ final class PortfolioSubscriptionRequested extends PortfolioEvent {
   const PortfolioSubscriptionRequested({
     required this.ownerId,
     required this.isAuthenticated,
+    this.clearOnly = false,
   });
 
   final String ownerId;
   final bool isAuthenticated;
+  final bool clearOnly;
 
   @override
-  List<Object?> get props => [ownerId, isAuthenticated];
+  List<Object?> get props => [ownerId, isAuthenticated, clearOnly];
 }
 
 final class PortfolioLiveQuotesRequested extends PortfolioEvent {
@@ -44,6 +46,10 @@ final class PortfolioTransactionRecorded extends PortfolioEvent {
     this.fxRate = 1.0,
     this.customProductId,
     this.yieldCurve,
+    this.attemptId,
+    this.originOwnerId,
+    this.originAuthenticated,
+    this.newCustomProduct,
   });
 
   final String date;
@@ -61,29 +67,42 @@ final class PortfolioTransactionRecorded extends PortfolioEvent {
   final double fxRate;
   final String? customProductId;
   final YieldCurveConfig? yieldCurve;
+  final String? attemptId;
+  final String? originOwnerId;
+  final bool? originAuthenticated;
+  final CustomProductEntity? newCustomProduct;
 
   @override
   List<Object?> get props => [
-        date,
-        type,
-        ticker,
-        assetName,
-        assetClass,
-        sector,
-        currency,
-        quantity,
-        unitPrice,
-        totalBrl,
-        feesBrl,
-        notes,
-        fxRate,
-        customProductId,
-        yieldCurve,
-      ];
+    date,
+    type,
+    ticker,
+    assetName,
+    assetClass,
+    sector,
+    currency,
+    quantity,
+    unitPrice,
+    totalBrl,
+    feesBrl,
+    notes,
+    fxRate,
+    customProductId,
+    yieldCurve,
+    attemptId,
+    originOwnerId,
+    originAuthenticated,
+    newCustomProduct,
+  ];
 }
 
 final class PortfolioUndoLastTransactionRequested extends PortfolioEvent {
-  const PortfolioUndoLastTransactionRequested();
+  const PortfolioUndoLastTransactionRequested({this.transactionId});
+
+  final String? transactionId;
+
+  @override
+  List<Object?> get props => [transactionId];
 }
 
 final class PortfolioClassTargetsSaved extends PortfolioEvent {
@@ -109,16 +128,23 @@ final class PortfolioFeedbackCleared extends PortfolioEvent {
 }
 
 final class PortfolioResetRequested extends PortfolioEvent {
-  const PortfolioResetRequested({required this.confirmPhrase});
+  const PortfolioResetRequested({required this.confirmPhrase, this.preview});
+
+  final String? preview;
 
   final String confirmPhrase;
 
   @override
-  List<Object?> get props => [confirmPhrase];
+  List<Object?> get props => [confirmPhrase, preview];
 }
 
 final class PortfolioReconcileRequested extends PortfolioEvent {
-  const PortfolioReconcileRequested();
+  const PortfolioReconcileRequested({this.silent = false});
+
+  final bool silent;
+
+  @override
+  List<Object?> get props => [silent];
 }
 
 final class PortfolioListedAssetsHydrationRequested extends PortfolioEvent {
@@ -147,10 +173,10 @@ final class PortfolioAssetValuationUpdated extends PortfolioEvent {
 
   @override
   List<Object?> get props => [
-        ticker,
-        manualBalanceBrl,
-        yieldCurve,
-        name,
-        clearManualBalance,
-      ];
+    ticker,
+    manualBalanceBrl,
+    yieldCurve,
+    name,
+    clearManualBalance,
+  ];
 }

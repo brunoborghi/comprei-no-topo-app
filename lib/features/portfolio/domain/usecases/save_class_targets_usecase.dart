@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -10,30 +11,23 @@ class SaveClassTargetsUseCase {
 
   Future<Result<Map<AssetClass, double>>> call({
     required String ownerId,
+    int targetRevision = 0,
     required bool isAuthenticated,
     required Map<AssetClass, double> targets,
   }) async {
-    final total = targets.values.fold<double>(0.0, (sum, v) => sum + v);
-    if ((total - 100.0).abs() > 0.05) {
-      return Err(
-        ValidationFailure(
-          message:
-              'As metas de alocação devem somar exatamente 100% (atual: ${total.toStringAsFixed(1)}%).',
-        ),
-      );
-    }
-    if (targets.values.any((v) => v < 0 || v > 100)) {
+    final normalized = normalizeTargets(targets);
+    if (normalized == null) {
       return const Err(
         ValidationFailure(
-          message: 'Cada meta de alocação deve estar entre 0% e 100%.',
+          message: 'Meta de 100%. Após arredondar cada classe a duas casas, a soma deve estar entre 99,95% e 100,05%.',
         ),
       );
     }
-
     return _repository.saveClassTargets(
       ownerId: ownerId,
       isAuthenticated: isAuthenticated,
-      targets: targets,
+      targets: normalized,
+      targetRevision: targetRevision,
     );
   }
 }

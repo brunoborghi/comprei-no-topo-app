@@ -1,37 +1,46 @@
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+typedef TaxData = Map<String, dynamic>;
+typedef TaxReader = Future<TaxData> Function(int? year);
+
 @injectable
-class TaxReportCubit extends Cubit<TaxReportResult> {
-  TaxReportCubit(this._computeTaxReport)
-      : super(
-          const TaxReportResult(
-            monthlyRows: [],
-            totalDarfYearBrl: 0.0,
-            accumulatedLossByClass: {},
-            bensEDireitos: [],
-          ),
-        );
-
-  final ComputeTaxReportUseCase _computeTaxReport;
-
-  int selectedYear = DateTime.now().year;
-
-  void syncPortfolio({
-    required List<PortfolioAssetEntity> assets,
-    required List<PortfolioTransactionEntity> transactions,
-    int? year,
-  }) {
+class TaxReportCubit extends Cubit<({TaxData? report, bool failed})> {
+  TaxReportCubit(Dio dio)
+    : this.withReader(
+        (year) async {
+          final response = await dio.get<TaxData>(
+            '/api/v1/portfolio/tax-report',
+            queryParameters: {'year': ?year},
+          );
+          return response.data!;
+        },
+        (raw) async => (await dio.post<TaxData>(
+          '/api/v1/portfolio/tax-report/reconcile',
+          data: raw,
+          options: Options(contentType: 'application/json'),
+        )).data!,
+      );
+  TaxReportCubit.withReader(this.read, [this.reconcile])
+    : super((report: null, failed: false));
+  final TaxReader read;
+  final Future<TaxData> Function(List<int>)? reconcile;
+  int _generation = 0;
+  int? selectedYear;
+  Future<void> load([int? year, List<int>? file]) async {
+    final id = ++_generation;
     selectedYear = year ?? selectedYear;
-    emit(
-      _computeTaxReport(
-        assets: assets,
-        transactions: transactions,
-        year: selectedYear,
-      ),
-    );
+    emit((report: null, failed: false));
+    try {
+      final data = file == null
+          ? await read(selectedYear)
+          : await reconcile!(file);
+      if (isClosed || id != _generation) return;
+      selectedYear = data['year'] as int;
+      emit((report: data, failed: false));
+    } catch (_) {
+      if (!isClosed && id == _generation) emit((report: null, failed: true));
+    }
   }
 }

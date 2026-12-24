@@ -49,6 +49,7 @@ class AdminDividendSourceProbe {
     this.error,
     this.applicable = true,
     this.note,
+    this.truncated = false,
   });
 
   final String source;
@@ -62,14 +63,21 @@ class AdminDividendSourceProbe {
   final List<AdminCorporateEvent> events;
   final bool applicable;
   final String? note;
+  final bool truncated;
 
   bool get canWin =>
-      applicable && status == 'ok' && eventCount > 0 && source != 'dump';
+      applicable &&
+      !truncated &&
+      eventCount == events.length &&
+      status == 'ok' &&
+      eventCount > 0 &&
+      source != 'dump';
 
   factory AdminDividendSourceProbe.fromJson(Map<String, dynamic> json) {
     final rawEvents = json['events'];
     return AdminDividendSourceProbe(
       source: json['source']?.toString() ?? '',
+      truncated: json['truncated'] == true,
       status: json['status']?.toString() ?? 'error',
       elapsedMs: (json['elapsedMs'] as num?)?.toInt() ?? 0,
       eventCount: (json['eventCount'] as num?)?.toInt() ?? 0,
@@ -139,18 +147,25 @@ class AdminDividendDiagnosis {
     required this.sources,
     required this.dump,
     this.cache,
+    this.cacheStatus = 'ok',
+    this.cacheElapsedMs = 0,
   });
 
   final String ticker;
   final List<AdminDividendSourceProbe> sources;
   final AdminDividendSourceProbe dump;
   final AdminDividendCacheDocument? cache;
+  final String cacheStatus;
+  final int cacheElapsedMs;
+  bool get cacheAvailable => cacheStatus == 'ok' || cacheStatus == 'empty';
 
   factory AdminDividendDiagnosis.fromJson(Map<String, dynamic> json) {
     final rawSources = json['sources'];
     final dumpJson = json['dump'];
     final cacheJson = json['cache'];
     return AdminDividendDiagnosis(
+      cacheStatus: json['cacheStatus']?.toString() ?? 'ok',
+      cacheElapsedMs: (json['cacheElapsedMs'] as num?)?.toInt() ?? 0,
       ticker: json['ticker']?.toString() ?? '',
       sources: rawSources is List
           ? rawSources
@@ -163,7 +178,9 @@ class AdminDividendDiagnosis {
                 .toList()
           : const [],
       dump: dumpJson is Map
-          ? AdminDividendSourceProbe.fromJson(Map<String, dynamic>.from(dumpJson))
+          ? AdminDividendSourceProbe.fromJson(
+              Map<String, dynamic>.from(dumpJson),
+            )
           : const AdminDividendSourceProbe(
               source: 'dump',
               status: 'empty',
@@ -193,6 +210,8 @@ class AdminDividendPreview {
     required this.unreplacedExits,
     required this.exceedsEventCap,
     required this.proposedCount,
+    this.version,
+    this.expiresAt,
   });
 
   final String ticker;
@@ -205,6 +224,14 @@ class AdminDividendPreview {
   final List<AdminCorporateEvent> unreplacedExits;
   final bool exceedsEventCap;
   final int proposedCount;
+  final String? version;
+  final DateTime? expiresAt;
+  bool get canConfirm =>
+      version?.isNotEmpty == true &&
+      expiresAt?.isAfter(DateTime.now()) == true &&
+      !exceedsEventCap &&
+      unreplacedExits.isEmpty &&
+      proposedCount == proposedEvents.length;
 
   factory AdminDividendPreview.fromJson(Map<String, dynamic> json) {
     List<AdminCorporateEvent> parse(String key) {
@@ -212,11 +239,15 @@ class AdminDividendPreview {
       if (raw is! List) return const [];
       return raw
           .whereType<Map>()
-          .map((e) => AdminCorporateEvent.fromJson(Map<String, dynamic>.from(e)))
+          .map(
+            (e) => AdminCorporateEvent.fromJson(Map<String, dynamic>.from(e)),
+          )
           .toList();
     }
 
     return AdminDividendPreview(
+      version: json['version']?.toString(),
+      expiresAt: DateTime.tryParse(json['expiresAt']?.toString() ?? ''),
       ticker: json['ticker']?.toString() ?? '',
       chosenSource: json['chosenSource']?.toString() ?? '',
       windowStart: json['windowStart']?.toString() ?? '',

@@ -38,15 +38,14 @@ class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
 
 class _FakeNotesRepository implements CerradoNotesRepository {
   @override
-  Map<String, int> readLocalNotes() => {};
+  Map<String, int> readLocalNotes({required String ownerId}) => {};
 
   @override
   Future<Result<Map<String, int>>> saveNotes({
     required String ownerId,
     required bool isAuthenticated,
     required Map<String, int> notes,
-  }) async =>
-      Success(notes);
+  }) async => Success(notes);
 }
 
 void main() {
@@ -143,9 +142,8 @@ void main() {
     getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
 
     final portfolio = _MockPortfolioBloc();
-    when(() => portfolio.state).thenReturn(
-      const PortfolioState(status: PortfolioLoadStatus.ready),
-    );
+    when(() => portfolio.state)
+        .thenReturn(const PortfolioState(status: PortfolioLoadStatus.ready));
     when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
     when(() => portfolio.close()).thenAnswer((_) async {});
 
@@ -169,7 +167,7 @@ void main() {
     expect(find.text('Gerar Briefing'), findsOneWidget);
   });
 
-  testWidgets('Risco usa a Selic do snapshot e não fixa 11,75%', (tester) async {
+  testWidgets('Risco exige CDI mensal e ignora Selic pontual', (tester) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -179,10 +177,8 @@ void main() {
       await getIt.unregister<RiskCerradoCubit>();
     }
     getIt.registerFactory<RiskCerradoCubit>(
-      () => RiskCerradoCubit(
-        const RiskCerradoService(),
-        _FakeNotesRepository(),
-      ),
+      () =>
+          RiskCerradoCubit(const RiskCerradoService(), _FakeNotesRepository()),
     );
 
     const macro = MacroSnapshotEntity(
@@ -200,9 +196,8 @@ void main() {
       history8w: [],
     );
     final intelligence = _MockMarketIntelligenceCubit();
-    when(() => intelligence.state).thenReturn(
-      const MarketIntelligenceState(macro: macro),
-    );
+    when(() => intelligence.state)
+        .thenReturn(const MarketIntelligenceState(macro: macro));
     when(() => intelligence.stream).thenAnswer(
       (_) => Stream.value(const MarketIntelligenceState(macro: macro)),
     );
@@ -242,7 +237,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('13,25%'), findsWidgets);
+    expect(find.textContaining('13,25%'), findsNothing);
+    expect(find.textContaining('Excesso sobre CDI'), findsWidgets);
     expect(find.textContaining('11,75%'), findsNothing);
   });
 

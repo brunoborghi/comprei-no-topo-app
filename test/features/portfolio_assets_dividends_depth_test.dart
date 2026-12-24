@@ -1,3 +1,15 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+
+import 'dart:async';
+
+import '../widgetbook/rapid_search_checks.dart';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -32,6 +44,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FlowAlerts extends MockBloc<PriceAlertsEvent, PriceAlertsState>
+    implements PriceAlertsBloc {}
+
+class _FlowCatalog extends MockCubit<ExploreState> implements ExploreCubit {}
+
+class _FlowSearch extends MockBloc<MarketSearchEvent, MarketSearchState>
+    implements MarketSearchBloc {}
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
@@ -88,8 +108,9 @@ void main() {
     }
   });
 
-  testWidgets('pulse de cotação reordena o top 5 sem refresh manual',
-      (tester) async {
+  testWidgets('pulse de cotação reordena o top 5 sem refresh manual', (
+    tester,
+  ) async {
     final first = [
       asset(ticker: 'AAA3', daily: 5),
       asset(ticker: 'BBB3', daily: 4),
@@ -153,7 +174,353 @@ void main() {
     expect(find.text(AppFormatters.percent(5)), findsNothing);
   });
 
-  testWidgets('lista de ativos ocupa a largura útil no desktop', (tester) async {
+  for (final dark in [false, true]) {
+    for (final width in [360.0, 390.0, 1200.0, 1440.0]) {
+      testWidgets(
+        'Primeiro registro confirmado e busca transversal $width dark=$dark',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          SharedPreferences.setMockInitialValues({});
+          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          addTearDown(privacy.close);
+          final bloc = _MockPortfolioBloc();
+          final events = StreamController<PortfolioState>.broadcast();
+          addTearDown(events.close);
+          var state = const PortfolioState(
+            ownerId: 'guest',
+            isAuthenticated: true,
+            status: PortfolioLoadStatus.ready,
+          );
+          when(() => bloc.state).thenAnswer((_) => state);
+          when(() => bloc.stream).thenAnswer((_) => events.stream);
+          when(() => bloc.isClosed).thenReturn(false);
+          when(() => bloc.newAttemptId()).thenReturn('primeira');
+          final alerts = _FlowAlerts();
+          when(() => alerts.state).thenReturn(const PriceAlertsState());
+          final catalog = _FlowCatalog();
+          when(() => catalog.state)
+              .thenReturn(const ExploreState(isLoading: false));
+          getIt.registerFactory<ExploreCubit>(() => catalog);
+          addTearDown(() => getIt.unregister<ExploreCubit>());
+          final search = _FlowSearch();
+          when(() => search.state).thenReturn(const MarketSearchState());
+          getIt.registerFactory<MarketSearchBloc>(() => search);
+          addTearDown(() => getIt.unregister<MarketSearchBloc>());
+          await tester.pumpWidget(
+            MultiBlocProvider(
+              providers: [
+                BlocProvider<PriceAlertsBloc>.value(value: alerts),
+                BlocProvider<PortfolioBloc>.value(value: bloc),
+                BlocProvider<PrivacyCubit>.value(value: privacy),
+              ],
+              child: MaterialApp(
+                theme: dark ? CntTheme.dark() : CntTheme.light(),
+                home: Scaffold(
+                  body: Builder(
+                    builder: (ctx) => Column(
+                      children: [
+                        TextButton(
+                          onPressed: () => QuickComposerSheet.show(
+                            ctx,
+                            initialTicker: 'ITUB4',
+                            initialAssetClass: AssetClass.acoesBr,
+                          ),
+                          child: const Text('Primeira compra'),
+                        ),
+                        TextButton(
+                          onPressed: () => CntCommandBar.show(ctx),
+                          child: const Text('Buscar'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Primeira compra'));
+          await tester.pumpAndSettle();
+          final shortcut = find.text('10 un');
+          final activeColor = tester.widget<Text>(shortcut).style!.color;
+          final quantity = find.byKey(const Key('composer_quantity'));
+          await tester.enterText(quantity, '1');
+          await tester.pump();
+          expect(
+            tester.widget<Text>(shortcut).style!.color,
+            isNot(activeColor),
+          );
+          await tester.enterText(quantity, '10');
+          await tester.pump();
+          expect(tester.widget<Text>(shortcut).style!.color, activeColor);
+          await tester.enterText(
+            find.byKey(const Key('composer_unit_price')),
+            '10',
+          );
+          final submit = find.text('Registrar Lançamento');
+          await tester.ensureVisible(submit);
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pump();
+          state = state.copyWith(
+            transactionStatus: PortfolioTransactionStatus.pending,
+            transactionAttemptId: 'primeira',
+          );
+          events.add(state);
+          await tester.pump();
+          expect(find.byType(SecurityRaioXPane), findsNothing);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pump();
+          expect(find.byType(QuickComposerSheet), findsOneWidget);
+          state = state.copyWith(
+            transactionStatus: PortfolioTransactionStatus.confirmed,
+            snapshot: PortfolioSnapshot(assets: [asset(ticker: 'ITUB4')]),
+          );
+          events.add(state);
+          await tester.pumpAndSettle();
+          expect(find.byType(SecurityRaioXPane), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Buscar'));
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField).first, ' itub4 ');
+          await tester.pumpAndSettle();
+          expect(find.text('Buscar ITUB4 no mercado'), findsOneWidget);
+          await tester.tap(find.text('ITUB4 · Minha posição'));
+          await tester.pumpAndSettle();
+          expect(find.byType(SecurityRaioXPane), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.text('Buscar'), findsOneWidget);
+          await tester.tap(find.text('Buscar'));
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField).first, ' itub4 ');
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Buscar ITUB4 no mercado'));
+          await tester.pumpAndSettle();
+          verify(() => catalog.setFilters(query: 'ITUB4')).called(1);
+          await tester.tap(find.byTooltip('Voltar à origem'));
+          await tester.pumpAndSettle();
+          expect(find.text('Buscar'), findsOneWidget);
+        },
+      );
+      testWidgets(
+        'Meus Ativos · pesquisa, retorno e vazio · $width dark=$dark',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          SharedPreferences.setMockInitialValues({});
+          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          addTearDown(privacy.close);
+          final bloc = _MockPortfolioBloc();
+          when(() => bloc.state).thenReturn(
+            PortfolioState(
+              status: PortfolioLoadStatus.ready,
+              isAuthenticated: true,
+              snapshot: PortfolioSnapshot(
+                assets: [
+                  asset(ticker: 'ITUB4'),
+                  asset(ticker: 'TAEE11'),
+                ],
+              ),
+            ),
+          );
+          when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+          await tester.pumpWidget(
+            MultiBlocProvider(
+              providers: [
+                BlocProvider<PortfolioBloc>.value(value: bloc),
+                BlocProvider<PrivacyCubit>.value(value: privacy),
+              ],
+              child: MaterialApp(
+                theme: dark ? CntTheme.dark() : CntTheme.light(),
+                home: const Scaffold(body: AssetsPage()),
+              ),
+            ),
+          );
+          await tester.tap(find.text('Lista (2)'));
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField).first, 'ITUB');
+          await tester.pumpAndSettle(const Duration(milliseconds: 400));
+          expect(find.text('Lista (1)'), findsOneWidget);
+          final launch = find.byTooltip('Lançar operação · ITUB4');
+          expect(launch, findsOneWidget);
+          final search = _FlowSearch();
+          when(() => search.state).thenReturn(const MarketSearchState());
+          getIt.registerFactory<MarketSearchBloc>(() => search);
+          addTearDown(() => getIt.unregister<MarketSearchBloc>());
+          await tester.ensureVisible(launch);
+          await tester.tap(launch);
+          await tester.pumpAndSettle();
+          expect(find.byType(QuickComposerSheet), findsOneWidget);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(find.byType(QuickComposerSheet), findsNothing);
+          expect(
+            FocusManager.instance.primaryFocus,
+            same(
+              tester
+                  .widget<IconButton>(
+                    find.byWidgetPredicate(
+                      (w) =>
+                          w is IconButton &&
+                          w.tooltip == 'Lançar operação · ITUB4',
+                    ),
+                  )
+                  .focusNode,
+            ),
+          );
+          expect(find.text('Lista (1)'), findsOneWidget);
+          await tester.tap(find.text('ITUB4').first);
+          await tester.pumpAndSettle();
+          expect(find.byType(SecurityRaioXPane), findsOneWidget);
+          Navigator.of(tester.element(find.byType(SecurityRaioXPane))).pop();
+          await tester.pumpAndSettle();
+          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(
+            tester
+                .widget<TextField>(find.byType(TextField).first)
+                .controller!
+                .text,
+            'ITUB',
+          );
+          await tester.enterText(find.byType(TextField).first, 'ZZZ404');
+          await tester.pumpAndSettle(const Duration(milliseconds: 400));
+          expect(find.text('Nenhuma posição neste filtro'), findsOneWidget);
+          expect(find.text('Importar'), findsNothing);
+          await tester.tap(find.widgetWithText(OutlinedButton, 'Limpar busca'));
+          await tester.pumpAndSettle();
+          expect(find.text('Lista (2)'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+      for (final area in [0, 1, 2]) {
+        final ledger = area != 0;
+        final statement = area == 2;
+        testWidgets(
+          'Recuperação carteira ledger=$ledger extrato=$statement $width dark=$dark',
+          (tester) async {
+            tester.view.physicalSize = Size(width, 844);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            final bloc = _MockPortfolioBloc();
+            final changes = StreamController<PortfolioState>.broadcast();
+            addTearDown(changes.close);
+            const request = PortfolioSubscriptionRequested(
+              ownerId: 'fixture',
+              isAuthenticated: true,
+            );
+            PortfolioState phase(
+              PortfolioLoadStatus status, {
+              bool data = false,
+            }) => PortfolioState(
+              ownerId: 'fixture',
+              isAuthenticated: true,
+              status: status,
+              readInProgress:
+                  status == PortfolioLoadStatus.loading ||
+                  status == PortfolioLoadStatus.refreshing,
+              readFailed:
+                  status == PortfolioLoadStatus.failure ||
+                  status == PortfolioLoadStatus.loading,
+              snapshot: PortfolioSnapshot(
+                assets: [if (data) asset(ticker: 'ITUB4')],
+              ),
+            );
+            whenListen(
+              bloc,
+              changes.stream,
+              initialState: phase(PortfolioLoadStatus.loading),
+            );
+            when(() => bloc.add(request)).thenReturn(null);
+            SharedPreferences.setMockInitialValues({});
+            final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+            addTearDown(privacy.close);
+            if (getIt.isRegistered<DividendsLedgerCubit>()) {
+              await getIt.unregister<DividendsLedgerCubit>();
+            }
+            getIt.registerFactory<DividendsLedgerCubit>(
+              () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+            );
+            await tester.pumpWidget(
+              MultiBlocProvider(
+                providers: [
+                  BlocProvider<PrivacyCubit>.value(value: privacy),
+                  BlocProvider<PortfolioBloc>.value(value: bloc),
+                ],
+                child: MaterialApp(
+                  theme: dark ? CntTheme.dark() : CntTheme.light(),
+                  home: Scaffold(
+                    body: ledger
+                        ? DividendsLedgerPage(openLedger: statement)
+                        : const AssetsPage(),
+                  ),
+                ),
+              ),
+            );
+            final skeleton = find.byKey(const Key('cnt-list-skeleton'));
+            await tester.pump(const Duration(seconds: 6));
+            expect(skeleton, findsOneWidget);
+            if (ledger) {
+              expect(
+                tester
+                    .widget<CntAreaSkeleton>(find.byType(CntAreaSkeleton))
+                    .ledgerList,
+                statement,
+              );
+            }
+            expect(find.text('Nenhuma posição na carteira'), findsNothing);
+            Future<void> emitState(
+              PortfolioLoadStatus status, {
+              bool data = false,
+            }) async {
+              changes.add(phase(status, data: data));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 80));
+            }
+
+            await emitState(PortfolioLoadStatus.failure);
+            expect(skeleton, findsNothing);
+            expect(find.text('Nenhuma posição na carteira'), findsNothing);
+            final retry = find.text('Tentar novamente');
+            await tester.ensureVisible(retry);
+            await tester.pumpAndSettle();
+            await tester.tap(retry);
+            verify(() => bloc.add(request)).called(1);
+            await emitState(PortfolioLoadStatus.loading);
+            expect(skeleton, findsOneWidget);
+            await emitState(PortfolioLoadStatus.ready, data: true);
+            final content = ledger
+                ? find.textContaining('Extrato')
+                : find.text('ITUB4');
+            expect(content, findsWidgets);
+            await emitState(PortfolioLoadStatus.refreshing, data: true);
+            expect(skeleton, findsNothing);
+            expect(content, findsWidgets);
+            await emitState(PortfolioLoadStatus.failure, data: true);
+            expect(
+              find.textContaining('Falha ao atualizar a carteira'),
+              findsOneWidget,
+            );
+            expect(content, findsWidgets);
+            await emitState(PortfolioLoadStatus.ready);
+            expect(retry, findsNothing);
+            expect(skeleton, findsNothing);
+            if (!ledger) {
+              expect(find.text('Nenhuma posição na carteira'), findsOneWidget);
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
+  testWidgets('lista de ativos ocupa a largura útil no desktop', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -188,8 +555,10 @@ void main() {
 
     final list = tester.getSize(find.byType(AssetsPage));
     expect(list.width, greaterThan(900));
-    expect(find.text('Selecione um ativo para abrir o Raio-X Fundamentalista.'),
-        findsNothing);
+    expect(
+      find.text('Selecione um ativo para abrir o Raio-X Fundamentalista.'),
+      findsNothing,
+    );
 
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
@@ -197,49 +566,68 @@ void main() {
     expect(find.text('ITUB4'), findsWidgets);
   });
 
-  testWidgets('mobile faz drill-in do Raio-X', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('mobile faz drill-in do Raio-X · escala $scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    final bloc = _MockPortfolioBloc();
-    when(() => bloc.state).thenReturn(
-      PortfolioState(
-        status: PortfolioLoadStatus.ready,
-        snapshot: PortfolioSnapshot(
-          assets: [asset(ticker: 'ITUB4'), asset(ticker: 'TAEE11')],
+      final bloc = _MockPortfolioBloc();
+      when(() => bloc.state).thenReturn(
+        PortfolioState(
+          status: PortfolioLoadStatus.ready,
+          snapshot: PortfolioSnapshot(
+            assets: [
+              asset(ticker: 'ITUB4'),
+              asset(ticker: 'TAEE11'),
+            ],
+          ),
+          hydratingTickers: const {'TAEE11'},
         ),
-        hydratingTickers: const {'TAEE11'},
-      ),
-    );
-    when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
-    when(() => bloc.close()).thenAnswer((_) async {});
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final privacy = PrivacyCubit(prefs);
+      );
+      when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+      when(() => bloc.close()).thenAnswer((_) async {});
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final privacy = PrivacyCubit(prefs);
 
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
-          BlocProvider<PrivacyCubit>.value(value: privacy),
-        ],
-        child: MaterialApp(
-          theme: CntTheme.light(),
-          home: const MediaQuery(
-            data: MediaQueryData(size: Size(390, 844)),
-            child: Scaffold(body: AssetsPage()),
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<PortfolioBloc>.value(value: bloc),
+            BlocProvider<PrivacyCubit>.value(value: privacy),
+          ],
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: const Size(390, 844),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: const Scaffold(body: AssetsPage()),
+            ),
           ),
         ),
-      ),
-    );
-    expect(find.text('Sincronizando cotação e perfil…'), findsOneWidget);
-    await tester.tap(find.text('ITUB4').first);
-    await tester.pumpAndSettle();
-    expect(find.byType(SecurityRaioXPane), findsOneWidget);
-  });
-
-  testWidgets('Raio-X pagina 35 movimentações e mostra o total', (tester) async {
+      );
+      expect(find.text('Sincronizando cotação e perfil…'), findsOneWidget);
+      if (scale == 2) {
+        final ticker = find.text('ITUB4').first;
+        await tester.ensureVisible(ticker);
+        await tester.pumpAndSettle();
+        expect(tester.widget<Text>(ticker).maxLines, isNull);
+        expect(tester.takeException(), isNull);
+        return;
+      }
+      await tester.tap(find.text('ITUB4').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(SecurityRaioXPane), findsOneWidget);
+    });
+  }
+  testWidgets('Raio-X pagina 35 movimentações e mostra o total', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -326,12 +714,11 @@ void main() {
     expect(txs, isNotEmpty);
   });
 
-  testWidgets('proventos mostram 2023, classe recebida e extrato paginado',
-      (tester) async {
-    tester.view.physicalSize = const Size(1200, 2200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
+  Future<void> pumpLedger(
+    WidgetTester tester, {
+    bool dark = false,
+    String? month,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final privacy = PrivacyCubit(prefs);
@@ -414,18 +801,94 @@ void main() {
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
-          theme: CntTheme.light(),
-          home: const MediaQuery(
-            data: MediaQueryData(size: Size(1200, 2200)),
-            child: Scaffold(body: DividendsLedgerPage()),
-          ),
+          theme: dark ? CntTheme.dark() : CntTheme.light(),
+          home: Scaffold(body: DividendsLedgerPage(initialMonth: month)),
         ),
       ),
     );
     await tester.pumpAndSettle();
+  }
 
+  for (final dark in [false, true]) {
+    for (final width in [320.0, 360.0, 390.0, 1200.0, 1440.0]) {
+      testWidgets('V02 recebidos e provisões adjacentes $width dark=$dark', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpLedger(tester, dark: dark);
+        final received = tester.getTopLeft(
+          find.textContaining('Recebido ').first,
+        );
+        final pending = tester.getTopLeft(
+          find.textContaining('A receber em').first,
+        );
+        final average = tester.getTopLeft(
+          find.textContaining('Média mensal').first,
+        );
+        if (width >= 680) {
+          expect(pending.dy, received.dy);
+          expect(average.dy, received.dy);
+        } else {
+          expect(pending.dy, greaterThan(received.dy));
+        }
+        expect(
+          pending.dy < average.dy ||
+              (pending.dy == average.dy && pending.dx < average.dx),
+          isTrue,
+        );
+        expect(find.text('Fora do total recebido'), findsOneWidget);
+        expect(find.text('Estimado'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+      if (width == 320) continue;
+      testWidgets('Extrato · período e detalhe $width dark=$dark', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, width == 390 ? 844 : 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpLedger(tester, dark: dark, month: '2023-05');
+        expect(
+          find.textContaining('1 movimentação · Mai/2023'),
+          findsOneWidget,
+        );
+        expect(find.text('ITUB4'), findsNothing);
+        await tester.ensureVisible(find.text('HGLG11').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('HGLG11').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Valor do lançamento'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+      testWidgets('Extrato · limpeza rápida $width dark=$dark', (tester) async {
+        tester.view.physicalSize = Size(width, width == 390 ? 844 : 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpLedger(tester, dark: dark);
+        final tab = find.text('Extrato');
+        await tester.ensureVisible(tab);
+        await tester.tap(tab);
+        await tester.pumpAndSettle();
+        await checkRapidClear(
+          tester,
+          find.textContaining('47 movimentações'),
+          find.textContaining('Nenhum lançamento corresponde'),
+        );
+      });
+    }
+  }
+  testWidgets('proventos mostram 2023, classe recebida e extrato paginado', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpLedger(tester);
     expect(find.text('2023'), findsWidgets);
-    await tester.tap(find.text('Análise & Ano a Ano'));
+    await tester.tap(find.text('Análise'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('2023').first);
     await tester.pumpAndSettle();
@@ -435,7 +898,7 @@ void main() {
     await tester.tap(find.text('FIIs').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Extrato & Fluxos'));
+    await tester.tap(find.text('Extrato'));
     await tester.pumpAndSettle();
     expect(find.text('47 itens'), findsOneWidget);
     expect(find.text('Página 1 de 5'), findsOneWidget);

@@ -1,0 +1,9 @@
+escopo;instrumento;emissor;classe;bolsa;moeda;simbolo;inicioInclusivo;fimExclusivo
+catalog.v1;cnt:br:001;cnt:issuer:001;ON;B3;BRL;PETR3;2026-12-22;
+catalog.v1;cnt:br:002;cnt:issuer:001;PN;B3;BRL;PETR4;2026-12-22;
+teste;1;issuer;ON;B3;BRL;ANT3;2024-01-01;2025-01-01
+teste;1;issuer;ON;B3;BRL;NOV3;2025-01-01;
+teste;2;issuer;PN;B3;BRL;NOV4;2025-01-01;
+teste;3;other;common;NYSE;USD;NOV3;2025-01-01;
+teste;1;issuer;ON;B3;BRL;A-B;2025-01-01;
+teste;2;issuer;PN;B3;BRL;AB;2025-01-01;

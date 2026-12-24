@@ -26,7 +26,7 @@ The `Mercado ao Vivo` workspace MUST fetch live OHLCV candles from `GET /api/mar
 - THEN the chart MUST render cleanly across Android, iOS, and Web without blocking vertical page scroll gestures on mobile.
 
 ### Requirement: Feed Real de Notícias, Boletim Focus e Calendário
-The `Notícias e Focus` workspace MUST fetch real headlines via `GET /api/market/news?tickers=<portfolioTickers>` with deduplicated IDs and related tickers, display complete BCB Focus expectations (Selic, IPCA, PIB, Câmbio for 2026/2027 with 4-week trend charts), and filter the market calendar (Balanços, Copom, Fed, Datas-Com).
+The `Notícias e Focus` workspace MUST fetch real headlines via `GET /api/market/news`, display complete BCB Focus expectations from `GET /api/market/macro`, and load the market calendar from the authenticated calendar endpoint. The news tab label MUST be `Notícias`.
 
 #### Scenario: Formatação limpa no Focus, Calendário e estado de carregamento de notícias
 - GIVEN the user opens `Notícias e Focus`
@@ -47,3 +47,106 @@ The user MUST be able to trigger `POST /api/ai/market-briefing` passing portfoli
 - GIVEN the user requests the daily market briefing
 - WHEN the Cloud Run Express backend responds (primary model with 7s circuit breaker or fast fallback `gemini-3.5-flash-lite`)
 - THEN the UI MUST render the structured briefing within a 25s client abort guard, or show a clear error message with a `Tentar novamente` action without hanging.
+
+### Requirement: Notícias e calendário paginados
+O feed de notícias e o calendário MUST paginar com o contrato de plataforma. O total exibido MUST ser o total do recorte devolvido pela API, e não o tamanho de uma página intermediária. O teto de 28 notícias MUST deixar de valer.
+
+#### Scenario: Feed de notícias além da primeira página
+- **GIVEN** o backend possui mais de 10 notícias para o recorte atual
+- **WHEN** o usuário avança a página no desktop ou rola no mobile
+- **THEN** o próximo lote aparece e o total da aba coincide com o total do feed filtrado
+
+### Requirement: Calendário filtrável pela carteira
+O calendário MUST poder ser filtrado pelos tickers da carteira. Eventos macro sem ticker MUST permanecer visíveis nesse filtro.
+
+#### Scenario: Calendário filtrado pela carteira
+- **GIVEN** a carteira contém `WEGE3` e o calendário tem eventos de vários emissores e de macro
+- **WHEN** o usuário ativa `Somente minha carteira`
+- **THEN** permanecem os eventos dos tickers da carteira e os eventos macro sem ticker
+- **AND** eventos de emissores fora da carteira somem
+
+### Requirement: Carteira filtrável no Mercado ao Vivo
+`Mercado ao Vivo` MUST permitir filtrar os ativos listados da carteira por classe e MUST mostrar, para cada papel visível, só o ticker e a variação. A lista filtrada MUST aparecer inteira, sem paginação. Com o mercado aberto, a variação MUST ser a do dia. Com o mercado fechado, a variação MUST ser a do último fechamento. Selecionar um papel MUST abrir o gráfico desse símbolo.
+
+#### Scenario: Filtro por classe na carteira
+- **GIVEN** a carteira tem Ações BR, FIIs e Stocks EUA
+- **WHEN** o usuário escolhe a classe FIIs
+- **THEN** só os FIIs listados aparecem, cada um com ticker e variação
+- **AND** o preço não aparece no chip e a lista não pagina
+
+#### Scenario: Variação com mercado fechado
+- **GIVEN** o pregão do papel está fechado
+- **WHEN** o chip da carteira renderiza
+- **THEN** a variação mostrada é a do último fechamento
+
+### Requirement: Faixa macro personalizável e animada
+A faixa superior de `Mercado ao Vivo` MUST permitir escolher índices, moedas, commodities e outros ativos de referência. A seleção MUST persistir e MUST aplicar ao confirmar, inclusive com o gráfico aberto. A faixa MUST buscar a cotação de cada símbolo escolhido e MUST acomodar a seleção sem esconder itens. Quando o preço de um item da faixa mudar, a UI MUST sinalizar a direção da variação. O conjunto padrão MUST incluir IBOV, S&P 500, Dólar, IFIX e BTC.
+
+#### Scenario: Incluir um índice na faixa
+- **GIVEN** a faixa padrão visível
+- **WHEN** o usuário adiciona Nasdaq e remove BTC
+- **THEN** a faixa passa a mostrar Nasdaq no lugar de BTC
+- **AND** a escolha permanece ao reabrir `Mercado ao Vivo`
+
+#### Scenario: Aplicar a faixa com o gráfico aberto
+- **GIVEN** o gráfico de `Mercado ao Vivo` está visível
+- **WHEN** o usuário confirma uma nova seleção na faixa de referência
+- **THEN** a faixa troca para os itens confirmados
+- **AND** cada item novo mostra a cotação correspondente ou um estado de carregamento até ela chegar
+
+### Requirement: Focus com horizontes até 2029
+A aba Focus MUST mostrar, para cada indicador, os anos 2026, 2027, 2028 e 2029 presentes no snapshot. Os cards MUST caber na largura útil sem comprimir os valores.
+
+#### Scenario: Snapshot com quatro anos
+- **GIVEN** `GET /api/market/macro` devolve Selic para 2026, 2027, 2028 e 2029
+- **WHEN** o usuário abre o Boletim Focus
+- **THEN** o card de Selic mostra os quatro anos
+- **AND** os valores permanecem legíveis no desktop e no mobile
+
+### Requirement: Calendário com origens além do Copom
+O calendário MUST carregar Copom, Fed, balanços e datas-com. A consulta MUST enviar os tickers da carteira. Um calendário que contenha só reuniões do Copom, quando as outras origens tiverem eventos no intervalo, MUST ser tratado como falha de cobertura.
+
+#### Scenario: Calendário da carteira com várias origens
+- **GIVEN** a carteira tem tickers com data-com ou balanço no intervalo e há reunião de Copom ou Fed no mesmo período
+- **WHEN** o usuário abre o calendário
+- **THEN** a lista inclui os eventos macro e os eventos dos tickers da carteira
+- **AND** o filtro de categoria consegue isolar Copom, Fed, balanços e datas-com
+
+### Requirement: Feed de notícias alinhado à esquerda
+Cada item do feed de `Notícias` MUST ocupar a largura útil do card. Título, veículo, tickers e a ação de abrir a matéria MUST compartilhar a mesma borda esquerda da busca e do título da seção. Manchetes de tamanhos diferentes MUST NOT centralizar cada uma no próprio eixo.
+
+#### Scenario: Manchetes longas e curtas na mesma borda
+- **GIVEN** o feed de `Notícias` com pelo menos duas manchetes de comprimentos diferentes em um viewport `>= 768px`
+- **WHEN** a lista renderiza
+- **THEN** os títulos começam na mesma borda esquerda
+- **AND** veículo, tickers e `Ler matéria` alinham-se a essa mesma borda
+- **AND** nenhum item fica centralizado no meio do card
+
+#### Scenario: Estado vazio continua centralizado
+- **GIVEN** um filtro de notícias sem resultado
+- **WHEN** o feed renderiza o estado vazio
+- **THEN** a mensagem de vazio pode permanecer centralizada
+- **AND** a busca e o título da seção continuam alinhados à esquerda
+
+### Requirement: Manchetes antes do briefing
+A aba `Notícias` MUST mostrar o feed antes do resumo de IA. O briefing permanece disponível como apoio, sem empurrar as manchetes para baixo da primeira dobra.
+
+#### Scenario: Abrir Notícias com feed carregado
+- **GIVEN** o feed de notícias já respondeu
+- **WHEN** o usuário abre a aba `Notícias`
+- **THEN** as manchetes aparecem antes do bloco de briefing
+- **AND** o briefing continua acionável
+
+### Requirement: Símbolo inicial e OHLCV do Mercado
+`Mercado ao Vivo` MUST abrir no ativo listado de maior peso da carteira. Sem carteira listada, MUST abrir um índice de referência. OHLCV MUST usar `pt_BR`. No mobile, o candlestick MUST ficar visível sem empilhar faixa, busca, chips, toolbar e OHLCV inteiros acima dele.
+
+#### Scenario: Carteira com posição dominante
+- **GIVEN** a carteira tem um ativo listado de maior peso diferente de `PETR4`
+- **WHEN** o usuário abre `Mercado ao Vivo` sem símbolo na rota
+- **THEN** o gráfico abre nesse ativo de maior peso
+
+#### Scenario: Gráfico mobile acima da dobra
+- **GIVEN** `Mercado ao Vivo` em viewport `< 768px`
+- **WHEN** a tela renderiza
+- **THEN** o candlestick aparece sem rolagem longa pela faixa, busca e chips
+- **AND** os preços OHLCV usam vírgula decimal

@@ -27,9 +27,7 @@ import 'package:material_ui/material_ui.dart';
 final class AppRouter {
   const AppRouter._();
 
-  static GoRouter createRouter({
-    GlobalKey<NavigatorState>? rootNavigatorKey,
-  }) {
+  static GoRouter createRouter({GlobalKey<NavigatorState>? rootNavigatorKey}) {
     final navKey = rootNavigatorKey ?? GlobalKey<NavigatorState>();
 
     return GoRouter(
@@ -87,13 +85,17 @@ final class AppRouter {
               (PriceAlertsBloc b) => b.state.triggeredCount,
             );
 
+            final canAdmin =
+                authState.isAuthenticated &&
+                !authState.isForbidden &&
+                authState.isAdmin;
             return AppShell(
               currentIndex: navigationShell.currentIndex,
               profileName: authState.session.profile.displayName,
               profileInitials: authState.session.profile.initials,
               profilePhotoUrl: authState.session.profile.photoUrl,
               isCloudSynced: authState.isAuthenticated,
-              isAdmin: authState.isAdmin,
+              isAdmin: canAdmin,
               liveQuotesCount: portfolioState.liveQuotes.length,
               quotesLoading:
                   portfolioState.status == PortfolioLoadStatus.refreshing,
@@ -104,12 +106,14 @@ final class AppRouter {
                   initialLocation: index == navigationShell.currentIndex,
                 );
               },
-              onRefreshQuotes: () => context
-                  .read<PortfolioBloc>()
-                  .add(const PortfolioLiveQuotesRequested()),
+              onRefreshQuotes: () => context.read<PortfolioBloc>().add(
+                const PortfolioLiveQuotesRequested(),
+              ),
               onOpenComposer: () => QuickComposerSheet.show(context),
+              onToggleTheme: () => AuthControlSheet.toggleTheme(context),
               onOpenAccountSheet: () => AuthControlSheet.show(context),
-              onOpenCommandSearch: () => CntCommandBar.show(context),
+              onOpenCommandSearch: () =>
+                  CntCommandBar.show(context, isAdmin: canAdmin),
               body: navigationShell,
             );
           },
@@ -141,6 +145,7 @@ final class AppRouter {
                   name: AppDestination.proventos.id,
                   builder: (context, state) => DividendsLedgerPage(
                     initialMonth: state.uri.queryParameters['month'],
+                    openLedger: state.uri.queryParameters['tab'] == 'extrato',
                   ),
                 ),
               ],
@@ -170,7 +175,10 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.noticias.path,
                   name: AppDestination.noticias.id,
-                  builder: (context, state) => const NewsFocusPage(),
+                  builder: (context, state) => NewsFocusPage(
+                    openCalendar:
+                        state.uri.queryParameters['tab'] == 'calendario',
+                  ),
                 ),
               ],
             ),
@@ -224,10 +232,7 @@ final class AppRouter {
 /// mounts each destination branch ONLY on its first visit and preserves state
 /// afterward, preventing all 9 heavy screens from mounting on startup.
 class _LazyBranchStack extends StatefulWidget {
-  const _LazyBranchStack({
-    required this.currentIndex,
-    required this.children,
-  });
+  const _LazyBranchStack({required this.currentIndex, required this.children});
 
   final int currentIndex;
   final List<Widget> children;

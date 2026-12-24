@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +28,7 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
     _controllers = {
       for (final assetClass in AssetClass.values)
         assetClass: TextEditingController(
-          text: (widget.initialTargets[assetClass] ?? 0.0).toStringAsFixed(1),
+          text: (widget.initialTargets[assetClass] ?? 0.0).toStringAsFixed(2),
         ),
     };
   }
@@ -53,7 +54,14 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
     final c = context.cnt;
     final t = context.cntText;
     final total = _totalSum;
-    final isValid = (total - 100.0).abs() <= 0.05;
+    final isValid =
+        normalizeTargets({
+          for (final e in _controllers.entries)
+            e.key:
+                double.tryParse(e.value.text.replaceAll(',', '.')) ??
+                double.nan,
+        }) !=
+        null;
 
     return Dialog(
       backgroundColor: c.card,
@@ -79,9 +87,7 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: Text(assetClass.label, style: t.body),
-                        ),
+                        Expanded(child: Text(assetClass.label, style: t.body)),
                         SizedBox(
                           width: 96,
                           child: TextField(
@@ -107,7 +113,7 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
                   children: [
                     Text('Total das metas', style: t.bodySemiBold),
                     Text(
-                      '${total.toStringAsFixed(1)}%',
+                      '${total.toStringAsFixed(2)}%',
                       style: t.tableValue.copyWith(
                         fontSize: 15,
                         color: isValid ? c.positive : c.negative,
@@ -139,9 +145,9 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
                           ? () {
                               final targets = <AssetClass, double>{
                                 for (final assetClass in AssetClass.values)
-                                  assetClass: double.tryParse(
-                                        _controllers[assetClass]!
-                                            .text
+                                  assetClass:
+                                      double.tryParse(
+                                        _controllers[assetClass]!.text
                                             .replaceAll(',', '.'),
                                       ) ??
                                       0.0,

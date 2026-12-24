@@ -1,19 +1,32 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:equatable/equatable.dart';
+
+enum ScreenerMetric { price, pl, pvp, dy, roe }
 
 final class ScreenerSecurityEntity extends Equatable {
   const ScreenerSecurityEntity({
     required this.ticker,
+    this.catalogTrace,
+    this.listingKey,
     required this.name,
     required this.assetClass,
     required this.sector,
     required this.price,
+    this.unavailable = const {},
     required this.pl,
     required this.pvp,
     required this.dyPct,
     required this.roePct,
+    this.marketCapBi,
+    this.change,
+    this.low52,
+    this.high52,
+    this.lpa,
+    this.vpa,
     this.evEbitda,
     this.roicPct,
     this.netMarginPct,
@@ -29,15 +42,35 @@ final class ScreenerSecurityEntity extends Equatable {
     this.dailyLiquidityM,
   });
 
+  final MarketTrace? catalogTrace;
+  final String? listingKey;
+  String get identityKey => listingKey ?? ticker;
   final String ticker;
   final String name;
   final AssetClass assetClass;
   final String sector;
+  // Keep the numeric inputs used by existing calculations, but distinguish
+  // missing feed fields from explicit zeros for display and sorting.
+  final Set<ScreenerMetric> unavailable;
+
+  double? metric(ScreenerMetric key) {
+    if (unavailable.contains(key)) return null;
+    final value = switch (key) {
+      ScreenerMetric.price => price,
+      ScreenerMetric.pl => pl,
+      ScreenerMetric.pvp => pvp,
+      ScreenerMetric.dy => dyPct,
+      ScreenerMetric.roe => roePct,
+    };
+    return value.isFinite ? value : null;
+  }
+
   final double price;
   final double pl;
   final double pvp;
   final double dyPct;
   final double roePct;
+  final double? marketCapBi, change, low52, high52, lpa, vpa;
   final double? evEbitda;
   final double? roicPct;
   final double? netMarginPct;
@@ -73,7 +106,16 @@ final class ScreenerSecurityEntity extends Equatable {
   }
 
   /// Deterministic Fundamentalist Score (0–100) matching `computeFundamentalChecklist`.
-  int get fundamentalScore {
+  int? get fundamentalScore {
+    if (assetClass != AssetClass.acoesBr ||
+        [
+          ScreenerMetric.pl,
+          ScreenerMetric.pvp,
+          ScreenerMetric.dy,
+          ScreenerMetric.roe,
+        ].any((m) => metric(m) == null)) {
+      return null;
+    }
     var score = 50;
     if (dyPct >= 6.0) score += 12;
     if (roePct >= 15.0) score += 12;
@@ -81,35 +123,44 @@ final class ScreenerSecurityEntity extends Equatable {
     if (pvp > 0 && pvp <= 1.5) score += 8;
     if (debtEbitda != null && debtEbitda! <= 2.0) score += 6;
     if (cagrNet5yPct != null && cagrNet5yPct! >= 8.0) score += 6;
-    if ((annualVolatilityPct ?? 0) > 30.0) score -= 6;
+
     return score.clamp(25, 98);
   }
 
   @override
   List<Object?> get props => [
-        ticker,
-        name,
-        assetClass,
-        sector,
-        price,
-        pl,
-        pvp,
-        dyPct,
-        roePct,
-        evEbitda,
-        roicPct,
-        netMarginPct,
-        debtEbitda,
-        cagrRev5yPct,
-        cagrNet5yPct,
-        annualVolatilityPct,
-        beta,
-        fiiSegment,
-        vacancyPct,
-        capRatePct,
-        lastDividendBrl,
-        dailyLiquidityM,
-      ];
+    listingKey,
+    catalogTrace,
+    ticker,
+    name,
+    assetClass,
+    sector,
+    unavailable,
+    price,
+    pl,
+    pvp,
+    dyPct,
+    roePct,
+    marketCapBi,
+    change,
+    low52,
+    high52,
+    lpa,
+    vpa,
+    evEbitda,
+    roicPct,
+    netMarginPct,
+    debtEbitda,
+    cagrRev5yPct,
+    cagrNet5yPct,
+    annualVolatilityPct,
+    beta,
+    fiiSegment,
+    vacancyPct,
+    capRatePct,
+    lastDividendBrl,
+    dailyLiquidityM,
+  ];
 }
 
 final class ExploreCatalogService {
@@ -408,19 +459,22 @@ final class ExploreCatalogService {
     String query = '',
   }) {
     final q = query.trim().toLowerCase();
-    return catalog.where((item) {
-      if (assetClass != null && item.assetClass != assetClass) return false;
-      if (maxPl != null && item.pl > 0 && item.pl > maxPl) return false;
-      if (maxPvp != null && item.pvp > maxPvp) return false;
-      if (minDy != null && item.dyPct < minDy) return false;
-      if (minRoe != null && item.roePct < minRoe) return false;
-      if (q.isNotEmpty) {
-        final match = item.ticker.toLowerCase().contains(q) ||
-            item.name.toLowerCase().contains(q) ||
-            item.sector.toLowerCase().contains(q);
-        if (!match) return false;
-      }
-      return true;
-    }).toList(growable: false);
+    return catalog
+        .where((item) {
+          if (assetClass != null && item.assetClass != assetClass) return false;
+          if (maxPl != null && item.pl > 0 && item.pl > maxPl) return false;
+          if (maxPvp != null && item.pvp > maxPvp) return false;
+          if (minDy != null && item.dyPct < minDy) return false;
+          if (minRoe != null && item.roePct < minRoe) return false;
+          if (q.isNotEmpty) {
+            final match =
+                item.ticker.toLowerCase().contains(q) ||
+                item.name.toLowerCase().contains(q) ||
+                item.sector.toLowerCase().contains(q);
+            if (!match) return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
   }
 }

@@ -15,11 +15,24 @@
       -webkit-tap-highlight-color: transparent;
       position: relative;
     }
+    body { display: flex; flex-direction: column; }
+    #chart { flex: 1; min-height: 0; }
+    #chart-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+      padding: 4px;
+    }
+    #reset-scale {
+      padding: 8px;
+      font: 12px system-ui;
+      border: 1px solid;
+      border-radius: 6px;
+      cursor: pointer;
+    }
     #candle-timer {
-      position: absolute;
-      top: 10px;
-      right: 68px;
-      z-index: 12;
       display: none;
       align-items: center;
       gap: 6px;
@@ -44,7 +57,10 @@
 </head>
 <body>
   <div id="chart"></div>
-  <div id="candle-timer"><span class="dot"></span><span id="candle-timer-text"></span></div>
+  <div id="chart-controls">
+    <button id="reset-scale" hidden>Restaurar escala</button>
+    <div id="candle-timer"><span class="dot"></span><span id="candle-timer-text"></span></div>
+  </div>
   <script>
     (function () {
       let chart = null;
@@ -229,6 +245,10 @@
 
         document.body.style.background = bg;
         host.style.background = bg;
+        const reset = document.getElementById('reset-scale');
+        reset.hidden = true;
+        reset.style.background = bg;
+        reset.style.color = textCol;
 
         if (bars.length === 0) {
           updateCandleCountdown(0, '', isDark, false);
@@ -239,7 +259,9 @@
         lastRsiByTime = new Map(computeRsi(bars, 14).map((p) => [p.time, p.value]));
         updateCandleCountdown(intervalSeconds, intervalLabel, isDark, chartStyle === 'candlestick');
 
+        reset.hidden = false;
         chart = LWC.createChart(host, {
+          localization: { locale: 'pt-BR', priceFormatter: new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 6}).format },
           width: host.clientWidth || window.innerWidth || 360,
           height: host.clientHeight || window.innerHeight || 360,
           layout: {
@@ -402,6 +424,10 @@
         }
 
         chart.timeScale().fitContent();
+        reset.onclick = () => {
+          chart.priceScale('right').applyOptions({ autoScale: true });
+          chart.timeScale().fitContent();
+        };
 
         chart.subscribeCrosshairMove((param) => {
           if (!param || !param.time) {

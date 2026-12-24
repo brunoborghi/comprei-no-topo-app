@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -31,7 +32,7 @@ class AuthLoginGate extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final Widget activeView;
-        if (state.isAuthenticated && !state.isGuest) {
+        if (state.isAuthenticated && !state.isForbidden && !state.isGuest) {
           activeView = KeyedSubtree(
             key: const ValueKey<String>('auth_authenticated'),
             child: child,
@@ -57,7 +58,7 @@ class AuthLoginGate extends StatelessWidget {
         }
 
         return AnimatedSwitcher(
-          duration: reduceMotion
+          duration: reduceMotion || !state.isAuthenticated || state.isForbidden
               ? Duration.zero
               : const Duration(milliseconds: 280),
           switchInCurve: Curves.easeOutCubic,
@@ -69,119 +70,40 @@ class AuthLoginGate extends StatelessWidget {
   }
 }
 
-class _CheckingGateScreen extends StatefulWidget {
+class _CheckingGateScreen extends StatelessWidget {
   const _CheckingGateScreen({super.key});
-
   @override
-  State<_CheckingGateScreen> createState() => _CheckingGateScreenState();
-}
-
-class _CheckingGateScreenState extends State<_CheckingGateScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseCtrl;
-  late final Animation<double> _scaleAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    );
-    _scaleAnim = Tween<double>(
-      begin: 0.98,
-      end: 1.04,
-    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOutSine));
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion) {
-      _pulseCtrl.stop();
-      _pulseCtrl.value = 0;
-    } else if (!_pulseCtrl.isAnimating) {
-      _pulseCtrl.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final brandMark = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: c.primaryButtonBg.withValues(alpha: isDark ? 0.36 : 0.22),
-            blurRadius: 32,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: const CntBrandMark(size: 64),
-    );
-
-    return Scaffold(
-      backgroundColor: c.canvas,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _AmbientAuthBackdrop(isDark: isDark, primary: c.primaryButtonBg),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (reduceMotion)
-                    brandMark
-                  else
-                    ScaleTransition(scale: _scaleAnim, child: brandMark),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Comprei no Topo',
-                    style: t.pageTitle.copyWith(
-                      fontSize: 20,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: 156,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        minHeight: 3,
-                        backgroundColor: c.primary.withValues(alpha: 0.16),
-                        valueColor: AlwaysStoppedAnimation<Color>(c.primary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Preparando sua carteira...',
-                    style: t.label.copyWith(color: c.textSecondary),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: context.cnt.canvas,
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CntBrandMark(size: 54),
+                const SizedBox(height: 16),
+                Text('Comprei no Topo', style: context.cntText.pageTitle),
+                const SizedBox(height: 12),
+                Text(
+                  'Preparando sua carteira...',
+                  style: context.cntText.label,
+                ),
+                const SizedBox(height: 20),
+                const CntAreaSkeleton.compact(
+                  rows: 2,
+                  label: 'Verificando sua sessão',
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _SignInGateScreen extends StatelessWidget {
@@ -349,7 +271,6 @@ class _FintechHeroColumn extends StatelessWidget {
     );
   }
 }
-
 
 class _CapabilityPill extends StatelessWidget {
   const _CapabilityPill({required this.icon, required this.label});

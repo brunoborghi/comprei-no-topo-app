@@ -22,28 +22,28 @@ final class FireSimulatorState extends Equatable {
 
   @override
   List<Object?> get props => [
-        currentBalanceBrl,
-        monthlyContributionBrl,
-        targetMonthlyIncomeBrl,
-        expectedRealReturnPct,
-        swrPct,
-        projection,
-      ];
+    currentBalanceBrl,
+    monthlyContributionBrl,
+    targetMonthlyIncomeBrl,
+    expectedRealReturnPct,
+    swrPct,
+    projection,
+  ];
 }
 
 @injectable
 class FireSimulatorCubit extends Cubit<FireSimulatorState> {
   FireSimulatorCubit(this._service)
-      : super(
-          _buildState(
-            service: _service,
-            currentBalanceBrl: 100000.0,
-            monthlyContributionBrl: 3000.0,
-            targetMonthlyIncomeBrl: FireTargetDefaults.monthlyIncomeBrl,
-            expectedRealReturnPct: 6.5,
-            swrPct: FireTargetDefaults.swrPct,
-          ),
-        );
+    : super(
+        _buildState(
+          service: _service,
+          currentBalanceBrl: 0.0,
+          monthlyContributionBrl: 3000.0,
+          targetMonthlyIncomeBrl: FireTargetDefaults.monthlyIncomeBrl,
+          expectedRealReturnPct: 6.5,
+          swrPct: FireTargetDefaults.swrPct,
+        ),
+      );
 
   final FireProjectionService _service;
 
@@ -54,6 +54,7 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
     required double targetMonthlyIncomeBrl,
     required double expectedRealReturnPct,
     required double swrPct,
+    int horizonYears = 30,
   }) {
     return FireSimulatorState(
       currentBalanceBrl: currentBalanceBrl,
@@ -62,11 +63,25 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
       expectedRealReturnPct: expectedRealReturnPct,
       swrPct: swrPct,
       projection: service.project(
+        horizonYears: horizonYears,
         currentBalanceBrl: currentBalanceBrl,
         monthlyContributionBrl: monthlyContributionBrl,
         targetMonthlyIncomeBrl: targetMonthlyIncomeBrl,
         expectedRealReturnPct: expectedRealReturnPct,
         swrPct: swrPct,
+      ),
+    );
+  }
+
+  void start(double balance, FireGoal goal) {
+    emit(
+      _buildState(
+        service: _service,
+        currentBalanceBrl: balance,
+        monthlyContributionBrl: 3000,
+        targetMonthlyIncomeBrl: goal.income,
+        expectedRealReturnPct: 6.5,
+        swrPct: goal.swr,
       ),
     );
   }
@@ -77,10 +92,12 @@ class FireSimulatorCubit extends Cubit<FireSimulatorState> {
     double? targetMonthlyIncomeBrl,
     double? expectedRealReturnPct,
     double? swrPct,
+    int? horizonYears,
   }) {
     emit(
       _buildState(
         service: _service,
+        horizonYears: horizonYears ?? state.projection.trajectory.last.year,
         currentBalanceBrl: currentBalanceBrl ?? state.currentBalanceBrl,
         monthlyContributionBrl:
             monthlyContributionBrl ?? state.monthlyContributionBrl,

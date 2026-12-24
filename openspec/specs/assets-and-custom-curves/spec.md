@@ -6,7 +6,7 @@ Gerencia a carteira de posições, o Raio-X fundamentalista (múltiplos, DRE 5 a
 ## Requirements
 
 ### Requirement: Mestre-Detalhe Responsivo de Ativos
-On Desktop (`>= 1200px`), `Meus Ativos` MUST display a left filterable asset list alongside the right-hand `SecurityRaioXPane`. On Mobile (`< 768px`), tapping an asset MUST drill into a full-screen detail view with a back navigation header.
+On Desktop and tablet (`>= 768px`), `Meus Ativos` MUST display the filterable asset list at full available content width, with filters arranged above the list. Selecting an asset MUST open the `SecurityRaioXPane` in a right-side drawer (`460px`). On Mobile (`< 768px`), tapping an asset MUST drill into a full-screen detail view with a back navigation header. A lista MUST mostrar todas as posições do filtro atual, sem paginação. Ticker, saldo e metadados da linha MUST usar a escala tipográfica da identidade, sem tamanhos hardcoded abaixo desse piso. A tela MUST NOT exibir as faixas `Outros Ativos` e `Importar / Exportar`; esses atalhos permanecem no `⌘K` e no menu da conta.
 
 #### Scenario: Valuation Graham e Bazin em Dart puro (Domain)
 - GIVEN a security has `lpa > 0` and `vpa > 0`
@@ -14,6 +14,18 @@ On Desktop (`>= 1200px`), `Meus Ativos` MUST display a left filterable asset lis
 - THEN `grahamPrice` MUST equal `sqrt(22.5 * lpa * vpa)` and `grahamMarginPct = ((grahamPrice - price) / price) * 100`
 - AND GIVEN average 5-year DPS (`avgDps5y > 0`) and desired DY (`desiredDyPct`, default `6%`)
 - THEN `bazinPrice` MUST equal `avgDps5y / (desiredDyPct / 100)`.
+
+#### Scenario: Lista em largura total no desktop
+- **GIVEN** o usuário abre `Meus Ativos` em um viewport `>= 768px`
+- **WHEN** a tela renderiza
+- **THEN** a lista de ativos ocupa a largura útil do conteúdo, sem coluna fixa de 370px ao lado do Raio-X
+- **AND** os filtros ficam acima da lista, em uma faixa horizontal
+- **AND** a lista não pagina e não mostra as faixas `Outros Ativos` nem `Importar / Exportar`
+
+#### Scenario: Raio-X em drawer no desktop
+- **GIVEN** a lista full-width visível no desktop
+- **WHEN** o usuário seleciona um ativo
+- **THEN** o Raio-X abre no drawer direito e a lista permanece visível por baixo
 
 ### Requirement: Lançamento de Previdência Privada / Outros com Curva Anualizada
 The Quick Composer MUST offer a dedicated `Outros / Previdência` mode allowing the user to select or register a `CustomProduct` (VGBL, PGBL, Renda Fixa Customizada, Fundo, Outro) and MUST always require and record an annualized `YieldCurveConfig` (`prefixado`, `pct_cdi`, `ipca_plus`, `cdi_plus`) on every transaction.
@@ -48,3 +60,79 @@ The Portfolio top bar SHALL NOT display the standalone `Carteira / Pagadores` se
 #### Scenario: Viewing the Portfolio header controls
 - **WHEN** the user opens the Portfolio screen
 - **THEN** the `Pagadores` segmented tab is absent from the top bar and dividend-payer filtering remains accessible inside the `Filtros` panel
+
+### Requirement: Rentabilidade de classe listada exibida a partir do BFF corrigido
+O cabeçalho de classe em `Meus Ativos` MUST exibir `Var.` e `Rent.` das classes listadas (`FIIs`, `Ações BR`, `Stocks EUA`, `BDRs`, `Cripto`) exclusivamente a partir de `classSummaries` do BFF após a reconciliação. A `Rent.` MUST permanecer distinta da `Var.` quando o TWR da classe divergir do retorno sobre o custo remanescente.
+
+#### Scenario: Cabeçalho de FIIs após reconciliação
+- **GIVEN** um snapshot consolidado em que a classe `FIIs` possui `variationPct` negativa e `profitabilityPct` positiva
+- **WHEN** o usuário abre `Meus Ativos` agrupado por classe
+- **THEN** o cabeçalho de `FIIs` mostra a variação negativa e a rentabilidade positiva vindas do BFF, sem recalcular TWR no cliente
+
+### Requirement: Movimentações do Raio-X paginadas
+A lista de movimentações do ativo no Raio-X MUST paginar pelo contrato de plataforma: pager em `>= 768px` e lazy load em `< 768px`. O cabeçalho MUST continuar mostrando o total de lançamentos.
+
+#### Scenario: Ativo com muitas movimentações
+- **GIVEN** um ativo com 35 lançamentos
+- **WHEN** o usuário abre o Raio-X no desktop
+- **THEN** a primeira página mostra 10 movimentações e o pager permite avançar
+- **AND** o título informa o total 35
+
+### Requirement: Hidratação de ativo recém-incluído
+Ao registrar compra, aporte ou importar um ticker listado ainda ausente da carteira, o app MUST buscar cotação, logo, perfil de mercado e eventos corporativos desse ticker e MUST disparar a reconciliação da carteira. Enquanto a hidratação ocorre, a posição MUST aparecer com estado de sincronização explícito.
+
+#### Scenario: Primeira compra de um ticker novo
+- **GIVEN** uma carteira sem `TAEE11`
+- **WHEN** o usuário registra a primeira compra desse ticker
+- **THEN** a posição entra na lista e o app busca cotação, perfil e eventos de `TAEE11`
+- **AND** Proventos, calendário e DY passam a poder usar os eventos hidratados após a reconciliação
+
+### Requirement: Linha de posição com sparkline e valores à direita
+Na linha de uma posição em `Meus Ativos`, logo, ticker e nome MUST permanecer à esquerda. Quando o sparkline estiver visível, ele MUST formar com o saldo, a `Var.` e a `Rent.` um único grupo ancorado à direita da linha. O sparkline MUST NOT ficar no meio do vão entre o ticker e os valores.
+
+#### Scenario: Sparkline alinhado à direita no desktop
+- **GIVEN** `Meus Ativos` em um viewport `>= 768px` com uma posição que tem sparkline
+- **WHEN** a lista renderiza a linha
+- **THEN** o sparkline fica imediatamente à esquerda do saldo e de `Var.`/`Rent.`
+- **AND** o grupo de sparkline e valores encosta na borda direita da linha
+- **AND** o ticker e o nome ocupam o espaço restante à esquerda
+
+#### Scenario: Viewport estreito sem sparkline
+- **GIVEN** a largura da tela é menor que `420px`
+- **WHEN** a linha da posição renderiza
+- **THEN** o sparkline não aparece
+- **AND** saldo, `Var.` e `Rent.` permanecem alinhados à direita
+
+### Requirement: Raio-X sem fundamento inventado
+O Raio-X MUST mostrar preço, DY, P/L, P/VP, ROE, margem, LPA, VPA, Graham, Bazin e DRE somente quando o perfil, a cotação ou o demonstrativo trouxerem o dado. Campo ausente MUST aparecer como `—`. A UI MUST NOT completar múltiplo, preço ou série com constante, divisor fixo ou semente do ticker.
+
+#### Scenario: BBAS3 sem fallback local
+- **GIVEN** o Raio-X de `BBAS3` aberto e o perfil sem um múltiplo
+- **WHEN** a aba de valuation ou indicadores renderiza
+- **THEN** o múltiplo ausente aparece como `—`
+- **AND** DY, P/L, P/VP, Graham e Bazin não usam `5,5`, `9,2` ou `1,38` como substituto
+
+#### Scenario: DRE só com demonstrativo
+- **GIVEN** o ativo não tem série de DRE no demonstrativo
+- **WHEN** o usuário abre a visão de resultados
+- **THEN** a UI mostra estado vazio
+- **AND** não desenha barras crescentes geradas no cliente
+
+### Requirement: Lista vazia com próximo passo
+Quando a carteira ou o filtro de `Meus Ativos` não tiver posição, a tela MUST explicar o vazio e MUST oferecer importar, lançar ou abrir Explorar. A copy MUST NOT tratar o vazio só como busca sem resultado.
+
+#### Scenario: Carteira sem ativos
+- **GIVEN** o usuário autenticado ainda não tem posição
+- **WHEN** abre `Meus Ativos`
+- **THEN** vê ação para importar, lançar ou explorar
+- **AND** a mensagem não se limita a `Nenhum ativo encontrado.`
+
+### Requirement: Peso, DY e datas da carteira em pt_BR
+Peso e DY da linha de `Meus Ativos` MUST usar vírgula decimal. Movimentações do Raio-X MUST mostrar a data em `dd/MM/yyyy`. O drawer desktop do Raio-X MUST medir `460px`.
+
+#### Scenario: Linha e Raio-X com formato brasileiro
+- **GIVEN** uma posição com peso e DY e um lançamento no Raio-X
+- **WHEN** a lista e o drawer renderizam no desktop
+- **THEN** o peso aparece como `31,3%`
+- **AND** a data do lançamento aparece como `dd/MM/yyyy`
+- **AND** o drawer mede `460px`

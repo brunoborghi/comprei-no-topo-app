@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -21,7 +21,16 @@ class AiMarketBriefingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final portfolio = context.watch<PortfolioBloc>().state;
     return BlocProvider<AiAnalystBloc>(
+      key: ValueKey((
+        portfolio.ownerId,
+        portfolio.isAuthenticated,
+        portfolio.snapshot,
+        portfolio.summary,
+        Object.hashAll(headlines),
+        Object.hashAll(focusIndicators),
+      )),
       create: (_) => getIt<AiAnalystBloc>(),
       child: _AiMarketBriefingBody(
         headlines: headlines,
@@ -54,6 +63,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
         .map(
           (f) => <String, dynamic>{
             'name': f.name,
+            'horizons': {for(final h in f.visibleHorizons) h.year:h.value},
             'value2026': f.value2026,
             'value2027': f.value2027,
           },
@@ -120,7 +130,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
                 if (isLoading && briefing == null)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
-                    child: CntListSkeleton(
+                    child: CntAreaSkeleton.compact(
                       rows: 3,
                       label: 'Carregando briefing',
                     ),
@@ -139,7 +149,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
                   ),
                 ] else if (briefing == null)
                   Text(
-                    'Cruza suas posições, manchetes do dia e Boletim Focus via backend Cloud Run.',
+                    'Ao gerar o resumo, a IA recebe até 12 códigos de ativos, a alocação por classe, manchetes e projeções Focus.',
                     style: Theme.of(context).textTheme.bodySmall,
                   )
                 else ...[

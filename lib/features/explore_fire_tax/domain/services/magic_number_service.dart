@@ -3,7 +3,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 
 /// Eligibility and monthly income for the FIRE magic-number grid.
 final class MagicNumberService {
-  const MagicNumberService();
+  const MagicNumberService({this.asOf});
+  final DateTime? asOf;
 
   bool isEligible(
     PortfolioAssetEntity asset,
@@ -19,14 +20,20 @@ final class MagicNumberService {
     PortfolioAssetEntity asset,
     List<PortfolioTransactionEntity> transactions,
   ) {
-    if (asset.quantity <= 0 || asset.currentPrice <= 0) return 0;
-    final received = receivedLast12m(asset.ticker, transactions);
-    if (received > 0) return (received / asset.quantity) / 12;
-    final total = asset.totalDividendsBrl ?? 0;
-    if (total > 0) return (total / asset.quantity) / 12;
-    final dy = asset.dy12m ?? 0;
-    if (dy > 0) return asset.currentPrice * (dy / 100) / 12;
-    return 0;
+    final dy = asset.dy12m;
+    if (asset.quantity <= 0 ||
+        !asset.quantity.isFinite ||
+        !asset.currentPrice.isFinite ||
+        asset.currentPrice <= 0 ||
+        !asset.fxRate.isFinite ||
+        asset.fxRate <= 0 ||
+        dy == null ||
+        !dy.isFinite ||
+        dy <= 0 ||
+        asset.isCustomCurveAsset) {
+      return 0;
+    }
+    return asset.currentPrice * asset.fxRate * dy / 1200;
   }
 
   int magicUnits(
@@ -35,7 +42,8 @@ final class MagicNumberService {
   ) {
     final monthly = monthlyIncomePerUnit(asset, transactions);
     if (monthly <= 0) return 0;
-    return (asset.currentPrice / monthly).ceil();
+    final units = 1200 / asset.dy12m!;
+    return units.isFinite ? units.ceil() : 0;
   }
 
   double receivedLast12m(
@@ -43,13 +51,26 @@ final class MagicNumberService {
     List<PortfolioTransactionEntity> transactions,
   ) {
     final key = ticker.trim().toUpperCase();
-    final cutoff = DateTime.now().toUtc().subtract(const Duration(days: 365));
+    final now = asOf ?? DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final cutoff = DateTime.utc(now.year - 1, now.month, now.day);
     var sum = 0.0;
     for (final tx in transactions) {
       if (!tx.type.isIncome) continue;
       if ((tx.ticker ?? '').toUpperCase() != key) continue;
       final date = DateTime.tryParse(tx.date);
-      if (date != null && date.isBefore(cutoff)) continue;
+      if (date == null ||
+          !{
+            'pago',
+            'recebido',
+            'confirmado',
+            'paid',
+            'confirmed',
+          }.contains(tx.status.trim().toLowerCase())) {
+        continue;
+      }
+      final day = DateTime.utc(date.year, date.month, date.day);
+      if (!day.isAfter(cutoff) || day.isAfter(today)) continue;
       sum += tx.totalBrl;
     }
     return sum;

@@ -1,0 +1,132 @@
+{
+  "year": 2025,
+  "revision": 1,
+  "residence": "BR",
+  "statements": [
+    {
+      "id": "A",
+      "product": "Ações BR",
+      "ticker": "TEST3",
+      "contract": null,
+      "broker": "11111111111111",
+      "issuer": "22222222222222",
+      "previousDocument": "p1",
+      "previousBrl": 100,
+      "openingBrl": 100,
+      "closingBrl": 0,
+      "incomeBrl": 0,
+      "withheldBrl": 1,
+      "openingUnits": 10,
+      "closingUnits": 0
+    },
+    {
+      "id": "B",
+      "product": "Ações BR",
+      "ticker": "TEST3",
+      "contract": null,
+      "broker": "33333333333333",
+      "issuer": "22222222222222",
+      "previousDocument": "p2",
+      "previousBrl": 0,
+      "openingBrl": 0,
+      "closingBrl": 0,
+      "incomeBrl": 0,
+      "withheldBrl": 2,
+      "openingUnits": 0,
+      "closingUnits": 0
+    }
+  ],
+  "entries": [
+    {
+      "statement": "A",
+      "transaction": "c",
+      "note": "nota",
+      "execution": "c",
+      "at": "2025-06-10T10:00:00-03:00",
+      "kind": "Compra",
+      "mode": "day_trade",
+      "market": "vista",
+      "costBrl": 100,
+      "grossBrl": 100,
+      "feesBrl": 0,
+      "withheldBrl": 0,
+      "incomeBrl": 0
+    },
+    {
+      "statement": "A",
+      "transaction": "v",
+      "note": "nota",
+      "execution": "v",
+      "at": "2025-06-10T11:00:00-03:00",
+      "kind": "Venda",
+      "mode": "day_trade",
+      "market": "vista",
+      "costBrl": 100,
+      "grossBrl": 100,
+      "feesBrl": 0,
+      "withheldBrl": 1,
+      "incomeBrl": 0
+    },
+    {
+      "statement": "A",
+      "transaction": null,
+      "note": "nota",
+      "execution": "out",
+      "at": "2025-06-10T12:00:00-03:00",
+      "kind": "transfer_out",
+      "mode": "transfer",
+      "market": "vista",
+      "costBrl": 100,
+      "grossBrl": null,
+      "feesBrl": 0,
+      "withheldBrl": 0,
+      "incomeBrl": 0,
+      "transfer": "ab",
+      "units": 10
+    },
+    {
+      "statement": "B",
+      "transaction": null,
+      "note": "nota",
+      "execution": "in",
+      "at": "2025-06-10T12:00:00-03:00",
+      "kind": "transfer_in",
+      "mode": "transfer",
+      "market": "vista",
+      "costBrl": 100,
+      "grossBrl": null,
+      "feesBrl": 0,
+      "withheldBrl": 0,
+      "incomeBrl": 0,
+      "transfer": "ab",
+      "units": 10
+    },
+    {
+      "statement": "B",
+      "transaction": "s",
+      "note": "nota",
+      "execution": "s",
+      "at": "2025-06-10T13:00:00-03:00",
+      "kind": "Venda",
+      "mode": "common",
+      "market": "vista",
+      "costBrl": 100,
+      "grossBrl": 100,
+      "feesBrl": 0,
+      "withheldBrl": 2,
+      "incomeBrl": 0
+    }
+  ],
+  "adjustments": [
+    {
+      "statement": "B",
+      "month": 6,
+      "mode": "common",
+      "document": "recibo",
+      "priorLossBrl": 20,
+      "creditBrl": 2,
+      "offsetBrl": 1,
+      "paidBrl": 3
+    }
+  ]
+}

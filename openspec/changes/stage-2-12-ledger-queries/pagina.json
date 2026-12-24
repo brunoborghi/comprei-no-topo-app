@@ -1,0 +1,37 @@
+{
+  "revision": 1,
+  "queryId": "CF3A350AB2490753ED731A1E82FF7A518C7DDCCD858E5BD34F01F339DDBC357F",
+  "currency": "BRL",
+  "coverageStart": "2025-01-02",
+  "complete": true,
+  "knownCount": 2,
+  "totalCount": 2,
+  "omitted": 1,
+  "knownAmountBrl": 2.46,
+  "unpriced": 0,
+  "months": [
+    {
+      "month": "2025-01",
+      "count": 2,
+      "amountBrl": 2.46
+    },
+    {
+      "month": "2025-02",
+      "count": 0,
+      "amountBrl": 0
+    }
+  ],
+  "rows": [
+    {
+      "id": "00000",
+      "date": "2025-01-02",
+      "instrument": "ABC0",
+      "assetClass": "Ações BR",
+      "type": "Dividendo",
+      "source": "manual",
+      "status": "Pago",
+      "amountBrl": 1.23
+    }
+  ],
+  "nextCursor": "1.CE23F98A85D764F42D04B4E80DA624D8B8433159F66B89A323938E40232E6ADF"
+}

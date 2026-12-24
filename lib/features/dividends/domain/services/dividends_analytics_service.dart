@@ -56,11 +56,11 @@ final class DividendHeatmapRow extends Equatable {
 
   @override
   List<Object?> get props => [
-        ticker,
-        monthlyValues,
-        monthlyLevels,
-        annualTotalBrl,
-      ];
+    ticker,
+    monthlyValues,
+    monthlyLevels,
+    annualTotalBrl,
+  ];
 }
 
 final class DividendsSummaryEntity extends Equatable {
@@ -76,9 +76,7 @@ final class DividendsSummaryEntity extends Equatable {
     required this.topPayers,
     required this.distributionByClass,
     required this.heatmapRows,
-    this.announcedByMonth = const [
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    ],
+    this.announcedByMonth = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     this.announcedYearBrl = 0,
     this.compareYear,
     this.availableYears = const [],
@@ -102,22 +100,22 @@ final class DividendsSummaryEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        referenceYear,
-        total12mBrl,
-        monthlyAverageBrl,
-        yoyGrowthPct,
-        averageDyPct,
-        averageYocPct,
-        projectedAnnualBrl,
-        monthlyComparison,
-        topPayers,
-        distributionByClass,
-        heatmapRows,
-        announcedByMonth,
-        announcedYearBrl,
-        compareYear,
-        availableYears,
-      ];
+    referenceYear,
+    total12mBrl,
+    monthlyAverageBrl,
+    yoyGrowthPct,
+    averageDyPct,
+    averageYocPct,
+    projectedAnnualBrl,
+    monthlyComparison,
+    topPayers,
+    distributionByClass,
+    heatmapRows,
+    announcedByMonth,
+    announcedYearBrl,
+    compareYear,
+    availableYears,
+  ];
 }
 
 /// Pure Dart analytics & ledger filtering service for `dividends-and-ledger`.
@@ -134,19 +132,20 @@ final class DividendsAnalyticsService {
     final cleanTicker = ticker.trim().toUpperCase();
     if (cleanTicker.isEmpty || exDate.trim().isEmpty) return 0.0;
 
-    final eligible = transactions
-        .where(
-          (tx) =>
-              (tx.ticker ?? '').trim().toUpperCase() == cleanTicker &&
-              tx.date.isNotEmpty &&
-              tx.date.compareTo(exDate) <= 0,
-        )
-        .toList()
-      ..sort((a, b) {
-        final cmp = a.date.compareTo(b.date);
-        if (cmp != 0) return cmp;
-        return _sameDayRank(a.type).compareTo(_sameDayRank(b.type));
-      });
+    final eligible =
+        transactions
+            .where(
+              (tx) =>
+                  (tx.ticker ?? '').trim().toUpperCase() == cleanTicker &&
+                  tx.date.isNotEmpty &&
+                  tx.date.compareTo(exDate) <= 0,
+            )
+            .toList()
+          ..sort((a, b) {
+            final cmp = a.date.compareTo(b.date);
+            if (cmp != 0) return cmp;
+            return _sameDayRank(a.type).compareTo(_sameDayRank(b.type));
+          });
 
     var qty = 0.0;
     for (final tx in eligible) {
@@ -192,14 +191,13 @@ final class DividendsAnalyticsService {
   }
 
   static int _sameDayRank(TransactionType type) => switch (type) {
-        TransactionType.compra || TransactionType.aporte => 0,
-        TransactionType.bonificacao ||
-        TransactionType.desdobramento ||
-        TransactionType.grupamento =>
-          1,
-        TransactionType.venda || TransactionType.retirada => 2,
-        _ => 3,
-      };
+    TransactionType.compra || TransactionType.aporte => 0,
+    TransactionType.bonificacao ||
+    TransactionType.desdobramento ||
+    TransactionType.grupamento => 1,
+    TransactionType.venda || TransactionType.retirada => 2,
+    _ => 3,
+  };
 
   DividendsSummaryEntity computeSummary({
     required List<PortfolioAssetEntity> assets,
@@ -211,7 +209,11 @@ final class DividendsAnalyticsService {
     final refNow = (now ?? DateTime.now().toUtc());
     final currentYear = year ?? refNow.year;
     final previousYear = compareYear ?? (currentYear - 1);
-    final twelveMonthsAgo = DateTime.utc(refNow.year - 1, refNow.month, refNow.day);
+    final twelveMonthsAgo = DateTime(
+      refNow.year - 1,
+      refNow.month,
+      refNow.day.clamp(1, DateTime(refNow.year - 1, refNow.month + 1, 0).day),
+    );
 
     final incomeTxs = transactions
         .where((tx) => tx.group == TransactionGroup.renda || tx.type.isIncome)
@@ -220,8 +222,7 @@ final class DividendsAnalyticsService {
       for (final tx in incomeTxs)
         if (tx.parsedDate != null) tx.parsedDate!.year,
       currentYear,
-    }.toList()
-      ..sort((a, b) => b.compareTo(a));
+    }.toList()..sort((a, b) => b.compareTo(a));
 
     var total12m = 0.0;
     var currentYearTotal = 0.0;
@@ -250,7 +251,7 @@ final class DividendsAnalyticsService {
         continue;
       }
 
-      if (!parsed.isBefore(twelveMonthsAgo) && !txDay.isAfter(today)) {
+      if (txDay.isAfter(twelveMonthsAgo) && !txDay.isAfter(today)) {
         total12m += value;
       }
 
@@ -274,8 +275,10 @@ final class DividendsAnalyticsService {
       }
     }
 
-    final announcedYearTotal =
-        announcedByMonth.fold<double>(0.0, (s, v) => s + v);
+    final announcedYearTotal = announcedByMonth.fold<double>(
+      0.0,
+      (s, v) => s + v,
+    );
 
     final monthlyAvg = total12m / 12.0;
     final yoyGrowth = previousYearTotal > 0
@@ -298,15 +301,14 @@ final class DividendsAnalyticsService {
     final effectiveWeightedDy = weightedDy > 0.01
         ? weightedDy
         : (totalBalance > 0 && total12m > 0
-            ? (total12m / totalBalance) * 100.0
-            : 0.0);
-    final effectiveProjectedAnnual =
-        projectedAnnual > 0.01 ? projectedAnnual : total12m;
+              ? (total12m / totalBalance) * 100.0
+              : 0.0);
+    final effectiveProjectedAnnual = projectedAnnual;
 
     final averageYoc = totalInvested > 0
         ? ((total12m > 0 ? total12m : effectiveProjectedAnnual) /
-                totalInvested) *
-            100.0
+                  totalInvested) *
+              100.0
         : 0.0;
 
     final monthlyComparison = List<MonthlyDividendComparison>.generate(
@@ -318,19 +320,20 @@ final class DividendsAnalyticsService {
       ),
     );
 
-    final payers = byTicker.entries
-        .map(
-          (entry) => DividendPayerRank(
-            ticker: entry.key,
-            assetClass: tickerClass[entry.key] ?? AssetClass.acoesBr,
-            totalBrl: entry.value,
-            sharePct: currentYearTotal > 0
-                ? (entry.value / currentYearTotal) * 100.0
-                : 0.0,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.totalBrl.compareTo(a.totalBrl));
+    final payers =
+        byTicker.entries
+            .map(
+              (entry) => DividendPayerRank(
+                ticker: entry.key,
+                assetClass: tickerClass[entry.key] ?? AssetClass.acoesBr,
+                totalBrl: entry.value,
+                sharePct: currentYearTotal > 0
+                    ? (entry.value / currentYearTotal) * 100.0
+                    : 0.0,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.totalBrl.compareTo(a.totalBrl));
 
     // Compute heatmap intensity levels 0..5 across all cells
     var maxCell = 0.0;
@@ -342,15 +345,17 @@ final class DividendsAnalyticsService {
 
     final heatmapRows = heatmapByTicker.entries.map((entry) {
       final values = entry.value;
-      final levels = values.map((v) {
-        if (v <= 0 || maxCell <= 0) return 0;
-        final ratio = v / maxCell;
-        if (ratio <= 0.20) return 1;
-        if (ratio <= 0.40) return 2;
-        if (ratio <= 0.60) return 3;
-        if (ratio <= 0.80) return 4;
-        return 5;
-      }).toList(growable: false);
+      final levels = values
+          .map((v) {
+            if (v <= 0 || maxCell <= 0) return 0;
+            final ratio = v / maxCell;
+            if (ratio <= 0.20) return 1;
+            if (ratio <= 0.40) return 2;
+            if (ratio <= 0.60) return 3;
+            if (ratio <= 0.80) return 4;
+            return 5;
+          })
+          .toList(growable: false);
       final total = values.fold<double>(0.0, (s, v) => s + v);
       return DividendHeatmapRow(
         ticker: entry.key,
@@ -358,8 +363,7 @@ final class DividendsAnalyticsService {
         monthlyLevels: levels,
         annualTotalBrl: total,
       );
-    }).toList()
-      ..sort((a, b) => b.annualTotalBrl.compareTo(a.annualTotalBrl));
+    }).toList()..sort((a, b) => b.annualTotalBrl.compareTo(a.annualTotalBrl));
 
     return DividendsSummaryEntity(
       referenceYear: currentYear,
@@ -400,12 +404,14 @@ final class DividendsAnalyticsService {
       if (group != null && tx.group != group) return false;
       if (normalizedQuery.isEmpty) return true;
 
-      final tickerMatch =
-          (tx.ticker ?? '').toLowerCase().contains(normalizedQuery);
+      final tickerMatch = (tx.ticker ?? '').toLowerCase().contains(
+        normalizedQuery,
+      );
       final notesMatch = tx.notes.toLowerCase().contains(normalizedQuery);
       final typeMatch = tx.type.label.toLowerCase().contains(normalizedQuery);
-      final classMatch =
-          tx.assetClass.label.toLowerCase().contains(normalizedQuery);
+      final classMatch = tx.assetClass.label.toLowerCase().contains(
+        normalizedQuery,
+      );
       return tickerMatch || notesMatch || typeMatch || classMatch;
     }).toList();
 

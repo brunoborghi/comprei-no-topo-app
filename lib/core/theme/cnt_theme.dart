@@ -1,6 +1,20 @@
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+abstract final class CntRadius {
+  static const compact = 6.0;
+  static const control = 8.0;
+  static const panel = 10.0;
+  static const card = 14.0;
+  static const overlay = 18.0;
+  static const smallCorners = BorderRadius.all(Radius.circular(compact));
+  static const controls = BorderRadius.all(Radius.circular(control));
+  static const panels = BorderRadius.all(Radius.circular(panel));
+  static const cards = BorderRadius.all(Radius.circular(card));
+  static const dialogs = BorderRadius.all(Radius.circular(overlay));
+  static const sheets = BorderRadius.vertical(top: Radius.circular(overlay));
+  static const fields = BorderRadius.vertical(top: Radius.circular(control));
+}
 
 /// Official Design Tokens for Comprei no Topo (Flutter Android, iOS & Web).
 /// Published from Flutter into `openspec/contracts/design-tokens.json`.
@@ -116,10 +130,10 @@ class CntColors extends ThemeExtension<CntColors> {
 
   /// Chart benchmark palette calibrated for Obsidian Dark.
   static const Color chartPortfolioLine = Color(0xFFA78BFA);
-  static const Color chartPortfolioFill = Color(0xFF8B5CF6);
+  static const Color chartPortfolioFill = chartPortfolioLine;
   static const Color benchmarkCdi = Color(0xFF2DD4BF);
   static const Color benchmarkIpca = Color(0xFFF59E0B);
-  static const Color benchmarkIbov = Color(0xFF34D399);
+  static const Color benchmarkIbov = Color(0xFFFFA579);
   static const Color benchmarkIfix = Color(0xFFFB7185);
   static const Color benchmarkSp500 = Color(0xFF60A5FA);
 
@@ -138,7 +152,7 @@ class CntColors extends ThemeExtension<CntColors> {
     return switch (key.toLowerCase()) {
       'cdi' => dark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488),
       'ipca' => dark ? const Color(0xFFF59E0B) : const Color(0xFFD97706),
-      'ibov' => dark ? const Color(0xFF34D399) : const Color(0xFF059669),
+      'ibov' => dark ? benchmarkIbov : const Color(0xFF9F4800),
       'ifix' => dark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
       'sp500' ||
       's&p 500' => dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
@@ -168,7 +182,7 @@ class CntColors extends ThemeExtension<CntColors> {
     canvas: Color(0xFF101114),
     surface: Color(0xFF16171C),
     card: Color(0xFF1C1D24),
-    elevated: Color(0xFF262830),
+    elevated: Color(0xFF20212A),
     fieldWell: Color(0xFF0C0D10),
     sidebar: Color(0xFF0C0D10),
     chrome: Color(0xFF0C0D10),
@@ -212,9 +226,9 @@ class CntColors extends ThemeExtension<CntColors> {
   static const CntColors light = CntColors(
     canvas: Color(0xFFF4F1EA),
     surface: Color(0xFFFBF8F2),
-    card: Color(0xFFFFFCF7),
-    elevated: Color(0xFFEBE6DC),
-    fieldWell: Color(0xFFF0EBE3),
+    card: Color(0xFFFFFFFF),
+    elevated: Color(0xFFF8F8FB),
+    fieldWell: Color(0xFFFAFAFC),
     sidebar: Color(0xFF16141A),
     chrome: Color(0xFF16141A),
     chromeText: Color(0xFFF4F4F5),
@@ -611,14 +625,11 @@ final class CntTheme {
   static CntTextStyles? _lightHighContrastTextsCache;
   static CntTextStyles? _darkHighContrastMobileTextsCache;
   static CntTextStyles? _lightHighContrastMobileTextsCache;
-  static String? _sansFamilyCache;
-  static String? _monoFamilyCache;
+  // Bundled, weight-specific IBM Plex assets registered in pubspec.yaml.
+  // No asynchronous font fetch or font-change notification during builds.
+  static String? get sansFontFamily => 'IBM Plex Sans';
 
-  static String? get sansFontFamily =>
-      _sansFamilyCache ??= GoogleFonts.ibmPlexSans().fontFamily;
-
-  static String? get monoFontFamily =>
-      _monoFamilyCache ??= GoogleFonts.ibmPlexMono().fontFamily;
+  static String? get monoFontFamily => 'IBM Plex Mono';
 
   static CntTextStyles get darkTextStyles =>
       _darkTextsCache ??= CntTextStyles.fromColors(
@@ -709,7 +720,7 @@ final class CntTheme {
     double? letterSpacing,
   }) {
     return TextStyle(
-      fontFamily: _sansFamilyCache,
+      fontFamily: sansFontFamily,
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -771,19 +782,41 @@ final class CntTheme {
     AppSemanticColors semantic,
     CntTextStyles texts,
   ) {
-    final baseText = GoogleFonts.ibmPlexSansTextTheme(
-      brightness == Brightness.dark
-          ? ThemeData.dark().textTheme
-          : ThemeData.light().textTheme,
-    ).apply(bodyColor: c.textPrimary, displayColor: c.textPrimary);
+    final baseText =
+        (brightness == Brightness.dark
+                ? ThemeData.dark().textTheme
+                : ThemeData.light().textTheme)
+            .apply(
+              fontFamily: sansFontFamily,
+              bodyColor: c.textPrimary,
+              displayColor: c.textPrimary,
+            );
 
+    // Keep a 2 dp keyboard focus indicator independent of the ink response.
+    WidgetStateProperty<BorderSide?> focusSide({
+      bool outline = false,
+      bool filled = false,
+    }) => WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.focused)) {
+        return BorderSide(
+          color: filled ? c.primaryButtonFg : c.focus,
+          width: 2,
+        );
+      }
+      if (!outline) return BorderSide.none;
+      return BorderSide(
+        color: states.contains(WidgetState.disabled)
+            ? c.borderStrong
+            : c.primary,
+      );
+    });
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       scaffoldBackgroundColor: c.canvas,
       canvasColor: c.canvas,
       dividerColor: c.borderSubtle,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: NoSplash.splashFactory,
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.primaryButtonBg,
@@ -808,13 +841,64 @@ final class CntTheme {
         backgroundColor: c.chrome,
         foregroundColor: c.chromeText,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.elevated,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: CntRadius.panels,
+          side: BorderSide(color: c.borderSubtle),
+        ),
+        textStyle: texts.body,
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: c.textPrimary,
+          minimumSize: const Size(44, 44),
+          visualDensity: VisualDensity.standard,
+          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
+        ).copyWith(side: focusSide()),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: c.primary,
+          textStyle: texts.bodySemiBold,
+          minimumSize: const Size(44, 44),
+          visualDensity: VisualDensity.standard,
+          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
+        ).copyWith(side: focusSide()),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: c.card,
+        elevation: 0,
+        indicatorColor: c.primarySoft,
+        indicatorShape: const RoundedRectangleBorder(
+          borderRadius: CntRadius.controls,
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? c.primary
+                : c.textSecondary,
+            size: 20,
+          ),
+        ),
+        height: 64,
+        labelTextStyle: WidgetStatePropertyAll(texts.labelSemiBold),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(3)),
+        ),
+        side: BorderSide(color: c.textSecondary, width: 1.5),
+        checkColor: WidgetStatePropertyAll(c.primaryButtonFg),
+      ),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         color: c.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: CntRadius.cards,
           side: BorderSide(color: c.borderSubtle, width: 1),
         ),
       ),
@@ -823,7 +907,7 @@ final class CntTheme {
         surfaceTintColor: Colors.transparent,
         backgroundColor: c.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: CntRadius.dialogs,
           side: BorderSide(color: c.borderStrong, width: 1),
         ),
       ),
@@ -831,13 +915,11 @@ final class CntTheme {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         backgroundColor: c.card,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: CntRadius.sheets),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.card,
+        fillColor: c.fieldWell,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
@@ -846,17 +928,21 @@ final class CntTheme {
         hintStyle: texts.label,
         labelStyle: texts.label,
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c.borderSubtle),
+        border: UnderlineInputBorder(
+          borderRadius: CntRadius.fields,
+          borderSide: BorderSide(color: c.textSecondary),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c.borderSubtle),
+        enabledBorder: UnderlineInputBorder(
+          borderRadius: CntRadius.fields,
+          borderSide: BorderSide(color: c.textSecondary),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: c.primary, width: 1.5),
+          borderRadius: CntRadius.fields,
+          borderSide: BorderSide(color: c.focus, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: CntRadius.fields,
+          borderSide: BorderSide(color: c.negative, width: 2),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -864,27 +950,24 @@ final class CntTheme {
           elevation: 0,
           backgroundColor: c.primaryButtonBg,
           foregroundColor: c.primaryButtonFg,
-          minimumSize: const Size(40, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          textStyle: texts.labelSemiBold.copyWith(color: c.primaryButtonFg),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
+          minimumSize: const Size(44, 44),
+          visualDensity: VisualDensity.standard,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          textStyle: texts.bodySemiBold,
+          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
+        ).copyWith(side: focusSide(filled: true)),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           elevation: 0,
-          backgroundColor: c.card,
-          foregroundColor: c.textPrimary,
-          minimumSize: const Size(40, 40),
+          backgroundColor: Colors.transparent,
+          foregroundColor: c.primary,
+          minimumSize: const Size(44, 44),
+          visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          side: BorderSide(color: c.borderSubtle),
-          textStyle: texts.labelSemiBold,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
+          textStyle: texts.bodySemiBold,
+          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
+        ).copyWith(side: focusSide(outline: true)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: c.primary,

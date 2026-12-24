@@ -2,7 +2,10 @@ import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_dividen
 import 'package:dio/dio.dart';
 
 abstract interface class AdminDividendRemoteDataSource {
-  Future<AdminDividendDiagnosis> fetchSources(String ticker);
+  Future<AdminDividendDiagnosis> fetchSources(
+    String ticker, {
+    CancelToken? cancelToken,
+  });
 
   Future<AdminDividendPreview> preview({
     required String ticker,
@@ -12,6 +15,7 @@ abstract interface class AdminDividendRemoteDataSource {
   Future<void> confirm({
     required String ticker,
     required String chosenSource,
+    required String version,
     bool acceptEventCap = false,
   });
 }
@@ -23,9 +27,18 @@ final class AdminDividendRemoteDataSourceImpl
   final Dio _dio;
 
   @override
-  Future<AdminDividendDiagnosis> fetchSources(String ticker) async {
+  Future<AdminDividendDiagnosis> fetchSources(
+    String ticker, {
+    CancelToken? cancelToken,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/admin/market/dividends/${Uri.encodeComponent(ticker)}/sources',
+      // Keep transport headroom above the 15-second server budget.
+      cancelToken: cancelToken,
+      options: Options(
+        receiveTimeout: const Duration(seconds: 45),
+        extra: const {'skipAutomaticRetry': true},
+      ),
     );
     return AdminDividendDiagnosis.fromJson(
       response.data ?? const <String, dynamic>{},
@@ -39,6 +52,10 @@ final class AdminDividendRemoteDataSourceImpl
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/admin/market/dividends/${Uri.encodeComponent(ticker)}/preview',
+      options: Options(
+        receiveTimeout: const Duration(seconds: 45),
+        extra: const {'skipAutomaticRetry': true},
+      ),
       data: {'chosenSource': chosenSource},
     );
     return AdminDividendPreview.fromJson(
@@ -50,14 +67,16 @@ final class AdminDividendRemoteDataSourceImpl
   Future<void> confirm({
     required String ticker,
     required String chosenSource,
+    required String version,
     bool acceptEventCap = false,
   }) async {
     await _dio.post<Map<String, dynamic>>(
       '/api/v1/admin/market/dividends/${Uri.encodeComponent(ticker)}/confirm',
-      data: {
-        'chosenSource': chosenSource,
-        'acceptEventCap': acceptEventCap,
-      },
+      options: Options(
+        headers: {'If-Match': '"$version"', 'Idempotency-Key': version},
+        extra: const {'skipAutomaticRetry': true},
+      ),
+      data: {'chosenSource': chosenSource, 'acceptEventCap': false},
     );
   }
 }

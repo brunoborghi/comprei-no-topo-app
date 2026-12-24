@@ -60,8 +60,9 @@ final class PortfolioTransactionModel {
       feesBrl: e.feesBrl,
       status: _clamp(e.status, 24),
       notes: _clamp(e.notes, 280),
-      customProductId:
-          e.customProductId != null ? _clamp(e.customProductId!, 64) : null,
+      customProductId: e.customProductId != null
+          ? _clamp(e.customProductId!, 64)
+          : null,
       yieldCurve: e.yieldCurve,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
@@ -114,14 +115,20 @@ final class PortfolioTransactionModel {
       date: _clamp(_readString(map['date'], fallback: '2026-01-01'), 10),
       group: txGroup.label,
       type: txType.label,
-      ticker: map['ticker'] is String && (map['ticker'] as String).trim().isNotEmpty
+      ticker:
+          map['ticker'] is String && (map['ticker'] as String).trim().isNotEmpty
           ? _clamp(map['ticker'] as String, 24)
           : null,
       assetClass: AssetClass.fromContract(map['assetClass'] as String?).label,
-      quantity: map['quantity'] is num ? (map['quantity'] as num).toDouble() : null,
-      unitPrice:
-          map['unitPrice'] is num ? (map['unitPrice'] as num).toDouble() : null,
-      totalBrl: map['totalBrl'] is num ? (map['totalBrl'] as num).toDouble() : 0.0,
+      quantity: map['quantity'] is num
+          ? (map['quantity'] as num).toDouble()
+          : null,
+      unitPrice: map['unitPrice'] is num
+          ? (map['unitPrice'] as num).toDouble()
+          : null,
+      totalBrl: map['totalBrl'] is num
+          ? (map['totalBrl'] as num).toDouble()
+          : 0.0,
       feesBrl: map['feesBrl'] is num ? (map['feesBrl'] as num).toDouble() : 0.0,
       status: _clamp(_readString(map['status'], fallback: 'Confirmado'), 24),
       notes: _clamp(_readString(map['notes'], fallback: ''), 280),
@@ -158,29 +165,36 @@ final class PortfolioTransactionModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'ownerId': ownerId,
-        'date': date,
-        'group': group,
-        'type': type,
-        'ticker': ticker,
-        'assetClass': assetClass,
-        'quantity': quantity,
-        'unitPrice': unitPrice,
-        'totalBrl': totalBrl,
-        'feesBrl': feesBrl,
-        'status': status,
-        'notes': notes,
-        'customProductId': customProductId,
-        'yieldCurve': yieldCurve != null
-            ? PortfolioAssetModel.yieldCurveToMap(yieldCurve!)
-            : null,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'ownerId': ownerId,
+    'date': date,
+    'group': group,
+    'type': type,
+    'ticker': ticker,
+    'assetClass': assetClass,
+    'quantity': quantity,
+    'unitPrice': unitPrice,
+    'totalBrl': totalBrl,
+    'feesBrl': feesBrl,
+    'status': status,
+    'notes': notes,
+    'customProductId': customProductId,
+    'yieldCurve': yieldCurve != null
+        ? PortfolioAssetModel.yieldCurveToMap(yieldCurve!)
+        : null,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
-  PortfolioTransactionEntity toEntity() {
+  PortfolioTransactionEntity toEntity({
+    CurrencyCode currency = CurrencyCode.brl,
+    String? externalId,
+    double? eventFactor,
+  }) {
     return PortfolioTransactionEntity(
+      currency: currency,
+      externalId: externalId,
+      eventFactor: eventFactor,
       id: id,
       ownerId: ownerId,
       date: date,

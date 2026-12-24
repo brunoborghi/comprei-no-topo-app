@@ -121,7 +121,7 @@ void main() {
         return Success(
           MarketQuotesBatchEntity(
             quotes: {
-              'B3SA3': LiveQuoteEntity(
+              'B3SA3': LiveQuoteEntity(clock:const {'operational':true},
                 ticker: 'B3SA3',
                 price: 12.50,
                 changePct: 1.8,
@@ -129,7 +129,7 @@ void main() {
                 source: 'yahoo',
                 updatedAt: DateTime.utc(2026, 12, 20),
               ),
-              'ROXO34': LiveQuoteEntity(
+              'ROXO34': LiveQuoteEntity(clock:const {'operational':true},
                 ticker: 'ROXO34',
                 price: 12.22,
                 changePct: 2.1,

@@ -141,12 +141,12 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         const SizedBox(height: 8),
         if (widget.isMobile)
           SizedBox(
-            height: 76,
+            height: 40 + MediaQuery.textScalerOf(context).scale(60),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: tiles.length,
               separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (_, i) => SizedBox(width: 175, child: tiles[i]),
+              itemBuilder: (_, i) => SizedBox(width: 196, child: tiles[i]),
             ),
           )
         else
@@ -277,8 +277,8 @@ class _MacroStripTile extends StatelessWidget {
             CntFormat.isPlausibleMarketPrice(spec.symbol, rawPrice)
         ? rawPrice
         : null;
-    final change = price == null ? 0.0 : (quote?.changePct ?? 0);
-    final deltaColor = change >= 0 ? c.positive : c.negative;
+    final change = price == null ? null : quote?.changePct;
+    final deltaColor = change == null || change == 0 ? c.textSecondary : change > 0 ? c.positive : c.negative;
     final flashColor = flashDir > 0
         ? c.positive.withValues(alpha: 0.16)
         : flashDir < 0
@@ -325,24 +325,29 @@ class _MacroStripTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    formattedPrice,
-                    style: t.tableValue.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formattedPrice,
+                      style: t.tableValue.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  Text(
-                    AppFormatters.percent(change),
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: deltaColor,
+                    Text(
+                      change == null ? '—' : AppFormatters.percent(change),
+                      style: t.micro.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: deltaColor,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

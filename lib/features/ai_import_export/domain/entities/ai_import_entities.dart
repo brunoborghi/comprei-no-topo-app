@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:equatable/equatable.dart';
@@ -21,13 +22,13 @@ final class AiStatusEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        configured,
-        primaryModel,
-        fallbackModel,
-        primaryInCooldown,
-        tier,
-        cacheEntries,
-      ];
+    configured,
+    primaryModel,
+    fallbackModel,
+    primaryInCooldown,
+    tier,
+    cacheEntries,
+  ];
 }
 
 final class AiAssetAnalysisEntity extends Equatable {
@@ -57,17 +58,17 @@ final class AiAssetAnalysisEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        summary,
-        strengths,
-        risks,
-        valuationRead,
-        dividendRead,
-        verdictLabel,
-        generatedAt,
-        model,
-        usedFallback,
-        cached,
-      ];
+    summary,
+    strengths,
+    risks,
+    valuationRead,
+    dividendRead,
+    verdictLabel,
+    generatedAt,
+    model,
+    usedFallback,
+    cached,
+  ];
 }
 
 final class AiMarketBriefingEntity extends Equatable {
@@ -97,17 +98,17 @@ final class AiMarketBriefingEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        headline,
-        summary,
-        sentiment,
-        macroHighlights,
-        portfolioImpact,
-        watchToday,
-        generatedAt,
-        model,
-        usedFallback,
-        cached,
-      ];
+    headline,
+    summary,
+    sentiment,
+    macroHighlights,
+    portfolioImpact,
+    watchToday,
+    generatedAt,
+    model,
+    usedFallback,
+    cached,
+  ];
 }
 
 final class ParsedSheetData extends Equatable {
@@ -155,15 +156,15 @@ final class ImportSheetMappingEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        sheetName,
-        category,
-        confidence,
-        notes,
-        currency,
-        defaultAssetClass,
-        defaultTransactionType,
-        columnMap,
-      ];
+    sheetName,
+    category,
+    confidence,
+    notes,
+    currency,
+    defaultAssetClass,
+    defaultTransactionType,
+    columnMap,
+  ];
 }
 
 final class ImportProposalEntity extends Equatable {
@@ -185,13 +186,13 @@ final class ImportProposalEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        detectedSource,
-        summary,
-        sheets,
-        model,
-        usedFallback,
-        generatedAt,
-      ];
+    detectedSource,
+    summary,
+    sheets,
+    model,
+    usedFallback,
+    generatedAt,
+  ];
 }
 
 enum ImportMatchStatus {
@@ -204,6 +205,7 @@ enum ImportMatchStatus {
 }
 
 enum ImportRowAction {
+  revisar('Escolha uma ação'),
   importar('Importar'),
   mesclar('Mesclar'),
   ignorar('Ignorar');
@@ -234,6 +236,7 @@ final class ImportPreviewRowEntity extends Equatable {
     this.currency = CurrencyCode.brl,
     this.externalId,
     this.eventFactor,
+    this.isConversion = false,
   });
 
   final String rowId;
@@ -253,6 +256,33 @@ final class ImportPreviewRowEntity extends Equatable {
   final CurrencyCode currency;
   final String? externalId;
   final double? eventFactor;
+  final bool isConversion;
+  PortfolioTransactionEntity toImportTransaction(
+    String ownerId,
+    DateTime now,
+  ) => PortfolioTransactionEntity(
+    id: rowId,
+    ownerId: ownerId,
+    date: date,
+    group: importGroup,
+    type: type,
+    ticker: ticker,
+    assetClass: assetClass,
+    quantity: quantity,
+    unitPrice: unitPrice,
+    totalBrl: totalBrl,
+    feesBrl: feesBrl,
+    status: 'Confirmado',
+    notes: notes,
+    yieldCurve: yieldCurve,
+    currency: currency,
+    externalId: externalId,
+    eventFactor: eventFactor,
+    createdAt: now,
+    updatedAt: now,
+  );
+  TransactionGroup get importGroup =>
+      isConversion ? TransactionGroup.conversao : type.defaultGroup;
   final ImportMatchStatus matchStatus;
   final ImportRowAction action;
   final String reason;
@@ -294,6 +324,7 @@ final class ImportPreviewRowEntity extends Equatable {
       currency: currency ?? this.currency,
       externalId: externalId ?? this.externalId,
       eventFactor: eventFactor ?? this.eventFactor,
+      isConversion: isConversion,
       matchStatus: matchStatus ?? this.matchStatus,
       action: action ?? this.action,
       reason: reason ?? this.reason,
@@ -302,27 +333,28 @@ final class ImportPreviewRowEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        rowId,
-        sheetName,
-        category,
-        ticker,
-        name,
-        date,
-        type,
-        assetClass,
-        quantity,
-        unitPrice,
-        totalBrl,
-        feesBrl,
-        notes,
-        yieldCurve,
-        currency,
-        externalId,
-        eventFactor,
-        matchStatus,
-        action,
-        reason,
-      ];
+    rowId,
+    sheetName,
+    category,
+    ticker,
+    name,
+    date,
+    type,
+    assetClass,
+    quantity,
+    unitPrice,
+    totalBrl,
+    feesBrl,
+    notes,
+    yieldCurve,
+    currency,
+    externalId,
+    eventFactor,
+    isConversion,
+    matchStatus,
+    action,
+    reason,
+  ];
 }
 
 enum ExportFormat {
@@ -330,7 +362,7 @@ enum ExportFormat {
   csvPosicoes('CSV PT-BR — Posições'),
   csvExtrato('CSV PT-BR — Extrato'),
   csvProventos('CSV PT-BR — Proventos'),
-  jsonBackup('Backup Completo (.json)');
+  jsonBackup('Backup da carteira (.json)');
 
   const ExportFormat(this.label);
   final String label;

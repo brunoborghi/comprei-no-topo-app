@@ -1,0 +1,7 @@
+base;consulta;data;modo;resultado;candidatos;acao
+sintetica;NOV3;2025-01-01;sem praca;ambiguous;1|3;solicitar praca
+sintetica;NOV3;2025-01-01;B3;resolved;1;manter ON
+sintetica;NOV3;2025-01-01;NYSE;resolved;3;manter USD
+sintetica;AB;2025-01-01;legado B3;quarantined;1|2;revisao manual
+sintetica;ANT3;2025-01-01;exato;unknown;;nao anexar a serie
+sintetica;PETR4 USD;2026-12-23;B3;quarantined;cnt:br:002;revisar moeda

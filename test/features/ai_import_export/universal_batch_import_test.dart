@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+
 import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -25,6 +29,7 @@ class _MockPortfolioRepository extends Mock implements PortfolioRepository {}
 void main() {
   setUpAll(() {
     registerFallbackValue(Uint8List(0));
+    registerFallbackValue(const ImportWindow('stub', 1, 0, 0, []));
   });
 
   const registry = ImportPresetRegistry();
@@ -184,12 +189,25 @@ void main() {
 
       // USD Stock with full fractional precision
       expect(rows[2].currency, CurrencyCode.usd);
+      expect(rows[2].reason, contains('Total em USD'));
       expect(rows[2].assetClass, AssetClass.stocksEua);
       expect(rows[2].quantity, closeTo(2.3456, 1e-6));
 
       // Conversão Saída -> Venda, Entrada -> Compra
       expect(rows[3].type, TransactionType.venda);
       expect(rows[4].type, TransactionType.compra);
+      for (final row in rows.skip(3).take(2)) {
+        final tx = row.copyWith().toImportTransaction(
+          'test',
+          DateTime.utc(2026),
+        );
+        expect(tx.group.label, 'Conversão');
+        expect(
+          TransactionGroup.fromContract(tx.group.label),
+          TransactionGroup.conversao,
+        );
+      }
+      expect(rows[0].importGroup, TransactionGroup.negociacao);
 
       // Desdobramento with totalBrl == 0 and eventFactor == 3
       expect(rows[5].type, TransactionType.desdobramento);
@@ -261,189 +279,300 @@ void main() {
       expect(rows.first.externalId, 'inv10:1');
     });
 
-    test('rejects positions-only and dividends-only CSVs (Movimentações-Only)', () {
-      const positionsSheet = ParsedSheetData(
-        sheetName: 'carteira_investidor10_posicoes.csv',
-        headers: ['ticker', 'nome_ativo', 'preco_medio', 'saldo_brl', 'sinal_compra'],
-        rows: [
-          {'ticker': 'PETR4', 'preco_medio': '35.00', 'saldo_brl': '3500.00'},
-        ],
-      );
-      const dividendsSheet = ParsedSheetData(
-        sheetName: 'carteira_investidor10_proventos.csv',
-        headers: ['ticker', 'data_com', 'data_pagamento', 'valor_liquido'],
-        rows: [
-          {'ticker': 'PETR4', 'data_com': '2026-01-10', 'data_pagamento': '2026-02-10', 'valor_liquido': '42.00'},
-        ],
-      );
+    test(
+      'rejects positions-only and dividends-only CSVs (Movimentações-Only)',
+      () {
+        const positionsSheet = ParsedSheetData(
+          sheetName: 'carteira_investidor10_posicoes.csv',
+          headers: [
+            'ticker',
+            'nome_ativo',
+            'preco_medio',
+            'saldo_brl',
+            'sinal_compra',
+          ],
+          rows: [
+            {'ticker': 'PETR4', 'preco_medio': '35.00', 'saldo_brl': '3500.00'},
+          ],
+        );
+        const dividendsSheet = ParsedSheetData(
+          sheetName: 'carteira_investidor10_proventos.csv',
+          headers: ['ticker', 'data_com', 'data_pagamento', 'valor_liquido'],
+          rows: [
+            {
+              'ticker': 'PETR4',
+              'data_com': '2026-01-10',
+              'data_pagamento': '2026-02-10',
+              'valor_liquido': '42.00',
+            },
+          ],
+        );
 
-      expect(
-        registry.tryDetect(
-          sheets: const [positionsSheet],
+        expect(
+          registry.tryDetect(
+            sheets: const [positionsSheet],
+            existingSnapshot: const PortfolioSnapshot(),
+          ),
+          isA<PresetRejectedFile>(),
+        );
+        expect(
+          registry.tryDetect(
+            sheets: const [dividendsSheet],
+            existingSnapshot: const PortfolioSnapshot(),
+          ),
+          isA<PresetRejectedFile>(),
+        );
+      },
+    );
+
+    test(
+      'returns null for generic broker CSV so universal AI fallback runs',
+      () {
+        const genericSheet = ParsedSheetData(
+          sheetName: 'extrato_corretora_x.csv',
+          headers: ['Data Negocio', 'Papel', 'C/V', 'Qtd', 'Preco', 'Total'],
+          rows: [
+            {
+              'Data Negocio': '10/01/2026',
+              'Papel': 'WEGE3',
+              'C/V': 'C',
+              'Qtd': '10',
+              'Preco': '50,00',
+              'Total': '500,00',
+            },
+          ],
+        );
+
+        final outcome = registry.tryDetect(
+          sheets: const [genericSheet],
           existingSnapshot: const PortfolioSnapshot(),
-        ),
-        isA<PresetRejectedFile>(),
-      );
-      expect(
-        registry.tryDetect(
-          sheets: const [dividendsSheet],
-          existingSnapshot: const PortfolioSnapshot(),
-        ),
-        isA<PresetRejectedFile>(),
-      );
-    });
+        );
 
-    test('returns null for generic broker CSV so universal AI fallback runs', () {
-      const genericSheet = ParsedSheetData(
-        sheetName: 'extrato_corretora_x.csv',
-        headers: ['Data Negocio', 'Papel', 'C/V', 'Qtd', 'Preco', 'Total'],
-        rows: [
-          {'Data Negocio': '10/01/2026', 'Papel': 'WEGE3', 'C/V': 'C', 'Qtd': '10', 'Preco': '50,00', 'Total': '500,00'},
-        ],
-      );
-
-      final outcome = registry.tryDetect(
-        sheets: const [genericSheet],
-        existingSnapshot: const PortfolioSnapshot(),
-      );
-
-      expect(outcome, isNull);
-    });
+        expect(outcome, isNull);
+      },
+    );
   });
 
   group('SmartImportBloc chunked batch commit', () {
-    test('splits 850 rows (including zero-cost split) into 3 API batch chunks', () async {
-      final aiRepo = _MockAiImportExportRepository();
-      final recordUc = _MockRecordTransactionUseCase();
-      final portfolioRepo = _MockPortfolioRepository();
-
-      final rows = List.generate(850, (i) {
-        if (i == 849) {
-          return {
-            'id_movimentacao': '${i + 1}',
-            'data': '2025-06-01',
-            'ticker': 'BPAC11',
-            'classe_ativo': 'Ações BR',
-            'tipo_operacao': 'Desdobramento',
-            'efeito_na_quantidade': 'Entrada',
-            'quantidade': '10',
-            'preco_unitario': '0',
-            'valor_total': '0',
-            'moeda': 'BRL',
-            'fator_multiplicador': '2',
-          };
-        }
-        return {
-          'id_movimentacao': '${i + 1}',
-          'data': '2025-01-10',
-          'ticker': 'ITUB4',
-          'classe_ativo': 'Ações BR',
-          'tipo_operacao': 'Compra',
-          'efeito_na_quantidade': 'Entrada',
-          'quantidade': '1',
-          'preco_unitario': '30.00',
-          'valor_total': '30.00',
-          'moeda': 'BRL',
-        };
-      });
-
+    test('cancelamento descarta erro tardio da leitura', () async {
+      final repo = _MockAiImportExportRepository();
+      final pending = Completer<Result<ParsedFileOutcome>>();
       when(
-        () => aiRepo.parseLocalFile(
+        () => repo.parseLocalFile(
           fileName: any(named: 'fileName'),
           bytes: any(named: 'bytes'),
         ),
-      ).thenAnswer(
-        (_) async => Success(
-          ParsedFileOutcome(
-            fileName: 'mov.csv',
-            fileType: 'csv',
-            sheets: [
-              ParsedSheetData(
-                sheetName: 'mov.csv',
-                headers: const [
-                  'id_movimentacao',
-                  'data',
-                  'ticker',
-                  'classe_ativo',
-                  'tipo_operacao',
-                  'efeito_na_quantidade',
-                  'quantidade',
-                  'preco_unitario',
-                  'valor_total',
-                  'moeda',
-                  'fator_multiplicador',
-                ],
-                rows: rows,
-              ),
-            ],
-          ),
-        ),
-      );
-
-      final chunkSizes = <int>[];
-      when(
-        () => portfolioRepo.importTransactionsBatch(
-          ownerId: any(named: 'ownerId'),
-          isAuthenticated: any(named: 'isAuthenticated'),
-          transactions: any(named: 'transactions'),
-        ),
-      ).thenAnswer((inv) async {
-        final txs =
-            inv.namedArguments[#transactions] as List<PortfolioTransactionEntity>;
-        chunkSizes.add(txs.length);
-        return Success(
-          PortfolioBatchImportResultEntity(
-            importedCount: txs.length,
-            skippedDuplicatesCount: 0,
-            consolidatedAssetsCount: 2,
-          ),
-        );
-      });
-
+      ).thenAnswer((_) => pending.future);
       final bloc = SmartImportBloc(
-        aiRepo,
+        repo,
         const ImportDeduplicationService(),
-        recordUc,
-        portfolioRepo,
+        _MockRecordTransactionUseCase(),
+        _MockPortfolioRepository(),
       );
-
       bloc.add(
         SmartImportFileSelected(
-          fileName: 'mov.csv',
+          fileName: 'cancelado.csv',
           bytes: Uint8List(0),
           existingSnapshot: const PortfolioSnapshot(),
         ),
       );
-
-      await expectLater(
-        bloc.stream,
-        emitsThrough(isA<SmartImportReviewingProposal>()),
-      );
-
-      bloc.add(
-        const SmartImportCommitRequested(
-          ownerId: 'uid-1',
-          isAuthenticated: true,
-          currentSnapshot: PortfolioSnapshot(),
-        ),
-      );
-
-      await expectLater(
-        bloc.stream,
-        emitsThrough(
-          const SmartImportCompleted(importedCount: 850, ignoredCount: 0),
-        ),
-      );
-
-      expect(chunkSizes, [400, 400, 50]);
-      verifyNever(
-        () => aiRepo.analyzeImportWithAi(
-          fileName: any(named: 'fileName'),
-          fileType: any(named: 'fileType'),
-          sheets: any(named: 'sheets'),
-        ),
-      );
+      await bloc.stream.firstWhere((s) => s is SmartImportReadingFile);
+      bloc.add(const SmartImportReset());
+      await bloc.stream.firstWhere((s) => s is SmartImportIdle);
+      pending.complete(const Err(ServerFailure(message: 'erro tardio')));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state, isA<SmartImportIdle>());
       await bloc.close();
     });
+    for (final mode in ['fail', 'success', 'resume', 'stop']) {
+      final fail = mode == 'fail';
+      final resume = mode == 'resume';
+      final stop = mode == 'stop';
+      final snapshot = PortfolioSnapshot(
+        revision: resume ? 2 : 0,
+        importEpoch: resume ? 0 : 7,
+      );
+      test(
+        '$mode splits 850 rows (including zero-cost split) into 3 API batch chunks',
+        () async {
+          final aiRepo = _MockAiImportExportRepository();
+          final recordUc = _MockRecordTransactionUseCase();
+          final portfolioRepo = _MockPortfolioRepository();
+
+          final rows = List.generate(850, (i) {
+            if (i == 849) {
+              return {
+                'id_movimentacao': '${i + 1}',
+                'data': '2025-06-01',
+                'ticker': 'BPAC11',
+                'classe_ativo': 'Ações BR',
+                'tipo_operacao': 'Desdobramento',
+                'efeito_na_quantidade': 'Entrada',
+                'quantidade': '10',
+                'preco_unitario': '0',
+                'valor_total': '0',
+                'moeda': 'BRL',
+                'fator_multiplicador': '2',
+              };
+            }
+            return {
+              'id_movimentacao': '${i + 1}',
+              'data': '2025-01-10',
+              'ticker': 'ITUB4',
+              'classe_ativo': 'Ações BR',
+              'tipo_operacao': 'Compra',
+              'efeito_na_quantidade': 'Entrada',
+              'quantidade': '1',
+              'preco_unitario': '30.00',
+              'valor_total': '30.00',
+              'moeda': 'BRL',
+            };
+          });
+
+          when(
+            () => aiRepo.parseLocalFile(
+              fileName: any(named: 'fileName'),
+              bytes: any(named: 'bytes'),
+            ),
+          ).thenAnswer(
+            (_) async => Success(
+              ParsedFileOutcome(
+                fileName: 'mov.csv',
+                fileType: 'csv',
+                sheets: [
+                  ParsedSheetData(
+                    sheetName: 'mov.csv',
+                    headers: const [
+                      'id_movimentacao',
+                      'data',
+                      'ticker',
+                      'classe_ativo',
+                      'tipo_operacao',
+                      'efeito_na_quantidade',
+                      'quantidade',
+                      'preco_unitario',
+                      'valor_total',
+                      'moeda',
+                      'fator_multiplicador',
+                    ],
+                    rows: rows,
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          final chunkSizes = <int>[];
+          late final SmartImportBloc bloc;
+          when(() => portfolioRepo.importProgress('uid-1', any())).thenAnswer(
+            (_) async => resume ? const ImportCheckpoint(850, 800, 0, 2) : null,
+          );
+          when(
+            () => portfolioRepo.importTransactionsBatch(
+              window: any(named: 'window'),
+              ownerId: any(named: 'ownerId'),
+              isAuthenticated: any(named: 'isAuthenticated'),
+              transactions: any(named: 'transactions'),
+            ),
+          ).thenAnswer((inv) async {
+            final txs =
+                inv.namedArguments[#transactions]
+                    as List<PortfolioTransactionEntity>;
+            final window = inv.namedArguments[#window] as ImportWindow;
+            expect(window.index, resume ? 2 : chunkSizes.length);
+            expect(window.revision, window.index);
+            expect(window.total, 850);
+            expect(window.id.startsWith('r7_'), !resume);
+            chunkSizes.add(txs.length);
+            if (stop) {
+              bloc.add(const SmartImportStopRequested());
+              await Future<void>.delayed(Duration.zero);
+            }
+            if (fail && chunkSizes.length == 2) {
+              return const Err(ServerFailure(message: 'erro sintético'));
+            }
+            return Success(
+              PortfolioBatchImportResultEntity(
+                importedCount: txs.length,
+                skippedDuplicatesCount: 0,
+                consolidatedAssetsCount: 2,
+              ),
+            );
+          });
+
+          bloc = SmartImportBloc(
+            aiRepo,
+            const ImportDeduplicationService(),
+            recordUc,
+            portfolioRepo,
+          );
+
+          bloc.add(
+            SmartImportFileSelected(
+              fileName: 'mov.csv',
+              ownerId: 'uid-1',
+              bytes: Uint8List(0),
+              existingSnapshot: snapshot,
+            ),
+          );
+
+          await expectLater(
+            bloc.stream,
+            emitsThrough(isA<SmartImportReviewingProposal>()),
+          );
+
+          bloc.add(
+            SmartImportCommitRequested(
+              ownerId: 'uid-1',
+              isAuthenticated: true,
+              currentSnapshot: snapshot,
+            ),
+          );
+
+          await expectLater(
+            bloc.stream,
+            emitsThrough(
+              stop
+                  ? isA<SmartImportError>().having(
+                      (e) => e.message,
+                      'stop',
+                      contains('450 não enviados'),
+                    )
+                  : fail
+                  ? isA<SmartImportError>()
+                        .having((e) => e.refresh, 'refresh', true)
+                        .having(
+                          (e) => e.message,
+                          'message',
+                          contains('Lote 2 de 3 sem confirmação. 400'),
+                        )
+                  : const SmartImportCompleted(
+                      importedCount: 850,
+                      ignoredCount: 0,
+                    ),
+            ),
+          );
+
+          expect(
+            chunkSizes,
+            stop
+                ? [400]
+                : resume
+                ? [50]
+                : fail
+                ? [400, 400]
+                : [400, 400, 50],
+          );
+          verifyNever(
+            () => aiRepo.analyzeImportWithAi(
+              fileName: any(named: 'fileName'),
+              fileType: any(named: 'fileType'),
+              sheets: any(named: 'sheets'),
+            ),
+          );
+          await bloc.close();
+        },
+      );
+    }
   });
 }

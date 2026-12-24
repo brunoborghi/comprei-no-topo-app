@@ -11,6 +11,7 @@ final class RiskCerradoState extends Equatable {
     this.contributionBrl = 5000.0,
     this.summary,
     this.errorMessage,
+    this.notesStatus = "local",
     this.selicRefPct,
   });
 
@@ -18,44 +19,82 @@ final class RiskCerradoState extends Equatable {
   final double contributionBrl;
   final RiskMetricsSummary? summary;
   final String? errorMessage;
+  final String notesStatus;
   final double? selicRefPct;
 
   @override
   List<Object?> get props => [
-        cerradoNotes,
-        contributionBrl,
-        summary,
-        errorMessage,
-        selicRefPct,
-      ];
+    cerradoNotes,
+    contributionBrl,
+    summary,
+    errorMessage,
+    notesStatus,
+    selicRefPct,
+  ];
 }
 
 @injectable
 class RiskCerradoCubit extends Cubit<RiskCerradoState> {
   RiskCerradoCubit(this._service, this._notesRepository)
-      : super(
-          RiskCerradoState(
-            cerradoNotes: _notesRepository.readLocalNotes(),
-          ),
-        );
+    : super(const RiskCerradoState());
 
+  int _session = 0;
+  bool _saving = false;
   final RiskCerradoService _service;
   final CerradoNotesRepository _notesRepository;
 
   List<PortfolioAssetEntity> _assets = const [];
-  String _ownerId = 'guest';
+  String _ownerId = '';
   bool _isAuthenticated = false;
   double? _selicRefPct;
 
+  Map? _report;
   void syncPortfolio({
+    Map? report,
     required List<PortfolioAssetEntity> assets,
     required String ownerId,
     required bool isAuthenticated,
   }) {
+    final changed = _ownerId != ownerId || isAuthenticated != _isAuthenticated;
+    if (changed) {
+      _session++;
+      _saving = false;
+      emit(
+        RiskCerradoState(
+          cerradoNotes: _notesRepository.readLocalNotes(ownerId: ownerId),
+        ),
+      );
+    }
+    _report = report;
     _assets = assets;
     _ownerId = ownerId;
     _isAuthenticated = isAuthenticated;
     _recompute();
+    if (changed && isAuthenticated) refreshNotes();
+  }
+
+  Future<void> refreshNotes() async {
+    final repo = _notesRepository;
+    if (!_isAuthenticated ||
+        repo is! RemoteCerradoNotes ||
+        _saving ||
+        isClosed) {
+      return;
+    }
+    final session = ++_session;
+    final local = state.cerradoNotes;
+    _recompute(status: 'loading');
+    try {
+      final remote = await (repo as RemoteCerradoNotes).readConfirmed(_ownerId);
+      if (isClosed || session != _session) return;
+      final offer = remote.isEmpty && local.isNotEmpty;
+      _recompute(
+        notes: offer ? local : remote,
+        status: offer ? 'legacy' : 'confirmed',
+      );
+    } catch (_) {
+      if (!isClosed && session == _session) _recompute(status: 'offline');
+    }
   }
 
   void setSelicRef(double? selicPct) {
@@ -65,79 +104,103 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
     _recompute();
   }
 
-  double get _computeSelic =>
-      _selicRefPct ?? RiskCerradoService.defaultSelicRefPct;
-
   void setContribution(double amountBrl) {
-    final safe = amountBrl < 0 ? 0.0 : amountBrl;
+    final safe = !amountBrl.isFinite || amountBrl < 0 ? 0.0 : amountBrl;
     emit(
       RiskCerradoState(
         cerradoNotes: state.cerradoNotes,
+        notesStatus: state.notesStatus,
         contributionBrl: safe,
         selicRefPct: _selicRefPct,
         summary: _service.compute(
+          report: _report,
           assets: _assets,
           cerradoNotes: state.cerradoNotes,
           newContributionBrl: safe,
-          selicRefPct: _computeSelic,
+          selicRefPct: _selicRefPct,
         ),
       ),
     );
   }
 
-  Future<void> updateNote(String ticker, int note) async {
-    final key = ticker.toUpperCase();
-    final updated = Map<String, int>.from(state.cerradoNotes)
-      ..[key] = note.clamp(1, 10);
+  List<CerradoAssetAllocation> preview(Map<String, int> notes) =>
+      _service.computeCerradoContribution(
+        assets: _assets,
+        cerradoNotes: notes,
+        newContributionBrl: state.contributionBrl,
+      );
 
-    emit(
-      RiskCerradoState(
-        cerradoNotes: updated,
-        contributionBrl: state.contributionBrl,
-        selicRefPct: _selicRefPct,
-        summary: _service.compute(
-          assets: _assets,
-          cerradoNotes: updated,
-          newContributionBrl: state.contributionBrl,
-          selicRefPct: _computeSelic,
-        ),
-      ),
-    );
-
-    final result = await _notesRepository.saveNotes(
-      ownerId: _ownerId,
-      isAuthenticated: _isAuthenticated,
-      notes: updated,
-    );
-    if (isClosed) return;
-
-    result.fold(
-      onSuccess: (_) {},
-      onFailure: (failure) {
-        emit(
-          RiskCerradoState(
-            cerradoNotes: updated,
-            contributionBrl: state.contributionBrl,
+  Future<bool> saveDraft(Map<String, int> notes) async {
+    if (_saving ||
+        _ownerId.isEmpty ||
+        isClosed ||
+        state.notesStatus == 'loading' ||
+        state.notesStatus == 'offline') {
+      return false;
+    }
+    final instruments = <String, Set<String>>{};
+    for (final asset in _assets) {
+      instruments
+          .putIfAbsent(asset.ticker.toUpperCase(), () => {})
+          .add(asset.customProductId ?? asset.assetClass.label);
+    }
+    if (instruments.values.any((ids) => ids.length > 1)) return false;
+    final session = _session;
+    _saving = true;
+    try {
+      final result = await _notesRepository.saveNotes(
+        ownerId: _ownerId,
+        isAuthenticated: _isAuthenticated,
+        notes: {
+          ...state.cerradoNotes,
+          for (final entry in notes.entries)
+            entry.key.toUpperCase(): entry.value.clamp(1, 10),
+        },
+      );
+      if (isClosed || session != _session) return false;
+      final confirmed = result.dataOrNull;
+      if (confirmed == null) {
+        if (_notesRepository is RemoteCerradoNotes) {
+          _recompute(status: 'offline');
+        }
+        return false;
+      }
+      emit(
+        RiskCerradoState(
+          cerradoNotes: confirmed,
+          notesStatus: _isAuthenticated ? "confirmed" : "local",
+          contributionBrl: state.contributionBrl,
+          selicRefPct: _selicRefPct,
+          summary: _service.compute(
+            report: _report,
+            assets: _assets,
+            cerradoNotes: confirmed,
+            newContributionBrl: state.contributionBrl,
             selicRefPct: _selicRefPct,
-            summary: state.summary,
-            errorMessage: failure.message,
           ),
-        );
-      },
-    );
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      if (session == _session) _saving = false;
+    }
   }
 
-  void _recompute() {
+  void _recompute({String? status, Map<String, int>? notes}) {
     emit(
       RiskCerradoState(
-        cerradoNotes: state.cerradoNotes,
+        notesStatus: status ?? state.notesStatus,
+        cerradoNotes: notes ?? state.cerradoNotes,
         contributionBrl: state.contributionBrl,
         selicRefPct: _selicRefPct,
         summary: _service.compute(
+          report: _report,
           assets: _assets,
-          cerradoNotes: state.cerradoNotes,
+          cerradoNotes: notes ?? state.cerradoNotes,
           newContributionBrl: state.contributionBrl,
-          selicRefPct: _computeSelic,
+          selicRefPct: _selicRefPct,
         ),
       ),
     );

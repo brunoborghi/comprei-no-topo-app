@@ -146,7 +146,12 @@ void main() {
       final tickerRect = tester.getRect(find.text('ITUB4'));
       final sparkRect = tester.getRect(find.byType(CntMicroSparkline));
       final balanceRect = tester.getRect(
-        find.text(AppFormatters.brl(asset.balanceBrl)).first,
+        find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.text(AppFormatters.brl(asset.balanceBrl)),
+            )
+            .last,
       );
       expect(sparkRect.left, greaterThan(tickerRect.right));
       expect(sparkRect.right, lessThanOrEqualTo(balanceRect.left + 12));
@@ -190,7 +195,8 @@ void main() {
       when(() => newsBloc.add(any())).thenReturn(null);
 
       final intelligence = _MockMarketIntelligenceCubit();
-      when(() => intelligence.state).thenReturn(const MarketIntelligenceState());
+      when(() => intelligence.state)
+          .thenReturn(const MarketIntelligenceState());
       when(() => intelligence.stream).thenAnswer((_) => const Stream.empty());
       when(() => intelligence.close()).thenAnswer((_) async {});
       when(() => intelligence.loadAll()).thenAnswer((_) async {});
@@ -268,7 +274,9 @@ void main() {
       expect(find.text('Página 1 de 11'), findsOneWidget);
       final pageTwo = tester.getSize(find.text('2'));
       final pageButton = tester.getSize(
-        find.ancestor(of: find.text('2'), matching: find.byType(SizedBox)).first,
+        find
+            .ancestor(of: find.text('2'), matching: find.byType(SizedBox))
+            .first,
       );
       expect(pageButton.width, lessThan(80));
       expect(pageButton.width, greaterThanOrEqualTo(44));

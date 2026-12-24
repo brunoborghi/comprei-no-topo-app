@@ -29,7 +29,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     on<AuthSignOutRequested>(_onSignOut, transformer: droppable());
     on<AuthErrorDismissed>(_onErrorDismissed);
-    on<AuthPreferencesRequested>(_onPreferencesRequested);
+    on<AuthPreferencesRequested>(
+      _onPreferencesRequested,
+      transformer: sequential(),
+    );
   }
 
   final AuthRepository _authRepository;
@@ -62,8 +65,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       },
       onError: (_, _) => state.copyWith(
         status: AuthStatus.guest,
-        errorMessage:
-            'Não foi possível sincronizar a sessão. Entre com uma conta Google autorizada.',
+        errorMessage: 'Não foi possível sincronizar a sessão. Entre com uma conta Google autorizada.',
       ),
     );
   }
@@ -188,6 +190,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthPreferencesRequested event,
     Emitter<AuthState> emit,
   ) async {
+    final owner = state.session.profile.ownerId;
+    if (event.ownerId != null && event.ownerId != owner) return;
+    emit(state.copyWith(preferenceStatus: 'saving'));
     final result = await _authRepository.updatePreferences(
       theme: event.theme,
       density: event.density,
@@ -196,13 +201,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       highContrast: event.highContrast,
       reduceMotion: event.reduceMotion,
     );
+    if (emit.isDone || state.session.profile.ownerId != owner) return;
     result.fold(
       onSuccess: (profile) {
         emit(
           state.copyWith(
+            preferenceStatus: state.isAuthenticated ? 'confirmed' : 'local',
+            lastPreferenceSync: state.isAuthenticated ? DateTime.now() : null,
             session: AuthSessionEntity(
               mode: state.session.mode,
-              profile: profile.copyWith(
+              profile: state.session.profile.copyWith(
+                theme: event.theme == null ? null : profile.theme,
+                density: event.density == null ? null : profile.density,
+                textScale: event.textScale == null ? null : profile.textScale,
+                startMasked: event.startMasked == null
+                    ? null
+                    : profile.startMasked,
+                highContrast: event.highContrast == null
+                    ? null
+                    : profile.highContrast,
+                reduceMotion: event.reduceMotion == null
+                    ? null
+                    : profile.reduceMotion,
                 ownerId: state.session.profile.ownerId,
                 displayName: state.session.profile.displayName,
                 email: state.session.profile.email,
@@ -220,7 +240,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
       },
       onFailure: (failure) {
-        emit(state.copyWith(errorMessage: failure.message));
+        emit(
+          state.copyWith(
+            preferenceStatus: 'failed',
+            errorMessage: failure.message,
+          ),
+        );
       },
     );
   }

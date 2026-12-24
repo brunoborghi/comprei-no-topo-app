@@ -118,8 +118,6 @@ final class UserProfileModel {
       'textScale': _parseTextScale(textScale),
       'highContrast': highContrast,
       'reduceMotion': reduceMotion,
-      if (classTargets.isNotEmpty) 'classTargets': classTargets,
-      if (cerradoNotes.isNotEmpty) 'cerradoNotes': cerradoNotes,
       if (watchlistIds.isNotEmpty)
         'watchlistIds': watchlistIds.take(100).toList(growable: false),
       if (compareTickers.isNotEmpty)

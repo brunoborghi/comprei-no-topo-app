@@ -1,0 +1,25 @@
+{
+  "year": 2025,
+  "revision": 1,
+  "residence": "BR",
+  "statements": [
+    {
+      "id": "A",
+      "product": "Ações BR",
+      "ticker": "TEST3",
+      "contract": null,
+      "broker": "11111111111111",
+      "issuer": "22222222222222",
+      "previousDocument": "p1",
+      "previousBrl": 100,
+      "openingBrl": 100,
+      "closingBrl": 100,
+      "incomeBrl": 0,
+      "withheldBrl": 0,
+      "openingUnits": 10,
+      "closingUnits": 10
+    }
+  ],
+  "entries": [],
+  "adjustments": []
+}

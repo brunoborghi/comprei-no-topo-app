@@ -40,27 +40,30 @@ void main() {
       expect(rsi.last, closeTo(100.0, 0.01)); // strictly rising closes
     });
 
-    test('flags active below_price alert as triggered when live quote <= target', () {
-      final alert = PriceAlertEntity(
-        id: 'a1',
-        ownerId: 'u',
-        ticker: 'ITUB4',
-        ruleType: AlertRuleType.belowPrice,
-        targetValue: 38.0,
-        note: 'Comprar abaixo de 38',
-        active: true,
-        createdAt: now,
-        updatedAt: now,
-      );
+    test(
+      'flags active below_price alert as triggered when live quote <= target',
+      () {
+        final alert = PriceAlertEntity(
+          id: 'a1',
+          ownerId: 'u',
+          ticker: 'ITUB4',
+          ruleType: AlertRuleType.belowPrice,
+          targetValue: 38.0,
+          note: 'Comprar abaixo de 38',
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        );
 
-      final evaluated = evaluator.evaluate(
-        alerts: [alert],
-        livePrices: const {'ITUB4': 36.80},
-      );
+        final evaluated = evaluator.evaluate(
+          alerts: [alert],
+          livePrices: const {'ITUB4': 36.80},
+        );
 
-      expect(evaluated.single.isTriggered, isTrue);
-      expect(evaluated.single.currentMetricValue, closeTo(36.80, 0.01));
-    });
+        expect(evaluated.single.isTriggered, isTrue);
+        expect(evaluated.single.currentMetricValue, closeTo(36.80, 0.01));
+      },
+    );
   });
 
   group('Market Intelligence Models Serialization', () {
@@ -95,17 +98,14 @@ void main() {
       }).entity;
       expect(news.relatedTickers, ['ITUB4']);
 
-      final alert = PriceAlertModel.fromFirestore(
-        const {
-          'ownerId': 'u1',
-          'ticker': 'itub4',
-          'ruleType': 'below_price',
-          'targetValue': 38.0,
-          'note': 'Alvo',
-          'active': true,
-        },
-        documentId: 'alert_1',
-      ).entity;
+      final alert = PriceAlertModel.fromFirestore(const {
+        'ownerId': 'u1',
+        'ticker': 'itub4',
+        'ruleType': 'below_price',
+        'targetValue': 38.0,
+        'note': 'Alvo',
+        'active': true,
+      }, documentId: 'alert_1').entity;
       expect(alert.ticker, 'ITUB4');
       expect(alert.ruleType, AlertRuleType.belowPrice);
     });
@@ -127,8 +127,9 @@ void main() {
       );
       when(() => repo.fetchMarketCalendar(tickers: any(named: 'tickers')))
           .thenAnswer((_) async => const Success([]));
-      when(() => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')))
-          .thenAnswer(
+      when(
+        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+      ).thenAnswer(
         (_) async => Success([
           NewsItemEntity(
             id: '1',
@@ -163,10 +164,20 @@ void main() {
         bloc.add(const NewsPortfolioOnlyToggled(true));
       },
       expect: () => [
+        isA<NewsFocusState>().having(
+          (s) => s.status,
+          'status',
+          NewsFocusStatus.loading,
+        ),
+        isA<NewsFocusState>().having(
+          (s) => s.status,
+          'status',
+          NewsFocusStatus.loading,
+        ),
         isA<NewsFocusState>()
-            .having((s) => s.status, 'status', NewsFocusStatus.loading),
-        isA<NewsFocusState>()
-            .having((s) => s.status, 'status', NewsFocusStatus.loading),
+            .having((s) => s.status, 'status', NewsFocusStatus.loading)
+            .having((s) => s.focusPending, 'focusPending', false)
+            .having((s) => s.calendarPending, 'calendarPending', false),
         isA<NewsFocusState>()
             .having((s) => s.status, 'status', NewsFocusStatus.ready)
             .having((s) => s.visibleNews.length, 'visibleNews.length', 2),
@@ -180,32 +191,31 @@ void main() {
     blocTest<NewsFocusBloc, NewsFocusState>(
       'calendar portfolio filter keeps owned tickers and macro events',
       build: () {
-        when(
-          () => repo.fetchMarketCalendar(tickers: any(named: 'tickers')),
-        ).thenAnswer(
-          (_) async => const Success([
-            MarketEventEntity(
-              id: 'copom',
-              date: '2026-12-08',
-              title: 'Reunião do Copom',
-              category: 'Copom',
-            ),
-            MarketEventEntity(
-              id: 'wege',
-              date: '2026-12-15',
-              title: 'Provento WEGE3',
-              category: 'Datas-Com',
-              ticker: 'WEGE3',
-            ),
-            MarketEventEntity(
-              id: 'itub',
-              date: '2026-12-16',
-              title: 'Provento ITUB4',
-              category: 'Datas-Com',
-              ticker: 'ITUB4',
-            ),
-          ]),
-        );
+        when(() => repo.fetchMarketCalendar(tickers: any(named: 'tickers')))
+            .thenAnswer(
+              (_) async => const Success([
+                MarketEventEntity(
+                  id: 'copom',
+                  date: '2026-12-08',
+                  title: 'Reunião do Copom',
+                  category: 'Copom',
+                ),
+                MarketEventEntity(
+                  id: 'wege',
+                  date: '2026-12-15',
+                  title: 'Provento WEGE3',
+                  category: 'Datas-Com',
+                  ticker: 'WEGE3',
+                ),
+                MarketEventEntity(
+                  id: 'itub',
+                  date: '2026-12-16',
+                  title: 'Provento ITUB4',
+                  category: 'Datas-Com',
+                  ticker: 'ITUB4',
+                ),
+              ]),
+            );
         return NewsFocusBloc(repo);
       },
       act: (bloc) async {

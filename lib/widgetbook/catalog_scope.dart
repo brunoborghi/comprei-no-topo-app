@@ -108,8 +108,11 @@ class _CatalogScopeState extends State<CatalogScope> {
       child: Theme(
         data: CntTheme.withDensity(base, compact: widget.compact),
         child: MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(widget.textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: widget.textScale == 1
+                ? MediaQuery.textScalerOf(context)
+                : TextScaler.linear(widget.textScale),
+          ),
           child: widget.child,
         ),
       ),

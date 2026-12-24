@@ -53,17 +53,24 @@ void main() {
       ),
     ];
 
+    const verified = {
+      'portfolio': {
+        'volatility': {'n': 12, 'value': 5.2},
+        'sharpe': {'n': 12, 'value': 1.3},
+      },
+    };
     final overview = const PortfolioValuationService().computeSummary(
-      PortfolioSnapshot(assets: assets),
+      PortfolioSnapshot(assets: assets, returnReport: const {'risk': verified}),
     );
     final risk = const RiskCerradoService().compute(
+      report: verified,
       assets: assets,
       cerradoNotes: const {},
     );
 
     expect(overview.estimatedVolatilityPct, risk.weightedVolatilityPct);
     expect(overview.estimatedSharpe, risk.estimatedSharpe);
-    expect(overview.estimatedVolatilityPct, isNotNull);
+    expect(overview.estimatedVolatilityPct, 5.2);
     expect(risk.weightedBeta, isNull);
     expect(overview.weightedFundamentalScore, isNull);
   });

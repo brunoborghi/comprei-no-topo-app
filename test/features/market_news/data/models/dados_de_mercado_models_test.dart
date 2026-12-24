@@ -93,9 +93,9 @@ void main() {
       expect(macro.yieldCurves.single.preRatePct, 13.1);
     });
 
-    test('falls back to 0 on empty map without throwing', () {
+    test('preserves absence on empty map without throwing', () {
       final macro = MacroSnapshotModel.fromJson(const {});
-      expect(macro.currentRates.selicPct, 0.0);
+      expect(macro.currentRates.selicPct, isNull);
       expect(macro.focus, isEmpty);
       expect(macro.yieldCurves, isEmpty);
     });

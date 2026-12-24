@@ -30,6 +30,7 @@ final class AuthErrorDismissed extends AuthEvent {
 
 final class AuthPreferencesRequested extends AuthEvent {
   const AuthPreferencesRequested({
+    this.ownerId,
     this.theme,
     this.density,
     this.startMasked,
@@ -38,6 +39,7 @@ final class AuthPreferencesRequested extends AuthEvent {
     this.reduceMotion,
   });
 
+  final String? ownerId;
   final AppThemePreference? theme;
   final AppDensityPreference? density;
   final bool? startMasked;
@@ -47,6 +49,7 @@ final class AuthPreferencesRequested extends AuthEvent {
 
   @override
   List<Object?> get props => [
+    ownerId,
     theme,
     density,
     startMasked,

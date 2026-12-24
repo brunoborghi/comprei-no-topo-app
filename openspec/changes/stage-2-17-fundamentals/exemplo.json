@@ -1,0 +1,6 @@
+{
+  "ticker":"PETR3","cvmCode":9512,"source":"dump","method":"annual.v1","fiscalYear":2025,
+  "revisions":{"2020":1,"2021":1,"2022":1,"2023":1,"2024":1,"2025":2},
+  "ratios":{"roePct":0,"netMarginPct":0,"ebitdaMarginPct":10,"cagrRevenue5yPct":14.87,"cagrNetIncome5yPct":null,"roicPct":null,"netDebtToEbitda":null,"currentLiquidity":null},
+  "reasons":{"roicPct":"missing_nopat_or_invested_capital","cagrNetIncome5yPct":"non_positive_series","netDebtToEbitda":"missing_input","currentLiquidity":"missing_input"}
+}

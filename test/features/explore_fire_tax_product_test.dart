@@ -1,10 +1,16 @@
+import 'dart:async';
+
+import 'tax_response.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_calculator_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
@@ -90,41 +96,14 @@ void main() {
     );
   }
 
-  PortfolioTransactionEntity sale({
-    required String id,
-    required String date,
-    required String ticker,
-    required AssetClass assetClass,
-    required double total,
-  }) {
-    return PortfolioTransactionEntity(
-      id: id,
-      ownerId: 'u',
-      date: date,
-      group: TransactionGroup.negociacao,
-      type: TransactionType.venda,
-      ticker: ticker,
-      assetClass: assetClass,
-      quantity: 10,
-      unitPrice: total / 10,
-      totalBrl: total,
-      feesBrl: 0,
-      status: 'Confirmado',
-      notes: '',
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
-
   Future<void> registerExplore(MarketQuotesRepository repo) async {
     if (getIt.isRegistered<ExploreCubit>()) {
       await getIt.unregister<ExploreCubit>();
     }
     getIt.registerFactory<ExploreCubit>(() => ExploreCubit(repo));
     when(() => repo.fetchAssetProfile(any())).thenAnswer(
-      (_) async => const Err(
-        ServerFailure(message: 'perfil indisponível no teste'),
-      ),
+      (_) async =>
+          const Err(ServerFailure(message: 'perfil indisponível no teste')),
     );
   }
 
@@ -163,7 +142,10 @@ void main() {
     expect(cubit.state.compareTickers, isEmpty);
 
     await cubit.loadFiis();
-    expect(cubit.state.fiiItems.map((e) => e.ticker), containsAll(['MXRF11', 'HGLG11']));
+    expect(
+      cubit.state.fiiItems.map((e) => e.ticker),
+      containsAll(['MXRF11', 'HGLG11']),
+    );
     verify(
       () => repo.fetchCatalog(
         market: 'fiis',
@@ -175,7 +157,9 @@ void main() {
     ).called(greaterThan(0));
   });
 
-  testWidgets('screener desktop pagina 25 itens em lotes de 10', (tester) async {
+  testWidgets('screener desktop pagina 25 itens em lotes de 10', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -244,9 +228,7 @@ void main() {
         limit: any(named: 'limit'),
         page: any(named: 'page'),
       ),
-    ).thenAnswer(
-      (_) async => Success(pageOf([item(ticker: 'WEGE3')])),
-    );
+    ).thenAnswer((_) async => Success(pageOf([item(ticker: 'WEGE3')])));
     await registerExplore(repo);
 
     final alerts = _MockPriceAlertsBloc();
@@ -264,9 +246,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(
-            body: ExplorePage(initialTab: 'comparador'),
-          ),
+          home: const Scaffold(body: ExplorePage(initialTab: 'comparador')),
         ),
       ),
     );
@@ -275,10 +255,7 @@ void main() {
 
     expect(find.text('ITUB4'), findsNothing);
     expect(find.text('BBAS3'), findsNothing);
-    expect(
-      find.textContaining('Adicione de 1 a 4 ativos'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Adicione de 1 a 4 ativos'), findsOneWidget);
   });
 
   testWidgets('FIIs vêm do catálogo market=fiis', (tester) async {
@@ -331,9 +308,84 @@ void main() {
     expect(find.text('KNRI11'), findsWidgets);
   });
 
+  test('FIRE sem retorno e aporte no fim do mês', () {
+    const svc = FireProjectionService();
+    final r = svc.project(
+      currentBalanceBrl: 0,
+      monthlyContributionBrl: 100,
+      targetMonthlyIncomeBrl: 4,
+      expectedRealReturnPct: 0,
+      horizonYears: 1,
+    );
+    expect(r.trajectory.last.baseBrl, 1200);
+    expect(r.trajectory.last.conservativeBrl, lessThan(1200));
+    expect(r.yearsToFireBase, 1);
+    final first = svc.project(
+      currentBalanceBrl: 0,
+      monthlyContributionBrl: 100,
+      targetMonthlyIncomeBrl: 0.334,
+      expectedRealReturnPct: 12,
+    );
+    expect(first.yearsToFireBase, 2 / 12);
+  });
+  test('FIRE só considera recebimentos liquidados na janela', () {
+    PortfolioTransactionEntity income(String date, [String status = 'Pago']) {
+      return PortfolioTransactionEntity(
+        id: date,
+        ownerId: 'u',
+        date: date,
+        group: TransactionGroup.renda,
+        type: TransactionType.dividendo,
+        ticker: 'ABC',
+        assetClass: AssetClass.fiis,
+        quantity: 10,
+        unitPrice: 12,
+        totalBrl: 120,
+        feesBrl: 0,
+        status: status,
+        notes: '',
+        createdAt: now,
+        updatedAt: now,
+      );
+    }
+
+    final m = MagicNumberService(asOf: DateTime.utc(2027, 1, 5));
+    final txs = [
+      income('2027-01-05'),
+      income('2027-01-06'),
+      income('2026-01-05'),
+      income('invalid'),
+      income('2026-09-10', 'A receber'),
+    ];
+    expect(m.receivedLast12m('ABC', txs), 120);
+    expect(
+      m.magicUnits(
+        asset(ticker: 'ABC', quantity: 10, price: 10).copyWith(fxRate: 5),
+        txs,
+      ),
+      0,
+    );
+    expect(
+      m.magicUnits(
+        asset(ticker: "ABC", quantity: 10, price: 10, dy12m: 7),
+        txs,
+      ),
+      172,
+    );
+    expect(
+      m.magicUnits(
+        asset(ticker: "ABC", quantity: 10, price: 10, dy12m: 6),
+        txs,
+      ),
+      200,
+    );
+  });
   Future<void> pumpFire(
     WidgetTester tester, {
     required List<PortfolioAssetEntity> assets,
+    PortfolioLoadStatus load = PortfolioLoadStatus.ready,
+    Map<String, dynamic>? fire,
+    bool dark = false,
     List<PortfolioTransactionEntity> transactions = const [],
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -354,8 +406,12 @@ void main() {
     final portfolio = _MockPortfolioBloc();
     when(() => portfolio.state).thenReturn(
       PortfolioState(
-        status: PortfolioLoadStatus.ready,
-        snapshot: PortfolioSnapshot(assets: assets, transactions: transactions),
+        status: load,
+        snapshot: PortfolioSnapshot(
+          fire: fire,
+          assets: assets,
+          transactions: transactions,
+        ),
       ),
     );
     when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
@@ -368,7 +424,7 @@ void main() {
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(
-          theme: CntTheme.light(),
+          theme: dark ? CntTheme.dark() : CntTheme.light(),
           home: const Scaffold(body: FireSimulatorPage()),
         ),
       ),
@@ -376,8 +432,103 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('FII com histórico e DY nulo aparece no Número Mágico',
-      (tester) async {
+  for (final dark in [true, false]) {
+    for (final width in [390.0, 1440.0]) {
+      testWidgets(
+        'FIRE espera, falha, recuperação e edição $width dark=$dark',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          for (final load in [
+            PortfolioLoadStatus.loading,
+            PortfolioLoadStatus.failure,
+            PortfolioLoadStatus.ready,
+          ]) {
+            await pumpFire(tester, assets: [], dark: dark, load: load);
+            await tester.pump(const Duration(milliseconds: 500));
+            if (load == PortfolioLoadStatus.loading) {
+              expect(find.byType(CntAreaSkeleton), findsOneWidget);
+            }
+            if (load == PortfolioLoadStatus.failure) {
+              expect(find.byType(CntLoadFailure), findsOneWidget);
+            }
+          }
+          Future<void> tap(String text) async {
+            final f = find.text(text).first;
+            await tester.ensureVisible(f);
+            await tester.pumpAndSettle();
+            await tester.tap(f);
+            await tester.pumpAndSettle();
+          }
+
+          expect(
+            tester
+                .widget<Text>(find.textContaining('Progresso FIRE').first)
+                .maxLines,
+            2,
+          );
+          expect(find.text('Composição do cenário base'), findsOneWidget);
+          expect(find.text('Rendimento'), findsOneWidget);
+          await tap('10 anos');
+          expect(
+            find.text('Resultado em ${DateTime.now().year + 10}'),
+            findsOneWidget,
+          );
+          await tap('Editar valores');
+          await tester.enterText(find.byType(TextFormField).last, '0');
+          await tap('Simular');
+          expect(find.text('A renda deve ser positiva'), findsOneWidget);
+          await tester.enterText(find.byType(TextFormField).last, '1.500,50');
+          await tester.enterText(find.byType(TextFormField).first, '9000');
+          await tap('Simular');
+          expect(find.text('Saldo simulado'), findsOneWidget);
+          await tap('Restaurar padrões');
+          expect(find.text('Saldo da carteira'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+  for (final width in [390.0, 1200.0]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        'FIRE referência individual e livro parcial $width dark=$dark',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await pumpFire(
+            tester,
+            assets: [],
+            dark: dark,
+            fire: const {
+              'goal': {'monthlyIncomeBrl': 5000, 'swrPct': 5, 'revision': 7},
+              'income': {
+                'receivedBrl': 10,
+                'announcedBrl': 7,
+                'complete': false,
+                'fromExclusive': '2024-12-31',
+                'through': '2025-12-31',
+                'origins': ['fixture'],
+                'fxReferences': [],
+                'estimatedTaxCount': 0,
+                'unresolved': 1,
+              },
+            },
+          );
+          expect(find.textContaining('revisão 7'), findsOneWidget);
+          expect(find.textContaining('cobertura parcial'), findsOneWidget);
+          expect(find.textContaining('Recebido em 12 meses'), findsOneWidget);
+          expect(find.textContaining('Anunciado a receber'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+  testWidgets('FII com histórico e DY nulo aparece no Número Mágico', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -396,12 +547,17 @@ void main() {
     );
 
     expect(find.text('HGLG11'), findsWidgets);
-    expect(find.text('Base: histórico de proventos'), findsOneWidget);
+    expect(find.text('DY ou preço indisponível'), findsOneWidget);
+    expect(
+      find.text('Sem período confirmado para estimar a meta'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Faltam pagadores elegíveis'), findsNothing);
   });
 
-  testWidgets('Número Mágico mostra empty state sem cards zerados',
-      (tester) async {
+  testWidgets('Número Mágico mostra empty state sem cards zerados', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -416,60 +572,22 @@ void main() {
     expect(find.textContaining('Meta: 0'), findsNothing);
   });
 
-  test('cubit de IR filtra 2025 sem misturar 2026', () {
-    final cubit = TaxReportCubit(
-      const ComputeTaxReportUseCase(TaxCalculatorService()),
-    );
-    addTearDown(cubit.close);
-    final assets = [
-      asset(ticker: 'ITUB4', quantity: 1000, price: 36),
-    ];
-    cubit.syncPortfolio(
-      assets: assets,
-      year: 2025,
-      transactions: [
-        sale(
-          id: 's2025',
-          date: '2025-06-10',
-          ticker: 'ITUB4',
-          assetClass: AssetClass.acoesBr,
-          total: 4000,
-        ),
-        sale(
-          id: 's2026',
-          date: '2026-06-10',
-          ticker: 'ITUB4',
-          assetClass: AssetClass.acoesBr,
-          total: 25000,
-        ),
-      ],
-    );
-
-    expect(cubit.selectedYear, 2025);
-    expect(
-      cubit.state.monthlyRows.every((r) => r.monthKey.startsWith('2025')),
-      isTrue,
-    );
-  });
-
   Future<void> pumpTax(
     WidgetTester tester, {
     required List<PortfolioAssetEntity> assets,
+    bool dark = false,
+    PortfolioLoadStatus load = PortfolioLoadStatus.ready,
     required List<PortfolioTransactionEntity> transactions,
   }) async {
     if (getIt.isRegistered<TaxReportCubit>()) {
       await getIt.unregister<TaxReportCubit>();
     }
-    getIt.registerFactory<TaxReportCubit>(
-      () => TaxReportCubit(
-        const ComputeTaxReportUseCase(TaxCalculatorService()),
-      ),
-    );
+    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
 
     final portfolio = _MockPortfolioBloc();
     when(() => portfolio.state).thenReturn(
       PortfolioState(
-        status: PortfolioLoadStatus.ready,
+        status: load,
         snapshot: PortfolioSnapshot(assets: assets, transactions: transactions),
       ),
     );
@@ -485,7 +603,7 @@ void main() {
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(
-          theme: CntTheme.light(),
+          theme: dark ? CntTheme.dark() : CntTheme.light(),
           home: const Scaffold(body: TaxReportPage()),
         ),
       ),
@@ -493,109 +611,44 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('IR mostra premissas, isenção e aviso de simulação',
-      (tester) async {
-    tester.view.physicalSize = const Size(1200, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await pumpTax(
-      tester,
-      assets: [asset(ticker: 'ITUB4', quantity: 100, price: 36)],
-      transactions: [
-        sale(
-          id: 's2025',
-          date: '2025-06-10',
-          ticker: 'ITUB4',
-          assetClass: AssetClass.acoesBr,
-          total: 4000,
-        ),
-        sale(
-          id: 's2026',
-          date: '2026-04-10',
-          ticker: 'ITUB4',
-          assetClass: AssetClass.acoesBr,
-          total: 25000,
-        ),
-      ],
-    );
-
-    expect(find.textContaining('R\$ 20.000'), findsWidgets);
-    expect(find.textContaining('15%'), findsWidgets);
-    expect(find.textContaining('20%'), findsWidgets);
-    expect(find.textContaining('Não é parecer fiscal'), findsOneWidget);
-
-    await tester.tap(find.text('2025'));
-    await tester.pump();
-    expect(find.textContaining('2025-06'), findsOneWidget);
-    expect(find.textContaining('2026-04'), findsNothing);
-  });
-
-  testWidgets('DARF desktop pagina 25 linhas em lotes de 10', (tester) async {
-    tester.view.physicalSize = const Size(1200, 2200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    final txs = <PortfolioTransactionEntity>[
-      for (var month = 1; month <= 12; month++) ...[
-        sale(
-          id: 'br_$month',
-          date: '2026-${month.toString().padLeft(2, '0')}-10',
-          ticker: 'ITUB4',
-          assetClass: AssetClass.acoesBr,
-          total: 1500,
-        ),
-        sale(
-          id: 'fii_$month',
-          date: '2026-${month.toString().padLeft(2, '0')}-12',
-          ticker: 'HGLG11',
-          assetClass: AssetClass.fiis,
-          total: 800,
-        ),
-      ],
-      sale(
-        id: 'eua_1',
-        date: '2026-01-20',
-        ticker: 'AAPL',
-        assetClass: AssetClass.stocksEua,
-        total: 900,
-      ),
-    ];
-
-    await pumpTax(
-      tester,
-      assets: [
-        asset(ticker: 'ITUB4', quantity: 200, price: 30),
-        asset(
-          ticker: 'HGLG11',
-          assetClass: AssetClass.fiis,
-          quantity: 200,
-          price: 150,
-        ),
-        asset(
-          ticker: 'AAPL',
-          assetClass: AssetClass.stocksEua,
-          quantity: 20,
-          price: 180,
-        ),
-      ],
-      transactions: txs,
-    );
-
-    expect(find.text('25 itens'), findsOneWidget);
-    var visible = 0;
-    for (var month = 1; month <= 12; month++) {
-      final key = '2026-${month.toString().padLeft(2, '0')}';
-      if (find.textContaining('$key · Ações BR').evaluate().isNotEmpty) {
-        visible++;
-      }
-      if (find.textContaining('$key · FIIs').evaluate().isNotEmpty) {
-        visible++;
-      }
+  for (final width in [360.0, 390.0, 1200.0, 1440.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('IR remoto $width $dark', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width < 600 ? 844 : 900);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await pumpTax(tester, assets: [], transactions: [], dark: dark);
+        await tester.pumpAndSettle();
+        expect(find.text('Sem vendas'), findsOneWidget);
+        expect(find.text('Baixar modelo JSON'), findsOneWidget);
+        await tester.tap(find.text('Bens e Direitos'));
+        await tester.pumpAndSettle();
+        expect(find.text('CDB A'), findsOneWidget);
+        expect(find.text('Conferir informe'), findsOneWidget);
+        expect(find.text('Copiar referência'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
     }
-    if (find.textContaining('2026-01 · Stocks EUA').evaluate().isNotEmpty) {
-      visible++;
-    }
-    expect(visible, 10);
-  });
+  }
+  test(
+    'IR descarta resposta anterior e não reutiliza dados após falha',
+    () async {
+      final lateResult = Completer<TaxData>();
+      final cubit = TaxReportCubit.withReader((year) async {
+        if (year == 2024) return lateResult.future;
+        if (year == 2023) throw Exception();
+        return {'year': year};
+      });
+      final pending = cubit.load(2024);
+      await cubit.load(2025);
+      lateResult.complete({'year': 2024});
+      await pending;
+      expect(cubit.state.report?['year'], 2025);
+      await cubit.load(2023);
+      expect(cubit.state.failed, isTrue);
+      expect(cubit.state.report, isNull);
+      await cubit.close();
+    },
+  );
 }

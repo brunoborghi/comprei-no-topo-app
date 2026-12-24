@@ -6,6 +6,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Navegação a 200% em $width mantém os cinco destinos', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      int? selected;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(
+            bottomNavigationBar: CntMobileBottomBar(
+              activeDestination: AppDestination.visaoGeral,
+              triggeredAlertsCount: 0,
+              onSelectDestination: (i) => selected = i,
+              onOpenMoreSheet: () {},
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.text('Mais')).dy,
+        greaterThan(tester.getTopLeft(find.text('Proventos')).dy),
+      );
+      for (final tab in AppDestination.mobilePrimary) {
+        final label = find.text(tab.mobileLabel);
+        expect(
+          tester.widget<Text>(label).overflow,
+          isNot(TextOverflow.ellipsis),
+        );
+        await tester.tap(label);
+        expect(selected, tab.index);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
   group('Onda A — Fundação Mobile (CntSectionCard, Tipografia e SafeArea)', () {
     testWidgets(
       'CntSectionCard empilha título acima de action larga em 360x800 sem colapsar verticalmente',
@@ -49,8 +88,9 @@ void main() {
           ),
         );
 
-        final titleFinder =
-            find.text('Rebalanceamento por Nota — Diagrama do Cerrado');
+        final titleFinder = find.text(
+          'Rebalanceamento por Nota — Diagrama do Cerrado',
+        );
         final saveFinder = find.text('Salvar notas');
         expect(titleFinder, findsOneWidget);
         expect(saveFinder, findsOneWidget);

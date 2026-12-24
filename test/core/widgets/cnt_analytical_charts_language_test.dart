@@ -154,7 +154,7 @@ void main() {
     expect(painters.first.color, isNot(painters.last.color));
   });
 
-  test('sparkline sem histórico acompanha o sinal da rentabilidade', () {
+  test('sparkline sem histórico não fabrica cotações', () {
     final up = CntMicroSparklinePainter(
       values: const [],
       color: const Color(0xFF34D399),
@@ -165,16 +165,19 @@ void main() {
       color: const Color(0xFFFB7185),
       positive: false,
     );
-    expect(up.displayValues.last, greaterThan(up.displayValues.first));
-    expect(down.displayValues.last, lessThan(down.displayValues.first));
+    expect(up.displayValues, isEmpty);
+    expect(down.displayValues, isEmpty);
   });
 
-  test('sparkline vermelha com série em alta é espelhada para baixo', () {
-    final painter = CntMicroSparklinePainter(
-      values: const [10, 11, 12, 13],
-      color: const Color(0xFFFB7185),
-      positive: false,
-    );
-    expect(painter.displayValues.last, lessThan(painter.displayValues.first));
-  });
+  test(
+    'sparkline preserva a série mesmo quando a rentabilidade é negativa',
+    () {
+      final painter = CntMicroSparklinePainter(
+        values: const [10, 11, 12, 13],
+        color: const Color(0xFFFB7185),
+        positive: false,
+      );
+      expect(painter.displayValues, [10, 11, 12, 13]);
+    },
+  );
 }
