@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -19,15 +22,33 @@ String fxDescription(String entry) {
       : 'Operação em $trade · PTAX anterior de $quote · R\$ $rate';
 }
 
-class ReturnsAudit extends StatefulWidget {
+class ReturnsAudit extends StatelessWidget {
   const ReturnsAudit({super.key, required this.report, required this.masked});
   final Map<String, dynamic> report;
   final bool masked;
   @override
-  State<ReturnsAudit> createState() => _ReturnsAuditState();
+  Widget build(BuildContext context) => TextButton.icon(
+    icon: const Icon(LucideIcons.calculator, size: 16),
+    label: const Text('Memória da rentabilidade'),
+    onPressed: () => showCntRightDrawer<void>(
+      context: context,
+      title: 'Memória da rentabilidade',
+      subtitle: 'Método Dietz modificado mensal',
+      width: 600,
+      body: _AuditBody(report: report, masked: masked),
+    ),
+  );
 }
 
-class _ReturnsAuditState extends State<ReturnsAudit> {
+class _AuditBody extends StatefulWidget {
+  const _AuditBody({required this.report, required this.masked});
+  final Map<String, dynamic> report;
+  final bool masked;
+  @override
+  State<_AuditBody> createState() => _ReturnsAuditState();
+}
+
+class _ReturnsAuditState extends State<_AuditBody> {
   int selected = 0;
   final money = NumberFormat.simpleCurrency(locale: 'pt_BR');
   String brl(dynamic value) => value is! num
@@ -76,13 +97,25 @@ class _ReturnsAuditState extends State<ReturnsAudit> {
               p['input']?['estimate'] == 'distribution',
         )
         .length;
-    final revision = r['revision'].toString();
-    return ExpansionTile(
-      title: const Text('Memória da rentabilidade'),
-      subtitle: Text(
-        'Dietz modificado mensal · ${points.length} meses · $gaps sem retorno',
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
+        CntSelectField<int>(
+          label: 'Consultar rentabilidade',
+          value: id,
+          options: {
+            for (var i = 0; i < series.length; i++)
+              i: i == 0
+                  ? 'Carteira'
+                  : '${series[i]["scope"] == "class" ? "Classe" : "Ativo"} · ${series[i]["key"]}',
+          },
+          onChanged: (v) => setState(() => selected = v),
+        ),
+        Text(
+          '${points.length} meses · $gaps sem retorno',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: Text(
@@ -94,28 +127,14 @@ class _ReturnsAuditState extends State<ReturnsAudit> {
           'Estimativas são gerenciais e não entram no IRPF. Em feriados e fins de semana, usamos a última PTAX anterior.',
         ),
         if (r['incomeEvidenceUnavailable'] == true)
-          const Text('Evidências de proventos indisponíveis.'),
+          const CntNotice(
+            type: CntNoticeType.warning,
+            message: 'Evidências de proventos indisponíveis.',
+          ),
         if (r['incomeEvidence'] case final Map data)
           _Evidence(data: data, masked: widget.masked),
-        DropdownButton<int>(
-          isExpanded: true,
-          value: id,
-          items: [
-            for (var i = 0; i < series.length; i++)
-              DropdownMenuItem(
-                value: i,
-                child: Text(
-                  i == 0
-                      ? 'Carteira'
-                      : '${series[i]["scope"] == "class" ? "Classe" : "Ativo"} · ${series[i]["key"]}',
-                ),
-              ),
-          ],
-          onChanged: (v) => setState(() => selected = v ?? 0),
-        ),
-        Text(
-          'Até ${r["through"]} · Revisão ${revision.length > 10 ? revision.substring(0, 10) : revision}',
-        ),
+        if (r['through'] case final String through)
+          Text('Até ${through.split("T").first.split("-").reversed.join("/")}'),
         Text(
           windows.isEmpty
               ? 'Sem janela comum com o CDI.'
@@ -136,7 +155,7 @@ class _ReturnsAuditState extends State<ReturnsAudit> {
               itemCount: points.length,
               itemBuilder: (context, index) {
                 final p = points.elementAt(index);
-                final input = p['input'] as Map;
+                final input = p['input'] as Map? ?? const {};
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
@@ -190,103 +209,137 @@ class _Evidence extends StatelessWidget {
     final contributions = (data['contributions'] as List).whereType<Map>();
     final number = NumberFormat('#,##0.00####', 'pt_BR');
     String value(dynamic n) => n is num ? number.format(n) : '—';
-    return ExpansionTile(
-      title: const Text('Proventos e contribuição estimada'),
-      subtitle: Text(
-        masked
-            ? '••••'
-            : '${contributions.length} estimativas · ${rows.length - contributions.length} em revisão',
-      ),
-      children: [
-        if (!masked) ...[
-          const Text(
-            'Contribuição bruta em pontos percentuais sobre a base mensal do ativo. Não é o retorno total nem um crédito líquido. Não entra no IRPF.',
-          ),
-          if (data['estimatedGrossMonths'] case final List gross
-              when gross.isNotEmpty)
-            ExpansionTile(
-              title: const Text('Rentabilidade bruta internacional'),
-              subtitle: Text('${gross.length} estimativas mensais por ativo'),
-              children: [
-                const Text(
-                  'Inclui variação do ativo e proventos brutos convertidos pela PTAX. Não desconta retenções sobre os proventos e não integra o retorno líquido da carteira.',
-                ),
-                for (final item in gross.whereType<Map>())
-                  ListTile(
-                    title: Text('${item["ticker"]} · ${item["month"]}'),
-                    subtitle: Text(
-                      'Retorno bruto estimado · ${value(item["returnPct"])}%\nProventos brutos · R\$ ${value(item["grossBrl"])}',
-                    ),
-                  ),
-              ],
-            ),
-          for (final item
-              in (data['liquidations'] as List? ?? []).whereType<Map>())
-            if (item['estimatedFractionBrl'] is num &&
-                item['fraction'] is num &&
-                item['fraction'] > 0)
-              ListTile(
-                title: const Text('IRDM11 · Leilão de frações'),
-                subtitle: Text(
-                  'Reembolso estimado · R\$ ${value(item["estimatedFractionBrl"])}\nPagamento previsto · ${item["fractionPaymentDay"]}\nCrédito individual não confirmado · Fundos.NET ${item["fractionDocument"]}',
-                ),
+    if (masked) {
+      return const CntNotice(
+        type: CntNoticeType.info,
+        message:
+            'Desative a privacidade para consultar os proventos individuais.',
+      );
+    }
+    return _DetailAction(
+      title: 'Proventos e contribuição estimada',
+      subtitle:
+          '${contributions.length} estimativas · ${rows.length - contributions.length} em revisão',
+      children: () => [
+        const Text(
+          'Contribuição bruta em pontos percentuais sobre a base mensal do ativo. Não é o retorno total nem um crédito líquido. Não entra no IRPF.',
+        ),
+        if (data['estimatedGrossMonths'] case final List gross
+            when gross.isNotEmpty)
+          _DetailAction(
+            title: 'Rentabilidade bruta internacional',
+            subtitle: '${gross.length} estimativas mensais por ativo',
+            children: () => [
+              const Text(
+                'Inclui variação do ativo e proventos brutos convertidos pela PTAX. Não desconta retenções sobre os proventos e não integra o retorno líquido da carteira.',
               ),
-          if (rows.isEmpty) const Text('Sem eventos para esta carteira.'),
-          for (final row in rows)
-            Builder(
-              builder: (context) {
-                final c = contributions
-                    .where(
-                      (e) =>
-                          e['ticker'] == row['ticker'] &&
-                          e['pay'] == row['pay'],
-                    )
-                    .firstOrNull;
-                final hosts = (row['sources'] as List? ?? [])
-                    .map((s) => Uri.tryParse(s.toString())?.host ?? "")
-                    .where((h) => h.isNotEmpty)
-                    .toSet();
-                final reason = switch (row['status']) {
-                  'principal_review' => 'Amortização · principal em revisão',
-                  'identity_review' => 'Identidade em revisão',
-                  'estimated' =>
-                    'Bruto estimado · ${row["currency"]} ${value(row["estimatedGross"])}',
-                  _ => 'Posição em revisão',
-                };
-                return ListTile(
-                  title: Text('${row["ticker"]} · ${row["pay"]}'),
+              for (final item in gross.whereType<Map>())
+                ListTile(
+                  title: Text('${item["ticker"]} · ${item["month"]}'),
                   subtitle: Text(
-                    [
-                      reason,
-                      if (row['quantity'] != null)
-                        'Quantidade · ${value(row["quantity"])}',
-                      if (row['eligibilityDay'] != null)
-                        '${row["currency"] == "USD" ? "Data ex" : "Data-base"} · ${row["eligibilityDay"]}',
-                      if (row['isin'] != null) 'ISIN ${row["isin"]}',
-                      if (c != null) 'Em reais · R\$ ${value(c["grossBrl"])}',
-                      if (c?['fxDay'] != null)
-                        'PTAX ${c!["fxDay"]} · ${value(c["fxRate"])}',
-                      if (c != null)
-                        c['percentagePoints'] is num
-                            ? 'Contribuição · ${value(c["percentagePoints"])} p.p.'
-                            : switch (c['basisGap']) {
-                                'conversion_basis' =>
-                                  'Custo da conversão não confirmado',
-                                'no_monthly_position' =>
-                                  'Sem base mensal na data de pagamento',
-                                'missing_close' => 'Sem fechamento confirmado',
-                                'missing_fx' => 'Sem câmbio confirmado',
-                                _ => 'Contribuição indisponível',
-                              },
-                      if (row['sources'] is List)
-                        'Fonte · ${hosts.isEmpty ? "Fundos.NET" : hosts.join(", ")}',
-                    ].join('\n'),
+                    'Retorno bruto estimado · ${value(item["returnPct"])}%\nProventos brutos · R\$ ${value(item["grossBrl"])}',
                   ),
-                );
-              },
+                ),
+            ],
+          ),
+        for (final item
+            in (data['liquidations'] as List? ?? []).whereType<Map>())
+          if (item['estimatedFractionBrl'] is num &&
+              item['fraction'] is num &&
+              item['fraction'] > 0)
+            ListTile(
+              title: const Text('IRDM11 · Leilão de frações'),
+              subtitle: Text(
+                'Reembolso estimado · R\$ ${value(item["estimatedFractionBrl"])}\nPagamento previsto · ${item["fractionPaymentDay"]}\nCrédito individual não confirmado · Fundos.NET ${item["fractionDocument"]}',
+              ),
             ),
-        ],
+        if (rows.isEmpty) const Text('Sem eventos para esta carteira.'),
+        for (final row in rows)
+          Builder(
+            builder: (context) {
+              final c = contributions
+                  .where(
+                    (e) =>
+                        e['ticker'] == row['ticker'] && e['pay'] == row['pay'],
+                  )
+                  .firstOrNull;
+              final hosts = (row['sources'] as List? ?? [])
+                  .map((s) => Uri.tryParse(s.toString())?.host ?? "")
+                  .where((h) => h.isNotEmpty)
+                  .toSet();
+              final reason = switch (row['status']) {
+                'principal_review' => 'Amortização · principal em revisão',
+                'identity_review' => 'Identidade em revisão',
+                'estimated' =>
+                  'Bruto estimado · ${row["currency"]} ${value(row["estimatedGross"])}',
+                _ => 'Posição em revisão',
+              };
+              return ListTile(
+                title: Text('${row["ticker"]} · ${row["pay"]}'),
+                subtitle: Text(
+                  [
+                    reason,
+                    if (row['quantity'] != null)
+                      'Quantidade · ${value(row["quantity"])}',
+                    if (row['eligibilityDay'] != null)
+                      '${row["currency"] == "USD" ? "Data ex" : "Data-base"} · ${row["eligibilityDay"]}',
+                    if (row['isin'] != null) 'ISIN ${row["isin"]}',
+                    if (c != null) 'Em reais · R\$ ${value(c["grossBrl"])}',
+                    if (c?['fxDay'] != null)
+                      'PTAX ${c!["fxDay"]} · ${value(c["fxRate"])}',
+                    if (c != null)
+                      c['percentagePoints'] is num
+                          ? 'Contribuição · ${value(c["percentagePoints"])} p.p.'
+                          : switch (c['basisGap']) {
+                              'conversion_basis' =>
+                                'Custo da conversão não confirmado',
+                              'no_monthly_position' =>
+                                'Sem base mensal na data de pagamento',
+                              'missing_close' => 'Sem fechamento confirmado',
+                              'missing_fx' => 'Sem câmbio confirmado',
+                              _ => 'Contribuição indisponível',
+                            },
+                    if (row['sources'] is List)
+                      'Fonte · ${hosts.isEmpty ? "Fundos.NET" : hosts.join(", ")}',
+                  ].join('\n'),
+                ),
+              );
+            },
+          ),
       ],
     );
   }
+}
+
+class _DetailAction extends StatelessWidget {
+  const _DetailAction({
+    required this.title,
+    required this.subtitle,
+    required this.children,
+  });
+  final String title, subtitle;
+  final List<Widget> Function() children;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: OutlinedButton.icon(
+      icon: const Icon(LucideIcons.fileText, size: 16),
+      label: Text(title),
+      onPressed: () {
+        final items = children();
+        showCntRightDrawer<void>(
+          context: context,
+          title: title,
+          subtitle: subtitle,
+          width: 600,
+          scrollBody: false,
+          body: ListView.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const Divider(),
+            itemBuilder: (_, i) => items[i],
+          ),
+        );
+      },
+    ),
+  );
 }

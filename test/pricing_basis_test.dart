@@ -19,6 +19,7 @@ void main() {
     final asset = PortfolioAssetModel.fromJson(model.toJson()).toEntity();
     expect(asset.hasPricingGap, false);
     expect(asset.pricingLabel, contains('Saldo informado'));
+    expect(asset.pricingLabel, 'Saldo informado · 02/05/2025 · BRL');
     expect(asset.manualBalanceBrl, 0);
     expect(
       const PortfolioValuationService()

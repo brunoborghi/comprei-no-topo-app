@@ -110,7 +110,7 @@ enum AppDestination {
     path: '/admin',
     label: 'Administração',
     mobileLabel: 'Admin',
-    subtitle: 'Central de Dumps (.jsonl.zip), snapshots globais e saúde da API',
+    subtitle: 'Fontes de dados, cópias de segurança e status dos serviços',
     group: AppNavGroup.administracao,
     icon: LucideIcons.shield,
     isMobilePrimary: false,
@@ -147,31 +147,30 @@ enum AppDestination {
 
   /// Four primary mobile bottom bar tabs: Início, Ativos, Proventos, Mercado.
   static List<AppDestination> get mobilePrimary => const [
-        AppDestination.visaoGeral,
-        AppDestination.ativos,
-        AppDestination.proventos,
-        AppDestination.mercado,
-      ];
+    AppDestination.visaoGeral,
+    AppDestination.ativos,
+    AppDestination.proventos,
+    AppDestination.mercado,
+  ];
 
   /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
-        AppDestination.risco,
-        AppDestination.noticias,
-        AppDestination.explorar,
-        AppDestination.fire,
-        AppDestination.ir,
-      ];
+    AppDestination.risco,
+    AppDestination.noticias,
+    AppDestination.explorar,
+    AppDestination.fire,
+    AppDestination.ir,
+  ];
 
   static List<AppDestination> mobileOverflowFor({required bool isAdmin}) => [
-        ...mobileOverflow,
-        if (isAdmin) AppDestination.administracao,
-      ];
+    ...mobileOverflow,
+    if (isAdmin) AppDestination.administracao,
+  ];
 
   static List<AppDestination> byGroup(
     AppNavGroup group, {
     bool includeAdmin = false,
-  }) =>
-      values
-          .where((d) => d.group == group && (includeAdmin || !d.adminOnly))
-          .toList(growable: false);
+  }) => values
+      .where((d) => d.group == group && (includeAdmin || !d.adminOnly))
+      .toList(growable: false);
 }

@@ -176,7 +176,8 @@ class CntNotice extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: color.withValues(alpha: .08),
-          border: Border(left: BorderSide(color: color, width: 4)),
+          borderRadius: CntRadius.panels,
+          border: Border.all(color: color.withValues(alpha: .38)),
         ),
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -191,7 +192,7 @@ class CntNotice extends StatelessWidget {
                   Text(label, style: context.cntText.bodySemiBold),
                   const SizedBox(height: 4),
                   Text(message, style: context.cntText.body),
-                  ?action,
+                  if (action != null) ...[const SizedBox(height: 8), action!],
                 ],
               ),
             ),

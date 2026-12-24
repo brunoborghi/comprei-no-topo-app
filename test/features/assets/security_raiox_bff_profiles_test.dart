@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -59,21 +60,20 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     privacyCubit = PrivacyCubit(prefs);
     portfolioBloc = _MockPortfolioBloc();
-    when(() => portfolioBloc.state).thenReturn(
-      const PortfolioState(snapshot: PortfolioSnapshot()),
-    );
+    when(() => portfolioBloc.state)
+        .thenReturn(const PortfolioState(snapshot: PortfolioSnapshot()));
     when(() => portfolioBloc.stream)
         .thenAnswer((_) => const Stream<PortfolioState>.empty());
   });
 
-  Widget wrap(Widget child) {
+  Widget wrap(Widget child, {bool dark = false}) {
     return MultiBlocProvider(
       providers: [
         BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
         BlocProvider<PrivacyCubit>.value(value: privacyCubit),
       ],
       child: MaterialApp(
-        theme: CntTheme.light(),
+        theme: dark ? CntTheme.dark() : CntTheme.light(),
         home: Scaffold(body: child),
       ),
     );
@@ -121,98 +121,161 @@ void main() {
   group('SecurityRaioXPane declarative BFF profiles', () {
     final now = DateTime.utc(2026, 12, 21);
 
-    testWidgets('Renda Fixa hides Qtd, PM, Valuation, DRE, Score and shows gross + net yield', (tester) async {
-      final rdb = PortfolioAssetEntity(
-        id: 'RDB-NU-FII',
-        ownerId: 'uid-1',
-        ticker: 'RDB-NU-FII',
-        name: 'RDB Nubank FII',
-        assetClass: AssetClass.rendaFixa,
-        sector: 'Outros',
-        currency: CurrencyCode.brl,
-        quantity: 91492.33,
-        avgPrice: 1.0,
-        currentPrice: 1.01,
-        fxRate: 1.0,
-        balanceBrl: 92598.94,
-        investedBrl: 91492.33,
-        weightPct: 11.2,
-        yieldCurve: const YieldCurveConfig(
-          curveType: YieldCurveType.pctCdi,
-          rateValue: 100,
-        ),
-        grossProfitBrl: 1106.61,
-        grossProfitPct: 1.21,
-        variationPct: 1.21,
-        profitabilityPct: 68.42,
-        profitabilityMethod: 'twr_daily',
-        estimatedIrRatePct: 15.0,
-        estimatedIrBrl: 165.99,
-        netBalanceBrl: 92432.95,
-        netProfitBrl: 940.62,
-        netProfitPct: 1.03,
-        displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
-          AssetClass.rendaFixa,
-        ),
-        createdAt: now,
-        updatedAt: now,
-      );
+    testWidgets(
+      'Renda Fixa hides Qtd, PM, Valuation, DRE, Score and shows gross + net yield',
+      (tester) async {
+        final rdb = PortfolioAssetEntity(
+          id: 'RDB-NU-FII',
+          ownerId: 'uid-1',
+          ticker: 'RDB-NU-FII',
+          name: 'RDB Nubank FII',
+          assetClass: AssetClass.rendaFixa,
+          sector: 'Outros',
+          currency: CurrencyCode.brl,
+          quantity: 91492.33,
+          avgPrice: 1.0,
+          currentPrice: 1.01,
+          fxRate: 1.0,
+          balanceBrl: 92598.94,
+          investedBrl: 91492.33,
+          weightPct: 11.2,
+          yieldCurve: const YieldCurveConfig(
+            curveType: YieldCurveType.pctCdi,
+            rateValue: 100,
+          ),
+          grossProfitBrl: 1106.61,
+          grossProfitPct: 1.21,
+          variationPct: 1.21,
+          profitabilityPct: 68.42,
+          profitabilityMethod: 'twr_daily',
+          estimatedIrRatePct: 15.0,
+          estimatedIrBrl: 165.99,
+          netBalanceBrl: 92432.95,
+          netProfitBrl: 940.62,
+          netProfitPct: 1.03,
+          displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+            AssetClass.rendaFixa,
+          ),
+          createdAt: now,
+          updatedAt: now,
+        );
 
-      await tester.pumpWidget(wrap(SecurityRaioXPane(asset: rdb)));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(wrap(SecurityRaioXPane(asset: rdb)));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Saldo bruto'), findsOneWidget);
-      expect(find.text('Valor aplicado'), findsOneWidget);
-      expect(find.text('Rentabilidade (TWR)'), findsOneWidget);
-      expect(find.byKey(const Key('raiox_twr_profitability')), findsOneWidget);
-      expect(find.textContaining('+68,42%'), findsOneWidget);
-      expect(find.text('Rendimento líquido'), findsOneWidget);
-      expect(find.text('Extrato de Movimentações'), findsOneWidget);
-      expect(find.text('Valuation, Checklist & IA'), findsNothing);
-      expect(find.text('Múltiplos & DRE 5 Anos'), findsNothing);
-      expect(find.textContaining('Score '), findsNothing);
-      expect(find.textContaining('Qtd.'), findsNothing);
-      expect(find.text('Preço médio vs Atual'), findsNothing);
-    });
+        expect(find.text('Saldo bruto'), findsOneWidget);
+        expect(find.text('Valor aplicado'), findsOneWidget);
+        expect(find.text('Rentabilidade (TWR)'), findsOneWidget);
+        expect(
+          find.byKey(const Key('raiox_twr_profitability')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('+68,42%'), findsOneWidget);
+        expect(find.text('Rendimento líquido'), findsOneWidget);
+        expect(find.text('Extrato de Movimentações'), findsOneWidget);
+        expect(find.text('Valuation, Checklist & IA'), findsNothing);
+        expect(find.text('Múltiplos & DRE 5 Anos'), findsNothing);
+        expect(find.textContaining('Score '), findsNothing);
+        expect(find.textContaining('Qtd.'), findsNothing);
+        expect(find.text('Preço médio vs Atual'), findsNothing);
+      },
+    );
 
-    testWidgets('Tesouro Direto shows PU médio vs Atual and hides equity valuation tabs', (tester) async {
-      final ipca45 = PortfolioAssetEntity(
-        id: 'TESOURO-IPCA45',
-        ownerId: 'uid-1',
-        ticker: 'TESOURO-IPCA45',
-        name: 'Tesouro IPCA+ 2045',
-        assetClass: AssetClass.tesouro,
-        sector: 'Outros',
-        currency: CurrencyCode.brl,
-        quantity: 11.87,
-        avgPrice: 1263.16,
-        currentPrice: 1342.85,
-        fxRate: 1.0,
-        balanceBrl: 15939.63,
-        investedBrl: 14993.71,
-        weightPct: 1.8,
-        grossProfitBrl: 945.92,
-        grossProfitPct: 6.31,
-        estimatedIrRatePct: 15.0,
-        netBalanceBrl: 15797.74,
-        netProfitBrl: 804.03,
-        displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
-          AssetClass.tesouro,
-        ),
-        createdAt: now,
-        updatedAt: now,
-      );
+    testWidgets(
+      'Tesouro Direto shows PU médio vs Atual and hides equity valuation tabs',
+      (tester) async {
+        final ipca45 = PortfolioAssetEntity(
+          id: 'TESOURO-IPCA45',
+          ownerId: 'uid-1',
+          ticker: 'TESOURO-IPCA45',
+          name: 'Tesouro IPCA+ 2045',
+          assetClass: AssetClass.tesouro,
+          sector: 'Outros',
+          currency: CurrencyCode.brl,
+          quantity: 11.87,
+          avgPrice: 1263.16,
+          currentPrice: 1342.85,
+          fxRate: 1.0,
+          balanceBrl: 15939.63,
+          investedBrl: 14993.71,
+          weightPct: 1.8,
+          grossProfitBrl: 945.92,
+          grossProfitPct: 6.31,
+          estimatedIrRatePct: 15.0,
+          netBalanceBrl: 15797.74,
+          netProfitBrl: 804.03,
+          displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+            AssetClass.tesouro,
+          ),
+          createdAt: now,
+          updatedAt: now,
+        );
 
-      await tester.pumpWidget(wrap(SecurityRaioXPane(asset: ipca45)));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(wrap(SecurityRaioXPane(asset: ipca45)));
+        await tester.pumpAndSettle();
 
-      expect(find.text('PU médio vs Atual'), findsOneWidget);
-      expect(find.text('Extrato de Movimentações'), findsOneWidget);
-      expect(find.text('Valuation, Checklist & IA'), findsNothing);
-      expect(find.textContaining('Score '), findsNothing);
-    });
+        expect(find.text('PU médio vs Atual'), findsOneWidget);
+        expect(find.text('Extrato de Movimentações'), findsOneWidget);
+        expect(find.text('Valuation, Checklist & IA'), findsNothing);
+        expect(find.textContaining('Score '), findsNothing);
+      },
+    );
 
-    testWidgets('Cripto and ETF use lean profiles without Score or Valuation', (tester) async {
+    for (final width in [390.0, 1366.0]) {
+      for (final dark in [false, true]) {
+        testWidgets(
+          'Raio-X protege posição e histórico, preserva cotação $width dark=$dark',
+          (tester) async {
+            await tester.binding.setSurfaceSize(Size(width, 844));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            final btc = PortfolioAssetEntity(
+              id: 'BTC',
+              ownerId: 'uid-1',
+              ticker: 'BTC',
+              name: 'Bitcoin',
+              assetClass: AssetClass.cripto,
+              sector: 'Cripto',
+              currency: CurrencyCode.brl,
+              quantity: 0.05,
+              avgPrice: 400000,
+              currentPrice: 520000,
+              fxRate: 1.0,
+              balanceBrl: 26000,
+              investedBrl: 20000,
+              dailyChangePct: 2.15,
+              displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+                AssetClass.cripto,
+              ),
+              createdAt: now,
+              updatedAt: now,
+            );
+
+            await tester.pumpWidget(
+              wrap(SecurityRaioXPane(asset: btc), dark: dark),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('Preço médio vs Atual'), findsOneWidget);
+            await privacyCubit.toggle();
+            await tester.pumpAndSettle();
+            expect(find.text('Preço médio vs Atual'), findsNothing);
+            expect(find.textContaining('400.000'), findsNothing);
+            expect(find.textContaining('Var.'), findsNothing);
+            expect(find.textContaining('Histórico oculto'), findsOneWidget);
+            expect(
+              find.byKey(const Key('raiox_header_daily_change')),
+              findsOneWidget,
+            );
+            await privacyCubit.toggle();
+            await tester.pumpAndSettle();
+            expect(find.text('Preço médio vs Atual'), findsOneWidget);
+          },
+        );
+      }
+    }
+
+    testWidgets('Cripto and ETF use lean profiles without Score or Valuation', (
+      tester,
+    ) async {
       final btc = PortfolioAssetEntity(
         id: 'BTC',
         ownerId: 'uid-1',
@@ -238,63 +301,74 @@ void main() {
       await tester.pumpWidget(wrap(SecurityRaioXPane(asset: btc)));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('raiox_header_daily_change')), findsOneWidget);
+      expect(
+        find.byKey(const Key('raiox_header_daily_change')),
+        findsOneWidget,
+      );
       expect(find.text('Extrato de Movimentações'), findsOneWidget);
       expect(find.text('Valuation, Checklist & IA'), findsNothing);
       expect(find.textContaining('Score '), findsNothing);
     });
 
-    testWidgets('Stocks EUA formats PM and Atual in USD and puts daily change in header', (tester) async {
-      final irs = PortfolioAssetEntity(
-        id: 'IRS',
-        ownerId: 'uid-1',
-        ticker: 'IRS',
-        name: 'IRSA Inversiones',
-        assetClass: AssetClass.stocksEua,
-        sector: 'Outros',
-        currency: CurrencyCode.usd,
-        quantity: 184.39,
-        avgPrice: 8.31,
-        currentPrice: 11.76,
-        fxRate: 5.65,
-        balanceBrl: 12251.61,
-        investedBrl: 8660.93,
-        balanceNative: 2168.43,
-        investedNative: 1532.91,
-        dailyChangePct: -2.60,
-        displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
-          AssetClass.stocksEua,
-        ),
-        createdAt: now,
-        updatedAt: now,
-      );
+    testWidgets(
+      'Stocks EUA formats PM and Atual in USD and puts daily change in header',
+      (tester) async {
+        final irs = PortfolioAssetEntity(
+          id: 'IRS',
+          ownerId: 'uid-1',
+          ticker: 'IRS',
+          name: 'IRSA Inversiones',
+          assetClass: AssetClass.stocksEua,
+          sector: 'Outros',
+          currency: CurrencyCode.usd,
+          quantity: 184.39,
+          avgPrice: 8.31,
+          currentPrice: 11.76,
+          fxRate: 5.65,
+          balanceBrl: 12251.61,
+          investedBrl: 8660.93,
+          balanceNative: 2168.43,
+          investedNative: 1532.91,
+          dailyChangePct: -2.60,
+          displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+            AssetClass.stocksEua,
+          ),
+          createdAt: now,
+          updatedAt: now,
+        );
 
-      await tester.pumpWidget(wrap(SecurityRaioXPane(asset: irs)));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(wrap(SecurityRaioXPane(asset: irs)));
+        await tester.pumpAndSettle();
 
-      // Daily change is in the header
-      expect(find.byKey(const Key('raiox_header_daily_change')), findsOneWidget);
-      expect(find.textContaining('-2,60%'), findsOneWidget);
-      // Native USD formatting in PM/Atual (never R$ 8,31 or R$ 11,76)
-      expect(find.textContaining('US\$'), findsWidgets);
-      expect(find.textContaining('R\$ 8,31'), findsNothing);
-      expect(find.textContaining('R\$ 11,76'), findsNothing);
-    });
+        // Daily change is in the header
+        expect(
+          find.byKey(const Key('raiox_header_daily_change')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('-2,60%'), findsOneWidget);
+        // Native USD formatting in PM/Atual (never R$ 8,31 or R$ 11,76)
+        expect(find.textContaining('US\$'), findsWidgets);
+        expect(find.textContaining('R\$ 8,31'), findsNothing);
+        expect(find.textContaining('R\$ 11,76'), findsNothing);
+      },
+    );
 
-    testWidgets('BBAS3 sem perfil não inventa DY, P/L, Graham ou Bazin',
-        (tester) async {
+    testWidgets('BBAS3 sem perfil não inventa DY, P/L, Graham ou Bazin', (
+      tester,
+    ) async {
       final market = _MockMarketQuotesRepository();
       final pending = Completer<Result<DynamicAssetProfileEntity>>();
-      when(() => market.fetchAssetProfile('BBAS3')).thenAnswer((_) => pending.future);
+      when(() => market.fetchAssetProfile('BBAS3'))
+          .thenAnswer((_) => pending.future);
       if (getIt.isRegistered<MarketQuotesRepository>()) {
         getIt.unregister<MarketQuotesRepository>();
       }
       getIt.registerSingleton<MarketQuotesRepository>(market);
 
       final cvm = _MockCvmFinancialsCubit();
-      when(() => cvm.state).thenReturn(
-        const CvmFinancialsState(notFound: true, ticker: 'BBAS3'),
-      );
+      when(
+        () => cvm.state,
+      ).thenReturn(const CvmFinancialsState(notFound: true, ticker: 'BBAS3'));
       when(() => cvm.stream)
           .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
       when(() => cvm.loadForTicker(any())).thenAnswer((_) async {});
@@ -352,19 +426,13 @@ void main() {
       expect(find.textContaining('9,2'), findsNothing);
       expect(find.textContaining('1,38'), findsNothing);
       expect(find.textContaining('1.38'), findsNothing);
-      expect(
-        find.textContaining('Valuation indisponível'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Valuation indisponível'), findsOneWidget);
 
       await tester.tap(find.text('Múltiplos & DRE 5 Anos'));
       await tester.pumpAndSettle();
       expect(find.text('—'), findsWidgets);
       expect(find.textContaining('8,5x'), findsNothing);
-      expect(
-        find.textContaining('Sem série de DRE'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Sem série de DRE'), findsOneWidget);
     });
   });
 }

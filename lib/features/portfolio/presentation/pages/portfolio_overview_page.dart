@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+
 import '../widgets/returns_audit.dart';
 
 import 'package:intl/intl.dart' show DateFormat;
@@ -171,13 +173,20 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (state.snapshot.assets.any((a) => a.hasPricingGap))
-                        const Text(
-                          'Avaliação parcial. Há posições sem preço, taxa ou câmbio. Confira o Raio-X antes de usar os totais.',
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: CntNotice(
+                            type: CntNoticeType.warning,
+                            message: 'Avaliação parcial. Há posições sem preço, taxa ou câmbio. Confira o Raio-X antes de usar os totais.',
+                          ),
                         ),
                       if (state.readFailed) recovery(stale: true),
                       if (state.status == PortfolioLoadStatus.refreshing)
-                        const LinearProgressIndicator(
-                          semanticsLabel: 'Atualizando carteira',
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: LinearProgressIndicator(
+                            semanticsLabel: 'Atualizando carteira',
+                          ),
                         ),
                       // 1. FAIXA EXECUTIVA DE 4 KPIs (sem toolbar duplicada abaixo do header)
                       Wrap(
@@ -225,17 +234,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       ),
                       const SizedBox(height: 16),
 
-                      if (state.snapshot.returnReport case final report?)
-                        ReturnsAudit(
-                          key: ValueKey(report['revision']),
-                          report: report,
-                          masked: isMasked,
-                        )
-                      else if (state.snapshot.consolidatedHistory.isNotEmpty ||
-                          state.snapshot.monthlyProfitability.isNotEmpty)
-                        const Text(
-                          'Histórico legado sem origem confirmada. Reconcilie para obter a série observada.',
-                        ),
                       // 2. EVOLUÇÃO PATRIMONIAL (8) + SAÚDE & RISCO (4)
                       if (isDesktop)
                         CntEqualHeightRow(
@@ -244,6 +242,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             _buildWealthEvolutionCard(
                               context,
                               summary,
+                              report: state.snapshot.returnReport,
                               consolidatedHistory:
                                   state.snapshot.consolidatedHistory,
                               monthlyProfitability:
@@ -262,6 +261,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         _buildWealthEvolutionCard(
                           context,
                           summary,
+                          report: state.snapshot.returnReport,
                           consolidatedHistory:
                               state.snapshot.consolidatedHistory,
                           monthlyProfitability:
@@ -334,6 +334,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   Widget _buildWealthEvolutionCard(
     BuildContext context,
     PortfolioSummaryEntity summary, {
+    required Map<String, dynamic>? report,
     required List<MonthlyWealthPointEntity> consolidatedHistory,
     List<MonthlyProfitabilityPointEntity> monthlyProfitability = const [],
     required bool isMasked,
@@ -422,6 +423,17 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (report != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ReturnsAudit(report: report, masked: isMasked),
+            )
+          else if (consolidatedHistory.isNotEmpty ||
+              monthlyProfitability.isNotEmpty)
+            const CntNotice(
+              type: CntNoticeType.info,
+              message: 'Histórico legado sem origem confirmada. Reconcilie para obter a série observada.',
+            ),
           if (isMobile) ...[
             CntSegmentedTabs<_ChartMode>(
               selected: effectiveMode,

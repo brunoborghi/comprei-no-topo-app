@@ -9,16 +9,18 @@ bool shouldHydrateAuthenticatedProfile(AuthState previous, AuthState current) {
 }
 
 /// Preference writes update the in-memory profile after a successful save.
-/// Theme, privacy and accessibility follow that profile without resubscribing
+/// Theme and accessibility follow that profile without resubscribing
 /// the portfolio.
-bool shouldApplyAuthenticatedPreferences(AuthState previous, AuthState current) {
+bool shouldApplyAuthenticatedPreferences(
+  AuthState previous,
+  AuthState current,
+) {
   if (!current.isAuthenticated) return false;
   if (shouldHydrateAuthenticatedProfile(previous, current)) return false;
   final before = previous.session.profile;
   final after = current.session.profile;
   return before.theme != after.theme ||
       before.density != after.density ||
-      before.startMasked != after.startMasked ||
       before.textScale != after.textScale ||
       before.highContrast != after.highContrast ||
       before.reduceMotion != after.reduceMotion;

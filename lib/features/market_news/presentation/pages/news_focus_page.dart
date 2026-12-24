@@ -150,39 +150,19 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   wrap: true,
                   selected: _tab,
                   onChanged: (t) => setState(() => _tab = t),
-                  items: [
+                  items: const [
+                    (id: _NewsMainTab.noticias, label: 'Notícias', count: null),
                     (
-                      id: _NewsMainTab.noticias,
-                      label: 'Notícias',
-                      count:
-                          state.status != NewsFocusStatus.ready &&
-                              state.allNews.isEmpty
-                          ? null
-                          : filteredNews.length,
-                    ),
-                    const (
                       id: _NewsMainTab.focus,
                       label: 'Boletim Focus BCB',
                       count: null,
                     ),
-                    const (
-                      id: _NewsMainTab.tesouro,
-                      label: 'Tesouro',
-                      count: null,
-                    ),
-                    const (
-                      id: _NewsMainTab.fluxo,
-                      label: 'Fluxo B3',
-                      count: null,
-                    ),
+                    (id: _NewsMainTab.tesouro, label: 'Tesouro', count: null),
+                    (id: _NewsMainTab.fluxo, label: 'Fluxo B3', count: null),
                     (
                       id: _NewsMainTab.calendario,
                       label: 'Calendário de Mercado',
-                      count:
-                          (state.calendarPending || state.calendarFailed) &&
-                              state.allEvents.isEmpty
-                          ? null
-                          : filteredEvents.length,
+                      count: null,
                     ),
                   ],
                 ),
@@ -240,7 +220,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
     return CntSectionCard(
       title: 'Notícias do mercado',
       subtitle:
-          'Consulte a publicação e os ativos relacionados a cada notícia.${state.portfolioTickers.length > 105 ? ' Cobertura personalizada limitada a 105 ativos.' : ''}',
+          '${state.status == NewsFocusStatus.ready || items.isNotEmpty ? "Resultados: ${items.length} · " : ""}${state.allNews is FeedItems && (state.allNews as FeedItems).partial ? "Cobertura parcial · consulta limitada às manchetes disponíveis." : "Consulte a publicação e os ativos relacionados a cada notícia."}${state.portfolioTickers.length > 105 ? ' Cobertura personalizada limitada a 105 ativos.' : ''}',
       action: OutlinedButton.icon(
         onPressed: state.status == NewsFocusStatus.loading
             ? null
@@ -276,10 +256,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             },
           ),
           const SizedBox(height: 14),
-          if (state.allNews case FeedItems(partial: true))
-            const Text(
-              'Cobertura parcial · consulta limitada às manchetes disponíveis.',
-            ),
           if (state.status == NewsFocusStatus.failure)
             CntLoadFailure(
               subject: 'as notícias',
@@ -556,19 +532,61 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                       ],
                     ),
             ),
-            for (final entry in selected.weekly.entries)
-              ExpansionTile(
-                title: Text('Histórico semanal · ${entry.key}'),
-                children: [
-                  for (final p in entry.value.reversed)
-                    ListTile(
-                      title: Text(p.date),
-                      trailing: Text(
-                        _formatFocusValue(p.median, selected.unit),
+            if (selected.weekly.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              CntSectionCard(
+                title: 'Histórico semanal',
+                subtitle: selected.name,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in selected.weekly.entries)
+                      OutlinedButton.icon(
+                        icon: const Icon(LucideIcons.calendar, size: 16),
+                        label: Text(entry.key),
+                        onPressed: entry.value.isEmpty
+                            ? null
+                            : () => showCntRightDrawer<void>(
+                                context: context,
+                                title: 'Histórico semanal · ${entry.key}',
+                                subtitle: selected.name,
+                                scrollBody: false,
+                                body: ListView.separated(
+                                  itemCount: entry.value.length,
+                                  separatorBuilder: (_, _) =>
+                                      const Divider(height: 1),
+                                  itemBuilder: (context, i) {
+                                    final p =
+                                        entry.value[entry.value.length - i - 1];
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        spacing: 8,
+                                        children: [
+                                          Text(CntFormat.dateBr(p.date)),
+                                          Text(
+                                            _formatFocusValue(
+                                              p.median,
+                                              selected.unit,
+                                            ),
+                                            style:
+                                                context.cntText.labelSemiBold,
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
+            ],
           ],
         );
       },
@@ -595,7 +613,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
         label: const Text('Atualizar'),
       ),
       subtitle:
-          'Do mês anterior aos próximos 3 meses · Cobertura parcial por fonte${state.portfolioTickers.length > 105 ? ' · Até 105 ativos consultados' : ''}',
+          '${(!state.calendarPending && !state.calendarFailed) || events.isNotEmpty ? "Eventos: ${events.length} · " : ""}Do mês anterior aos próximos 3 meses${state.allEvents is FeedItems && (state.allEvents as FeedItems).partial ? " · Cobertura parcial por fonte" : ""}${state.portfolioTickers.length > 105 ? ' · Até 105 ativos consultados' : ''}',
       child: CntSearchRegion(
         query: _calQuery,
         children: [
@@ -619,10 +637,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             },
           ),
           const SizedBox(height: 14),
-          if (state.allEvents case FeedItems(partial: true))
-            const Text(
-              "Cobertura parcial · algumas fontes ou datas estão indisponíveis.",
-            ),
           if (state.calendarFailed)
             CntLoadFailure(
               subject: 'o calendário',

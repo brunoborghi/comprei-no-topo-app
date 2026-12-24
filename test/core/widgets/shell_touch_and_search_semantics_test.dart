@@ -48,6 +48,23 @@ void main() {
     );
   }
 
+  testWidgets(
+    'Mais suspende os toques na visualização incorporada até fechar',
+    (tester) async {
+      await pumpShell(tester, const Size(390, 844));
+      bool covered() => tester
+          .widget<ShellOverlayScope>(find.byType(ShellOverlayScope))
+          .covered;
+      expect(covered(), isFalse);
+      await tester.tap(find.text('Mais'));
+      await tester.pumpAndSettle();
+      expect(covered(), isTrue);
+      Navigator.of(tester.element(find.text('Mais seções'))).pop();
+      await tester.pumpAndSettle();
+      expect(covered(), isFalse);
+    },
+  );
+
   testWidgets('header e fechar de Mais medem pelo menos 44dp', (tester) async {
     await pumpShell(tester, const Size(390, 844));
     final handle = tester.ensureSemantics();
@@ -58,7 +75,9 @@ void main() {
     expect(privacy.width, greaterThanOrEqualTo(44));
     expect(privacy.height, greaterThanOrEqualTo(44));
 
-    final search = tester.getSize(find.bySemanticsLabel('Buscar ativo ou seção'));
+    final search = tester.getSize(
+      find.bySemanticsLabel('Buscar ativo ou seção'),
+    );
     expect(search.width, greaterThanOrEqualTo(44));
     expect(search.height, greaterThanOrEqualTo(44));
 

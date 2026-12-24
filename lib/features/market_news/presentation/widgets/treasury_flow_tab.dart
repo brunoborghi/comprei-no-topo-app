@@ -171,7 +171,10 @@ class _TreasuryAndInvestorFlowTabState
             if (widget.section == TreasuryFlowSection.flow)
               CntSectionCard(
                 title: 'Fluxo de Investidores B3 (R\$ Milhões)',
-                subtitle: flow != null && flow.range == state.flowRange
+                subtitle:
+                    flow != null &&
+                        flow.range == state.flowRange &&
+                        flow.series.isNotEmpty
                     ? "${_sourceTime(flow.source, flow.updatedAt)} · ${flow.retained ? "Leitura anterior · " : ""}${flow.complete ? 'Janela completa' : 'Janela parcial'} · ${const {'session': 'pregão', 'month': 'mês', 'year': 'ano'}[flow.frequency] ?? 'frequência desconhecida'}"
                     : 'Saldo líquido por perfil de investidor na B3',
                 action: Wrap(

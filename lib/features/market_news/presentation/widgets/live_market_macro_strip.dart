@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -25,21 +27,65 @@ class LiveMarketMacroStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<LiveMarketBloc, LiveMarketState,
-        ({List<String> symbols, Map<String, LiveQuoteEntity> quotes, String selected})>(
+    return BlocSelector<
+      LiveMarketBloc,
+      LiveMarketState,
+      ({
+        List<String> symbols,
+        Map<String, LiveQuoteEntity> quotes,
+        String selected,
+        bool loading,
+        bool failed,
+      })
+    >(
       selector: (state) => (
         symbols: state.macroStripSymbols,
         quotes: state.indexQuotes,
         selected: state.symbol,
+        loading: state.indicesLoading,
+        failed: state.indicesFailed,
       ),
       builder: (context, data) {
-        return _MacroStripBody(
-          symbols: data.symbols,
-          quotes: data.quotes,
-          selectedSymbol: data.selected,
-          isMobile: isMobile,
-          onSelectSymbol: onSelectSymbol,
-          onPickerVisibilityChanged: onPickerVisibilityChanged,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (data.loading)
+              const CntRefreshMark()
+            else if (data.failed ||
+                data.symbols.any(
+                  (s) =>
+                      !data.quotes.containsKey(s) &&
+                      !data.quotes.containsKey(s.toUpperCase()),
+                ))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: CntNotice(
+                  type: data.failed
+                      ? CntNoticeType.warning
+                      : CntNoticeType.info,
+                  message: data.failed
+                      ? (data.quotes.isEmpty
+                            ? 'Falha ao consultar índices'
+                            : 'Falha ao atualizar · valores anteriores')
+                      : 'Índices com dados indisponíveis',
+                  action: TextButton.icon(
+                    icon: const Icon(LucideIcons.refreshCw, size: 14),
+                    onPressed: () => context.read<LiveMarketBloc>().add(
+                      const LiveMarketIndicesRequested(),
+                    ),
+                    label: const Text('Atualizar índices'),
+                  ),
+                ),
+              ),
+            _MacroStripBody(
+              symbols: data.symbols,
+              quotes: data.quotes,
+              selectedSymbol: data.selected,
+              isMobile: isMobile,
+              onSelectSymbol: onSelectSymbol,
+              onPickerVisibilityChanged: onPickerVisibilityChanged,
+            ),
+          ],
         );
       },
     );
@@ -103,10 +149,11 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
       for (final spec in specs)
         _MacroStripTile(
           spec: spec,
-          quote: widget.quotes[spec.symbol] ??
+          quote:
+              widget.quotes[spec.symbol] ??
               widget.quotes[spec.symbol.toUpperCase()],
-          selected: widget.selectedSymbol.toUpperCase() ==
-              spec.symbol.toUpperCase(),
+          selected:
+              widget.selectedSymbol.toUpperCase() == spec.symbol.toUpperCase(),
           flashDir: _flashDir[spec.symbol] ?? 0,
           onTap: () => widget.onSelectSymbol(spec.symbol),
         ),
@@ -166,87 +213,92 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
     final selected = {...widget.symbols};
     widget.onPickerVisibilityChanged?.call(true);
     try {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.cnt.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheet) {
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Faixa de referência', style: context.cntText.sectionTitle),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final spec in GlobalIndexSpec.catalog)
-                        CntPressable(
-                          borderRadius: BorderRadius.circular(8),
-                          haptic: CntHapticLevel.selection,
-                          onTap: () {
-                            setSheet(() {
-                              if (selected.contains(spec.symbol)) {
-                                if (selected.length > 1) {
-                                  selected.remove(spec.symbol);
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: context.cnt.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (sheetCtx) {
+          return StatefulBuilder(
+            builder: (ctx, setSheet) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Faixa de referência',
+                      style: context.cntText.sectionTitle,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final spec in GlobalIndexSpec.catalog)
+                          CntPressable(
+                            borderRadius: BorderRadius.circular(8),
+                            haptic: CntHapticLevel.selection,
+                            onTap: () {
+                              setSheet(() {
+                                if (selected.contains(spec.symbol)) {
+                                  if (selected.length > 1) {
+                                    selected.remove(spec.symbol);
+                                  }
+                                } else {
+                                  selected.add(spec.symbol);
                                 }
-                              } else {
-                                selected.add(spec.symbol);
-                              }
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: selected.contains(spec.symbol)
-                                  ? context.cnt.primarySoft
-                                  : context.cnt.elevated.withValues(alpha: 0.45),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
                                 color: selected.contains(spec.symbol)
-                                    ? context.cnt.primary
-                                    : context.cnt.borderSubtle,
+                                    ? context.cnt.primarySoft
+                                    : context.cnt.elevated.withValues(
+                                        alpha: 0.45,
+                                      ),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: selected.contains(spec.symbol)
+                                      ? context.cnt.primary
+                                      : context.cnt.borderSubtle,
+                                ),
+                              ),
+                              child: Text(
+                                spec.shortLabel,
+                                style: context.cntText.micro,
                               ),
                             ),
-                            child: Text(
-                              spec.shortLabel,
-                              style: context.cntText.micro,
-                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: () {
-                      final next = [
-                        for (final spec in GlobalIndexSpec.catalog)
-                          if (selected.contains(spec.symbol)) spec.symbol,
-                      ];
-                      context.read<LiveMarketBloc>().add(
-                            LiveMarketMacroStripChanged(next),
-                          );
-                      Navigator.of(sheetCtx).pop();
-                    },
-                    child: const Text('Aplicar'),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: () {
+                        final next = [
+                          for (final spec in GlobalIndexSpec.catalog)
+                            if (selected.contains(spec.symbol)) spec.symbol,
+                        ];
+                        context.read<LiveMarketBloc>().add(
+                          LiveMarketMacroStripChanged(next),
+                        );
+                        Navigator.of(sheetCtx).pop();
+                      },
+                      child: const Text('Aplicar'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      );
     } finally {
       widget.onPickerVisibilityChanged?.call(false);
     }
@@ -273,21 +325,26 @@ class _MacroStripTile extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final rawPrice = quote?.price;
-    final price = rawPrice != null &&
+    final price =
+        rawPrice != null &&
             CntFormat.isPlausibleMarketPrice(spec.symbol, rawPrice)
         ? rawPrice
         : null;
     final change = price == null ? null : quote?.changePct;
-    final deltaColor = change == null || change == 0 ? c.textSecondary : change > 0 ? c.positive : c.negative;
+    final deltaColor = change == null || change == 0
+        ? c.textSecondary
+        : change > 0
+        ? c.positive
+        : c.negative;
     final flashColor = flashDir > 0
         ? c.positive.withValues(alpha: 0.16)
         : flashDir < 0
-            ? c.negative.withValues(alpha: 0.16)
-            : (selected ? c.primarySoft : c.card);
+        ? c.negative.withValues(alpha: 0.16)
+        : (selected ? c.primarySoft : c.card);
     final formattedPrice =
         price == null || !CntFormat.isPlausibleMarketPrice(spec.symbol, price)
-            ? '—'
-            : CntLiveMarketHelpers.formatBenchmarkPrice(spec.symbol, price);
+        ? '—'
+        : CntLiveMarketHelpers.formatBenchmarkPrice(spec.symbol, price);
 
     return AnimatedContainer(
       key: ValueKey('macro-flash-${spec.symbol}-$flashDir-${price ?? 0}'),

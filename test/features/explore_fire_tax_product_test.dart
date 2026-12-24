@@ -518,6 +518,16 @@ void main() {
             },
           );
           expect(find.textContaining('revisão 7'), findsOneWidget);
+          final assumptions = find.text('Premissas do cálculo');
+          await tester.ensureVisible(assumptions);
+          await tester.pumpAndSettle();
+          await tester.tap(assumptions);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Meta = renda mensal'), findsOneWidget);
+          Navigator.of(
+            tester.element(find.textContaining("Meta = renda mensal")),
+          ).pop();
+          await tester.pumpAndSettle();
           expect(find.textContaining('cobertura parcial'), findsOneWidget);
           expect(find.textContaining('Recebido em 12 meses'), findsOneWidget);
           expect(find.textContaining('Anunciado a receber'), findsOneWidget);
@@ -621,7 +631,13 @@ void main() {
         await pumpTax(tester, assets: [], transactions: [], dark: dark);
         await tester.pumpAndSettle();
         expect(find.text('Sem vendas'), findsOneWidget);
+        await tester.ensureVisible(find.text('Conferir informes'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Conferir informes'));
+        await tester.pumpAndSettle();
         expect(find.text('Baixar modelo JSON'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Baixar modelo JSON'))).pop();
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Bens e Direitos'));
         await tester.pumpAndSettle();
         expect(find.text('CDB A'), findsOneWidget);
