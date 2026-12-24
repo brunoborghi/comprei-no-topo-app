@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "aa7c8c1d94ea31b43cb7d71675bf3fff00eecea57a45587e6d5ef06ea15d2de0",
+    "fieldsDigest": "c41b37c4723c11d3c64625106c0ba104da3fbb79cbd54fc7ee246e4ea0d2feeb",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -88,6 +88,7 @@
       "/market/shared/corporateEvents",
       "/market/shared/corporateEvents/{ticker}/confirmations",
       "/market/shared/corporateEvents/{ticker}/reviews",
+      "/market/shared/dailyCloses",
       "/market/shared/investorFlow",
       "/market/shared/monthlyCloses",
       "/market/shared/monthlyCloses/{ticker}/seriesRevisions",
@@ -620,10 +621,11 @@
     "sharedFinancials": "cb5a0d69dc4d247de5c2c89a819df2a86ada197a7be3f11d99aaed2ee6bbe98f",
     "marketSeriesRevisions": "2396db16666b14bc912fba33096c49ee04325f8bbdcb700e2e1ae32526a142fa",
     "marketMonthlyCloses": "a294dfc43b1a147e406118aa1d2fc452b256ea9369a26166175395578a9b86bf",
+    "dailyCloses": "c0dc402a3d8c09e942020a5a322dd871804ac7028799661e35ad27d3655636df",
     "dividendreviews": "f0a55faf42d9dc5310ab3e19ca11a14fb65ffe89fe3828fba74d4297fab64bec",
     "dividendconfirmations": "fab05d2cc13b504777592bd152d307b8a15934aeaf60f1d1a48b47f8e1b7c326",
     "marketCorporateEvents": "3f091f3c1ca09514027f47462f6f5745652aa84451ab4613b936a1fb33366b68"
   },
-  "store": "607753c21940fa54dac22564d6d67b6e200000c8b538837b3068b59e964e12ed",
+  "store": "68632c650616eccaa44a6e92dbe9f40debfab765a7a3a871d15e9bc16a8bc648",
   "exceptions": "6bfb71448181c3f52f8667ea55c42f6160820797a364cb5ee24c43ea1bead156"
 }

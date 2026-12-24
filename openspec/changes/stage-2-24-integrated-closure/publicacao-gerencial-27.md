@@ -14,4 +14,13 @@ O ensaio privado alimentou PortfolioApiDataSourceImpl com a reprodução offline
 
 ## Aceite integrado
 
-Pendente a autorização regional para o POST de reconciliação, a releitura pela revisão e o ensaio do Flutter com a resposta dessa revisão. A ativação da configuração e o ensaio offline não comprovam a atualização da carteira.
+Em 24/12/2026, o [CI final](https://github.com/brunoborghi/comprei-no-topo-app/actions/runs/51590820848) passou e o PR 27 do Flutter foi integrado em ca767cd. O [workflow do Flutter Web](https://github.com/brunoborghi/comprei-no-topo-app/actions/runs/51591509491) terminou com sucesso.
+
+Após autorização regional, o GET inicial, o POST /api/v1/portfolio/reconcile, a releitura e o GET por returnsRevision retornaram HTTP 200. A cobertura passou da revisão 8 anteriormente homologada para a 9, lida em coverage.revision. O relatório da revisão selecionada coincidiu integralmente com o atual.
+
+- Histórico idêntico antes e depois, comparado por conteúdo de cada operação independentemente da ordenação. 1.682 IDs únicos e 1.682 chaves externas distintas do Investidor 10, incluindo 1.091 operações de RDB. Cinco saldos de referência usados. As conversões continuam projetadas somente no cálculo gerencial.
+- De março de 2020 a dezembro de 2026, 82 competências consecutivas estimadas sem bloqueadores, 81 fechadas e uma provisória. TWR diário principal e Modified Dietz de controle com RDB. Encadeamento geométrico conferido a cada mês para os dois métodos.
+- O teste privado injetou a resposta autenticada de produção no transporte Dio de PortfolioApiDataSourceImpl. Conferiu revisão, IDs internos e externos, ativo, data, quantidade, preço unitário, total, taxas e estado das 1.682 operações. Verificou 328 valores mensais e acumulados dos dois métodos com tolerância de 0,000001 p.p. A tabela exibiu os 82 meses após seis expansões em cada largura, 390 e 1.200 px, sem exceções. Ensaio de widget com resposta real capturada, sem login em dispositivo físico.
+- Em produção, última cotação usada em 22/12, CDI disponível até 23/12 e referência privada de pagamentos até 20/12. Em 24/12 houve uma data sem CDI com cinco produtos estimados. A comparação de pagamentos foi informada em 79 competências.
+
+Permanece aberta a investigação da cobertura dos preços de 23/12 presentes na simulação local. Repetir a comparação com corte comum antes de atribuir a diferença a uma causa. O aceite de leitura não certifica paridade com o Investidor 10. A resposta e as taxas pessoais ficam fora do Git.

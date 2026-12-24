@@ -23,46 +23,15 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/entities/management_report.dart';
-
-/// Separate from the observed profitability KPI and the valuation summary.
-class ManagementReturnShortcut extends StatelessWidget {
-  const ManagementReturnShortcut({
-    super.key,
-    required this.window,
-    required this.onOpen,
-  });
-  final ManagementWindow window;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = window.accumulated.lastOrNull;
-    return OutlinedButton.icon(
-      icon: const Icon(LucideIcons.chartLine, size: 16),
-      onPressed: onOpen,
-      label: Text(
-        [
-          window.label,
-          value == null
-              ? 'Acumulado indisponível'
-              : '${CntFormat.percent(value, showPlusSign: true)} desde a origem',
-          if (value != null) window.statusLabel,
-          if (window.months.lastOrNull?.provisional == true) 'Mês em andamento',
-          'Ver histórico',
-        ].join(' · '),
-      ),
-    );
-  }
-}
-
 /// Section 1: 4-KPI Executive Strip (1:1 with `ExecutiveKpiStrip` in `OverviewWidgets.tsx`).
 class ExecutiveKpiStrip extends StatelessWidget {
   const ExecutiveKpiStrip({
     super.key,
     required this.summary,
     required this.assetCount,
-    required this.activeAlertsCount,
+    int? activeAlertsCount,
+    this.monthlyReturn,
+    this.monthLabel,
     required this.columns,
     this.totalProfitabilityPct,
     this.qualityLabel,
@@ -73,7 +42,8 @@ class ExecutiveKpiStrip extends StatelessWidget {
 
   final PortfolioSummaryEntity? summary;
   final int assetCount;
-  final int activeAlertsCount;
+  final double? monthlyReturn;
+  final String? monthLabel;
   final int columns;
   final String? qualityLabel;
   final double? totalProfitabilityPct;
@@ -183,30 +153,6 @@ class ExecutiveKpiStrip extends StatelessWidget {
                           : c.negative,
                     ),
                   ),
-                  if (totalProfitabilityPct != null) ...[
-                    const SizedBox(width: 6),
-                    CntMaskedValue(
-                      '· Rent. ${AppFormatters.percent(totalProfitabilityPct!)} acumulada · ${qualityLabel ?? "Série de referência"}',
-                      placeholder: '· Rent. •••',
-                      maxLines: null,
-                      overflow: TextOverflow.visible,
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: masked
-                            ? c.textSecondary
-                            : totalProfitabilityPct! >= 0
-                            ? c.positive
-                            : c.negative,
-                      ),
-                    ),
-                  ] else ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      'Rentabilidade indisponível',
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
                 ],
               ),
       ),
@@ -259,46 +205,32 @@ class ExecutiveKpiStrip extends StatelessWidget {
               ),
       ),
       _ExecutiveKpiCard(
-        label: 'Score Fundamentalista',
-        icon: LucideIcons.shieldCheck,
-        iconColor: c.info,
+        label: 'Rentabilidade acumulada',
+        icon: LucideIcons.chartLine,
+        iconColor: c.primary,
         valueWidget: summary == null
             ? null
-            : Text(
-                summary.weightedFundamentalScore == null
+            : CntMaskedValue(
+                totalProfitabilityPct == null
                     ? '—'
-                    : '${summary.weightedFundamentalScore!.toStringAsFixed(0)} / 100',
+                    : AppFormatters.percent(totalProfitabilityPct!),
+                placeholder: '•••%',
                 style: context.cntText.kpiValue,
               ),
         footerWidget: summary == null
             ? null
-            : Row(
-                children: [
-                  Icon(
-                    activeAlertsCount == 0
-                        ? LucideIcons.info
-                        : LucideIcons.bellRing,
-                    size: 13,
-                    color: c.textSecondary,
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      activeAlertsCount == 0
-                          ? summary.weightedFundamentalScore == null
-                                ? 'Sem nota disponível'
-                                : 'Média ponderada'
-                          : CntFormat.plural(
-                              activeAlertsCount,
-                              'alerta monitorado',
-                              'alertas monitorados',
-                            ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ),
-                ],
+            : Text(
+                masked
+                    ? 'Rentabilidade oculta'
+                    : [
+                        if (totalProfitabilityPct != null)
+                          qualityLabel ?? 'Desde a origem'
+                        else
+                          'Acumulado indisponível',
+                        if (monthlyReturn != null && monthLabel != null)
+                          '$monthLabel · ${AppFormatters.percent(monthlyReturn!)}',
+                      ].join(' · '),
+                style: context.cntText.label,
               ),
       ),
     ];

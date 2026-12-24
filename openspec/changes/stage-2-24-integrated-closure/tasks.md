@@ -89,8 +89,17 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 - [x] Rastrear oito pernas de conversão gravadas como negociação e validar localmente os quatro pares.
 - [x] [Publicar a API e ativar o manifesto de conversões](publicacao-gerencial-27.md) após validação de integridade e titular.
 - [x] Verificar a tabela de 82 meses no Flutter com a reprodução local nos dois tamanhos.
-- [ ] Reconciliar após a ativação e validar a revisão autenticada no Flutter.
+- [x] [Reconciliar após a ativação e validar a revisão 9](publicacao-gerencial-27.md) no Flutter com as 1.682 movimentações e os 82 meses de TWR e Dietz com RDB.
+- [x] [Isolar o efeito das cotações e do CDI](cotacoes-e-pendencias.md) na diferença de 2,329845 p.p. da revisão 9.
+- [x] Persistir fechamentos por símbolo no Firestore e testar a leitura em outro processo sem provedor.
+- [x] Carregar TWR automaticamente, simplificar a Visão Geral e agrupar pendências com orientação no Flutter.
+- [x] Compilar Flutter Web em branch isolada, servir no localhost e verificar login e CORS com a API regional.
+- [ ] Revisar Visão Geral e Pendências no localhost:7358 antes de integrar os PRs e publicar.
+- [ ] Após publicação, medir cobertura por símbolo, confirmar a recuperação após troca de instância e revalidar a carteira. A causa operacional de cada ausência em 23/12 permanece em aberto.
 - [ ] Conferir as parcelas deslocadas de VRTA11 e BBAS3, as seis chaves exclusivas em dez/25 e a parcela adicional de EGIE3.
 - [ ] Conferir a precisão contra referência independente e priorizar preços que substituam o custo.
 - [x] Aplicar a [diretriz gerencial no Flutter e na API](gerencial-flutter-api.md), validar os acumulados no leitor Dart e testar atualização de mercado, CDI e comparação de pagamentos.
 - [ ] Validar atualização de mercado com provedores reais, leitura em dispositivo autenticado e persistência após reinício.
+- [x] Restaurar os dois gráficos e os cards da Visão Geral. Testar a exibição de capital com saldo parcial e manter o TWR automático.
+- [x] Recuperar 81 saldos gerenciais com RDB na API local e conferir 82 meses no Flutter autenticado, com gráfico único e CDI e IPCA no card.
+- [ ] Conciliar o KPI parcial de posições atuais com o valor gerencial no gráfico e conferir a persistência dos 82 pontos depois do deploy autorizado.

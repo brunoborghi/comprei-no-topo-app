@@ -71,7 +71,7 @@ void main() {
   }
 
   testWidgets(
-    'quarto KPI da Visão Geral é Score Fundamentalista sem nota inventada',
+    'quarto KPI indica ausência de rentabilidade sem inventar valor',
     (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1;
@@ -114,7 +114,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Score Fundamentalista'), findsOneWidget);
+      expect(find.text('Rentabilidade acumulada'), findsOneWidget);
+      expect(find.text('Acumulado indisponível'), findsOneWidget);
       expect(find.text('Score Cerrado'), findsNothing);
       expect(find.text('—'), findsOneWidget);
       expect(find.textContaining('/ 100'), findsNothing);

@@ -17,13 +17,14 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Application router using `StatefulShellRoute.indexedStack` across all 9
-/// live destinations organized in 3 semantic groups (`Shell.tsx` 1:1 parity).
+/// Application router using `StatefulShellRoute.indexedStack` across all
+/// destinations in the order defined by AppDestination.
 final class AppRouter {
   const AppRouter._();
 
@@ -219,6 +220,15 @@ final class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  path: AppDestination.pendencias.path,
+                  name: AppDestination.pendencias.id,
+                  builder: (context, state) => const PortfolioIssuesPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
                   path: AppDestination.administracao.path,
                   name: AppDestination.administracao.id,
                   builder: (context, state) => const AdminPanelPage(),
@@ -234,7 +244,7 @@ final class AppRouter {
 
 /// Lazy-mounted IndexedStack for `StatefulShellRoute` (Lei P6):
 /// mounts each destination branch ONLY on its first visit and preserves state
-/// afterward, preventing all 9 heavy screens from mounting on startup.
+/// afterward, preventing inactive screens from mounting on startup.
 class _LazyBranchStack extends StatefulWidget {
   const _LazyBranchStack({required this.currentIndex, required this.children});
 

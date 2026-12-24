@@ -19,7 +19,7 @@ class WealthPoint {
   });
 
   final String label;
-  final double wealth;
+  final double? wealth;
   final double invested;
 }
 
@@ -109,8 +109,8 @@ class CntWealthEvolutionChart extends StatelessWidget {
 
     for (var i = 0; i < data.length; i++) {
       final p = data[i];
-      minY = math.min(minY, math.min(p.wealth, p.invested));
-      maxY = math.max(maxY, math.max(p.wealth, p.invested));
+      minY = math.min(minY, math.min(p.wealth ?? p.invested, p.invested));
+      maxY = math.max(maxY, math.max(p.wealth ?? p.invested, p.invested));
     }
 
     final span = (maxY - minY).abs();
@@ -125,7 +125,11 @@ class CntWealthEvolutionChart extends StatelessWidget {
         (
           label: 'Patrimônio',
           color: c.primary,
-          value: isMasked ? 'R\$ •••' : AppFormatters.brl(data[i].wealth),
+          value: isMasked
+              ? 'R\$ •••'
+              : data[i].wealth == null
+              ? 'Indisponível'
+              : AppFormatters.brl(data[i].wealth!),
         ),
         (
           label: 'Capital aplicado',
@@ -284,7 +288,9 @@ class CntWealthEvolutionChart extends StatelessWidget {
                   LineChartBarData(
                     spots: [
                       for (final (i, p) in data.indexed)
-                        FlSpot(i.toDouble(), p.wealth),
+                        p.wealth == null
+                            ? FlSpot.nullSpot
+                            : FlSpot(i.toDouble(), p.wealth!),
                     ],
                     isCurved: false,
                     color: c.primary,
@@ -293,7 +299,11 @@ class CntWealthEvolutionChart extends StatelessWidget {
                     dotData: FlDotData(
                       show: true,
                       checkToShowDot: (spot, bar) =>
-                          spot.x == layout.index || bar.spots.length == 1,
+                          (spot.y.isFinite &&
+                              data.where((p) => p.wealth != null).length ==
+                                  1) ||
+                          spot.x == layout.index ||
+                          bar.spots.length == 1,
                       getDotPainter: (spot, _, bar, _) => FlDotCirclePainter(
                         radius: 3,
                         color: bar.color ?? c.primary,
