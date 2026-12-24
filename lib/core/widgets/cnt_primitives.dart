@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -9,6 +10,9 @@ import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+part 'cnt_tabs.dart';
+part 'cnt_fields.dart';
 
 /// Centralized Haptic Touch Engine (Safe no-op on Web; native Taptic Engine / Vibration on iOS & Android).
 enum CntHapticLevel { none, selection, light, medium, heavy }
@@ -139,143 +143,6 @@ class _CntPressableState extends State<CntPressable> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Editorial Fintech Recessed Form Field Well (cavity `#100C1D` dark / `#F3F1F9` light,
-/// clean label above, `R$`/`US$` prefix, violet `#7C3AED` focus border).
-class CntFieldWell extends StatefulWidget {
-  const CntFieldWell({
-    super.key,
-    required this.label,
-    required this.child,
-    this.hint,
-    this.prefixText,
-    this.suffixText,
-    this.errorText,
-  });
-
-  final String label;
-  final Widget child;
-  final String? hint;
-  final String? prefixText;
-  final String? suffixText;
-  final String? errorText;
-
-  /// Borderless `InputDecoration` helper for `TextField` / `TextFormField` nested inside [CntFieldWell].
-  static InputDecoration innerDecoration(
-    BuildContext context, {
-    String? hintText,
-    Widget? suffixIcon,
-  }) {
-    final c = context.cnt;
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: TextStyle(fontSize: 13, color: c.textSecondary),
-      suffixIcon: suffixIcon,
-      border: InputBorder.none,
-      enabledBorder: InputBorder.none,
-      focusedBorder: InputBorder.none,
-      errorBorder: InputBorder.none,
-      focusedErrorBorder: InputBorder.none,
-      filled: false,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: 11),
-    );
-  }
-
-  @override
-  State<CntFieldWell> createState() => _CntFieldWellState();
-}
-
-class _CntFieldWellState extends State<CntFieldWell> {
-  bool _hasFocus = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final borderColor = widget.errorText != null
-        ? c.negative
-        : (_hasFocus ? c.focus : c.textSecondary);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.label,
-                style: t.label.copyWith(
-                  color: _hasFocus ? c.textPrimary : c.textSecondary,
-                ),
-              ),
-            ),
-            if (widget.hint != null) ...[
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  widget.hint!,
-                  style: t.micro,
-                  textAlign: TextAlign.end,
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 6),
-        Focus(
-          onFocusChange: (focused) {
-            if (_hasFocus != focused && mounted) {
-              setState(() => _hasFocus = focused);
-            }
-          },
-          child: AnimatedContainer(
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 150),
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: c.fieldWell,
-              border: _hasFocus || widget.errorText != null
-                  ? Border.all(color: borderColor, width: 2)
-                  : Border(bottom: BorderSide(color: borderColor)),
-            ),
-            child: Row(
-              children: [
-                if (widget.prefixText != null) ...[
-                  Text(
-                    widget.prefixText!,
-                    style: t.labelSemiBold.copyWith(color: c.textSecondary),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(child: widget.child),
-                if (widget.suffixText != null) ...[
-                  const SizedBox(width: 8),
-                  Text(widget.suffixText!, style: t.micro),
-                ],
-              ],
-            ),
-          ),
-        ),
-        if (widget.errorText != null) ...[
-          const SizedBox(height: 4),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              widget.errorText!,
-              style: t.micro.copyWith(color: c.negative),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }
@@ -427,8 +294,11 @@ class CntSectionCard extends StatelessWidget {
     required this.child,
     this.padding,
     this.loadingPlaceholder,
+    this.embedded = false,
   });
 
+  /// Reuse the section header and loading state in an existing surface.
+  final bool embedded;
   final String? title;
   final String? subtitle;
   final Widget? action;
@@ -438,7 +308,6 @@ class CntSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final t = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
     final density = context.cntDensity;
@@ -447,10 +316,27 @@ class CntSectionCard extends StatelessWidget {
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (title != null) Text(title!, style: t.sectionTitle),
+        if (title != null)
+          Semantics(
+            header: true,
+            child: Text(
+              title!,
+              style: t.sectionTitle.copyWith(
+                fontSize: isCompactPadding ? 16 : 17,
+                height: 1.25,
+                letterSpacing: -.3,
+              ),
+            ),
+          ),
         if (subtitle != null) ...[
-          const SizedBox(height: 3),
-          Text(subtitle!, style: t.label.copyWith(height: 1.4)),
+          if (title != null) const SizedBox(height: 5),
+          Text(
+            subtitle!,
+            style: t.label.copyWith(
+              height: 1.4,
+              fontFeatures: CntTheme.tabular,
+            ),
+          ),
         ],
       ],
     );
@@ -463,162 +349,54 @@ class CntSectionCard extends StatelessWidget {
                 MediaQuery.textScalerOf(context).scale(14) > 18) &&
             action != null;
 
-        return Container(
+        final content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title != null || subtitle != null || action != null) ...[
+              if (stackHeader) ...[
+                if (title != null || subtitle != null) ...[
+                  titleBlock,
+                  const SizedBox(height: 12),
+                ],
+                action!,
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: titleBlock),
+                    if (action != null) ...[
+                      const SizedBox(width: 12),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * .56,
+                        ),
+                        child: action!,
+                      ),
+                    ],
+                  ],
+                ),
+              SizedBox(height: isCompactPadding ? 16 : 20),
+            ],
+            if (loadingPlaceholder case final placeholder?)
+              CntAreaSkeleton.custom(
+                label: title == null ? 'Carregando' : 'Carregando $title',
+                child: placeholder,
+              )
+            else
+              child,
+          ],
+        );
+        if (embedded) return content;
+        return CntCardSurface(
           padding:
               padding ??
               EdgeInsets.all(
                 isCompactPadding ? density.cardPadding : density.sectionPadding,
               ),
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: CntRadius.cards,
-            border: Border.all(color: c.borderSubtle, width: 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (title != null || action != null) ...[
-                if (stackHeader) ...[
-                  if (title != null || subtitle != null) ...[
-                    titleBlock,
-                    const SizedBox(height: 12),
-                  ],
-                  action!,
-                ] else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(child: titleBlock),
-                      if (action != null) ...[
-                        const SizedBox(width: 12),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: constraints.maxWidth * .56,
-                          ),
-                          child: action!,
-                        ),
-                      ],
-                    ],
-                  ),
-                SizedBox(height: isCompactPadding ? 16 : 20),
-              ],
-              if (loadingPlaceholder case final placeholder?)
-                CntAreaSkeleton.custom(
-                  label: title == null ? 'Carregando' : 'Carregando $title',
-                  child: placeholder,
-                )
-              else
-                child,
-            ],
-          ),
+          child: content,
         );
       },
-    );
-  }
-}
-
-/// Segmented Control matching `CntTabs(variant: 'segmented')` in `DesignSystem.tsx`.
-/// Uses isolated [CntPressable] per item + smooth `AnimatedContainer` (`180ms`, `easeOutCubic`)
-/// + [CntHapticLevel.selection].
-class CntSegmentedTabs<T> extends StatelessWidget {
-  const CntSegmentedTabs({
-    super.key,
-    required this.items,
-    required this.selected,
-    required this.onChanged,
-    this.expand = false,
-  });
-
-  final List<({T id, String label})> items;
-  final T selected;
-  final ValueChanged<T> onChanged;
-  final bool expand;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    Widget buildItem(({T id, String label}) item) {
-      return CntPressable(
-        borderRadius: CntRadius.panels,
-        haptic: CntHapticLevel.selection,
-        onTap: () => onChanged(item.id),
-        selected: item.id == selected,
-        child: AnimatedContainer(
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: item.id == selected ? c.primarySoft : c.card,
-            borderRadius: CntRadius.controls,
-            border: Border(
-              bottom: BorderSide(
-                color: item.id == selected ? c.primary : c.borderStrong,
-                width: 2,
-              ),
-            ),
-          ),
-          child: Align(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              item.label,
-              textAlign: TextAlign.center,
-              style: t.labelSemiBold.copyWith(
-                color: item.id == selected ? c.textPrimary : c.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: EdgeInsets.zero,
-      decoration: BoxDecoration(color: c.card),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Keep labels complete and preserve touch targets when segments do
-          // not fit. Use the same controls at every density and text scale.
-          final canExpand =
-              expand &&
-              constraints.hasBoundedWidth &&
-              items.isNotEmpty &&
-              constraints.maxWidth / items.length >= 44 &&
-              (MediaQuery.textScalerOf(context).scale(14) <= 14 ||
-                  items.every((item) {
-                    final painter = TextPainter(
-                      text: TextSpan(text: item.label, style: t.labelSemiBold),
-                      textDirection: Directionality.of(context),
-                      textScaler: MediaQuery.textScalerOf(context),
-                      maxLines: 1,
-                    )..layout();
-                    final fits =
-                        constraints.maxWidth / items.length >=
-                        (painter.width + 28).clamp(44.0, double.infinity);
-                    painter.dispose();
-                    return fits;
-                  }));
-          if (canExpand) {
-            return Row(
-              children: [
-                for (final item in items) Expanded(child: buildItem(item)),
-              ],
-            );
-          }
-          return Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [for (final item in items) buildItem(item)],
-          );
-        },
-      ),
     );
   }
 }
@@ -686,229 +464,98 @@ class CntStatusText extends StatelessWidget {
   }
 }
 
-/// Underline Tabs matching `CntTabs(variant: 'underline')` in `DesignSystem.tsx`.
-class CntUnderlineTabs<T> extends StatelessWidget {
-  const CntUnderlineTabs({
-    super.key,
-    required this.items,
-    required this.selected,
-    required this.onChanged,
-    this.wrap = false,
-  });
-
-  final List<({T id, String label, int? count})> items;
-  final T selected;
-  final ValueChanged<T> onChanged;
-  final bool wrap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
-    final buttons = [
-      for (final item in items)
-        _UnderlineTabButton(
-          label: item.label,
-          count: item.count,
-          isActive: item.id == selected,
-          onTap: () => onChanged(item.id),
-        ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (!box.hasBoundedWidth) {
-          return Row(mainAxisSize: MainAxisSize.min, children: buttons);
-        }
-        // Reserve enough room for the selected weight before distributing
-        // space. Changing the selection must not move a tab to another row.
-        double measure(String text, TextStyle style) {
-          final painter = TextPainter(
-            text: TextSpan(
-              text: text,
-              style: DefaultTextStyle.of(context).style.merge(style),
-            ),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout();
-          final width = painter.width.ceilToDouble();
-          painter.dispose();
-          return width;
-        }
-
-        final widths = [
-          for (final item in items)
-            (28 +
-                    measure(item.label, _UnderlineTabButton.labelStyle) +
-                    (item.count == null
-                        ? 0
-                        : 18 +
-                              measure(
-                                '${item.count}',
-                                _UnderlineTabButton.countStyle,
-                              )))
-                .clamp(44.0, double.infinity)
-                .toDouble(),
-        ];
-        final rows = <Widget>[];
-        var start = 0;
-        while (start < items.length) {
-          var end = start + 1;
-          var used = widths[start];
-          while (end < items.length && used + widths[end] <= box.maxWidth) {
-            used += widths[end++];
-          }
-          if (!wrap && end < items.length) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: buttons),
-            );
-          }
-          final share = box.maxWidth / (end - start);
-          final equal = widths.getRange(start, end).every((w) => w <= share);
-          final extra = (box.maxWidth - used) / (end - start);
-          rows.add(
-            Row(
-              children: [
-                for (var i = start; i < end; i++)
-                  SizedBox(
-                    width: equal ? share : widths[i] + extra,
-                    child: buttons[i],
-                  ),
-              ],
-            ),
-          );
-          start = end;
-        }
-        return Column(mainAxisSize: MainAxisSize.min, children: rows);
-      },
-    );
-  }
-}
-
-class _UnderlineTabButton extends StatelessWidget {
-  static const labelStyle = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-  );
-  static final countStyle = CntTheme.monoNum(
-    color: Colors.transparent,
-    fontSize: 10,
-  );
-  const _UnderlineTabButton({
-    required this.label,
-    required this.count,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  final String label;
-  final int? count;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    return CntPressable(
-      onTap: onTap,
-      haptic: CntHapticLevel.selection,
-      selected: isActive,
-      borderRadius: BorderRadius.zero,
-      child: AnimatedContainer(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isActive ? c.primary : c.borderStrong,
-              width: 2,
-            ),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: labelStyle.copyWith(
-                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                  color: isActive ? c.textPrimary : c.textSecondary,
-                ),
-              ),
-            ),
-            if (count != null) ...[
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isActive ? c.primarySoft : c.elevated,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$count',
-                  style: countStyle.copyWith(
-                    color: isActive ? c.primary : c.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Selectable filter chip matching the Obsidian / Editorial surfaces.
+/// Choices and removable applied filters share a stable 44 px tap target.
 class CntFilterChip extends StatelessWidget {
   const CntFilterChip({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.multi = false,
+    this.icon,
+    this.dotColor,
+    this.removeTooltip,
   });
 
   final String label;
-  final bool selected;
+  final bool selected, multi;
+  final String? removeTooltip;
   final VoidCallback onTap;
+  final IconData? icon;
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    return CntPressable(
+    final ink = selected ? c.accent : c.textSecondary;
+    final removable = removeTooltip != null;
+    final chip = CntPressable(
       borderRadius: CntRadius.controls,
       haptic: CntHapticLevel.selection,
       onTap: onTap,
-      selected: selected,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      selected: removable ? null : selected,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        constraints: const BoxConstraints(minHeight: 36, minWidth: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? c.primarySoft : c.elevated.withValues(alpha: 0.55),
+          color: selected ? c.primarySoft : c.card,
           borderRadius: CntRadius.controls,
-          border: Border.all(color: selected ? c.primary : c.borderSubtle),
-        ),
-        child: Align(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: context.cntText.micro.copyWith(
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? c.primary : c.textSecondary,
-            ),
+          border: Border.all(
+            color: selected
+                ? c.primary.withValues(alpha: c.highContrast ? 1 : 0.45)
+                : c.highContrast
+                ? c.borderStrong
+                : c.borderSubtle,
           ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: multi
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
+          children: [
+            if (dotColor != null) ...[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? dotColor : dotColor!.withValues(alpha: .45),
+                ),
+                child: const SizedBox.square(dimension: 8),
+              ),
+              const SizedBox(width: 7),
+            ] else if (multi || icon != null) ...[
+              Icon(
+                icon ??
+                    (selected ? LucideIcons.checkSquare : LucideIcons.square),
+                size: 15,
+                color: ink,
+              ),
+              const SizedBox(width: 7),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                textAlign: multi ? TextAlign.start : TextAlign.center,
+                style: context.cntText.labelSemiBold.copyWith(
+                  fontSize: 13,
+                  color: ink,
+                  fontFeatures: CntTheme.tabular,
+                ),
+              ),
+            ),
+            if (removable) ...[
+              const SizedBox(width: 6),
+              Icon(LucideIcons.x, size: 14, color: ink),
+            ],
+          ],
         ),
       ),
     );
+    return removable ? Tooltip(message: removeTooltip!, child: chip) : chip;
   }
 }
 
@@ -1255,6 +902,7 @@ Future<T?> showCntRightDrawer<T>({
   bool scrollBody = true,
   bool useRootNavigator = true,
   String closeLabel = 'Fechar painel',
+  bool useCardSurface = false,
 }) {
   Widget buildContent(BuildContext sheetCtx) {
     final c = sheetCtx.cnt;
@@ -1269,7 +917,7 @@ Future<T?> showCntRightDrawer<T>({
 
     return Container(
       decoration: BoxDecoration(
-        color: c.surface,
+        color: useCardSurface ? c.card : c.surface,
         borderRadius: mobile
             ? const BorderRadius.vertical(
                 top: Radius.circular(CntRadius.overlay),

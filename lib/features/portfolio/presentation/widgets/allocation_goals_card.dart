@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 
 import '../widgets/overview_targets.dart';
@@ -28,17 +30,18 @@ class AllocationGoalsCard extends StatefulWidget {
     required this.serverTargets,
     required this.isDesktop,
     required this.isWideCards,
+    this.embedded = false,
   });
   final PortfolioSummaryEntity? summary;
   final Map<AssetClass, double> serverTargets;
-  final bool isDesktop, isWideCards;
+  final bool isDesktop, isWideCards, embedded;
   @override
   State<AllocationGoalsCard> createState() => _AllocationGoalsCardState();
 }
 
 class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
   final TextEditingController _contributionController = TextEditingController(
-    text: '5000',
+    text: '5.000,00',
   );
 
   Map<AssetClass, double>? _draftTargets;
@@ -113,6 +116,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       Widget? child,
       Widget? loadingPlaceholder,
     }) => CntSectionCard(
+      embedded: widget.embedded,
       title: 'Metas e rebalanceamento',
       subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
       action: action,
@@ -183,6 +187,10 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       width: isDesktop ? 248 : double.infinity,
       child: Column(
         children: [
+          if (widget.embedded) ...[
+            Text('Distribuição atual', style: context.cntText.labelSemiBold),
+            const SizedBox(height: 12),
+          ],
           CntAllocationDonutChart(
             slices: slices,
             totalBrl: summary.totalBalanceBrl,
@@ -191,30 +199,16 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
             size: 204,
           ),
           const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: c.elevated.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderSubtle, width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Aporte planejado (R\$)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: c.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                if (masked)
-                  const CntMaskedValue('—', placeholder: 'R\$ •••')
-                else
-                  TextField(
+          CntFieldWell(
+            label: 'Aporte planejado',
+            readOnly: masked,
+            prefixText: masked ? null : r'R$',
+            errorText: !masked && contribution == null
+                ? 'Use 1.000,00 ou 0'
+                : null,
+            child: masked
+                ? const CntMaskedValue('—', placeholder: r'R$ •••')
+                : TextField(
                     controller: _contributionController,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
@@ -228,20 +222,11 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                       fontWeight: FontWeight.w700,
                       color: c.textPrimary,
                     ),
-                    decoration: InputDecoration(
-                      errorText: contribution == null
-                          ? "Use 1.000,00 ou 0"
-                          : null,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      filled: false,
+                    decoration: CntFieldWell.innerDecoration(
+                      context,
+                      hintText: "0,00",
                     ),
                   ),
-              ],
-            ),
           ),
         ],
       ),
@@ -279,23 +264,13 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
               ],
             ),
             if (!isSumValid)
-              CntPressable(
-                onTap: _normalizeDraftTargets,
-                haptic: CntHapticLevel.selection,
-                borderRadius: BorderRadius.circular(6),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    sum == 0 ? 'Restaurar padrão' : 'Normalizar para 100%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.accent,
-                    ),
-                  ),
+              TextButton(
+                onPressed: () {
+                  CntHaptics.trigger(CntHapticLevel.selection);
+                  _normalizeDraftTargets();
+                },
+                child: Text(
+                  sum == 0 ? 'Restaurar padrão' : 'Normalizar para 100%',
                 ),
               ),
           ],
@@ -306,7 +281,36 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
             'Ajuste a soma para 100% para simular o aporte.',
             style: TextStyle(color: c.warning),
           ),
-        if (isWideCards)
+        if (widget.embedded)
+          LayoutBuilder(
+            builder: (context, box) {
+              final wide =
+                  box.maxWidth >= MediaQuery.textScalerOf(context).scale(690);
+              return Column(
+                children: [
+                  if (wide) _GoalColumns(),
+                  for (final (i, item) in breakdown.indexed)
+                    MouseRegion(
+                      onEnter: (_) => setState(() => _selectedDonutIndex = i),
+                      onExit: (_) => setState(() => _selectedDonutIndex = null),
+                      child: ColoredBox(
+                        color: _selectedDonutIndex == i
+                            ? item.color.withValues(alpha: .07)
+                            : c.card,
+                        child: _GoalColumns(
+                          item: item,
+                          wide: wide,
+                          onChanged: (value) => setState(() {
+                            _draftTargets = {...draft, item.assetClass: value};
+                          }),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          )
+        else if (isWideCards)
           Column(
             children: [
               for (var i = 0; i < breakdown.length; i += 2) ...[
@@ -382,37 +386,32 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
     return AbsorbPointer(
       absorbing: saving,
       child: allocationCard(
-        action: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (isDirty) ...[
-              OutlinedButton.icon(
-                onPressed: () => setState(() {
-                  _draftTargets = Map<AssetClass, double>.from(serverTargets);
-                }),
-                icon: const Icon(LucideIcons.rotateCcw, size: 14),
-                label: const Text('Cancelar edição'),
-              ),
-              Tooltip(
-                message: isSumValid
-                    ? 'Salvar metas de alocação'
-                    : 'Ajuste a soma para 100% para habilitar o salvamento',
-                child: FilledButton(
-                  onPressed:
-                      !saving &&
-                          !portfolio.readFailed &&
-                          !portfolio.readInProgress &&
-                          isSumValid
-                      ? () => _saveDraftTargets(context)
-                      : null,
-                  child: Text(saving ? 'Salvando…' : 'Salvar metas'),
+        action: !isDirty
+            ? null
+            : CntActionBar(
+                secondary: CntCancelButton(
+                  onPressed: () => setState(() {
+                    _draftTargets = Map<AssetClass, double>.from(serverTargets);
+                  }),
+                  label: 'Cancelar edição',
+                ),
+                primary: Tooltip(
+                  message: isSumValid
+                      ? 'Salvar metas de alocação'
+                      : 'Ajuste a soma para 100% para habilitar o salvamento',
+                  child: FilledButton.icon(
+                    onPressed:
+                        !saving &&
+                            !portfolio.readFailed &&
+                            !portfolio.readInProgress &&
+                            isSumValid
+                        ? () => _saveDraftTargets(context)
+                        : null,
+                    icon: Icon(saving ? LucideIcons.clock : LucideIcons.check),
+                    label: Text(saving ? 'Salvando…' : 'Salvar metas'),
+                  ),
                 ),
               ),
-            ],
-          ],
-        ),
         child: isDesktop
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -430,6 +429,265 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                   slidersPanel,
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// Shows saved targets only, independent of edits in the allocation form.
+class AllocationGaps extends StatelessWidget {
+  const AllocationGaps({
+    super.key,
+    required this.summary,
+    required this.targets,
+    required this.onOpen,
+  });
+  final PortfolioSummaryEntity summary;
+  final Map<AssetClass, double> targets;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    final items =
+        _computeRebalanceBreakdown(
+              summary: summary,
+              draftTargets: targets,
+              contributionBrl: 0,
+            )
+            .where((item) => item.currentPct != 0 || item.targetPct != 0)
+            .toList()
+          ..sort((a, b) => b.diffPp.abs().compareTo(a.diffPp.abs()));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Desvios por classe', style: t.sectionTitle)),
+            TextButton.icon(
+              onPressed: onOpen,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              label: const Text('Ver metas'),
+              icon: const Icon(LucideIcons.arrowRight, size: 15),
+              iconAlignment: IconAlignment.end,
+            ),
+          ],
+        ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final narrow =
+                box.maxWidth < MediaQuery.textScalerOf(context).scale(320);
+            Widget row([_RebalanceClassItem? item]) {
+              Widget number(String value) => Expanded(
+                flex: 3,
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: item == null ? t.label : t.tableValue,
+                ),
+              );
+              return Row(
+                children: [
+                  Expanded(
+                    flex: narrow ? 6 : 7,
+                    child: item == null
+                        ? Text('Classe', style: t.label)
+                        : _className(context, item),
+                  ),
+                  if (!narrow) ...[
+                    number(
+                      item == null
+                          ? 'Atual'
+                          : CntFormat.percent(item.currentPct, decimals: 1),
+                    ),
+                    number(item == null ? 'Meta' : _targetLabel(item)),
+                  ],
+                  Expanded(
+                    flex: 5,
+                    child: item == null
+                        ? Text(
+                            'Desvio',
+                            textAlign: TextAlign.end,
+                            style: t.label,
+                          )
+                        : _difference(context, item),
+                  ),
+                ],
+              );
+            }
+
+            return Column(
+              children: [
+                row(),
+                const SizedBox(height: 12),
+                for (final item in items.take(5))
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        row(item),
+                        if (narrow)
+                          Text(
+                            'Atual ${CntFormat.percent(item.currentPct, decimals: 1)} · Meta ${_targetLabel(item)}',
+                            style: t.label,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+String _targetLabel(_RebalanceClassItem item) => CntFormat.percent(
+  item.targetPct,
+  decimals: item.targetPct % 1 == 0 ? 0 : 2,
+);
+
+Widget _className(BuildContext context, _RebalanceClassItem item) => Row(
+  children: [
+    Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: item.color, shape: BoxShape.circle),
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: Text(
+        item.assetClass.label,
+        style: context.cntText.labelSemiBold.copyWith(
+          color: context.cnt.textPrimary,
+        ),
+      ),
+    ),
+  ],
+);
+
+Widget _difference(BuildContext context, _RebalanceClassItem item) {
+  final diff = item.diffPp.abs() < .05 ? 0.0 : item.diffPp;
+  return Text(
+    '${diff > 0 ? '+' : ''}${CntFormat.decimal(diff, decimals: 1)} p.p.',
+    textAlign: TextAlign.end,
+    style: context.cntText.tableValue.copyWith(
+      color: diff > .5
+          ? context.cnt.warning
+          : diff < -.5
+          ? context.cnt.primary
+          : context.cnt.textSecondary,
+    ),
+  );
+}
+
+class _GoalColumns extends StatelessWidget {
+  const _GoalColumns({this.item, this.onChanged, this.wide = true});
+  final _RebalanceClassItem? item;
+  final ValueChanged<double>? onChanged;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    final c = context.cnt;
+    final data = item;
+    final current = data == null
+        ? 'Atual'
+        : CntFormat.percent(data.currentPct, decimals: 1);
+    final target = data == null ? 'Meta' : _targetLabel(data);
+    final suggestion = data == null
+        ? 'Aporte sugerido'
+        : data.suggestedBuyBrl > 0
+        ? AppFormatters.brl(data.suggestedBuyBrl)
+        : '—';
+    final slider = data == null
+        ? const SizedBox.shrink()
+        : Semantics(
+            label: 'Meta de ${data.assetClass.label}',
+            child: CntSlider(
+              min: 0,
+              max: 100,
+              divisions: 100,
+              value: data.targetPct.clamp(0, 100),
+              onChanged: onChanged!,
+            ),
+          );
+    final style = data == null ? t.label : t.tableValue;
+    if (!wide && data != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: _className(context, data)),
+                _difference(context, data),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Text('Atual $current', style: t.label),
+                Expanded(child: slider),
+                Text('Meta $target', style: t.labelSemiBold),
+              ],
+            ),
+            if (data.suggestedBuyBrl > 0)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'Aporte sugerido · $suggestion',
+                  style: t.labelSemiBold.copyWith(color: c.positive),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 24,
+            child: data == null
+                ? Text('Classe', style: t.label)
+                : _className(context, data),
+          ),
+          Expanded(
+            flex: 10,
+            child: Text(current, textAlign: TextAlign.end, style: style),
+          ),
+          Expanded(flex: 24, child: slider),
+          Expanded(
+            flex: 10,
+            child: Text(target, textAlign: TextAlign.end, style: style),
+          ),
+          Expanded(
+            flex: 14,
+            child: data == null
+                ? Text('Desvio', style: t.label, textAlign: TextAlign.end)
+                : _difference(context, data),
+          ),
+          Expanded(
+            flex: 20,
+            child: Text(
+              suggestion,
+              textAlign: TextAlign.end,
+              style: data != null && data.suggestedBuyBrl > 0
+                  ? style.copyWith(color: c.positive)
+                  : t.label,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -483,13 +741,10 @@ class _RebalanceClassCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: c.elevated.withValues(alpha: isSelected ? 0.68 : 0.28),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? c.borderStrong : c.borderSubtle,
-            width: 1,
-          ),
+        decoration: CntCardSurface.decoration(
+          c,
+          tone: CntCardTone.inset,
+          selected: isSelected,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

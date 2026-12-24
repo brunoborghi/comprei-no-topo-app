@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'cnt_action_styles.dart';
+
 abstract final class CntRadius {
   static const compact = 6.0;
   static const control = 8.0;

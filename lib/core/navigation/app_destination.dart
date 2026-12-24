@@ -12,8 +12,7 @@ enum AppNavGroup {
   final String label;
 }
 
-/// All 9 primary destinations organized in 3 semantic groups matching `APP_NAV`
-/// in `openspec/_web_ref/src/components/Shell.tsx` 1:1 with Lucide icons.
+/// Keep the same order as the branches in AppRouter.
 enum AppDestination {
   visaoGeral(
     id: 'visao-geral',
@@ -30,7 +29,7 @@ enum AppDestination {
     path: '/ativos',
     label: 'Meus Ativos',
     mobileLabel: 'Ativos',
-    subtitle: 'Posições, Previdência/Outros, Raio-X fundamentalista e IA',
+    subtitle: 'Cotações, variação do pregão, posições e Raio-X',
     group: AppNavGroup.carteira,
     icon: LucideIcons.layers,
     isMobilePrimary: true,
@@ -38,19 +37,29 @@ enum AppDestination {
   proventos(
     id: 'proventos',
     path: '/proventos',
-    label: 'Proventos e Extrato',
+    label: 'Proventos',
     mobileLabel: 'Proventos',
-    subtitle: 'Comparativo anual, YoC vs DY, top pagadores e movimentações',
+    subtitle: 'Renda por ativo, mapa anual, pagadores e previsões',
     group: AppNavGroup.carteira,
     icon: LucideIcons.coins,
     isMobilePrimary: true,
+  ),
+  extrato(
+    id: 'extrato',
+    path: '/extrato',
+    label: 'Extrato',
+    mobileLabel: 'Extrato',
+    subtitle: 'Operações, aportes e proventos da carteira',
+    group: AppNavGroup.carteira,
+    icon: LucideIcons.listOrdered,
+    isMobilePrimary: false,
   ),
   risco(
     id: 'risco',
     path: '/risco',
     label: 'Risco e Metas',
     mobileLabel: 'Risco',
-    subtitle: 'Exposição, metas por classe, notas por ativo e simulações',
+    subtitle: 'Concentração, desvios de alocação e impacto de cenários',
     group: AppNavGroup.carteira,
     icon: LucideIcons.shieldCheck,
     isMobilePrimary: false,
@@ -155,6 +164,7 @@ enum AppDestination {
 
   /// Overflow sections shown inside the mobile "Mais" BottomSheet.
   static List<AppDestination> get mobileOverflow => const [
+    AppDestination.extrato,
     AppDestination.risco,
     AppDestination.noticias,
     AppDestination.explorar,

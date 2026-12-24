@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -56,31 +57,38 @@ class LedgerDateRange extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final invalid = errors(draft);
-    void selectMonth(int offset) {
-      final now = DateTime.now();
-      onChanged({...draft, ...month(DateTime(now.year, now.month + offset))});
-    }
+    final now = DateTime.now();
+    final presets = {
+      0: month(now),
+      -1: month(DateTime(now.year, now.month - 1)),
+    };
+    final selected = presets.keys
+        .where(
+          (key) => labels.keys.every(
+            (field) => draft[field] == presets[key]![field],
+          ),
+        )
+        .firstOrNull;
 
     return LayoutBuilder(
       builder: (context, box) {
-        final wide =
-            box.maxWidth >= 450 * MediaQuery.textScalerOf(context).scale(1);
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final wide = box.maxWidth >= 324 * scale;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: () => selectMonth(0),
-                  child: const Text('Este mês'),
-                ),
-                TextButton(
-                  onPressed: () => selectMonth(-1),
-                  child: const Text('Mês anterior'),
-                ),
+            Text('Período', style: context.cntText.labelSemiBold),
+            const SizedBox(height: 8),
+            CntSegmentedTabs<int>(
+              expand: box.maxWidth < 450 * scale,
+              selected: selected,
+              items: const [
+                (id: 0, label: 'Este mês'),
+                (id: -1, label: 'Mês anterior'),
               ],
+              onChanged: (offset) => onChanged({...draft, ...presets[offset]!}),
             ),
+            const SizedBox(height: 14),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -165,9 +173,14 @@ class _DateInputState extends State<_DateInput> {
   @override
   Widget build(BuildContext context) => CntFieldWell(
     label: widget.label,
+    padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
     errorText: widget.error,
     child: TextField(
       controller: controller,
+      style: context.cntText.body.copyWith(
+        fontSize: 14,
+        fontFeatures: CntTheme.tabular,
+      ),
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.next,
       inputFormatters: [
@@ -195,7 +208,7 @@ class _DateInputState extends State<_DateInput> {
           tooltip: widget.label == 'De'
               ? 'Escolher data inicial'
               : 'Escolher data final',
-          icon: const Icon(LucideIcons.calendar, size: 18),
+          icon: Icon(LucideIcons.calendar, size: 17, color: context.cnt.accent),
           onPressed: pick,
         ),
       ),
