@@ -111,7 +111,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         final response = await _dio.get<Map<String, dynamic>>(
           '/api/v1/portfolio/income-evidence',
           options: Options(
-            extra: {if (ownerId != null) 'expectedOwnerId': ownerId},
+            extra: {'expectedOwnerId': ?ownerId},
             receiveTimeout: const Duration(seconds: 5),
           ),
         );

@@ -143,8 +143,9 @@ void main() {
               isTrue,
             );
           }
-          if (const bool.fromEnvironment('INV14_J'))
+          if (const bool.fromEnvironment('INV14_J')) {
             expect(find.textContaining('Leilão de frações'), findsOneWidget);
+          }
         }
         expect(tester.takeException(), isNull);
       });
