@@ -25,7 +25,7 @@ void main() {
     ]);
     expect(
       folders.expand((f) => f.children!).whereType<WidgetbookComponent>(),
-      hasLength(29),
+      hasLength(38),
     );
     expect(folders[8].children, hasLength(5));
     expect(
@@ -104,7 +104,11 @@ void main() {
               await tap(find.text('Abrir diálogo'));
               await tap(find.text('Cancelar'));
               expect(find.text('Rascunho preservado.'), findsOneWidget);
-              await tap(find.text('Abrir folha'));
+              await tap(find.text('Ações do ativo'));
+              expect(
+                find.byType(BottomSheet),
+                width < 768 ? findsOneWidget : findsNothing,
+              );
               await tap(find.text('Comparar'));
               await tap(find.text('Abrir painel'));
               expect(find.text('ALFA3 · Energia'), findsOneWidget);

@@ -277,7 +277,8 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       ..._benchmarkTickers,
     }.toList(growable: false);
 
-    final mergedQuotes = <String, LiveQuoteEntity>{...state.liveQuotes};
+    // A full pulse replaces the previous batch, including omitted symbols.
+    final mergedQuotes = <String, LiveQuoteEntity>{};
     var totalLiveCount = 0;
     DateTime? latestFetchedAt;
     var anySuccess = false;
@@ -306,29 +307,18 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
         state.status != PortfolioLoadStatus.refreshing) {
       return;
     }
-    if (anySuccess) {
-      final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
-      final summary = _valuationService.computeSummary(enriched);
-
-      emit(
-        state.copyWith(
-          status: PortfolioLoadStatus.ready,
-          snapshot: enriched,
-          summary: summary,
-          liveQuotes: mergedQuotes,
-          isLiveMarketConnected: totalLiveCount > 0,
-          lastQuotesUpdatedAt: latestFetchedAt,
-          clearError: true,
-        ),
-      );
-    } else {
-      emit(
-        state.copyWith(
-          status: PortfolioLoadStatus.ready,
-          isLiveMarketConnected: false,
-        ),
-      );
-    }
+    final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
+    emit(
+      state.copyWith(
+        status: PortfolioLoadStatus.ready,
+        snapshot: enriched,
+        summary: _valuationService.computeSummary(enriched),
+        liveQuotes: mergedQuotes,
+        isLiveMarketConnected: totalLiveCount > 0,
+        lastQuotesUpdatedAt: latestFetchedAt,
+        clearError: anySuccess,
+      ),
+    );
   }
 
   Future<void> _onTransactionRecorded(
@@ -940,26 +930,35 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     PortfolioSnapshot rawSnapshot,
     Map<String, LiveQuoteEntity> quotes,
   ) {
-    if (quotes.isEmpty) {
-      return rawSnapshot.copyWith(
-        assets: _valuationService.recalculateWeights(rawSnapshot.assets),
-      );
-    }
-
     final quoteInputs = <String, QuoteUpdateInput>{
       for (final entry in quotes.entries)
-        if (entry.value.clock['operational'] == true)
+        if (entry.value.clock['operational'] == true ||
+            entry.value.source == 'brapi' ||
+            entry.value.source == 'yahoo')
           entry.key.toUpperCase(): QuoteUpdateInput(
             price: entry.value.price,
-            changePct: entry.value.changePct,
+            operational: entry.value.clock['operational'] == true,
+            changePct: switch (entry.value.clock['previousClose']) {
+              num previous when previous.isFinite && previous > 0 =>
+                entry.value.changePct,
+              _ => null,
+            },
             currency: entry.value.currency,
             label: 'Ao vivo (${entry.value.source})',
           ),
     };
 
-    final usdRate = quoteInputs['USDBRL=X']?.price;
+    final fx = quoteInputs['USDBRL=X'];
+    final usdRate = fx != null && fx.operational ? fx.price : null;
     final updatedAssets = _valuationService.applyLiveQuotes(
-      assets: rawSnapshot.assets,
+      // Never carry an old daily move from a stored position into a new pulse.
+      assets: [
+        for (final asset in rawSnapshot.assets)
+          if (asset.dailyChangePct != null || asset.priceChangePct != 0)
+            asset.copyWith(clearDailyChange: true, priceChangePct: 0)
+          else
+            asset,
+      ],
       quotes: quoteInputs,
       usdBrlRate: usdRate,
     );

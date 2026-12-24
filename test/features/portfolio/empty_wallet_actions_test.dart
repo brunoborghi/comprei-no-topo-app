@@ -2,6 +2,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -28,6 +30,110 @@ void main() {
       ),
     );
   });
+
+  testWidgets('Loading layouts fit a narrow phone with text at 200%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+    addTearDown(privacy.close);
+    await tester.pumpWidget(
+      BlocProvider<PrivacyCubit>.value(
+        value: privacy,
+        child: MaterialApp(
+          theme: CntTheme.light(),
+          home: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(320, 800),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ExecutiveKpiStrip(
+                      summary: null,
+                      assetCount: 0,
+                      activeAlertsCount: 0,
+                      columns: 1,
+                    ),
+                    AssetPositionRow(byClass: true),
+                    AssetPositionRow(byClass: false),
+                    DividendKpiCard(topLeft: 'Recebido em 2026', compact: true),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CntAreaSkeleton), findsWidgets);
+  });
+
+  testWidgets(
+    'Resumo em leitura mantém cards e períodos em 320 px com texto a 200%',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      SharedPreferences.setMockInitialValues({});
+      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      addTearDown(privacy.close);
+      final portfolio = _MockPortfolioBloc();
+      when(() => portfolio.state).thenReturn(
+        const PortfolioState(
+          ownerId: 'fixture',
+          isAuthenticated: true,
+          status: PortfolioLoadStatus.loading,
+          readInProgress: true,
+        ),
+      );
+      when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
+      final alerts = _MockPriceAlertsBloc();
+      when(() => alerts.state).thenReturn(const PriceAlertsState());
+      when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<PrivacyCubit>.value(value: privacy),
+            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            BlocProvider<PriceAlertsBloc>.value(value: alerts),
+          ],
+          child: MaterialApp(
+            theme: CntTheme.dark(),
+            home: const Scaffold(body: PortfolioOverviewPage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final label in [
+        'Patrimônio total',
+        'Evolução Patrimonial',
+        'Retorno %',
+        'Volatilidade anual',
+        'Maiores altas',
+        'Próximos proventos',
+        'Metas e rebalanceamento',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      await tester.ensureVisible(find.text('Retorno %'));
+      await tester.tap(find.text('Retorno %'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CntAreaSkeleton), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final dark in [false, true]) {
     for (final width in [390.0, 1200.0]) {
@@ -85,9 +191,19 @@ void main() {
             await pump(UniqueKey(), assets: assets);
             await tester.pump(const Duration(seconds: 6));
             expect(
-              tester.widget<CntAreaSkeleton>(find.byType(CntAreaSkeleton)).area,
-              assets ? SkeletonArea.assets : SkeletonArea.overview,
+              tester
+                  .widgetList<CntAreaSkeleton>(find.byType(CntAreaSkeleton))
+                  .map((e) => e.area),
+              contains(assets ? SkeletonArea.assets : SkeletonArea.overview),
             );
+            if (!assets) {
+              expect(find.text('Resumo da carteira'), findsOneWidget);
+              expect(find.text('Evolução Patrimonial'), findsOneWidget);
+              expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
+              expect(find.text('Patrimônio total'), findsOneWidget);
+              expect(find.text('Retorno %'), findsOneWidget);
+              expect(find.byType(LinearProgressIndicator), findsNothing);
+            }
             expect(find.text('Importar'), findsNothing);
             when(() => portfolio.state).thenReturn(
               const PortfolioState(

@@ -24,20 +24,147 @@ class CntSkeleton extends StatelessWidget {
   }
 }
 
-/// Compact loading mark for an in-place refresh that already has data.
-class CntRefreshMark extends StatelessWidget {
-  const CntRefreshMark({super.key});
+/// A single flat rail at the leading edge of a page or panel. The indeterminate
+/// pulse settles, like the skeleton, to respect reduced motion on long reads.
+class CntTopProgress extends StatelessWidget {
+  const CntTopProgress({
+    super.key,
+    this.value,
+    this.label = 'Atualizando',
+    this.paused = false,
+  });
+
+  final double? value;
+  final String label;
+  final bool paused;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Atualizando',
-      child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 4),
-        child: CntSkeleton(height: 4, radius: 99),
+    final c = context.cnt;
+    final fraction = value?.clamp(0.0, 1.0);
+    final reduced = paused || MediaQuery.disableAnimationsOf(context);
+    Widget segment(double alignment) => Align(
+      alignment: AlignmentDirectional(alignment, 0),
+      child: FractionallySizedBox(
+        widthFactor: fraction ?? .32,
+        child: ColoredBox(color: c.primary, child: const SizedBox.expand()),
+      ),
+    );
+    return IgnorePointer(
+      child: Semantics(
+        label: label,
+        value: fraction == null ? null : '${(fraction * 100).round()}%',
+        child: SizedBox(
+          height: 3,
+          width: double.infinity,
+          child: ColoredBox(
+            color: c.primarySoft,
+            child: fraction != null || reduced
+                ? segment(fraction == null ? 0 : -1)
+                : TweenAnimationBuilder<double>(
+                    duration: const Duration(milliseconds: 4800),
+                    tween: Tween(begin: 0, end: 4.5),
+                    builder: (_, v, _) => segment(
+                      Curves.easeInOut.transform(1 - ((v % 2) - 1).abs()) * 2 -
+                          1,
+                    ),
+                  ),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// A surface owns its rail. Nested sections only register their pending work;
+/// a mounted but inactive navigator must never drive the foreground page.
+class CntLoadingHost extends StatefulWidget {
+  const CntLoadingHost({
+    super.key,
+    required this.child,
+    this.loading = false,
+    this.paused = false,
+    this.label = 'Atualizando',
+  });
+
+  final Widget child;
+  final bool loading, paused;
+  final String label;
+
+  @override
+  State<CntLoadingHost> createState() => _CntLoadingHostState();
+}
+
+class _CntLoadingHostState extends State<CntLoadingHost> {
+  final _pending = <_CntRefreshMarkState>{};
+  bool _scheduled = false;
+  bool _visible = false;
+
+  void report(_CntRefreshMarkState source, bool active) {
+    final changed = active ? _pending.add(source) : _pending.remove(source);
+    if (!changed || _scheduled) return;
+    _scheduled = true;
+    // Coalesce replacements and disposals from the same frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (mounted && _visible != _pending.isNotEmpty) {
+        setState(() => _visible = _pending.isNotEmpty);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      widget.child,
+      if (widget.loading || _visible)
+        PositionedDirectional(
+          top: 0,
+          start: 0,
+          end: 0,
+          child: CntTopProgress(label: widget.label, paused: widget.paused),
+        ),
+    ],
+  );
+}
+
+/// A zero-size signal in the loading branch, or a wrapper around a skeleton.
+/// It never draws a second bar inside a list, grid, chart or filter.
+class CntRefreshMark extends StatefulWidget {
+  const CntRefreshMark({super.key, this.child, this.label = 'Atualizando'});
+  final Widget? child;
+  final String label;
+  @override
+  State<CntRefreshMark> createState() => _CntRefreshMarkState();
+}
+
+class _CntRefreshMarkState extends State<CntRefreshMark> {
+  _CntLoadingHostState? _host;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next =
+        TickerMode.valuesOf(context).enabled &&
+            (ModalRoute.isCurrentOf(context) ?? true)
+        ? context.findAncestorStateOfType<_CntLoadingHostState>()
+        : null;
+    if (_host == next) return;
+    _host?.report(this, false);
+    _host = next;
+    _host?.report(this, true);
+  }
+
+  @override
+  void deactivate() {
+    _host?.report(this, false);
+    _host = null;
+    super.deactivate();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.child ??
+      Semantics(label: widget.label, child: const SizedBox.shrink());
 }
 
 class CntLoadFailure extends StatelessWidget {

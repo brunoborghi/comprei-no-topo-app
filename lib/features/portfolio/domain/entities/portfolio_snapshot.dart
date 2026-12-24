@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:equatable/equatable.dart';
+import 'management_report.dart';
 
 final class MonthlyWealthPointEntity extends Equatable {
   const MonthlyWealthPointEntity({
@@ -259,6 +260,9 @@ final class PortfolioSnapshot extends Equatable {
   final List<CustomProductEntity> customProducts;
   final Map<AssetClass, double> classTargets;
   final Map<String, dynamic>? returnReport;
+  // The report has its own revision. Never cross-link it to the ledger's
+  // integer revision or to a previous snapshot when an optional field vanishes.
+  ManagementReport get managementReturns => ManagementReport.read(returnReport);
   final List<MonthlyWealthPointEntity> consolidatedHistory;
   final double? totalVariationPct;
   final double? totalProfitabilityPct;

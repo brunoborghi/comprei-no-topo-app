@@ -313,9 +313,9 @@ void main() {
             await tester.pump(const Duration(milliseconds: 350));
           }
 
-          await tap('Comparador');
+          await tap(width < 768 ? 'Comparar' : 'Comparador');
           expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
-          await tap('Fundos Imobiliários');
+          await tap(width < 768 ? 'FIIs' : 'Fundos Imobiliários');
           await tester.pump(const Duration(seconds: 6));
           expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
           funds.complete(const Err(NetworkFailure()));
@@ -326,16 +326,16 @@ void main() {
           funds.complete(Success(pageOf([item('ALFA11')])));
           await tester.pumpAndSettle();
           expect(find.text('ALFA11'), findsWidgets);
-          await tap('Comparador');
+          await tap(width < 768 ? 'Comparar' : 'Comparador');
           expect(find.text('Carregando catálogo…'), findsOneWidget);
           catalog.complete(Success(pageOf([item('WEGE3')])));
           await tester.pumpAndSettle();
           expect(find.text('Escolher ticker...'), findsOneWidget);
           expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
-          await tap('Alertas de Preço');
+          await tap(width < 768 ? 'Alertas' : 'Alertas de Preço');
           await tap('Criar alerta');
           expect(find.text('Informe um ticker sem espaços.'), findsOneWidget);
-          await tap('Buscador (Screener)');
+          await tap(width < 768 ? 'Buscar' : 'Buscador (Screener)');
           expect(find.text('WEGE3'), findsWidgets);
           expect(tester.takeException(), isNull);
         },

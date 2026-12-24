@@ -9,19 +9,30 @@ final class LiveQuoteModel {
     required this.source,
     required this.updatedAt,
     this.changePct,
+    this.sparkline = const [],
     this.clock = const {},
   });
 
   final String ticker;
   final double price;
   final double? changePct;
+  final List<double> sparkline;
   final Map<String, dynamic> clock;
   final String currency;
   final String source;
   final DateTime updatedAt;
 
   factory LiveQuoteModel.fromJson(Map<String, dynamic> json) {
+    final history = json['sparkline'];
+    final points = history is List
+        ? history
+              .whereType<num>()
+              .where((v) => v.isFinite && v > 0)
+              .map((v) => v.toDouble())
+              .toList(growable: false)
+        : const <double>[];
     return LiveQuoteModel(
+      sparkline: points.length >= 2 ? points : const [],
       ticker: ((json['ticker'] as String?) ?? '').trim().toUpperCase(),
       price: (json['price'] is num) ? (json['price'] as num).toDouble() : 0.0,
       clock: (json['clock'] as Map?)?.cast<String, dynamic>() ?? const {},
@@ -41,6 +52,7 @@ final class LiveQuoteModel {
     ticker: ticker,
     price: price,
     changePct: changePct,
+    sparkline: sparkline,
     clock: clock,
     currency: currency,
     source: source,

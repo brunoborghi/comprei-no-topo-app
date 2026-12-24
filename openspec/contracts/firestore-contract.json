@@ -250,6 +250,9 @@
           "firestore": "String",
           "required": true
         },
+        "retentionSeal": { "firestore": "String", "required": false },
+        "retentionDays": { "firestore": "integer", "required": false },
+        "clearedAt": { "firestore": "Timestamp", "required": false },
         "expiresAt": {
           "firestore": "Timestamp",
           "required": true

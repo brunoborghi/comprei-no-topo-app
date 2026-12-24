@@ -399,7 +399,13 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     LiveMarketStarted event,
     Emitter<LiveMarketState> emit,
   ) async {
-    emit(state.copyWith(macroStripSymbols: MacroStripStore.read(_prefs)));
+    emit(
+      state.copyWith(
+        indicesLoading: true,
+        indicesFailed: false,
+        macroStripSymbols: MacroStripStore.read(_prefs),
+      ),
+    );
     add(const LiveMarketIndicesRequested());
     add(LiveMarketSymbolRequested(symbol: event.initialSymbol));
   }
@@ -412,7 +418,13 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
         ? MacroStripStore.defaultSymbols
         : event.symbols;
     await MacroStripStore.write(_prefs, symbols);
-    emit(state.copyWith(macroStripSymbols: symbols));
+    emit(
+      state.copyWith(
+        indicesLoading: true,
+        indicesFailed: false,
+        macroStripSymbols: symbols,
+      ),
+    );
     add(const LiveMarketIndicesRequested());
   }
 

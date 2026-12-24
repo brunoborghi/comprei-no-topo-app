@@ -73,6 +73,41 @@ void main() {
   ];
 
   group('DividendsAnalyticsService', () {
+    test('mantém soma zero, estorno e previsão separados por mês', () {
+      PortfolioTransactionEntity event(String id, String date, double amount) =>
+          PortfolioTransactionEntity(
+            id: id,
+            ownerId: 'u',
+            date: date,
+            group: TransactionGroup.renda,
+            type: TransactionType.dividendo,
+            ticker: 'ITUB4',
+            assetClass: AssetClass.acoesBr,
+            totalBrl: amount,
+            feesBrl: 0,
+            status: 'Confirmado',
+            notes: '',
+            createdAt: now,
+            updatedAt: now,
+          );
+      final summary = service.computeSummary(
+        assets: const [],
+        transactions: [
+          event('a', '2026-06-01', 15),
+          event('b', '2026-06-02', -15),
+          event('c', '2026-12-10', -2),
+          event('d', '2026-12-25', 30),
+        ],
+        now: now,
+      );
+      expect(summary.incomeMonths[('ITUB4', 5)], isNull);
+      expect(summary.incomeMonths[('ITUB4', 6)]!.received, hasLength(2));
+      expect(summary.mapRows.single.monthlyValues[5], 0);
+      expect(summary.mapRows.single.monthlyValues[11], -2);
+      expect(summary.incomeMonths[('ITUB4', 12)]!.expectedBrl, 30);
+      expect(summary.mapRows.single.annualTotalBrl, -2);
+    });
+
     test('computes 12m total, monthly average, YoY growth, and heatmap levels', () {
       final summary = service.computeSummary(
         assets: const [],
@@ -151,6 +186,14 @@ void main() {
       expect(summary.monthlyComparison[10].currentYearBrl, closeTo(361.0, 0.01));
       expect(summary.monthlyComparison[11].currentYearBrl, closeTo(0.0, 0.01));
       expect(summary.announcedYearBrl, closeTo(1490.0, 0.01));
+      expect(
+        summary.mapRows.map((row) => row.ticker),
+        containsAll(['PETR4', 'BTLG11', 'HGRU11']),
+      );
+      expect(summary.incomeMonths[('PETR4', 12)]!.expectedBrl, 1210);
+      expect(summary.incomeMonths[('BTLG11', 12)]!.received, isEmpty);
+      expect(summary.incomeMonths[('HGRU11', 11)]!.received.single, paid);
+      expect(summary.incomeMonths[('HGRU11', 12)], isNull);
       expect(summary.announcedByMonth[11], closeTo(1490.0, 0.01));
       expect(summary.heatmapRows.any((r) => r.ticker == 'PETR4'), isFalse);
       expect(summary.heatmapRows.any((r) => r.ticker == 'BTLG11'), isFalse);

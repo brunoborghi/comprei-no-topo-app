@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class Delayed extends Fake implements Dio {
+  final params = <Map<String, dynamic>>[];
   final calls = <Completer<Response<LedgerData>>>[];
   @override
   Future<Response<T>> get<T>(
@@ -19,6 +20,7 @@ class Delayed extends Fake implements Dio {
     ProgressCallback? onReceiveProgress,
   }) {
     final c = Completer<Response<LedgerData>>();
+    params.add({...?queryParameters});
     calls.add(c);
     return c.future as Future<Response<T>>;
   }
@@ -104,6 +106,140 @@ void main() {
       });
     }
   }
+  for (final width in [360.0, 1200.0]) {
+    testWidgets(
+      'Datas brasileiras, calendário, contexto e privacidade $width',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 900);
+        addTearDown(tester.view.reset);
+        final api = Delayed();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CntTheme.light(),
+            home: Scaffold(
+              body: LedgerPanel(
+                dio: api,
+                initialView: 'transactions',
+                masked: true,
+                year: 2024,
+                month: 2,
+                instrument: 'ABCD4',
+              ),
+            ),
+          ),
+        );
+        Future<void> click(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> open(String label) async {
+          await tester.ensureVisible(find.text(label));
+          await tester.tap(find.text(label));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          api.finish(api.calls.length - 1, label);
+          await tester.pumpAndSettle();
+        }
+
+        await open('Consultar histórico');
+        expect(api.params.last['from'], '2024-02-01');
+        expect(api.params.last['to'], '2024-02-29');
+        expect(api.params.last['instrument'], 'ABCD4');
+        expect(find.textContaining('CSV indisponível'), findsOneWidget);
+        expect(
+          find.byType(BottomSheet),
+          width < 768 ? findsOneWidget : findsNothing,
+        );
+        await click(find.text('Filtros'));
+        final from = find.byType(TextField).at(1);
+        await tester.enterText(from, '31/02/2024');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Informe uma data válida'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Aplicar filtros'),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tester.enterText(from, '01032024');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('A data final deve'), findsOneWidget);
+        expect(api.calls, hasLength(1));
+        await tester.enterText(from, '12022024');
+        await tester.pumpAndSettle();
+        await click(find.byTooltip('Escolher data inicial'));
+        expect(find.byType(CalendarDatePicker), findsOneWidget);
+        await click(find.text('Selecionar'));
+        await open('Aplicar filtros');
+        expect(api.params.last['from'], '2024-02-12');
+        expect(find.textContaining('12/02/2024'), findsNWidgets(2));
+        await open('Renda');
+        expect(api.params.last['from'], '2024-02-12');
+        expect(api.params.last['status'], 'Pago');
+        await open('Movimentos');
+        expect(api.params.last.containsKey('status'), isFalse);
+        expect(api.params.last['instrument'], 'ABCD4');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await open('Consultar histórico');
+        expect(api.params.last['from'], '2024-02-12');
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'Histórico parcial sem cotação não trata valor ausente como zero',
+    (tester) async {
+      final api = Delayed();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(
+            body: LedgerPanel(dio: api, initialView: 'income', masked: false),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Consultar histórico'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      api.calls.single.complete(
+        Response(
+          requestOptions: RequestOptions(),
+          data: {
+            'queryId': 'incomplete',
+            'complete': false,
+            'knownCount': 1,
+            'knownAmountBrl': 0,
+            'unpriced': 1,
+            'months': [],
+            'rows': [
+              {'instrument': 'ABC', 'type': 'Rendimento', 'amountBrl': null},
+            ],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Cobertura parcial'), findsOneWidget);
+      expect(find.text('1 registro sem valor em reais.'), findsOneWidget);
+      expect(find.textContaining('Soma dos valores conhecidos'), findsNothing);
+      expect(
+        tester
+            .widget<TextButton>(
+              find.widgetWithText(TextButton, 'Exportar consulta em CSV'),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+
   test('CSV preserva revisão e neutraliza fórmula', () {
     expect(
       ledgerCsv({

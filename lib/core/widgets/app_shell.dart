@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -23,10 +24,11 @@ class AppShell extends StatefulWidget {
     this.profileName = 'Conta',
     this.profileInitials = 'MV',
     this.profilePhotoUrl,
-    this.isCloudSynced = false,
+    this.isAccountConnected = false,
     this.isAdmin = false,
     this.liveQuotesCount = 0,
     this.quotesLoading = false,
+    this.loading = false,
     this.triggeredAlertsCount = 0,
     this.onRefreshQuotes,
     this.onOpenComposer,
@@ -41,10 +43,11 @@ class AppShell extends StatefulWidget {
   final String profileName;
   final String profileInitials;
   final String? profilePhotoUrl;
-  final bool isCloudSynced;
+  final bool isAccountConnected;
   final bool isAdmin;
   final int liveQuotesCount;
   final bool quotesLoading;
+  final bool loading;
   final int triggeredAlertsCount;
   final VoidCallback? onRefreshQuotes;
   final VoidCallback? onOpenComposer;
@@ -114,21 +117,24 @@ class _AppShellState extends State<AppShell> {
           backgroundColor: c.canvas,
           body: SafeArea(
             bottom: false,
-            child: Column(
-              children: [
-                CntTopHeader(
-                  destination: _activeDestination,
-                  isMobile: true,
-                  liveQuotesCount: widget.liveQuotesCount,
-                  quotesLoading: widget.quotesLoading,
-                  onRefreshQuotes: widget.onRefreshQuotes,
-                  onOpenComposer: widget.onOpenComposer,
-                  onOpenCommandSearch:
-                      widget.onOpenCommandSearch ??
-                      () => _openQuickJump(context),
-                ),
-                Expanded(child: branch),
-              ],
+            child: CntLoadingHost(
+              loading: widget.loading || widget.quotesLoading,
+              child: Column(
+                children: [
+                  CntTopHeader(
+                    destination: _activeDestination,
+                    isMobile: true,
+                    liveQuotesCount: widget.liveQuotesCount,
+                    quotesLoading: widget.quotesLoading,
+                    onRefreshQuotes: widget.onRefreshQuotes,
+                    onOpenComposer: widget.onOpenComposer,
+                    onOpenCommandSearch:
+                        widget.onOpenCommandSearch ??
+                        () => _openQuickJump(context),
+                  ),
+                  Expanded(child: branch),
+                ],
+              ),
             ),
           ),
           bottomNavigationBar: CntMobileBottomBar(
@@ -158,7 +164,7 @@ class _AppShellState extends State<AppShell> {
                   : widget.profileName,
               profileInitials: protectAccount ? "•" : widget.profileInitials,
               profilePhotoUrl: protectAccount ? null : widget.profilePhotoUrl,
-              isCloudSynced: widget.isCloudSynced,
+              isAccountConnected: widget.isAccountConnected,
               isAdmin: widget.isAdmin,
               triggeredAlertsCount: widget.triggeredAlertsCount,
               onToggleCollapsed: () =>
@@ -167,21 +173,24 @@ class _AppShellState extends State<AppShell> {
               onOpenAccountSheet: widget.onOpenAccountSheet,
             ),
             Expanded(
-              child: Column(
-                children: [
-                  CntTopHeader(
-                    destination: _activeDestination,
-                    isMobile: false,
-                    liveQuotesCount: widget.liveQuotesCount,
-                    quotesLoading: widget.quotesLoading,
-                    onRefreshQuotes: widget.onRefreshQuotes,
-                    onOpenComposer: widget.onOpenComposer,
-                    onOpenCommandSearch:
-                        widget.onOpenCommandSearch ??
-                        () => _openQuickJump(context),
-                  ),
-                  Expanded(child: branch),
-                ],
+              child: CntLoadingHost(
+                loading: widget.loading || widget.quotesLoading,
+                child: Column(
+                  children: [
+                    CntTopHeader(
+                      destination: _activeDestination,
+                      isMobile: false,
+                      liveQuotesCount: widget.liveQuotesCount,
+                      quotesLoading: widget.quotesLoading,
+                      onRefreshQuotes: widget.onRefreshQuotes,
+                      onOpenComposer: widget.onOpenComposer,
+                      onOpenCommandSearch:
+                          widget.onOpenCommandSearch ??
+                          () => _openQuickJump(context),
+                    ),
+                    Expanded(child: branch),
+                  ],
+                ),
               ),
             ),
           ],
@@ -369,13 +378,10 @@ class _AppShellState extends State<AppShell> {
                             Flexible(
                               flex: stackActions ? 0 : 1,
                               child: _QuickActionTile(
-                                label: 'Conta e Nuvem',
-                                icon: widget.isCloudSynced
-                                    ? LucideIcons.cloud
+                                label: 'Conta e preferências',
+                                icon: widget.isAccountConnected
+                                    ? LucideIcons.userCheck
                                     : LucideIcons.settings,
-                                iconColor: widget.isCloudSynced
-                                    ? c.positive
-                                    : null,
                                 onTap: () {
                                   Navigator.of(sheetContext).pop();
                                   widget.onOpenAccountSheet?.call();
@@ -464,7 +470,7 @@ class CntDesktopSidebar extends StatelessWidget {
     required this.profileName,
     required this.profileInitials,
     this.profilePhotoUrl,
-    required this.isCloudSynced,
+    required this.isAccountConnected,
     this.isAdmin = false,
     required this.triggeredAlertsCount,
     required this.onToggleCollapsed,
@@ -478,7 +484,7 @@ class CntDesktopSidebar extends StatelessWidget {
   final String profileName;
   final String profileInitials;
   final String? profilePhotoUrl;
-  final bool isCloudSynced;
+  final bool isAccountConnected;
   final bool isAdmin;
   final int triggeredAlertsCount;
   final VoidCallback onToggleCollapsed;
@@ -643,7 +649,7 @@ class CntDesktopSidebar extends StatelessWidget {
               border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
             ),
             child: Tooltip(
-              message: 'Conta, Nuvem Firebase e Ajustes',
+              message: 'Conta e preferências',
               child: CntPressable(
                 focusColor: context.cnt.chromeAccent,
                 borderRadius: BorderRadius.circular(10),
@@ -683,27 +689,23 @@ class CntDesktopSidebar extends StatelessWidget {
                               Row(
                                 children: [
                                   Icon(
-                                    isCloudSynced
-                                        ? LucideIcons.cloud
-                                        : LucideIcons.cloudOff,
+                                    isAccountConnected
+                                        ? LucideIcons.userCheck
+                                        : LucideIcons.user,
                                     size: 12,
-                                    color: isCloudSynced
-                                        ? c.positive
-                                        : c.chromeMuted,
+                                    color: c.chromeMuted,
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      isCloudSynced
-                                          ? 'Nuvem Firebase'
-                                          : 'Local · Entrar Google',
+                                      isAccountConnected
+                                          ? 'Conta conectada'
+                                          : 'Entrar com Google',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: isCloudSynced
-                                            ? c.positive
-                                            : c.chromeMuted,
+                                        color: c.chromeMuted,
                                       ),
                                     ),
                                   ),
@@ -873,7 +875,7 @@ class CntTopHeader extends StatelessWidget {
             _HeaderControlButton(
               onTap: quotesLoading ? null : onRefreshQuotes,
               tooltip: liveQuotesCount > 0
-                  ? '$liveQuotesCount cotações sincronizadas. Clique para atualizar.'
+                  ? '$liveQuotesCount cotações disponíveis. Atualizar cotações.'
                   : 'Atualizar cotações de mercado',
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1307,14 +1309,12 @@ class _QuickActionTile extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.isPrimary = false,
-    this.iconColor,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onTap;
   final bool isPrimary;
-  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1341,7 +1341,7 @@ class _QuickActionTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: isPrimary ? Colors.white : (iconColor ?? c.textPrimary),
+                color: isPrimary ? Colors.white : c.textPrimary,
               ),
               const SizedBox(width: 6),
               Flexible(

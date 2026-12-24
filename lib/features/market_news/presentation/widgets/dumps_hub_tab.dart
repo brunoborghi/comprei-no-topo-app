@@ -110,28 +110,13 @@ class DumpsHubTab extends StatelessWidget {
                     OutlinedButton.icon(
                       key: const Key('admin_refresh_snapshots_button'),
                       onPressed: busy ? null : () => _refresh(context),
-                      icon: state.syncingCloud
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(LucideIcons.cloudUpload, size: 15),
+                      icon: const Icon(LucideIcons.cloudUpload, size: 15),
                       label: const Text('Atualizar Snapshots Globais'),
                     ),
                     FilledButton.icon(
                       key: const Key('admin_upload_dump_button'),
                       onPressed: busy ? null : () => _pickAndUpload(context),
-                      icon: state.uploading
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(LucideIcons.upload, size: 15),
+                      icon: const Icon(LucideIcons.upload, size: 15),
                       label: Text(
                         state.uploading ? 'Enviando...' : 'Enviar Dump (.zip)',
                       ),
@@ -192,7 +177,7 @@ class DumpsHubTab extends StatelessWidget {
                   ),
                 ),
               ],
-              if (waiting && status != null) const CntRefreshMark(),
+              if (busy && (!waiting || status != null)) const CntRefreshMark(),
               if (state.dumpsFailed && !waiting)
                 CntLoadFailure(
                   subject: 'os arquivos de mercado',
@@ -200,9 +185,39 @@ class DumpsHubTab extends StatelessWidget {
                   onRetry: context.read<MarketIntelligenceCubit>().loadDumps,
                 ),
               if (waiting && status == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: CntAreaSkeleton.compact(label: 'Carregando dumps'),
+                CntAreaSkeleton.custom(
+                  label: 'Carregando dumps',
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < 4; i++) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 8, child: CntBone(1, 8)),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CntBone(.45, 18),
+                                    SizedBox(height: 2),
+                                    CntBone(.8, 14),
+                                  ],
+                                ),
+                              ),
+                              if (isAdmin)
+                                const SizedBox(
+                                  width: 88,
+                                  child: CntBone(1, 40),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Divider(height: 1, color: c.borderSubtle),
+                      ],
+                    ],
+                  ),
                 )
               else if (status == null && state.dumpsFailed)
                 const SizedBox.shrink()

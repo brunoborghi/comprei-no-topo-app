@@ -24,12 +24,7 @@ class AdminPanelPage extends StatelessWidget {
     final account = context.watch<AuthBloc>().state;
     if (account.status == AuthStatus.initial ||
         account.status == AuthStatus.loading) {
-      return const SingleChildScrollView(
-        child: CntAreaSkeleton.compact(
-          metrics: 3,
-          label: 'Verificando acesso à administração',
-        ),
-      );
+      return const _AdminPanelContent(checkingAccess: true);
     }
     final isAdmin =
         account.isAdmin && account.isAuthenticated && !account.isForbidden;
@@ -86,7 +81,8 @@ class _AdminRestrictedView extends StatelessWidget {
 }
 
 class _AdminPanelContent extends StatelessWidget {
-  const _AdminPanelContent();
+  const _AdminPanelContent({this.checkingAccess = false});
+  final bool checkingAccess;
 
   @override
   Widget build(BuildContext context) {
@@ -99,75 +95,35 @@ class _AdminPanelContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BlocBuilder<ApiHealthCubit, ApiHealthState>(
-            builder: (context, health) {
-              final online = health.status == HealthLoadStatus.online;
-              return CntSectionCard(
-                key: const Key('admin_api_health_card'),
-                title: 'Administração da plataforma',
-                subtitle: 'Alterar fontes, arquivos ou dados consolidados afeta todos os investidores.',
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  children: [
-                    if (health.status == HealthLoadStatus.offline)
-                      OutlinedButton(
-                        onPressed: context.read<ApiHealthCubit>().checkHealth,
-                        child: const Text('Verificar conexão'),
-                      ),
-                    _AdminMetricPill(
-                      icon: LucideIcons.server,
-                      label: 'Status da API',
-                      value: online
-                          ? 'Online'
-                          : health.status == HealthLoadStatus.offline
-                          ? 'Indisponível'
-                          : 'Verificando…',
-                      color: online ? c.positive : c.warning,
+          AdminStatusCard(checkingAccess: checkingAccess),
+          if (!checkingAccess) ...[
+            const SizedBox(height: 16),
+            const DividendReconciliationPanel(),
+            const SizedBox(height: 16),
+            const DumpsHubTab(),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: c.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  Icon(LucideIcons.info, size: 16, color: c.textSecondary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Os arquivos enviados aqui atualizam as informações de mercado e proventos de todos os investidores.',
+                      style: t.micro.copyWith(color: c.textSecondary),
                     ),
-                    _AdminMetricPill(
-                      icon: LucideIcons.database,
-                      label: 'Escopo',
-                      value: 'Dados compartilhados',
-                      color: c.primary,
-                    ),
-                    _AdminMetricPill(
-                      icon: LucideIcons.shieldCheck,
-                      label: 'Perfil',
-                      value: 'Administrador',
-                      color: c.info,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          const DividendReconciliationPanel(),
-          const SizedBox(height: 16),
-          const DumpsHubTab(),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.info, size: 16, color: c.textSecondary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Os arquivos enviados aqui atualizam as informações de mercado e proventos de todos os investidores.',
-                    style: t.micro.copyWith(color: c.textSecondary),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
+          ],
         ],
       ),
     );
@@ -180,12 +136,14 @@ class _AdminMetricPill extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    this.pending = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
   final Color color;
+  final bool pending;
 
   @override
   Widget build(BuildContext context) {
@@ -202,23 +160,88 @@ class _AdminMetricPill extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: color),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                CntPending(
+                  loading: pending,
+                  label: 'Verificando $label',
+                  placeholder: const SizedBox(width: 96, child: CntBone(1, 15)),
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AdminStatusCard extends StatelessWidget {
+  const AdminStatusCard({super.key, required this.checkingAccess});
+  final bool checkingAccess;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final health = checkingAccess
+        ? HealthLoadStatus.initial
+        : context.select<ApiHealthCubit, HealthLoadStatus>(
+            (cubit) => cubit.state.status,
+          );
+    final online = health == HealthLoadStatus.online;
+    return CntSectionCard(
+      key: const Key('admin_api_health_card'),
+      title: 'Administração da plataforma',
+      subtitle: checkingAccess ? 'Verificando acesso à administração' : 'Alterar fontes, arquivos ou dados consolidados afeta todos os investidores.',
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 12,
+        children: [
+          if (health == HealthLoadStatus.offline)
+            OutlinedButton(
+              onPressed: context.read<ApiHealthCubit>().checkHealth,
+              child: const Text('Verificar conexão'),
+            ),
+          _AdminMetricPill(
+            icon: LucideIcons.server,
+            label: 'Status da API',
+            pending:
+                health == HealthLoadStatus.initial ||
+                health == HealthLoadStatus.loading,
+            value: online ? 'Online' : 'Indisponível',
+            color: online
+                ? c.positive
+                : health == HealthLoadStatus.offline
+                ? c.warning
+                : c.textSecondary,
+          ),
+          _AdminMetricPill(
+            icon: LucideIcons.database,
+            label: 'Escopo',
+            value: 'Dados compartilhados',
+            color: c.primary,
+          ),
+          _AdminMetricPill(
+            icon: LucideIcons.shieldCheck,
+            label: 'Perfil',
+            pending: checkingAccess,
+            value: 'Administrador',
+            color: c.info,
           ),
         ],
       ),

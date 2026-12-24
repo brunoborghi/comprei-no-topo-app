@@ -12,6 +12,8 @@ import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_c
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -159,7 +161,7 @@ void main() {
             tester.view.viewInsets = const FakeViewPadding(bottom: 280);
             addTearDown(tester.view.resetViewInsets);
             await tester.pumpAndSettle();
-            await tester.ensureVisible(find.text('Confirmar venda real'));
+            await tester.ensureVisible(find.text('Revisar venda'));
             expect(tester.takeException(), isNull);
           }
           await tester.ensureVisible(find.text('Cancelar'));
@@ -246,6 +248,196 @@ void main() {
   }
 
   testWidgets(
+    'A contextual USD purchase ignores an unrelated draft and requires BRL',
+    (tester) async {
+      size(tester, 390, 844);
+      final bloc = portfolio();
+      when(() => bloc.recoverableDraft).thenReturn(
+        const PortfolioTransactionRecorded(
+          date: '2026-01-01',
+          type: TransactionType.compra,
+          ticker: 'TESTE3',
+          assetName: 'Teste',
+          assetClass: AssetClass.acoesBr,
+          sector: 'Geral',
+          currency: CurrencyCode.brl,
+          quantity: 12,
+          unitPrice: 3,
+          totalBrl: 36,
+          feesBrl: 0,
+          notes: '',
+          attemptId: 'other',
+          originOwnerId: 'fixture',
+          originAuthenticated: true,
+        ),
+      );
+      final search = _Search();
+      when(() => search.state).thenReturn(const MarketSearchState());
+      when(() => search.stream).thenAnswer((_) => const Stream.empty());
+      await host(
+        tester,
+        bloc,
+        BlocProvider<MarketSearchBloc>.value(
+          value: search,
+          child: const QuickComposerSheet(
+            initialAssetClass: AssetClass.stocksEua,
+          ),
+        ),
+      );
+      expect(
+        tester.widget<TextField>(field('Quantidade')).controller!.text,
+        isEmpty,
+      );
+      await tester.enterText(field('Quantidade'), '2');
+      await tester.enterText(field('Preço unitário'), '25');
+      expect(
+        tester
+            .widget<TextField>(field('Total da operação (BRL)'))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      verifyNever(() => bloc.discardDraft(any()));
+      verifyNever(() => bloc.add(any()));
+    },
+  );
+
+  for (final width in [390.0, 1200.0]) {
+    testWidgets('USD exige total explícito em reais $width', (tester) async {
+      size(tester, width, 844);
+      final bloc = portfolio();
+      final search = _Search();
+      when(() => search.state).thenReturn(const MarketSearchState());
+      when(() => search.stream).thenAnswer((_) => const Stream.empty());
+      await host(
+        tester,
+        bloc,
+        BlocProvider<MarketSearchBloc>.value(
+          value: search,
+          child: const QuickComposerSheet(
+            initialTicker: 'DEMO',
+            initialAssetClass: AssetClass.stocksEua,
+          ),
+        ),
+      );
+      await tester.enterText(field('Quantidade'), '4');
+      await tester.enterText(field('Preço unitário'), '25');
+      await tester.pumpAndSettle();
+      final total = field('Total da operação (BRL)');
+      expect(tester.widget<TextField>(total).controller!.text, isEmpty);
+      expect(find.textContaining('Informe o total em reais'), findsOneWidget);
+      await tester.enterText(total, '500,00');
+      await tester.enterText(field('Quantidade'), '5');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(total).controller!.text, isEmpty);
+      verifyNever(() => bloc.add(any()));
+    });
+  }
+
+  testWidgets('New product starts clean after a saved product', (tester) async {
+    size(tester, 390, 844);
+    final bloc = portfolio();
+    final product = CustomProductEntity(
+      id: 'p1',
+      ownerId: 'fixture',
+      code: 'ABC',
+      name: 'Fundo teste',
+      category: 'Fundo',
+      institution: 'Instituição teste',
+      curveType: YieldCurveType.ipcaPlus,
+      rateValue: 5.2,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    when(() => bloc.state).thenReturn(
+      initial.copyWith(snapshot: PortfolioSnapshot(customProducts: [product])),
+    );
+    await host(
+      tester,
+      bloc,
+      const QuickComposerSheet(initialAssetClass: AssetClass.previdenciaOutros),
+    );
+    String value(String name) =>
+        tester.widget<TextField>(field(name)).controller!.text;
+    expect(value('Instituição'), isEmpty);
+    expect(value('Taxa *'), isEmpty);
+    final dropdown = find.byType(DropdownButton<String?>).first;
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ABC — Fundo teste').last);
+    await tester.pumpAndSettle();
+    expect(value('Instituição'), product.institution);
+    await tester.enterText(field('Valor do aporte *'), '100');
+    await tester.ensureVisible(dropdown);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Novo produto customizado').last);
+    await tester.pumpAndSettle();
+    for (final name in [
+      'Código',
+      'Instituição',
+      'Nome do produto',
+      'Taxa *',
+      'Valor do aporte *',
+    ]) {
+      expect(value(name), isEmpty, reason: name);
+    }
+    verifyNever(() => bloc.add(any()));
+  });
+
+  testWidgets('Review at 320 and 200% allows cancellation without an event', (
+    tester,
+  ) async {
+    size(tester, 320, 720);
+    final bloc = portfolio();
+    final search = _Search();
+    when(() => search.state).thenReturn(const MarketSearchState());
+    when(() => search.stream).thenAnswer((_) => const Stream.empty());
+    when(() => search.close()).thenAnswer((_) async {});
+    getIt.registerFactory<MarketSearchBloc>(() => search);
+    addTearDown(() => getIt.unregister<MarketSearchBloc>());
+    await host(
+      tester,
+      bloc,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => QuickComposerSheet.show(
+            context,
+            initialTicker: 'TESTE3',
+            initialTxType: TransactionType.venda,
+          ),
+          child: const Text('Abrir venda'),
+        ),
+      ),
+      scale: 2,
+    );
+    await tester.tap(find.text('Abrir venda'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Quantidade'), '2');
+    await tester.enterText(field('Preço unitário'), '1.234,56');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    for (final action in [
+      'Revisar venda',
+      'Editar venda',
+      'Revisar venda',
+      'Cancelar',
+    ]) {
+      final button = find.text(action);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      if (action == 'Revisar venda') {
+        expect(find.textContaining('1.234,56'), findsOneWidget);
+        expect(find.textContaining('2.469,12'), findsOneWidget);
+      }
+    }
+    verifyNever(() => bloc.add(any()));
+  });
+
+  testWidgets(
     'form waits for matching response, preserves rejection, sends once per tap pair',
     (tester) async {
       size(tester, 1200, 900);
@@ -279,7 +471,14 @@ void main() {
       // The input has a separate editorial label rather than native decoration.
       final unit = find.byType(TextField).at(2);
       await tester.enterText(unit, '10');
-      final button = find.text('Confirmar venda real');
+      final review = find.text('Revisar venda');
+      await tester.ensureVisible(review);
+      await tester.tap(review);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      verifyNever(() => bloc.add(any()));
+      expect(find.textContaining('Nenhuma ordem'), findsOneWidget);
+      final button = find.text('Registrar venda no extrato');
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.tap(button);
@@ -300,7 +499,10 @@ void main() {
         tester.widget<TextField>(field('Quantidade')).controller!.text,
         '2',
       );
-      expect(find.text('Confirmar venda real'), findsOneWidget);
+      expect(review, findsOneWidget);
+      await tester.ensureVisible(review);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
       when(() => bloc.newAttemptId()).thenReturn('second-attempt');
       await tester.ensureVisible(button);
       await tester.tap(button);

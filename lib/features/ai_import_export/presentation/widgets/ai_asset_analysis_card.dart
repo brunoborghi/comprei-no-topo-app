@@ -4,7 +4,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'ai_report_loading.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -98,10 +98,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                 if (isLoading && analysis == null)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
-                    child: CntAreaSkeleton.compact(
-                      rows: 3,
-                      label: 'Carregando análise',
-                    ),
+                    child: AiReportLoading(briefing: false),
                   )
                 else if (state.assetError != null) ...[
                   Text(

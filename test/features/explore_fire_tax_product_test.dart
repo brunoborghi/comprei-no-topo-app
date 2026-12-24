@@ -448,7 +448,11 @@ void main() {
             await pumpFire(tester, assets: [], dark: dark, load: load);
             await tester.pump(const Duration(milliseconds: 500));
             if (load == PortfolioLoadStatus.loading) {
-              expect(find.byType(CntAreaSkeleton), findsOneWidget);
+              expect(find.byType(CntAreaSkeleton), findsWidgets);
+              expect(find.text('Patrimônio FIRE'), findsOneWidget);
+              expect(find.text('Projeção Patrimonial FIRE'), findsOneWidget);
+              expect(find.text('Parâmetros da Simulação'), findsOneWidget);
+              expect(find.textContaining('Progresso FIRE'), findsNothing);
             }
             if (load == PortfolioLoadStatus.failure) {
               expect(find.byType(CntLoadFailure), findsOneWidget);
@@ -528,7 +532,14 @@ void main() {
             tester.element(find.textContaining("Meta = renda mensal")),
           ).pop();
           await tester.pumpAndSettle();
-          expect(find.textContaining('cobertura parcial'), findsOneWidget);
+          expect(find.text('Estimado · cobertura parcial'), findsOneWidget);
+          expect(find.textContaining('Fontes · fixture'), findsNothing);
+          final details = find.text('Detalhes dos proventos');
+          await tester.ensureVisible(details);
+          await tester.pumpAndSettle();
+          await tester.tap(details);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Fontes · fixture'), findsOneWidget);
           expect(find.textContaining('Recebido em 12 meses'), findsOneWidget);
           expect(find.textContaining('Anunciado a receber'), findsOneWidget);
           expect(tester.takeException(), isNull);

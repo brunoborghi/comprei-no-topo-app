@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
@@ -53,7 +54,7 @@ class CatalogShellPreview extends StatelessWidget {
       body: body,
       profileName: 'Bruno',
       profileInitials: 'BR',
-      isCloudSynced: true,
+      isAccountConnected: true,
       liveQuotesCount: 18,
     );
   }
@@ -362,10 +363,10 @@ class _CatalogAssetRow extends StatelessWidget {
               ],
             ),
           ),
-          if (MediaQuery.sizeOf(context).width >= 420) ...[
+          if (!isMasked && MediaQuery.sizeOf(context).width >= 420) ...[
             CntMicroSparkline(
               values: position.sparkline,
-              positive: position.profitabilityPct >= 0,
+              positive: position.sparkline.last >= position.sparkline.first,
               width: 44,
               height: 20,
             ),
@@ -602,20 +603,38 @@ class _MarketFixture extends StatelessWidget {
         ),
         if (!emptyWallet) ...[
           const SizedBox(height: 16),
-          CntSectionCard(
-            title: 'Carteira',
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final position in _catalogPositions)
-                  Text(position.ticker, style: t.labelSemiBold),
-              ],
-            ),
-          ),
+          CntSectionCard(title: 'Carteira', child: _MarketQuoteExample()),
         ],
       ],
     );
   }
+}
+
+class _MarketQuoteExample extends StatefulWidget {
+  @override
+  State<_MarketQuoteExample> createState() => _MarketQuoteExampleState();
+}
+
+class _MarketQuoteExampleState extends State<_MarketQuoteExample> {
+  String selected = 'WEGE3';
+
+  @override
+  Widget build(BuildContext context) => MarketQuoteStrip(
+    quotes: const [
+      (ticker: 'WEGE3', change: 1.12),
+      (ticker: 'AMR', change: 15.20),
+      (ticker: 'ANT', change: 6.68),
+      (ticker: 'AURE3', change: 2.47),
+      (ticker: 'B3SA3', change: 4.43),
+      (ticker: 'BBAS3', change: -2.88),
+      (ticker: 'BBSE3', change: 3.65),
+      (ticker: 'BRK-B', change: 5.40),
+      (ticker: 'BTC-USD', change: -1.27),
+    ],
+    selectedSymbol: selected,
+    nowUtc: DateTime.utc(2026, 12, 18, 23),
+    onSelectSymbol: (ticker) => setState(() => selected = ticker),
+  );
 }
 
 class _NewsFixture extends StatelessWidget {

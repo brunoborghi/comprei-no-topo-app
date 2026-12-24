@@ -224,6 +224,7 @@ class _ChartGalleryState extends State<ChartGallery> {
             ('Alta', change),
             ('Queda', change.reversed.toList()),
             ('Estável', [3, 3, 3]),
+            ('5 pregões', [22.2, 23, 21.9, 22.3, 23.4]),
             ('Sem histórico', []),
           ])
             Padding(

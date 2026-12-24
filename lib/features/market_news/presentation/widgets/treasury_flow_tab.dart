@@ -138,10 +138,47 @@ class _TreasuryAndInvestorFlowTabState
                     ),
                     const SizedBox(height: 14),
                     if (pending && treasury == null)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: CntAreaSkeleton.compact(
-                          label: 'Carregando Tesouro',
+                      CntAreaSkeleton.custom(
+                        label: 'Carregando Tesouro',
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < 5; i++) ...[
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 3,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          CntBone(.72, 18),
+                                          SizedBox(height: 4),
+                                          CntBone(.54, 12),
+                                        ],
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          CntBone(.75, 18),
+                                          SizedBox(height: 4),
+                                          CntBone(.6, 12),
+                                          SizedBox(height: 4),
+                                          CntBone(.72, 22),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Divider(height: 1, color: c.borderSubtle),
+                            ],
+                          ],
                         ),
                       )
                     else if (filteredBonds.isEmpty)
@@ -208,11 +245,33 @@ class _TreasuryAndInvestorFlowTabState
                         flow.range != state.flowRange ||
                         flow.series.isEmpty
                     ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        padding: EdgeInsets.symmetric(
+                          vertical: pending ? 0 : 24,
+                        ),
                         child: pending
-                            ? const CntAreaSkeleton.compact(
-                                metrics: 3,
+                            ? CntAreaSkeleton.custom(
                                 label: 'Carregando fluxo B3',
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (isWide)
+                                      CntEqualHeightRow(
+                                        gap: 12,
+                                        children: _buildFlowTotalTiles(
+                                          context,
+                                          null,
+                                        ),
+                                      )
+                                    else
+                                      for (final tile in _buildFlowTotalTiles(
+                                        context,
+                                        null,
+                                      )) ...[tile, const SizedBox(height: 8)],
+                                    const SizedBox(height: 14),
+                                    const CntBone(1, 248),
+                                  ],
+                                ),
                               )
                             : failed
                             ? CntLoadFailure(
@@ -317,9 +376,15 @@ class _TreasuryAndInvestorFlowTabState
 
   List<Widget> _buildFlowTotalTiles(
     BuildContext context,
-    InvestorFlowEntity flow,
+    InvestorFlowEntity? flow,
   ) {
     final c = context.cnt;
+    if (flow == null) {
+      return [
+        for (final label in ['Estrangeiro', 'Institucional', 'Pessoa Física'])
+          _MacroRateTile(label: label, value: null, accent: c.primary),
+      ];
+    }
     String fmtMn(double v) {
       final sign = v >= 0 ? '+' : '';
       return '${sign}R\$ ${CntFormat.decimal(v, decimals: 1)} Mi';
@@ -364,57 +429,39 @@ class _TreasuryBondRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CntPressable(
-                  onTap: () => showModalBottomSheet<void>(
+                  onTap: () => showCntRightDrawer<void>(
                     context: context,
-                    useSafeArea: true,
-                    backgroundColor: c.card,
-                    isScrollControlled: true,
-                    builder: (sheet) => SafeArea(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(22),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(bond.name, style: t.bodySemiBold),
-                                ),
-                                IconButton(
-                                  tooltip: 'Fechar detalhes',
-                                  onPressed: () => Navigator.pop(sheet),
-                                  icon: const Icon(Icons.close),
-                                ),
-                              ],
-                            ),
-                            if (illustrative)
-                              const Text(
-                                'Dados ilustrativos · série de referência',
-                              ),
-                            const Divider(height: 28),
-                            for (final line in [
-                              '${bond.priceKind == 'buy'
-                                  ? 'Compra'
-                                  : bond.priceKind == 'reference'
-                                  ? 'Referência'
-                                  : 'Natureza não informada'} · ${bond.provenance['referenceDate'] ?? 'Sem data'} · Vencimento · ${CntFormat.dateBr(bond.maturityDate)}',
-                              'Preço unitário · ${AppFormatters.brl(bond.unitPriceBrl)}',
-                              'Aplicação mínima · ${AppFormatters.brl(bond.minInvestmentBrl)}',
-                              if (bond.annualRateLabel.isNotEmpty)
-                                'Taxa · ${bond.annualRateLabel}',
-                              if (bond.indexer.isNotEmpty)
-                                'Indexador · ${bond.indexer}',
-                              if (bond.liquidity.isNotEmpty)
-                                'Liquidez · ${bond.liquidity}',
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: Text(line),
-                              ),
-                          ],
-                        ),
-                      ),
+                    title: bond.name,
+                    closeLabel: 'Fechar detalhes',
+                    useRootNavigator: false,
+                    body: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (illustrative)
+                          const Text(
+                            'Dados ilustrativos · série de referência',
+                          ),
+                        const Divider(height: 28),
+                        for (final line in [
+                          '${bond.priceKind == 'buy'
+                              ? 'Compra'
+                              : bond.priceKind == 'reference'
+                              ? 'Referência'
+                              : 'Natureza não informada'} · ${bond.provenance['referenceDate'] ?? 'Sem data'} · Vencimento · ${CntFormat.dateBr(bond.maturityDate)}',
+                          'Preço unitário · ${AppFormatters.brl(bond.unitPriceBrl)}',
+                          'Aplicação mínima · ${AppFormatters.brl(bond.minInvestmentBrl)}',
+                          if (bond.annualRateLabel.isNotEmpty)
+                            'Taxa · ${bond.annualRateLabel}',
+                          if (bond.indexer.isNotEmpty)
+                            'Indexador · ${bond.indexer}',
+                          if (bond.liquidity.isNotEmpty)
+                            'Liquidez · ${bond.liquidity}',
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(line),
+                          ),
+                      ],
                     ),
                   ),
                   child: Row(

@@ -17,13 +17,68 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+class TaxPeriodCard extends StatelessWidget {
+  const TaxPeriodCard({super.key, this.data, this.onChanged});
+  final TaxData? data;
+  final ValueChanged<int>? onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final report = data;
+    return CntSectionCard(
+      title: 'Imposto de Renda',
+      subtitle: report == null
+          ? 'Consultando exercício…'
+          : "Exercício ${report['exercise']}",
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 220,
+              child: report == null
+                  ? const CntFieldWell(
+                      label: 'Ano-calendário',
+                      child: CntAreaSkeleton.custom(
+                        label: 'Carregando exercício',
+                        child: SizedBox(
+                          height: 48,
+                          child: Center(child: CntBone(.5, 14)),
+                        ),
+                      ),
+                    )
+                  : CntSelectField<int>(
+                      label: 'Ano-calendário',
+                      value: report['year'],
+                      options: {for (final y in report['years']) y: '$y'},
+                      onChanged: onChanged,
+                    ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (report == null)
+            const CntBone(1, 76)
+          else
+            CntNotice(type: CntNoticeType.warning, message: report['notice']),
+        ],
+      ),
+    );
+  }
+}
+
 class TaxReportPage extends StatelessWidget {
   const TaxReportPage({super.key});
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => getIt<TaxReportCubit>()..load(),
     child: BlocListener<PortfolioBloc, PortfolioState>(
-      listenWhen: (a, b) => a.snapshot != b.snapshot,
+      // Market ticks update prices but do not change the fiscal ledger.
+      listenWhen: (a, b) =>
+          a.ownerId != b.ownerId ||
+          a.snapshot.revision != b.snapshot.revision ||
+          a.snapshot.importEpoch != b.snapshot.importEpoch ||
+          a.snapshot.restoreId != b.snapshot.restoreId ||
+          a.snapshot.transactions != b.snapshot.transactions,
       listener: (context, _) => context.read<TaxReportCubit>().load(),
       child: const _Report(),
     ),
@@ -59,196 +114,183 @@ class _ReportState extends State<_Report> {
     final cubit = context.watch<TaxReportCubit>();
     final masked = context.watch<PrivacyCubit>().state;
     final data = cubit.state.report;
-    if (data == null) {
-      return cubit.state.failed
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Não foi possível conferir os dados. Reabra o relatório e verifique o arquivo e a versão da carteira.',
-                  ),
-                  TextButton(
-                    onPressed: () => cubit.load(),
-                    child: const Text('Tentar novamente'),
-                  ),
-                ],
-              ),
-            )
-          : const CntAreaSkeleton.compact(
-              metrics: 3,
-              label: 'Carregando Imposto de Renda',
-            );
+    if (data == null && cubit.state.failed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Não foi possível conferir os dados. Reabra o relatório e verifique o arquivo e a versão da carteira.',
+            ),
+            TextButton(
+              onPressed: () => cubit.load(),
+              child: const Text('Tentar novamente'),
+            ),
+          ],
+        ),
+      );
     }
-    final sections = (data['sections'] as List).cast<TaxData>();
-    final current = tab < sections.length ? tab : 0;
-    final section = sections[current];
-    final rows = (section['rows'] as List).cast<TaxData>();
     return ListView(
       padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 400 ? 8 : 16),
       children: [
         const CntPortfolioBackLinks(),
         const SizedBox(height: 16),
-        CntSectionCard(
-          title: 'Imposto de Renda',
-          subtitle: "Exercício ${data['exercise']}",
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: 220,
-                  child: CntSelectField<int>(
-                    label: 'Ano-calendário',
-                    value: data['year'],
-                    options: {for (final y in data['years']) y: '$y'},
-                    onChanged: (year) {
-                      setState(() => tab = 0);
-                      cubit.load(year);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              CntNotice(type: CntNoticeType.warning, message: data['notice']),
-            ],
-          ),
+        TaxPeriodCard(
+          data: data,
+          onChanged: (year) {
+            setState(() => tab = 0);
+            cubit.load(year);
+          },
         ),
-        const SizedBox(height: 16),
-        CntUnderlineTabs<int>(
-          wrap: true,
-          selected: current,
-          onChanged: (i) => setState(() => tab = i),
-          items: [
-            for (var i = 0; i < sections.length; i++)
-              (
-                id: i,
-                label: sections[i]['title'] as String,
-                count: masked ? null : (sections[i]['rows'] as List).length,
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (!masked)
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              if (data['reconciliationTemplate'] is String)
-                OutlinedButton(
-                  child: const Text('Conferir informes'),
-                  onPressed: () => showCntRightDrawer<void>(
-                    context: context,
-                    title: 'Conferir informes',
-                    subtitle:
-                        "Exercício ${data['exercise']} · Versão ${data['version']}",
-                    body: Builder(
-                      builder: (sheetContext) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text(
-                            'Baixe o modelo, preencha os dados dos informes e selecione o arquivo preenchido para conferência.',
-                          ),
-                          const SizedBox(height: 12),
-                          TextButton(
-                            onPressed: () {
-                              if (!mounted ||
+        if (data != null) ..._sections(context, data, cubit, masked),
+      ],
+    );
+  }
+
+  List<Widget> _sections(
+    BuildContext context,
+    TaxData data,
+    TaxReportCubit cubit,
+    bool masked,
+  ) {
+    final sections = (data['sections'] as List).cast<TaxData>();
+    final current = tab < sections.length ? tab : 0;
+    final section = sections[current];
+    final rows = (section['rows'] as List).cast<TaxData>();
+    return [
+      const SizedBox(height: 16),
+      CntUnderlineTabs<int>(
+        wrap: true,
+        selected: current,
+        onChanged: (i) => setState(() => tab = i),
+        items: [
+          for (var i = 0; i < sections.length; i++)
+            (
+              id: i,
+              label: sections[i]['title'] as String,
+              count: masked ? null : (sections[i]['rows'] as List).length,
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      if (!masked)
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            if (data['reconciliationTemplate'] is String)
+              OutlinedButton(
+                child: const Text('Conferir informes'),
+                onPressed: () => showCntRightDrawer<void>(
+                  context: context,
+                  title: 'Conferir informes',
+                  subtitle:
+                      "Exercício ${data['exercise']} · Versão ${data['version']}",
+                  body: Builder(
+                    builder: (sheetContext) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Baixe o modelo, preencha os dados dos informes e selecione o arquivo preenchido para conferência.',
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () {
+                            if (!mounted ||
+                                context.read<PrivacyCubit>().state ||
+                                cubit.state.report != data) {
+                              return;
+                            }
+                            export(
+                              "IRPF-${data['year']}.json",
+                              data['reconciliationTemplate'],
+                            );
+                          },
+                          child: const Text('Baixar modelo JSON'),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            try {
+                              final result = await FilePicker.pickFiles(
+                                type: FileType.custom,
+                                allowedExtensions: ['json'],
+                              );
+                              if (result.isEmpty) return;
+                              final bytes = await result.single.readAsBytes();
+                              if (!sheetContext.mounted ||
+                                  ModalRoute.of(sheetContext)?.isCurrent !=
+                                      true ||
+                                  !context.mounted ||
                                   context.read<PrivacyCubit>().state ||
                                   cubit.state.report != data) {
                                 return;
                               }
-                              export(
-                                "IRPF-${data['year']}.json",
-                                data['reconciliationTemplate'],
-                              );
-                            },
-                            child: const Text('Baixar modelo JSON'),
-                          ),
-                          TextButton(
-                            onPressed: () async {
-                              try {
-                                final result = await FilePicker.pickFiles(
-                                  type: FileType.custom,
-                                  allowedExtensions: ['json'],
-                                );
-                                if (result.isEmpty) return;
-                                final bytes = await result.single.readAsBytes();
-                                if (!sheetContext.mounted ||
-                                    ModalRoute.of(sheetContext)?.isCurrent !=
-                                        true ||
-                                    !context.mounted ||
-                                    context.read<PrivacyCubit>().state ||
-                                    cubit.state.report != data) {
-                                  return;
-                                }
 
-                                Navigator.of(sheetContext).pop();
-                                setState(() => tab = 0);
-                                await cubit.load(null, bytes);
-                              } catch (_) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Falha ao abrir arquivo.'),
-                                    ),
-                                  );
-                                }
+                              Navigator.of(sheetContext).pop();
+                              setState(() => tab = 0);
+                              await cubit.load(null, bytes);
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Falha ao abrir arquivo.'),
+                                  ),
+                                );
                               }
-                            },
-                            child: const Text('Conferir JSON preenchido'),
-                          ),
-                        ],
-                      ),
+                            }
+                          },
+                          child: const Text('Conferir JSON preenchido'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              OutlinedButton(
-                onPressed: rows.isEmpty
-                    ? null
-                    : () => export(
-                        "IRPF-${data['year']}-$current.csv",
-                        section['csv'],
-                      ),
-                child: const Text('Exportar CSV'),
               ),
-            ],
-          ),
-        const SizedBox(height: 12),
-        if (masked)
-          const CntNotice(
-            type: CntNoticeType.info,
-            message: 'Dados ocultos · Para consultar, conferir e exportar os dados, desative o modo de privacidade no ícone de olho do cabeçalho.',
-          )
-        else if (rows.isEmpty)
-          CntNotice(type: CntNoticeType.info, message: section['empty'])
-        else
-          CntPagedList<TaxData>(
-            items: rows,
-            filterKey: "${data['year']}-$tab",
-            pageSize: 10,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemBuilder: (context, row, _) => CntSectionCard(
-              title: row['title'],
-              subtitle: row['detail'],
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: row['copy']));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Referência copiada.')),
-                      );
-                    }
-                  },
-                  child: const Text('Copiar referência'),
-                ),
+            OutlinedButton(
+              onPressed: rows.isEmpty
+                  ? null
+                  : () => export(
+                      "IRPF-${data['year']}-$current.csv",
+                      section['csv'],
+                    ),
+              child: const Text('Exportar CSV'),
+            ),
+          ],
+        ),
+      const SizedBox(height: 12),
+      if (masked)
+        const CntNotice(
+          type: CntNoticeType.info,
+          message: 'Dados ocultos · Para consultar, conferir e exportar os dados, desative o modo de privacidade no ícone de olho do cabeçalho.',
+        )
+      else if (rows.isEmpty)
+        CntNotice(type: CntNoticeType.info, message: section['empty'])
+      else
+        CntPagedList<TaxData>(
+          items: rows,
+          filterKey: "${data['year']}-$tab",
+          pageSize: 10,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemBuilder: (context, row, _) => CntSectionCard(
+            title: row['title'],
+            subtitle: row['detail'],
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: row['copy']));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Referência copiada.')),
+                    );
+                  }
+                },
+                child: const Text('Copiar referência'),
               ),
             ),
           ),
-      ],
-    );
+        ),
+    ];
   }
 }

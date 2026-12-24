@@ -1,3 +1,4 @@
+import 'composer_summary.dart';
 import 'open_portfolio_position.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -8,6 +9,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -85,7 +87,7 @@ class QuickComposerSheet extends StatefulWidget {
             side: BorderSide(color: dialogContext.cnt.borderSubtle),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 780),
+            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 780),
             child: content,
           ),
         ),
@@ -113,6 +115,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   late final bool _originAuthenticated;
   String? _attemptId;
   bool _pending = false;
+  bool _reviewing = false;
   bool _lostContext = false;
   String? _formError;
 
@@ -158,18 +161,19 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
 
     _tickerCtrl = TextEditingController(text: widget.initialTicker ?? '');
     _nameCtrl = TextEditingController();
-    _qtyCtrl = TextEditingController(
-      text: _txType == TransactionType.venda ? '' : '10',
-    );
+    _qtyCtrl = TextEditingController();
     _unitPriceCtrl = TextEditingController();
     _totalCtrl = TextEditingController();
     _feesCtrl = TextEditingController(text: '0');
     _dateCtrl = TextEditingController(text: isoDate);
     _notesCtrl = TextEditingController();
-    _rateCtrl = TextEditingController(text: '6.5');
-    _institutionCtrl = TextEditingController(text: 'BTG Pactual');
+    _rateCtrl = TextEditingController();
+    _institutionCtrl = TextEditingController();
     final draft = portfolio.recoverableDraft;
     if (draft != null &&
+        draft.originOwnerId == _originOwner &&
+        draft.originAuthenticated == _originAuthenticated &&
+        widget.initialAssetClass == null &&
         widget.initialTicker == null &&
         widget.initialTxType == null) {
       _isCustomMode = draft.assetClass == AssetClass.previdenciaOutros;
@@ -189,9 +193,14 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           ? draft.customProductId
           : null;
       _newProductId = draft.newCustomProduct?.id;
-      if (draft.newCustomProduct != null) {
-        _customCategory = draft.newCustomProduct!.category;
-        _institutionCtrl.text = draft.newCustomProduct!.institution;
+      final product =
+          draft.newCustomProduct ??
+          portfolio.state.snapshot.customProducts
+              .where((p) => p.id == draft.customProductId)
+              .firstOrNull;
+      if (product != null) {
+        _customCategory = product.category;
+        _institutionCtrl.text = product.institution;
       }
       if (draft.yieldCurve != null) {
         _curveType = draft.yieldCurve!.curveType;
@@ -226,10 +235,130 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     return result != null && result.isFinite ? result : null;
   }
 
+  void _cancel() {
+    final bloc = context.read<PortfolioBloc>();
+    if (_attemptId != null &&
+        bloc.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
+        bloc.recoverableDraft?.attemptId == _attemptId) {
+      bloc.discardDraft(_originOwner);
+    }
+    Navigator.of(context).pop();
+  }
+
+  void _clearAmounts() {
+    _qtyCtrl.clear();
+    _unitPriceCtrl.clear();
+    _totalCtrl.clear();
+    _feesCtrl.text = '0';
+    _notesCtrl.clear();
+    _formError = null;
+  }
+
+  void _resetProduct() {
+    _clearAmounts();
+    _tickerCtrl.clear();
+    _nameCtrl.clear();
+    _institutionCtrl.clear();
+    _rateCtrl.clear();
+    _selectedCustomProductId = null;
+    _newProductId = null;
+    _customCategory = 'VGBL';
+    _curveType = YieldCurveType.ipcaPlus;
+    _currency = CurrencyCode.brl;
+  }
+
+  String get _totalLabel {
+    final total = _number(_totalCtrl.text, money: true);
+    return total == null ? 'A informar' : CntFormat.brl(total);
+  }
+
+  Widget _summary() {
+    final usd = _currency == CurrencyCode.usd;
+    final fees = _feesCtrl.text.trim().isEmpty
+        ? 0.0
+        : _number(_feesCtrl.text, money: true);
+    String localized(String raw) {
+      final value = raw.trim();
+      if (_number(value) == null) return '';
+      return value.contains(',') ? value : value.replaceAll('.', ',');
+    }
+
+    final price = localized(_unitPriceCtrl.text);
+    return ComposerSummary(
+      ticker: _tickerCtrl.text.trim().toUpperCase(),
+      quantity: localized(_qtyCtrl.text),
+      unitPrice: price.isEmpty ? '' : '${usd ? 'US\$' : 'R\$'} $price',
+      fees: fees == null ? '' : CntFormat.brl(fees),
+      date: CntFormat.dateBr(_dateCtrl.text),
+      total: _totalLabel,
+      sale: _txType == TransactionType.venda,
+      usd: usd,
+    );
+  }
+
+  Widget _layout(BuildContext context, Widget form) {
+    if (_reviewing) return form;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!_isCustomMode &&
+            box.maxWidth >= 760 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: form),
+              const SizedBox(width: 20),
+              SizedBox(
+                width: 260,
+                child: SingleChildScrollView(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _qtyCtrl,
+                      _tickerCtrl,
+                      _dateCtrl,
+                      _totalCtrl,
+                      _feesCtrl,
+                      _unitPriceCtrl,
+                    ]),
+                    builder: (_, _) => _summary(),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        final showTotal =
+            MediaQuery.viewInsetsOf(context).bottom > 0 && box.maxHeight >= 150;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: form),
+            if (showTotal) ...[
+              const Divider(),
+              ValueListenableBuilder(
+                valueListenable: _totalCtrl,
+                builder: (_, _, _) => Text(
+                  'Total bruto · $_totalLabel',
+                  style: context.cntText.tableValue,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   void _recalcTotal() {
     if (_isCustomMode) return;
     final qty = _number(_qtyCtrl.text) ?? 0;
     final price = _number(_unitPriceCtrl.text) ?? 0;
+    if (_currency == CurrencyCode.usd) {
+      _totalCtrl.clear();
+      return;
+    }
     final total = qty * price;
     _totalCtrl.text = total > 0 && total.isFinite
         ? total.toStringAsFixed(2).replaceAll('.', ',')
@@ -310,6 +439,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
             state.transactionStatus == PortfolioTransactionStatus.uncertain) {
           setState(() {
             _pending = false;
+            _reviewing = false;
             _formError = state.transactionError;
           });
         }
@@ -318,226 +448,234 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         canPop: !busy,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _txType == TransactionType.venda
-                                ? 'Registrar venda'
-                                : 'Lançamento Rápido',
-                            style: t.pageTitle,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _txType == TransactionType.venda
-                                ? 'Venda real: será registrada no extrato e alterará a carteira.'
-                                : 'Registre compras, vendas, proventos ou aportes customizados',
-                            style: t.label,
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      autofocus: true,
-                      tooltip: 'Cancelar',
-                      onPressed: busy
-                          ? null
-                          : () {
-                              context.read<PortfolioBloc>().discardDraft(
-                                _originOwner,
-                              );
-                              Navigator.of(context).pop();
-                            },
-                      icon: Icon(
-                        LucideIcons.x,
-                        size: 18,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                AbsorbPointer(
-                  absorbing: busy,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: _layout(
+            context,
+            SingleChildScrollView(
+              key: ValueKey(_reviewing),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      CntSegmentedTabs<bool>(
-                        selected: _isCustomMode,
-                        items: const [
-                          (id: false, label: 'Bolsa / Padrão'),
-                          (id: true, label: 'Outros / Previdência'),
-                        ],
-                        onChanged: (isCustom) {
-                          setState(() {
-                            _isCustomMode = isCustom;
-                            if (_isCustomMode) {
-                              _assetClass = AssetClass.previdenciaOutros;
-                              _txType = TransactionType.aporte;
-                            } else {
-                              _assetClass = AssetClass.acoesBr;
-                              _txType =
-                                  widget.initialTxType ??
-                                  TransactionType.compra;
-                            }
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      if (!_isCustomMode) ...[
-                        _buildStandardFields(context, matchedAsset),
-                      ] else ...[
-                        _buildCustomProductFields(context, customProducts),
-                      ],
-                      const SizedBox(height: 12),
-                      _ComposerFieldPair(
-                        children: [
-                          Expanded(
-                            child: CntFieldWell(
-                              label: 'Data',
-                              child: InkWell(
-                                onTap: () async {
-                                  final current =
-                                      DateTime.tryParse(_dateCtrl.text) ??
-                                      DateTime.now();
-                                  final picked = await showDatePicker(
-                                    context: context,
-                                    helpText: 'Selecione a data do lançamento',
-                                    cancelText: 'Cancelar',
-                                    confirmText: 'Confirmar',
-                                    fieldLabelText: 'Data',
-                                    initialDate: current,
-                                    firstDate: DateTime(2000),
-                                    lastDate: DateTime(2100),
-                                  );
-                                  if (picked != null && mounted) {
-                                    final iso =
-                                        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-                                    setState(() => _dateCtrl.text = iso);
-                                  }
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          CntFormat.dateBr(_dateCtrl.text),
-                                          style: t.tableValue,
-                                        ),
-                                      ),
-                                      Icon(
-                                        LucideIcons.calendar,
-                                        size: 15,
-                                        color: c.textSecondary,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _txType == TransactionType.venda
+                                  ? 'Registrar venda'
+                                  : 'Lançamento Rápido',
+                              style: t.pageTitle,
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: CntFieldWell(
-                              label: 'Taxas / Emolumentos',
-                              prefixText: 'R\$',
-                              child: TextField(
-                                controller: _feesCtrl,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                style: t.tableValue,
-                                decoration: CntFieldWell.innerDecoration(
-                                  context,
-                                  hintText: '0,00',
-                                ),
-                              ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _txType == TransactionType.venda
+                                  ? 'O registro reduz a quantidade do ativo na sua carteira.'
+                                  : 'Registre compras, vendas, proventos ou aportes customizados',
+                              style: t.label,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      CntFieldWell(
-                        label: 'Observações',
-                        hint: 'Opcional',
-                        child: TextField(
-                          controller: _notesCtrl,
-                          maxLength: 280,
-                          style: t.body,
-                          decoration: CntFieldWell.innerDecoration(
-                            context,
-                            hintText:
-                                'Corretora, tese do aporte, número da nota...',
-                          ).copyWith(counterText: ''),
+                      IconButton(
+                        autofocus: true,
+                        tooltip: 'Cancelar',
+                        onPressed: busy ? null : _cancel,
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: 18,
+                          color: c.textSecondary,
                         ),
                       ),
                     ],
                   ),
-                ),
-                if (_formError != null || blocked) ...[
-                  const SizedBox(height: 8),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      portfolioState.transactionError ??
-                          _formError ??
-                          'Atualize a carteira antes de registrar.',
-                      style: t.body.copyWith(color: c.textSecondary),
+                  const SizedBox(height: 14),
+                  if (_reviewing)
+                    _summary()
+                  else
+                    AbsorbPointer(
+                      absorbing: busy,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          CntSegmentedTabs<bool>(
+                            selected: _isCustomMode,
+                            items: const [
+                              (id: false, label: 'Bolsa / Padrão'),
+                              (id: true, label: 'Outros / Previdência'),
+                            ],
+                            onChanged: (isCustom) {
+                              if (isCustom == _isCustomMode) return;
+                              setState(() {
+                                _resetProduct();
+                                _isCustomMode = isCustom;
+                                if (_isCustomMode) {
+                                  _assetClass = AssetClass.previdenciaOutros;
+                                  _txType = TransactionType.aporte;
+                                } else {
+                                  _assetClass = AssetClass.acoesBr;
+                                  _txType =
+                                      widget.initialTxType ??
+                                      TransactionType.compra;
+                                }
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          if (!_isCustomMode) ...[
+                            _buildStandardFields(context, matchedAsset),
+                          ] else ...[
+                            _buildCustomProductFields(context, customProducts),
+                          ],
+                          const SizedBox(height: 12),
+                          _ComposerFieldPair(
+                            children: [
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Data',
+                                  child: InkWell(
+                                    onTap: () async {
+                                      final current =
+                                          DateTime.tryParse(_dateCtrl.text) ??
+                                          DateTime.now();
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        helpText:
+                                            'Selecione a data do lançamento',
+                                        cancelText: 'Cancelar',
+                                        confirmText: 'Confirmar',
+                                        fieldLabelText: 'Data',
+                                        initialDate: current,
+                                        firstDate: DateTime(2000),
+                                        lastDate: DateTime(2100),
+                                      );
+                                      if (picked != null && mounted) {
+                                        final iso =
+                                            '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                                        setState(() => _dateCtrl.text = iso);
+                                      }
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              CntFormat.dateBr(_dateCtrl.text),
+                                              style: t.tableValue,
+                                            ),
+                                          ),
+                                          Icon(
+                                            LucideIcons.calendar,
+                                            size: 15,
+                                            color: c.textSecondary,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: CntFieldWell(
+                                  label: 'Taxas / Emolumentos',
+                                  prefixText: 'R\$',
+                                  child: TextField(
+                                    controller: _feesCtrl,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    style: t.tableValue,
+                                    decoration: CntFieldWell.innerDecoration(
+                                      context,
+                                      hintText: '0,00',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          CntFieldWell(
+                            label: 'Observações',
+                            hint: 'Opcional',
+                            child: TextField(
+                              controller: _notesCtrl,
+                              maxLength: 280,
+                              style: t.body,
+                              decoration: CntFieldWell.innerDecoration(
+                                context,
+                                hintText: 'Corretora, tese do aporte, número da nota...',
+                              ).copyWith(counterText: ''),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_formError != null || blocked) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        portfolioState.transactionError ??
+                            _formError ??
+                            'Atualize a carteira antes de registrar.',
+                        style: t.body.copyWith(color: c.textSecondary),
+                      ),
+                    ),
+                  ],
+                  if (blocked)
+                    OutlinedButton(
+                      onPressed: busy || portfolioState.readInProgress
+                          ? null
+                          : () {
+                              context.read<PortfolioBloc>().add(
+                                PortfolioSubscriptionRequested(
+                                  ownerId: _originOwner,
+                                  isAuthenticated: _originAuthenticated,
+                                ),
+                              );
+                            },
+                      child: const Text('Atualizar extrato para conferência'),
+                    ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: busy || blocked
+                        ? null
+                        : (_txType == TransactionType.venda && !_reviewing
+                              ? _reviewSale
+                              : _submit),
+                    icon: const Icon(LucideIcons.check, size: 16),
+                    label: Text(
+                      busy
+                          ? 'Registrando…'
+                          : _txType == TransactionType.venda
+                          ? (_reviewing
+                                ? 'Registrar venda no extrato'
+                                : 'Revisar venda')
+                          : 'Registrar Lançamento',
                     ),
                   ),
+                  if (_reviewing)
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => _reviewing = false),
+                      child: const Text('Editar venda'),
+                    ),
+                  TextButton(
+                    onPressed: busy ? null : _cancel,
+                    child: const Text('Cancelar'),
+                  ),
                 ],
-                if (blocked)
-                  OutlinedButton(
-                    onPressed: busy || portfolioState.readInProgress
-                        ? null
-                        : () {
-                            context.read<PortfolioBloc>().add(
-                              PortfolioSubscriptionRequested(
-                                ownerId: _originOwner,
-                                isAuthenticated: _originAuthenticated,
-                              ),
-                            );
-                          },
-                    child: const Text('Atualizar extrato para conferência'),
-                  ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: busy || blocked ? null : _submit,
-                  icon: const Icon(LucideIcons.check, size: 16),
-                  label: Text(
-                    busy
-                        ? 'Registrando…'
-                        : _txType == TransactionType.venda
-                        ? 'Confirmar venda real'
-                        : 'Registrar Lançamento',
-                  ),
-                ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          context.read<PortfolioBloc>().discardDraft(
-                            _originOwner,
-                          );
-                          Navigator.of(context).pop();
-                        },
-                  child: const Text('Cancelar'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -597,7 +735,16 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     ),
                   ],
                 );
-                if (matchedAsset == null || !(matchedAsset.currentPrice > 0)) {
+                if (matchedAsset != null && !matchedAsset.canSuggestQuote) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      identity,
+                      Text('Informe o preço da operação.', style: t.micro),
+                    ],
+                  );
+                }
+                if (matchedAsset == null) {
                   return identity;
                 }
                 final quote = Wrap(
@@ -608,7 +755,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('Cotação ref.', style: t.micro),
+                        Text(matchedAsset.showPricingContext ? matchedAsset.pricingLabel : 'Cotação ref.', style: t.micro),
                         Text(
                           matchedAsset.currency == CurrencyCode.usd
                               ? AppFormatters.usd(matchedAsset.currentPrice)
@@ -689,7 +836,10 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
               hintText: 'Ex.: ITUB4, HGLG11, NVDA',
             ),
             onChanged: (value) {
-              setState(() {});
+              setState(() {
+                _nameCtrl.clear();
+                _clearAmounts();
+              });
               context.read<MarketSearchBloc>().add(
                 MarketSearchQueryChanged(value),
               );
@@ -714,6 +864,23 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       haptic: CntHapticLevel.selection,
                       onTap: () {
                         setState(() {
+                          final assetClass = item.assetClass.trim().isNotEmpty
+                              ? AssetClass.fromContract(item.assetClass)
+                              : item.currency == 'USD'
+                              ? AssetClass.stocksEua
+                              : AssetClass.acoesBr;
+                          final currency =
+                              item.currency == 'USD' ||
+                                  assetClass == AssetClass.stocksEua
+                              ? CurrencyCode.usd
+                              : CurrencyCode.brl;
+                          if (typedTicker != item.displayTicker.toUpperCase() ||
+                              _currency != currency ||
+                              _assetClass != assetClass) {
+                            _clearAmounts();
+                          }
+                          _assetClass = assetClass;
+                          _currency = currency;
                           _tickerCtrl.text = item.displayTicker;
                           _nameCtrl.text = item.name;
                         });
@@ -780,10 +947,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       if (v != null) {
                         CntHaptics.selection();
                         setState(() {
-                          if (v == TransactionType.venda && _txType != v) {
-                            _qtyCtrl.clear();
-                            _totalCtrl.clear();
-                          }
+                          if (_txType != v) _clearAmounts();
                           _txType = v;
                         });
                       }
@@ -815,6 +979,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       if (v != null) {
                         CntHaptics.selection();
                         setState(() {
+                          if (_assetClass != v) _clearAmounts();
                           _assetClass = v;
                           _currency = v == AssetClass.stocksEua
                               ? CurrencyCode.usd
@@ -928,6 +1093,14 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
             ),
           ),
         ),
+        if (_currency == CurrencyCode.usd)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Informe o total em reais da nota da corretora.',
+              style: t.label,
+            ),
+          ),
       ],
     );
   }
@@ -971,6 +1144,8 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                 onChanged: (id) {
                   CntHaptics.selection();
                   setState(() {
+                    if (_selectedCustomProductId == id) return;
+                    _resetProduct();
                     _selectedCustomProductId = id;
                     if (id != null) {
                       final match = products.firstWhere((p) => p.id == id);
@@ -994,6 +1169,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
               child: CntFieldWell(
                 label: 'Código',
                 child: TextField(
+                  readOnly: _selectedCustomProductId != null,
                   controller: _tickerCtrl,
                   textCapitalization: TextCapitalization.characters,
                   style: t.bodySemiBold,
@@ -1038,8 +1214,22 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         ),
         const SizedBox(height: 12),
         CntFieldWell(
+          label: 'Instituição',
+          child: TextField(
+            key: const Key('composer_institution'),
+            controller: _institutionCtrl,
+            readOnly: _selectedCustomProductId != null,
+            decoration: CntFieldWell.innerDecoration(
+              context,
+              hintText: 'Nome da instituição',
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        CntFieldWell(
           label: 'Nome do produto',
           child: TextField(
+            readOnly: _selectedCustomProductId != null,
             controller: _nameCtrl,
             style: t.body,
             decoration: CntFieldWell.innerDecoration(
@@ -1071,7 +1261,12 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     onChanged: (v) {
                       if (v != null) {
                         CntHaptics.selection();
-                        setState(() => _curveType = v);
+                        if (_curveType != v) {
+                          setState(() {
+                            _curveType = v;
+                            _rateCtrl.clear();
+                          });
+                        }
                       }
                     },
                   ),
@@ -1157,7 +1352,11 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     );
   }
 
-  void _submit() {
+  void _reviewSale() {
+    if (!_reviewing) _submit(reviewOnly: true);
+  }
+
+  void _submit({bool reviewOnly = false}) {
     final bloc = context.read<PortfolioBloc>();
     if (_pending ||
         bloc.state.ownerId != _originOwner ||
@@ -1197,6 +1396,10 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       error = 'Informe um total maior que zero. Exemplo: 1.250,50.';
     } else if (fees == null) {
       error = 'Confira as taxas. Use zero se não houver cobrança.';
+    } else if (_isCustomMode &&
+        _selectedCustomProductId == null &&
+        _institutionCtrl.text.trim().isEmpty) {
+      error = 'Informe a instituição do produto.';
     } else if (_isCustomMode && !rate.isFinite) {
       error = 'Informe uma taxa válida para o produto.';
     }
@@ -1206,6 +1409,14 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       return;
     }
 
+    if (reviewOnly) {
+      FocusScope.of(context).unfocus();
+      setState(() {
+        _formError = null;
+        _reviewing = true;
+      });
+      return;
+    }
     CntHaptics.medium();
 
     YieldCurveConfig? yieldCurve;

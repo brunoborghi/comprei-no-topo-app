@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -130,16 +131,11 @@ class _DividendReconciliationPanelState
                     child: const Text('Cancelar consulta'),
                   ),
                 ),
-              if (state.status == DividendReconciliationStatus.loading ||
-                  state.status == DividendReconciliationStatus.previewing)
-                CntAreaSkeleton.compact(
-                  rows: 3,
-                  label: state.status == DividendReconciliationStatus.loading
-                      ? 'Consultando fontes'
-                      : 'Carregando prévia',
-                ),
               if (state.status == DividendReconciliationStatus.confirming)
-                const Text('Gravando a janela compartilhada…'),
+                const CntRefreshMark(
+                  label: 'Gravando a janela compartilhada',
+                  child: Text('Gravando a janela compartilhada…'),
+                ),
               if (state.status == DividendReconciliationStatus.confirmed)
                 Text(
                   'Janela gravada. Recálculo da carteira solicitado.',
@@ -152,9 +148,12 @@ class _DividendReconciliationPanelState
                   style: t.body.copyWith(color: c.negative),
                 ),
               ],
-              if (state.diagnosis != null) ...[
+              if (state.diagnosis != null ||
+                  state.status == DividendReconciliationStatus.loading) ...[
                 const SizedBox(height: 16),
-                _SourceTable(diagnosis: state.diagnosis!),
+                _SourceTable(diagnosis: state.diagnosis),
+              ],
+              if (state.diagnosis != null) ...[
                 const SizedBox(height: 16),
                 _EventColumns(diagnosis: state.diagnosis!),
                 const SizedBox(height: 16),
@@ -213,6 +212,25 @@ class _DividendReconciliationPanelState
                   ),
                 ),
               ],
+              if (state.status == DividendReconciliationStatus.previewing)
+                const CntAreaSkeleton.custom(
+                  label: 'Carregando prévia',
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CntBone(.78, 16),
+                        SizedBox(height: 8),
+                        CntBone(.52, 12),
+                        SizedBox(height: 16),
+                        CntBone(.34, 14),
+                        SizedBox(height: 8),
+                        CntBone(.68, 12),
+                      ],
+                    ),
+                  ),
+                ),
               if (state.preview != null) ...[
                 const SizedBox(height: 16),
                 _PreviewBlock(preview: state.preview!),
@@ -253,49 +271,56 @@ class _DividendReconciliationPanelState
 class _SourceTable extends StatelessWidget {
   const _SourceTable({required this.diagnosis});
 
-  final AdminDividendDiagnosis diagnosis;
+  final AdminDividendDiagnosis? diagnosis;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final rows = [...diagnosis.sources, diagnosis.dump];
+    final diagnosis = this.diagnosis;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Fontes, dump e cache', style: t.labelSemiBold),
         const SizedBox(height: 8),
-        for (final source in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              key: Key('admin_dividend_source_${source.source}'),
-              '${source.source.toUpperCase()} · ${source.status} · ${source.elapsedMs} ms · ${source.truncated
-                  ? 'Cobertura parcial · ${source.events.length} de ${source.eventCount} eventos. Gravação bloqueada.'
-                  : source.status == 'ok'
-                  ? '${source.eventCount} eventos · pagamento informado em ${source.paymentDateCoveragePct.toStringAsFixed(0)}% · última data ex ${source.lastExDate ?? '—'}'
-                  : source.status == 'empty'
-                  ? 'Sem eventos na consulta'
-                  : source.status == 'not_applicable'
-                  ? 'Não se aplica'
-                  : 'Consulta inconclusiva'}',
+        if (diagnosis == null)
+          const CntAreaSkeleton.custom(
+            label: 'Consultando fontes',
+            child: _SourcesLoading(),
+          )
+        else ...[
+          for (final source in [...diagnosis.sources, diagnosis.dump])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                key: Key('admin_dividend_source_${source.source}'),
+                '${source.source.toUpperCase()} · ${source.status} · ${source.elapsedMs} ms · ${source.truncated
+                    ? 'Cobertura parcial · ${source.events.length} de ${source.eventCount} eventos. Gravação bloqueada.'
+                    : source.status == 'ok'
+                    ? '${source.eventCount} eventos · pagamento informado em ${source.paymentDateCoveragePct.toStringAsFixed(0)}% · última data ex ${source.lastExDate ?? '—'}'
+                    : source.status == 'empty'
+                    ? 'Sem eventos na consulta'
+                    : source.status == 'not_applicable'
+                    ? 'Não se aplica'
+                    : 'Consulta inconclusiva'}',
+                style: t.body,
+              ),
+            ),
+          Text(
+            'Cache · ${diagnosis.cacheStatus} · ${diagnosis.cacheElapsedMs} ms',
+            style: t.body,
+          ),
+          if (!diagnosis.cacheAvailable)
+            Text(
+              'Cache indisponível. A comparação e a gravação estão bloqueadas.',
               style: t.body,
             ),
-          ),
-        Text(
-          'Cache · ${diagnosis.cacheStatus} · ${diagnosis.cacheElapsedMs} ms',
-          style: t.body,
-        ),
-        if (!diagnosis.cacheAvailable)
-          Text(
-            'Cache indisponível. A comparação e a gravação estão bloqueadas.',
-            style: t.body,
-          ),
-        if (diagnosis.cache != null)
-          Text(
-            key: const Key('admin_dividend_cache_row'),
-            'CACHE · ${diagnosis.cache!.events.length} eventos · updatedAt ${diagnosis.cache!.updatedAt ?? '—'} · escolha ${diagnosis.cache!.chosenSource ?? '—'}',
-            style: t.body,
-          ),
+          if (diagnosis.cache != null)
+            Text(
+              key: const Key('admin_dividend_cache_row'),
+              'CACHE · ${diagnosis.cache!.events.length} eventos · updatedAt ${diagnosis.cache!.updatedAt ?? '—'} · escolha ${diagnosis.cache!.chosenSource ?? '—'}',
+              style: t.body,
+            ),
+        ],
       ],
     );
   }
@@ -387,4 +412,27 @@ class _PreviewBlock extends StatelessWidget {
       ],
     );
   }
+}
+
+class _SourcesLoading extends StatelessWidget {
+  const _SourcesLoading();
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < 4; i++)
+        const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Row(
+            children: [
+              Expanded(flex: 2, child: CntBone(.8, 12)),
+              Expanded(flex: 3, child: CntBone(.8, 12)),
+              Expanded(flex: 5, child: CntBone(1, 12)),
+            ],
+          ),
+        ),
+      const SizedBox(height: 16),
+      const CntBone(.42, 14),
+    ],
+  );
 }

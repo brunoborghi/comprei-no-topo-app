@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/widgetbook/analysis_preview.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -82,11 +85,23 @@ void main() {
               }
               expect(tester.takeException(), isNull);
               expect(find.byType(ErrorWidget), findsNothing);
+              if (component.name == 'Carregamento por componente') {
+                expect(find.byType(CntTopProgress), findsOneWidget);
+              }
               expect(
                 find.byType(Scaffold).evaluate().isNotEmpty ||
                     find.byType(ListView).evaluate().isNotEmpty,
                 isTrue,
               );
+              if (find.byType(CatalogAdaptiveDrawer).evaluate().isNotEmpty) {
+                await tester.tap(find.text('Abrir filtros'));
+                await tester.pumpAndSettle();
+                expect(find.text('Filtrar extrato'), findsOneWidget);
+                expect(
+                  find.byType(BottomSheet),
+                  width < 768 ? findsOneWidget : findsNothing,
+                );
+              }
               if (const bool.fromEnvironment('CAPTURE_CATALOG')) {
                 final boundary =
                     key.currentContext!.findRenderObject()!
@@ -148,5 +163,5 @@ void main() {
       }
     }
   }
-  test('Matriz completa dos oito grupos', () => expect(n, 40));
+  test('Matriz completa dos oito grupos', () => expect(n, 62));
 }

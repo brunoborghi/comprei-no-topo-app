@@ -16,6 +16,7 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
     required this.onSearch,
     required this.onApply,
     required this.builder,
+    this.canApply,
     this.initiallyOpen = false,
     this.query,
   });
@@ -27,6 +28,7 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
   final ValueChanged<String> onSearch;
   final void Function(T, String) onApply;
   final Widget Function(BuildContext, T, ValueChanged<T>, bool) builder;
+  final bool Function(T)? canApply;
   final bool initiallyOpen;
   @override
   State<CntFilterBar<T>> createState() => _CntFilterBarState<T>();
@@ -170,10 +172,8 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
               ),
             if (tags.isNotEmpty && !open) const SizedBox(height: 8),
             if (tags.isNotEmpty && !open)
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
+              _AppliedFilters(
+                tags: [
                   for (final tag in tags.entries)
                     Tooltip(
                       message: 'Remover ${tag.key}',
@@ -205,16 +205,16 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
                         ),
                       ),
                     ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: c.primary,
-                      visualDensity: VisualDensity.standard,
-                      minimumSize: const Size(44, 44),
-                    ),
-                    onPressed: () => apply(widget.empty),
-                    child: const Text('Limpar filtros'),
-                  ),
                 ],
+                clear: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: c.primary,
+                    visualDensity: VisualDensity.standard,
+                    minimumSize: const Size(44, 44),
+                  ),
+                  onPressed: () => apply(widget.empty),
+                  child: const Text('Limpar filtros'),
+                ),
               ),
             if (open) panel(context, draft!, box.maxWidth >= 670 * scale),
           ],
@@ -261,7 +261,9 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
                 child: const Text('Cancelar'),
               ),
               FilledButton(
-                onPressed: () => apply(state),
+                onPressed: widget.canApply?.call(state) == false
+                    ? null
+                    : () => apply(state),
                 style: FilledButton.styleFrom(
                   backgroundColor: c.primaryButtonBg,
                   foregroundColor: c.primaryButtonFg,
@@ -277,6 +279,41 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Keep the reset action visible while scrolling selected filters on phones.
+class _AppliedFilters extends StatelessWidget {
+  const _AppliedFilters({required this.tags, required this.clear});
+  final List<Widget> tags;
+  final Widget clear;
+
+  @override
+  Widget build(BuildContext context) {
+    final tagsRow = Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: tags,
+    );
+    if (MediaQuery.sizeOf(context).width < 768 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
+      return Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: tagsRow,
+            ),
+          ),
+          clear,
+        ],
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [...tags, clear],
     );
   }
 }

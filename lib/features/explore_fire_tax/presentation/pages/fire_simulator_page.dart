@@ -91,17 +91,9 @@ class FireSimulatorPage extends StatelessWidget {
         ),
       ),
     );
-    if (empty && (busy || failed)) {
+    if (empty && failed) {
       return SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: failed
-              ? failure
-              : const CntAreaSkeleton.compact(
-                  metrics: 4,
-                  label: 'Carregando simulador FIRE',
-                ),
-        ),
+        child: Padding(padding: const EdgeInsets.all(16), child: failure),
       );
     }
     final balance =
@@ -113,13 +105,14 @@ class FireSimulatorPage extends StatelessWidget {
             .clamp(0.0, double.infinity)
             .toDouble();
     return BlocProvider<FireSimulatorCubit>(
-      key: ValueKey(state.ownerId),
+      key: ValueKey((state.ownerId, empty && busy)),
       create: (_) =>
           getIt<FireSimulatorCubit>()
             ..start(balance, FireGoal.read(state.snapshot.fire)),
       child: _FireSimulatorView(
         balance,
         FireGoal.read(state.snapshot.fire),
+        empty && busy,
         failed
             ? failure
             : busy
@@ -130,8 +123,107 @@ class FireSimulatorPage extends StatelessWidget {
   }
 }
 
+Widget _fireGrid(double width, List<Widget> cards) {
+  // The strip is inside the page padding (24 on each side at desktop width).
+  if (width >= 1040 - 48) {
+    return CntEqualHeightRow(gap: 12, children: cards);
+  }
+
+  return Column(
+    children: [
+      CntEqualHeightRow(gap: 12, children: [cards[0], cards[1]]),
+      const SizedBox(height: 12),
+      CntEqualHeightRow(gap: 12, children: [cards[2], cards[3]]),
+    ],
+  );
+}
+
+class FireKpiStrip extends StatelessWidget {
+  const FireKpiStrip({super.key, this.data, this.years = 30});
+  final int years;
+  final ({
+    double fireNumberBrl,
+    double progressPct,
+    String baseTimeLabel,
+    String optimisticTimeLabel,
+    double finalMonthlyIncome,
+    double realReturnPct,
+  })?
+  data;
+  @override
+  Widget build(BuildContext context) {
+    final data = this.data;
+    final c = context.cnt;
+    final t = context.cntText;
+
+    final cards = [
+      _FireKpiCard(
+        label: 'Patrimônio FIRE',
+        icon: LucideIcons.flame,
+        iconColor: c.warning,
+        valueWidget: data == null
+            ? null
+            : CntMaskedValue(
+                AppFormatters.brl(data.fireNumberBrl),
+                style: t.kpiValue.copyWith(fontSize: 20, color: c.primary),
+              ),
+        captionWidget: data == null
+            ? null
+            : CntMaskedValue(
+                'Progresso FIRE ${CntFormat.percent(data.progressPct, decimals: 1)}',
+                placeholder: 'Progresso FIRE •••%',
+                style: t.micro,
+                maxLines: 2,
+              ),
+      ),
+      _FireKpiCard(
+        label: 'Prazo Base',
+        icon: LucideIcons.clock,
+        iconColor: c.info,
+        valueWidget: data == null
+            ? null
+            : _FireDeadline(
+                data.baseTimeLabel,
+                style: t.kpiValue.copyWith(fontSize: 20),
+              ),
+        caption: data == null
+            ? null
+            : 'Juro real ${CntFormat.percent(data.realReturnPct, decimals: 1)} a.a.',
+      ),
+      _FireKpiCard(
+        label: 'Cenário Otimista',
+        icon: LucideIcons.trendingUp,
+        iconColor: c.positive,
+        valueWidget: data == null
+            ? null
+            : _FireDeadline(
+                data.optimisticTimeLabel,
+                style: t.kpiValue.copyWith(fontSize: 20, color: c.positive),
+              ),
+        caption: '+2,0 pp retorno real',
+      ),
+      _FireKpiCard(
+        label: 'Retirada mensal',
+        icon: LucideIcons.coins,
+        iconColor: c.accent,
+        valueWidget: data == null
+            ? null
+            : CntMaskedValue(
+                '${AppFormatters.brl(data.finalMonthlyIncome)}/mês',
+                placeholder: 'R\$ •••/mês',
+                style: t.kpiValue.copyWith(fontSize: 19),
+              ),
+        caption: 'Base em $years anos',
+      ),
+    ];
+
+    return LayoutBuilder(builder: (_, box) => _fireGrid(box.maxWidth, cards));
+  }
+}
+
 class _FireSimulatorView extends StatefulWidget {
-  const _FireSimulatorView(this.balance, this.goal, this.notice);
+  const _FireSimulatorView(this.balance, this.goal, this.loading, this.notice);
+  final bool loading;
   final FireGoal goal;
   final double balance;
   final Widget? notice;
@@ -207,7 +299,20 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
       (b) => b.state.snapshot,
     );
     final goal = FireGoal.read(snapshot.fire);
-    final income = snapshot.fire?['income'] as Map?;
+    final rawIncome = snapshot.fire?['income'];
+    final income = rawIncome is Map ? rawIncome : null;
+    final origins = income?['origins'];
+    final fx = income?['fxReferences'];
+    final taxCount = income?['estimatedTaxCount'];
+    String? amount(String key) {
+      final value = income?[key];
+      return value is num && value.isFinite
+          ? AppFormatters.brl(value.toDouble())
+          : null;
+    }
+
+    final received = amount('receivedBrl');
+    final announced = amount('announcedBrl');
     const magic = MagicNumberService();
     final magicAssets = snapshot.assets
         .where((a) => magic.isEligible(a, snapshot.transactions))
@@ -217,7 +322,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final isDesktop = width >= 1040;
-        final scenarioSource = goal.revision == null
+        final scenarioSource = widget.loading
+            ? 'Consultando a carteira'
+            : goal.revision == null
             ? 'Referência padrão'
             : 'Meta da carteira · revisão ${goal.revision}';
         final pad = width >= 680 ? 24.0 : 16.0;
@@ -234,10 +341,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 message:
                     '$scenarioSource · Simulação em reais de hoje, com a inflação já descontada. Alterar o cenário não modifica a meta.',
               ),
-              if (widget.notice != null) ...[
-                const SizedBox(height: 8),
-                widget.notice!,
-              ],
+              if (widget.notice != null) widget.notice!,
               const SizedBox(height: 12),
               // Reactive 60 FPS section driven purely by local ValueNotifier (Lei P4)
               ValueListenableBuilder<_FireDraft>(
@@ -283,17 +387,20 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildFireKpis(
-                        context,
-                        fireNumberBrl: proj.fireNumberBrl,
-                        progressPct: proj.currentProgressPct,
-                        baseTimeLabel: fmtYears(proj.yearsToFireBase),
-                        optimisticTimeLabel: fmtYears(
-                          proj.yearsToFireOptimistic,
-                        ),
-                        finalMonthlyIncome: finalMonthlyIncome,
-                        realReturnPct: draft.expectedRealReturnPct,
-                        width: width,
+                      FireKpiStrip(
+                        years: _years,
+                        data: widget.loading
+                            ? null
+                            : (
+                                fireNumberBrl: proj.fireNumberBrl,
+                                progressPct: proj.currentProgressPct,
+                                baseTimeLabel: fmtYears(proj.yearsToFireBase),
+                                optimisticTimeLabel: fmtYears(
+                                  proj.yearsToFireOptimistic,
+                                ),
+                                finalMonthlyIncome: finalMonthlyIncome,
+                                realReturnPct: draft.expectedRealReturnPct,
+                              ),
                       ),
                       const SizedBox(height: 16),
                       if (isDesktop)
@@ -320,140 +427,166 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                         _buildControlsCard(context, draft),
                       ],
                       const SizedBox(height: 16),
-                      CntSectionCard(
-                        title: 'Resultado em ${now.year + _years}',
-                        subtitle: 'Saldo final e primeiro mês em que o patrimônio alcança a meta.',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final row in [
-                              (
-                                'Conservador',
-                                rate - 2,
-                                end.conservativeBrl,
-                                proj.yearsToFireConservative,
-                              ),
-                              ('Base', rate, end.baseBrl, proj.yearsToFireBase),
-                              (
-                                'Otimista',
-                                rate + 2,
-                                end.optimisticBrl,
-                                proj.yearsToFireOptimistic,
-                              ),
-                            ]) ...[
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
+                      if (!widget.loading)
+                        CntSectionCard(
+                          title: 'Resultado em ${now.year + _years}',
+                          subtitle: 'Estimado com base nos aportes e no retorno real escolhido.',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final row in [
+                                (
+                                  'Conservador',
+                                  rate - 2,
+                                  end.conservativeBrl,
+                                  proj.yearsToFireConservative,
                                 ),
-                                child: _scenarioRow(
-                                  context,
-                                  width,
-                                  '${row.$1} · ${CntFormat.percent(row.$2, decimals: 1)} a.a.',
-                                  AppFormatters.brl(row.$3),
-                                  fmtYears(row.$4),
+                                (
+                                  'Base',
+                                  rate,
+                                  end.baseBrl,
+                                  proj.yearsToFireBase,
+                                ),
+                                (
+                                  'Otimista',
+                                  rate + 2,
+                                  end.optimisticBrl,
+                                  proj.yearsToFireOptimistic,
+                                ),
+                              ]) ...[
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                  ),
+                                  child: _scenarioRow(
+                                    context,
+                                    width,
+                                    '${row.$1} · ${CntFormat.percent(row.$2, decimals: 1)} a.a.',
+                                    AppFormatters.brl(row.$3),
+                                    fmtYears(row.$4),
+                                  ),
+                                ),
+                                const Divider(),
+                              ],
+                              const SizedBox(height: 8),
+                              Text(
+                                'Composição do cenário base',
+                                style: t.bodySemiBold,
+                              ),
+                              for (final item in [
+                                ('Saldo inicial', draft.currentBalanceBrl),
+                                ('Aportes', invested),
+                                (
+                                  'Rendimento',
+                                  finalBalance -
+                                      invested -
+                                      draft.currentBalanceBrl,
+                                ),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    spacing: 12,
+                                    children: [
+                                      Text(item.$1, style: t.label),
+                                      CntMaskedValue(
+                                        AppFormatters.brl(item.$2),
+                                        style: t.labelSemiBold,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                child: const Text('Premissas do cálculo'),
+                                onPressed: () => showCntRightDrawer<void>(
+                                  context: context,
+                                  title: 'Premissas do cálculo',
+                                  body: Text(
+                                    'Meta = renda mensal × 12 ÷ taxa anual de retirada em decimal. A retirada mensal exibida aplica essa taxa ao saldo final e divide por 12.\n\nValores em reais de hoje. O retorno anual real é convertido em taxa mensal equivalente pela raiz 12ª de (1 + taxa). O aporte entra no fim de cada mês. O gráfico mostra aniversários anuais e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em ±2 pontos percentuais. O saldo continua acumulando após atingir a meta. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
+                                    style: t.label,
+                                  ),
                                 ),
                               ),
-                              const Divider(),
                             ],
-                            const SizedBox(height: 8),
-                            Text(
-                              'Composição do cenário base',
-                              style: t.bodySemiBold,
-                            ),
-                            for (final item in [
-                              ('Saldo inicial', draft.currentBalanceBrl),
-                              ('Aportes', invested),
-                              (
-                                'Rendimento',
-                                finalBalance -
-                                    invested -
-                                    draft.currentBalanceBrl,
-                              ),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Wrap(
-                                  alignment: WrapAlignment.spaceBetween,
-                                  spacing: 12,
-                                  children: [
-                                    Text(item.$1, style: t.label),
-                                    CntMaskedValue(
-                                      AppFormatters.brl(item.$2),
-                                      style: t.labelSemiBold,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            const SizedBox(height: 12),
-                            OutlinedButton(
-                              child: const Text('Premissas do cálculo'),
-                              onPressed: () => showCntRightDrawer<void>(
-                                context: context,
-                                title: 'Premissas do cálculo',
-                                body: Text(
-                                  'Meta = renda mensal × 12 ÷ taxa anual de retirada em decimal. A retirada mensal exibida aplica essa taxa ao saldo final e divide por 12.\n\nValores em reais de hoje. O retorno anual real é convertido em taxa mensal equivalente pela raiz 12ª de (1 + taxa). O aporte entra no fim de cada mês. O gráfico mostra aniversários anuais e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em ±2 pontos percentuais. O saldo continua acumulando após atingir a meta. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
-                                  style: t.label,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
                     ],
                   );
                 },
               ),
               const SizedBox(height: 16),
 
-              CntSectionCard(
-                title: 'Renda da carteira',
-                subtitle: income == null
-                    ? 'Livro de proventos indisponível.'
-                    : 'Livro de proventos · ${income['fromExclusive']} a ${income['through']} · ${income['complete'] == true ? 'cobertura completa' : 'cobertura parcial'}',
-                child: isMasked
-                    ? const Text('Valores ocultos')
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final item in [
-                            ('Recebido em 12 meses', 'receivedBrl'),
-                            ('Anunciado a receber', 'announcedBrl'),
-                          ])
-                            Text(
-                              '${item.$1} · ${income?[item.$2] is num ? AppFormatters.brl((income![item.$2] as num).toDouble()) : "indisponível"}',
+              if (!widget.loading)
+                CntSectionCard(
+                  title: 'Renda da carteira',
+                  subtitle: received == null && announced == null
+                      ? 'Proventos indisponíveis'
+                      : income?['complete'] != true || received == null || announced == null
+                      ? 'Estimado · cobertura parcial'
+                      : taxCount is num && taxCount > 0
+                      ? 'Estimado · impostos previstos'
+                      : 'Cobertura completa',
+                  child: isMasked
+                      ? const Text('Valores ocultos')
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final item in [
+                              ('Recebido em 12 meses', received),
+                              ('Anunciado a receber', announced),
+                            ])
+                              Text(
+                                '${item.$1} · ${item.$2 ?? "indisponível"}',
+                              ),
+                            if (income != null)
+                              OutlinedButton(
+                                onPressed: () => showCntRightDrawer<void>(
+                                  context: context,
+                                  title: 'Detalhes dos proventos',
+                                  body: Text([
+                                    if (income['fromExclusive'] != null && income['through'] != null)
+                                      "${income['fromExclusive']} a ${income['through']}",
+                                    if (origins is List && origins.isNotEmpty)
+                                      "Fontes · ${origins.join(', ')}",
+                                    if (income['unresolved'] is num)
+                                      "Pendências · ${income['unresolved']}",
+                                    if (taxCount is num)
+                                      'Imposto estimado em $taxCount parcelas',
+                                    if (fx is List)
+                                      for (final ref in fx) 'Câmbio · $ref',
+                                    'Os valores anunciados são separados dos recebidos.',
+                                  ].join('\n'), style: t.label),
+                                ),
+                                child: const Text('Detalhes dos proventos'),
+                              ),
+                            const Text(
+                              'O histórico considera o direito de cada pagamento. Valores anunciados não entram no saldo inicial.',
                             ),
-                          if (income != null) ...[
-                            Text(
-                              'Fontes · ${(income['origins'] as List).join(", ")} · Pendências · ${income['unresolved']} · Imposto estimado em ${income['estimatedTaxCount']} parcelas',
-                            ),
-                            for (final fx in income['fxReferences'] as List)
-                              Text('Câmbio · $fx'),
                           ],
-                          const Text(
-                            'O histórico considera o direito de cada pagamento. Valores anunciados não entram no saldo inicial.',
-                          ),
-                        ],
-                      ),
-              ),
+                        ),
+                ),
               const SizedBox(height: 16),
               // 3. NÚMERO MÁGICO — RESPONSIVE 2–3 COLUMN GRID ON DESKTOP
-              CntSectionCard(
-                title: 'Número Mágico — Efeito Bola de Neve',
-                subtitle: 'Estimativa para comprar uma unidade por mês ao preço atual. Extrapolação pelo DY anual informado e pela posição atual. Sem reinvestimento automático.',
-                child: isMasked
-                    ? const Text('Valores ocultos')
-                    : magicAssets.isEmpty
-                    ? Text(
-                        'Faltam pagadores elegíveis. O Número Mágico exige DY positivo.',
-                        style: t.label,
-                      )
-                    : _buildMagicNumberGrid(
-                        context,
-                        magicAssets: magicAssets,
-                        transactions: snapshot.transactions,
-                        columns: width >= 1200 ? 3 : (width >= 700 ? 2 : 1),
-                      ),
-              ),
+              if (!widget.loading)
+                CntSectionCard(
+                  title: 'Número Mágico — Efeito Bola de Neve',
+                  subtitle: 'Estimativa para comprar uma unidade por mês ao preço atual. Extrapolação pelo DY anual informado e pela posição atual. Sem reinvestimento automático.',
+                  child: isMasked
+                      ? const Text('Valores ocultos')
+                      : magicAssets.isEmpty
+                      ? Text(
+                          'Faltam pagadores elegíveis. O Número Mágico exige DY positivo.',
+                          style: t.label,
+                        )
+                      : _buildMagicNumberGrid(
+                          context,
+                          magicAssets: magicAssets,
+                          transactions: snapshot.transactions,
+                          columns: width >= 1200 ? 3 : (width >= 700 ? 2 : 1),
+                        ),
+                ),
               const SizedBox(height: 24),
             ],
           ),
@@ -612,82 +745,6 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     );
   }
 
-  Widget _buildFireKpis(
-    BuildContext context, {
-    required double fireNumberBrl,
-    required double progressPct,
-    required String baseTimeLabel,
-    required String optimisticTimeLabel,
-    required double finalMonthlyIncome,
-    required double realReturnPct,
-    required double width,
-  }) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    final cards = [
-      _FireKpiCard(
-        label: 'Patrimônio FIRE',
-        icon: LucideIcons.flame,
-        iconColor: c.warning,
-        valueWidget: CntMaskedValue(
-          AppFormatters.brl(fireNumberBrl),
-          style: t.kpiValue.copyWith(fontSize: 20, color: c.primary),
-        ),
-        captionWidget: CntMaskedValue(
-          'Progresso FIRE ${CntFormat.percent(progressPct, decimals: 1)}',
-          placeholder: 'Progresso FIRE •••%',
-          style: t.micro,
-          maxLines: 2,
-        ),
-      ),
-      _FireKpiCard(
-        label: 'Prazo Base',
-        icon: LucideIcons.clock,
-        iconColor: c.info,
-        valueWidget: CntMaskedValue(
-          baseTimeLabel,
-          style: t.kpiValue.copyWith(fontSize: 20),
-        ),
-        caption:
-            'Juro real ${CntFormat.percent(realReturnPct, decimals: 1)} a.a.',
-      ),
-      _FireKpiCard(
-        label: 'Cenário Otimista',
-        icon: LucideIcons.trendingUp,
-        iconColor: c.positive,
-        valueWidget: CntMaskedValue(
-          optimisticTimeLabel,
-          style: t.kpiValue.copyWith(fontSize: 20, color: c.positive),
-        ),
-        caption: '+2,0 pp retorno real',
-      ),
-      _FireKpiCard(
-        label: 'Retirada mensal',
-        icon: LucideIcons.coins,
-        iconColor: c.accent,
-        valueWidget: CntMaskedValue(
-          '${AppFormatters.brl(finalMonthlyIncome)}/mês',
-          placeholder: 'R\$ •••/mês',
-          style: t.kpiValue.copyWith(fontSize: 19),
-        ),
-        caption: 'Base em $_years anos',
-      ),
-    ];
-
-    if (width >= 1040) {
-      return CntEqualHeightRow(gap: 12, children: cards);
-    }
-
-    return Column(
-      children: [
-        CntEqualHeightRow(gap: 12, children: [cards[0], cards[1]]),
-        const SizedBox(height: 12),
-        CntEqualHeightRow(gap: 12, children: [cards[2], cards[3]]),
-      ],
-    );
-  }
-
   Widget _scenarioRow(
     BuildContext context,
     double width,
@@ -698,7 +755,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     final t = context.cntText;
     final name = Text(title, style: t.bodySemiBold);
     final value = CntMaskedValue(balance, style: t.bodySemiBold);
-    final date = CntMaskedValue(deadline, style: t.label, placeholder: '•••');
+    final date = _FireDeadline(deadline, style: t.label);
     if (width < 740) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -823,131 +880,153 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             _manual ? 'Saldo simulado' : 'Saldo da carteira',
             style: t.label,
           ),
-          CntMaskedValue(
-            AppFormatters.brl(draft.currentBalanceBrl),
-            style: t.bodySemiBold,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              if (!context.watch<PrivacyCubit>().state)
+          if (widget.loading)
+            const CntBone(.5, 20)
+          else
+            CntMaskedValue(
+              AppFormatters.brl(draft.currentBalanceBrl),
+              placeholder: 'R\$ •••',
+              style: t.bodySemiBold,
+            ),
+          if (widget.loading) ...[
+            for (final label in [
+              if (!context.watch<PrivacyCubit>().state) ...[
+                'Aporte mensal',
+                'Renda mensal alvo',
+              ],
+              'Retorno real anual',
+              'Taxa de retirada (SWR)',
+            ]) ...[
+              const SizedBox(height: 24),
+              Text(label, style: t.label),
+              const SizedBox(height: 12),
+              const CntBone(1, 16),
+            ],
+          ] else ...[
+            Wrap(
+              spacing: 8,
+              children: [
+                if (!context.watch<PrivacyCubit>().state)
+                  TextButton(
+                    onPressed: () => _editAmounts(draft),
+                    child: const Text('Editar valores'),
+                  ),
                 TextButton(
-                  onPressed: () => _editAmounts(draft),
-                  child: const Text('Editar valores'),
+                  onPressed: () {
+                    setState(() {
+                      _manual = false;
+                      _years = 30;
+                      _compareScenarios = true;
+                    });
+                    _apply(
+                      _FireDraft(
+                        currentBalanceBrl: widget.balance,
+                        monthlyContributionBrl: 3000,
+                        targetMonthlyIncomeBrl: FireGoal.read(
+                          context.read<PortfolioBloc>().state.snapshot.fire,
+                        ).income,
+                        expectedRealReturnPct: 6.5,
+                        swrPct: FireGoal.read(
+                          context.read<PortfolioBloc>().state.snapshot.fire,
+                        ).swr,
+                      ),
+                    );
+                  },
+                  child: const Text('Restaurar padrões'),
                 ),
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    _manual = false;
-                    _years = 30;
-                    _compareScenarios = true;
-                  });
-                  _apply(
-                    _FireDraft(
-                      currentBalanceBrl: widget.balance,
-                      monthlyContributionBrl: 3000,
-                      targetMonthlyIncomeBrl: FireGoal.read(
-                        context.read<PortfolioBloc>().state.snapshot.fire,
-                      ).income,
-                      expectedRealReturnPct: 6.5,
-                      swrPct: FireGoal.read(
-                        context.read<PortfolioBloc>().state.snapshot.fire,
-                      ).swr,
-                    ),
-                  );
-                },
-                child: const Text('Restaurar padrões'),
+              ],
+            ),
+            if (!context.watch<PrivacyCubit>().state) ...[
+              _FireSliderControl(
+                label: 'Aporte mensal',
+                valueText: AppFormatters.brl(draft.monthlyContributionBrl),
+                maskValue: true,
+                min: 0,
+                max: draft.monthlyContributionBrl > 30000
+                    ? draft.monthlyContributionBrl
+                    : 30000,
+                divisions: 60,
+                value: draft.monthlyContributionBrl,
+                onChanged: (v) => _draftNotifier.value = draft.copyWith(
+                  monthlyContributionBrl: v,
+                ),
+                onChangeEnd: (v) =>
+                    _commitToCubit(draft.copyWith(monthlyContributionBrl: v)),
+              ),
+              _FireSliderControl(
+                label: 'Renda mensal alvo',
+                valueText: AppFormatters.brl(draft.targetMonthlyIncomeBrl),
+                maskValue: true,
+                min: draft.targetMonthlyIncomeBrl < 500
+                    ? draft.targetMonthlyIncomeBrl
+                    : 500,
+                max: draft.targetMonthlyIncomeBrl > 40000
+                    ? draft.targetMonthlyIncomeBrl
+                    : 40000,
+                divisions: 79,
+                value: draft.targetMonthlyIncomeBrl,
+                onChanged: (v) => _draftNotifier.value = draft.copyWith(
+                  targetMonthlyIncomeBrl: v,
+                ),
+                onChangeEnd: (v) =>
+                    _commitToCubit(draft.copyWith(targetMonthlyIncomeBrl: v)),
               ),
             ],
-          ),
-          if (!context.watch<PrivacyCubit>().state) ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final rate in [4.5, 6.5, 8.5])
+                  CntFilterChip(
+                    label: CntFormat.percent(rate, decimals: 1),
+                    selected: draft.expectedRealReturnPct == rate,
+                    onTap: () =>
+                        _apply(draft.copyWith(expectedRealReturnPct: rate)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
             _FireSliderControl(
-              label: 'Aporte mensal',
-              valueText: AppFormatters.brl(draft.monthlyContributionBrl),
-              maskValue: true,
-              min: 0,
-              max: draft.monthlyContributionBrl > 30000
-                  ? draft.monthlyContributionBrl
-                  : 30000,
-              divisions: 60,
-              value: draft.monthlyContributionBrl,
+              label: 'Retorno real anual',
+              valueText:
+                  '${AppFormatters.percent(draft.expectedRealReturnPct, showPlusSign: false, decimals: 1)} a.a.',
+              min: 0.0,
+              max: 13.0,
+              divisions: 26,
+              value: draft.expectedRealReturnPct.clamp(0.0, 13.0),
               onChanged: (v) => _draftNotifier.value = draft.copyWith(
-                monthlyContributionBrl: v,
+                expectedRealReturnPct: v,
               ),
               onChangeEnd: (v) =>
-                  _commitToCubit(draft.copyWith(monthlyContributionBrl: v)),
+                  _commitToCubit(draft.copyWith(expectedRealReturnPct: v)),
             ),
             _FireSliderControl(
-              label: 'Renda mensal alvo',
-              valueText: AppFormatters.brl(draft.targetMonthlyIncomeBrl),
-              maskValue: true,
-              min: draft.targetMonthlyIncomeBrl < 500
-                  ? draft.targetMonthlyIncomeBrl
-                  : 500,
-              max: draft.targetMonthlyIncomeBrl > 40000
-                  ? draft.targetMonthlyIncomeBrl
-                  : 40000,
-              divisions: 79,
-              value: draft.targetMonthlyIncomeBrl,
-              onChanged: (v) => _draftNotifier.value = draft.copyWith(
-                targetMonthlyIncomeBrl: v,
+              label: 'Taxa de retirada (SWR)',
+              valueText:
+                  '${AppFormatters.percent(draft.swrPct, showPlusSign: false, decimals: 2)} a.a.',
+              min: 3.0,
+              max: 7.0,
+              divisions: 16,
+              value: draft.swrPct.clamp(3.0, 7.0),
+              onChanged: (v) =>
+                  _draftNotifier.value = draft.copyWith(swrPct: v),
+              onChangeEnd: (v) => _commitToCubit(draft.copyWith(swrPct: v)),
+            ),
+            const SizedBox(height: 6),
+            Material(
+              color: Colors.transparent,
+              child: SwitchListTile(
+                value: _compareScenarios,
+                onChanged: (v) => setState(() => _compareScenarios = v),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(
+                  'Comparar 3 cenários no gráfico',
+                  style: t.label.copyWith(color: context.cnt.textPrimary),
+                ),
               ),
-              onChangeEnd: (v) =>
-                  _commitToCubit(draft.copyWith(targetMonthlyIncomeBrl: v)),
             ),
           ],
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final rate in [4.5, 6.5, 8.5])
-                CntFilterChip(
-                  label: CntFormat.percent(rate, decimals: 1),
-                  selected: draft.expectedRealReturnPct == rate,
-                  onTap: () =>
-                      _apply(draft.copyWith(expectedRealReturnPct: rate)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _FireSliderControl(
-            label: 'Retorno real anual',
-            valueText:
-                '${AppFormatters.percent(draft.expectedRealReturnPct, showPlusSign: false, decimals: 1)} a.a.',
-            min: 0.0,
-            max: 13.0,
-            divisions: 26,
-            value: draft.expectedRealReturnPct.clamp(0.0, 13.0),
-            onChanged: (v) =>
-                _draftNotifier.value = draft.copyWith(expectedRealReturnPct: v),
-            onChangeEnd: (v) =>
-                _commitToCubit(draft.copyWith(expectedRealReturnPct: v)),
-          ),
-          _FireSliderControl(
-            label: 'Taxa de retirada (SWR)',
-            valueText:
-                '${AppFormatters.percent(draft.swrPct, showPlusSign: false, decimals: 2)} a.a.',
-            min: 3.0,
-            max: 7.0,
-            divisions: 16,
-            value: draft.swrPct.clamp(3.0, 7.0),
-            onChanged: (v) => _draftNotifier.value = draft.copyWith(swrPct: v),
-            onChangeEnd: (v) => _commitToCubit(draft.copyWith(swrPct: v)),
-          ),
-          const SizedBox(height: 6),
-          Material(
-            color: Colors.transparent,
-            child: SwitchListTile(
-              value: _compareScenarios,
-              onChanged: (v) => setState(() => _compareScenarios = v),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text(
-                'Comparar 3 cenários no gráfico',
-                style: t.label.copyWith(color: context.cnt.textPrimary),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -976,16 +1055,47 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             },
           ),
           const SizedBox(height: 12),
-          CntFireProjectionChart(
-            key: ValueKey(_years),
-            data: chartPoints,
-            fireTargetBrl: fireTargetBrl,
-            isMasked: isMasked,
-            showScenarios: _compareScenarios,
-            height: MediaQuery.sizeOf(context).width < 600 ? 230 : 310,
-          ),
+          if (widget.loading)
+            CntAreaSkeleton.custom(
+              label: 'Carregando projeção',
+              child: CntBone(
+                1,
+                MediaQuery.sizeOf(context).width < 600 ? 230 : 310,
+              ),
+            )
+          else if (isMasked)
+            const Text(
+              'Projeção protegida. Selecione “Mostrar valores” para ver o gráfico.',
+            )
+          else
+            CntFireProjectionChart(
+              key: ValueKey(_years),
+              data: chartPoints,
+              fireTargetBrl: fireTargetBrl,
+              isMasked: isMasked,
+              showScenarios: _compareScenarios,
+              height: MediaQuery.sizeOf(context).width < 600 ? 230 : 310,
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _FireDeadline extends StatelessWidget {
+  const _FireDeadline(this.value, {required this.style});
+  final String value;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.watch<PrivacyCubit>().state) {
+      return Text(value, style: style);
+    }
+    return Text(
+      '••• anos',
+      semanticsLabel: 'Prazo protegido',
+      style: style.copyWith(color: context.cnt.textSecondary),
     );
   }
 }
@@ -1003,7 +1113,7 @@ class _FireKpiCard extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color iconColor;
-  final Widget valueWidget;
+  final Widget? valueWidget;
   final String? caption;
   final Widget? captionWidget;
 
@@ -1035,19 +1145,27 @@ class _FireKpiCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: valueWidget,
+          CntPending(
+            loading: valueWidget == null,
+            label: label,
+            placeholder: const CntBone(.7, 24),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: valueWidget,
+            ),
           ),
           const SizedBox(height: 4),
-          captionWidget ??
-              Text(
-                caption ?? '',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: t.micro,
-              ),
+          if (valueWidget == null && caption == null)
+            const CntBone(.84, 14)
+          else
+            captionWidget ??
+                Text(
+                  caption ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.micro,
+                ),
         ],
       ),
     );

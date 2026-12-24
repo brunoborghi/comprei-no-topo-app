@@ -1,6 +1,6 @@
 import '../utils/formatters.dart';
 
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,12 +84,7 @@ class CntQueryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (loading && !hasData) {
-      return const CntAreaSkeleton(
-        area: SkeletonArea.explore,
-        label: 'Buscando ativos',
-      );
-    }
+    if (loading && !hasData) return child;
     final message = failed
         ? (hasData
               ? 'Falha ao atualizar. Exibindo a consulta anterior.'
@@ -100,8 +95,7 @@ class CntQueryPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (loading)
-          const LinearProgressIndicator(semanticsLabel: 'Atualizando ativos'),
+        if (loading) const CntRefreshMark(label: 'Atualizando ativos'),
         if (failed || !hasData)
           Container(
             padding: const EdgeInsets.all(16),

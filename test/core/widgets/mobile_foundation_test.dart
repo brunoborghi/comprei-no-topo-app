@@ -196,7 +196,7 @@ void main() {
                   alignment: Alignment.bottomCenter,
                   child: CntBottomSheetContainer(
                     minBottomPadding: 16,
-                    child: Text('Conta e Nuvem'),
+                    child: Text('Conta e preferências'),
                   ),
                 ),
               ),
@@ -204,7 +204,7 @@ void main() {
           ),
         );
 
-        final itemRect = tester.getRect(find.text('Conta e Nuvem'));
+        final itemRect = tester.getRect(find.text('Conta e preferências'));
         expect(itemRect.bottom, lessThanOrEqualTo(800 - 48 - 16));
       },
     );

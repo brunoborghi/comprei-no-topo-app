@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
@@ -59,6 +60,8 @@ class ExploreScreener extends StatefulWidget {
     required this.items,
     required this.toolbar,
     this.query = "",
+    this.hasMore = false,
+    this.onLoadMore,
     required this.loading,
     required this.failed,
     required this.filterKey,
@@ -75,6 +78,8 @@ class ExploreScreener extends StatefulWidget {
   final List<Security> items;
   final Widget toolbar;
   final String query;
+  final bool hasMore;
+  final VoidCallback? onLoadMore;
   final bool loading, failed;
   final String filterKey;
   final VoidCallback onRetry;
@@ -106,7 +111,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
     right: col != MarketColumn.ticker,
     onPressed: () => order(col),
   );
-  Widget tableLine({Security? asset}) => Row(
+  Widget tableLine({Security? asset, bool waiting = false}) => Row(
     children: [
       for (final col in MarketColumn.values)
         Expanded(
@@ -115,7 +120,29 @@ class _ExploreScreenerState extends State<ExploreScreener> {
               : col == MarketColumn.price
               ? 3
               : 2,
-          child: asset == null
+          child: waiting
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: col == MarketColumn.ticker
+                      ? const Row(
+                          children: [
+                            SizedBox(width: 32, child: CntBone(1, 32)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  CntBone(.55, 14),
+                                  SizedBox(height: 6),
+                                  CntBone(1, 12),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : const CntBone(1, 14),
+                )
+              : asset == null
               ? heading(col)
               : Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -127,7 +154,9 @@ class _ExploreScreenerState extends State<ExploreScreener> {
       const SizedBox(width: 12),
       SizedBox(
         width: 264,
-        child: asset == null
+        child: waiting
+            ? const CntBone(.85, 32)
+            : asset == null
             ? Text(
                 'Ações',
                 textAlign: TextAlign.center,
@@ -266,10 +295,14 @@ class _ExploreScreenerState extends State<ExploreScreener> {
   Widget build(BuildContext context) {
     final items = [...widget.items]..sort((a, b) => sort.compare(a, b, asc));
     final count = items.length;
-    final subtitle = widget.loading
+    final subtitle = widget.loading && items.isEmpty
         ? 'Buscando ativos…'
         : widget.failed
         ? 'Consulta indisponível'
+        : widget.hasMore
+        ? count == 1
+              ? '1 ativo carregado'
+              : '$count ativos carregados'
         : count == 1
         ? '1 ativo encontrado'
         : '$count ativos encontrados';
@@ -332,23 +365,101 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                         ],
                       ),
                     Divider(height: 1, color: context.cnt.borderStrong),
-                    CntPagedList<Security>(
-                      items: items,
-                      filterKey: '${widget.filterKey}|$sort|$asc',
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      onVisibleItems: widget.onVisible,
-                      itemBuilder: (context, asset, index) => Container(
-                        key: ValueKey(asset.ticker),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: context.cnt.borderSubtle),
-                          ),
+                    if (widget.loading && items.isEmpty)
+                      CntAreaSkeleton.custom(
+                        area: SkeletonArea.explore,
+                        label: 'Buscando ativos',
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < (wide ? 6 : 3); i++) ...[
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: wide ? 8 : 16,
+                                ),
+                                child: wide
+                                    ? SizedBox(
+                                        height: 44,
+                                        child: tableLine(waiting: true),
+                                      )
+                                    : Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          const Row(
+                                            children: [
+                                              SizedBox(
+                                                width: 34,
+                                                child: CntBone(1, 34),
+                                              ),
+                                              SizedBox(width: 10),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    CntBone(.55, 14),
+                                                    SizedBox(height: 6),
+                                                    CntBone(1, 12),
+                                                  ],
+                                                ),
+                                              ),
+                                              SizedBox(width: 16),
+                                              Expanded(child: CntBone(.75, 16)),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Row(
+                                            children: [
+                                              for (final _
+                                                  in MarketColumn.values.skip(
+                                                    2,
+                                                  ))
+                                                const Expanded(
+                                                  child: Column(
+                                                    children: [
+                                                      CntBone(.65, 12),
+                                                      SizedBox(height: 6),
+                                                      CntBone(.8, 16),
+                                                    ],
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 12),
+                                          const CntBone(1, 44),
+                                        ],
+                                      ),
+                              ),
+                              Divider(
+                                height: 1,
+                                color: context.cnt.borderSubtle,
+                              ),
+                            ],
+                          ],
                         ),
-                        padding: EdgeInsets.symmetric(vertical: wide ? 8 : 16),
-                        child: wide ? tableLine(asset: asset) : card(asset),
+                      )
+                    else
+                      CntPagedList<Security>(
+                        items: items,
+                        filterKey: '${widget.filterKey}|$sort|$asc',
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        onVisibleItems: widget.onVisible,
+                        itemBuilder: (context, asset, index) => Container(
+                          key: ValueKey(asset.ticker),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: context.cnt.borderSubtle,
+                              ),
+                            ),
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            vertical: wide ? 8 : 16,
+                          ),
+                          child: wide ? tableLine(asset: asset) : card(asset),
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 8),
                     Text(
                       'N/D = indicador indisponível. A ordenação usa os dados carregados.',
@@ -359,6 +470,11 @@ class _ExploreScreenerState extends State<ExploreScreener> {
               },
             ),
           ),
+          if (widget.hasMore)
+            TextButton(
+              onPressed: widget.loading ? null : widget.onLoadMore,
+              child: const Text('Carregar mais ativos'),
+            ),
         ],
       ),
     );

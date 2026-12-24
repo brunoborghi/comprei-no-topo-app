@@ -25,6 +25,7 @@ class _CatalogControlsPreviewState extends State<CatalogControlsPreview> {
   String tab = 'assets';
   bool filter = false;
   int activations = 0;
+  double target = 25;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +53,7 @@ class _CatalogControlsPreviewState extends State<CatalogControlsPreview> {
               items: const [
                 (id: 'assets', label: 'Ativos', count: 4),
                 (id: 'income', label: 'Proventos', count: 2),
+                (id: 'ledger', label: 'Extrato', count: 19),
               ],
               selected: tab,
               onChanged: (value) => setState(() => tab = value),
@@ -65,6 +67,23 @@ class _CatalogControlsPreviewState extends State<CatalogControlsPreview> {
                 selected: filter,
                 onTap: () => setState(() => filter = !filter),
               ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      CntSectionCard(
+        title: 'Meta de alocação',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Ações BR · ${target.round()}%', style: t.labelSemiBold),
+            CntSlider(
+              value: target,
+              min: 0,
+              max: 100,
+              divisions: 100,
+              onChanged: (value) => setState(() => target = value),
             ),
           ],
         ),

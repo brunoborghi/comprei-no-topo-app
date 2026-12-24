@@ -63,6 +63,17 @@ final class DividendHeatmapRow extends Equatable {
   ];
 }
 
+final class IncomeMonth extends Equatable {
+  const IncomeMonth({this.received = const [], this.expected = const []});
+  final List<PortfolioTransactionEntity> received, expected;
+
+  double get expectedBrl =>
+      expected.fold<double>(0, (sum, tx) => sum + tx.totalBrl);
+
+  @override
+  List<Object?> get props => [received, expected];
+}
+
 final class DividendsSummaryEntity extends Equatable {
   const DividendsSummaryEntity({
     required this.referenceYear,
@@ -76,6 +87,7 @@ final class DividendsSummaryEntity extends Equatable {
     required this.topPayers,
     required this.distributionByClass,
     required this.heatmapRows,
+    this.incomeMonths = const {},
     this.announcedByMonth = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     this.announcedYearBrl = 0,
     this.compareYear,
@@ -93,6 +105,25 @@ final class DividendsSummaryEntity extends Equatable {
   final List<DividendPayerRank> topPayers;
   final Map<AssetClass, double> distributionByClass;
   final List<DividendHeatmapRow> heatmapRows;
+
+  /// Keyed by payer and one-based month in the selected year.
+  final Map<(String, int), IncomeMonth> incomeMonths;
+
+  List<DividendHeatmapRow> get mapRows {
+    final paid = heatmapRows.map((row) => row.ticker).toSet();
+    return [
+      ...heatmapRows,
+      for (final ticker
+          in incomeMonths.keys.map((key) => key.$1).toSet().difference(paid))
+        DividendHeatmapRow(
+          ticker: ticker,
+          monthlyValues: List.filled(12, 0.0),
+          monthlyLevels: List.filled(12, 0),
+          annualTotalBrl: 0,
+        ),
+    ];
+  }
+
   final List<double> announcedByMonth;
   final double announcedYearBrl;
   final int? compareYear;
@@ -111,6 +142,7 @@ final class DividendsSummaryEntity extends Equatable {
     topPayers,
     distributionByClass,
     heatmapRows,
+    incomeMonths,
     announcedByMonth,
     announcedYearBrl,
     compareYear,
@@ -234,6 +266,7 @@ final class DividendsAnalyticsService {
     final byTicker = <String, double>{};
     final tickerClass = <String, AssetClass>{};
     final byClass = <AssetClass, double>{};
+    final incomeMonths = <(String, int), IncomeMonth>{};
     final heatmapByTicker = <String, List<double>>{};
     final today = DateTime(refNow.year, refNow.month, refNow.day);
 
@@ -244,6 +277,14 @@ final class DividendsAnalyticsService {
       final txDay = DateTime(parsed.year, parsed.month, parsed.day);
       final isUpcoming = _isUpcomingIncome(tx, txDay, today);
 
+      if (parsed.year == currentYear) {
+        final key = ((tx.ticker ?? 'OUTROS').toUpperCase(), parsed.month);
+        final month = incomeMonths.putIfAbsent(
+          key,
+          () => IncomeMonth(received: [], expected: []),
+        );
+        (isUpcoming ? month.expected : month.received).add(tx);
+      }
       if (isUpcoming) {
         if (parsed.year == currentYear) {
           announcedByMonth[parsed.month - 1] += value;
@@ -377,6 +418,7 @@ final class DividendsAnalyticsService {
       topPayers: payers,
       distributionByClass: byClass,
       heatmapRows: heatmapRows,
+      incomeMonths: incomeMonths,
       announcedByMonth: announcedByMonth,
       announcedYearBrl: announcedYearTotal,
       compareYear: previousYear,

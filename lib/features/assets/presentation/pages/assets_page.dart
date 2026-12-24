@@ -1,6 +1,5 @@
 import '../widgets/quick_composer_sheet.dart';
 
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_read_status.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
@@ -9,12 +8,14 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
 
 import '../widgets/open_portfolio_position.dart';
 
+import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -24,6 +25,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _AssetsViewMode { byClass, flat }
+
+String _assetSubtitle(PortfolioAssetEntity asset) {
+  final name = asset.name.trim();
+  return name.isEmpty || name.toUpperCase() == asset.ticker.toUpperCase()
+      ? asset.assetClass.label
+      : name;
+}
 
 /// Responsive Master-Detail page for `Meus Ativos` (`ativos`)
 /// aligned 1:1 with `openspec/_web_ref/src/views/AtivosView.tsx`.
@@ -45,6 +53,7 @@ class _AssetsPageState extends State<AssetsPage> {
   AssetClass? _classFilter;
   bool _onlyDiscounted = false;
   bool _onlyDividendPayers = false;
+  bool _onlyPricingGaps = false;
   String? _selectedAssetId;
   String? _deepLinkTicker;
   bool _deepLinkOpened = false;
@@ -75,18 +84,10 @@ class _AssetsPageState extends State<AssetsPage> {
     _deepLinkOpened = false;
   }
 
-  String _assetSubtitle(PortfolioAssetEntity asset) {
-    final name = asset.name.trim();
-    return name.isEmpty || name.toUpperCase() == asset.ticker.toUpperCase()
-        ? asset.assetClass.label
-        : name;
-  }
-
   void _openRaioX(PortfolioAssetEntity asset) {
     setState(() => _selectedAssetId = asset.id);
     openPortfolioPosition(context, asset, subtitle: _assetSubtitle(asset));
   }
-
 
   @override
   void dispose() {
@@ -110,6 +111,7 @@ class _AssetsPageState extends State<AssetsPage> {
             .map((tx) => tx.ticker!.trim().toUpperCase())
             .toSet();
         final filtered = allAssets.where((asset) {
+          if (_onlyPricingGaps && !asset.hasPricingGap) return false;
           final paysIncome =
               (asset.dy12m ?? 0) > 0 ||
               (asset.totalDividendsBrl ?? 0) > 0 ||
@@ -208,14 +210,10 @@ class _AssetsPageState extends State<AssetsPage> {
     required PortfolioState readState,
   }) {
     final c = context.cnt;
-    if (walletEmpty) {
+    final loading = walletEmpty && readState.pending && !readState.unavailable;
+    if (walletEmpty && !loading) {
       if (readState.unavailable) {
         return const SingleChildScrollView(child: PortfolioReadFailure());
-      }
-      if (readState.pending) {
-        return const SingleChildScrollView(
-          child: CntAreaSkeleton(area: SkeletonArea.assets),
-        );
       }
       if (readState.snapshot.transactions.isNotEmpty ||
           readState.snapshot.consolidatedHistory.isNotEmpty) {
@@ -230,12 +228,17 @@ class _AssetsPageState extends State<AssetsPage> {
       (sum, asset) => sum + asset.balanceBrl,
     );
     final hasFilter =
-        _classFilter != null || _onlyDiscounted || _onlyDividendPayers;
+        _classFilter != null ||
+        _onlyDiscounted ||
+        _onlyDividendPayers ||
+        _onlyPricingGaps;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     final listKey = ValueKey((
       _query,
       _classFilter,
       _onlyDiscounted,
       _onlyDividendPayers,
+      _onlyPricingGaps,
       _viewMode,
     ));
     return Container(
@@ -264,12 +267,19 @@ class _AssetsPageState extends State<AssetsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${filtered.length} de ${readState.snapshot.assets.length} posições · Saldo da seleção',
+                                  loading
+                                      ? 'Posições · Saldo da seleção'
+                                      : '${filtered.length} de ${readState.snapshot.assets.length} posições · Saldo da seleção',
                                   style: context.cntText.label.copyWith(
                                     color: c.textSecondary,
                                   ),
                                 ),
-                                if (filtered.isNotEmpty)
+                                if (loading)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 4),
+                                    child: CntBone(.55, 20),
+                                  )
+                                else if (filtered.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 4),
                                     child: CntMaskedValue(
@@ -299,11 +309,15 @@ class _AssetsPageState extends State<AssetsPage> {
                         items: [
                           (
                             id: _AssetsViewMode.byClass,
-                            label: 'Por Classe (${classGroups.length})',
+                            label: loading
+                                ? 'Por Classe'
+                                : 'Por Classe (${classGroups.length})',
                           ),
                           (
                             id: _AssetsViewMode.flat,
-                            label: 'Lista (${filtered.length})',
+                            label: loading
+                                ? 'Lista'
+                                : 'Lista (${filtered.length})',
                           ),
                         ],
                       ),
@@ -315,6 +329,7 @@ class _AssetsPageState extends State<AssetsPage> {
                         applied: PortfolioCriteria(
                           assetClass: _classFilter,
                           flags: {
+                            if (_onlyPricingGaps) PortfolioFlag.pricingGap,
                             if (_onlyDiscounted) PortfolioFlag.margin,
                             if (_onlyDividendPayers) PortfolioFlag.payers,
                           },
@@ -327,6 +342,9 @@ class _AssetsPageState extends State<AssetsPage> {
                           _query = q;
                           _collapsedClasses.clear();
                           _classFilter = next.assetClass;
+                          _onlyPricingGaps = next.flags.contains(
+                            PortfolioFlag.pricingGap,
+                          );
                           _onlyDiscounted = next.flags.contains(
                             PortfolioFlag.margin,
                           );
@@ -341,6 +359,42 @@ class _AssetsPageState extends State<AssetsPage> {
               ),
             ),
             Divider(height: 1, color: c.borderSubtle),
+            if (_viewMode == _AssetsViewMode.flat &&
+                (loading || filtered.isNotEmpty) &&
+                box.maxWidth >= 820 * scale + 32)
+              ColoredBox(
+                color: c.elevated,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 76, 10),
+                  child: DefaultTextStyle(
+                    style: context.cntText.labelSemiBold,
+                    child: Row(
+                      children: [
+                        const Expanded(child: Text('Ativo e peso')),
+                        SizedBox(
+                          width: 114 * scale,
+                          child: const Text(
+                            'Variação',
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 134 * scale,
+                          child: const Text(
+                            'Rentabilidade',
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        SizedBox(
+                          width: 210 * scale,
+                          child: const Text('Saldo', textAlign: TextAlign.end),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (!walletEmpty && readState.unavailable)
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: box.maxHeight * .24),
@@ -348,9 +402,8 @@ class _AssetsPageState extends State<AssetsPage> {
                   child: PortfolioReadFailure(stale: true),
                 ),
               ),
-            if (!walletEmpty && readState.pending) const CntRefreshMark(),
             Expanded(
-              child: filtered.isEmpty
+              child: !loading && filtered.isEmpty
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
                       child: Column(
@@ -384,6 +437,7 @@ class _AssetsPageState extends State<AssetsPage> {
                               _classFilter = null;
                               _onlyDiscounted = false;
                               _onlyDividendPayers = false;
+                              _onlyPricingGaps = false;
                               _collapsedClasses.clear();
                             }),
                             child: Text(
@@ -400,8 +454,25 @@ class _AssetsPageState extends State<AssetsPage> {
                       key: listKey,
                       primary: false,
                       padding: const EdgeInsets.symmetric(vertical: 6),
-                      itemCount: classGroups.length,
+                      itemCount: loading ? 1 : classGroups.length,
                       itemBuilder: (context, index) {
+                        if (loading) {
+                          return Column(
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Expanded(child: CntBone(.6, 16)),
+                                    SizedBox(width: 86, child: CntBone(1, 16)),
+                                  ],
+                                ),
+                              ),
+                              for (int i = 0; i < 4; i++)
+                                const AssetPositionRow(byClass: true),
+                            ],
+                          );
+                        }
                         final group = classGroups[index];
                         final visibleAssets = group.assets;
                         if (visibleAssets.isEmpty) {
@@ -424,12 +495,12 @@ class _AssetsPageState extends State<AssetsPage> {
                   : ListView.separated(
                       key: listKey,
                       primary: false,
-                      itemCount: filtered.length,
+                      itemCount: loading ? 5 : filtered.length,
                       separatorBuilder: (_, _) =>
                           Divider(height: 1, color: c.borderSubtle),
                       itemBuilder: (context, index) => _buildAssetRow(
                         context,
-                        asset: filtered[index],
+                        asset: loading ? null : filtered[index],
                         selectedAsset: selectedAsset,
                         isMasked: isMasked,
                         hydratingTickers: hydratingTickers,
@@ -454,6 +525,7 @@ class _AssetsPageState extends State<AssetsPage> {
     final c = context.cnt;
     final t = context.cntText;
     final classColor = c.assetClassColor(group.assetClass.label);
+    final partial = group.assets.any((asset) => asset.hasPricingGap);
     final varPositive = group.profitPct >= 0;
     final report = context.read<PortfolioBloc>().state.snapshot.returnReport;
     double? classReturn = group.profitabilityPct;
@@ -582,7 +654,9 @@ class _AssetsPageState extends State<AssetsPage> {
                                     children: [
                                       Flexible(
                                         child: Text(
-                                          group.assetClass.label,
+                                          partial
+                                              ? '${group.assetClass.label} · Parcial'
+                                              : group.assetClass.label,
                                           maxLines: stacked ? null : 1,
                                           overflow: stacked
                                               ? TextOverflow.clip
@@ -692,24 +766,67 @@ class _AssetsPageState extends State<AssetsPage> {
 
   Widget _buildAssetRow(
     BuildContext context, {
-    required PortfolioAssetEntity asset,
+    required PortfolioAssetEntity? asset,
     required PortfolioAssetEntity? selectedAsset,
     required bool isMasked,
     required Set<String> hydratingTickers,
-  }) {
+  }) => AssetPositionRow(
+    byClass: _viewMode == _AssetsViewMode.byClass,
+    asset: asset,
+    selectedAsset: selectedAsset,
+    isMasked: isMasked,
+    hydratingTickers: hydratingTickers,
+    onOpen: _openRaioX,
+  );
+}
+
+class AssetPositionRow extends StatelessWidget {
+  const AssetPositionRow({
+    super.key,
+    required this.byClass,
+    this.asset,
+    this.selectedAsset,
+    this.isMasked = false,
+    this.hydratingTickers = const {},
+    this.onOpen,
+  });
+  final bool byClass, isMasked;
+  final PortfolioAssetEntity? asset, selectedAsset;
+  final Set<String> hydratingTickers;
+  final ValueChanged<PortfolioAssetEntity>? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = this.asset;
     final c = context.cnt;
     final t = context.cntText;
-    final isSelected = asset.id == selectedAsset?.id;
-    final variationPct = asset.effectiveVariationPct;
-    final profitabilityPct = asset.effectiveProfitabilityPct;
+    final isSelected = asset != null && asset.id == selectedAsset?.id;
+    final variationPct = asset?.effectiveVariationPct ?? 0.0;
+    final profitabilityPct = asset?.effectiveProfitabilityPct ?? 0.0;
+    final reference = asset?.referenceBrl;
+    final referenceText = reference == null
+        ? '—'
+        : asset!.lacksValuation
+        ? 'Custo ${AppFormatters.brl(reference)}'
+        : AppFormatters.brl(reference);
+    final missingReturn = asset == null ||
+        asset.missingObservedReturn ||
+        (asset.hasPricingGap && asset.profitabilityPct == null);
+    final variationText = asset != null && asset.hasPricingGap && asset.variationPct == null
+        ? '—'
+        : AppFormatters.percent(variationPct);
     final positive = variationPct >= 0;
     final rentPositive = profitabilityPct >= 0;
-    final classColor = c.assetClassColor(asset.assetClass.label);
+    final classColor = asset == null
+        ? c.textSecondary
+        : c.assetClassColor(asset.assetClass.label);
 
     return CntPressable(
       borderRadius: BorderRadius.circular(10),
       haptic: CntHapticLevel.light,
-      onTap: () => _openRaioX(asset),
+      selected: isSelected,
+      enabled: asset != null && onOpen != null,
+      onTap: asset == null ? null : () => onOpen?.call(asset),
       child: Container(
         color: isSelected ? c.primarySoft : Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -717,65 +834,90 @@ class _AssetsPageState extends State<AssetsPage> {
           builder: (context, box) {
             final scale = MediaQuery.textScalerOf(context).scale(1);
             final stacked = box.maxWidth < 410 * scale;
-            final launch = _PositionLaunchButton(
-              key: ValueKey(asset.id),
-              asset: asset,
-            );
+            final launch = asset == null
+                ? const SizedBox(width: 44, child: CntBone(1, 36))
+                : _PositionLaunchButton(key: ValueKey(asset.id), asset: asset);
             final heading = Row(
               children: [
-                CntAssetMonogram(
-                  ticker: asset.ticker,
-                  brandCode: asset.brandCode,
-                  accentColor: classColor,
-                  size: 34,
-                ),
+                if (asset == null)
+                  const SizedBox(width: 34, child: CntBone(1, 34))
+                else
+                  CntAssetMonogram(
+                    ticker: asset.ticker,
+                    brandCode: asset.brandCode,
+                    accentColor: classColor,
+                    size: 34,
+                  ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              asset.ticker,
-                              maxLines: stacked ? null : 1,
-                              overflow: stacked
-                                  ? TextOverflow.clip
-                                  : TextOverflow.ellipsis,
-                              style: t.labelSemiBold.copyWith(
-                                color: c.textPrimary,
-                              ),
-                            ),
+                  child: asset == null
+                      ? const CntAreaSkeleton.custom(
+                          area: SkeletonArea.assets,
+                          label: 'Carregando posição',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 6,
+                            children: [CntBone(.4, 14), CntBone(.75, 11)],
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              isMasked
-                                  ? '· •••%'
-                                  : '· ${CntFormat.percent(asset.weightPct, decimals: 1)}',
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    asset.ticker,
+                                    maxLines: stacked ? null : 1,
+                                    overflow: stacked
+                                        ? TextOverflow.clip
+                                        : TextOverflow.ellipsis,
+                                    style: t.labelSemiBold.copyWith(
+                                      color: c.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    isMasked
+                                        ? '· •••%'
+                                        : asset.lacksValuation
+                                        ? '· —'
+                                        : '· ${CntFormat.percent(asset.weightPct, decimals: 1)}',
+                                    maxLines: stacked ? null : 1,
+                                    overflow: stacked
+                                        ? TextOverflow.clip
+                                        : TextOverflow.ellipsis,
+                                    style: t.label.copyWith(
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            if (asset.showPricingContext)
+                              Text(
+                                asset.pricingLabel,
+                                style: t.labelSemiBold.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            Text(
+                              hydratingTickers.contains(
+                                    asset.ticker.toUpperCase(),
+                                  )
+                                  ? 'Sincronizando cotação e perfil…'
+                                  : _assetSubtitle(asset),
                               maxLines: stacked ? null : 1,
                               overflow: stacked
                                   ? TextOverflow.clip
                                   : TextOverflow.ellipsis,
                               style: t.label.copyWith(color: c.textSecondary),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        hydratingTickers.contains(asset.ticker.toUpperCase())
-                            ? 'Sincronizando cotação e perfil…'
-                            : _assetSubtitle(asset),
-                        maxLines: stacked ? null : 1,
-                        overflow: stacked
-                            ? TextOverflow.clip
-                            : TextOverflow.ellipsis,
-                        style: t.label.copyWith(color: c.textSecondary),
-                      ),
-                    ],
-                  ),
+                          ],
+                        ),
                 ),
                 if (stacked) launch,
               ],
@@ -791,23 +933,28 @@ class _AssetsPageState extends State<AssetsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      label,
-                      style: t.micro.copyWith(color: c.textSecondary),
-                    ),
-                    const SizedBox(height: 4),
-                    CntMaskedValue(
-                      value,
-                      placeholder: label == 'Saldo'
-                          ? 'R\$ •••••'
-                          : label == 'Rentabilidade'
-                          ? 'Rent. •••'
-                          : 'Var. •••',
-                      maxLines: null,
-                      style: t.tableValue.copyWith(
-                        color: isMasked ? c.textSecondary : color,
+                    if (byClass) ...[
+                      Text(
+                        label,
+                        style: t.micro.copyWith(color: c.textSecondary),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                    ],
+                    if (asset == null)
+                      const SizedBox(width: 74, child: CntBone(1, 15))
+                    else
+                      CntMaskedValue(
+                        value,
+                        placeholder: label == 'Saldo'
+                            ? 'R\$ •••••'
+                            : label == 'Rentabilidade'
+                            ? 'Rent. •••'
+                            : 'Var. •••',
+                        maxLines: null,
+                        style: t.tableValue.copyWith(
+                          color: isMasked ? c.textSecondary : color,
+                        ),
+                      ),
                   ],
                 ),
               );
@@ -816,13 +963,13 @@ class _AssetsPageState extends State<AssetsPage> {
                   Expanded(child: heading),
                   metric(
                     'Variação',
-                    AppFormatters.percent(variationPct),
+                    variationText,
                     positive ? c.positive : c.negative,
                     114,
                   ),
                   metric(
                     'Rentabilidade',
-                    (asset.missingObservedReturn
+                    (missingReturn
                         ? '—'
                         : AppFormatters.percent(profitabilityPct)),
                     rentPositive ? c.positive : c.negative,
@@ -834,20 +981,15 @@ class _AssetsPageState extends State<AssetsPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        if (!isMasked)
-                          CntMicroSparkline(
-                            values: asset.sparkline,
-                            positive:
-                                asset.sparkline.length >= 2 &&
-                                asset.sparkline.last >= asset.sparkline.first,
-                            width: 44,
-                            height: 20,
-                          ),
+                        if (!isMasked && asset != null && !asset.lacksValuation)
+                          PositionSparkline(asset: asset, width: 44),
                         const SizedBox(width: 10),
                         Flexible(
                           child: metric(
                             'Saldo',
-                            AppFormatters.brl(asset.balanceBrl),
+                            asset == null
+                                ? ''
+                                : referenceText,
                             c.textPrimary,
                             0,
                           ),
@@ -860,108 +1002,133 @@ class _AssetsPageState extends State<AssetsPage> {
                 ],
               );
             }
-            final metrics = Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!isMasked && box.maxWidth >= 420 * scale) ...[
-                  CntMicroSparkline(
-                    values: asset.sparkline,
-                    positive:
-                        asset.sparkline.length >= 2 &&
-                        asset.sparkline.last >= asset.sparkline.first,
-                    width: 44,
-                    height: 20,
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+            final metrics = asset == null
+                ? const SizedBox(
+                    width: 112,
+                    child: Column(
+                      spacing: 5,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        CntBone(.85, 15),
+                        CntBone(.65, 12),
+                        CntBone(.65, 12),
+                      ],
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      CntMaskedValue(
-                        AppFormatters.brl(asset.balanceBrl),
-                        maxLines: null,
-                        overflow: TextOverflow.clip,
-                        placeholder: 'R\$ •••••',
-                        style: t.tableValue.copyWith(color: c.textPrimary),
-                      ),
-                      const SizedBox(height: 2),
-                      CntMaskedValue(
-                        placeholder: 'Var. •••',
-                        'Var. ${AppFormatters.percent(variationPct)}',
-                        style: t.labelSemiBold.copyWith(
-                          color: isMasked
-                              ? c.textSecondary
-                              : positive
-                              ? c.positive
-                              : c.negative,
-                        ),
-                      ),
-                      CntMaskedValue(
-                        'Rent. ${(asset.missingObservedReturn ? '—' : AppFormatters.percent(profitabilityPct))}',
-                        maxLines: null,
-                        overflow: TextOverflow.clip,
-                        placeholder: 'Rent. •••',
-                        style: t.labelSemiBold.copyWith(
-                          color: isMasked
-                              ? c.textSecondary
-                              : rentPositive
-                              ? c.positive
-                              : c.negative,
+                      if (!isMasked && !asset.lacksValuation) ...[
+                        PositionSparkline(asset: asset, width: 44),
+                        const SizedBox(width: 10),
+                      ],
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            CntMaskedValue(
+                              referenceText,
+                              maxLines: null,
+                              overflow: TextOverflow.clip,
+                              placeholder: 'R\$ •••••',
+                              style: t.tableValue.copyWith(
+                                color: c.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            CntMaskedValue(
+                              placeholder: 'Var. •••',
+                              'Var. $variationText',
+                              style: t.labelSemiBold.copyWith(
+                                color: isMasked
+                                    ? c.textSecondary
+                                    : positive
+                                    ? c.positive
+                                    : c.negative,
+                              ),
+                            ),
+                            CntMaskedValue(
+                              'Rent. ${(missingReturn ? '—' : AppFormatters.percent(profitabilityPct))}',
+                              maxLines: null,
+                              overflow: TextOverflow.clip,
+                              placeholder: 'Rent. •••',
+                              style: t.labelSemiBold.copyWith(
+                                color: isMasked
+                                    ? c.textSecondary
+                                    : rentPositive
+                                    ? c.positive
+                                    : c.negative,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            );
+                  );
             if (stacked) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   heading,
                   const SizedBox(height: 10),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 10,
-                    runSpacing: 6,
-                    children: [
-                      CntMaskedValue(
-                        AppFormatters.brl(asset.balanceBrl),
-                        placeholder: 'R\$ •••••',
-                        style: t.tableValue,
-                      ),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 4,
-                        children: [
-                          CntMaskedValue(
-                            'Var. ${AppFormatters.percent(variationPct)}',
-                            placeholder: 'Var. •••',
-                            style: t.labelSemiBold.copyWith(
-                              color: isMasked
-                                  ? c.textSecondary
-                                  : positive
-                                  ? c.positive
-                                  : c.negative,
-                            ),
+                  if (asset == null)
+                    const Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        SizedBox(width: 100, child: CntBone(1, 16)),
+                        SizedBox(width: 75, child: CntBone(1, 14)),
+                        SizedBox(width: 75, child: CntBone(1, 14)),
+                      ],
+                    )
+                  else
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        if (!isMasked && !asset.lacksValuation)
+                          PositionSparkline(
+                            asset: asset,
+                            width: 44,
+                            hideMissing: true,
                           ),
-                          CntMaskedValue(
-                            'Rent. ${(asset.missingObservedReturn ? '—' : AppFormatters.percent(profitabilityPct))}',
-                            placeholder: 'Rent. •••',
-                            style: t.labelSemiBold.copyWith(
-                              color: isMasked
-                                  ? c.textSecondary
-                                  : rentPositive
-                                  ? c.positive
-                                  : c.negative,
+                        CntMaskedValue(
+                          referenceText,
+                          placeholder: 'R\$ •••••',
+                          style: t.tableValue,
+                        ),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          children: [
+                            CntMaskedValue(
+                              'Var. $variationText',
+                              placeholder: 'Var. •••',
+                              style: t.labelSemiBold.copyWith(
+                                color: isMasked
+                                    ? c.textSecondary
+                                    : positive
+                                    ? c.positive
+                                    : c.negative,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                            CntMaskedValue(
+                              'Rent. ${(missingReturn ? '—' : AppFormatters.percent(profitabilityPct))}',
+                              placeholder: 'Rent. •••',
+                              style: t.labelSemiBold.copyWith(
+                                color: isMasked
+                                    ? c.textSecondary
+                                    : rentPositive
+                                    ? c.positive
+                                    : c.negative,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                 ],
               );
             }
