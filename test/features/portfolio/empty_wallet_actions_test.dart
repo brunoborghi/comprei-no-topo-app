@@ -194,7 +194,7 @@ void main() {
             if (!assets) {
               expect(find.text('Resumo da carteira'), findsOneWidget);
               expect(find.text('Evolução Patrimonial'), findsOneWidget);
-              expect(find.text('Saúde e Risco da Carteira'), findsNothing);
+              expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
               expect(find.text('Patrimônio total'), findsOneWidget);
               expect(find.text('Rentabilidade acumulada'), findsOneWidget);
               expect(find.byType(LinearProgressIndicator), findsNothing);

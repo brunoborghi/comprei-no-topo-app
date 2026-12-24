@@ -4,6 +4,55 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 /// Both views share the same calendar window. Only a contiguous run may be
 /// drawn as a line. A missing month ends the run, never a zero-value point.
 class OverviewHistory {
+  static List<WealthPoint> balances(
+    List<MonthlyWealthPointEntity> history,
+    Map<String, dynamic>? report,
+    int? limit,
+  ) {
+    final byMonth = {
+      for (final p in history)
+        p.month: WealthPoint(
+          label: p.label,
+          wealth: p.wealthBrl,
+          invested: p.investedBrl,
+        ),
+    };
+    final portfolio = report?['portfolio'];
+    final rows = portfolio is Map ? portfolio['points'] : null;
+    if (rows is List) {
+      for (final row in rows.whereType<Map>()) {
+        final input = row['input'];
+        if (input is! Map) continue;
+        final month = input['month'],
+            capital = input['capital'],
+            balance = input['balance'];
+        if (month is! String ||
+            !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month) ||
+            capital is! num ||
+            !capital.isFinite) {
+          continue;
+        }
+        byMonth.putIfAbsent(
+          month,
+          () => WealthPoint(
+            label: month,
+            wealth: balance is num && balance.isFinite
+                ? balance.toDouble()
+                : null,
+            invested: capital.toDouble(),
+          ),
+        );
+      }
+    }
+    final keys = byMonth.keys.toList()..sort();
+    return keys.reversed
+        .take(limit ?? keys.length)
+        .map((k) => byMonth[k]!)
+        .toList()
+        .reversed
+        .toList();
+  }
+
   const OverviewHistory(this.wealth, this.returns, this.months);
   final List<WealthPoint> wealth;
   final List<BenchmarkReturnPoint> returns;

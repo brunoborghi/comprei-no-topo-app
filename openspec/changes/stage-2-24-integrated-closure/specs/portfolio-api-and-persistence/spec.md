@@ -237,3 +237,8 @@ A API SHALL publicar em consolidatedSummary.returns.managementScope uma série i
 #### Scenario: Relatório antigo e reprocessamento
 - **WHEN** uma revisão prévia sem managementScope é lida ou uma nova revisão é gravada
 - **THEN** aceitar ausência do campo legado e preservar a série da revisão selecionada na persistência e no GET autenticado
+
+#### Scenario: Gráficos simultâneos com histórico patrimonial parcial
+- **WHEN** a carteira possui capital aplicado mensal e apenas parte dos saldos de mercado
+- **THEN** o Flutter SHALL exibir evolução patrimonial e rentabilidade juntas com filtro de período comum e preservar os cards inferiores
+- **AND** representar apenas saldos disponíveis sem substituir lacunas por zero ou capital aplicado

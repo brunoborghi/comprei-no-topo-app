@@ -26,7 +26,7 @@ No teste privado de TwrMarketRefresh com os dados de mercado fornecidos em moeda
 
 ## Flutter
 
-A Visão Geral traz rentabilidade acumulada e mensal automaticamente, patrimônio, resultado sobre custo, proventos, evolução patrimonial e principais posições. O TWR diário é a seleção da API para a carteira com RDB. Revisões antigas mantêm indicação de origem. Não há seletor de método, detalhes técnicos ou painéis de análise nessa tela.
+A Visão Geral traz rentabilidade acumulada e mensal automaticamente, patrimônio, resultado sobre custo, proventos, evolução patrimonial e principais posições. O TWR diário é a seleção da API para a carteira com RDB. Revisões antigas mantêm indicação de origem. O filtro de período é comum aos dois gráficos. O seletor de método e a auditoria ficam fora dessa tela. Abaixo dos gráficos ficam saúde e risco, altas e baixas, principais posições, índices, notícias, FIRE, proventos, alertas, metas e rebalanceamento.
 
 Na seção Carteira, ou em Mais no celular, Pendências agrupa os casos identificáveis na resposta atual. Para você conferir explica como revisar contratos, resgates, conversões, movimentações, pagamentos e a referência de RDB. Aguardando atualização reúne preços, câmbio, dias de CDI, proventos sem data, diferenças entre fontes e períodos com cobertura incompleta. Cada grupo explica consequência e próximo passo. A lista expansível direciona à posição, ao extrato ou aos proventos quando aplicável. O histórico mensal e anual fica recolhido e oferece a comparação no mesmo escopo. Privacidade oculta toda a área. Não se somam grupos sobrepostos para indicar quantidade de erros.
 
@@ -37,3 +37,11 @@ Na seção Carteira, ou em Mais no celular, Pendências agrupa os casos identifi
 - Flutter analyze sem apontamentos. Suíte padrão com 1.145 aprovados e dois testes condicionais. Os dois foram executados à parte com as capturas sintéticas da etapa 23. Nova execução com 16 aprovações incluindo atualização diária, recuperação e a resposta privada da revisão 9. Os testes de Pendências cobrem 320 px com texto ampliado a 200%, 1.200 px e privacidade. O ensaio com a resposta real capturada verificou as 1.682 operações, os 82 meses e os dois métodos em 390 e 1.200 px. O CDI faltante de cinco produtos apareceu em uma única data.
 - PersistentDailyClosesTests executado em dois processos .NET com o mesmo emulador local do Firestore em 127.0.0.1:18628. Usar FIRESTORE_EMULATOR_HOST nessa porta, TEST_DAILY_PROJECT único com prefixo demo-daily- e TEST_DAILY_PHASE igual a seed e depois read. A segunda execução leu os preços sem provedor disponível, manteve o primeiro valor gravado e converteu o fechamento em USD com a PTAX do ensaio.
 - Pendente publicar as mudanças, medir a cobertura real do provedor, conferir o armazenamento após troca da instância e validar a nova revisão no dispositivo autenticado. A revisão 9 permanece a última referência de produção verificada. Sem alteração do histórico ou do manifesto nesta rodada.
+
+## Correção da prévia da Visão Geral
+
+A captura privada da revisão 9 contém 82 competências com capital aplicado e apenas uma com saldo consolidado. A linha tracejada representa o capital. O gráfico só marca patrimônio nos meses com saldo, sem interpolar lacunas ou aplicar TWR ao custo. A curva de rentabilidade usa o acumulado do período selecionado. A privacidade oculta os valores e cards sensíveis.
+
+Passaram 43 testes focados, incluindo a reprodução local da captura de produção com 1.682 movimentações, TWR e Dietz em 82 meses e gráfico patrimonial em 390 e 1.200 px. A análise dos sete arquivos Dart alterados passou. A análise global da cópia de trabalho encontrou uma dependência ausente em position_insights.dart, arquivo externo ao PR.
+
+Suíte atual com 1.146 aprovações e dois testes condicionais ignorados. Prévia isolada em localhost:7358, JavaScript servido idêntico ao compilado e preflight da API regional com HTTP 204.

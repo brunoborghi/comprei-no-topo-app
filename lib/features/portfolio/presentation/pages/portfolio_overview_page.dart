@@ -1,3 +1,9 @@
+import '../widgets/allocation_goals_card.dart';
+
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import 'package:intl/intl.dart' show DateFormat;
@@ -5,11 +11,9 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
 
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -44,7 +48,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   @override
   Widget build(BuildContext context) {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
-    return PortfolioQuotePulse(
+    final allAlerts = context.select<PriceAlertsBloc, List<PriceAlertEntity>>(
+      (b) => b.state.alerts,
+    );
+    final pulse = PortfolioQuotePulse(
       child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
           final summary = state.snapshot.assets.isEmpty ? null : state.summary;
@@ -125,6 +132,83 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                     report?['dailyTwr'] == null &&
                     report?['managementScope'] == null;
                 final horizontalPadding = isTablet ? 24.0 : 16.0;
+                final balances = OverviewHistory.balances(
+                  state.snapshot.consolidatedHistory,
+                  report,
+                  _horizon.points,
+                );
+                final window = primarySeries?.select(_horizon.points);
+                final points = <BenchmarkReturnPoint>[];
+                if (window != null) {
+                  for (final (i, rate) in window.accumulated.indexed) {
+                    if (rate == null) break;
+                    points.add(
+                      BenchmarkReturnPoint(
+                        label: window.months[i].month,
+                        personalPct: rate,
+                        cdiPct: double.nan,
+                        ipcaPct: double.nan,
+                        ibovPct: double.nan,
+                        ifixPct: double.nan,
+                        sp500Pct: double.nan,
+                      ),
+                    );
+                  }
+                } else if (legacy) {
+                  points.addAll(
+                    OverviewHistory.select(
+                      [],
+                      state.snapshot.monthlyProfitability,
+                      limit: _horizon.points,
+                    ).returns,
+                  );
+                }
+                final charts = <Widget>[
+                  CntSectionCard(
+                    title: 'Evolução Patrimonial',
+                    subtitle: isMasked || balances.isEmpty
+                        ? null
+                        : balances.any((p) => p.wealth == null)
+                        ? 'Capital aplicado em linha tracejada. Patrimônio apenas onde há saldo disponível.'
+                        : 'Patrimônio e capital aplicado em R\$',
+                    child: isMasked
+                        ? const Text('Patrimônio oculto')
+                        : summary == null
+                        ? const CntAreaSkeleton.custom(
+                            label: 'Carregando evolução patrimonial',
+                            child: CntBone(1, 256),
+                          )
+                        : balances.isEmpty
+                        ? const Text('Ainda não há saldos mensais disponíveis.')
+                        : CntWealthEvolutionChart(
+                            data: balances,
+                            isMasked: false,
+                            height: 256,
+                          ),
+                  ),
+                  CntSectionCard(
+                    title: 'Rentabilidade',
+                    subtitle: isMasked || points.isEmpty
+                        ? null
+                        : '${primarySeries?.label ?? "Série de referência"} · ${points.first.label} – ${points.last.label}',
+                    child: isMasked
+                        ? const Text('Rentabilidade oculta')
+                        : summary == null
+                        ? const CntAreaSkeleton.custom(
+                            label: 'Carregando rentabilidade',
+                            child: CntBone(1, 256),
+                          )
+                        : points.isEmpty
+                        ? const Text(
+                            'Ainda não há rentabilidade disponível neste período.',
+                          )
+                        : CntBenchmarkReturnChart(
+                            data: points,
+                            activeBenchmarks: const {},
+                            height: 256,
+                          ),
+                  ),
+                ];
 
                 return SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -200,17 +284,76 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             : '${month.month.substring(5)}/${month.month.substring(0, 4)}',
                       ),
                       const SizedBox(height: 16),
-                      _buildWealthEvolutionCard(
-                        context,
-                        summary,
-                        consolidatedHistory: state.snapshot.consolidatedHistory,
-                        isMasked: isMasked,
-                      ),
+                      if (!isMasked) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: CntSegmentedTabs<_ChartHorizon>(
+                              selected: _horizon,
+                              items: [
+                                for (final h in _ChartHorizon.values)
+                                  (id: h, label: h.label),
+                              ],
+                              onChanged: (h) => setState(() => _horizon = h),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      if (isDesktop)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: charts.first),
+                            const SizedBox(width: 16),
+                            Expanded(child: charts.last),
+                          ],
+                        )
+                      else ...[
+                        charts.first,
+                        const SizedBox(height: 16),
+                        charts.last,
+                      ],
                       if (!isMasked) ...[
                         const SizedBox(height: 16),
+                        PortfolioHealthRiskCard(
+                          report: state.snapshot.returnReport?['risk'] as Map?,
+                          summary: summary,
+                          assets: state.snapshot.assets,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 3. MAIORES ALTAS/BAIXAS + TOP 5 POSIÇÕES
                         MoversAndTopPositionsGrid(
                           summary: summary,
                           isWide: isDesktop,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 4. PULSO DE MERCADO & FOCUS BCB + NOTÍCIAS
+                        MarketIndicesAndNewsRow(
+                          pendingPortfolio: summary == null,
+                          liveQuotes: state.liveQuotes,
+                          isWide: isDesktop,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 5. TRÍADE OPERACIONAL (FIRE + PROVENTOS + ALERTAS)
+                        OperationalTriad(
+                          fire: state.snapshot.fire,
+                          summary: summary,
+                          alerts: allAlerts,
+                          isWide: isTablet,
+                        ),
+                        const SizedBox(height: 16),
+
+                        AllocationGoalsCard(
+                          key: ValueKey(state.ownerId),
+                          summary: summary,
+                          serverTargets: state.snapshot.classTargets,
+                          isDesktop: isDesktop,
+                          isWideCards: width >= 1180,
                         ),
                       ],
                       const SizedBox(height: 24),
@@ -223,64 +366,13 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
         },
       ),
     );
-  }
 
-  Widget _buildWealthEvolutionCard(
-    BuildContext context,
-    PortfolioSummaryEntity? summary, {
-    required List<MonthlyWealthPointEntity> consolidatedHistory,
-    required bool isMasked,
-  }) {
-    final history = OverviewHistory.select(
-      consolidatedHistory,
-      const [],
-      limit: _horizon.points,
-    );
-    return CntSectionCard(
-      title: 'Evolução Patrimonial',
-      subtitle: summary == null || isMasked || history.wealth.length < 2
-          ? null
-          : history.coverage(performance: false),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (summary == null)
-            const CntAreaSkeleton.custom(
-              label: 'Carregando evolução patrimonial',
-              child: CntBone(1, 256),
-            )
-          else if (isMasked)
-            Text('Patrimônio oculto', style: context.cntText.body)
-          else ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: CntSegmentedTabs<_ChartHorizon>(
-                  selected: _horizon,
-                  items: [
-                    for (final h in _ChartHorizon.values)
-                      (id: h, label: h.label),
-                  ],
-                  onChanged: (h) => setState(() => _horizon = h),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (history.wealth.length < 2)
-              Text(
-                'O gráfico aparece após dois meses consecutivos de patrimônio.',
-                style: context.cntText.body,
-              )
-            else
-              CntWealthEvolutionChart(
-                data: history.wealth,
-                isMasked: false,
-                height: 256,
-              ),
-          ],
-        ],
-      ),
+    if (!getIt.isRegistered<MarketIntelligenceCubit>()) {
+      return pulse;
+    }
+    return BlocProvider<MarketIntelligenceCubit>(
+      create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+      child: pulse,
     );
   }
 }

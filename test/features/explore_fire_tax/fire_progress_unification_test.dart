@@ -33,108 +33,105 @@ void main() {
     registerFallbackValue(const PortfolioLiveQuotesRequested());
   });
 
-  testWidgets(
-    'Proventos e Simulador mostram o mesmo progresso FIRE fora da Visão Geral',
-    (tester) async {
-      tester.view.physicalSize = const Size(1400, 2200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('Visão Geral, Proventos e Simulador mostram o mesmo 35,5%', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final privacy = PrivacyCubit(prefs);
-      addTearDown(privacy.close);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final privacy = PrivacyCubit(prefs);
+    addTearDown(privacy.close);
 
-      final asset = PortfolioAssetEntity(
-        id: 'asset_ITUB4',
-        ownerId: 'uid',
-        ticker: 'ITUB4',
-        name: 'Itaú',
-        assetClass: AssetClass.acoesBr,
-        sector: 'Bancos',
-        currency: CurrencyCode.brl,
-        quantity: 71000,
-        avgPrice: 12,
-        currentPrice: 12,
-        fxRate: 1,
-        balanceBrl: 852000,
-        investedBrl: 852000,
-        createdAt: now,
-        updatedAt: now,
-      );
-      final snapshot = PortfolioSnapshot(assets: [asset]);
-      final summary = const PortfolioValuationService().computeSummary(
-        snapshot,
-      );
-      expect(summary.totalBalanceBrl, 852000);
-      expect(FireTargetDefaults.progressPct(852000), closeTo(35.5, 0.01));
+    final asset = PortfolioAssetEntity(
+      id: 'asset_ITUB4',
+      ownerId: 'uid',
+      ticker: 'ITUB4',
+      name: 'Itaú',
+      assetClass: AssetClass.acoesBr,
+      sector: 'Bancos',
+      currency: CurrencyCode.brl,
+      quantity: 71000,
+      avgPrice: 12,
+      currentPrice: 12,
+      fxRate: 1,
+      balanceBrl: 852000,
+      investedBrl: 852000,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final snapshot = PortfolioSnapshot(assets: [asset]);
+    final summary = const PortfolioValuationService().computeSummary(snapshot);
+    expect(summary.totalBalanceBrl, 852000);
+    expect(FireTargetDefaults.progressPct(852000), closeTo(35.5, 0.01));
 
-      final portfolio = _MockPortfolioBloc();
-      when(() => portfolio.state).thenReturn(
-        PortfolioState(
-          status: PortfolioLoadStatus.ready,
-          snapshot: snapshot,
-          summary: summary,
+    final portfolio = _MockPortfolioBloc();
+    when(() => portfolio.state).thenReturn(
+      PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        snapshot: snapshot,
+        summary: summary,
+      ),
+    );
+    when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
+    when(() => portfolio.close()).thenAnswer((_) async {});
+    when(() => portfolio.add(any())).thenReturn(null);
+
+    final alerts = _MockPriceAlertsBloc();
+    when(() => alerts.state).thenReturn(const PriceAlertsState());
+    when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
+    when(() => alerts.close()).thenAnswer((_) async {});
+
+    if (getIt.isRegistered<DividendsLedgerCubit>()) {
+      await getIt.unregister<DividendsLedgerCubit>();
+    }
+    getIt.registerFactory<DividendsLedgerCubit>(
+      () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+    );
+    if (getIt.isRegistered<FireProjectionService>()) {
+      await getIt.unregister<FireProjectionService>();
+    }
+    if (getIt.isRegistered<FireSimulatorCubit>()) {
+      await getIt.unregister<FireSimulatorCubit>();
+    }
+    getIt.registerLazySingleton<FireProjectionService>(
+      () => const FireProjectionService(),
+    );
+    getIt.registerFactory<FireSimulatorCubit>(
+      () => FireSimulatorCubit(getIt<FireProjectionService>()),
+    );
+
+    Future<void> pump(Widget page) async {
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            BlocProvider<PrivacyCubit>.value(value: privacy),
+            BlocProvider<PriceAlertsBloc>.value(value: alerts),
+          ],
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: Scaffold(body: page),
+          ),
         ),
       );
-      when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
-      when(() => portfolio.close()).thenAnswer((_) async {});
-      when(() => portfolio.add(any())).thenReturn(null);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+    }
 
-      final alerts = _MockPriceAlertsBloc();
-      when(() => alerts.state).thenReturn(const PriceAlertsState());
-      when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
-      when(() => alerts.close()).thenAnswer((_) async {});
+    await pump(const PortfolioOverviewPage());
+    expect(find.text('Progresso FIRE'), findsOneWidget);
+    expect(find.text('35,5%'), findsOneWidget);
 
-      if (getIt.isRegistered<DividendsLedgerCubit>()) {
-        await getIt.unregister<DividendsLedgerCubit>();
-      }
-      getIt.registerFactory<DividendsLedgerCubit>(
-        () => DividendsLedgerCubit(const DividendsAnalyticsService()),
-      );
-      if (getIt.isRegistered<FireProjectionService>()) {
-        await getIt.unregister<FireProjectionService>();
-      }
-      if (getIt.isRegistered<FireSimulatorCubit>()) {
-        await getIt.unregister<FireSimulatorCubit>();
-      }
-      getIt.registerLazySingleton<FireProjectionService>(
-        () => const FireProjectionService(),
-      );
-      getIt.registerFactory<FireSimulatorCubit>(
-        () => FireSimulatorCubit(getIt<FireProjectionService>()),
-      );
+    await pump(const DividendsLedgerPage());
+    expect(find.textContaining('Progresso FIRE'), findsWidgets);
+    expect(find.textContaining('35,5%'), findsWidgets);
 
-      Future<void> pump(Widget page) async {
-        await tester.pumpWidget(
-          MultiBlocProvider(
-            providers: [
-              BlocProvider<PortfolioBloc>.value(value: portfolio),
-              BlocProvider<PrivacyCubit>.value(value: privacy),
-              BlocProvider<PriceAlertsBloc>.value(value: alerts),
-            ],
-            child: MaterialApp(
-              theme: CntTheme.light(),
-              home: Scaffold(body: page),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 40));
-      }
-
-      await pump(const PortfolioOverviewPage());
-      expect(find.textContaining('Progresso FIRE'), findsNothing);
-      expect(find.text('35,5%'), findsNothing);
-
-      await pump(const DividendsLedgerPage());
-      expect(find.textContaining('Progresso FIRE'), findsWidgets);
-      expect(find.textContaining('35,5%'), findsWidgets);
-
-      await pump(const FireSimulatorPage());
-      expect(find.textContaining('Progresso FIRE'), findsWidgets);
-      expect(find.textContaining('35,5%'), findsWidgets);
-    },
-  );
+    await pump(const FireSimulatorPage());
+    expect(find.textContaining('Progresso FIRE'), findsWidgets);
+    expect(find.textContaining('35,5%'), findsWidgets);
+  });
 }

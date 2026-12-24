@@ -94,9 +94,11 @@ Aceite técnico da comparação mensal parcial em produção. 79 de 82 meses com
 - [x] Persistir fechamentos por símbolo no Firestore e testar a leitura em outro processo sem provedor.
 - [x] Carregar TWR automaticamente, simplificar a Visão Geral e agrupar pendências com orientação no Flutter.
 - [x] Compilar Flutter Web em branch isolada, servir no localhost e verificar login e CORS com a API regional.
-- [ ] Revisar Visão Geral e Pendências no localhost antes de integrar os PRs e publicar.
+- [ ] Revisar Visão Geral e Pendências no localhost:7358 antes de integrar os PRs e publicar.
 - [ ] Após publicação, medir cobertura por símbolo, confirmar a recuperação após troca de instância e revalidar a carteira. A causa operacional de cada ausência em 23/12 permanece em aberto.
 - [ ] Conferir as parcelas deslocadas de VRTA11 e BBAS3, as seis chaves exclusivas em dez/25 e a parcela adicional de EGIE3.
 - [ ] Conferir a precisão contra referência independente e priorizar preços que substituam o custo.
 - [x] Aplicar a [diretriz gerencial no Flutter e na API](gerencial-flutter-api.md), validar os acumulados no leitor Dart e testar atualização de mercado, CDI e comparação de pagamentos.
 - [ ] Validar atualização de mercado com provedores reais, leitura em dispositivo autenticado e persistência após reinício.
+- [x] Restaurar os dois gráficos e os cards da Visão Geral. Testar a exibição de capital com saldo parcial e manter o TWR automático.
+- [ ] Disponibilizar e validar os demais saldos mensais de mercado da carteira com RDB na API, sem inferir patrimônio do percentual acumulado.

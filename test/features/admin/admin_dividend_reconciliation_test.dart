@@ -679,7 +679,10 @@ void main() {
         expect(find.text('Acumulado indisponível'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpOverview(size, withManagement: true);
-        expect(find.text('-2,25%'), findsOneWidget);
+        expect(find.text('Rentabilidade'), findsOneWidget);
+        expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
+        expect(find.text('Metas e rebalanceamento'), findsOneWidget);
+        expect(find.text('-2,25%'), findsWidgets);
         expect(
           find.textContaining('TWR diário · com RDB · Estimado'),
           findsOneWidget,
@@ -691,9 +694,7 @@ void main() {
           'Recalcular',
           'Histórico mensal e anual',
           'Memória da rentabilidade',
-          'Saúde e Risco da Carteira',
           'Dietz',
-          'Rebalancear',
         ]) {
           expect(find.textContaining(text), findsNothing);
         }
