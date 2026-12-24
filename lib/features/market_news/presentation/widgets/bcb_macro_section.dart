@@ -38,6 +38,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
         final rateCards = [
           _MacroRateTile(
             label: 'Meta Selic',
+            source: macro.rateSources['selicPct'],
             value: rates.selicPct == null
                 ? 'N/D'
                 : '${rates.selicPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
@@ -45,6 +46,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
           ),
           _MacroRateTile(
             label: 'CDI Anualizado',
+            source: macro.rateSources['cdiPct'],
             value: rates.cdiPct == null
                 ? 'N/D'
                 : '${rates.cdiPct!.toStringAsFixed(2).replaceAll('.', ',')}% a.a.',
@@ -52,6 +54,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
           ),
           _MacroRateTile(
             label: 'IPCA 12 meses',
+            source: macro.rateSources['ipca12mPct'],
             value: rates.ipca12mPct == null
                 ? 'N/D'
                 : '${rates.ipca12mPct!.toStringAsFixed(2).replaceAll('.', ',')}%',
@@ -59,6 +62,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
           ),
           _MacroRateTile(
             label: 'Dólar PTAX',
+            source: macro.rateSources['usdBrl'],
             value: rates.usdBrl == null
                 ? 'N/D'
                 : AppFormatters.brl(rates.usdBrl!),
@@ -69,10 +73,6 @@ class BcbMacroAndEttjSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final source in macro.rateSources.entries)
-              Text(
-                "${const {'selicPct': 'Selic', 'cdiPct': 'CDI', 'ipca12mPct': 'IPCA', 'usdBrl': 'PTAX'}[source.key] ?? source.key} · ${source.value['source']} · ${source.value['referenceDate'] ?? 'N/D'} · ${source.value['state']}",
-              ),
             if (state.waitingFor(MarketSection.macro))
               const CntRefreshMark()
             else if (state.macroFailed)
@@ -152,11 +152,13 @@ class _MacroRateTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.accent,
+    this.source,
   });
 
   final String label;
   final String value;
   final Color accent;
+  final Object? source;
 
   @override
   Widget build(BuildContext context) {
@@ -191,8 +193,33 @@ class _MacroRateTile extends StatelessWidget {
               ),
             ),
           ),
+          if (source case final Map data) ...[
+            const SizedBox(height: 6),
+            Tooltip(
+              message: "Fonte: ${data['source'] ?? 'não informada'}",
+              child: Text(
+                formatRateSource(data),
+                style: t.micro.copyWith(color: c.textSecondary),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+String formatRateSource(Map<dynamic, dynamic> data) {
+  final quality = switch (data['state']) {
+    'observed' => 'Observado',
+    'stale' => 'Desatualizado',
+    'reference' => 'Referência',
+    'missing' || 'unavailable' => 'Indisponível',
+    'estimated' => 'Estimado',
+    _ => 'Sem confirmação',
+  };
+  return [
+    quality,
+    if (data['referenceDate'] != null) CntFormat.dateBr(data['referenceDate']),
+  ].join(' · ');
 }

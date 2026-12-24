@@ -169,10 +169,7 @@ final class LiveMarketIndicesRequested extends LiveMarketEvent {
 }
 
 final class LiveMarketSymbolRequested extends LiveMarketEvent {
-  const LiveMarketSymbolRequested({
-    required this.symbol,
-    this.timeframe,
-  });
+  const LiveMarketSymbolRequested({required this.symbol, this.timeframe});
 
   final String symbol;
   final CntTvTimeframe? timeframe;
@@ -250,6 +247,8 @@ final class LiveMarketState extends Equatable {
     this.indicators = const CntTvIndicatorFlags(),
     this.series,
     this.indexQuotes = const {},
+    this.indicesLoading = false,
+    this.indicesFailed = false,
     this.macroStripSymbols = MacroStripStore.defaultSymbols,
     this.hoveredBar,
     this.drawTool = CntTvDrawTool.cursor,
@@ -265,6 +264,7 @@ final class LiveMarketState extends Equatable {
   final CntTvIndicatorFlags indicators;
   final CandleSeriesEntity? series;
   final Map<String, LiveQuoteEntity> indexQuotes;
+  final bool indicesLoading, indicesFailed;
   final List<String> macroStripSymbols;
   final CandleBarEntity? hoveredBar;
   final CntTvDrawTool drawTool;
@@ -272,7 +272,8 @@ final class LiveMarketState extends Equatable {
   final Map<String, List<CntTvDrawing>> drawingsBySymbol;
   final String? errorMessage;
 
-  String get displayTicker => symbol.replaceFirst(RegExp(r'\.SA$', caseSensitive: false), '');
+  String get displayTicker =>
+      symbol.replaceFirst(RegExp(r'\.SA$', caseSensitive: false), '');
 
   List<CntTvDrawing> get activeDrawings =>
       drawingsBySymbol[displayTicker] ?? const [];
@@ -291,6 +292,8 @@ final class LiveMarketState extends Equatable {
     CntTvIndicatorFlags? indicators,
     CandleSeriesEntity? series,
     Map<String, LiveQuoteEntity>? indexQuotes,
+    bool? indicesLoading,
+    bool? indicesFailed,
     List<String>? macroStripSymbols,
     CandleBarEntity? hoveredBar,
     bool clearHoveredBar = false,
@@ -309,6 +312,8 @@ final class LiveMarketState extends Equatable {
       indicators: indicators ?? this.indicators,
       series: series ?? this.series,
       indexQuotes: indexQuotes ?? this.indexQuotes,
+      indicesLoading: indicesLoading ?? this.indicesLoading,
+      indicesFailed: indicesFailed ?? this.indicesFailed,
       macroStripSymbols: macroStripSymbols ?? this.macroStripSymbols,
       hoveredBar: clearHoveredBar ? null : (hoveredBar ?? this.hoveredBar),
       drawTool: drawTool ?? this.drawTool,
@@ -328,20 +333,22 @@ final class LiveMarketState extends Equatable {
 
   @override
   List<Object?> get props => [
-        status,
-        symbol,
-        timeframe,
-        chartStyle,
-        indicators,
-        series,
-        indexQuotes,
-        macroStripSymbols,
-        hoveredBar,
-        drawTool,
-        pendingTrendStart,
-        drawingsBySymbol,
-        errorMessage,
-      ];
+    status,
+    symbol,
+    timeframe,
+    chartStyle,
+    indicators,
+    series,
+    indexQuotes,
+    indicesLoading,
+    indicesFailed,
+    macroStripSymbols,
+    hoveredBar,
+    drawTool,
+    pendingTrendStart,
+    drawingsBySymbol,
+    errorMessage,
+  ];
 }
 
 @injectable
@@ -354,7 +361,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     on<LiveMarketStarted>(_onStarted);
     on<LiveMarketIndicesRequested>(
       _onIndicesRequested,
-      transformer: droppable(),
+      transformer: restartable(),
     );
     on<LiveMarketMacroStripChanged>(_onMacroStripChanged);
     on<LiveMarketSymbolRequested>(
@@ -377,9 +384,8 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       ),
     );
     on<LiveMarketDrawToolChanged>(
-      (event, emit) => emit(
-        state.copyWith(drawTool: event.tool, clearPendingTrend: true),
-      ),
+      (event, emit) =>
+          emit(state.copyWith(drawTool: event.tool, clearPendingTrend: true)),
     );
     on<LiveMarketChartClicked>(_onChartClicked);
     on<LiveMarketDrawingsCleared>(_onDrawingsCleared);
@@ -415,21 +421,15 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     Emitter<LiveMarketState> emit,
   ) async {
     final symbols = state.macroStripSymbols;
+    emit(state.copyWith(indicesLoading: true, indicesFailed: false));
     final result = await _marketQuotesRepository.fetchQuotes(symbols);
+    if (emit.isDone) return;
     result.fold(
-      onSuccess: (batch) {
-        if (batch.quotes.isNotEmpty) {
-          emit(
-            state.copyWith(
-              indexQuotes: {
-                ...state.indexQuotes,
-                ...batch.quotes,
-              },
-            ),
-          );
-        }
-      },
-      onFailure: (_) {},
+      onSuccess: (batch) => emit(
+        state.copyWith(indicesLoading: false, indexQuotes: batch.quotes),
+      ),
+      onFailure: (_) =>
+          emit(state.copyWith(indicesLoading: false, indicesFailed: true)),
     );
   }
 
@@ -499,10 +499,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       emit(
         state.copyWith(
           drawTool: CntTvDrawTool.cursor,
-          drawingsBySymbol: {
-            ...state.drawingsBySymbol,
-            sym: existing,
-          },
+          drawingsBySymbol: {...state.drawingsBySymbol, sym: existing},
         ),
       );
       return;
@@ -524,10 +521,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
           state.copyWith(
             drawTool: CntTvDrawTool.cursor,
             clearPendingTrend: true,
-            drawingsBySymbol: {
-              ...state.drawingsBySymbol,
-              sym: existing,
-            },
+            drawingsBySymbol: {...state.drawingsBySymbol, sym: existing},
           ),
         );
       }
@@ -541,11 +535,6 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     final sym = state.displayTicker;
     final nextMap = Map<String, List<CntTvDrawing>>.from(state.drawingsBySymbol)
       ..remove(sym);
-    emit(
-      state.copyWith(
-        drawingsBySymbol: nextMap,
-        clearPendingTrend: true,
-      ),
-    );
+    emit(state.copyWith(drawingsBySymbol: nextMap, clearPendingTrend: true));
   }
 }

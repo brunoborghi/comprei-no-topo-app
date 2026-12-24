@@ -46,6 +46,22 @@ class _MockLiveMarketRepo extends Mock implements LiveMarketRepository {}
 class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
 
 void main() {
+  test('Boletim apresenta datas e estados das séries sem expor o contrato', () {
+    expect(
+      formatRateSource({
+        'state': 'stale',
+        'referenceDate': '2026-11-01',
+        'source': 'sgs:433',
+      }),
+      'Desatualizado · 01/11/2026',
+    );
+    expect(formatRateSource({'state': 'observed'}), 'Observado');
+    expect(
+      formatRateSource({'state': 'new_internal_state'}),
+      'Sem confirmação',
+    );
+  });
+
   final now = DateTime.utc(2026, 12, 18);
   test(
     'Feed disponível enquanto Focus e calendário continuam pendentes',
@@ -708,7 +724,12 @@ void main() {
     expect(find.text('Manchete 1'), findsOneWidget);
     expect(find.text('Manchete 11'), findsNothing);
     expect(find.text('45 itens'), findsOneWidget);
-    expect(find.text('45'), findsWidgets);
+    expect(find.textContaining('Resultados: 45'), findsOneWidget);
+    expect(
+      find.text('45'),
+      findsNothing,
+      reason: 'A contagem não deve deslocar as abas após o carregamento',
+    );
     expect(find.text('Página 1 de 5'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Próxima página'));

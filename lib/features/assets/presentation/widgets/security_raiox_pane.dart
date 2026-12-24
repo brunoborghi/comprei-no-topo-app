@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -148,8 +149,11 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           )
         : null;
 
+    final privatePosition =
+        !widget.marketOnly && context.watch<PrivacyCubit>().state;
     final checklist =
-        !widget.marketOnly &&
+        !privatePosition &&
+            !widget.marketOnly &&
             profile.hasScore &&
             valuation != null &&
             valuation.bazinMarginPct != null &&
@@ -214,7 +218,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             child: TextButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(LucideIcons.arrowLeft, size: 16),
-              label: const Text('Voltar à lista'),
+              label: const Text('Voltar'),
             ),
           ),
           const SizedBox(height: 8),
@@ -223,7 +227,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: c.card,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: CntRadius.dialogs,
             border: Border.all(color: c.borderSubtle, width: 1),
           ),
           child: Column(
@@ -357,7 +361,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: c.primarySoft,
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: CntRadius.controls,
                                       border: Border.all(
                                         color: c.primary.withValues(
                                           alpha: 0.35,
@@ -461,10 +465,26 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
 
               // OWNED POSITION STRIP
               if (!widget.marketOnly && asset.pricing != null)
-                Text(asset.pricingLabel),
-              if (!widget.marketOnly && asset.hasPricingGap)
-                const Text(
-                  'Retorno indisponível até completar os dados da posição.',
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    asset.pricingLabel,
+                    style: context.cntText.label.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ),
+              if (privatePosition)
+                const CntNotice(
+                  type: CntNoticeType.info,
+                  message:
+                      'Posição e resultados ocultos pelo modo de privacidade.',
+                )
+              else if (!widget.marketOnly && asset.hasPricingGap)
+                const CntNotice(
+                  type: CntNoticeType.warning,
+                  message:
+                      'Retorno indisponível até completar os dados da posição.',
                 )
               else if (!widget.marketOnly)
                 _buildOwnedPositionStrip(context, asset)
@@ -507,7 +527,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
               else if (effectiveSubTab == _RaioXTab.valuation &&
                   valuation != null &&
                   (checklist != null ||
-                      widget.marketOnly &&
+                      (widget.marketOnly || privatePosition) &&
                           (avgDps5y != null || (lpa != null && vpa != null))))
                 _buildValuationTab(
                   context,
@@ -535,6 +555,11 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                     if (profile.profileKind == 'equities_br')
                       CvmFinancialsSection(ticker: asset.ticker),
                   ],
+                )
+              else if (privatePosition)
+                const CntNotice(
+                  type: CntNoticeType.info,
+                  message: 'Histórico oculto pelo modo de privacidade.',
                 )
               else
                 _buildProventosTab(
@@ -628,7 +653,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                   children: [
                     for (final ct in YieldCurveType.values)
                       CntPressable(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: CntRadius.panels,
                         onTap: () => setModalState(() => selectedCurve = ct),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -639,7 +664,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                             color: selectedCurve == ct
                                 ? c.primarySoft
                                 : c.surface,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: CntRadius.panels,
                             border: Border.all(
                               color: selectedCurve == ct
                                   ? c.primary
@@ -787,7 +812,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.elevated.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: CntRadius.cards,
         border: Border.all(color: c.borderSubtle, width: 1),
       ),
       child: LayoutBuilder(
@@ -1316,7 +1341,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.elevated.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: CntRadius.cards,
         border: Border.all(color: c.borderSubtle),
       ),
       child: Column(
@@ -1348,7 +1373,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                 padding: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
                   color: c.card,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: CntRadius.controls,
                   border: Border.all(color: c.borderSubtle),
                 ),
                 child: Row(
@@ -1432,7 +1457,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.elevated.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: CntRadius.cards,
         border: Border.all(color: c.borderSubtle),
       ),
       child: Column(
@@ -1563,7 +1588,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           const SizedBox(height: 10),
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: CntRadius.cards,
               border: Border.all(color: c.borderSubtle),
             ),
             child: Column(
@@ -1677,7 +1702,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: c.primarySoft,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: CntRadius.cards,
               border: Border.all(color: c.primary.withValues(alpha: 0.35)),
             ),
             child: Row(

@@ -894,17 +894,8 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab> {
 
         const SizedBox(height: 16),
         if (!TransferExamples.enabled && _exporting == null)
-          Material(
-            color: Colors.transparent,
-            child: ExpansionTile(
-              title: const Text('Gerenciar dados da carteira'),
-              subtitle: const Text('Backup e exclusão de dados'),
-              children: [
-                PortfolioResetDangerCard(
-                  key: ValueKey(context.watch<PortfolioBloc>().state.ownerId),
-                ),
-              ],
-            ),
+          PortfolioResetDangerCard(
+            key: ValueKey(context.watch<PortfolioBloc>().state.ownerId),
           ),
       ],
     );
@@ -983,7 +974,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
               Text(
                 restore
                     ? 'A cópia privada só pode ser restaurada enquanto a carteira continuar vazia e dentro do prazo. Digite RESTAURAR.'
-                    : 'A cópia privada será verificada antes de remover posições, lançamentos, produtos e ajustes. Metas, notas e alertas serão mantidos. Digite ZERAR.',
+                    : 'Se quiser uma cópia local, exporte o backup JSON antes de continuar. A cópia privada será verificada antes de remover posições, lançamentos, produtos e ajustes. Metas, notas e alertas serão mantidos. Digite ZERAR.',
                 style: t.micro.copyWith(color: c.textSecondary),
               ),
               if (state.snapshot.revision != null)

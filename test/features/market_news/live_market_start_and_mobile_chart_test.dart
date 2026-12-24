@@ -238,6 +238,15 @@ void main() {
             step == 2 ? findsOneWidget : findsNothing,
           );
           expect(find.text('—'), findsNWidgets(2 - step));
+          expect(
+            find.text('Atualizar índices'),
+            step == 0 ? findsOneWidget : findsNothing,
+          );
+          if (step == 0) {
+            await tester.tap(find.text('Atualizar índices'));
+            verify(() => bloc.add(const LiveMarketIndicesRequested()))
+                .called(1);
+          }
         }
       });
     }

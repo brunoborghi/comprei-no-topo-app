@@ -56,6 +56,24 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
+/// Exposes root overlays to embedded web views inside nested branch navigators.
+class ShellOverlayScope extends InheritedWidget {
+  const ShellOverlayScope({
+    super.key,
+    required super.child,
+    required this.covered,
+  });
+  final bool covered;
+  static bool coveredOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ShellOverlayScope>()
+          ?.covered ??
+      false;
+  @override
+  bool updateShouldNotify(ShellOverlayScope oldWidget) =>
+      covered != oldWidget.covered;
+}
+
 class _AppShellState extends State<AppShell> {
   bool _sidebarCollapsed = false;
 
@@ -75,6 +93,10 @@ class _AppShellState extends State<AppShell> {
     final showRailOnly = isTablet || _sidebarCollapsed;
     final c = context.cnt;
 
+    final branch = ShellOverlayScope(
+      covered: ModalRoute.isCurrentOf(context) == false,
+      child: widget.body,
+    );
     final openSearch =
         widget.onOpenCommandSearch ?? () => _openQuickJump(context);
 
@@ -105,7 +127,7 @@ class _AppShellState extends State<AppShell> {
                       widget.onOpenCommandSearch ??
                       () => _openQuickJump(context),
                 ),
-                Expanded(child: widget.body),
+                Expanded(child: branch),
               ],
             ),
           ),
@@ -158,7 +180,7 @@ class _AppShellState extends State<AppShell> {
                         widget.onOpenCommandSearch ??
                         () => _openQuickJump(context),
                   ),
-                  Expanded(child: widget.body),
+                  Expanded(child: branch),
                 ],
               ),
             ),

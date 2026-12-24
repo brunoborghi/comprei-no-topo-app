@@ -69,9 +69,11 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.text('Consultar histórico na API'));
+        expect(find.byType(TextField), findsNothing);
+        await tester.tap(find.text('Consultar histórico'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
+        expect(find.byTooltip('Limpar busca'), findsNothing);
         await tester.enterText(find.byType(TextField).first, 'ABC');
         await tester.pump(const Duration(milliseconds: 350));
         await tester.tap(find.byTooltip('Limpar busca'));
@@ -81,6 +83,17 @@ void main() {
         api.finish(0, 'INICIAL');
         await tester.pumpAndSettle();
         expect(find.textContaining('ATUAL'), findsOneWidget);
+        await tester.tap(find.text('Filtros'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).at(1), '2025-01-01');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Redefinir'));
+        await tester.tap(find.text('Redefinir'));
+        await tester.pumpAndSettle();
+        expect(find.text('2025-01-01'), findsNothing);
+        await tester.tap(find.text('Cancelar'));
+        await tester.pumpAndSettle();
+        expect(api.calls, hasLength(3));
         expect(find.textContaining('VELHA'), findsNothing);
         await tester.ensureVisible(find.byTooltip('Próxima'));
         await tester.tap(find.byTooltip('Próxima'));

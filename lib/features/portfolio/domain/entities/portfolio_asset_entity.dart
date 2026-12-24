@@ -153,11 +153,15 @@ final class PortfolioAssetEntity extends Equatable {
       'matured' => 'Vencido. Confira o resgate',
       _ => method,
     };
+    final raw = p['asOf']?.toString() ?? '';
+    final parsed = DateTime.tryParse(raw);
+    final date = parsed?.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
     return [
       reason,
-      if (p['asOf'] != 'unknown') p['asOf'],
+      if (date != null)
+        '${two(date.day)}/${two(date.month)}/${date.year}${raw.contains('T') ? ' às ${two(date.hour)}:${two(date.minute)} (local)' : ''}',
       'BRL',
-      'vundefined',
     ].join(' · ');
   }
 

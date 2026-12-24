@@ -72,7 +72,7 @@ class _AdminRestrictedView extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Sua conta não possui permissão de administrador para gerenciar dumps e snapshots globais.',
+                    'Sua conta não possui permissão de administrador para gerenciar arquivos e dados compartilhados.',
                     style: t.body.copyWith(color: c.textSecondary),
                   ),
                 ),
@@ -105,7 +105,7 @@ class _AdminPanelContent extends StatelessWidget {
               return CntSectionCard(
                 key: const Key('admin_api_health_card'),
                 title: 'Administração da plataforma',
-                subtitle: 'Alterações em fontes, arquivos e snapshots afetam todos os investidores.',
+                subtitle: 'Alterar fontes, arquivos ou dados consolidados afeta todos os investidores.',
                 child: Wrap(
                   spacing: 16,
                   runSpacing: 12,
@@ -160,7 +160,7 @@ class _AdminPanelContent extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Dados ingeridos nesta área alimentam os snapshots compartilhados de mercado e proventos para todos os investidores da plataforma.',
+                    'Os arquivos enviados aqui atualizam as informações de mercado e proventos de todos os investidores.',
                     style: t.micro.copyWith(color: c.textSecondary),
                   ),
                 ),

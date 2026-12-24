@@ -27,26 +27,46 @@ void main() {
     ),
   );
 
+  test('a theme save cannot hydrate the session mask again', () {
+    final saved = authenticated.copyWith(
+      session: AuthSessionEntity(
+        mode: AuthSessionMode.authenticated,
+        profile: profile.copyWith(theme: AppThemePreference.dark),
+        hasExistingCloudProfile: true,
+      ),
+    );
+    for (final pair in [(authenticated, saved), (saved, authenticated)]) {
+      expect(shouldApplyAuthenticatedPreferences(pair.$1, pair.$2), isTrue);
+      expect(shouldHydrateAuthenticatedProfile(pair.$1, pair.$2), isFalse);
+    }
+    expect(
+      shouldHydrateAuthenticatedProfile(AuthState.initial(), saved),
+      isTrue,
+    );
+  });
+
   test('preference error does not rehydrate the previous cloud profile', () {
     final failed = authenticated.copyWith(
-      errorMessage:
-          'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
+      errorMessage: 'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
     );
 
     expect(shouldHydrateAuthenticatedProfile(authenticated, failed), isFalse);
     expect(shouldApplyAuthenticatedPreferences(authenticated, failed), isFalse);
   });
 
-  test('successful preference save applies the new profile without resubscribing', () {
-    final saved = authenticated.copyWith(
-      session: AuthSessionEntity(
-        mode: AuthSessionMode.authenticated,
-        profile: profile.copyWith(textScale: 150, highContrast: true),
-        hasExistingCloudProfile: true,
-      ),
-    );
+  test(
+    'successful preference save applies the new profile without resubscribing',
+    () {
+      final saved = authenticated.copyWith(
+        session: AuthSessionEntity(
+          mode: AuthSessionMode.authenticated,
+          profile: profile.copyWith(textScale: 150, highContrast: true),
+          hasExistingCloudProfile: true,
+        ),
+      );
 
-    expect(shouldHydrateAuthenticatedProfile(authenticated, saved), isFalse);
-    expect(shouldApplyAuthenticatedPreferences(authenticated, saved), isTrue);
-  });
+      expect(shouldHydrateAuthenticatedProfile(authenticated, saved), isFalse);
+      expect(shouldApplyAuthenticatedPreferences(authenticated, saved), isTrue);
+    },
+  );
 }

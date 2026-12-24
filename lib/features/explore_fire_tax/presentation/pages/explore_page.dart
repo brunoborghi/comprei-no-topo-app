@@ -501,7 +501,7 @@ class _ExploreViewState extends State<_ExploreView> {
           ? 'Buscando fundos…'
           : state.failedFiis && allFiis.isEmpty
           ? 'Consulta indisponível'
-          : 'Exibindo ${fiis.length} de ${allFiis.length} FIIs únicos${state.fiiStatus == "end" ? " · classificação desconhecida: ${state.fiiUnknown}" : " · consulta parcial"} · N/D indica dado indisponível.',
+          : '${fiis.length == allFiis.length ? "FIIs carregados: ${allFiis.length}" : "${fiis.length} resultados entre ${allFiis.length} FIIs carregados"}${state.fiiStatus == "end" ? " · classificação desconhecida: ${state.fiiUnknown}" : " · consulta parcial"} · N/D indica dado indisponível.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -654,13 +654,13 @@ class _ExploreViewState extends State<_ExploreView> {
               columns: [
                 (
                   flex: 4,
-                  label: 'FUNDO / SEGMENTO',
+                  label: 'Fundo / segmento',
                   alignRight: false,
                   sort: _SortColumn.ticker,
                 ),
                 (
                   flex: 3,
-                  label: 'COTAÇÃO',
+                  label: 'Cotação',
                   alignRight: true,
                   sort: _SortColumn.price,
                 ),
@@ -680,8 +680,8 @@ class _ExploreViewState extends State<_ExploreView> {
                   (flex: 2, label: 'VACÂNCIA', alignRight: true, sort: null),
                 if (hasCapRate)
                   (flex: 2, label: 'CAP RATE', alignRight: true, sort: null),
-                (flex: 3, label: 'ÚLT. REND.', alignRight: true, sort: null),
-                (flex: 3, label: 'LIQUIDEZ', alignRight: true, sort: null),
+                (flex: 3, label: 'Últ. rend.', alignRight: true, sort: null),
+                (flex: 3, label: 'Liquidez', alignRight: true, sort: null),
               ],
               trailingWidth: 196,
             ),

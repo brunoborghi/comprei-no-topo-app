@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_read_status.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -291,8 +292,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       false)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        'Cobertura parcial. Confira as datas de pagamento, o câmbio e os vínculos no extrato.',
+                      child: CntNotice(
+                        type: CntNoticeType.warning,
+                        message: 'Cobertura parcial. Confira as datas de pagamento, o câmbio e os vínculos no extrato.',
                       ),
                     ),
                   // Acesso direto às três abas.
@@ -333,34 +335,6 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   ),
                   const SizedBox(height: 16),
 
-                  if (getIt.isRegistered<Dio>() &&
-                      switch (_subTab) {
-                        _DividendsSubTab.analise => const bool.fromEnvironment(
-                          'LEDGER_ANALYSIS',
-                          defaultValue: true,
-                        ),
-                        _DividendsSubTab.extrato => const bool.fromEnvironment(
-                          'LEDGER_TRANSACTIONS',
-                          defaultValue: true,
-                        ),
-                        _DividendsSubTab.mapa => const bool.fromEnvironment(
-                          'LEDGER_MAP',
-                          defaultValue: true,
-                        ),
-                      })
-                    LedgerPanel(
-                      key: ValueKey((_subTab, portfolioState.snapshot, _year)),
-                      dio: getIt<Dio>(),
-                      masked: isMasked,
-                      initialView: _subTab == _DividendsSubTab.extrato
-                          ? 'transactions'
-                          : 'income',
-                      year: _subTab == _DividendsSubTab.mapa ? _year : null,
-                    )
-                  else
-                    const Text(
-                      'Resumo local limitado. Exportação integral indisponível.',
-                    ),
                   if (_subTab == _DividendsSubTab.analise) ...[
                     _buildFiveKpiCards(
                       context,
@@ -407,10 +381,11 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       runSpacing: 6,
                       children: [
                         for (final year in summary.availableYears)
-                          ChoiceChip(
-                            label: Text('$year'),
+                          CntFilterChip(
+                            label: '$year',
                             selected: _year == year,
-                            onSelected: (_) {
+                            onTap: () {
+                              if (_year == year) return;
                               setState(() {
                                 if (_compareYear == year) _compareYear = _year;
                                 _year = year;
@@ -1576,6 +1551,18 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
         CntSectionCard(
           title: 'Extrato de lançamentos',
+          action:
+              getIt.isRegistered<Dio>() &&
+                  const bool.fromEnvironment(
+                    'LEDGER_TRANSACTIONS',
+                    defaultValue: true,
+                  )
+              ? LedgerPanel(
+                  dio: getIt<Dio>(),
+                  initialView: 'transactions',
+                  masked: context.watch<PrivacyCubit>().state,
+                )
+              : null,
           subtitle:
               '${CntFormat.plural(filteredTransactions.length, 'movimentação', 'movimentações')} · ${_selectedMonthIdx == null ? 'Todos os períodos' : '${_months[_selectedMonthIdx!]}/$_year'}',
           child: CntSearchRegion(
@@ -1841,18 +1828,20 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
     return CntSectionCard(
       title: 'Mapa de recebimentos · $_year',
-      subtitle: 'Selecione um mês para conferir os pagamentos. Valores em reais, arredondados na grade.',
-      action: CntSegmentedTabs<_HeatmapScale>(
-        selected: _heatmapScale,
-        onChanged: (s) => setState(() => _heatmapScale = s),
-        items: const [
-          (id: _HeatmapScale.global, label: 'Escala Global'),
-          (id: _HeatmapScale.row, label: 'Por Ativo'),
-        ],
-      ),
+      subtitle: rows.isEmpty ? null : 'Selecione um mês para conferir os pagamentos. Valores em reais, arredondados na grade.',
+      action: rows.isEmpty
+          ? null
+          : CntSegmentedTabs<_HeatmapScale>(
+              selected: _heatmapScale,
+              onChanged: (s) => setState(() => _heatmapScale = s),
+              items: const [
+                (id: _HeatmapScale.global, label: 'Escala Global'),
+                (id: _HeatmapScale.row, label: 'Por Ativo'),
+              ],
+            ),
       child: rows.isEmpty
           ? Text(
-              'Sem dados mensais suficientes para o heatmap.',
+              'Não há dados suficientes para confirmar os recebimentos deste ano.',
               style: TextStyle(fontSize: 12, color: c.textSecondary),
             )
           : Column(

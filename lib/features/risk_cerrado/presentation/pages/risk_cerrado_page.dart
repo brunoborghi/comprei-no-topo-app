@@ -933,7 +933,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   Widget _observations(RiskMetricsSummary summary) {
     final report = summary.report;
     String metric(dynamic m) =>
-        '${m?['value'] is num ? CntFormat.decimal((m['value'] as num).toDouble(), decimals: 2) : '—'} · n=${m?['n'] ?? 0}';
+        '${m?['value'] is num ? CntFormat.decimal((m['value'] as num).toDouble(), decimals: 2) : '—'} · ${m?['n'] ?? 0} meses';
     return CntSectionCard(
       title: 'Amostras por classe e ativo',
       subtitle: report == null
@@ -947,37 +947,75 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
           ),
           for (final row
               in (report?['rows'] as List? ?? const []).whereType<Map>())
-            ExpansionTile(
-              title: Text(row['key'].toString()),
-              subtitle: Text('Volatilidade · ${metric(row['volatility'])}'),
-              children: [
-                for (final k in ['sharpe', 'beta'])
-                  ListTile(
-                    title: Text(
-                      (k == 'beta' ? 'Beta · ' : 'Sharpe · ') + metric(row[k]),
+            Builder(
+              builder: (context) => Column(
+                children: [
+                  const Divider(),
+                  TextButton(
+                    onPressed: () => showCntRightDrawer<void>(
+                      context: context,
+                      title: row['key'].toString(),
+                      subtitle: 'Volatilidade · ${metric(row['volatility'])}',
+                      body: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final k in ['sharpe', 'beta'])
+                            ListTile(
+                              title: Text(
+                                (k == 'beta' ? 'Beta · ' : 'Sharpe · ') +
+                                    metric(row[k]),
+                              ),
+                              subtitle: Text(
+                                RiskMetricsSummary.sampleCaption(row[k]),
+                              ),
+                            ),
+                          if (row['scope'] == 'instrument')
+                            for (final p
+                                in (report?['pairs'] as List? ?? const [])
+                                    .whereType<Map>()
+                                    .where(
+                                      (p) =>
+                                          p['scope'] == 'instrument' &&
+                                          p['left'] != p['right'] &&
+                                          (p['left'] == row['key'] ||
+                                              p['right'] == row['key']),
+                                    ))
+                              ListTile(
+                                title: Text(
+                                  'Correlação com ${p['left'] == row['key'] ? p['right'] : p['left']} · ${metric(p['correlation'])}',
+                                ),
+                                subtitle: Text(
+                                  RiskMetricsSummary.sampleCaption(
+                                    p['correlation'],
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
                     ),
-                    subtitle: Text(RiskMetricsSummary.sampleCaption(row[k])),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                row['key'].toString(),
+                                style: context.cntText.labelSemiBold,
+                              ),
+                              Text(
+                                'Volatilidade · ${metric(row['volatility'])}',
+                                style: context.cntText.label,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Text('Detalhes'),
+                      ],
+                    ),
                   ),
-                if (row['scope'] == 'instrument')
-                  for (final p
-                      in (report?['pairs'] as List? ?? const [])
-                          .whereType<Map>()
-                          .where(
-                            (p) =>
-                                p['scope'] == 'instrument' &&
-                                p['left'] != p['right'] &&
-                                (p['left'] == row['key'] ||
-                                    p['right'] == row['key']),
-                          ))
-                    ListTile(
-                      title: Text(
-                        'Correlação com ${p['left'] == row['key'] ? p['right'] : p['left']} · ${metric(p['correlation'])}',
-                      ),
-                      subtitle: Text(
-                        RiskMetricsSummary.sampleCaption(p['correlation']),
-                      ),
-                    ),
-              ],
+                ],
+              ),
             ),
           if ((report?['omittedInstruments'] ?? 0) > 0)
             Text(
@@ -1035,10 +1073,10 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
             runSpacing: 8,
             children: [
               for (final scenario in _StressScenario.values)
-                ChoiceChip(
-                  label: Text(scenario.label),
+                CntFilterChip(
+                  label: scenario.label,
                   selected: _stressScenario == scenario,
-                  onSelected: (_) => setState(() => _stressScenario = scenario),
+                  onTap: () => setState(() => _stressScenario = scenario),
                 ),
             ],
           ),

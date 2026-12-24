@@ -15,7 +15,6 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_
 
 import '../widgets/open_portfolio_position.dart';
 
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -88,32 +87,6 @@ class _AssetsPageState extends State<AssetsPage> {
     openPortfolioPosition(context, asset, subtitle: _assetSubtitle(asset));
   }
 
-  PortfolioAssetEntity _buildExploreFallbackAsset(String ticker) {
-    final catalogMatch = ExploreCatalogService.catalog
-        .where((s) => s.ticker.toUpperCase() == ticker.toUpperCase())
-        .firstOrNull;
-    final now = DateTime.now().toUtc();
-    final isUsd = catalogMatch?.assetClass == AssetClass.stocksEua;
-    return PortfolioAssetEntity(
-      id: 'explore_$ticker',
-      ownerId: 'explore',
-      ticker: ticker,
-      name: catalogMatch?.name ?? ticker,
-      assetClass: catalogMatch?.assetClass ?? AssetClass.acoesBr,
-      sector: catalogMatch?.sector ?? 'Mercado',
-      currency: isUsd ? CurrencyCode.usd : CurrencyCode.brl,
-      quantity: 0,
-      avgPrice: catalogMatch?.price ?? 0,
-      currentPrice: catalogMatch?.price ?? 0,
-      fxRate: isUsd ? 5.80 : 1.0,
-      balanceBrl: 0,
-      investedBrl: 0,
-      weightPct: 0,
-      dy12m: catalogMatch?.dyPct,
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
 
   @override
   void dispose() {
@@ -162,7 +135,7 @@ class _AssetsPageState extends State<AssetsPage> {
           final owned = allAssets
               .where((a) => a.ticker.toUpperCase() == _deepLinkTicker)
               .firstOrNull;
-          selectedAsset = owned ?? _buildExploreFallbackAsset(_deepLinkTicker!);
+          selectedAsset = owned ?? marketReferenceAsset(_deepLinkTicker!);
           if (!_deepLinkOpened) {
             _deepLinkOpened = true;
             final target = selectedAsset;

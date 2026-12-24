@@ -72,6 +72,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
               final profile = state.session.profile;
               context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
+              // A preference save must never reveal the current position.
               context.read<PrivacyCubit>().setMasked(profile.startMasked);
               context.read<A11yCubit>().syncFromProfile(
                 textScale: profile.textScale,
@@ -112,7 +113,6 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
             listener: (context, state) {
               final profile = state.session.profile;
               context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
-              context.read<PrivacyCubit>().setMasked(profile.startMasked);
               context.read<A11yCubit>().syncFromProfile(
                 textScale: profile.textScale,
                 highContrast: profile.highContrast,

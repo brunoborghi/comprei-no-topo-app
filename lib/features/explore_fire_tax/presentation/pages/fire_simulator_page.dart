@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -216,6 +217,9 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final isDesktop = width >= 1040;
+        final scenarioSource = goal.revision == null
+            ? 'Referência padrão'
+            : 'Meta da carteira · revisão ${goal.revision}';
         final pad = width >= 680 ? 24.0 : 16.0;
 
         return SingleChildScrollView(
@@ -224,15 +228,16 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const CntPortfolioBackLinks(),
-              Text(
-                goal.revision == null
-                    ? 'Referência padrão · cenário local'
-                    : 'Meta da carteira · revisão ${goal.revision} · cenário local',
+              const SizedBox(height: 12),
+              CntNotice(
+                type: CntNoticeType.info,
+                message:
+                    '$scenarioSource · Simulação em reais de hoje, com a inflação já descontada. Alterar o cenário não modifica a meta.',
               ),
-              const Text(
-                'Valores em reais de hoje. O retorno real já desconta a inflação. Alterar o cenário não modifica a meta.',
-              ),
-              if (widget.notice != null) widget.notice!,
+              if (widget.notice != null) ...[
+                const SizedBox(height: 8),
+                widget.notice!,
+              ],
               const SizedBox(height: 12),
               // Reactive 60 FPS section driven purely by local ValueNotifier (Lei P4)
               ValueListenableBuilder<_FireDraft>(
@@ -379,17 +384,16 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                                   ],
                                 ),
                               ),
-                            Material(
-                              color: Colors.transparent,
-                              child: ExpansionTile(
-                                tilePadding: EdgeInsets.zero,
-                                title: const Text('Premissas do cálculo'),
-                                children: [
-                                  Text(
-                                    'Meta = renda mensal × 12 ÷ taxa anual de retirada em decimal. A retirada mensal exibida aplica essa taxa ao saldo final e divide por 12.\n\nValores em reais de hoje. O retorno anual real é convertido em taxa mensal equivalente pela raiz 12ª de (1 + taxa). O aporte entra no fim de cada mês. O gráfico mostra aniversários anuais e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em ±2 pontos percentuais. O saldo continua acumulando após atingir a meta. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
-                                    style: t.label,
-                                  ),
-                                ],
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              child: const Text('Premissas do cálculo'),
+                              onPressed: () => showCntRightDrawer<void>(
+                                context: context,
+                                title: 'Premissas do cálculo',
+                                body: Text(
+                                  'Meta = renda mensal × 12 ÷ taxa anual de retirada em decimal. A retirada mensal exibida aplica essa taxa ao saldo final e divide por 12.\n\nValores em reais de hoje. O retorno anual real é convertido em taxa mensal equivalente pela raiz 12ª de (1 + taxa). O aporte entra no fim de cada mês. O gráfico mostra aniversários anuais e o prazo é calculado mês a mês.\n\nOs cenários variam o retorno em ±2 pontos percentuais. O saldo continua acumulando após atingir a meta. Não há saques, impostos, custos ou variação das taxas ao longo do tempo. A simulação não garante renda nem mede a duração do patrimônio após as retiradas.',
+                                  style: t.label,
+                                ),
                               ),
                             ),
                           ],
@@ -897,10 +901,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             runSpacing: 4,
             children: [
               for (final rate in [4.5, 6.5, 8.5])
-                ChoiceChip(
-                  label: Text(CntFormat.percent(rate, decimals: 1)),
+                CntFilterChip(
+                  label: CntFormat.percent(rate, decimals: 1),
                   selected: draft.expectedRealReturnPct == rate,
-                  onSelected: (_) =>
+                  onTap: () =>
                       _apply(draft.copyWith(expectedRealReturnPct: rate)),
                 ),
             ],
