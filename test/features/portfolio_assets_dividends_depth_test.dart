@@ -1200,6 +1200,7 @@ void main() {
             body: DividendsLedgerPage(
               openLedger: true,
               initialMonth: state.uri.queryParameters['month'],
+              initialSearch: state.uri.queryParameters['q'],
               initialTicker: state.uri.queryParameters['ticker'],
             ),
           ),
@@ -1222,6 +1223,29 @@ void main() {
     router.go('/extrato?month=2023-05&ticker=HGLG11');
     await tester.pumpAndSettle();
     expect(find.textContaining('1 movimentação · Mai/2023'), findsOneWidget);
+    router.go('/extrato?month=2026-07&q=WEGE3');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('45 movimentações · Jul/2026'), findsOneWidget);
+    expect(find.text('Proventos · WEGE3'), findsNothing);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), '/extrato?month=2026-07');
+    router.go('/extrato?q=WEGE3');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('45 movimentações · Todos os períodos'),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'WEGE3',
+    );
+    router.go('/extrato');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('47 movimentações · Todos os períodos'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

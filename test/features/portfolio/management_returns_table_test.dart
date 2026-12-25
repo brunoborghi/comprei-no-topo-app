@@ -32,7 +32,12 @@ void main() {
               'linkedPct': 10,
               'dietzPct': 5,
               'quality': 'estimated',
-              'estimates': {'ledger_cost': 2, 'carried_cdi': 4},
+              'estimates': {
+                'ledger_cost': 2,
+                'carried_cdi': 4,
+                'estimated_cdi': 1,
+                'bank_statement': 3,
+              },
               'missingCdiDates': [
                 '2026-01-07',
                 '2026-01-07',
@@ -90,8 +95,30 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
+        Future<void> toggle(String title) async {
+          final target = find.text(title);
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
         await show(window());
         expect(window().months.first.missingCdiDates, ['2026-01-07']);
+        expect(find.textContaining('Dias sem CDI'), findsNothing);
+        expect(find.text('Detalhes do cálculo'), findsNothing);
+        expect(find.text('Datas de referência'), findsNothing);
+        await toggle('01/2026');
+        expect(
+          find.textContaining('CDI diário estimado pela taxa anual (1)'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Saldo bruto do extrato bancário (3)'),
+          findsOneWidget,
+        );
+        await toggle('Como ler os resultados');
         expect(find.textContaining('Dias sem CDI: 07/01/2026'), findsOneWidget);
         expect(
           find.textContaining('último CDI disponível (4)'),
@@ -122,8 +149,10 @@ void main() {
           findsOneWidget,
         );
         expect(find.textContaining('Custo remanescente (2)'), findsOneWidget);
-        await tester.tap(find.text('Anual'));
-        await tester.pumpAndSettle();
+        await toggle('Como ler os resultados');
+        await toggle('Anual');
+        expect(find.text('Detalhes do cálculo'), findsNothing);
+        await toggle('2026');
         expect(find.text('+0,98%'), findsNWidgets(2));
         expect(find.text('+0,75%'), findsOneWidget);
         expect(
@@ -135,6 +164,8 @@ void main() {
         expect(find.textContaining('01/2026 a 03/2026'), findsOneWidget);
         expect(find.textContaining('Mês em andamento'), findsOneWidget);
         await show(window(gap: true, withSource: false));
+        // Keeping the same year and revision updates the open row in place.
+        expect(find.text('Detalhes do cálculo'), findsOneWidget);
         expect(find.textContaining('Investidor 10'), findsNothing);
         expect(find.textContaining('Competência ausente (1)'), findsOneWidget);
         expect(find.text('—'), findsNWidgets(3));
