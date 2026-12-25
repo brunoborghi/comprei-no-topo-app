@@ -45,6 +45,27 @@ paths:
               schema: { $ref: '#/components/schemas/LedgerPage' }
         '400': { description: Filtros inválidos }
         '409': { description: Reiniciar consulta por divergência ou cobertura insuficiente }
+  /api/v1/portfolio/tax-report/inputs:
+    put:
+      operationId: updateTaxInputsV1
+      summary: Salva os ajustes fiscais do investidor e recalcula a estimativa mensal
+      x-policy: AllowlistedInvestor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaxUpdate' }
+      responses:
+        '200':
+          description: Conferência atualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxReport' }
+        '400': { description: Dados inválidos ou direitos já lançados }
+        '401': { description: Autenticação necessária }
+        '403': { description: Acesso restrito }
+        '409': { description: Carteira ou versão fiscal desatualizada }
+        '413': { description: Limite de 1 MiB excedido }
   /api/v1/portfolio/tax-report/scenario:
     post:
       operationId: simulateMonthlyTax
@@ -1689,6 +1710,83 @@ components:
         statements: { type: array, maxItems: 2000, items: { $ref: '#/components/schemas/Statement15' } }
         entries: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/Entry15' } }
         adjustments: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/Adjustment15' } }
+    TaxUpdate:
+      type: object
+      required: [year, revision, inputs]
+      properties:
+        year: { type: integer, enum: [2025, 2026] }
+        revision: { type: integer, format: int64 }
+        inputs: { $ref: '#/components/schemas/TaxInputs' }
+    TaxInputs:
+      type: object
+      required: [version, estimateFees, openings, executions, rights]
+      properties:
+        version: { type: integer, format: int64, minimum: 0 }
+        estimateFees: { type: boolean }
+        openings:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            required: [year, mode, loss]
+            properties:
+              year: { type: integer, enum: [2025, 2026] }
+              mode: { type: string, enum: [common, day_trade, fii] }
+              loss: { type: number, minimum: 0, multipleOf: 0.01 }
+        executions:
+          type: array
+          maxItems: 4000
+          items:
+            type: object
+            required: [transaction]
+            properties:
+              transaction: { type: string }
+              fees: { type: [number, 'null'], minimum: 0, multipleOf: 0.01 }
+              broker: { type: [string, 'null'] }
+              order: { type: [integer, 'null'], minimum: 1 }
+        receipts:
+          type: array
+          maxItems: 24
+          items:
+            type: object
+            properties:
+              year: { type: integer, enum: [2025, 2026] }
+              month: { type: integer, minimum: 1, maximum: 12 }
+              common: { type: [number, 'null'], minimum: 0 }
+              dayTrade: { type: [number, 'null'], minimum: 0 }
+              fii: { type: [number, 'null'], minimum: 0 }
+              paid: { type: [number, 'null'], minimum: 0 }
+              openingSmall: { type: [number, 'null'], minimum: 0, exclusiveMaximum: 10 }
+        rights:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            required: [reference, date, ticker, kind, quantity, gross, fees]
+            properties:
+              reference: { type: string, maxLength: 80 }
+              date: { type: string, format: date }
+              ticker: { type: string }
+              kind: { type: string, enum: [grant, buy, sell, expire] }
+              quantity: { type: integer, minimum: 1 }
+              gross: { type: number, minimum: 0, multipleOf: 0.01 }
+              fees: { type: number, minimum: 0, multipleOf: 0.01 }
+    TaxBalance:
+      type: object
+      properties:
+        mode: { type: string, enum: [common, day_trade, fii] }
+        sales: { type: number }
+        cost: { type: [number, 'null'] }
+        fees: { type: number }
+        result: { type: [number, 'null'] }
+        exempt: { type: number }
+        prior: { type: [number, 'null'] }
+        used: { type: [number, 'null'] }
+        remaining: { type: [number, 'null'] }
+        base: { type: [number, 'null'] }
+        estimate: { type: [number, 'null'] }
+        assumedOpening: { type: boolean }
+        estimatedFees: { type: boolean }
     TaxReport:
       type: object
       required: [year, exercise, years, version, notice, revision, sections]
@@ -1701,6 +1799,55 @@ components:
         revision: { type: integer, format: int64 }
         asOf: { type: string, format: date }
         annualSalesBrl: { type: [number, 'null'] }
+        assessment:
+          type: [object, 'null']
+          properties:
+            rules: { type: string }
+            holdings:
+              type: array
+              items:
+                type: object
+                properties:
+                  product: { type: string }
+                  ticker: { type: string }
+                  opening: { type: [number, 'null'] }
+                  closing: { type: [number, 'null'] }
+                  units: { type: [number, 'null'] }
+                  average: { type: [number, 'null'] }
+            suggestedRights: { type: [integer, 'null'] }
+            inputs: { $ref: '#/components/schemas/TaxInputs' }
+            choices:
+              type: array
+              items:
+                type: object
+                properties:
+                  transaction: { type: string }
+                  label: { type: string }
+                  recordedFee: { type: [number, 'null'] }
+                  sameDay: { type: boolean }
+            periods:
+              type: array
+              items:
+                type: object
+                properties:
+                  month: { type: integer, minimum: 1, maximum: 12 }
+                  result: { type: [number, 'null'] }
+                  estimate: { type: [number, 'null'] }
+                  remaining: { type: [number, 'null'] }
+                  warnings: { type: array, items: { type: string } }
+                  settlement:
+                    type: [object, 'null']
+                    properties:
+                      withheld: { type: [number, 'null'] }
+                      creditUsed: { type: [number, 'null'] }
+                      creditBalance: { type: [number, 'null'] }
+                      previousSmall: { type: [number, 'null'] }
+                      deferred: { type: [number, 'null'] }
+                      principal: { type: [number, 'null'] }
+                      paid: { type: [number, 'null'] }
+                      outstanding: { type: [number, 'null'] }
+                      provisional: { type: boolean }
+                  balances: { type: array, items: { $ref: '#/components/schemas/TaxBalance' } }
         calendar:
           type: array
           items:
@@ -1726,6 +1873,18 @@ components:
       properties:
         title: { type: string }
         status: { type: string, enum: [unapproved, incomplete, matched] }
+        documentUrl: { type: [string, 'null'], format: uri }
+        recordedIncome: { type: [number, 'null'] }
+        property:
+          type: [object, 'null']
+          description: Identificação do bem. Valores documentais somente após conciliação sem divergência.
+          properties:
+            name: { type: [string, 'null'] }
+            currency: { type: [string, 'null'] }
+            issuer: { type: [string, 'null'] }
+            opening: { type: [number, 'null'] }
+            closing: { type: [number, 'null'] }
+            units: { type: [number, 'null'] }
         origin:
           type: [object, 'null']
           properties:

@@ -81,3 +81,4 @@
 "PUT /api/v1/admin/market/catalog/{ticker}","PUT /api/v1/admin/market/catalog/{ticker}","AdminInvestor","3.0.0","true","false","false","","","sem literal cliente"
 "PUT /api/v1/portfolio/assets/{ticker}/valuation","PUT /api/v1/portfolio/assets/{ticker}/valuation","AllowlistedInvestor","3.0.0","true","false","false","features/portfolio/data/datasources/portfolio_api_datasource.dart","","direta"
 "PUT /api/v1/portfolio/targets","PUT /api/v1/portfolio/targets","AllowlistedInvestor","3.0.0","true","false","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","App.tsx","direta"
+"PUT /api/v1/portfolio/tax-report/inputs","PUT /api/v1/portfolio/tax-report/inputs","AllowlistedInvestor","","true","false","false","features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart","","direta"

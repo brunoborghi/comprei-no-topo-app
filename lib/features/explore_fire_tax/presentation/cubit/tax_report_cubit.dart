@@ -25,12 +25,53 @@ class TaxReportCubit extends Cubit<({TaxData? report, bool failed})> {
           '/api/v1/portfolio/tax-report/scenario',
           data: scenario,
         )).data!,
+        (changes) async => (await dio.put<TaxData>(
+          '/api/v1/portfolio/tax-report/inputs',
+          data: changes,
+        )).data!,
       );
-  TaxReportCubit.withReader(this.read, [this.reconcile, this.simulate])
-    : super((report: null, failed: false));
+  TaxReportCubit.withReader(
+    this.read, [
+    this.reconcile,
+    this.simulate,
+    this.writeInputs,
+  ]) : super((report: null, failed: false));
   final TaxReader read;
   final Future<TaxData> Function(TaxData)? simulate;
   final Future<TaxData> Function(List<int>)? reconcile;
+  final Future<TaxData> Function(TaxData)? writeInputs;
+  Future<void> updateInputs(TaxData report, TaxData changes) async {
+    if (isClosed || !identical(report, state.report) || writeInputs == null) {
+      throw const FormatException('A consulta mudou. Reabra os ajustes.');
+    }
+    final id = ++_generation;
+    try {
+      final updated = await writeInputs!({
+        'year': report['year'],
+        'revision': report['revision'],
+        'inputs': changes,
+      });
+      if (!isClosed && id == _generation && identical(report, state.report)) {
+        emit((report: updated, failed: false));
+      }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (e.response?.statusCode == 409) {
+        throw const FormatException(
+          'A carteira ou os ajustes mudaram em outra sessão. Recarregue o ano antes de salvar.',
+        );
+      }
+      if (data is TaxData &&
+          data['code'] == 'invalid_tax_inputs' &&
+          data['message'] is String) {
+        throw FormatException(data['message'] as String);
+      }
+      throw const FormatException(
+        'Não foi possível salvar. Confira os dados e a conexão.',
+      );
+    }
+  }
+
   int _generation = 0;
   int? selectedYear;
   String failureMessage = '';

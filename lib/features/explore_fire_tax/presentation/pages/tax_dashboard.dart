@@ -12,6 +12,7 @@ class _Dashboard extends StatelessWidget {
     required this.reviewed,
     required this.total,
     required this.actions,
+    this.balance,
     required this.hasDocuments,
   });
   final num? annualSales;
@@ -19,6 +20,7 @@ class _Dashboard extends StatelessWidget {
   final int month, pending, reviewed, total;
   final ValueChanged<int> choose, switchTab;
   final Widget actions;
+  final Widget? balance;
   final bool hasDocuments;
 
   @override
@@ -129,7 +131,7 @@ class _Dashboard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Selecione um mês para conferir vendas de ações, FIIs, ETFs e BDRs. Os valores vêm do extrato.',
+                'Selecione um mês para conferir as vendas e a apuração. Os eventos societários identificados ficam separados.',
                 style: t.label,
               ),
             ],
@@ -193,8 +195,11 @@ class _Dashboard extends StatelessWidget {
             ],
           ),
         );
-        return box.maxWidth >= 900
-            ? IntrinsicHeight(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (box.maxWidth >= 900)
+              IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -204,10 +209,12 @@ class _Dashboard extends StatelessWidget {
                   ],
                 ),
               )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [calendar, const SizedBox(height: 12), workflow],
-              );
+            else
+              calendar,
+            if (balance != null) ...[const SizedBox(height: 14), balance!],
+            if (box.maxWidth < 900) ...[const SizedBox(height: 14), workflow],
+          ],
+        );
       },
     );
   }
@@ -254,7 +261,7 @@ class _MonthTile extends StatelessWidget {
         ? 'Fora do período'
         : count == 0
         ? 'Sem vendas registradas'
-        : '$count vendas · ${_money(period?["recordedBrl"])}';
+        : '$count ${count == 1 ? "venda" : "vendas"} · ${_money(period?["recordedBrl"])}';
     return Semantics(
       button: true,
       selected: chosen,
@@ -315,6 +322,7 @@ class _Resources extends StatelessWidget {
   const _Resources({required this.notice});
   final String? notice;
   static const links = {
+    'Manual do ReVar': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual',
     'Apurar com o ReVar':
         'https://www.gov.br/pt-br/servicos/apurar-imposto-sobre-renda-variavel',
     'Emitir DARF na Receita': 'https://www.gov.br/pt-br/servicos/emitir-darf-para-pagamento-de-tributos-federais',

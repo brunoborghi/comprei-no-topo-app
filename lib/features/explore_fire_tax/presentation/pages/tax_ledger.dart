@@ -340,6 +340,7 @@ class _TaxRowState extends State<_TaxRow> {
         switch (mode) {
           'common' => 'Comum',
           'day_trade' => 'Day trade',
+          'fii' => 'FIIs',
           _ => mode,
         },
       if (sales.isNotEmpty)
@@ -349,7 +350,9 @@ class _TaxRowState extends State<_TaxRow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          ticker?.isNotEmpty == true ? ticker! : row['title'],
+          ticker?.isNotEmpty == true && row['documentUrl'] == null
+              ? ticker!
+              : row['title'],
           style: t.bodySemiBold,
         ),
         if (summary.isNotEmpty) Text(summary, style: t.label),
@@ -414,6 +417,15 @@ class _TaxRowState extends State<_TaxRow> {
             Text(row['title'], style: t.labelSemiBold),
           const SizedBox(height: 4),
           Text(row['detail'], style: t.body),
+          if (row['documentUrl'] case final String url)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(LucideIcons.externalLink, size: 15),
+                label: const Text('Consultar documento'),
+                onPressed: () => openExternalArticle(context, url),
+              ),
+            ),
           for (final sale in sales)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
