@@ -370,7 +370,11 @@ final class PortfolioValuationService {
       totalInvestedBrl: totalInvested,
       totalProfitBrl: totalProfit,
       totalProfitPct: totalProfitPct,
-      costBasis: (count: comparable.length, investedBrl: comparableCost),
+      costBasis: (
+        count: comparable.length,
+        investedBrl: comparableCost,
+        ptaxCount: comparable.where((a) => a.estimatedCost).length,
+      ),
       weightedDy12mPct: effectiveWeightedDy,
       projectedAnnualDividendsBrl: effectiveProjectedDividends,
       upcomingDividendsBrl: effectiveUpcomingDividends,

@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_cost.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
@@ -534,6 +535,11 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     final rawAssets = data['assets'];
     final summaryData = data['consolidatedSummary'];
     final report = summaryData is Map ? summaryData['returns'] : null;
+    final costs = managementCosts(
+      coverage is Map && coverage['status'] == 'current' && report is Map
+          ? report
+          : null,
+    );
     final perSymbol = <String, double?>{};
     if (report is Map && report['instruments'] is List) {
       for (final instrument
@@ -568,6 +574,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
                     }
                   : item,
               ownerId,
+              costs[item['ticker']],
             ),
           );
         }
@@ -815,9 +822,42 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     );
   }
 
-  PortfolioAssetEntity _parseAsset(Map<String, dynamic> m, String fallbackUid) {
+  PortfolioAssetEntity _parseAsset(
+    Map<String, dynamic> m,
+    String fallbackUid,
+    double? managementCost,
+  ) {
     final ticker = (m['ticker'] ?? '').toString().toUpperCase();
     final balance = _toDouble(m['balanceBrl']);
+    final original = m['pricing'];
+    final estimated =
+        managementCost != null &&
+        m['currency'] == 'USD' &&
+        AssetClass.fromContract(m['assetClass']?.toString()) ==
+            AssetClass.stocksEua &&
+        original is Map &&
+        original['reason'] == 'missing_cost_fx' &&
+        original['costBrl'] == null &&
+        original['valueBrl'] is num &&
+        balance.isFinite &&
+        balance == original['valueBrl'] &&
+        _toDouble(m['quantity']) > 0;
+    if (estimated) {
+      // Only this read model is enriched. Preserve the original book and its tax basis.
+      m = {
+        ...m,
+        'investedBrl': managementCost,
+        'pricing': {
+          ...original,
+          'reason': null,
+          'costBrl': managementCost,
+          'costSource': 'ptax',
+        },
+        'variationPct': (balance - managementCost) / managementCost * 100,
+        'grossProfitBrl': balance - managementCost,
+        'grossProfitPct': (balance - managementCost) / managementCost * 100,
+      };
+    }
     final invested = _toDouble(m['investedBrl']);
     final rawCurve = m['yieldCurve'];
     YieldCurveConfig? curve;
@@ -861,6 +901,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       avgPrice: _toDouble(m['avgPrice']),
       currentPrice: _toDouble(m['currentPrice']),
       fxRate: _toDouble(m['fxRate'], fallback: 1.0),
+      fxCoverage: estimated ? FxCoverage.parcial : FxCoverage.confirmado,
       balanceBrl: balance,
       investedBrl: invested,
       priceChangePct: dailyChange ?? _toDouble(m['priceChangePct']),

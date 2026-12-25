@@ -386,7 +386,7 @@ final class PortfolioSummaryEntity extends Equatable {
   final double totalProfitPct;
 
   /// Positions with both a valuation and a known remaining cost.
-  final ({int count, double investedBrl})? costBasis;
+  final ({int count, double investedBrl, int ptaxCount})? costBasis;
   final double weightedDy12mPct;
   final double projectedAnnualDividendsBrl;
   final double upcomingDividendsBrl;

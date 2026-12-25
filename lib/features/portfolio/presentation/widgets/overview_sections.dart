@@ -144,9 +144,13 @@ class ExecutiveKpiStrip extends StatelessWidget {
     final hasResult = count > 0;
     final hasBase =
         (summary?.costBasis?.investedBrl ?? summary?.totalInvestedBrl ?? 0) > 0;
-    final reference = partial
-        ? 'Parcial · $count de $assetCount ativos'
-        : 'Var.';
+    final ptax = summary?.costBasis?.ptaxCount ?? 0;
+    final reference = [
+      if (partial) 'Parcial · $count de $assetCount ativos',
+      if (ptax > 0)
+        'Custo estimado pela PTAX em ${CntFormat.plural(ptax, "ativo", "ativos")}',
+      if (!partial && ptax == 0) 'Var.',
+    ].join(' · ');
     final isPositive = summary != null && summary.totalProfitBrl >= 0;
     final profitColor = masked
         ? c.textSecondary
@@ -231,7 +235,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
             : CntMetricChange(
                 change: masked ? null : summary.totalProfitPct,
                 child: CntMaskedValue(
-                  '$reference${partial ? " ·" : ""} ${AppFormatters.percent(summary.totalProfitPct)}',
+                  '$reference${partial || ptax > 0 ? " ·" : ""} ${AppFormatters.percent(summary.totalProfitPct)}',
                   placeholder: '$reference •••',
                   maxLines: null,
                   overflow: TextOverflow.visible,
