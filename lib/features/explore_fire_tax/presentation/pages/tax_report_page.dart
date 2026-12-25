@@ -1,10 +1,10 @@
+import 'dart:convert';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-
-import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -20,6 +20,18 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+
+import 'tax_document.dart';
+import 'tax_draft.dart';
+
+part 'tax_dashboard.dart';
+part 'tax_ledger.dart';
+part 'tax_forms.dart';
+part 'tax_scenario.dart';
 
 class TaxPeriodCard extends StatelessWidget {
   const TaxPeriodCard({super.key, this.data, this.onChanged});
@@ -54,12 +66,22 @@ class TaxPeriodCard extends StatelessWidget {
                 ),
                 if (report != null && report['version'] != null) ...[
                   const SizedBox(height: 4),
-                  Text("Versão ${report['version']}", style: t.label),
+                  Text(
+                    [
+                      if (report['asOf'] case String day) 'Até ${_date(day)}',
+                      if (report['calendar'] == null) report['version'],
+                    ].join('  ·  '),
+                    style: t.label,
+                  ),
                 ],
               ],
             ),
             SizedBox(
-              width: 188,
+              width:
+                  MediaQuery.sizeOf(context).width < 560 &&
+                      report?['calendar'] != null
+                  ? 128
+                  : 188,
               child: report == null
                   ? const CntFieldWell(
                       label: 'Ano-calendário',
@@ -83,8 +105,8 @@ class TaxPeriodCard extends StatelessWidget {
         const SizedBox(height: 16),
         if (report == null)
           const CntBone(1, 76)
-        else
-          CntNotice(type: CntNoticeType.warning, message: report['notice']),
+        else if (report['calendar'] == null)
+          Text(report['notice'], style: t.label),
       ],
     );
   }
@@ -104,36 +126,138 @@ class TaxReportPage extends StatelessWidget {
           a.snapshot.restoreId != b.snapshot.restoreId ||
           a.snapshot.transactions != b.snapshot.transactions,
       listener: (context, _) => context.read<TaxReportCubit>().load(),
-      child: const _Report(),
+      child: BlocBuilder<PortfolioBloc, PortfolioState>(
+        buildWhen: (a, b) =>
+            a.ownerId != b.ownerId ||
+            a.snapshot.revision != b.snapshot.revision ||
+            a.snapshot.importEpoch != b.snapshot.importEpoch ||
+            a.snapshot.restoreId != b.snapshot.restoreId ||
+            a.snapshot.transactions != b.snapshot.transactions,
+        builder: (_, state) => _Report(key: ObjectKey(state.snapshot)),
+      ),
     ),
   );
 }
 
 class _Report extends StatefulWidget {
-  const _Report();
+  const _Report({super.key});
   @override
   State<_Report> createState() => _ReportState();
 }
 
+String _date(String day) => day.split('-').reversed.join('/');
+String _money(Object? value) =>
+    value is num ? AppFormatters.brl(value.toDouble()) : 'A conferir';
+List<TaxData> _list(Object? data) =>
+    (data as List? ?? const []).cast<TaxData>();
+TaxData _origin(TaxData row) => row['origin'] as TaxData? ?? const {};
+const _months = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
+];
+
 class _ReportState extends State<_Report> {
-  int tab = 0;
-  Future<void> export(String name, String csv) async {
+  TaxDraft? draft;
+  bool generating = false;
+  bool get allowed => mounted && !context.read<PrivacyCubit>().state;
+  bool current(TaxData report) =>
+      allowed && identical(context.read<TaxReportCubit>().state.report, report);
+
+  void notify(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(cntSnackBar(message, type: CntNoticeType.error));
+    }
+  }
+
+  Future<void> save(
+    TaxData report,
+    String file,
+    Uint8List bytes,
+    String mime,
+  ) async {
+    if (!current(report)) return;
     try {
-      await FilePicker.saveFile(
-        fileName: name,
-        bytes: utf8.encode(csv),
-        mimeType: name.endsWith('.json') ? 'application/json' : 'text/csv',
+      await FilePicker.saveFile(fileName: file, bytes: bytes, mimeType: mime);
+    } catch (_) {
+      notify('Não foi possível salvar o arquivo.');
+    }
+  }
+
+  Future<void> pdf(TaxData report) async {
+    setState(() => generating = true);
+    try {
+      final bytes = await taxPdf(report);
+      await save(
+        report,
+        'Conferencia-IR-${report["year"]}.pdf',
+        bytes,
+        'application/pdf',
       );
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          cntSnackBar(
-            'Não foi possível salvar o arquivo.',
-            type: CntNoticeType.error,
-          ),
-        );
-      }
+      notify('Não foi possível gerar o PDF.');
+    } finally {
+      if (mounted) setState(() => generating = false);
     }
+  }
+
+  void documents(TaxData report) {
+    if (!current(report)) return;
+    final cubit = context.read<TaxReportCubit>();
+    final privacy = context.read<PrivacyCubit>();
+    final json = report['reconciliationTemplate'] as String;
+    showCntRightDrawer<void>(
+      context: context,
+      title: 'Conferir informes',
+      width: 540,
+      subtitle:
+          'Ano-calendário ${report["year"]}  ·  Exercício ${report["exercise"]}',
+      body: BlocBuilder<PrivacyCubit, bool>(
+        bloc: privacy,
+        builder: (context, hidden) =>
+            BlocBuilder<TaxReportCubit, ({TaxData? report, bool failed})>(
+              bloc: cubit,
+              builder: (ctx, state) {
+                if (hidden || !current(report)) {
+                  return const Text(
+                    'Consulta indisponível. Feche o painel e volte ao relatório.',
+                  );
+                }
+                return _Documents(
+                  initial: draft,
+                  report: report,
+                  onDraft: (value) {
+                    if (current(report)) draft = value;
+                  },
+                  download: (value) => save(
+                    report,
+                    'IRPF-${report["year"]}.json',
+                    utf8.encode(value ?? json),
+                    'application/json',
+                  ),
+                  submit: (bytes) {
+                    if (!current(report) ||
+                        ModalRoute.of(ctx)?.isCurrent != true) {
+                      return;
+                    }
+                    Navigator.of(ctx).pop();
+                    cubit.load(null, bytes);
+                  },
+                );
+              },
+            ),
+      ),
+    );
   }
 
   @override
@@ -141,15 +265,19 @@ class _ReportState extends State<_Report> {
     final cubit = context.watch<TaxReportCubit>();
     final masked = context.watch<PrivacyCubit>().state;
     final data = cubit.state.report;
-    if (data == null && cubit.state.failed) {
+    if (cubit.state.failed) {
       return Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Não foi possível conferir os dados. Reabra o relatório e verifique o arquivo e a versão da carteira.',
+              const Icon(LucideIcons.fileWarning, size: 32),
+              const SizedBox(height: 12),
+              Text(
+                cubit.failureMessage,
+                style: context.cntText.body,
+                textAlign: TextAlign.center,
               ),
               TextButton(
                 onPressed: () => cubit.load(),
@@ -161,6 +289,7 @@ class _ReportState extends State<_Report> {
       );
     }
     return ListView(
+      key: ValueKey(data?['year']),
       padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 680 ? 16 : 24),
       children: [
         if (context.findAncestorWidgetOfExactType<AppShell>() == null) ...[
@@ -170,165 +299,209 @@ class _ReportState extends State<_Report> {
         TaxPeriodCard(
           data: data,
           onChanged: (year) {
-            setState(() => tab = 0);
+            draft = null;
             cubit.load(year);
           },
         ),
-        if (data != null) ..._sections(context, data, cubit, masked),
+        if (data != null)
+          _Workspace(
+            key: ObjectKey(data),
+            report: data,
+            masked: masked,
+            onDocuments: data['reconciliationTemplate'] is String
+                ? () => documents(data)
+                : null,
+            onReset: () => cubit.load(),
+            onPdf: generating ? null : () => pdf(data),
+            onCsv: (index, csv) => save(
+              data,
+              'IRPF-${data["year"]}-$index.csv',
+              utf8.encode(csv),
+              'text/csv',
+            ),
+          ),
       ],
     );
   }
+}
 
-  List<Widget> _sections(
-    BuildContext context,
-    TaxData data,
-    TaxReportCubit cubit,
-    bool masked,
-  ) {
-    final sections = (data['sections'] as List).cast<TaxData>();
-    final current = tab < sections.length ? tab : 0;
-    final section = sections[current];
-    final rows = (section['rows'] as List).cast<TaxData>();
-    return [
-      const SizedBox(height: 16),
-      CntUnderlineTabs<int>(
-        wrap: true,
-        expand: false,
-        selected: current,
-        onChanged: (i) => setState(() => tab = i),
-        items: [
-          for (var i = 0; i < sections.length; i++)
-            (
-              id: i,
-              label: sections[i]['title'] as String,
-              count: masked ? null : (sections[i]['rows'] as List).length,
-            ),
-        ],
-      ),
-      const SizedBox(height: 12),
-      if (!masked)
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            if (data['reconciliationTemplate'] is String)
-              TextButton.icon(
-                icon: const Icon(LucideIcons.files, size: 17),
-                label: const Text('Conferir informes'),
-                onPressed: () => showCntRightDrawer<void>(
-                  context: context,
-                  title: 'Conferir informes',
-                  subtitle:
-                      "Exercício ${data['exercise']} · Versão ${data['version']}",
-                  body: Builder(
-                    builder: (sheetContext) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'Baixe o modelo, preencha os dados dos informes e selecione o arquivo preenchido para conferência.',
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () {
-                            if (!mounted ||
-                                context.read<PrivacyCubit>().state ||
-                                cubit.state.report != data) {
-                              return;
-                            }
-                            export(
-                              "IRPF-${data['year']}.json",
-                              data['reconciliationTemplate'],
-                            );
-                          },
-                          child: const Text('Baixar modelo JSON'),
-                        ),
-                        TextButton(
-                          onPressed: () async {
-                            try {
-                              final result = await FilePicker.pickFiles(
-                                type: FileType.custom,
-                                allowedExtensions: ['json'],
-                              );
-                              if (result.isEmpty) return;
-                              final bytes = await result.single.readAsBytes();
-                              if (!sheetContext.mounted ||
-                                  ModalRoute.of(sheetContext)?.isCurrent !=
-                                      true ||
-                                  !context.mounted ||
-                                  context.read<PrivacyCubit>().state ||
-                                  cubit.state.report != data) {
-                                return;
-                              }
+class _Workspace extends StatefulWidget {
+  const _Workspace({
+    super.key,
+    required this.report,
+    required this.masked,
+    required this.onDocuments,
+    required this.onPdf,
+    required this.onCsv,
+    required this.onReset,
+  });
+  final TaxData report;
+  final bool masked;
+  final VoidCallback? onDocuments, onPdf;
+  final VoidCallback onReset;
+  final void Function(int, String) onCsv;
+  @override
+  State<_Workspace> createState() => _WorkspaceState();
+}
 
-                              Navigator.of(sheetContext).pop();
-                              setState(() => tab = 0);
-                              await cubit.load(null, bytes);
-                            } catch (_) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  cntSnackBar(
-                                    'Falha ao abrir arquivo.',
-                                    type: CntNoticeType.error,
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                          child: const Text('Conferir JSON preenchido'),
-                        ),
-                      ],
+class _WorkspaceState extends State<_Workspace> {
+  late final sections = _list(widget.report['sections']);
+  late final periods = _list(widget.report['calendar']);
+  late final pending = sections.indexWhere((s) => s['title'] == 'Pendências');
+  late final reconciled = pending >= 0;
+  late int tab = reconciled && _list(sections[pending]['rows']).isNotEmpty
+      ? pending
+      : 0;
+  int month = 0;
+  final reviewed = <TaxData>{};
+  int get total => sections.fold(0, (n, s) => n + _list(s['rows']).length);
+  bool monthly(int index) =>
+      _list(sections[index]['rows']).any((e) => _origin(e)['month'] != null);
+  void switchTab(int index) => setState(() {
+    tab = index;
+    if (!monthly(index) || index == pending) month = 0;
+  });
+  void chooseMonth(int value) => setState(() {
+    month = month == value ? 0 : value;
+    if (month != 0 && !monthly(tab)) {
+      final index = sections.indexWhere(
+        (e) => e['title'] == (reconciled ? 'Operações' : 'Renda variável'),
+      );
+      tab = index < 0 ? 0 : index;
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (sections.isEmpty) {
+      return const Text('Sem seções disponíveis para este ano.');
+    }
+    final section = sections[tab];
+    final rows = _list(section['rows']);
+    final masked = widget.masked;
+    final modern = periods.isNotEmpty;
+    final cubit = context.read<TaxReportCubit>();
+    final privacy = context.read<PrivacyCubit>();
+    final simulate = cubit.simulate;
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (widget.onDocuments != null)
+          FilledButton.icon(
+            onPressed: widget.onDocuments,
+            icon: const Icon(LucideIcons.files, size: 16),
+            label: const Text('Conferir informes'),
+          ),
+        if (modern &&
+            simulate != null &&
+            (widget.report['year'] == 2025 || widget.report['year'] == 2026))
+          TextButton.icon(
+            icon: const Icon(LucideIcons.calculator, size: 16),
+            label: const Text('Simular IR'),
+            onPressed: () => showCntRightDrawer<void>(
+              context: context,
+              title: 'Simulação mensal',
+              subtitle: 'Cenário independente  ·  ${widget.report["year"]}',
+              body: BlocBuilder<PrivacyCubit, bool>(
+                bloc: privacy,
+                builder: (_, hidden) =>
+                    BlocBuilder<
+                      TaxReportCubit,
+                      ({TaxData? report, bool failed})
+                    >(
+                      bloc: cubit,
+                      builder: (_, state) =>
+                          hidden || !mounted || state.report != widget.report
+                          ? const Text('Consulta indisponível.')
+                          : _Scenario(
+                              year: widget.report['year'],
+                              last: periods.length,
+                              initial: month == 0 ? periods.length : month,
+                              simulate: simulate,
+                            ),
                     ),
-                  ),
-                ),
-              ),
-            if (rows.isNotEmpty)
-              TextButton.icon(
-                icon: const Icon(LucideIcons.download, size: 17),
-                onPressed: () =>
-                    export("IRPF-${data['year']}-$current.csv", section['csv']),
-                label: const Text('Exportar CSV'),
-              ),
-          ],
-        ),
-      const SizedBox(height: 12),
-      if (masked)
-        const CntNotice(
-          type: CntNoticeType.info,
-          message: 'Dados ocultos · Para consultar, conferir e exportar os dados, desative o modo de privacidade no ícone de olho do cabeçalho.',
-        )
-      else if (rows.isEmpty)
-        CntNotice(type: CntNoticeType.info, message: section['empty'])
-      else
-        CntPagedList<TaxData>(
-          items: rows,
-          filterKey: "${data['year']}-$tab",
-          pageSize: 10,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemBuilder: (context, row, index) => CntDataRow(
-            index: index,
-            inset: 10,
-            child: CntRecord(
-              title: Text(row['title']),
-              subtitle: Text(row['detail']),
-              trailing: TextButton.icon(
-                icon: const Icon(LucideIcons.copy, size: 16),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: row['copy']));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      cntSnackBar(
-                        'Referência copiada.',
-                        type: CntNoticeType.success,
-                      ),
-                    );
-                  }
-                },
-                label: const Text('Copiar referência'),
               ),
             ),
           ),
+        if (reconciled)
+          TextButton.icon(
+            onPressed: widget.onReset,
+            icon: const Icon(LucideIcons.undo2, size: 16),
+            label: const Text('Voltar à carteira'),
+          ),
+        if (total > 0)
+          TextButton.icon(
+            onPressed: widget.onPdf,
+            icon: const Icon(LucideIcons.fileText, size: 16),
+            label: Text(widget.onPdf == null ? 'Gerando…' : 'Relatório PDF'),
+          ),
+        if (!modern && rows.isNotEmpty)
+          TextButton(
+            onPressed: () => widget.onCsv(tab, section['csv']),
+            child: const Text('Exportar CSV'),
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!masked && modern) ...[
+          _Dashboard(
+            periods: periods,
+            hasDocuments: widget.onDocuments != null,
+            annualSales: widget.report['annualSalesBrl'],
+            month: month,
+            choose: chooseMonth,
+            reviewed: reviewed.length,
+            total: total,
+            sections: sections,
+            pending: pending,
+            switchTab: switchTab,
+            actions: actions,
+          ),
+          const SizedBox(height: 16),
+        ],
+        CntUnderlineTabs<int>(
+          wrap: true,
+          expand: false,
+          selected: tab,
+          onChanged: switchTab,
+          items: [
+            for (var i = 0; i < sections.length; i++)
+              (
+                id: i,
+                label: sections[i]['title'] as String,
+                count: masked ? null : _list(sections[i]['rows']).length,
+              ),
+          ],
         ),
-    ];
+        const SizedBox(height: 12),
+        if (masked)
+          const CntNotice(
+            type: CntNoticeType.info,
+            message: 'Dados ocultos · Desative a privacidade para consultar os registros e exportar arquivos.',
+          )
+        else ...[
+          if (!modern) actions,
+          _Ledger(
+            key: ValueKey((tab, month)),
+            rows: rows,
+            section: section,
+            month: month,
+            reviewed: reviewed,
+            onReview: (row) => setState(() {
+              if (!reviewed.add(row)) reviewed.remove(row);
+            }),
+            clearMonth: () => chooseMonth(0),
+            modern: modern,
+            export: () => widget.onCsv(tab, section['csv']),
+          ),
+          const SizedBox(height: 16),
+          _Resources(notice: modern ? widget.report['notice'] : null),
+        ],
+      ],
+    );
   }
 }
