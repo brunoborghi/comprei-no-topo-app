@@ -104,8 +104,7 @@ void main() {
     when(() => authBloc.state).thenReturn(authState);
     when(() => authBloc.stream).thenAnswer((_) => Stream.value(authState));
     when(() => portfolioBloc.state).thenReturn(const PortfolioState());
-    when(() => portfolioBloc.stream)
-        .thenAnswer((_) => const Stream.empty());
+    when(() => portfolioBloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => healthCubit.state).thenReturn(const ApiHealthState());
     when(() => healthCubit.stream).thenAnswer((_) => const Stream.empty());
 
@@ -148,17 +147,15 @@ void main() {
     expect(find.textContaining('Modo Visitante'), findsNothing);
     expect(find.textContaining('Obsidian Dark'), findsNothing);
     expect(find.textContaining('Editorial Light'), findsNothing);
-    expect(find.text('Tema grafite sóbrio'), findsOneWidget);
+    expect(find.text('Claro'), findsOneWidget);
+    expect(find.text('Escuro'), findsOneWidget);
 
     Navigator.of(tester.element(find.text('Bruno Costa'))).pop();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Abrir busca'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Alternar Tema (Grafite sóbrio / Claro)'),
-      findsOneWidget,
-    );
+    expect(find.text('Alternar tema (claro ou escuro)'), findsOneWidget);
     expect(find.textContaining('Obsidian Dark'), findsNothing);
     expect(find.textContaining('Editorial Light'), findsNothing);
     expect(find.textContaining('Modo Visitante'), findsNothing);
