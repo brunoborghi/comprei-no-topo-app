@@ -10,33 +10,50 @@ class AccountPreferenceStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message = switch (preferenceStatus) {
-      'confirmed' => 'Preferências salvas na conta.',
-      'saving' => 'Salvando preferências na conta…',
-      'failed' => 'Não foi possível salvar as preferências na conta. Confira a conexão e tente novamente.',
-      'local' => 'Preferências salvas neste dispositivo.',
-      _ => 'Nenhuma gravação de preferências confirmada nesta sessão.',
+    final c = context.cnt;
+    final t = context.cntText;
+    final (icon, color, message) = switch (preferenceStatus) {
+      'confirmed' => (
+        LucideIcons.circleCheck,
+        c.positive,
+        'Preferências salvas na conta.',
+      ),
+      'saving' => (
+        LucideIcons.cloudUpload,
+        c.primary,
+        'Salvando preferências na conta…',
+      ),
+      'failed' => (
+        LucideIcons.triangleAlert,
+        c.warning,
+        'Não foi possível salvar as preferências na conta. Confira a conexão e tente novamente.',
+      ),
+      'local' => (
+        LucideIcons.circleCheck,
+        c.textSecondary,
+        'Preferências salvas neste dispositivo.',
+      ),
+      _ => (
+        LucideIcons.cloud,
+        c.textSecondary,
+        'Nenhuma gravação de preferências confirmada nesta sessão.',
+      ),
     };
-    final text = Text(
-      message,
-      style: context.cntText.body.copyWith(color: context.cnt.textPrimary),
-    );
     return Semantics(
       liveRegion: true,
-      child: preferenceStatus == 'failed'
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  LucideIcons.triangleAlert,
-                  size: 16,
-                  color: context.cnt.warning,
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: text),
-              ],
-            )
-          : text,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(icon, size: 16, color: color),
+          Expanded(
+            child: Text(
+              message,
+              style: preferenceStatus == 'failed' ? t.body : t.label,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

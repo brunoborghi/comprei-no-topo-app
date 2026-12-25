@@ -63,12 +63,14 @@ class CntPreferenceSwitch extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.icon,
     required this.value,
     required this.onChanged,
   });
 
   final String title;
   final String? subtitle;
+  final IconData? icon;
   final bool value;
   final ValueChanged<bool>? onChanged;
 
@@ -80,6 +82,9 @@ class CntPreferenceSwitch extends StatelessWidget {
       type: MaterialType.transparency,
       child: SwitchListTile(
         contentPadding: const EdgeInsetsDirectional.only(start: 10, end: 4),
+        secondary: icon == null
+            ? null
+            : Icon(icon, size: 18, color: c.textSecondary),
         value: value,
         onChanged: onChanged,
         title: Text(

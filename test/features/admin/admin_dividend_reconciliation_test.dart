@@ -768,7 +768,11 @@ void main() {
 
     await tester.tap(find.text('Abrir conta'));
     await tester.pumpAndSettle();
-    expect(find.text('Forçar sincronização de cotações'), findsOneWidget);
+    expect(find.text('Preferências'), findsOneWidget);
+    expect(find.text('Recalcular carteira'), findsNothing);
+    await tester.tap(find.text('Carteira'));
+    await tester.pumpAndSettle();
+    expect(find.text('Atualizar cotações'), findsOneWidget);
     expect(find.text('Recalcular carteira'), findsOneWidget);
     await tester.ensureVisible(
       find.byKey(const Key('account_recalculate_portfolio_button')),
@@ -825,6 +829,8 @@ void main() {
     await tester.tap(find.text('Mais'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Conta e preferências'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Carteira'));
     await tester.pumpAndSettle();
     expect(find.text('Recalcular carteira'), findsOneWidget);
     await tester.ensureVisible(

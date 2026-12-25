@@ -879,6 +879,7 @@ Future<T?> showCntAdaptivePanel<T>({
   required WidgetBuilder builder,
   String closeLabel = 'Fechar painel',
   double width = AppLayoutTokens.drawerMinWidth,
+  double? maxWidth,
   bool useRootNavigator = true,
 }) {
   final contentKey = GlobalKey();
@@ -920,7 +921,7 @@ Future<T?> showCntAdaptivePanel<T>({
                     width: AppLayoutTokens.drawerWidth(
                       mq.size.width,
                       minimum: width,
-                    ),
+                    ).clamp(0.0, maxWidth ?? double.infinity).toDouble(),
                     height: double.infinity,
                     child: content,
                   ),
@@ -1017,6 +1018,7 @@ Future<T?> showCntRightDrawer<T>({
   required Widget body,
   Widget? footer,
   double width = AppLayoutTokens.drawerMinWidth,
+  double? maxWidth,
   bool scrollBody = true,
   bool useRootNavigator = true,
   String closeLabel = 'Fechar painel',
@@ -1172,6 +1174,7 @@ Future<T?> showCntRightDrawer<T>({
     context: context,
     builder: buildContent,
     width: width,
+    maxWidth: maxWidth,
     closeLabel: closeLabel,
     useRootNavigator: useRootNavigator,
   );

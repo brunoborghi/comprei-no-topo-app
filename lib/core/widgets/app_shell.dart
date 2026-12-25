@@ -175,7 +175,7 @@ class _AppShellState extends State<AppShell> {
               profileName: protectAccount
                   ? "Conta protegida"
                   : widget.profileName,
-              profileInitials: protectAccount ? "•" : widget.profileInitials,
+              profileInitials: protectAccount ? '' : widget.profileInitials,
               profilePhotoUrl: protectAccount ? null : widget.profilePhotoUrl,
               isAccountConnected: widget.isAccountConnected,
               isAdmin: widget.isAdmin,
@@ -667,18 +667,19 @@ class CntDesktopSidebar extends StatelessWidget {
             message: 'Conta e preferências',
             child: CntPressable(
               focusColor: context.cnt.chromeAccent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: CntRadius.panels,
               haptic: CntHapticLevel.light,
               onTap: onOpenAccountSheet,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 54),
+                constraints: const BoxConstraints(minHeight: 60),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: c.chromeBorder,
-                  borderRadius: BorderRadius.circular(10),
+                  color: c.chromeElevated,
+                  border: Border.all(color: c.chromeBorder),
+                  borderRadius: CntRadius.panels,
                 ),
                 child: Row(
                   mainAxisAlignment: showRailOnly
@@ -693,7 +694,7 @@ class CntDesktopSidebar extends StatelessWidget {
                       child: CntUserAvatar(
                         initials: profileInitials,
                         photoUrl: profilePhotoUrl,
-                        size: 32,
+                        size: 34,
                       ),
                     ),
                     if (!showRailOnly) ...[
@@ -707,7 +708,7 @@ class CntDesktopSidebar extends StatelessWidget {
                               profileName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: context.cntText.labelSemiBold.copyWith(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: c.chromeText,
@@ -731,7 +732,7 @@ class CntDesktopSidebar extends StatelessWidget {
                                         : 'Entrar com Google',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: context.cntText.micro.copyWith(
                                       fontSize: 12,
                                       color: c.chromeMuted,
                                     ),

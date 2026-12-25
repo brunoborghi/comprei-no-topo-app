@@ -227,7 +227,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
               ),
               (
                 icon: LucideIcons.eyeOff,
-                title: 'Alternar Modo Privacidade',
+                title: 'Alternar modo de privacidade',
                 subtitle: 'Ocultar ou revelar valores pessoais',
                 onTap: () {
                   context.read<PrivacyCubit>().toggle();
@@ -236,10 +236,10 @@ class _CntCommandBarState extends State<CntCommandBar> {
               ),
               (
                 icon: LucideIcons.sunMoon,
-                title: 'Alternar Tema (Grafite sóbrio / Claro)',
+                title: 'Alternar tema (claro ou escuro)',
                 subtitle: Theme.of(context).brightness == Brightness.dark
-                    ? 'Usar Claro em todas as telas'
-                    : 'Usar Grafite sóbrio em todas as telas',
+                    ? 'Usar tema claro'
+                    : 'Usar tema escuro',
                 onTap: () {
                   AuthControlSheet.toggleTheme(context);
                   Navigator.of(context).pop();
@@ -248,7 +248,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
               (
                 icon: LucideIcons.settings,
                 title: 'Conta e preferências',
-                subtitle: 'Ajustar tema, texto e preferências na nuvem',
+                subtitle: 'Aparência, acessibilidade, privacidade e carteira',
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.account);
                 },

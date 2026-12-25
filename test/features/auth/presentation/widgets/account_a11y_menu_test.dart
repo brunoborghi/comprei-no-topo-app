@@ -1,17 +1,18 @@
-import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/account_preference_status.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -89,6 +90,7 @@ void main() {
     WidgetTester tester,
     Size size, {
     bool dark = false,
+    double scale = 1,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -109,6 +111,11 @@ void main() {
           data: MediaQueryData(size: size),
           child: MaterialApp(
             theme: dark ? CntTheme.dark() : CntTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
             home: Builder(
               builder: (context) => Scaffold(
                 body: TextButton(
@@ -196,12 +203,15 @@ void main() {
       ),
     );
     await openMenu(tester, const Size(1200, 900));
-    final context = tester.element(find.text('Tema grafite sóbrio'));
+    final context = tester.element(find.text('Tema'));
     final theme = context.read<ThemeCubit>();
     final target = theme.isDark
         ? AppThemePreference.light
         : AppThemePreference.dark;
-    await tester.tap(find.text('Tema grafite sóbrio'));
+    await tester.tap(find.text(theme.isDark ? 'Escuro' : 'Claro'));
+    await tester.pumpAndSettle();
+    verifyNever(() => authBloc.add(any()));
+    await tester.tap(find.text(theme.isDark ? 'Claro' : 'Escuro'));
     await tester.pumpAndSettle();
     expect(theme.contractValue, target.value);
     verify(
@@ -217,7 +227,7 @@ void main() {
   ) async {
     await openMenu(tester, const Size(1200, 900));
 
-    expect(find.text('Tamanho de texto'), findsOneWidget);
+    expect(find.text('Tamanho do texto'), findsOneWidget);
     expect(find.text('Alto contraste'), findsOneWidget);
     expect(find.text('Reduzir movimento'), findsOneWidget);
     expect(find.text('Densidade'), findsOneWidget);
@@ -240,7 +250,7 @@ void main() {
   ) async {
     await openMenu(tester, const Size(390, 844));
 
-    expect(find.text('Tamanho de texto'), findsOneWidget);
+    expect(find.text('Tamanho do texto'), findsOneWidget);
     expect(find.text('Alto contraste'), findsOneWidget);
     expect(find.text('Reduzir movimento'), findsOneWidget);
     expect(find.text('Densidade'), findsOneWidget);
@@ -250,4 +260,112 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.getBool(A11yCubit.reduceMotionKey), isTrue);
   });
+
+  for (final size in [
+    const Size(320, 740),
+    const Size(844, 390),
+    const Size(1920, 1080),
+  ]) {
+    testWidgets('Conta com texto ampliado, máscara e abas em $size', (
+      tester,
+    ) async {
+      final session = AuthSessionEntity(
+        mode: AuthSessionMode.authenticated,
+        profile: AuthSessionEntity.guest().profile.copyWith(
+          ownerId: 'u',
+          displayName: 'Conta de teste com nome longo',
+          email: 'usuario.teste@exemplo.com',
+          photoUrl: 'invalid',
+        ),
+      );
+      when(() => authBloc.state).thenReturn(
+        AuthState(
+          status: AuthStatus.authenticated,
+          session: session,
+          preferenceStatus: 'confirmed',
+        ),
+      );
+      when(() => portfolioBloc.state).thenReturn(
+        const PortfolioState(
+          ownerId: 'u',
+          isAuthenticated: true,
+          status: PortfolioLoadStatus.ready,
+        ),
+      );
+      when(() => healthCubit.state)
+          .thenReturn(const ApiHealthState(status: HealthLoadStatus.online));
+      await openMenu(tester, size, dark: true, scale: 2);
+      Future<void> tapText(String text) async {
+        await tester.ensureVisible(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+      }
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Conta de teste com nome longo'), findsOneWidget);
+      expect(find.text('usuario.teste@exemplo.com'), findsOneWidget);
+      if (size.width >= 768) {
+        expect(
+          tester.getSize(find.byKey(const ValueKey('cnt-detail-drawer'))).width,
+          lessThanOrEqualTo(504),
+        );
+      }
+      await tapText('Modo de privacidade');
+      expect(find.text('Conta protegida'), findsOneWidget);
+      expect(find.text('usuario.teste@exemplo.com'), findsNothing);
+      expect(find.text('Conta de teste com nome longo'), findsNothing);
+      final avatar = tester.widget<CntUserAvatar>(find.byType(CntUserAvatar));
+      expect(avatar.photoUrl, isNull);
+      expect(avatar.initials, isEmpty);
+      expect(prefs.getBool(PrivacyCubit.storageKey), isTrue);
+      await tapText('Carteira');
+      expect(find.text('Online'), findsOneWidget);
+      expect(find.text('Dados carregados'), findsOneWidget);
+      expect(find.text('Tamanho do texto'), findsNothing);
+      expect(find.text('Livro'), findsNothing);
+      await tapText('Detalhes da sincronização');
+      expect(find.text('Livro'), findsOneWidget);
+      await tapText('Preferências');
+      expect(find.text('Conta protegida'), findsOneWidget);
+      await tapText('Modo de privacidade');
+      expect(find.text('usuario.teste@exemplo.com'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'A troca de conta bloqueia as ferramentas e oculta revisões de outro titular',
+    (tester) async {
+      when(() => authBloc.state).thenReturn(
+        AuthState(
+          status: AuthStatus.authenticated,
+          session: AuthSessionEntity(
+            mode: AuthSessionMode.authenticated,
+            profile: AuthSessionEntity.guest().profile.copyWith(
+              ownerId: 'novo',
+            ),
+          ),
+        ),
+      );
+      when(() => portfolioBloc.state).thenReturn(
+        const PortfolioState(
+          ownerId: 'anterior',
+          isAuthenticated: true,
+          status: PortfolioLoadStatus.ready,
+        ),
+      );
+      await openMenu(tester, const Size(1200, 900));
+      await tester.tap(find.text('Carteira'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aguardando carteira'), findsOneWidget);
+      await tester.tap(find.text('Atualizar cotações'));
+      await tester.tap(find.text('Recalcular carteira'));
+      await tester.pumpAndSettle();
+      verifyNever(() => portfolioBloc.add(any()));
+      await tester.tap(find.text('Detalhes da sincronização'));
+      await tester.pumpAndSettle();
+      expect(find.text('Livro'), findsNothing);
+    },
+  );
 }
