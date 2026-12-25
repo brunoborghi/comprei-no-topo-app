@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -64,7 +65,9 @@ class AuthLoginGate extends StatelessWidget {
               : const Duration(milliseconds: 280),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
-          child: activeView,
+          child: (state.isAuthenticated && !state.isForbidden) || state.isBusy
+              ? activeView
+              : CntWebRefresh(key: activeView.key, child: activeView),
         );
       },
     );

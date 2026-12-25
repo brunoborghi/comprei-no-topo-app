@@ -30,7 +30,9 @@ class AdminPanelPage extends StatelessWidget {
     final isAdmin =
         account.isAdmin && account.isAuthenticated && !account.isForbidden;
     if (!isAdmin) {
-      return _AdminRestrictedView();
+      return Center(
+        child: SingleChildScrollView(child: _AdminRestrictedView()),
+      );
     }
 
     return MultiBlocProvider(

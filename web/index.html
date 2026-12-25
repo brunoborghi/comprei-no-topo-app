@@ -55,6 +55,10 @@
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+    /* On compact layouts Flutter handles the gesture inside the active page. */
+    @media (width < 1200px) {
+      html, body { overscroll-behavior-y: contain; }
+    }
     #cnt-preloader {
       position: fixed;
       inset: 0;

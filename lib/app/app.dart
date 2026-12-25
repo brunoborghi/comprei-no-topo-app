@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -73,8 +74,10 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
               final profile = state.session.profile;
               context.read<ThemeCubit>().syncFromProfile(profile.theme.value);
-              // A preference save must never reveal the current position.
-              context.read<PrivacyCubit>().setMasked(profile.startMasked);
+              // A pull reload must never reveal a previously masked balance.
+              context.read<PrivacyCubit>().setMasked(
+                consumeMaskedReload() || profile.startMasked,
+              );
               context.read<A11yCubit>().syncFromProfile(
                 textScale: profile.textScale,
                 highContrast: profile.highContrast,

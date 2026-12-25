@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -99,7 +100,7 @@ class _AppShellState extends State<AppShell> {
 
     final branch = ShellOverlayScope(
       covered: ModalRoute.isCurrentOf(context) == false,
-      child: widget.body,
+      child: CntWebRefresh(child: widget.body),
     );
     final openSearch =
         widget.onOpenCommandSearch ?? () => _openQuickJump(context);

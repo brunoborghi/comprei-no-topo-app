@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -112,7 +113,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
           if (summary == null) {
             if (state.readFailed ||
                 state.status == PortfolioLoadStatus.failure) {
-              return recovery(stale: false);
+              return SingleChildScrollView(child: recovery(stale: false));
             }
             if (state.summary != null &&
                 state.snapshot.assets.isEmpty &&
@@ -129,6 +130,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
           }
 
           return RefreshIndicator.noSpinner(
+            // In the compact web shell the outer gesture reloads the document.
+            notificationPredicate: (notice) =>
+                !(inShell && CntWebRefresh.enabled(context)) &&
+                defaultScrollNotificationPredicate(notice),
             onRefresh: refresh,
             child: LayoutBuilder(
               builder: (context, constraints) {
