@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../domain/services/stock_income.dart';
+import '../../domain/services/payment_reconciliation.dart';
 
 import 'package:comprei_no_topo_app/features/dividends/domain/services/consolidated_transactions.dart';
 
@@ -66,6 +66,8 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
   int _generation = 0;
+  List<PaymentLine> paymentLines = const [];
+  String referenceThrough = '';
   Map? _evidence;
   List<PortfolioTransactionEntity> _ledger = const [];
   List<PortfolioTransactionEntity> get ledger => _ledger;
@@ -295,12 +297,19 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     String? eventsError,
   }) {
     final eventsMap = corporateEventsByTicker ?? state.corporateEventsByTicker;
-    final effectiveTx = _ledger = withStockPayments(
+    final entries = _bffDividendsSummary?.entries;
+    final report = reconcileIncome(
       _mergeEventsIntoTransactions(eventsMap),
       _evidence,
       _bffDividendsSummary?.incomeBook,
       now ?? _asOf,
+      truncatedAt: entries != null && entries.length >= 500
+          ? entries.last.date
+          : null,
     );
+    paymentLines = report.lines;
+    referenceThrough = report.through;
+    final effectiveTx = _ledger = report.ledger;
     final analysisYear = _selectedYear ?? (now ?? _asOf).year;
     final summary = _analyticsService.computeSummary(
       assets: _assets,

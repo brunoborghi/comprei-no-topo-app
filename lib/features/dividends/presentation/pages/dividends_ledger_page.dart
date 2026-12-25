@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 
 import 'ledger_panel.dart';
+import '../widgets/payment_reconciliation_card.dart';
 import '../widgets/stock_income_card.dart';
 import '../widgets/dividend_payers_card.dart';
 import '../widgets/income_heatmap.dart';
@@ -464,6 +465,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   const SizedBox(height: 16),
 
                   if (_subTab == _DividendsSubTab.analise) ...[
+                    if (!isMasked && cubit.paymentLines.isNotEmpty)
+                      PaymentReconciliationCard(
+                        key: ValueKey(_year),
+                        lines: cubit.paymentLines,
+                        year: _year,
+                        through: cubit.referenceThrough,
+                      ),
                     StockIncomeCard(
                       ledger: allTransactions,
                       year: _year,
