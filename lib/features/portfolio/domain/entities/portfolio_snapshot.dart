@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:equatable/equatable.dart';
+
 import 'management_report.dart';
 
 final class MonthlyWealthPointEntity extends Equatable {
@@ -365,6 +366,7 @@ final class PortfolioSummaryEntity extends Equatable {
     required this.totalInvestedBrl,
     required this.totalProfitBrl,
     required this.totalProfitPct,
+    this.costBasis,
     required this.weightedDy12mPct,
     required this.projectedAnnualDividendsBrl,
     this.upcomingDividendsBrl = 0.0,
@@ -382,6 +384,9 @@ final class PortfolioSummaryEntity extends Equatable {
   final double totalInvestedBrl;
   final double totalProfitBrl;
   final double totalProfitPct;
+
+  /// Positions with both a valuation and a known remaining cost.
+  final ({int count, double investedBrl, int ptaxCount})? costBasis;
   final double weightedDy12mPct;
   final double projectedAnnualDividendsBrl;
   final double upcomingDividendsBrl;
@@ -400,6 +405,7 @@ final class PortfolioSummaryEntity extends Equatable {
     totalInvestedBrl,
     totalProfitBrl,
     totalProfitPct,
+    costBasis,
     weightedDy12mPct,
     projectedAnnualDividendsBrl,
     upcomingDividendsBrl,

@@ -131,6 +131,7 @@ final class PortfolioAssetEntity extends Equatable {
   bool get hasPricingGap =>
       pricing != null &&
       (pricing!['valueBrl'] == null || pricing!['costBrl'] == null);
+  bool get estimatedCost => pricing?['costSource'] == 'ptax';
   bool get estimatedValuation =>
       !hasPricingGap &&
       const {'curve', 'monthly_close'}.contains(pricing?['method']);
@@ -164,6 +165,7 @@ final class PortfolioAssetEntity extends Equatable {
     String two(int n) => n.toString().padLeft(2, '0');
     return [
       reason,
+      if (estimatedCost) 'Custo estimado pela PTAX de venda',
       if (date != null)
         '${two(date.day)}/${two(date.month)}/${date.year}${raw.contains('T') ? ' às ${two(date.hour)}:${two(date.minute)} (local)' : ''}',
       'BRL',
