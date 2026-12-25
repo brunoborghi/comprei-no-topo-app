@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -45,6 +46,8 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
   final _codeCtrl = TextEditingController();
   final _institutionCtrl = TextEditingController();
   final _rateCtrl = TextEditingController(text: '6,5');
+  final _codeFocus = FocusNode(debugLabel: 'Código do produto');
+  bool _duplicate = false;
   String? _savingId;
   bool _nameEdited = false;
   bool get _validRate {
@@ -59,6 +62,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _codeFocus.dispose();
     _codeCtrl.dispose();
     _institutionCtrl.dispose();
     _rateCtrl.dispose();
@@ -97,13 +101,8 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
     if (context.read<PortfolioBloc>().state.snapshot.customProducts.any(
       (p) => p.code.trim().toUpperCase() == code,
     )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Código já cadastrado. Use um código diferente para cada contrato.',
-          ),
-        ),
-      );
+      setState(() => _duplicate = true);
+      focusInvalidField(_codeFocus);
       return;
     }
     final now = DateTime.now();
@@ -137,8 +136,10 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: isDesktop
-            ? const BorderRadius.horizontal(left: Radius.circular(20))
-            : const BorderRadius.vertical(top: Radius.circular(24)),
+            ? const BorderRadius.horizontal(
+                left: Radius.circular(CntRadius.overlay),
+              )
+            : CntRadius.sheets,
         border: Border.all(color: c.borderSubtle, width: 1),
       ),
       child: Column(
@@ -190,6 +191,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                   setState(() {
                     _savingId = null;
                     _nameEdited = false;
+                    _duplicate = false;
                     _nameCtrl.clear();
                     _codeCtrl.clear();
                     _institutionCtrl.clear();
@@ -219,7 +221,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: c.elevated.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: CntRadius.cards,
                           border: Border.all(color: c.borderSubtle, width: 1),
                         ),
                         child: Column(
@@ -233,12 +235,10 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                   color: c.accent,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  'Cadastrar novo produto customizado',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: c.textPrimary,
+                                Expanded(
+                                  child: Text(
+                                    'Cadastrar novo produto customizado',
+                                    style: context.cntText.bodySemiBold,
                                   ),
                                 ),
                               ],
@@ -256,7 +256,11 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                               child: TextField(
                                 controller: _nameCtrl,
                                 textInputAction: TextInputAction.next,
-                                onChanged: (_) => setState(() {}),
+                                onChanged: (_) => setState(() {
+                                  if (_codeCtrl.text.trim().isEmpty) {
+                                    _duplicate = false;
+                                  }
+                                }),
                                 style: context.cntText.body,
                                 decoration: CntFieldWell.innerDecoration(
                                   context,
@@ -269,9 +273,18 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                             CntFieldPair(
                               first: CntFieldWell(
                                 label: 'Código / Apelido',
+                                errorText: _duplicate
+                                    ? 'Código já cadastrado. Use um código diferente para cada contrato.'
+                                    : null,
                                 hint: 'Opcional',
                                 child: TextField(
                                   controller: _codeCtrl,
+                                  focusNode: _codeFocus,
+                                  onChanged: (_) {
+                                    if (_duplicate) {
+                                      setState(() => _duplicate = false);
+                                    }
+                                  },
                                   textInputAction: TextInputAction.next,
                                   textCapitalization:
                                       TextCapitalization.characters,
@@ -439,11 +452,9 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                 style: context.cntText.micro,
                               ),
                             if (state.errorMessage != null)
-                              Text(
-                                'Confira os dados da carteira antes de tentar novamente.',
-                                style: context.cntText.label.copyWith(
-                                  color: c.negative,
-                                ),
+                              const CntNotice(
+                                type: CntNoticeType.error,
+                                message: 'Confira os dados da carteira antes de tentar novamente.',
                               ),
                             const SizedBox(height: 10),
                             FilledButton.icon(

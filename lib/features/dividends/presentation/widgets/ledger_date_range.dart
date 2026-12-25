@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/services.dart';
@@ -151,21 +152,13 @@ class _DateInputState extends State<_DateInput> {
 
   Future<void> pick() async {
     FocusScope.of(context).unfocus();
-    final day = await showDatePicker(
+    final day = await showCntCalendar(
       context: context,
       initialDate: LedgerDateRange.parse(widget.value) ?? DateTime.now(),
       firstDate: DateTime(1),
       lastDate: DateTime(9999, 12, 31),
       initialEntryMode: DatePickerEntryMode.calendarOnly,
       helpText: widget.label == 'De' ? 'Data inicial' : 'Data final',
-      cancelText: 'Cancelar',
-      confirmText: 'Selecionar',
-      builder: (context, child) => Localizations.override(
-        context: context,
-        locale: const Locale('pt', 'BR'),
-        delegates: GlobalMaterialLocalizations.delegates,
-        child: child,
-      ),
     );
     if (mounted && day != null) widget.onChanged(LedgerDateRange.format(day));
   }

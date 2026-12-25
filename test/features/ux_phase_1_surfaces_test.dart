@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
@@ -398,6 +399,45 @@ void main() {
       verifyNever(() => bloc.add(any()));
     });
   }
+
+  testWidgets('Código já cadastrado recebe foco e limpa o aviso ao corrigir', (
+    tester,
+  ) async {
+    size(tester, 390, 790);
+    final bloc = portfolio();
+    final product = CustomProductEntity(
+      id: 'p1',
+      ownerId: 'fixture',
+      code: 'ABC',
+      name: 'Fundo teste',
+      category: 'Fundo',
+      institution: 'Instituição teste',
+      curveType: YieldCurveType.ipcaPlus,
+      rateValue: 5.2,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    when(() => bloc.state).thenReturn(
+      initial.copyWith(snapshot: PortfolioSnapshot(customProducts: [product])),
+    );
+    await host(tester, bloc, const CustomProductsOverlay());
+    await tester.enterText(field('Nome do produto'), 'Outro produto');
+    final code = field('Código / Apelido');
+    await tester.enterText(code, 'abc');
+    await tester.pumpAndSettle();
+    final save = find.text('Salvar produto no catálogo');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Código já cadastrado.'), findsOneWidget);
+    expect(tester.widget<TextField>(code).focusNode!.hasFocus, isTrue);
+    expect(code.hitTestable(), findsOneWidget);
+    await tester.enterText(code, 'ABC2');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Código já cadastrado.'), findsNothing);
+    verifyNever(() => bloc.add(any()));
+  });
 
   testWidgets('New product starts clean after a saved product', (tester) async {
     size(tester, 390, 844);

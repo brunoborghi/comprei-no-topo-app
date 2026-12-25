@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -860,6 +861,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (ctx) => CntActionDialog(
+        icon: LucideIcons.slidersHorizontal,
         title: 'Editar valores',
         content: Form(
           key: key,
@@ -1082,18 +1084,10 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               onChangeEnd: (v) => _commitToCubit(draft.copyWith(swrPct: v)),
             ),
             const SizedBox(height: 6),
-            Material(
-              color: Colors.transparent,
-              child: SwitchListTile(
-                value: _compareScenarios,
-                onChanged: (v) => setState(() => _compareScenarios = v),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(
-                  'Comparar 3 cenários no gráfico',
-                  style: t.label.copyWith(color: context.cnt.textPrimary),
-                ),
-              ),
+            CntPreferenceSwitch(
+              title: 'Comparar 3 cenários no gráfico',
+              value: _compareScenarios,
+              onChanged: (v) => setState(() => _compareScenarios = v),
             ),
           ],
         ],

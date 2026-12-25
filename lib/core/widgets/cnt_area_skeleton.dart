@@ -61,7 +61,11 @@ class CntAreaSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final animate = !paused && !MediaQuery.disableAnimationsOf(context);
+    final animate =
+        !paused &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    final description = label ?? 'Carregando ${area!.title}';
     final content = child != null
         ? KeyedSubtree(key: const Key('cnt-list-skeleton'), child: child!)
         : LayoutBuilder(
@@ -72,7 +76,7 @@ class CntAreaSkeleton extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (int i = 0; i < rows; i++) ...[
-                    _PlaceholderRow(area: area!, wide: wide),
+                    _PlaceholderRow(area: area!, wide: wide, index: i),
                     Divider(height: 1, color: c.borderSubtle),
                   ],
                 ],
@@ -80,9 +84,10 @@ class CntAreaSkeleton extends StatelessWidget {
             },
           );
     return CntRefreshMark(
-      label: label ?? 'Carregando ${area!.title}',
+      label: description,
       child: Semantics(
-        label: label ?? 'Carregando ${area!.title}',
+        container: true,
+        label: description,
         liveRegion: true,
         excludeSemantics: true,
         child: !animate
@@ -94,7 +99,7 @@ class CntAreaSkeleton extends StatelessWidget {
                 builder: (context, value, frame) {
                   final opacity =
                       1 -
-                      .46 *
+                      (c.highContrast ? .15 : .34) *
                           Curves.easeInOut.transform(
                             1 - ((value % 2) - 1).abs(),
                           );
@@ -122,9 +127,14 @@ class _BonePulse extends InheritedWidget {
 }
 
 class _PlaceholderRow extends StatelessWidget {
-  const _PlaceholderRow({required this.area, required this.wide});
+  const _PlaceholderRow({
+    required this.area,
+    required this.wide,
+    required this.index,
+  });
   final SkeletonArea area;
   final bool wide;
+  final int index;
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -138,21 +148,25 @@ class _PlaceholderRow extends StatelessWidget {
     };
     final stacked = scale > 1.3;
     final compact = !wide && count > 1;
-    final color = context.cnt.textPrimary.withValues(alpha: .16);
-    Widget shape(double width, double height, [double radius = 2]) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
+    // Vary the line lengths without changing the final row height or
+    // alignment. This pattern stays stable when the widget rebuilds.
+    final rhythm = const [1.0, .78, .92, .68, .86][index % 5];
+    final color = CntSkeleton.fill(context.cnt);
+    Widget shape(double width, double height, {bool secondary = false}) =>
+        Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: secondary ? color.withValues(alpha: color.a * .74) : color,
+            borderRadius: CntRadius.smallCorners,
+          ),
+        );
     Widget bar(double width, {bool small = false, bool end = false}) =>
         SizedBox(
           height: (small ? 18 : 22) * scale,
           child: Align(
             alignment: end ? Alignment.centerRight : Alignment.centerLeft,
-            child: shape(width, (small ? 9 : 13) * scale),
+            child: shape(width, (small ? 9 : 13) * scale, secondary: small),
           ),
         );
     return Padding(
@@ -162,10 +176,12 @@ class _PlaceholderRow extends StatelessWidget {
           Row(
             children: [
               if (!news) ...[
-                shape(
-                  40 * scale,
-                  40 * scale,
-                  area == SkeletonArea.calendar ? 6 : 20 * scale,
+                CntSkeleton(
+                  width: 40 * scale,
+                  height: 40 * scale,
+                  radius: area == SkeletonArea.calendar
+                      ? CntRadius.compact
+                      : CntRadius.panel,
                 ),
                 const SizedBox(width: 12),
               ],
@@ -173,9 +189,9 @@ class _PlaceholderRow extends StatelessWidget {
                 flex: 2,
                 child: Column(
                   children: [
-                    bar(news ? 620 : 72),
-                    if (news) bar(wide ? 310 : 190),
-                    bar(news ? 180 : 118, small: true),
+                    bar(news ? 620 : 72 * rhythm),
+                    if (news) bar((wide ? 310 : 190) * rhythm),
+                    bar((news ? 180 : 118) * rhythm, small: true),
                   ],
                 ),
               ),
@@ -185,7 +201,7 @@ class _PlaceholderRow extends StatelessWidget {
                     flex: compact ? 2 : 1,
                     child: Padding(
                       padding: const EdgeInsets.only(left: 8),
-                      child: bar(74, end: true),
+                      child: bar(74 * rhythm, end: true),
                     ),
                   ),
             ],
@@ -224,9 +240,7 @@ class CntBone extends StatelessWidget {
     child: Container(
       height: height,
       decoration: BoxDecoration(
-        color: context.cnt.textPrimary.withValues(
-          alpha: .12 * _BonePulse.of(context),
-        ),
+        color: CntSkeleton.fill(context.cnt, opacity: _BonePulse.of(context)),
         borderRadius: CntRadius.smallCorners,
       ),
     ),

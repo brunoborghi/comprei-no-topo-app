@@ -118,9 +118,13 @@ class CntActionDialog extends StatelessWidget {
     required this.title,
     required this.content,
     required this.primary,
+    this.icon = LucideIcons.messageCircleQuestionMark,
+    this.destructive = false,
   });
 
   final String title;
+  final IconData icon;
+  final bool destructive;
   final Widget content;
   final Widget primary;
 
@@ -128,17 +132,12 @@ class CntActionDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
+    final accent = destructive ? c.negative : c.primary;
     return Dialog(
       backgroundColor: c.card,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: CntRadius.cards,
-        side: BorderSide(
-          color: c.highContrast ? c.borderStrong : c.borderSubtle,
-        ),
-      ),
       child: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -147,14 +146,42 @@ class CntActionDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                header: true,
-                namesRoute: true,
-                child: Text(title, style: t.sectionTitle),
+              Row(
+                spacing: 12,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: destructive ? c.negativeSoft : c.primarySoft,
+                      borderRadius: CntRadius.panels,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Icon(icon, color: accent, size: 20),
+                    ),
+                  ),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      namesRoute: true,
+                      child: Text(
+                        title,
+                        style: t.sectionTitle.copyWith(
+                          fontSize: 18,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              DefaultTextStyle(style: t.body, child: content),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
+              DefaultTextStyle(
+                style: t.body.copyWith(height: 1.5),
+                child: content,
+              ),
+              const SizedBox(height: 18),
+              const Divider(),
+              const SizedBox(height: 14),
               CntActionBar(
                 secondary: CntCancelButton(
                   onPressed: () => Navigator.pop(context, false),

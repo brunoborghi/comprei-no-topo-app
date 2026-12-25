@@ -8,6 +8,7 @@ class DumpsHubTab extends StatelessWidget {
     return await showDialog<bool>(
           context: context,
           builder: (ctx) => CntActionDialog(
+            icon: LucideIcons.database,
             title: 'Alterar dados compartilhados?',
             content: Text(message),
             primary: FilledButton.icon(
@@ -68,10 +69,9 @@ class DumpsHubTab extends StatelessWidget {
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Falha ao abrir o arquivo. Confira o formato e tente novamente.",
-            ),
+          cntSnackBar(
+            "Falha ao abrir o arquivo. Confira o formato e tente novamente.",
+            type: CntNoticeType.error,
           ),
         );
       }

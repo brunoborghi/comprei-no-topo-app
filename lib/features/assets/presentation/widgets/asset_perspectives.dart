@@ -370,6 +370,9 @@ class PositionOrderMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<PositionOrder>(
     tooltip: 'Ordenar posições',
+    requestFocus: true,
+    offset: const Offset(0, 4),
+    style: CntActionStyles.of(context, CntActionKind.icon),
     icon: const Icon(LucideIcons.arrowDownUp, size: 18),
     color: context.cnt.card,
     onSelected: onSort,
@@ -379,10 +382,20 @@ class PositionOrderMenu extends StatelessWidget {
           value: field,
           child: Row(
             children: [
-              Expanded(child: Text(field.label, style: context.cntText.body)),
+              Expanded(
+                child: Text(
+                  field.label,
+                  style: field == order
+                      ? context.cntText.bodySemiBold.copyWith(
+                          color: context.cnt.primary,
+                        )
+                      : context.cntText.body,
+                ),
+              ),
               if (field == order)
                 Icon(
                   descending ? LucideIcons.arrowDown : LucideIcons.arrowUp,
+                  semanticLabel: descending ? 'Decrescente' : 'Crescente',
                   size: 16,
                   color: context.cnt.primary,
                 ),

@@ -55,13 +55,9 @@ class CntFilterMenu<T> extends StatelessWidget {
     final outline = c.highContrast ? c.borderStrong : c.borderSubtle;
     return PopupMenuButton<MapEntry<T, String>>(
       tooltip: tooltip,
-      color: c.card,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: CntRadius.panels,
-        side: BorderSide(color: outline),
-      ),
-      position: PopupMenuPosition.under,
+      requestFocus: true,
+      borderRadius: CntRadius.panels,
+      offset: const Offset(0, 4),
       onSelected: (entry) => onSelected(entry.key),
       itemBuilder: (_) => [
         for (final entry in options.entries)
@@ -76,32 +72,51 @@ class CntFilterMenu<T> extends StatelessWidget {
             ),
           ),
       ],
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 12,
-          vertical: 8,
-        ),
-        constraints: const BoxConstraints(minHeight: 44),
-        decoration: BoxDecoration(
-          color: active ? c.primarySoft : c.fieldWell,
-          borderRadius: CntRadius.panels,
-          border: Border.all(color: active ? c.primary : outline),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: compact ? 4 : 8,
-          children: [
-            if (icon != null)
-              Icon(icon, size: 16, color: active ? c.accent : c.textSecondary),
-            Flexible(
-              child: Text(
-                options[selected]!,
-                style: style.copyWith(color: active ? c.accent : c.textPrimary),
-              ),
+      child: Builder(
+        builder: (inner) {
+          // Listen to the popup's own focus node. The contents stay a single
+          // keyboard target and the 2 dp stroke never moves the label.
+          final focused = Focus.maybeOf(inner)?.hasFocus ?? false;
+          return Container(
+            foregroundDecoration: focused
+                ? BoxDecoration(
+                    borderRadius: CntRadius.panels,
+                    border: Border.all(color: c.focus, width: 2),
+                  )
+                : null,
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 12,
+              vertical: 8,
             ),
-            Icon(LucideIcons.chevronDown, size: 15, color: c.textSecondary),
-          ],
-        ),
+            constraints: const BoxConstraints(minHeight: 44),
+            decoration: BoxDecoration(
+              color: active ? c.primarySoft : c.fieldWell,
+              borderRadius: CntRadius.panels,
+              border: Border.all(color: active ? c.primary : outline),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: compact ? 4 : 8,
+              children: [
+                if (icon != null)
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: active ? c.accent : c.textSecondary,
+                  ),
+                Flexible(
+                  child: Text(
+                    options[selected]!,
+                    style: style.copyWith(
+                      color: active ? c.accent : c.textPrimary,
+                    ),
+                  ),
+                ),
+                Icon(LucideIcons.chevronDown, size: 15, color: c.textSecondary),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
+
 import 'composer_summary.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -560,12 +562,10 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                                   final current =
                                       DateTime.tryParse(_dateCtrl.text) ??
                                       DateTime.now();
-                                  final picked = await showDatePicker(
+                                  final picked = await showCntCalendar(
                                     context: context,
-                                    helpText: 'Selecione a data do lançamento',
-                                    cancelText: 'Cancelar',
+                                    helpText: 'Lançamento',
                                     confirmText: 'Confirmar',
-                                    fieldLabelText: 'Data',
                                     initialDate: current,
                                     firstDate: DateTime(2000),
                                     lastDate: DateTime(2100),
