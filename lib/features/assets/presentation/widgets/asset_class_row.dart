@@ -209,7 +209,11 @@ class AssetClassRow extends StatelessWidget {
             if (!masked) ...[
               Flexible(
                 child: SizedBox(
-                  width: wide ? 128 : 54,
+                  width: wide
+                      ? 128
+                      : width < 360
+                      ? 34
+                      : 54,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
@@ -237,7 +241,7 @@ class AssetClassRow extends StatelessWidget {
             ),
           ],
         );
-        final narrow = width < 336;
+        final narrow = width < 292;
         return Semantics(
           expanded: expanded,
           child: CntPressable(
@@ -290,7 +294,10 @@ class AssetClassRow extends StatelessWidget {
                             Wrap(
                               spacing: 10,
                               runSpacing: 4,
-                              children: [variation, profitability],
+                              children: [
+                                variation,
+                                if (classReturn != null) profitability,
+                              ],
                             ),
                           ],
                         ),

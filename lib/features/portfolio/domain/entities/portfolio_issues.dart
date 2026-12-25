@@ -3,122 +3,138 @@ import 'portfolio_snapshot.dart';
 enum ReviewArea { position, ledger, income }
 
 enum IssueKind {
-  rdb(
-    'Saldo dos RDBs a conferir',
-    'A referência inicial vem do Investidor 10. Os saldos podem diferir do banco.',
-    'Compare os saldos e os resgates com o extrato do banco antes de fazer ajustes.',
+  unconfirmed(
+    'Confirme o último lançamento',
+    'Ainda não recebemos a confirmação de que a operação foi salva.',
+    'Procure a operação no extrato da carteira pela data, pelo ativo e pelo valor.',
     ReviewArea.ledger,
+    secondStep: 'Se ela já aparecer, não envie de novo. Se não aparecer, atualize a carteira antes de tentar novamente.',
+  ),
+  rdb(
+    'Confira o saldo do RDB',
+    'As aplicações e os resgates vieram do Investidor 10. O saldo estimado pode diferir do extrato do Nubank.',
+    'Localize a aplicação no extrato do banco e anote o saldo na mesma data.',
+    ReviewArea.ledger,
+    secondStep: 'Compare as aplicações e os resgates com os da carteira. Verifique se falta algum lançamento.',
   ),
   quoteDate(
-    'Último preço utilizado',
-    'A rentabilidade pode usar preços de dias anteriores. Isso também acontece em feriados e fins de semana.',
-    'Aguarde a atualização dos fechamentos. A data mais recente pode variar por ativo.',
+    'Último preço disponível',
+    'A carteira usou o fechamento anterior para calcular parte da rentabilidade.',
+    'Isso pode acontecer em fins de semana e feriados. A data do fechamento varia por ativo.',
     null,
     automatic: true,
   ),
   withdrawal(
-    'Resgate acima do saldo conhecido',
-    'O saldo deste investimento pode estar incompleto.',
-    'Confira no extrato se todas as aplicações e os resgates foram importados. Verifique também as datas.',
+    'Resgate maior que o saldo registrado',
+    'O saldo pode ser uma estimativa. Também pode faltar uma aplicação anterior ou haver um resgate em duplicidade.',
+    'No extrato do banco, localize o resgate e confira a data e o valor.',
     ReviewArea.ledger,
+    secondStep: 'Compare com o extrato da carteira. Os resgates aparecem como vendas e as aplicações, como compras. Limpe os filtros para ver meses anteriores.',
   ),
   contract(
-    'Investimentos com o mesmo código',
-    'Contratos diferentes podem estar agrupados na mesma posição.',
-    'Confira o vencimento e a taxa de cada aplicação e separe os contratos na origem.',
+    'Confira as aplicações com o mesmo código',
+    'A carteira pode ter somado contratos diferentes em uma só posição.',
+    'Compare a taxa e a data de vencimento de cada contrato com os dados da posição.',
     ReviewArea.position,
+    secondStep: 'Se forem contratos distintos, separe os registros na origem dos dados.',
   ),
   terms(
-    'Faltam dados da aplicação',
-    'Sem a taxa contratada, o saldo atualizado pode ficar de fora.',
-    'Abra a posição e confira o indexador e a taxa. Se preferir, informe o saldo do extrato.',
+    'Complete os dados da aplicação',
+    'Sem a taxa contratada, a carteira pode deixar de incluir o saldo atualizado.',
+    'Consulte o comprovante da aplicação e localize a taxa e o índice de referência.',
     ReviewArea.position,
+    secondStep: 'Confira esses dados na posição ou informe o saldo que aparece no extrato.',
   ),
   maturity(
-    'Aplicação vencida',
-    'O vencimento chegou e ainda há saldo na carteira.',
-    'Confira se houve resgate ou renovação e verifique o lançamento no extrato.',
+    'Confira o destino da aplicação vencida',
+    'O prazo da aplicação terminou, mas ainda há saldo na carteira.',
+    'Consulte o banco para saber se houve resgate ou renovação.',
     ReviewArea.ledger,
+    secondStep: 'Confira se a operação aparece no extrato da carteira com a mesma data e o mesmo valor.',
   ),
   conversion(
-    'Conversão incompleta',
-    'A troca de um ativo por outro pode parecer uma compra ou venda.',
-    'Confira no extrato a saída do ativo antigo e a entrada do novo na mesma data.',
+    'Confira a troca de ativos',
+    'Se faltar uma das movimentações, a troca pode aparecer como uma compra ou uma venda.',
+    'Veja no extrato da corretora a data da troca e os códigos dos dois ativos.',
     ReviewArea.ledger,
+    secondStep: 'Localize na carteira a saída do ativo antigo e a entrada do novo na mesma data.',
   ),
   transaction(
-    'Movimentação a confirmar',
-    'Uma operação ainda precisa de conferência.',
-    'Confira o lançamento antes de reenviar para evitar duplicidade.',
+    'Confira a movimentação pendente',
+    'A carteira ainda não confirmou a operação. Repetir o lançamento pode duplicar o valor.',
+    'Compare a data e o valor do lançamento com o extrato da instituição.',
     ReviewArea.ledger,
+    secondStep: 'Se o lançamento já estiver registrado, não o envie novamente.',
   ),
   paymentReview(
-    'Proventos para conferir',
-    'Há pagamentos que precisam de confirmação.',
-    'Compare a data e o valor líquido com o extrato da corretora. Não registre novamente um crédito já lançado.',
+    'Confira o pagamento de proventos',
+    'Faltam informações para confirmar o crédito na carteira.',
+    'Localize o crédito no extrato da corretora e anote a data e o valor líquido.',
     ReviewArea.income,
+    secondStep: 'Compare com o valor registrado na carteira. Se o crédito já constar, não o lance novamente.',
   ),
   fx(
     'Câmbio em atualização',
-    'O custo ou o valor em reais pode ficar incompleto.',
-    'Aguarde a cotação de câmbio. Se a data da operação estiver errada, corrija o lançamento.',
+    'Falta a cotação da moeda para calcular o custo ou o saldo em reais.',
+    'A conversão depende do câmbio da data da operação. Só corrija a data se ela estiver diferente do extrato.',
     ReviewArea.ledger,
     automatic: true,
   ),
   price(
-    'Cotação ou taxa em atualização',
-    'A posição pode estar sem preço ou com um valor estimado.',
-    'Aguarde a próxima atualização. Você não precisa lançar uma nova compra.',
+    'Cotações e taxas em atualização',
+    'Quando falta um preço ou uma taxa, o saldo pode aparecer como estimado ou indisponível.',
+    'Aguarde a atualização dos dados. Não é preciso registrar outra compra.',
     ReviewArea.position,
     automatic: true,
   ),
   incomeDate(
     'Proventos sem data de pagamento',
-    'Conhecemos o evento, mas ainda falta a data do crédito. A data listada é a data de referência.',
-    'Aguarde a confirmação da fonte. Isso não significa que o pagamento esteja atrasado.',
+    'O evento já foi anunciado, mas a fonte ainda não confirmou quando o dinheiro será creditado.',
+    'A data de referência identifica o evento. Ela não indica atraso no pagamento.',
     ReviewArea.income,
     automatic: true,
   ),
   cdi(
     'CDI ainda não publicado',
-    'O rendimento da renda fixa pode mudar quando a taxa chegar.',
-    'Aguarde a publicação. Cada data aparece uma vez, mesmo que afete várias aplicações.',
+    'A taxa usada para atualizar parte da renda fixa ainda não está disponível.',
+    'O rendimento pode mudar quando a taxa sair. Cada data aparece uma vez, mesmo que afete várias aplicações.',
     null,
     automatic: true,
   ),
   pricesHistory(
     'Preços históricos incompletos',
-    'Em parte do período usamos o custo ou uma cotação com mais de uma semana.',
-    'A plataforma precisa de preços históricos. Não altere o preço de compra para compensar.',
+    'Em alguns períodos, a carteira usou o custo de compra ou uma cotação com mais de sete dias.',
+    'A rentabilidade desses meses é uma estimativa. Mantenha o preço de compra que consta no comprovante.',
     null,
     automatic: true,
   ),
   payments(
-    'Diferenças entre fontes de proventos',
-    'Alguns pagamentos aparecem em uma única fonte ou com valores diferentes.',
-    'Confira o extrato se desejar. Uma diferença de data pode explicar o caso. Não some as duas fontes.',
+    'Diferenças nos proventos',
+    'Alguns créditos aparecem só na carteira ou só no Investidor 10. Em outros casos, os valores divergem.',
+    'As fontes podem registrar o mesmo crédito em datas diferentes. Não some os dois valores.',
     ReviewArea.income,
     automatic: true,
   ),
   returnGap(
     'Rentabilidade incompleta',
-    'Faltam dados para calcular o retorno de parte da carteira.',
-    'Confira as pendências das posições e movimentações. O histórico será atualizado quando houver base para o cálculo.',
+    'Ainda faltam dados para calcular o retorno de parte da carteira.',
+    'O histórico depende dos preços e das movimentações do período. Um mês sem cálculo não significa rendimento zero.',
     null,
     automatic: true,
   ),
   book(
-    'Conferência de proventos incompleta',
-    'Ainda não foi possível verificar todos os recebimentos.',
-    'Os créditos conhecidos continuam visíveis. Aguarde a próxima atualização.',
+    'Recebimentos em atualização',
+    'Ainda não foi possível conferir todos os pagamentos de proventos.',
+    'Os créditos já registrados continuam disponíveis em Proventos.',
     ReviewArea.income,
     automatic: true,
   ),
   review(
-    'Posição com dados incompletos',
-    'Faltam informações para avaliar esta posição.',
-    'Abra o ativo e confira as operações e o saldo antes de fazer ajustes.',
+    'Revise os dados da posição',
+    'A carteira ainda não tem todas as informações para calcular o saldo deste ativo.',
+    'Localize o ativo no extrato da instituição e confira a quantidade e o saldo.',
     ReviewArea.position,
+    secondStep: 'Compare as operações da carteira com o extrato antes de corrigir algum lançamento.',
   );
 
   const IssueKind(
@@ -126,9 +142,11 @@ enum IssueKind {
     this.effect,
     this.step,
     this.area, {
+    this.secondStep,
     this.automatic = false,
   });
   final String title, effect, step;
+  final String? secondStep;
   final ReviewArea? area;
   final bool automatic;
 }
@@ -136,7 +154,7 @@ enum IssueKind {
 typedef IssueDetail = ({String label, String? ticker, String? month});
 
 class PortfolioIssues {
-  PortfolioIssues(PortfolioSnapshot data) {
+  PortfolioIssues(PortfolioSnapshot data, {bool uncertain = false}) {
     void add(IssueKind kind, String label, {String? ticker, String? month}) {
       groups.putIfAbsent(kind, () => {}).add((
         label: label,
@@ -145,6 +163,9 @@ class PortfolioIssues {
       ));
     }
 
+    if (uncertain) {
+      add(IssueKind.unconfirmed, 'Última operação');
+    }
     for (final asset in data.assets) {
       if (!asset.hasPricingGap && asset.pricing?['estimatedAfter'] == null) {
         continue;
@@ -169,6 +190,7 @@ class PortfolioIssues {
       add(
         IssueKind.transaction,
         '${tx.ticker ?? 'Operação'} · ${_date(tx.date)}',
+        ticker: tx.ticker,
         month: _month(tx.date),
       );
     }
@@ -186,10 +208,20 @@ class PortfolioIssues {
         if (kind == null) continue;
         unresolved = true;
         final date = (r['paymentDate'] ?? r['recordDate'] ?? '').toString();
-        final ticker = r['ticker']?.toString() ?? 'Provento';
+        final ticker = r['ticker']?.toString().trim();
+        final type = r['type']?.toString().trim();
+        final code = ticker == null || ticker.isEmpty ? null : ticker;
         add(
           kind,
-          '$ticker · ${r['type'] ?? 'Provento'} · ${_date(date)}',
+          [
+            ?code,
+            if (type != null && type.isNotEmpty)
+              type
+            else if (code == null)
+              'Provento',
+            _date(date),
+          ].join(' · '),
+          ticker: code,
           month: r['paymentDate'] == null ? null : _month(date),
         );
       }
@@ -218,7 +250,7 @@ class PortfolioIssues {
               true) {
         add(
           IssueKind.quoteDate,
-          'Último preço em ${_date(date)} · Carteira até ${_date(daily.through)}',
+          'Cotação de ${_date(date)} · Carteira até ${_date(daily.through)}',
         );
       }
     }
@@ -235,7 +267,7 @@ class PortfolioIssues {
         add(k, label, month: month);
       }
       if (estimates.containsKey('rdb_excess_redemption')) {
-        add(IssueKind.withdrawal, 'Renda fixa · $label', month: month);
+        add(IssueKind.withdrawal, 'RDB · $label', month: month, ticker: 'RDB');
       }
       if (estimates.containsKey('ledger_cost') ||
           estimates.containsKey('price_older_than_week')) {

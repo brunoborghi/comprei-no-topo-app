@@ -174,6 +174,7 @@ final class AppRouter {
                   name: AppDestination.extrato.id,
                   builder: (context, state) => DividendsLedgerPage(
                     initialMonth: state.uri.queryParameters['month'],
+                    initialSearch: state.uri.queryParameters['q'],
                     initialTicker: state.uri.queryParameters['ticker'],
                     openLedger: true,
                   ),

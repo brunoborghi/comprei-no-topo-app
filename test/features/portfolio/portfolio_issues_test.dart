@@ -3,6 +3,8 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_issue_details.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,20 +77,21 @@ void main() {
     expect(groups.length, 5);
     expect(PortfolioIssues(const PortfolioSnapshot()).groups, isEmpty);
   });
-  for (final width in [320.0, 1200.0]) {
-    testWidgets('Detalhes progressivos em $width', (tester) async {
+  for (final width in [320.0, 390.0, 1200.0]) {
+    testWidgets('Conferência visível e avisos sob demanda em $width', (
+      tester,
+    ) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = Size(width, 960);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = Size(width, 940);
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          theme: width < 600 ? CntTheme.dark() : CntTheme.light(),
+          theme: width == 390 ? CntTheme.light() : CntTheme.dark(),
           home: Scaffold(
             body: MediaQuery(
               data: MediaQueryData(
-                size: Size(width, 960),
-                textScaler: TextScaler.linear(width < 600 ? 2 : 1),
+                size: Size(width, 940),
+                textScaler: TextScaler.linear(width == 320 ? 2 : 1),
               ),
               child: const IssuesView(data: snapshot),
             ),
@@ -96,17 +99,206 @@ void main() {
         ),
       );
       expect(find.text('Para você conferir'), findsOneWidget);
-      expect(find.textContaining('TEST3'), findsNothing);
-      final details = find.text('Ver detalhes (1)').first;
-      await tester.ensureVisible(details);
-      await tester.pumpAndSettle();
-      await tester.tap(details);
-      await tester.pumpAndSettle();
+      expect(find.text('1 item'), findsOneWidget);
       expect(find.textContaining('TEST3'), findsOneWidget);
+      expect(find.text('Como conferir'), findsOneWidget);
+      expect(find.text('Ver extrato do mês'), findsOneWidget);
+      expect(find.text('Ver proventos'), findsNothing);
+      final automatic = find.text('Atualizações automáticas');
+      final scroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(automatic, 350, scrollable: scroll);
+      await tester.pumpAndSettle();
+      final label = find.text(IssueKind.incomeDate.title);
+      await tester.ensureVisible(label);
+      await tester.pumpAndSettle();
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.text(IssueKind.incomeDate.step), findsOneWidget);
       expect(find.text('Ver proventos'), findsOneWidget);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.text('Ver proventos'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'Extrato do crédito usa o mês e o pagador. Data de referência abre o mapa por ativo',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/pendencias',
+        routes: [
+          GoRoute(
+            path: '/pendencias',
+            builder: (_, _) => const Scaffold(body: IssuesView(data: snapshot)),
+          ),
+          for (final path in ['/extrato', '/proventos'])
+            GoRoute(path: path, builder: (_, _) => const SizedBox()),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: CntTheme.dark(), routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver extrato do mês'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/extrato');
+      expect(router.state.uri.queryParameters, {
+        'month': '2026-12',
+        'ticker': 'TEST3',
+      });
+      router.go('/pendencias');
+      await tester.pumpAndSettle();
+      for (final text in [IssueKind.incomeDate.title, 'Ver proventos']) {
+        final finder = find.text(text);
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+      expect(router.state.uri.path, '/proventos');
+      expect(router.state.uri.queryParameters, {
+        'tab': 'mapa',
+        'ticker': 'ABC1',
+      });
+    },
+  );
+
+  testWidgets('Resgate de RDB abre todas as operações do produto no mês', (
+    tester,
+  ) async {
+    const data = PortfolioSnapshot(
+      returnReport: {
+        'revision': 'demo',
+        'through': '2022-10-31',
+        'dailyTwr': {
+          'method': 'daily_twr',
+          'scope': 'portfolio_including_rdb',
+          'managementOnly': true,
+          'months': [
+            {
+              'month': '2022-10',
+              'returnPct': 0,
+              'linkedPct': 0,
+              'quality': 'estimated',
+              'estimates': {'rdb_excess_redemption': 1},
+            },
+          ],
+        },
+      },
+    );
+    final router = GoRouter(
+      initialLocation: '/pendencias',
+      routes: [
+        GoRoute(
+          path: '/pendencias',
+          builder: (_, _) => const Scaffold(body: IssuesView(data: data)),
+        ),
+        GoRoute(path: '/extrato', builder: (_, _) => const SizedBox()),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: CntTheme.dark(), routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('RDB · 10/2022'), findsOneWidget);
+    expect(
+      find.textContaining('resgates aparecem como vendas'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Ver extrato do mês'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/extrato');
+    expect(router.state.uri.queryParameters, {'month': '2022-10', 'q': 'RDB'});
+  });
+
+  testWidgets(
+    'Sem ação, sem carteira, falha e gravação incerta não se confundem',
+    (tester) async {
+      Future<void> show(IssuesView page) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: CntTheme.dark(),
+            home: Scaffold(body: page),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await show(const IssuesView(data: PortfolioSnapshot()));
+      expect(find.text('Ir para Meus Ativos'), findsOneWidget);
+      await show(const IssuesView(data: PortfolioSnapshot(), failed: true));
+      expect(find.text('Tentar novamente'), findsOneWidget);
+      expect(find.text('Ir para Meus Ativos'), findsNothing);
+      expect(find.text('Nada para conferir agora'), findsNothing);
+      await show(const IssuesView(data: PortfolioSnapshot(), uncertain: true));
+      expect(find.text('Confirme o último lançamento'), findsOneWidget);
+      expect(find.text('Abrir extrato'), findsOneWidget);
+      expect(find.textContaining('não envie de novo'), findsOneWidget);
+      await show(
+        IssuesView(
+          data: PortfolioSnapshot(returnReport: snapshot.returnReport),
+        ),
+      );
+      expect(find.text('Nada para conferir agora'), findsOneWidget);
+      expect(find.text('Para você conferir'), findsNothing);
+      expect(find.text('Atualizações automáticas'), findsOneWidget);
+      final history = find.text('Histórico de rentabilidade');
+      await tester.ensureVisible(history);
+      await tester.pumpAndSettle();
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      expect(find.text('Mensal').hitTestable(), findsOneWidget);
+      expect(find.text('Anual'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Busca por ativo e data e navegação em listas longas', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 840);
+    addTearDown(tester.view.reset);
+    final entries = [
+      for (int i = 10; i < 23; i++)
+        (label: 'FUND$i · $i/12/2026', ticker: 'FUND$i', month: null),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.light(),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              IssueDetails(kind: IssueKind.incomeDate, items: entries),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('FUND10'), findsOneWidget);
+    expect(find.textContaining('FUND16'), findsNothing);
+    expect(find.text('Ver proventos'), findsNothing);
+    expect(find.byType(IssueLink), findsNWidgets(6));
+    await tester.tap(find.byTooltip('Próxima página'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('FUND16'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'fund22');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('FUND22'), findsOneWidget);
+    expect(find.byTooltip('Próxima página'), findsNothing);
+    await tester.enterText(find.byType(TextField), '15/12');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('FUND15'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nada');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nenhum resultado'), findsOneWidget);
+    await tester.tap(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('FUND10'), findsOneWidget);
+  });
+
   testWidgets('Privacidade não monta a carteira nem expõe detalhes', (
     tester,
   ) async {
