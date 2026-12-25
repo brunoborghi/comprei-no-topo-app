@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -268,6 +269,71 @@ void main() {
       });
     }
   }
+  test('Brasil no exterior usa símbolos únicos aceitos pela API', () {
+    final all = BrazilReference.groups.values.expand((group) => group);
+    expect(all.length, BrazilReference.bySymbol.length);
+    for (final item in all) {
+      expect(item.symbol, matches(RegExp(r'^[\^A-Z0-9.=_-]{1,16}$')));
+    }
+    expect(BrazilReference.bySymbol['1325.T']!.format(123.4), 'JP¥ 123,40');
+    expect(BrazilReference.bySymbol['^BR20']!.format(123.4), '123,40 pts');
+  });
+
+  testWidgets(
+    'Brasil no exterior abre o índice em 5D e permite mudar o grupo',
+    (tester) async {
+      await registerMarket();
+      final bloc = await pumpMarket(
+        tester,
+        assets: const [],
+        size: const Size(1200, 900),
+      );
+      expect(find.text('Brasil no exterior'), findsOneWidget);
+      expect(find.text('MSCI Brazil'), findsOneWidget);
+      await tester.tap(find.text('Dow Jones Titans 20'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(bloc.state.symbol, '^BR20');
+      expect(bloc.state.timeframe, CntTvTimeframe.d5);
+      await tester.tap(find.byTooltip('Filtrar referências internacionais'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Setores  ·'));
+      await tester.pumpAndSettle();
+      expect(find.text('Financeiro'), findsOneWidget);
+      await tester.tap(find.byTooltip('Próximas referências'));
+      await tester.pump();
+      expect(find.text('Consumo cíclico'), findsOneWidget);
+      expect(bloc.state.symbol, '^BR20');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Referência internacional traz o gráfico de volta no celular', (
+    tester,
+  ) async {
+    await registerMarket();
+    final bloc = await pumpMarket(
+      tester,
+      assets: const [],
+      size: const Size(360, 780),
+    );
+    final card = find.text('MSCI Brazil');
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(bloc.state.symbol, '^907600-USD-STRD');
+    expect(
+      tester
+          .getTopLeft(
+            find.byKey(const ValueKey<String>('live-market-candlestick')),
+          )
+          .dy,
+      inInclusiveRange(0, 280),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Mercado abre no maior peso e no índice sem carteira', (
     tester,
   ) async {

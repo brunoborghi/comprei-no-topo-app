@@ -428,6 +428,16 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     add(const LiveMarketIndicesRequested());
   }
 
+  // Five-day intraday bars cover indices with no daily archive.
+  Future<CandleSeriesEntity?> brazilSeries(String symbol) async {
+    final result = await _liveMarketRepository.fetchCandles(
+      symbol: symbol,
+      range: CntTvTimeframe.d5.range,
+      interval: CntTvTimeframe.d5.interval,
+    );
+    return result.dataOrNull;
+  }
+
   Future<void> _onIndicesRequested(
     LiveMarketIndicesRequested event,
     Emitter<LiveMarketState> emit,
