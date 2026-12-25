@@ -1,3 +1,9 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -219,7 +225,7 @@ void main() {
         expect(find.text('Ler na fonte'), findsNothing);
         await tester.tap(find.byTooltip('Fechar detalhes'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Calendário de Mercado'));
+        await tester.tap(find.text('Calendário'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Evento sintético'));
         await tester.pumpAndSettle();
@@ -287,7 +293,7 @@ void main() {
               dark: dark,
             );
             if (calendar) {
-              await tester.tap(find.text('Calendário de Mercado'));
+              await tester.tap(find.text('Calendário'));
               await tester.pump();
             }
             const event = MarketEventEntity(
@@ -801,6 +807,127 @@ void main() {
     );
   }
 
+  for (final width in [320.0, 1440.0]) {
+    testWidgets('Focus vincula as áreas anuais e semanais em $width px', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      String? year;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.dark(),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => FocusCharts(
+                  selectedYear: year,
+                  onYearChanged: (value) => setState(() => year = value),
+                  indicator: const FocusIndicatorEntity(
+                    name: 'PIB',
+                    unit: '%',
+                    value2026: null,
+                    value2027: null,
+                    trend4Weeks: [],
+                    weekly: {
+                      '2032': [(date: '2026-12-18', median: 0)],
+                      '2030': [
+                        (date: '2026-12-18', median: -0.2),
+                        (date: '2026-12-04', median: -0.4),
+                      ],
+                      '2031': [],
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BarChart), findsNothing);
+      expect(find.byType(LineChart), findsNWidgets(2));
+      for (final chart in tester.widgetList<LineChart>(
+        find.byType(LineChart),
+      )) {
+        expect(chart.data.lineBarsData.single.belowBarData.show, isTrue);
+      }
+      CntChartFrame frame(int index) =>
+          tester.widget(find.byType(CntChartFrame).at(index));
+      expect(frame(0).labels, ['2030', '2032']);
+      expect(frame(0).series.single.at(0), -.2);
+      expect(frame(1).labels.first, '04/12/2026');
+      expect(frame(1).labels.last, '18/12/2026');
+      expect(frame(1).series.single.at(1), isNull);
+      expect(frame(1).reading(frame(1).series.single, 1), 'N/D');
+      await tester.tap(find.byTooltip('Próximo ponto').first);
+      await tester.pumpAndSettle();
+      expect(year, '2032');
+      expect(frame(1).labels, ['18/12/2026']);
+      expect(frame(1).series.single.at(0), 0);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CntSegmentedTabs<String>),
+          matching: find.text('2030'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(year, '2030');
+      expect(frame(0).selected, 0);
+      expect(frame(1).labels, hasLength(3));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'Panorama preserva atalhos e separa Focus, juros, fluxo e manchetes',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      expect(PanoramaSection.noticias.path, '/noticias');
+      expect(PanoramaSection.calendario.path, '/noticias?tab=calendario');
+      for (final section in PanoramaSection.values) {
+        expect(
+          PanoramaSection.parse(Uri.parse(section.path).queryParameters['tab']),
+          section,
+        );
+      }
+      await _pumpNewsPage(
+        tester,
+        const NewsFocusState(status: NewsFocusStatus.ready),
+        section: PanoramaSection.focus,
+      );
+      expect(find.text('Projeções do Boletim Focus'), findsOneWidget);
+      expect(find.byType(BcbMacroAndEttjSection), findsNothing);
+      expect(find.byType(AiMarketBriefingCard), findsNothing);
+      await tester.tap(find.text('Indicadores e juros'));
+      await tester.pump();
+      expect(find.byType(BcbMacroAndEttjSection), findsOneWidget);
+      expect(find.text('Projeções do Boletim Focus'), findsNothing);
+      await tester.tap(find.text('Tesouro e B3'));
+      await tester.pump();
+      await tester.tap(find.text('Fluxo B3').first);
+      await tester.pump();
+      expect(
+        tester
+            .widget<TreasuryAndInvestorFlowTab>(
+              find.byType(TreasuryAndInvestorFlowTab),
+            )
+            .section,
+        TreasuryFlowSection.flow,
+      );
+      await tester.tap(find.text('Notícias').first);
+      await tester.pump();
+      expect(find.byType(AiMarketBriefingCard), findsOneWidget);
+      await tester.tap(find.text('Economia'));
+      await tester.pump();
+      expect(find.byType(BcbMacroAndEttjSection), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Focus mostra Selic do snapshot e some 12,25', (tester) async {
     tester.view.physicalSize = const Size(1200, 1400);
     tester.view.devicePixelRatio = 1;
@@ -824,7 +951,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Boletim Focus BCB'));
+    await tester.tap(find.text('Economia'));
     await tester.pump();
 
     expect(find.textContaining('11,50'), findsWidgets);
@@ -857,7 +984,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Boletim Focus BCB'));
+    await tester.tap(find.text('Economia'));
     await tester.pump();
 
     expect(find.text('2026'), findsWidgets);
@@ -1091,7 +1218,7 @@ void main() {
       portfolioTickers: const ['WEGE3'],
     );
 
-    await tester.tap(find.text('Calendário de Mercado'));
+    await tester.tap(find.text('Calendário'));
     await tester.pump();
     expect(find.text('Provento ITUB4'), findsOneWidget);
 
@@ -1182,7 +1309,7 @@ void main() {
       portfolioTickers: const ['WEGE3'],
     );
 
-    await tester.tap(find.text('Calendário de Mercado'));
+    await tester.tap(find.text('Calendário'));
     await tester.pump();
     expect(find.text('Reunião do Copom'), findsOneWidget);
     expect(find.text('Reunião do FOMC'), findsOneWidget);
@@ -1246,6 +1373,7 @@ Future<void> _pumpNewsPage(
   NewsFocusState state, {
   bool dark = false,
   NewsFocusBloc? newsBloc,
+  PanoramaSection section = PanoramaSection.noticias,
   List<String> portfolioTickers = const [],
 }) async {
   final portfolio = _MockPortfolioBloc();
@@ -1319,7 +1447,7 @@ Future<void> _pumpNewsPage(
       value: portfolio,
       child: MaterialApp(
         theme: dark ? CntTheme.dark() : CntTheme.light(),
-        home: const Scaffold(body: NewsFocusPage()),
+        home: Scaffold(body: NewsFocusPage(initialSection: section)),
       ),
     ),
   );

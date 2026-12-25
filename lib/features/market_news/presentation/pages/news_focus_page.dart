@@ -7,7 +7,7 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -23,10 +23,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _NewsMainTab { noticias, focus, tesouro, fluxo, calendario }
+enum _NewsMainTab { noticias, economia, mercados, calendario }
 
-/// Notícias Reais, Boletim Focus BCB & Calendário (`noticias`) aligned 1:1 with
-/// `openspec/_web_ref/src/views/NoticiasFocusView.tsx`.
 class FocusIndicatorGrid extends StatelessWidget {
   const FocusIndicatorGrid({
     super.key,
@@ -68,7 +66,7 @@ class FocusIndicatorGrid extends StatelessWidget {
         for (final indicator in indicators)
           {
             for (final entry in indicator.visibleHorizons)
-              entry.year: _formatFocusValue(entry.value, indicator.unit),
+              entry.year: formatFocusValue(entry.value, indicator.unit),
           },
       ];
       final years = rows.expand((row) => row.keys).toSet().toList()..sort();
@@ -149,9 +147,7 @@ class FocusIndicatorGrid extends StatelessWidget {
                             ),
                           ),
                         Icon(
-                          selected
-                              ? LucideIcons.check
-                              : LucideIcons.chartColumn,
+                          selected ? LucideIcons.check : LucideIcons.chartArea,
                           size: 16,
                           color: selected ? c.accent : c.textSecondary,
                         ),
@@ -168,8 +164,11 @@ class FocusIndicatorGrid extends StatelessWidget {
 }
 
 class NewsFocusPage extends StatelessWidget {
-  const NewsFocusPage({super.key, this.openCalendar = false});
-  final bool openCalendar;
+  const NewsFocusPage({
+    super.key,
+    this.initialSection = PanoramaSection.noticias,
+  });
+  final PanoramaSection initialSection;
 
   @override
   Widget build(BuildContext context) {
@@ -192,14 +191,14 @@ class NewsFocusPage extends StatelessWidget {
           create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
         ),
       ],
-      child: _NewsFocusView(openCalendar: openCalendar),
+      child: _NewsFocusView(initialSection: initialSection),
     );
   }
 }
 
 class _NewsFocusView extends StatefulWidget {
-  const _NewsFocusView({required this.openCalendar});
-  final bool openCalendar;
+  const _NewsFocusView({required this.initialSection});
+  final PanoramaSection initialSection;
 
   @override
   State<_NewsFocusView> createState() => _NewsFocusViewState();
@@ -211,20 +210,51 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   final TextEditingController _newsSearchCtrl = TextEditingController();
   final TextEditingController _calSearchCtrl = TextEditingController();
 
-  late _NewsMainTab _tab = widget.openCalendar
-      ? _NewsMainTab.calendario
-      : _NewsMainTab.noticias;
+  late PanoramaSection _section;
+  PanoramaSection _economy = PanoramaSection.focus;
+  PanoramaSection _market = PanoramaSection.tesouro;
+
+  _NewsMainTab get _tab => switch (_section) {
+    PanoramaSection.noticias => _NewsMainTab.noticias,
+    PanoramaSection.focus ||
+    PanoramaSection.indicadores => _NewsMainTab.economia,
+    PanoramaSection.tesouro || PanoramaSection.fluxo => _NewsMainTab.mercados,
+    PanoramaSection.calendario => _NewsMainTab.calendario,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _activate(widget.initialSection);
+  }
+
   @override
   void didUpdateWidget(covariant _NewsFocusView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.openCalendar != widget.openCalendar) {
-      _tab = widget.openCalendar
-          ? _NewsMainTab.calendario
-          : _NewsMainTab.noticias;
+    if (oldWidget.initialSection != widget.initialSection) {
+      _activate(widget.initialSection);
     }
   }
 
-  int _selectedFocusIndex = 0;
+  void _activate(PanoramaSection section) {
+    _section = section;
+    if (_tab == _NewsMainTab.economia) _economy = section;
+    if (_tab == _NewsMainTab.mercados) _market = section;
+  }
+
+  void _select(PanoramaSection section) {
+    if (section == _section) return;
+    setState(() => _activate(section));
+    // The calendar can also open as a standalone command over another route.
+    final router = GoRouter.maybeOf(context);
+    if (router?.routeInformationProvider.value.uri.path ==
+        AppDestination.noticias.path) {
+      router!.go(section.path);
+    }
+  }
+
+  String? _selectedIndicator;
+  String? _focusYear;
 
   @override
   void dispose() {
@@ -295,37 +325,20 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   spacing: 12,
                   runSpacing: 6,
                   children: [
-                    CntUnderlineTabs<_NewsMainTab>(
-                      wrap: true,
+                    CntUnderlineTabs<_NewsMainTab>.labels(
                       expand: !isWide,
                       selected: _tab,
-                      onChanged: (t) => setState(() => _tab = t),
+                      onChanged: (tab) => _select(switch (tab) {
+                        _NewsMainTab.noticias => PanoramaSection.noticias,
+                        _NewsMainTab.economia => _economy,
+                        _NewsMainTab.mercados => _market,
+                        _NewsMainTab.calendario => PanoramaSection.calendario,
+                      }),
                       items: const [
-                        (
-                          id: _NewsMainTab.noticias,
-                          label: 'Notícias',
-                          count: null,
-                        ),
-                        (
-                          id: _NewsMainTab.focus,
-                          label: 'Boletim Focus BCB',
-                          count: null,
-                        ),
-                        (
-                          id: _NewsMainTab.tesouro,
-                          label: 'Tesouro',
-                          count: null,
-                        ),
-                        (
-                          id: _NewsMainTab.fluxo,
-                          label: 'Fluxo B3',
-                          count: null,
-                        ),
-                        (
-                          id: _NewsMainTab.calendario,
-                          label: 'Calendário de Mercado',
-                          count: null,
-                        ),
+                        (id: _NewsMainTab.noticias, label: 'Notícias'),
+                        (id: _NewsMainTab.economia, label: 'Economia'),
+                        (id: _NewsMainTab.mercados, label: 'Tesouro e B3'),
+                        (id: _NewsMainTab.calendario, label: 'Calendário'),
                       ],
                     ),
                     if (_tab == _NewsMainTab.noticias ||
@@ -343,35 +356,56 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                 Visibility(
                   visible: _tab == _NewsMainTab.noticias,
                   maintainState: true,
-                  child: _buildNewsTab(context, state, filteredNews),
-                ),
-                if (_tab == _NewsMainTab.focus)
-                  Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildFocusTab(context, state),
+                      _buildNewsTab(context, state, filteredNews),
                       Divider(height: 40, color: context.cnt.borderSubtle),
-                      const BcbMacroAndEttjSection(),
+                      AiMarketBriefingCard(
+                        headlines: state.allNews
+                            .map((n) => n.title)
+                            .toList(growable: false),
+                        focusIndicators: state.focusIndicators,
+                      ),
                     ],
-                  )
-                else if (_tab == _NewsMainTab.tesouro)
-                  const TreasuryAndInvestorFlowTab(
-                    section: TreasuryFlowSection.treasury,
-                  )
-                else if (_tab == _NewsMainTab.fluxo)
-                  const TreasuryAndInvestorFlowTab(
-                    section: TreasuryFlowSection.flow,
-                  )
-                else if (_tab == _NewsMainTab.calendario)
-                  _buildCalendarTab(context, state, filteredEvents),
-                Divider(height: 40, color: context.cnt.borderSubtle),
-                // AI DAILY BRIEFING (Cloud Run /api/ai/market-briefing)
-                AiMarketBriefingCard(
-                  headlines: state.allNews
-                      .map((n) => n.title)
-                      .toList(growable: false),
-                  focusIndicators: state.focusIndicators,
+                  ),
                 ),
+                if (_tab == _NewsMainTab.economia ||
+                    _tab == _NewsMainTab.mercados) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: CntSegmentedTabs<PanoramaSection>(
+                      items: [
+                        for (final section
+                            in _tab == _NewsMainTab.economia
+                                ? const [
+                                    PanoramaSection.focus,
+                                    PanoramaSection.indicadores,
+                                  ]
+                                : const [
+                                    PanoramaSection.tesouro,
+                                    PanoramaSection.fluxo,
+                                  ])
+                          (id: section, label: section.label),
+                      ],
+                      selected: _section,
+                      onChanged: _select,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (_section == PanoramaSection.focus)
+                  _buildFocusTab(context, state)
+                else if (_section == PanoramaSection.indicadores)
+                  const BcbMacroAndEttjSection()
+                else if (_tab == _NewsMainTab.mercados)
+                  TreasuryAndInvestorFlowTab(
+                    section: _section == PanoramaSection.tesouro
+                        ? TreasuryFlowSection.treasury
+                        : TreasuryFlowSection.flow,
+                  )
+                else if (_section == PanoramaSection.calendario)
+                  _buildCalendarTab(context, state, filteredEvents),
                 const SizedBox(height: 24),
               ],
             ),
@@ -529,9 +563,10 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
         ),
       );
     }
-    final safeIdx = indicators.isEmpty
-        ? 0
-        : _selectedFocusIndex.clamp(0, indicators.length - 1);
+    final index = indicators.indexWhere(
+      (item) => item.name == _selectedIndicator,
+    );
+    final safeIdx = index < 0 ? 0 : index;
     final selected = indicators.isEmpty ? null : indicators[safeIdx];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -592,97 +627,22 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               FocusIndicatorGrid(
                 indicators: indicators,
                 selectedIndex: safeIdx,
-                onSelect: (i) => setState(() => _selectedFocusIndex = i),
+                onSelect: (i) =>
+                    setState(() => _selectedIndicator = indicators[i].name),
               ),
-            const SizedBox(height: 24),
-            if (loading || selected != null)
-              CntSectionCard(
-                embedded: true,
-                title: selected == null
-                    ? 'Projeções anuais'
-                    : 'Projeções anuais · ${selected.name}',
-                subtitle: 'Medianas do mesmo boletim por ano de referência',
-                loadingPlaceholder: loading ? const CntBone(1, 225) : null,
-                child: selected == null
-                    ? const SizedBox.shrink()
-                    : selected.visibleHorizons.length > 1 &&
-                          selected.visibleHorizons.every((h) => h.value >= 0)
-                    ? CntFundamentalsBarChart(
-                        data: [
-                          for (final h in selected.visibleHorizons)
-                            FundamentalBarItem(
-                              label: h.year,
-                              primaryValue: h.value,
-                            ),
-                        ],
-                        primaryLabel: selected.name,
-                        valueSuffix: selected.unit,
-                        height: 225,
-                      )
-                    : Column(
-                        children: [
-                          for (final h in selected.visibleHorizons)
-                            Text(
-                              '${h.year} · ${_formatFocusValue(h.value, selected.unit)}',
-                            ),
-                        ],
-                      ),
-              ),
-            if (selected != null && selected.weekly.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              CntSectionCard(
-                embedded: true,
-                title: 'Histórico semanal',
-                subtitle: selected.name,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final entry in selected.weekly.entries)
-                      TextButton.icon(
-                        icon: const Icon(LucideIcons.calendar, size: 16),
-                        label: Text(entry.key),
-                        onPressed: entry.value.isEmpty
-                            ? null
-                            : () => showCntRightDrawer<void>(
-                                context: context,
-                                title: 'Histórico semanal · ${entry.key}',
-                                subtitle: selected.name,
-                                scrollBody: false,
-                                body: ListView.separated(
-                                  itemCount: entry.value.length,
-                                  separatorBuilder: (_, _) =>
-                                      const Divider(height: 1),
-                                  itemBuilder: (context, i) {
-                                    final p =
-                                        entry.value[entry.value.length - i - 1];
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      child: Wrap(
-                                        alignment: WrapAlignment.spaceBetween,
-                                        spacing: 8,
-                                        children: [
-                                          Text(CntFormat.dateBr(p.date)),
-                                          Text(
-                                            _formatFocusValue(
-                                              p.median,
-                                              selected.unit,
-                                            ),
-                                            style:
-                                                context.cntText.labelSemiBold,
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                      ),
-                  ],
+            if (loading || selected != null) ...[
+              const SizedBox(height: 24),
+              if (selected == null)
+                const CntAreaSkeleton.custom(
+                  label: 'Carregando projeções anuais',
+                  child: CntBone(1, 225),
+                )
+              else
+                FocusCharts(
+                  indicator: selected,
+                  selectedYear: _focusYear,
+                  onYearChanged: (year) => setState(() => _focusYear = year),
                 ),
-              ),
             ],
           ],
         );
@@ -768,6 +728,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, e, i) {
                 return CntDataRow(
+                  inset: 12,
                   divider: i < events.length - 1,
                   onTap: () => _details(context, _calendarTitle(e.title), [
                     'Data · ${_eventDate(e.date)}',
@@ -970,37 +931,40 @@ class _NewsItemCard extends StatelessWidget {
           'Coleta · ${CntFormat.dateTimeBr(item.collectedAt)}',
         if (!hasLink) 'Link da publicação indisponível.',
       ], link: hasLink ? item.link : null),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
-        children: [
-          Text(
-            item.title,
-            style: featured
-                ? t.sectionTitle.copyWith(
-                    fontSize: 20,
-                    letterSpacing: -.45,
-                    height: 1.28,
-                  )
-                : t.bodySemiBold.copyWith(fontSize: 16, height: 1.35),
-          ),
-          Wrap(
-            spacing: 10,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(item.publisher, style: t.labelSemiBold),
-              Text(
-                item.publishedAt == null
-                    ? 'Data não informada'
-                    : CntFormat.dateTimeBr(item.publishedAt),
-                style: t.label,
-              ),
-              if (item.category.trim().isNotEmpty)
-                Text(item.category, style: t.micro),
-            ],
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text(
+              item.title,
+              style: featured
+                  ? t.sectionTitle.copyWith(
+                      fontSize: 20,
+                      letterSpacing: -.45,
+                      height: 1.28,
+                    )
+                  : t.bodySemiBold.copyWith(fontSize: 16, height: 1.35),
+            ),
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(item.publisher, style: t.labelSemiBold),
+                Text(
+                  item.publishedAt == null
+                      ? 'Data não informada'
+                      : CntFormat.dateTimeBr(item.publishedAt),
+                  style: t.label,
+                ),
+                if (item.category.trim().isNotEmpty)
+                  Text(item.category, style: t.micro),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     if (item.relatedTickers.isEmpty && !hasLink) return headline;
@@ -1064,12 +1028,4 @@ String _calendarTitle(String title) {
     RegExp(r'\bDividend\b', caseSensitive: false),
     'Dividendo',
   );
-}
-
-String _formatFocusValue(double value, String unit) {
-  final trimmed = unit.trim();
-  if (trimmed == 'R\$' || trimmed.startsWith('R\$')) {
-    return CntFormat.brl(value);
-  }
-  return '${CntFormat.decimal(value, decimals: 2)}$unit';
 }

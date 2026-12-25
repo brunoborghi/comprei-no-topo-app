@@ -54,7 +54,9 @@ class CntCommandBar extends StatefulWidget {
           builder: (ctx) => Scaffold(
             backgroundColor: ctx.cnt.canvas,
             appBar: AppBar(
-              title: Text(calendar ? 'Notícias' : 'Explorar Ativos'),
+              title: Text(
+                calendar ? AppDestination.noticias.label : 'Explorar Ativos',
+              ),
               leading: IconButton(
                 tooltip: 'Voltar à origem',
                 icon: const Icon(LucideIcons.arrowLeft),
@@ -63,7 +65,9 @@ class CntCommandBar extends StatefulWidget {
             ),
             body: SafeArea(
               child: calendar
-                  ? const NewsFocusPage(openCalendar: true)
+                  ? const NewsFocusPage(
+                      initialSection: PanoramaSection.calendario,
+                    )
                   : ExplorePage(
                       initialTab: 'buscador',
                       initialTicker: (transfer as _MarketLookup).query,
@@ -271,7 +275,29 @@ class _CntCommandBarState extends State<CntCommandBar> {
         ),
       ),
     );
+    final panoramaMatches = [
+      if (q.length >= 2 && exact == null)
+        for (final section in PanoramaSection.values)
+          if (section != PanoramaSection.noticias &&
+              section != PanoramaSection.calendario &&
+              _searchKey(section.label).contains(q))
+            section,
+    ];
+    final exactPanorama = panoramaMatches.any(
+      (section) => section.name == q || _searchKey(section.label) == q,
+    );
     final navigation = <_Command>[
+      for (final section in panoramaMatches)
+        (
+          group: 'NAVEGAÇÃO',
+          leading: icon(AppDestination.noticias.icon),
+          title: section.label,
+          subtitle: AppDestination.noticias.label,
+          onTap: () {
+            Navigator.of(context).pop();
+            context.go(section.path);
+          },
+        ),
       for (final dest in matchedSections)
         (
           group: 'NAVEGAÇÃO',
@@ -315,7 +341,8 @@ class _CntCommandBarState extends State<CntCommandBar> {
         ),
       if (exact == null) ...navigation,
       if (marketQuery.isNotEmpty &&
-          (matchedAssets.isNotEmpty || (quickActions.isEmpty && exact == null)))
+          (matchedAssets.isNotEmpty ||
+              (quickActions.isEmpty && exact == null && !exactPanorama)))
         (
           group: 'MERCADO',
           leading: icon(LucideIcons.search),

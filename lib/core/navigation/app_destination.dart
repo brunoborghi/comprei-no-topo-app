@@ -12,6 +12,26 @@ enum AppNavGroup {
   final String label;
 }
 
+/// Stable addresses keep the original news and calendar links working.
+enum PanoramaSection {
+  noticias('Notícias'),
+  focus('Boletim Focus BCB'),
+  indicadores('Indicadores e juros'),
+  tesouro('Tesouro'),
+  fluxo('Fluxo B3'),
+  calendario('Calendário');
+
+  const PanoramaSection(this.label);
+  final String label;
+
+  String get path => this == noticias
+      ? AppDestination.noticias.path
+      : '${AppDestination.noticias.path}?tab=$name';
+
+  static PanoramaSection parse(String? tab) =>
+      values.where((section) => section.name == tab).firstOrNull ?? noticias;
+}
+
 /// Keep the same order as the branches in AppRouter.
 enum AppDestination {
   visaoGeral(
@@ -77,9 +97,9 @@ enum AppDestination {
   noticias(
     id: 'noticias',
     path: '/noticias',
-    label: 'Notícias',
-    mobileLabel: 'Notícias',
-    subtitle: 'Manchetes, Focus, Tesouro, fluxo B3 e calendário de mercado',
+    label: 'Panorama de Mercado',
+    mobileLabel: 'Panorama',
+    subtitle: 'Notícias, economia e agenda do investidor',
     group: AppNavGroup.mercadoENoticias,
     icon: LucideIcons.newspaper,
     isMobilePrimary: false,

@@ -7,6 +7,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test(
+    'Cada índice tem cor própria e distinta da carteira em todos os temas',
+    () {
+      for (final theme in [
+        CntColors.dark,
+        CntColors.light,
+        CntColors.darkHighContrast,
+        CntColors.lightHighContrast,
+      ]) {
+        final palette = {
+          theme.primary.toARGB32(),
+          for (final key in BenchmarkSeriesKey.values)
+            key.colorFor(theme).toARGB32(),
+        };
+        expect(palette, hasLength(BenchmarkSeriesKey.values.length + 1));
+      }
+    },
+  );
+
   Widget canvas(Widget child, {double width = 340}) => MaterialApp(
     theme: CntTheme.dark(),
     home: Scaffold(

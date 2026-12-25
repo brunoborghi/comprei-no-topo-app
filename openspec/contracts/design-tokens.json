@@ -29,7 +29,12 @@
       "IPCA": "#F59E0B",
       "IBOV": "#FFA579",
       "IFIX": "#FB7185",
-      "SP500": "#60A5FA"
+      "SP500": "#60A5FA",
+      "NASDAQ": "#E879F9",
+      "DOW": "#A3E635",
+      "FTSE": "#22D3EE",
+      "NIKKEI": "#FDE047",
+      "DAX": "#B9C7DC"
     },
     "themes": {
       "dark": {

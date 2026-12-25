@@ -154,7 +154,17 @@ class CntBenchmarkReturnChart extends StatelessWidget {
               b.displayLabel,
               b.colorFor(c),
               (i) => b.extract(data[i]),
-              dash: [3 + b.index * 2, 4],
+              legendLabel: b == BenchmarkSeriesKey.nasdaq
+                  ? 'Nasdaq · USD'
+                  : null,
+              dash: switch (b) {
+                BenchmarkSeriesKey.nasdaq => const [8, 4, 2, 4],
+                BenchmarkSeriesKey.dow => const [4, 4],
+                BenchmarkSeriesKey.ftse => const [12, 4, 4, 4],
+                BenchmarkSeriesKey.nikkei => const [2, 4],
+                BenchmarkSeriesKey.dax => const [8, 6],
+                _ => [3 + b.index * 2, 4],
+              },
             ),
       ],
       zeroBaseline: true,

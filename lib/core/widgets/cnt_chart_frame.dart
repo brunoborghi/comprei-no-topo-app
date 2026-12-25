@@ -21,6 +21,8 @@ class CntSeries {
     this._value, {
     this.dash,
     this.reference = false,
+    this.showPoints = false,
+    this.legendLabel,
   });
 
   final String label;
@@ -28,6 +30,8 @@ class CntSeries {
   final double? Function(int index) _value;
   final List<int>? dash;
   final bool reference;
+  final bool showPoints;
+  final String? legendLabel;
 
   double? at(int index) {
     final value = _value(index);
@@ -51,6 +55,7 @@ class CntChartFrame extends StatefulWidget {
     this.missing = 'N/D',
     this.selected,
     this.onBarTap,
+    this.onSelectionChanged,
   }) : assert(series.length > 0),
        assert(primaryIndex >= 0 && primaryIndex < series.length);
 
@@ -64,6 +69,9 @@ class CntChartFrame extends StatefulWidget {
   final String axisPrefix, axisSuffix, missing;
   final int? selected;
   final ValueChanged<int>? onBarTap;
+
+  /// Committed selections from the plot, keyboard, controls or data table.
+  final ValueChanged<int>? onSelectionChanged;
 
   String reading(CntSeries line, int index) {
     if (masked) return 'R\$ •••';
@@ -128,6 +136,7 @@ class _CntChartFrameState extends State<CntChartFrame> {
       _reveal(index);
       _table = false;
     });
+    widget.onSelectionChanged?.call(index);
   }
 
   void preview(int? i) {
@@ -365,6 +374,7 @@ class _CntChartFrameState extends State<CntChartFrame> {
       (width - gap * (columns - 1)) / columns,
     );
     return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
       spacing: gap,
       runSpacing: 14,
       children: [
@@ -408,7 +418,7 @@ class _CntChartFrameState extends State<CntChartFrame> {
             SizedBox(width: small ? 4 : 7),
             Expanded(
               child: Text(
-                line.label,
+                table ? line.label : line.legendLabel ?? line.label,
                 style: t.label.copyWith(
                   color: active ? line.color : c.textSecondary,
                   fontWeight: FontWeight.w500,

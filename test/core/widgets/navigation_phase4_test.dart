@@ -93,6 +93,10 @@ void main() {
           of: find.byType(CntCommandBar),
           matching: find.byType(TextField),
         );
+        await tester.enterText(field, 'focus');
+        await tester.pumpAndSettle();
+        expect(find.text('Boletim Focus BCB'), findsOneWidget);
+        expect(find.text('Buscar FOCUS no mercado'), findsNothing);
         await tester.enterText(field, 'calendario');
         await tester.pumpAndSettle();
         expect(find.text('Calendário de Mercado'), findsOneWidget);
@@ -153,10 +157,7 @@ void main() {
           return x > y ? x / y : y / x;
         }
 
-        expect(
-          ratio(c.textSecondary, c.elevated),
-          greaterThanOrEqualTo(4.5),
-        );
+        expect(ratio(c.textSecondary, c.elevated), greaterThanOrEqualTo(4.5));
         expect(
           ratio(c.primaryButtonFg, c.primaryButtonBg),
           greaterThanOrEqualTo(4.5),
