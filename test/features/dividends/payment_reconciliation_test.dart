@@ -14,13 +14,14 @@ void main() {
     String date = day,
     double net = 10,
     bool trade = false,
+    AssetClass asset = AssetClass.fiis,
   }) => PortfolioTransactionEntity(
     id: id,
     ownerId: 'A',
     date: date,
     group: trade ? TransactionGroup.negociacao : TransactionGroup.renda,
     type: trade ? TransactionType.compra : TransactionType.rendimento,
-    assetClass: AssetClass.fiis,
+    assetClass: asset,
     ticker: 'XYZ11',
     totalBrl: net,
     feesBrl: 0,
@@ -42,8 +43,13 @@ void main() {
     List<PortfolioTransactionEntity> entries, {
     List<Map> days = const [p],
     String? cutoff,
+    Set<String> automatic = const {},
+    bool equity = false,
   }) => reconcileIncome(
-    [buy, ...entries],
+    [
+      if (equity) tx('buy', trade: true, asset: AssetClass.acoesBr) else buy,
+      ...entries,
+    ],
     {
       'managementOnly': true,
       'paymentHistory': {
@@ -56,6 +62,95 @@ void main() {
     null,
     now,
     truncatedAt: cutoff,
+    automaticIds: automatic,
+  );
+  test(
+    'restores installments only for corroborated automated equity payments',
+    () {
+      final item = {
+        ...p,
+        'installments': [6, 4],
+      };
+      final a = tx('a', net: 4, asset: AssetClass.acoesBr);
+      final adjusted = check([a], days: [item], automatic: {'a'}, equity: true);
+      expect(adjusted.lines.single.result, PaymentResult.adjusted);
+      expect(adjusted.ledger.last.totalBrl, 10);
+      expect(adjusted.ledger, hasLength(2));
+      expect(
+        check([a], days: [item], equity: true).lines.single.result,
+        PaymentResult.different,
+      );
+      for (final other in [
+        {...item, 'dated': false},
+        {
+          ...item,
+          'installments': [6, 3],
+        },
+        {...item, 'blocked': true},
+      ]) {
+        expect(
+          check(
+            [a],
+            days: [other],
+            automatic: {'a'},
+            equity: true,
+          ).ledger.last.totalBrl,
+          4,
+        );
+      }
+    },
+  );
+  test('keeps one adjacent installment on its own date and never doubles the total', () {
+    final a = tx('a', net: 4, asset: AssetClass.acoesBr),
+        b = tx('b', date: '2026-04-16', net: 2, asset: AssetClass.acoesBr);
+    final result = check(
+      [a, b],
+      days: [
+        {
+          ...p,
+          'installments': [2, 3, 5],
+          'count': 3,
+        },
+      ],
+      automatic: {'a', 'b'},
+      equity: true,
+    );
+    expect(
+      result.lines.map((e) => e.result),
+      containsAll([PaymentResult.paired, PaymentResult.adjusted]),
+    );
+    expect(result.ledger.last.totalBrl, 8);
+    expect(
+      result.ledger
+          .where((e) => e.type.isIncome)
+          .fold<double>(0, (s, e) => s + e.totalBrl),
+      10,
+    );
+  });
+  test(
+    'exact date pair counted once, confirmed principal excluded from income',
+    () {
+      final item = {
+        ...p,
+        'installments': [10],
+        'count': 1,
+      };
+      final pair = check(
+        [tx('a', date: '2026-04-14')],
+        days: [item],
+        automatic: {'a'},
+      );
+      expect(pair.lines.every((e) => e.result == PaymentResult.paired), isTrue);
+      expect(pair.ledger, hasLength(2));
+      final hold = check(
+        [],
+        days: [
+          {...item, 'principal': true, 'blocked': true},
+        ],
+      );
+      expect(hold.lines.single.result, PaymentResult.principal);
+      expect(hold.ledger, hasLength(1));
+    },
   );
   test('sums installments by day, keeps wallet on conflicts', () {
     final match = check([tx('1', net: 6), tx('2', net: 4.01)]);
