@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "c41b37c4723c11d3c64625106c0ba104da3fbb79cbd54fc7ee246e4ea0d2feeb",
+    "fieldsDigest": "34c1575c28b3b36d26da536ca7e29121cb5c3956f844c1941fdf1d8e59a111c6",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -17,6 +17,7 @@
       "GET /api/market/dumps/status": "AllowlistedInvestor",
       "GET /api/market/events": "AllowlistedInvestor",
       "GET /api/market/financials/{ticker}": "AllowlistedInvestor",
+      "GET /api/market/fundamentals/{ticker}": "AllowlistedInvestor",
       "GET /api/market/investor-flow": "AllowlistedInvestor",
       "GET /api/market/logo/{ticker}": "AllowlistedInvestor",
       "GET /api/market/macro": "AllowlistedInvestor",
@@ -40,6 +41,7 @@
       "GET /api/v1/market/candles": "AllowlistedInvestor",
       "GET /api/v1/market/catalog": "AllowlistedInvestor",
       "GET /api/v1/market/events": "AllowlistedInvestor",
+      "GET /api/v1/market/fundamentals/{ticker}": "AllowlistedInvestor",
       "GET /api/v1/market/logo/{ticker}": "AllowlistedInvestor",
       "GET /api/v1/market/news": "AllowlistedInvestor",
       "GET /api/v1/market/profile/{ticker}": "AllowlistedInvestor",
@@ -49,6 +51,7 @@
       "GET /api/v1/portfolio": "AllowlistedInvestor",
       "GET /api/v1/portfolio/benchmarks": "AllowlistedInvestor",
       "GET /api/v1/portfolio/export": "AllowlistedInvestor",
+      "GET /api/v1/portfolio/fundamentals": "AllowlistedInvestor",
       "GET /api/v1/portfolio/imports/{id}": "AllowlistedInvestor",
       "GET /api/v1/portfolio/income-evidence": "AllowlistedInvestor",
       "GET /api/v1/portfolio/ledger": "AllowlistedInvestor",
@@ -65,6 +68,7 @@
       "POST /api/v1/admin/market/dividends/{ticker}/preview": "AdminInvestor",
       "POST /api/v1/admin/market/dumps/ingest": "AdminInvestor",
       "POST /api/v1/admin/market/snapshots/refresh": "AdminInvestor",
+      "POST /api/v1/admin/market/sync-fundamentals": "no-policy",
       "POST /api/v1/admin/market/sync-investor-flow": "no-policy",
       "POST /api/v1/admin/market/sync-official": "no-policy",
       "POST /api/v1/ai/analyze-asset": "AllowlistedInvestor",
@@ -78,6 +82,7 @@
       "POST /api/v1/portfolio/reset": "AllowlistedInvestor",
       "POST /api/v1/portfolio/reset/{id}/restore": "AllowlistedInvestor",
       "POST /api/v1/portfolio/tax-report/reconcile": "AllowlistedInvestor",
+      "POST /api/v1/portfolio/tax-report/scenario": "AllowlistedInvestor",
       "POST /api/v1/portfolio/transactions": "AllowlistedInvestor",
       "PUT /api/v1/admin/market/catalog/{ticker}": "AdminInvestor",
       "PUT /api/v1/portfolio/assets/{ticker}/valuation": "AllowlistedInvestor",
@@ -97,7 +102,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "2bcf929dcc0ab3a59acc574924b0d80f67d8cf164acdbdf3d9ab8009c4dcf0ce",
-    "runtimeDigest": "4a4a071e795ebf7390fd2f3ce87138d6651668486ca170ff0e0d8ab53a181cb5",
+    "runtimeDigest": "2f0809b5734c7e29a62f4b8129e40adea44ad710d63721d0e67811a309eab882",
     "published": [
       "DELETE /api/v1/portfolio/transactions/{id}",
       "GET /.well-known/oauth-authorization-server",
@@ -452,7 +457,8 @@
     ],
     "features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart": [
       "/api/v1/portfolio/tax-report",
-      "/api/v1/portfolio/tax-report/reconcile"
+      "/api/v1/portfolio/tax-report/reconcile",
+      "/api/v1/portfolio/tax-report/scenario"
     ],
     "features/market_news/data/datasources/market_remote_datasource.dart": [
       "/api/market/catalog",
@@ -497,6 +503,7 @@
   },
   "app": {
     "GET /api/v1/portfolio/ledger": "f48ee2ee96ccf693a8a5ad0629506f89c8c75b25978c2fcc14a301147ac1de19",
+    "POST /api/v1/portfolio/tax-report/scenario": "62fb7edaef50dac12173b63052413b8d42ed1c9e9373f299cf1e7e50c12f2ab1",
     "POST /api/v1/portfolio/tax-report/reconcile": "46e45a2e27435fe93521f208c79ea8526df14b58e161d0a7c59a358c1686fc00",
     "GET /api/v1/portfolio/tax-report": "6362aec803b77c67d45da6eb444a8f2eaf9ad915b737d17009302e2aa5fd826e",
     "GET /api/health": "5fea4091f26007b7d8ebdf9696531a6f602850d1704066bcf7ed8ca46908dfee",
@@ -556,9 +563,9 @@
     "Entry15": "609bd2ee583c6985f2daf09934cac2f6b8186e38406cec72f94e717ac8c43f70",
     "Adjustment15": "7bfb3082ee6eb9daee352cb17f5a336fa6096bbeb94599396ce99cf79653488f",
     "TaxFile15": "0f56e35b39dd2f6a6dfcfe1673bafa8ebdf9e63c0485a6bbb14bc5217147dc79",
-    "TaxReport": "f57a7c101d6934c4254d107e3465d098c5f62efd8b709d92177ea1ce72588d5b",
+    "TaxReport": "98986ba0f89200cc4519d7d4d3299bff4c53c93b08036acc159f2559fdd8db9e",
     "TaxSection": "68ebac4f0747de587c3e0dc844f2b53013674684ef5be1aa4b85bbea9ebec2c3",
-    "TaxLine": "342bb3d4f4af1c9591b3e2d6453df06e05ee83cf9925deae31ad83bad31ee069",
+    "TaxLine": "a58b4947375dd13b46a4c6fa373bc3813f223695e6c8b2355365fa3faafe1863",
     "ServerCorporateEvent": "0cf4c37dd40b998c1043e57d35e16494410c8cafbed8c07e6abfb6de34c35473",
     "DividendSourceProbeResult": "e5fca5ca0fecf9d03fd0b1186d809025566ef40135ec2e33dc4faa8dc50e028f",
     "CorporateEventsCacheDocument": "b8a9e1cd10a3511a2f46bdce952d9a16488cb9b62405d44189c920ed7822b27c",

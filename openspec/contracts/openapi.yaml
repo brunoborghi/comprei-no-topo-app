@@ -45,6 +45,44 @@ paths:
               schema: { $ref: '#/components/schemas/LedgerPage' }
         '400': { description: Filtros inválidos }
         '409': { description: Reiniciar consulta por divergência ou cobertura insuficiente }
+  /api/v1/portfolio/tax-report/scenario:
+    post:
+      operationId: simulateMonthlyTax
+      x-policy: AllowlistedInvestor
+      summary: Simulação independente antes de créditos e retenções, sem alteração da carteira
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [year, month, category, sales, cost, sellingFees, priorLoss]
+              properties:
+                year: { type: integer, enum: [2025, 2026] }
+                month: { type: integer, minimum: 1, maximum: 12 }
+                category: { type: string, enum: [stock, day_trade, fii] }
+                sales: { type: number, exclusiveMinimum: 0 }
+                cost: { type: number, exclusiveMinimum: 0 }
+                sellingFees: { type: number, minimum: 0 }
+                priorLoss: { type: number, minimum: 0 }
+      responses:
+        '200':
+          description: Simulação sem emissão de guia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { type: number }
+                  exemptGain: { type: number }
+                  appliedLoss: { type: number }
+                  remainingLoss: { type: number }
+                  basis: { type: number }
+                  ratePercent: { type: number }
+                  estimatedBeforeCredits: { type: number }
+        '400': { description: Cenário incompleto ou fora do escopo }
+        '401': { description: Autenticação necessária }
+        '403': { description: Acesso restrito }
   /api/v1/portfolio/tax-report/reconcile:
     post:
       operationId: reconcileTaxReportV1
@@ -1661,6 +1699,17 @@ components:
         version: { type: string }
         notice: { type: string }
         revision: { type: integer, format: int64 }
+        asOf: { type: string, format: date }
+        annualSalesBrl: { type: [number, 'null'] }
+        calendar:
+          type: array
+          items:
+            type: object
+            required: [month, sales]
+            properties:
+              month: { type: integer, minimum: 1, maximum: 12 }
+              sales: { type: integer }
+              recordedBrl: { type: [number, 'null'], description: Vendas registradas na carteira. Sem valor fiscal. }
         reconciliationTemplate: { type: [string, 'null'] }
         sections: { type: array, items: { $ref: '#/components/schemas/TaxSection' } }
     TaxSection:
@@ -1676,7 +1725,30 @@ components:
       required: [title, status, detail, copy]
       properties:
         title: { type: string }
-        status: { type: string, enum: [unapproved, incomplete] }
+        status: { type: string, enum: [unapproved, incomplete, matched] }
+        origin:
+          type: [object, 'null']
+          properties:
+            product: { type: string }
+            ticker: { type: [string, 'null'] }
+            contract: { type: [string, 'null'] }
+            institution: { type: [string, 'null'] }
+            month: { type: [integer, 'null'] }
+            kind: { type: [string, 'null'] }
+            date: { type: [string, 'null'], format: date }
+            statement: { type: [string, 'null'] }
+            payer: { type: [string, 'null'] }
+            mode: { type: [string, 'null'] }
+            recordedBrl: { type: [number, 'null'] }
+            sales:
+              type: [array, 'null']
+              items:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  status: { type: string }
+                  recordedBrl: { type: [number, 'null'] }
+                  feesBrl: { type: [number, 'null'] }
         detail: { type: string }
         copy: { type: string }
         amountBrl: { type: number, nullable: true, description: Ausente ou nulo enquanto não homologado }

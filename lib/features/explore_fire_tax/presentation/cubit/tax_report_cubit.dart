@@ -21,13 +21,19 @@ class TaxReportCubit extends Cubit<({TaxData? report, bool failed})> {
           data: raw,
           options: Options(contentType: 'application/json'),
         )).data!,
+        (scenario) async => (await dio.post<TaxData>(
+          '/api/v1/portfolio/tax-report/scenario',
+          data: scenario,
+        )).data!,
       );
-  TaxReportCubit.withReader(this.read, [this.reconcile])
+  TaxReportCubit.withReader(this.read, [this.reconcile, this.simulate])
     : super((report: null, failed: false));
   final TaxReader read;
+  final Future<TaxData> Function(TaxData)? simulate;
   final Future<TaxData> Function(List<int>)? reconcile;
   int _generation = 0;
   int? selectedYear;
+  String failureMessage = '';
   Future<void> load([int? year, List<int>? file]) async {
     final id = ++_generation;
     selectedYear = year ?? selectedYear;
@@ -39,8 +45,16 @@ class TaxReportCubit extends Cubit<({TaxData? report, bool failed})> {
       if (isClosed || id != _generation) return;
       selectedYear = data['year'] as int;
       emit((report: data, failed: false));
-    } catch (_) {
-      if (!isClosed && id == _generation) emit((report: null, failed: true));
+    } catch (error) {
+      if (isClosed || id != _generation) return;
+      final code = error is DioException ? error.response?.statusCode : null;
+      failureMessage = switch (code) {
+        409 => 'A carteira mudou. Atualize o relatório e baixe um novo modelo.',
+        413 => 'O arquivo excede 4 MB. Confira o tamanho e tente novamente.',
+        400 when file != null => 'Informe inválido. Revise os identificadores, os vínculos das notas e as datas do exercício.',
+        _ => 'Não foi possível conferir os dados. Verifique sua conexão e reabra o relatório.',
+      };
+      emit((report: null, failed: true));
     }
   }
 }
