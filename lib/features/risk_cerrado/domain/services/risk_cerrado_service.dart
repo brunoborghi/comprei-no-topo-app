@@ -59,7 +59,26 @@ final class RiskMetricsSummary extends Equatable {
 
   final double? weightedVolatilityPct;
   final Map? report;
-  String caption(String key) => sampleCaption(report?['portfolio']?[key]);
+  String caption(String key) => portfolioCaption(report, key);
+
+  static String portfolioCaption(Map? report, String key) {
+    final metric = report?['portfolio']?[key];
+    if (key == 'beta' &&
+        metric?['value'] == null &&
+        (metric?['n'] ?? 0) == 0 &&
+        report?['benchmarkSource'] == null) {
+      return 'Sem histórico do IBOV';
+    }
+    final prefix = key == 'sharpe' ? 'Excesso sobre CDI · ' : '';
+    final source = metric?['estimate'] == 'daily_twr_with_rdb'
+        ? 'Estimado · TWR com RDB · '
+        : '';
+    final sample = metric?['value'] == null
+        ? sampleCaption(metric)
+        : "${metric['n']} meses";
+    return '$prefix$source$sample';
+  }
+
   static String sampleCaption(dynamic metric) {
     final n = metric?['n'] ?? 0;
     final reason = switch (metric?['reason']) {

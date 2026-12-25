@@ -41,6 +41,7 @@
 "GET /api/v1/market/search","GET /api/v1/market/search","AllowlistedInvestor","3.0.0","false","false","false","","","via alias|sem literal cliente"
 "GET /api/v1/oauth/authorize","GET /api/v1/oauth/authorize","no-policy","3.0.0","false","false","false","","","via alias|sem literal cliente"
 "GET /api/v1/portfolio","GET /api/v1/portfolio","AllowlistedInvestor","3.0.0","true","false","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","services/apiClient.ts|views/FireSimulatorView.tsx|views/RiskCerradoView.tsx","direta"
+"GET /api/v1/portfolio/benchmarks","GET /api/v1/portfolio/benchmarks","AllowlistedInvestor","","true","false","false","features/portfolio/data/datasources/benchmark_api.dart","","direta"
 "GET /api/v1/portfolio/export","GET /api/v1/portfolio/export","AllowlistedInvestor","3.0.0","true","false","false","features/portfolio/data/datasources/portfolio_api_datasource.dart","","direta"
 "GET /api/v1/portfolio/imports/{id}","GET /api/v1/portfolio/imports/{id}","AllowlistedInvestor","","true","false","false","features/portfolio/data/datasources/portfolio_api_datasource.dart","","direta"
 "GET /api/v1/portfolio/income-evidence","GET /api/v1/portfolio/income-evidence","AllowlistedInvestor","","false","false","false","features/portfolio/data/datasources/portfolio_api_datasource.dart","","lacuna YAML app"

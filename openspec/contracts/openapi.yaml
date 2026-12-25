@@ -892,6 +892,36 @@ paths:
         '503':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/portfolio/benchmarks:
+    get:
+      operationId: getPortfolioBenchmarks
+      tags: [Carteira]
+      summary: Retornos percentuais mensais de índices em moeda local
+      responses:
+        '200':
+          description: Meses fechados. Séries sem dados retornam um mapa vazio.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indices]
+                properties:
+                  indices:
+                    type: array
+                    items:
+                      type: object
+                      required: [symbol, name, currency, returnsPct]
+                      properties:
+                        symbol: { type: string, example: '^BVSP' }
+                        name: { type: string, example: Ibovespa }
+                        currency: { type: string, example: BRL }
+                        returnsPct:
+                          type: object
+                          description: Variação mensal em percentual por chave AAAA-MM
+                          additionalProperties: { type: number }
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+
   /api/v1/portfolio:
     get:
       operationId: getPortfolioV1
@@ -1472,6 +1502,10 @@ components:
         value: { type: [number, 'null'] }
         n: { type: integer, minimum: 0, maximum: 36 }
         reason: { type: [string, 'null'] }
+        estimate:
+          type: [string, 'null']
+          enum: [daily_twr_with_rdb, null]
+          description: Estimativa da carteira pelo TWR diário com RDB quando faltam meses verificados para este indicador.
       example: { value: null, n: 11, reason: insufficient_overlap }
     RiskRow:
       type: object

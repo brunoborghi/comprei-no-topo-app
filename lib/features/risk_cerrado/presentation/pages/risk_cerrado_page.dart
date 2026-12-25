@@ -95,12 +95,7 @@ class RiskKpiStrip extends StatelessWidget {
             : summary.estimatedSharpe == null
             ? '—'
             : CntFormat.decimal(summary.estimatedSharpe!, decimals: 2),
-        caption: summary == null
-            ? ''
-            : summary.report?['portfolio']?['sharpe']?['n'] == 0 ||
-                  summary.report?['portfolio']?['sharpe'] == null
-            ? 'Excesso sobre CDI · faltam dados para 12 meses'
-            : 'Excesso sobre CDI · ${summary.caption('sharpe')}',
+        caption: summary == null ? '' : summary.caption('sharpe'),
         valueColor:
             summary != null &&
                 summary.estimatedSharpe != null &&
@@ -120,7 +115,7 @@ class RiskKpiStrip extends StatelessWidget {
             ? ''
             : fallback != null
             ? 'Estimado · TWR com RDB · ${fallback.months} meses'
-            : 'Carteira · ${summary.caption('volatility')}',
+            : summary.caption('volatility'),
         valueColor: c.textPrimary,
       ),
       metric(
@@ -130,11 +125,7 @@ class RiskKpiStrip extends StatelessWidget {
             : summary.weightedBeta == null
             ? '—'
             : CntFormat.decimal(summary.weightedBeta!, decimals: 2),
-        caption: summary == null
-            ? ''
-            : summary.report?['benchmarkSource'] == null
-            ? 'Sem histórico do IBOV'
-            : summary.caption('beta'),
+        caption: summary == null ? '' : summary.caption('beta'),
         valueColor: c.textPrimary,
       ),
       metric(

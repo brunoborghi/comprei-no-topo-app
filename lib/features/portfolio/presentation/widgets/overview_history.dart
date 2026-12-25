@@ -1,3 +1,4 @@
+import '../../domain/entities/benchmark_history.dart';
 import '../../domain/entities/management_report.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -13,8 +14,9 @@ class OverviewHistory {
   compare(
     ManagementWindow window,
     Map<String, dynamic>? report,
-    Set<BenchmarkSeriesKey> selected,
-  ) {
+    Set<BenchmarkSeriesKey> selected, {
+    BenchmarkHistory history = const {},
+  }) {
     Map<String, double> rates(dynamic branch, String list, String field) {
       final rows = branch is Map ? branch[list] : null;
       final result = <String, double>{};
@@ -38,20 +40,29 @@ class OverviewHistory {
       BenchmarkSeriesKey.cdi: rates(report?['portfolio'], 'points', 'cdiPct'),
       BenchmarkSeriesKey.ipca: rates(report?['dailyTwr'], 'months', 'ipcaPct'),
     };
+    if (window.daily) {
+      for (final key in BenchmarkSeriesKey.values) {
+        final index = history[key.symbol];
+        if (index != null && index.currency == key.currency) {
+          indices[key] = index.returnsPct;
+        }
+      }
+    }
     final months = window.months;
+    bool matches(BenchmarkSeriesKey key, ManagementMonth m) =>
+        m.available &&
+        (key.symbol == null || !m.provisional) &&
+        indices[key]!.containsKey(m.month);
     final available = {
       for (final e in indices.entries)
-        if (months.any((m) => m.available && e.value.containsKey(m.month)))
-          e.key,
+        if (months.any((m) => matches(e.key, m))) e.key,
     };
     final active = available.intersection(selected);
     final result = <BenchmarkReturnPoint>[];
     // Use the latest continuous common interval. Never bridge a missing rate.
     var end = months.length - 1, start = 0;
     if (active.isNotEmpty) {
-      bool common(int i) =>
-          months[i].available &&
-          active.every((b) => indices[b]!.containsKey(months[i].month));
+      bool common(int i) => active.every((b) => matches(b, months[i]));
       while (end >= 0 && !common(end)) {
         end--;
       }
@@ -85,9 +96,17 @@ class OverviewHistory {
           personalPct: value,
           cdiPct: link(BenchmarkSeriesKey.cdi),
           ipcaPct: link(BenchmarkSeriesKey.ipca),
-          ibovPct: double.nan,
-          ifixPct: double.nan,
-          sp500Pct: double.nan,
+          ibovPct: link(BenchmarkSeriesKey.ibov),
+          ifixPct: link(BenchmarkSeriesKey.ifix),
+          sp500Pct: link(BenchmarkSeriesKey.sp500),
+          additional: {
+            for (final key in active)
+              if (key.symbol != null &&
+                  key != BenchmarkSeriesKey.ibov &&
+                  key != BenchmarkSeriesKey.ifix &&
+                  key != BenchmarkSeriesKey.sp500)
+                key: link(key),
+          },
         ),
       );
     }

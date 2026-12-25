@@ -31,6 +31,7 @@ class BenchmarkReturnPoint {
     required this.ibovPct,
     required this.ifixPct,
     required this.sp500Pct,
+    this.additional = const {},
   });
 
   final String label;
@@ -40,20 +41,27 @@ class BenchmarkReturnPoint {
   final double ibovPct;
   final double ifixPct;
   final double sp500Pct;
+  final Map<BenchmarkSeriesKey, double> additional;
 }
 
 /// Benchmark series keys matching `PulsoView.tsx`.
 enum BenchmarkSeriesKey {
-  cdi('CDI', CntColors.benchmarkCdi),
-  ipca('IPCA', CntColors.benchmarkIpca),
-  ibov('IBOV', CntColors.benchmarkIbov),
-  ifix('IFIX', CntColors.benchmarkIfix),
-  sp500('S&P 500', CntColors.benchmarkSp500);
+  cdi('CDI'),
+  ipca('IPCA'),
+  ibov('IBOV', '^BVSP', 'BRL'),
+  ifix('IFIX', 'IFIX', 'BRL'),
+  sp500('S&P 500', '^GSPC', 'USD'),
+  nasdaq('Nasdaq Composite', '^IXIC', 'USD'),
+  dow('Dow Jones', '^DJI', 'USD'),
+  ftse('FTSE 100', '^FTSE', 'GBP'),
+  nikkei('Nikkei 225', '^N225', 'JPY'),
+  dax('DAX', '^GDAXI', 'EUR');
 
-  const BenchmarkSeriesKey(this.label, this.color);
+  const BenchmarkSeriesKey(this.label, [this.symbol, this.currency]);
 
   final String label;
-  final Color color;
+  final String? symbol, currency;
+  String get displayLabel => currency == null ? label : '$label · $currency';
 
   Color colorFor(CntColors c) => c.benchmarkColor(name);
 
@@ -63,6 +71,7 @@ enum BenchmarkSeriesKey {
     BenchmarkSeriesKey.ibov => p.ibovPct,
     BenchmarkSeriesKey.ifix => p.ifixPct,
     BenchmarkSeriesKey.sp500 => p.sp500Pct,
+    _ => p.additional[this] ?? double.nan,
   };
 }
 
@@ -139,9 +148,10 @@ class CntBenchmarkReturnChart extends StatelessWidget {
       series: [
         CntSeries('Sua carteira', c.primary, (i) => data[i].personalPct),
         for (final b in BenchmarkSeriesKey.values)
-          if (activeBenchmarks.contains(b))
+          if (activeBenchmarks.contains(b) &&
+              data.any((point) => b.extract(point).isFinite))
             CntSeries(
-              b.label,
+              b.displayLabel,
               b.colorFor(c),
               (i) => b.extract(data[i]),
               dash: [3 + b.index * 2, 4],
