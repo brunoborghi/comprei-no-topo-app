@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -81,7 +82,7 @@ class _HiddenIssues extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
-    children: [_IssueMessage(icon: LucideIcons.eyeOff, message: message)],
+    children: [CntNotice(type: CntNoticeType.info, message: message)],
   );
 }
 
@@ -123,8 +124,8 @@ class IssuesView extends StatelessWidget {
             detail: 'A gravação ainda não foi confirmada. Confira o extrato antes de enviar a operação novamente.',
           ),
         if (issues.groups.isEmpty && !failed && !uncertain)
-          _IssueMessage(
-            icon: empty ? LucideIcons.listChecks : LucideIcons.circleCheck,
+          CntNotice(
+            type: empty ? CntNoticeType.info : CntNoticeType.success,
             message: empty
                 ? 'As pendências aparecerão aqui quando você adicionar investimentos.'
                 : 'Nenhuma pendência identificada na última leitura.',
@@ -148,7 +149,7 @@ class IssuesView extends StatelessWidget {
                         group.key
                             ? 'Aguardando atualização'
                             : 'Para você conferir',
-                        style: t.headerTitle,
+                        style: t.sectionTitle,
                       ),
                     ),
                   ),

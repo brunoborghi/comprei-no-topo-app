@@ -127,7 +127,10 @@ class _ReportState extends State<_Report> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível salvar o arquivo.')),
+          cntSnackBar(
+            'Não foi possível salvar o arquivo.',
+            type: CntNoticeType.error,
+          ),
         );
       }
     }
@@ -260,8 +263,9 @@ class _ReportState extends State<_Report> {
                             } catch (_) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Falha ao abrir arquivo.'),
+                                  cntSnackBar(
+                                    'Falha ao abrir arquivo.',
+                                    type: CntNoticeType.error,
                                   ),
                                 );
                               }
@@ -310,7 +314,10 @@ class _ReportState extends State<_Report> {
                   await Clipboard.setData(ClipboardData(text: row['copy']));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Referência copiada.')),
+                      cntSnackBar(
+                        'Referência copiada.',
+                        type: CntNoticeType.success,
+                      ),
                     );
                   }
                 },

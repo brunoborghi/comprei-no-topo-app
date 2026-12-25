@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -253,7 +254,7 @@ class _ControlSheetBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Tema grafite sóbrio',
                     subtitle: isDark
                         ? 'Grafite sóbrio ativo'
@@ -262,7 +263,7 @@ class _ControlSheetBody extends StatelessWidget {
                     onChanged: (_) => AuthControlSheet.toggleTheme(context),
                   ),
                   Divider(height: 16, color: c.borderSubtle),
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Modo Privacidade',
                     subtitle: 'Oculta saldos pessoais mantendo cotações públicas visíveis',
                     value: isMasked,
@@ -297,7 +298,7 @@ class _ControlSheetBody extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 12),
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Alto contraste',
                     subtitle: 'Aumenta o contraste de textos, bordas e foco',
                     value: a11y.highContrast,
@@ -317,7 +318,7 @@ class _ControlSheetBody extends StatelessWidget {
                     },
                   ),
                   Divider(height: 16, color: c.borderSubtle),
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Reduzir movimento',
                     subtitle: 'Desliga animações contínuas e transições longas',
                     value: a11y.reduceMotion,
@@ -546,58 +547,6 @@ class _ControlSheetBody extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _PreferenceToggleRow extends StatelessWidget {
-  const _PreferenceToggleRow({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Semantics(
-      toggled: value,
-      label: title,
-      child: CntPressable(
-        onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(10),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: t.bodySemiBold),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: t.label),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Switch.adaptive(
-                value: value,
-                onChanged: onChanged,
-                activeThumbColor: c.primaryButtonFg,
-                activeTrackColor: c.primaryButtonBg,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

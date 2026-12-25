@@ -2,7 +2,10 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cnt_calendar.dart';
 import 'cnt_primitives.dart';
+
+export 'cnt_feedback.dart';
 
 /// A null callback keeps the value visible but disables editing.
 class CntSelectField<T extends Object> extends StatelessWidget {
@@ -54,6 +57,49 @@ class CntSelectField<T extends Object> extends StatelessWidget {
   );
 }
 
+/// One toggle, one focus target and one announcement for the entire row.
+class CntPreferenceSwitch extends StatelessWidget {
+  const CntPreferenceSwitch({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 10, end: 4),
+        value: value,
+        onChanged: onChanged,
+        title: Text(
+          title,
+          style: t.bodySemiBold.copyWith(
+            color: onChanged == null ? c.textSecondary : c.textPrimary,
+          ),
+        ),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle!, style: t.label.copyWith(height: 1.4)),
+        tileColor: value
+            ? c.primary.withValues(alpha: .05)
+            : Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
+      ),
+    );
+  }
+}
+
 class CntDateField extends StatelessWidget {
   const CntDateField({
     super.key,
@@ -98,15 +144,12 @@ class CntDateField extends StatelessWidget {
         onPressed: onChanged == null
             ? null
             : () async {
-                final picked = await showDatePicker(
+                final picked = await showCntCalendar(
                   context: context,
-                  initialDate:
-                      date ?? DateTime.now().clampDate(firstDate, lastDate),
+                  initialDate: date ?? DateTime.now(),
                   firstDate: firstDate,
                   lastDate: lastDate,
                   helpText: label,
-                  cancelText: 'Cancelar',
-                  confirmText: 'Selecionar',
                   useRootNavigator: false,
                 );
                 if (context.mounted && picked != null) onChanged!(picked);
@@ -131,14 +174,6 @@ class CntDateField extends StatelessWidget {
   }
 }
 
-extension on DateTime {
-  DateTime clampDate(DateTime first, DateTime last) => isBefore(first)
-      ? first
-      : isAfter(last)
-      ? last
-      : this;
-}
-
 class CntBreadcrumbs extends StatelessWidget {
   const CntBreadcrumbs({
     super.key,
@@ -159,7 +194,13 @@ class CntBreadcrumbs extends StatelessWidget {
             children: [
               Flexible(child: Text(path[i])),
               const SizedBox(width: 6),
-              ExcludeSemantics(child: Text('/', style: context.cntText.label)),
+              ExcludeSemantics(
+                child: Icon(
+                  LucideIcons.chevronRight,
+                  size: 14,
+                  color: context.cnt.textSecondary,
+                ),
+              ),
             ],
           ),
         ),
@@ -172,63 +213,6 @@ class CntBreadcrumbs extends StatelessWidget {
       ),
     ],
   );
-}
-
-enum CntNoticeType { info, success, warning, error }
-
-class CntNotice extends StatelessWidget {
-  const CntNotice({
-    super.key,
-    required this.type,
-    required this.message,
-    this.action,
-  });
-  final CntNoticeType type;
-  final String message;
-  final Widget? action;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final (color, icon, label) = switch (type) {
-      CntNoticeType.info => (c.info, LucideIcons.info, 'Informação'),
-      CntNoticeType.success => (c.positive, LucideIcons.circleCheck, 'Sucesso'),
-      CntNoticeType.warning => (
-        c.warning,
-        LucideIcons.triangleAlert,
-        'Atenção',
-      ),
-      CntNoticeType.error => (c.negative, LucideIcons.circleAlert, 'Erro'),
-    };
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: .08),
-          borderRadius: CntRadius.panels,
-          border: Border.all(color: color.withValues(alpha: .38)),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: context.cntText.bodySemiBold),
-                  const SizedBox(height: 4),
-                  Text(message, style: context.cntText.body),
-                  if (action != null) ...[const SizedBox(height: 8), action!],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class CntActionMenu<T extends Object> extends StatelessWidget {
@@ -249,16 +233,15 @@ class CntActionMenu<T extends Object> extends StatelessWidget {
     position: PopupMenuPosition.under,
     offset: const Offset(0, 4),
     style: CntActionStyles.of(context, CntActionKind.icon),
-    elevation: 0,
+    requestFocus: true,
     enabled: onSelected != null && actions.isNotEmpty,
     icon: const Icon(LucideIcons.ellipsis, size: 20),
-    color: context.cnt.card,
     onSelected: onSelected,
     itemBuilder: (_) => [
       for (final entry in actions.entries)
         PopupMenuItem(
           value: entry.key,
-          height: 44,
+          height: 48,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

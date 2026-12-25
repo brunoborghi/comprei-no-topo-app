@@ -52,7 +52,7 @@ class CntPressable extends StatefulWidget {
     super.key,
     required this.child,
     required this.onTap,
-    this.borderRadius = const BorderRadius.all(Radius.circular(10)),
+    this.borderRadius = CntRadius.panels,
     this.haptic = CntHapticLevel.light,
     this.focusNode,
     this.focusColor,
@@ -80,6 +80,7 @@ class CntPressable extends StatefulWidget {
 class _CntPressableState extends State<CntPressable> {
   bool _pressed = false;
   bool _focused = false;
+  bool _hovered = false;
 
   void _setPressed(bool next) {
     if (_pressed == next || !mounted) return;
@@ -91,8 +92,15 @@ class _CntPressableState extends State<CntPressable> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final active = widget.enabled && widget.onTap != null;
     final c = context.cnt;
+    final ink = widget.focusColor ?? c.focus;
+    // Opaque children (chips, tiles and table rows) would mask an InkWell
+    // highlight. Paint it once, above the child, within the same clipped area.
+    final tint = !active || (!_pressed && !_hovered)
+        ? null
+        : ink.withValues(alpha: _pressed ? .10 : .055);
 
     return Semantics(
+      enabled: active,
       selected: widget.selected,
       child: AnimatedScale(
         scale: (_pressed && active && !reduceMotion)
@@ -115,6 +123,11 @@ class _CntPressableState extends State<CntPressable> {
                     }
                   : null,
               onHighlightChanged: _setPressed,
+              onHover: (hovered) {
+                if (mounted && _hovered != hovered) {
+                  setState(() => _hovered = hovered);
+                }
+              },
               onFocusChange: (focused) {
                 if (mounted && _focused != focused) {
                   setState(() => _focused = focused);
@@ -123,19 +136,20 @@ class _CntPressableState extends State<CntPressable> {
               borderRadius: widget.borderRadius,
               splashFactory: NoSplash.splashFactory,
               splashColor: Colors.transparent,
-              hoverColor: c.primary.withValues(alpha: 0.05),
-              highlightColor: c.primary.withValues(alpha: 0.06),
+              hoverColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              focusColor: Colors.transparent,
               mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
+                  color: tint,
                   borderRadius: widget.borderRadius,
-                  border: Border.all(
-                    color: _focused && active
-                        ? (widget.focusColor ?? c.focus)
-                        : Colors.transparent,
-                    width: 2,
-                  ),
+                  border: _focused && active
+                      ? Border.all(color: ink, width: 2)
+                      : _hovered && active && c.highContrast
+                      ? Border.all(color: ink)
+                      : null,
                 ),
                 child: widget.child,
               ),
@@ -185,18 +199,28 @@ class CntUserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final trimmedUrl = photoUrl?.trim();
+    final uri = Uri.tryParse(photoUrl?.trim() ?? '');
     final hasValidPhoto =
-        trimmedUrl != null &&
-        (trimmedUrl.startsWith('https://') || trimmedUrl.startsWith('http://'));
+        uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty;
+    final letters = initials.trim();
 
-    final fallback = Center(
-      child: Text(
-        initials,
-        style: t.bodySemiBold.copyWith(
-          fontSize: fontSize ?? (size * 0.36).clamp(11.0, 18.0),
-          color: c.accent,
-        ),
+    final fallback = Padding(
+      padding: EdgeInsets.all(size * .13),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: letters.isEmpty
+            ? Icon(LucideIcons.userRound, size: size * .5, color: c.accent)
+            : Text(
+                letters,
+                maxLines: 1,
+                style: t.bodySemiBold.copyWith(
+                  fontSize: fontSize ?? (size * 0.36).clamp(11.0, 18.0),
+                  height: 1.1,
+                  color: c.accent,
+                ),
+              ),
       ),
     );
 
@@ -205,21 +229,22 @@ class CntUserAvatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: c.primarySoft,
-        border: Border.all(color: c.primary.withValues(alpha: 0.35), width: 1),
+        // Keep initials legible on both the graphite rail and the account card.
+        color: Color.alphaBlend(c.primarySoft, c.card),
+        border: Border.all(
+          color: c.highContrast ? c.focus : c.primary.withValues(alpha: .38),
+        ),
       ),
       child: ClipOval(
         child: hasValidPhoto
             ? Image.network(
-                trimmedUrl,
+                uri.toString(),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => fallback,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return fallback;
-                },
+                frameBuilder: (context, child, frame, _) =>
+                    frame == null ? fallback : child,
               )
             : fallback,
       ),
@@ -459,7 +484,11 @@ class CntStatusText extends StatelessWidget {
 
     return Text(
       status,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color),
+      style: context.cntText.micro.copyWith(
+        height: 1.3,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
     );
   }
 }
@@ -603,6 +632,8 @@ class CntSlider extends StatelessWidget {
     this.onChangeEnd,
     this.divisions,
     this.activeColor,
+    this.padding,
+    this.semanticFormatterCallback,
   });
 
   final double value;
@@ -612,6 +643,8 @@ class CntSlider extends StatelessWidget {
   final ValueChanged<double>? onChangeEnd;
   final int? divisions;
   final Color? activeColor;
+  final EdgeInsetsGeometry? padding;
+  final SemanticFormatterCallback? semanticFormatterCallback;
 
   @override
   Widget build(BuildContext context) {
@@ -622,13 +655,24 @@ class CntSlider extends StatelessWidget {
       data: SliderTheme.of(context).copyWith(
         activeTrackColor: accent,
         thumbColor: accent,
-        overlayColor: accent.withValues(alpha: 0.14),
+        overlayShape: const _CntSliderHalo(),
+        disabledActiveTrackColor: c.borderStrong,
+        disabledInactiveTrackColor: c.borderSubtle,
+        disabledThumbColor: c.textSecondary,
       ),
       child: Slider(
         value: value.clamp(min, max),
         min: min,
         max: max,
         divisions: divisions,
+        padding: padding,
+        semanticFormatterCallback: semanticFormatterCallback,
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return Colors.transparent;
+          if (states.contains(WidgetState.focused)) return c.focus;
+          if (states.contains(WidgetState.dragged)) return accent;
+          return accent.withValues(alpha: c.highContrast ? .8 : .45);
+        }),
         onChanged: onChanged == null
             ? null
             : (next) {
@@ -640,6 +684,46 @@ class CntSlider extends StatelessWidget {
         onChangeEnd: onChangeEnd,
       ),
     );
+  }
+}
+
+/// The focus ring follows the selected value and does not change the track
+/// geometry, including at either end of a discrete range.
+class _CntSliderHalo extends RoundSliderOverlayShape {
+  const _CntSliderHalo() : super(overlayRadius: 14);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final ink = sliderTheme.overlayColor!;
+    final opacity = activationAnimation.value * ink.a;
+    final radius = overlayRadius - 1;
+    context.canvas
+      ..drawCircle(
+        center,
+        radius,
+        Paint()..color = ink.withValues(alpha: opacity * .12),
+      )
+      ..drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = ink.withValues(alpha: opacity)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
   }
 }
 
@@ -803,7 +887,9 @@ Future<T?> showCntAdaptivePanel<T>({
     useRootNavigator: useRootNavigator,
     barrierDismissible: true,
     barrierLabel: closeLabel,
-    barrierColor: Colors.black.withValues(alpha: .55),
+    barrierColor: Colors.black.withValues(
+      alpha: context.cnt.isDarkPalette ? .58 : .36,
+    ),
     transitionDuration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 220),
@@ -813,7 +899,9 @@ Future<T?> showCntAdaptivePanel<T>({
       final content = Material(
         key: contentKey,
         color: Colors.transparent,
-        child: CntLoadingHost(child: Builder(builder: builder)),
+        child: CntModalEscape(
+          child: CntLoadingHost(child: Builder(builder: builder)),
+        ),
       );
       return SafeArea(
         bottom: false,
@@ -865,6 +953,15 @@ class _CntMobilePanelState extends State<_CntMobilePanel>
     with SingleTickerProviderStateMixin {
   late final _drag = BottomSheet.createAnimationController(this)..value = 1;
 
+  Future<void> _dismiss() async {
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent != true) return;
+    // A PopScope may veto the drag or open a discard confirmation. Keep the
+    // sheet in view until the route is actually dismissed.
+    await Navigator.of(context).maybePop();
+    if (mounted && route!.isActive) _drag.forward();
+  }
+
   @override
   void dispose() {
     _drag.dispose();
@@ -881,13 +978,34 @@ class _CntMobilePanelState extends State<_CntMobilePanel>
       animationController: _drag,
       backgroundColor: Colors.transparent,
       elevation: 0,
+      showDragHandle: false,
       constraints: const BoxConstraints.expand(),
-      onClosing: () {
-        if (ModalRoute.of(context)?.isCurrent == true) {
-          Navigator.of(context).pop();
-        }
-      },
-      builder: (_) => widget.child,
+      onClosing: _dismiss,
+      builder: (context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          Positioned(
+            top: 7,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: context.cnt.highContrast
+                        ? context.cnt.textSecondary
+                        : context.cnt.borderStrong,
+                    borderRadius: CntRadius.smallCorners,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -909,95 +1027,143 @@ Future<T?> showCntRightDrawer<T>({
     final t = sheetCtx.cntText;
     final mq = MediaQuery.of(sheetCtx);
     final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
-    final bottomInset = mobile
-        ? (mq.viewPadding.bottom > mq.padding.bottom
-              ? mq.viewPadding.bottom
-              : mq.padding.bottom)
-        : 0.0;
+    final bottomInset = mq.viewInsets.bottom == 0 ? mq.viewPadding.bottom : 0.0;
+    final edge = c.highContrast ? c.borderStrong : c.borderSubtle;
+    final surface = useCardSurface ? c.card : c.surface;
+    final chrome = useCardSurface ? c.surface : c.card;
+    final inset = scrollBody ? (mobile ? 16.0 : 20.0) : 12.0;
 
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: useCardSurface ? c.card : c.surface,
+        color: surface,
         borderRadius: mobile
-            ? const BorderRadius.vertical(
-                top: Radius.circular(CntRadius.overlay),
-              )
+            ? CntRadius.sheets
             : const BorderRadius.horizontal(
                 left: Radius.circular(CntRadius.overlay),
               ),
-        border: Border.all(color: c.borderSubtle, width: 1),
+        border: Border.all(color: edge),
       ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Keep the close action and the form reachable with the keyboard
+          // open, even if the title or footer wraps at larger text scales.
+          final short = box.maxHeight < 340;
+          final compact = short || context.cntDensity.compact;
+          final gap = compact ? 8.0 : 16.0;
+          final bodyPadding = EdgeInsets.fromLTRB(
+            inset,
+            short ? 8 : inset,
+            inset,
+            inset + (footer == null ? 4 + bottomInset : 0),
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                color: chrome,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    inset,
+                    mobile ? (short ? 12 : 20) : gap,
+                    12,
+                    gap,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: box.maxHeight * .30,
+                          ),
+                          child: SingleChildScrollView(
+                            primary: false,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Semantics(
+                                  header: true,
+                                  namesRoute: true,
+                                  child: Text(
+                                    title,
+                                    style: t.pageTitle.copyWith(
+                                      fontSize: compact ? 18 : 20,
+                                      height: 1.24,
+                                      fontFeatures: CntTheme.tabular,
+                                    ),
+                                  ),
+                                ),
+                                if (subtitle != null &&
+                                    subtitle.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    subtitle,
+                                    style: t.label.copyWith(
+                                      height: 1.4,
+                                      fontFeatures: CntTheme.tabular,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      IconButton(
+                        tooltip: closeLabel,
+                        onPressed: () => Navigator.of(sheetCtx).maybePop(),
+                        style: ButtonStyle(
+                          backgroundColor: WidgetStatePropertyAll(surface),
+                          side: WidgetStateProperty.resolveWith((states) {
+                            if (states.contains(WidgetState.focused)) {
+                              return BorderSide(color: c.focus, width: 2);
+                            }
+                            return BorderSide(
+                              color: states.contains(WidgetState.hovered)
+                                  ? c.primary
+                                  : edge,
+                            );
+                          }),
+                        ),
+                        icon: const Icon(LucideIcons.x, size: 18),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(height: 1, color: edge),
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: scrollBody
+                      ? SingleChildScrollView(padding: bodyPadding, child: body)
+                      : Padding(padding: bodyPadding, child: body),
+                ),
+              ),
+              if (footer != null) ...[
+                Divider(height: 1, color: edge),
+                Material(
+                  color: chrome,
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: (mq.size.height - mq.viewInsets.bottom) * .3,
-                    ),
+                    constraints: BoxConstraints(maxHeight: box.maxHeight * .36),
                     child: SingleChildScrollView(
                       primary: false,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(title, style: t.pageTitle),
-                          ),
-                          if (subtitle != null) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              subtitle,
-                              style: t.label.copyWith(height: 1.35),
-                            ),
-                          ],
-                        ],
+                      padding: EdgeInsets.fromLTRB(
+                        inset,
+                        compact ? 8 : 12,
+                        inset,
+                        gap + bottomInset,
                       ),
+                      child: footer,
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: closeLabel,
-                  onPressed: () => Navigator.of(sheetCtx).pop(),
-                  icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
                 ),
               ],
-            ),
-          ),
-          Divider(height: 1, color: c.borderSubtle),
-          Expanded(
-            child: scrollBody
-                ? SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      20,
-                      20,
-                      footer == null ? 24 + bottomInset : 20,
-                    ),
-                    child: body,
-                  )
-                : Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      12,
-                      12,
-                      12,
-                      footer == null ? 16 + bottomInset : 12,
-                    ),
-                    child: body,
-                  ),
-          ),
-          if (footer != null) ...[
-            Divider(height: 1, color: c.borderSubtle),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottomInset),
-              child: footer,
-            ),
-          ],
-        ],
+            ],
+          );
+        },
       ),
     );
   }

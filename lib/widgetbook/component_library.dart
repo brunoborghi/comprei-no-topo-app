@@ -430,9 +430,8 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
             ),
           ]),
           group('Preferências', [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Avisos de pagamento', style: t.body),
+            CntPreferenceSwitch(
+              title: 'Avisos de pagamento',
               value: notify,
               onChanged: (v) => setState(() => notify = v),
             ),
@@ -543,6 +542,8 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                     context: context,
                     useRootNavigator: false,
                     builder: (ctx) => CntActionDialog(
+                      icon: LucideIcons.trash2,
+                      destructive: true,
                       title: 'Descartar alterações?',
                       content: const Text(
                         'O rascunho deste exemplo será removido.',

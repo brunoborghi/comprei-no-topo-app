@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -1076,20 +1077,20 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              uri == null && !kIsWeb ? 'Salvamento cancelado' : 'Backup preparado. Confira o destino escolhido.',
-                            ),
+                          cntSnackBar(
+                            uri == null && !kIsWeb ? 'Salvamento cancelado' : 'Backup preparado. Confira o destino escolhido.',
+                            type: uri == null && !kIsWeb
+                                ? CntNoticeType.info
+                                : CntNoticeType.success,
                           ),
                         );
                       }
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Não foi possível salvar o backup. Tente novamente.',
-                            ),
+                          cntSnackBar(
+                            'Não foi possível salvar o backup. Tente novamente.',
+                            type: CntNoticeType.error,
                           ),
                         );
                       }

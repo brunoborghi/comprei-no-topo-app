@@ -1348,10 +1348,12 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
               'Duração assumida · ${CntFormat.decimal(_duration, decimals: 1)} anos',
               style: t.labelSemiBold,
             ),
-            Slider(
+            CntSlider(
               min: 0,
               max: 10,
               divisions: 20,
+              semanticFormatterCallback: (v) =>
+                  '${CntFormat.decimal(v, decimals: 1)} anos',
               value: _duration,
               onChanged: (v) => setState(() => _duration = v),
             ),
@@ -1551,10 +1553,11 @@ class _CerradoDesktopRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Slider(
+                  child: CntSlider(
                     min: 1,
                     max: 10,
                     divisions: 9,
+                    semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
                     value: note.toDouble().clamp(1, 10),
                     onChanged: (v) => onNoteChanged(v.round()),
                   ),
@@ -1693,11 +1696,12 @@ class _CerradoMobileCard extends StatelessWidget {
             Text('Nota', style: t.micro),
             const SizedBox(width: 10),
             Expanded(
-              child: Slider(
+              child: CntSlider(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 min: 1,
                 max: 10,
                 divisions: 9,
+                semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
                 value: note.toDouble().clamp(1, 10),
                 onChanged: (v) => onNoteChanged(v.round()),
               ),

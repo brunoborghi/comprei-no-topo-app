@@ -218,7 +218,16 @@ class _AppShellState extends State<AppShell> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        final destinations = AppDestination.values
+            .where((dest) => !dest.adminOnly || widget.isAdmin)
+            .toList(growable: false);
         return Dialog(
+          insetPadding: const EdgeInsets.all(12),
+          backgroundColor: c.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: CntRadius.dialogs,
+            side: BorderSide(color: c.borderStrong),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460, maxHeight: 540),
             child: Column(
@@ -237,14 +246,11 @@ class _AppShellState extends State<AppShell> {
                       Expanded(
                         child: Text(
                           'Ir para seção',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
-                          ),
+                          style: context.cntText.sectionTitle,
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Fechar',
                         onPressed: () => Navigator.of(dialogContext).pop(),
                         icon: Icon(
                           LucideIcons.x,
@@ -257,48 +263,22 @@ class _AppShellState extends State<AppShell> {
                 ),
                 Divider(color: c.borderSubtle, height: 1),
                 Flexible(
-                  child: ListView(
+                  child: ListView.builder(
                     shrinkWrap: true,
                     padding: const EdgeInsets.all(10),
-                    children: [
-                      for (final dest in AppDestination.values.where(
-                        (d) => !d.adminOnly || widget.isAdmin,
-                      ))
-                        ListTile(
-                          dense: true,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          leading: Icon(
-                            dest.icon,
-                            size: 17,
-                            color: dest == _activeDestination
-                                ? c.accent
-                                : c.textSecondary,
-                          ),
-                          title: Text(
-                            dest.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: dest == _activeDestination
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                          subtitle: Text(
-                            dest.group.label,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                          onTap: () {
-                            Navigator.of(dialogContext).pop();
-                            widget.onSelectDestination(dest.index);
-                          },
-                        ),
-                    ],
+                    itemCount: destinations.length,
+                    itemBuilder: (_, index) {
+                      final dest = destinations[index];
+                      return _DestinationRow(
+                        destination: dest,
+                        active: dest == _activeDestination,
+                        alertCount: widget.triggeredAlertsCount,
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          widget.onSelectDestination(dest.index);
+                        },
+                      );
+                    },
                   ),
                 ),
               ],
@@ -311,7 +291,7 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _showMoreSheet(BuildContext context) async {
     final c = context.cnt;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = context.read<ThemeCubit>().isDark;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -319,15 +299,25 @@ class _AppShellState extends State<AppShell> {
       useSafeArea: true,
       useRootNavigator: true,
       backgroundColor: c.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppLayoutTokens.radiusBottomSheet),
         ),
+        side: BorderSide(color: c.borderStrong, width: 1),
       ),
       builder: (sheetContext) {
+        final sections = AppDestination.mobileOverflowFor(
+          isAdmin: widget.isAdmin,
+        );
+        VoidCallback? afterClosing(VoidCallback? action) => action == null
+            ? null
+            : () {
+                Navigator.of(sheetContext).pop();
+                action();
+              };
         final stackActions =
             MediaQuery.sizeOf(sheetContext).width <
-            MediaQuery.textScalerOf(sheetContext).scale(360);
+            MediaQuery.textScalerOf(sheetContext).scale(375);
         return CntBottomSheetContainer(
           minBottomPadding: 12,
           child: Padding(
@@ -339,9 +329,12 @@ class _AppShellState extends State<AppShell> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Mais seções',
-                        style: context.cntText.sectionTitle,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Mais seções',
+                          style: context.cntText.sectionTitle,
+                        ),
                       ),
                     ),
                     _FlatSquareButton(
@@ -396,54 +389,47 @@ class _AppShellState extends State<AppShell> {
                                 icon: widget.isAccountConnected
                                     ? LucideIcons.userCheck
                                     : LucideIcons.settings,
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  widget.onOpenAccountSheet?.call();
-                                },
+                                onTap: afterClosing(widget.onOpenAccountSheet),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Divider(color: c.borderSubtle, height: 16),
-                        for (final item in AppDestination.mobileOverflowFor(
-                          isAdmin: widget.isAdmin,
-                        ))
-                          _MoreSheetDestination(
+                        for (final (i, item) in sections.indexed) ...[
+                          if (i == 0 || sections[i - 1].group != item.group)
+                            _SectionHeading(
+                              item.adminOnly
+                                  ? 'Acesso restrito'
+                                  : item.group.label,
+                            ),
+                          _DestinationRow(
                             destination: item,
                             active: item == _activeDestination,
-                            alertCount: item == AppDestination.explorar
-                                ? widget.triggeredAlertsCount
-                                : 0,
+                            alertCount: widget.triggeredAlertsCount,
                             onTap: () {
                               Navigator.of(sheetContext).pop();
                               widget.onSelectDestination(item.index);
                             },
                           ),
-                        Divider(color: c.borderSubtle, height: 24),
-                        Text(
-                          'Ações rápidas',
-                          style: context.cntText.labelSemiBold,
-                        ),
+                        ],
+
+                        const _SectionHeading('Ações rápidas'),
                         const SizedBox(height: 8),
                         CntActionGroup(
                           primary: _QuickActionTile(
                             label: 'Lançar operação',
                             icon: LucideIcons.plus,
                             isPrimary: true,
-                            onTap: () {
-                              Navigator.of(sheetContext).pop();
-                              widget.onOpenComposer?.call();
-                            },
+                            onTap: afterClosing(widget.onOpenComposer),
                           ),
                           secondary: [
                             _QuickActionTile(
-                              label: 'Atualizar preços',
+                              label: widget.quotesLoading
+                                  ? 'Atualizando preços…'
+                                  : 'Atualizar preços',
                               icon: LucideIcons.refreshCw,
-                              onTap: () {
-                                Navigator.of(sheetContext).pop();
-                                widget.onRefreshQuotes?.call();
-                              },
+                              onTap: widget.quotesLoading
+                                  ? null
+                                  : afterClosing(widget.onRefreshQuotes),
                             ),
                           ],
                         ),
@@ -648,12 +634,15 @@ class CntDesktopSidebar extends StatelessWidget {
                         group.first.label != group.first.group.label))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 0, 10, 6),
-                    child: Text(
-                      group.first.group.label,
-                      style: context.cntText.micro.copyWith(
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.45,
-                        color: c.chromeAccent,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        group.first.group.label,
+                        style: context.cntText.micro.copyWith(
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.45,
+                          color: c.chromeAccent,
+                        ),
                       ),
                     ),
                   ),
@@ -1104,6 +1093,9 @@ class _SidebarNavItem extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
+          border: active && c.highContrast
+              ? Border.all(color: c.chromeAccent)
+              : null,
           gradient: active
               ? LinearGradient(
                   colors: [
@@ -1173,7 +1165,9 @@ class _SidebarNavItem extends StatelessWidget {
     if (railOnly) {
       return Tooltip(
         excludeFromSemantics: true,
-        message: '${destination.label} — ${destination.group.label}',
+        message: badgeCount > 0
+            ? '${destination.label} — ${_alertLabel(badgeCount)}'
+            : '${destination.label} — ${destination.group.label}',
         child: labeled,
       );
     }
@@ -1204,9 +1198,6 @@ class _MobileBarTab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      hint: alertCount > 0
-          ? '${_alertLabel(alertCount)} em Explorar Ativos'
-          : null,
       child: CntTabButton(
         chrome: true,
         selected: active,
@@ -1230,12 +1221,17 @@ class _MobileBarTab extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: context.cntText.bottomBarLabel.copyWith(
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                      color: fg,
+                  child: Semantics(
+                    hint: alertCount > 0
+                        ? '${_alertLabel(alertCount)} em Explorar Ativos'
+                        : null,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: context.cntText.bottomBarLabel.copyWith(
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: fg,
+                      ),
                     ),
                   ),
                 ),
@@ -1281,7 +1277,7 @@ class _MenuIcon extends StatelessWidget {
 }
 
 String _alertLabel(int count) =>
-    count == 1 ? '1 alerta disparado' : '$count alertas disparados';
+    count == 1 ? '1 alerta de preço' : '$count alertas de preço';
 
 class _AlertCount extends StatelessWidget {
   const _AlertCount({required this.count, this.chrome = false});
@@ -1299,7 +1295,7 @@ class _AlertCount extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        '$count',
+        count > 99 ? '99+' : '$count',
         semanticsLabel: _alertLabel(count),
         style: context.cntText.micro.copyWith(
           color: colors.positive,
@@ -1310,8 +1306,39 @@ class _AlertCount extends StatelessWidget {
   }
 }
 
-class _MoreSheetDestination extends StatelessWidget {
-  const _MoreSheetDestination({
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * .85),
+              child: Text(
+                label,
+                style: context.cntText.labelSemiBold.copyWith(
+                  color: context.cnt.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Divider(color: context.cnt.borderSubtle)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DestinationRow extends StatelessWidget {
+  const _DestinationRow({
     required this.destination,
     required this.active,
     required this.alertCount,
@@ -1329,7 +1356,12 @@ class _MoreSheetDestination extends StatelessWidget {
     final t = context.cntText;
     return Material(
       color: active ? c.primarySoft : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: active && c.highContrast
+            ? BorderSide(color: c.primary)
+            : BorderSide.none,
+      ),
       child: CntPressable(
         selected: active,
         borderRadius: BorderRadius.circular(12),
@@ -1364,7 +1396,8 @@ class _MoreSheetDestination extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              if (alertCount > 0) _AlertCount(count: alertCount),
+              if (destination == AppDestination.explorar && alertCount > 0)
+                _AlertCount(count: alertCount),
               Icon(
                 active ? LucideIcons.check : LucideIcons.chevronRight,
                 size: 16,
@@ -1388,15 +1421,18 @@ class _QuickActionTile extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool isPrimary;
 
   @override
   Widget build(BuildContext context) {
-    void activate() {
-      CntHaptics.light();
-      onTap();
-    }
+    final callback = onTap;
+    final activate = callback == null
+        ? null
+        : () {
+            CntHaptics.light();
+            callback();
+          };
 
     final title = Text(label, textAlign: TextAlign.center);
     return isPrimary

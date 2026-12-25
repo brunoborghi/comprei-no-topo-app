@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -321,8 +323,9 @@ class _ExploreViewState extends State<_ExploreView> {
         if (next.savedId == _pendingAlert) {
           _alertTickerCtrl.clear();
           _alertPriceCtrl.clear();
-          ScaffoldMessenger.of(ctx)
-              .showSnackBar(const SnackBar(content: Text('Alerta salvo.')));
+          ScaffoldMessenger.of(ctx).showSnackBar(
+            cntSnackBar('Alerta salvo.', type: CntNoticeType.success),
+          );
         }
         setState(() => _pendingAlert = null);
       },
@@ -1963,6 +1966,8 @@ class _ExploreViewState extends State<_ExploreView> {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (ctx) => CntActionDialog(
+                                  icon: LucideIcons.bellOff,
+                                  destructive: true,
                                   title: 'Excluir alerta de ${alert.ticker}?',
                                   content: const Text(
                                     'Você deixará de acompanhar esta condição de preço.',

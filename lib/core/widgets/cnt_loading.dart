@@ -1,13 +1,24 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Placeholder block used while the first response of a surface is pending.
 class CntSkeleton extends StatelessWidget {
-  const CntSkeleton({super.key, this.height = 16, this.width, this.radius = 0});
+  const CntSkeleton({
+    super.key,
+    this.height = 16,
+    this.width,
+    this.radius = CntRadius.compact,
+  });
 
   final double height;
   final double? width;
   final double radius;
+
+  /// Keep placeholders quiet on both surfaces, including the dark header.
+  static Color fill(CntColors c, {double opacity = 1}) =>
+      c.textSecondary.withValues(alpha: (c.highContrast ? .36 : .21) * opacity);
 
   @override
   Widget build(BuildContext context) {
@@ -16,9 +27,8 @@ class CntSkeleton extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.7),
+        color: fill(c),
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: c.borderSubtle),
       ),
     );
   }
@@ -41,34 +51,53 @@ class CntTopProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final fraction = value?.clamp(0.0, 1.0);
+    final fraction = value?.isFinite == true ? value!.clamp(0.0, 1.0) : null;
     final reduced = paused || MediaQuery.disableAnimationsOf(context);
+    final pulse = fraction == null && !c.highContrast;
+    final fill = BoxDecoration(
+      color: pulse ? null : c.primary,
+      borderRadius: CntRadius.smallCorners,
+      gradient: pulse
+          ? LinearGradient(
+              colors: [
+                c.primary.withValues(alpha: .18),
+                c.primary,
+                c.primary,
+                c.primary.withValues(alpha: .18),
+              ],
+              stops: const [0, .35, .65, 1],
+            )
+          : null,
+    );
     Widget segment(double alignment) => Align(
       alignment: AlignmentDirectional(alignment, 0),
       child: FractionallySizedBox(
         widthFactor: fraction ?? .32,
-        child: ColoredBox(color: c.primary, child: const SizedBox.expand()),
+        child: DecoratedBox(decoration: fill, child: const SizedBox.expand()),
       ),
     );
     return IgnorePointer(
       child: Semantics(
         label: label,
         value: fraction == null ? null : '${(fraction * 100).round()}%',
-        child: SizedBox(
-          height: 3,
-          width: double.infinity,
-          child: ColoredBox(
-            color: c.primarySoft,
-            child: fraction != null || reduced
-                ? segment(fraction == null ? 0 : -1)
-                : TweenAnimationBuilder<double>(
-                    duration: const Duration(milliseconds: 4800),
-                    tween: Tween(begin: 0, end: 4.5),
-                    builder: (_, v, _) => segment(
-                      Curves.easeInOut.transform(1 - ((v % 2) - 1).abs()) * 2 -
-                          1,
+        child: RepaintBoundary(
+          child: SizedBox(
+            height: 3,
+            width: double.infinity,
+            child: ColoredBox(
+              color: c.highContrast ? c.card : c.primarySoft,
+              child: fraction != null || reduced
+                  ? segment(fraction == null ? 0 : -1)
+                  : TweenAnimationBuilder<double>(
+                      duration: const Duration(milliseconds: 4800),
+                      tween: Tween(begin: 0, end: 4.5),
+                      builder: (_, v, _) => segment(
+                        Curves.easeInOut.transform(1 - ((v % 2) - 1).abs()) *
+                                2 -
+                            1,
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
@@ -178,24 +207,24 @@ class CntLoadFailure extends StatelessWidget {
   final VoidCallback onRetry;
   final bool stale;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          stale
-              ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
-              : 'Não foi possível carregar $subject.',
-          style: context.cntText.body,
-        ),
-        OutlinedButton(
-          onPressed: onRetry,
-          child: const Text('Tentar novamente'),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final notice = CntNotice(
+      type: stale ? CntNoticeType.warning : CntNoticeType.error,
+      message: stale
+          ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
+          : 'Não foi possível carregar $subject.',
+      action: OutlinedButton.icon(
+        onPressed: onRetry,
+        icon: const Icon(LucideIcons.refreshCw),
+        label: const Text('Tentar novamente'),
+      ),
+    );
+    // Full-page failures must leave retry reachable under large text.
+    // Inside a feed the surrounding scroll view already owns this gesture.
+    return LayoutBuilder(
+      builder: (context, box) => box.hasBoundedHeight
+          ? SingleChildScrollView(primary: false, child: notice)
+          : notice,
+    );
+  }
 }
