@@ -25,6 +25,45 @@ TaxData sample() {
   const counts = [2, 0, 3, 1, 0, 0, 2, 1, 1, 4, 1, 2];
   return {
     'annualSalesBrl': 20400.0,
+    'assessment': <String, dynamic>{
+      'periods': [
+        for (var m = 1; m <= 12; m++)
+          <String, dynamic>{
+            'month': m,
+            'warnings': <String>[if (m == 1) 'Confira a nota.'],
+            'settlement': <String, dynamic>{'principal': null},
+            'result': -2894.73,
+            'remaining': 3220,
+            'estimate': 0,
+            'balances': [
+              for (final mode in ['common', 'day_trade', 'fii'])
+                <String, dynamic>{
+                  'mode': mode,
+                  'sales': 100,
+                  'cost': 300,
+                  'result': -200,
+                  'assumedOpening': true,
+                  'estimatedFees': false,
+                },
+            ],
+          },
+      ],
+      'choices': <TaxData>[
+        {
+          'transaction': 't1',
+          'label': '02/01/2025 · ABCD3 · Compra · 100 un.',
+          'recordedFee': 0,
+          'sameDay': true,
+        },
+      ],
+      'inputs': <String, dynamic>{
+        'version': 0,
+        'estimateFees': false,
+        'openings': [],
+        'executions': [],
+        'rights': [],
+      },
+    },
     'year': 2025,
     'exercise': 2026,
     'version': 'IRPF-08.v1',
@@ -154,21 +193,29 @@ void main() {
       when(() => portfolio.state).thenReturn(const PortfolioState());
       when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
       getIt.registerFactory<TaxReportCubit>(
-        () => TaxReportCubit.withReader((_) async => sample(), null, (
-          input,
-        ) async {
-          expect(input['month'], 1);
-          expect(input['category'], 'stock');
-          return {
-            'result': 100,
-            'exemptGain': 100,
-            'appliedLoss': 0,
-            'remainingLoss': 0,
-            'basis': 0,
-            'ratePercent': 15,
-            'estimatedBeforeCredits': 0,
-          };
-        }),
+        () => TaxReportCubit.withReader(
+          (_) async => sample(),
+          null,
+          (input) async {
+            expect(input['month'], 1);
+            expect(input['category'], 'stock');
+            return {
+              'result': 100,
+              'exemptGain': 100,
+              'appliedLoss': 0,
+              'remainingLoss': 0,
+              'basis': 0,
+              'ratePercent': 15,
+              'estimatedBeforeCredits': 0,
+            };
+          },
+          (input) async {
+            expect(input['revision'], 7);
+            expect(input['inputs']['receipts'].single['common'], 0.57);
+            expect(input['inputs']['openings'].single['loss'], 123.45);
+            return sample();
+          },
+        ),
       );
       addTearDown(() => getIt.unregister<TaxReportCubit>());
       const save = String.fromEnvironment('TAX_PREVIEW');
@@ -235,7 +282,31 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tap(find.text('Jan'));
+      await tap(find.text('Ver cálculo'));
+      expect(find.text('Operações comuns'), findsOneWidget);
+      await tap(find.text('Recolher cálculo'));
+      await tap(find.text('Relatório PDF'));
+      expect(find.text('Gerar PDF'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Gerar PDF'))).pop();
+      await tester.pumpAndSettle();
+      await tap(find.text('Ajustes fiscais'));
+      await tap(find.text('Despesas'));
+      expect(find.text('Estimar taxas ausentes'), findsOneWidget);
+      await tap(find.text('IRRF e DARF'));
+      expect(find.text('Retenções e pagamentos'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, '0,57');
+      await tap(find.text('Direitos'));
+      await tap(find.text('Adicionar'));
+      expect(find.text('Código do direito'), findsOneWidget);
+      await tap(find.text('Remover este movimento'));
+      await tap(find.text('Prejuízos'));
+      await tester.enterText(find.byType(TextFormField).first, '123,45');
+      await tap(find.text('Salvar e recalcular'));
+      expect(
+        find.text('Ajustes salvos e apuração atualizada.'),
+        findsOneWidget,
+      );
+      await tap(find.text('Revisar Jan'));
       expect(find.text('Ver ano inteiro'), findsOneWidget);
       await tap(find.text('Simular IR'));
       for (final (i, value) in ['200', '100', '0', '0'].indexed) {

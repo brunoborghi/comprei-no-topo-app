@@ -221,7 +221,9 @@ class _DocumentsState extends State<_Documents> {
               'contract': 'Contrato',
             'previousBrl': 'Saldo anterior declarado (R\$)',
             'openingBrl': 'Abertura do informe (R\$)',
-            'closingBrl': 'Saldo em 31/12 (R\$)',
+            'closingBrl': widget.report['asOf'] is String
+                ? 'Saldo em ${_date(widget.report["asOf"])} (R\$)'
+                : 'Saldo em 31/12 (R\$)',
             'incomeBrl': 'Rendimentos do informe (R\$)',
             'withheldBrl': 'IRRF do informe (R\$)',
             if (folder.units) ...{

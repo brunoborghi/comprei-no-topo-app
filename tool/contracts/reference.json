@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "34c1575c28b3b36d26da536ca7e29121cb5c3956f844c1941fdf1d8e59a111c6",
+    "fieldsDigest": "c3aff89fbca35ab63f295a51b63d41eee2adae08fe844794e4542e0cf1527834",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -86,7 +86,8 @@
       "POST /api/v1/portfolio/transactions": "AllowlistedInvestor",
       "PUT /api/v1/admin/market/catalog/{ticker}": "AdminInvestor",
       "PUT /api/v1/portfolio/assets/{ticker}/valuation": "AllowlistedInvestor",
-      "PUT /api/v1/portfolio/targets": "AllowlistedInvestor"
+      "PUT /api/v1/portfolio/targets": "AllowlistedInvestor",
+      "PUT /api/v1/portfolio/tax-report/inputs": "AllowlistedInvestor"
     },
     "physical": [
       "/market/shared/catalog",
@@ -102,7 +103,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "2bcf929dcc0ab3a59acc574924b0d80f67d8cf164acdbdf3d9ab8009c4dcf0ce",
-    "runtimeDigest": "2f0809b5734c7e29a62f4b8129e40adea44ad710d63721d0e67811a309eab882",
+    "runtimeDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
     "published": [
       "DELETE /api/v1/portfolio/transactions/{id}",
       "GET /.well-known/oauth-authorization-server",
@@ -457,6 +458,7 @@
     ],
     "features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart": [
       "/api/v1/portfolio/tax-report",
+      "/api/v1/portfolio/tax-report/inputs",
       "/api/v1/portfolio/tax-report/reconcile",
       "/api/v1/portfolio/tax-report/scenario"
     ],
@@ -503,6 +505,7 @@
   },
   "app": {
     "GET /api/v1/portfolio/ledger": "f48ee2ee96ccf693a8a5ad0629506f89c8c75b25978c2fcc14a301147ac1de19",
+    "PUT /api/v1/portfolio/tax-report/inputs": "085fd5226828aee9f5ccfebd211803cc5a80d89643f9c02abd0338529fcffe0f",
     "POST /api/v1/portfolio/tax-report/scenario": "62fb7edaef50dac12173b63052413b8d42ed1c9e9373f299cf1e7e50c12f2ab1",
     "POST /api/v1/portfolio/tax-report/reconcile": "46e45a2e27435fe93521f208c79ea8526df14b58e161d0a7c59a358c1686fc00",
     "GET /api/v1/portfolio/tax-report": "6362aec803b77c67d45da6eb444a8f2eaf9ad915b737d17009302e2aa5fd826e",
@@ -563,9 +566,12 @@
     "Entry15": "609bd2ee583c6985f2daf09934cac2f6b8186e38406cec72f94e717ac8c43f70",
     "Adjustment15": "7bfb3082ee6eb9daee352cb17f5a336fa6096bbeb94599396ce99cf79653488f",
     "TaxFile15": "0f56e35b39dd2f6a6dfcfe1673bafa8ebdf9e63c0485a6bbb14bc5217147dc79",
-    "TaxReport": "98986ba0f89200cc4519d7d4d3299bff4c53c93b08036acc159f2559fdd8db9e",
+    "TaxUpdate": "7cedd6c19658c0eab0ccd6c6896d38b1c55c5ec899f58fd20f4e9c40a5044ed4",
+    "TaxInputs": "b79527bb48b11c53435bcd024e243fba4cfb2d1fabf7f845cde712dccd137366",
+    "TaxBalance": "04246dbfe7876189e35145047f2a1206c8411640781fc8d1378b4ccdb023cfdd",
+    "TaxReport": "efb3ec7f40f058c466d5947a859c648db9ec17979fbcbe75ce680c1313c06180",
     "TaxSection": "68ebac4f0747de587c3e0dc844f2b53013674684ef5be1aa4b85bbea9ebec2c3",
-    "TaxLine": "a58b4947375dd13b46a4c6fa373bc3813f223695e6c8b2355365fa3faafe1863",
+    "TaxLine": "8fad3682e02b00f279d046ba751b34e309f346de181293a77007010cfcd3b40f",
     "ServerCorporateEvent": "0cf4c37dd40b998c1043e57d35e16494410c8cafbed8c07e6abfb6de34c35473",
     "DividendSourceProbeResult": "e5fca5ca0fecf9d03fd0b1186d809025566ef40135ec2e33dc4faa8dc50e028f",
     "CorporateEventsCacheDocument": "b8a9e1cd10a3511a2f46bdce952d9a16488cb9b62405d44189c920ed7822b27c",
@@ -614,6 +620,7 @@
     "schemes": "0e848490e13865a7b06a7e405a2eeb5c93e45ef195dfd117730766559c7949e5"
   },
   "collections": {
+    "taxInputs": "9aae086031b593110b822055dee26cffb2a2a18523a9df82014fee488fa195ba",
     "users": "12d20088e19166f409c6aee701d9bc03fe3d5a20af4daf7c997d8c5f13af2d0a",
     "assets": "597da1d8b413fc7daaaa361cc7acebcbc0eb7bcb7840aaaf95ad2ea6d7a83009",
     "transactions": "f383b01601f6412ae3a1a8df676b00e9dd563ddee591b043a0f97f2d82908dc4",
@@ -638,6 +645,6 @@
     "dividendconfirmations": "fab05d2cc13b504777592bd152d307b8a15934aeaf60f1d1a48b47f8e1b7c326",
     "marketCorporateEvents": "3f091f3c1ca09514027f47462f6f5745652aa84451ab4613b936a1fb33366b68"
   },
-  "store": "68632c650616eccaa44a6e92dbe9f40debfab765a7a3a871d15e9bc16a8bc648",
+  "store": "89788d4191a169299bc7f3e045f157f0d683787644205c9096f413e1ba231ac1",
   "exceptions": "6bfb71448181c3f52f8667ea55c42f6160820797a364cb5ee24c43ea1bead156"
 }

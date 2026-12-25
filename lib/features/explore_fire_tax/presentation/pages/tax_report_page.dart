@@ -28,7 +28,13 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'tax_document.dart';
 import 'tax_draft.dart';
 
+import 'tax_inputs.dart';
+
+part 'tax_export.dart';
+
 part 'tax_dashboard.dart';
+part 'tax_balance.dart';
+part 'tax_settings.dart';
 part 'tax_ledger.dart';
 part 'tax_forms.dart';
 part 'tax_scenario.dart';
@@ -194,7 +200,30 @@ class _ReportState extends State<_Report> {
     }
   }
 
+  void exportGuide(TaxData report) {
+    if (!current(report)) return;
+    final cubit = context.read<TaxReportCubit>();
+    showCntRightDrawer<void>(
+      context: context,
+      title: 'Relatório PDF',
+      subtitle:
+          'IRPF ${report["exercise"]}  ·  Ano-calendário ${report["year"]}',
+      body: BlocBuilder<PrivacyCubit, bool>(
+        bloc: context.read<PrivacyCubit>(),
+        builder: (_, hidden) =>
+            BlocBuilder<TaxReportCubit, ({TaxData? report, bool failed})>(
+              bloc: cubit,
+              builder: (_, state) =>
+                  hidden || !mounted || !identical(state.report, report)
+                  ? const Text('Consulta indisponível.')
+                  : _ExportGuide(report: report, generate: () => pdf(report)),
+            ),
+      ),
+    );
+  }
+
   Future<void> pdf(TaxData report) async {
+    if (!current(report)) return;
     setState(() => generating = true);
     try {
       final bytes = await taxPdf(report);
@@ -312,7 +341,7 @@ class _ReportState extends State<_Report> {
                 ? () => documents(data)
                 : null,
             onReset: () => cubit.load(),
-            onPdf: generating ? null : () => pdf(data),
+            onPdf: generating ? null : () => exportGuide(data),
             onCsv: (index, csv) => save(
               data,
               'IRPF-${data["year"]}-$index.csv',
@@ -357,6 +386,39 @@ class _WorkspaceState extends State<_Workspace> {
   int get total => sections.fold(0, (n, s) => n + _list(s['rows']).length);
   bool monthly(int index) =>
       _list(sections[index]['rows']).any((e) => _origin(e)['month'] != null);
+  void adjust(int start) {
+    final cubit = context.read<TaxReportCubit>();
+    final privacy = context.read<PrivacyCubit>();
+    final report = widget.report;
+    showCntRightDrawer<void>(
+      context: context,
+      title: 'Ajustes fiscais',
+      subtitle: 'Bolsa brasileira  ·  ${report["year"]}',
+      body: BlocBuilder<PrivacyCubit, bool>(
+        bloc: privacy,
+        builder: (_, hidden) =>
+            BlocBuilder<TaxReportCubit, ({TaxData? report, bool failed})>(
+              bloc: cubit,
+              builder: (_, state) =>
+                  hidden || !mounted || !identical(state.report, report)
+                  ? const Text('Consulta indisponível.')
+                  : _TaxSettings(
+                      report: report,
+                      start: start,
+                      month: month == 0 && start == 3
+                          ? _list(report['assessment']['periods']).last['month']
+                                as int
+                          : month,
+                      save: (changes) async {
+                        if (privacy.state || !mounted) return;
+                        await cubit.updateInputs(report, changes);
+                      },
+                    ),
+            ),
+      ),
+    );
+  }
+
   void switchTab(int index) => setState(() {
     tab = index;
     if (!monthly(index) || index == pending) month = 0;
@@ -460,6 +522,14 @@ class _WorkspaceState extends State<_Workspace> {
             pending: pending,
             switchTab: switchTab,
             actions: actions,
+            balance: !reconciled && widget.report['assessment'] is TaxData
+                ? _TaxBalancePanel(
+                    report: widget.report,
+                    month: month,
+                    edit: cubit.writeInputs == null ? null : adjust,
+                    selectMonth: chooseMonth,
+                  )
+                : null,
           ),
           const SizedBox(height: 16),
         ],

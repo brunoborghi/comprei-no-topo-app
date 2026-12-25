@@ -63,6 +63,15 @@
     "DensityMode": ["confortavel", "compacta"]
   },
   "collections": {
+    "taxInputs": {
+      "path": "/users/{userId}/taxInputs/{importEpoch}",
+      "notes": "API only. Versioned tax adjustments per portfolio generation. No statement files or changes to transactions.",
+      "fields": {
+        "ownerId": { "firestore": "string", "required": true },
+        "data": { "firestore": "string", "required": true },
+        "updatedAt": { "firestore": "timestamp", "required": true }
+      }
+    },
     "users": {
       "path": "/users/{userId}",
       "dartEntity": "UserProfileEntity",

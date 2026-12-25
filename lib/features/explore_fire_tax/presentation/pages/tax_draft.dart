@@ -15,7 +15,10 @@ class TaxDraft {
     final groups = <_Key, TaxFolder>{};
     TaxFolder? add(TaxData data) {
       final product = data['product'], ticker = data['ticker'];
-      if (product is! String || ticker is! String || ticker.isEmpty) {
+      if (product is! String ||
+          product == 'Direitos' ||
+          ticker is! String ||
+          ticker.isEmpty) {
         return null;
       }
       final key = (product, ticker, (data['contract'] as String?) ?? '');
@@ -26,6 +29,7 @@ class TaxDraft {
     }
 
     for (final section in (report['sections'] as List).cast<TaxData>()) {
+      if (section['title'] == 'Eventos') continue;
       for (final row in (section['rows'] as List).cast<TaxData>()) {
         if (row['origin'] case final TaxData origin) add(origin);
       }

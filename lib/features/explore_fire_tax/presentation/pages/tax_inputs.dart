@@ -1,0 +1,210 @@
+import 'dart:convert';
+
+import '../cubit/tax_report_cubit.dart';
+import 'tax_draft.dart';
+
+/// Detached edit buffer. A cancelled drawer never mutates the loaded report.
+class TaxBookDraft {
+  static const modes = {
+    'common': 'Operações comuns',
+    'day_trade': 'Day trade',
+    'fii': 'Fundos imobiliários',
+  };
+  static const kinds = {
+    'grant': 'Crédito de direitos',
+    'buy': 'Compra',
+    'sell': 'Venda',
+    'expire': 'Vencimento',
+  };
+  final int year, version;
+  final String asOf;
+  final List<TaxData> choices;
+  final openings = <String, String>{};
+  final others = <TaxData>[];
+  final executions = <String, TaxData>{};
+  final rights = <TaxData>[];
+  final receipts = <int, TaxData>{};
+  final previousReceipts = <TaxData>[];
+  static const amounts = {
+    'common': 'IRRF em operações comuns',
+    'dayTrade': 'IRRF em day trade',
+    'fii': 'IRRF em FIIs',
+    'paid': 'Principal pago no DARF 6015',
+    'openingSmall': 'Saldo anterior inferior a R\$ 10',
+  };
+  bool estimate = false;
+  TaxBookDraft(TaxData report)
+    : year = report['year'],
+      asOf = report['asOf'],
+      choices = (report['assessment']['choices'] as List).cast<TaxData>(),
+      version = report['assessment']['inputs']['version'] {
+    final data = report['assessment']['inputs'] as TaxData;
+    estimate = data['estimateFees'] == true;
+    for (final r in (data['openings'] as List).cast<TaxData>()) {
+      if (r['year'] == year) {
+        openings[r['mode']] = money(r['loss']);
+      } else {
+        others.add({...r});
+      }
+    }
+    for (final e in (data['executions'] as List).cast<TaxData>()) {
+      executions[e['transaction']] = {
+        'fees': money(e['fees']),
+        'broker': e['broker'] ?? '',
+        'order': e['order']?.toString() ?? '',
+      };
+    }
+    for (final r in (data['receipts'] as List? ?? const []).cast<TaxData>()) {
+      if (r['year'] == year) {
+        receipts[r['month']] = {for (final k in amounts.keys) k: money(r[k])};
+      } else {
+        previousReceipts.add({...r});
+      }
+    }
+    for (final r in (data['rights'] as List).cast<TaxData>()) {
+      rights.add(fromJson(r));
+    }
+  }
+  static String money(num? v) =>
+      v == null ? '' : v.toStringAsFixed(2).replaceAll('.', ',');
+  static TaxData fromJson(TaxData r) => {
+    ...r,
+    'gross': money(r['gross']),
+    'fees': money(r['fees']),
+    'quantity': '${r["quantity"]}',
+  };
+  static String text(TaxData r, String key) => (r[key] as String? ?? '').trim();
+  void import(List<int> bytes) {
+    final raw = jsonDecode(utf8.decode(bytes));
+    if (raw is! List || raw.isEmpty || rights.length + raw.length > 1000) {
+      throw const FormatException(
+        'Use uma lista JSON de até 1.000 movimentos de direitos.',
+      );
+    }
+    final copy = <TaxData>[];
+    final references = rights
+        .map((r) => text(r, 'reference').toUpperCase())
+        .toSet();
+    for (final r in raw) {
+      if (r is! TaxData ||
+          r['reference'] is! String ||
+          r['date'] is! String ||
+          r['ticker'] is! String ||
+          !kinds.containsKey(r['kind']) ||
+          r['quantity'] is! int ||
+          r['gross'] is! num ||
+          r['fees'] is! num ||
+          [r['gross'], r['fees']].cast<num>().any(
+            (v) =>
+                v < 0 ||
+                v > 999999999999.99 ||
+                num.parse(v.toStringAsFixed(2)) != v,
+          )) {
+        throw FormatException(
+          'Confira a linha ${copy.length + 1}. Valores em reais aceitam duas casas decimais.',
+        );
+      }
+      final item = fromJson(r);
+      right(item, copy.length + 1);
+      if (!references.add(text(item, 'reference').toUpperCase())) {
+        throw FormatException(
+          'Referência duplicada na linha ${copy.length + 1}.',
+        );
+      }
+      copy.add(item);
+    }
+    rights.addAll(copy);
+  }
+
+  TaxData right(TaxData r, int index) {
+    final ticker = text(r, 'ticker').toUpperCase(),
+        date = text(r, 'date'),
+        reference = text(r, 'reference');
+    final qty = int.tryParse(text(r, 'quantity'));
+    final day = DateTime.tryParse(date);
+    final zero = r['kind'] == 'grant' || r['kind'] == 'expire';
+    final gross = zero ? 0 : TaxDraft.number(text(r, 'gross')),
+        fees = zero ? 0 : TaxDraft.number(text(r, 'fees'));
+    if (!RegExp(r'^[A-Z0-9]{4}[12]F?$').hasMatch(ticker) ||
+        reference.isEmpty ||
+        reference.length > 80 ||
+        day == null ||
+        day.toIso8601String().split('T').first != date ||
+        day.year < 2025 ||
+        day.year > 2026 ||
+        date.compareTo(asOf) > 0 && day.year == year ||
+        qty == null ||
+        qty <= 0 ||
+        qty > 100000000 ||
+        gross == null ||
+        fees == null ||
+        (!zero && gross <= 0) ||
+        (zero &&
+            [
+              text(r, 'gross'),
+              text(r, 'fees'),
+            ].any((s) => s.isNotEmpty && TaxDraft.number(s) != 0))) {
+      throw FormatException(
+        'Revise o direito $index. Use a data de execução, uma referência única e os valores da nota.',
+      );
+    }
+    return {
+      'reference': reference,
+      'date': date,
+      'ticker': ticker,
+      'kind': r['kind'],
+      'quantity': qty,
+      'gross': gross,
+      'fees': fees,
+    };
+  }
+
+  TaxData encode() {
+    if ((TaxDraft.number(text(receipts[1] ?? {}, 'openingSmall')) ?? 0) >= 10) {
+      throw const FormatException(
+        'Apenas valores inferiores a R\$ 10 podem passar ao mês seguinte.',
+      );
+    }
+    final edited = <TaxData>[];
+    for (final e in executions.entries) {
+      final fees = TaxDraft.number(text(e.value, 'fees'));
+      final broker = text(e.value, 'broker'), order = text(e.value, 'order');
+      if (fees == null && broker.isEmpty && order.isEmpty) continue;
+      if (broker.isEmpty != order.isEmpty ||
+          order.isNotEmpty && (int.tryParse(order) ?? 0) <= 0) {
+        throw const FormatException(
+          'Informe a corretora e a ordem da execução em conjunto.',
+        );
+      }
+      edited.add({
+        'transaction': e.key,
+        'fees': fees,
+        'broker': broker.isEmpty ? null : broker,
+        'order': int.tryParse(order),
+      });
+    }
+    return {
+      'version': version,
+      'estimateFees': estimate,
+      'openings': [
+        ...others,
+        for (final key in modes.keys)
+          if (TaxDraft.number(openings[key] ?? '') case final num n)
+            {'year': year, 'mode': key, 'loss': n},
+      ],
+      'executions': edited,
+      'receipts': [
+        ...previousReceipts,
+        for (final e in receipts.entries)
+          if (amounts.keys.any((k) => text(e.value, k).isNotEmpty))
+            {
+              'year': year,
+              'month': e.key,
+              for (final k in amounts.keys)
+                k: TaxDraft.number(text(e.value, k)),
+            },
+      ],
+      'rights': [for (final (i, r) in rights.indexed) right(r, i + 1)],
+    };
+  }
+}
