@@ -265,7 +265,9 @@ final class PortfolioValuationService {
       0.0,
       (sum, a) => sum + a.investedBrl,
     );
-    final comparable = normalizedAssets.where((asset) => !asset.hasPricingGap);
+    final comparable = normalizedAssets
+        .where((asset) => !asset.hasPricingGap)
+        .toList(growable: false);
     final comparableCost = comparable.fold<double>(
       0,
       (sum, asset) => sum + asset.investedBrl,
@@ -368,6 +370,7 @@ final class PortfolioValuationService {
       totalInvestedBrl: totalInvested,
       totalProfitBrl: totalProfit,
       totalProfitPct: totalProfitPct,
+      costBasis: (count: comparable.length, investedBrl: comparableCost),
       weightedDy12mPct: effectiveWeightedDy,
       projectedAnnualDividendsBrl: effectiveProjectedDividends,
       upcomingDividendsBrl: effectiveUpcomingDividends,

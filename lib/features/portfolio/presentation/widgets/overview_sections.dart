@@ -140,6 +140,13 @@ class ExecutiveKpiStrip extends StatelessWidget {
     final c = context.cnt;
     final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final summary = this.summary;
+    final count = summary?.costBasis?.count ?? (partial ? 0 : assetCount);
+    final hasResult = count > 0;
+    final hasBase =
+        (summary?.costBasis?.investedBrl ?? summary?.totalInvestedBrl ?? 0) > 0;
+    final reference = partial
+        ? 'Parcial · $count de $assetCount ativos'
+        : 'Var.';
     final isPositive = summary != null && summary.totalProfitBrl >= 0;
     final profitColor = masked
         ? c.textSecondary
@@ -195,7 +202,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
       CntMetric(
         loadingArea: SkeletonArea.overview,
         label: 'Resultado sobre custo',
-        icon: summary == null || partial
+        icon: summary == null || !hasResult
             ? LucideIcons.info
             : masked
             ? LucideIcons.eyeOff
@@ -204,22 +211,28 @@ class ExecutiveKpiStrip extends StatelessWidget {
             : LucideIcons.trendingDown,
         value: summary == null
             ? null
-            : partial
+            : !hasResult
             ? const Text('—')
             : CntMaskedValue(
                 AppFormatters.brl(summary.totalProfitBrl),
                 overflow: TextOverflow.visible,
               ),
-        valueColor: partial ? null : profitColor,
+        valueColor: hasResult ? profitColor : null,
         caption: summary == null
             ? null
-            : partial
-            ? const Text('Resultado indisponível')
+            : !hasResult
+            ? const Text('Sem ativos com valor e custo disponíveis')
+            : !hasBase
+            ? Text(
+                partial
+                    ? '$reference · Sem base percentual'
+                    : 'Sem base percentual',
+              )
             : CntMetricChange(
                 change: masked ? null : summary.totalProfitPct,
                 child: CntMaskedValue(
-                  'Var. ${AppFormatters.percent(summary.totalProfitPct)}',
-                  placeholder: 'Var. •••',
+                  '$reference${partial ? " ·" : ""} ${AppFormatters.percent(summary.totalProfitPct)}',
+                  placeholder: '$reference •••',
                   maxLines: null,
                   overflow: TextOverflow.visible,
                 ),
