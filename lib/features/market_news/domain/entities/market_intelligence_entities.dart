@@ -164,17 +164,37 @@ final class FocusIndicatorEntity extends Equatable {
   final List<double> trend4Weeks;
   final Map<String, List<({String date, double median})>> weekly;
 
-  List<({String year, double value})> get visibleHorizons => [
-    if (weekly.isNotEmpty) ...[
-      for (final e in weekly.entries)
-        if (e.value.isNotEmpty) (year: e.key, value: e.value.last.median),
-    ] else ...[
+  /// Use the same ordered observations for the snapshot and the two charts.
+  Map<String, List<({String date, double median})>> get publishedWeeks {
+    final result = <String, List<({String date, double median})>>{};
+    for (final year in weekly.keys.toList()..sort()) {
+      final points =
+          weekly[year]!
+              .where(
+                (p) => p.median.isFinite && DateTime.tryParse(p.date) != null,
+              )
+              .toList()
+            ..sort((a, b) => a.date.compareTo(b.date));
+      if (points.isNotEmpty) result[year] = points;
+    }
+    return result;
+  }
+
+  List<({String year, double value})> get visibleHorizons {
+    final series = publishedWeeks;
+    if (series.isNotEmpty) {
+      return [
+        for (final e in series.entries)
+          (year: e.key, value: e.value.last.median),
+      ];
+    }
+    return [
       if (value2026 != null) (year: '2026', value: value2026!),
       if (value2027 != null) (year: '2027', value: value2027!),
       if (value2028 != null) (year: '2028', value: value2028!),
       if (value2029 != null) (year: '2029', value: value2029!),
-    ],
-  ];
+    ];
+  }
 
   @override
   List<Object?> get props => [

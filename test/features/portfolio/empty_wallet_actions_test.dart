@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -30,6 +33,97 @@ void main() {
       ),
     );
   });
+
+  testWidgets(
+    'Os rankings compartilham linhas e o risco alinha seis métricas',
+    (tester) async {
+      tester.view.physicalSize = const Size(1900, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      addTearDown(privacy.close);
+      PortfolioAssetEntity asset(String ticker, double change) =>
+          PortfolioAssetEntity(
+            id: ticker,
+            ownerId: 'guest',
+            ticker: ticker,
+            name: ticker,
+            assetClass: AssetClass.acoesBr,
+            sector: change < 0 ? '' : 'Outros',
+            currency: CurrencyCode.brl,
+            quantity: 10,
+            avgPrice: 10,
+            currentPrice: 12,
+            fxRate: 1,
+            balanceBrl: 120,
+            investedBrl: 100,
+            dailyChangePct: change,
+            createdAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          );
+      final summary = PortfolioSummaryEntity(
+        totalBalanceBrl: 240,
+        totalInvestedBrl: 200,
+        totalProfitBrl: 40,
+        totalProfitPct: 20,
+        weightedDy12mPct: 0,
+        projectedAnnualDividendsBrl: 0,
+        top3ConcentrationPct: 100,
+        allocations: const [],
+        topGainers: [asset('ALTA1', 1), asset('ALTA2', .5)],
+        topLosers: [asset('BAIXA1', -1), asset('BAIXA2', -.5)],
+        topPositions: [asset('TOP1', 0), asset('TOP2', 0)],
+      );
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: privacy,
+          child: MaterialApp(
+            theme: CntTheme.dark(),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  MoversAndTopPositionsGrid(summary: summary, isWide: true),
+                  PortfolioHealthRiskCard(
+                    summary: summary,
+                    assets: summary.topPositions,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      Rect bounds(String ticker) => tester.getRect(
+        find.ancestor(
+          of: find.text(ticker).first,
+          matching: find.byType(CntDataRow),
+        ),
+      );
+      for (final rank in [1, 2]) {
+        final reference = bounds('ALTA$rank');
+        for (final other in [bounds('BAIXA$rank'), bounds('TOP$rank')]) {
+          expect(other.top, closeTo(reference.top, .5));
+          expect(other.bottom, closeTo(reference.bottom, .5));
+        }
+      }
+      final y = tester.getTopLeft(find.text('Volatilidade anual')).dy;
+      for (final label in [
+        'Índice de Sharpe',
+        'Beta vs IBOV',
+        'Índice HHI',
+        'VaR mensal (95%)',
+        'Maior posição individual',
+      ]) {
+        expect(tester.getTopLeft(find.text(label)).dy, closeTo(y, .5));
+      }
+      await privacy.setMasked(true);
+      await tester.pump();
+      expect(find.text(r'R$ •••'), findsWidgets);
+      expect(find.text('•••%'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Loading layouts fit a narrow phone with text at 200%', (
     tester,

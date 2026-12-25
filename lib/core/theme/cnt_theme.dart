@@ -139,6 +139,11 @@ class CntColors extends ThemeExtension<CntColors> {
   static const Color benchmarkIbov = Color(0xFFFFA579);
   static const Color benchmarkIfix = Color(0xFFFB7185);
   static const Color benchmarkSp500 = Color(0xFF60A5FA);
+  static const Color benchmarkNasdaq = Color(0xFFE879F9);
+  static const Color benchmarkDow = Color(0xFFA3E635);
+  static const Color benchmarkFtse = Color(0xFF22D3EE);
+  static const Color benchmarkNikkei = Color(0xFFFDE047);
+  static const Color benchmarkDax = Color(0xFFB9C7DC);
 
   /// Returns whether this token set represents the sober graphite dark theme.
   bool get isDarkPalette => canvas.computeLuminance() < 0.25;
@@ -153,12 +158,16 @@ class CntColors extends ThemeExtension<CntColors> {
   Color benchmarkColor(String key) {
     final dark = isDarkPalette;
     return switch (key.toLowerCase()) {
-      'cdi' => dark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488),
-      'ipca' => dark ? const Color(0xFFF59E0B) : const Color(0xFFD97706),
+      'cdi' => dark ? benchmarkCdi : const Color(0xFF0D9488),
+      'ipca' => dark ? benchmarkIpca : const Color(0xFFD97706),
       'ibov' => dark ? benchmarkIbov : const Color(0xFF9F4800),
-      'ifix' => dark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
-      'sp500' ||
-      's&p 500' => dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+      'ifix' => dark ? benchmarkIfix : const Color(0xFFE11D48),
+      'sp500' || 's&p 500' => dark ? benchmarkSp500 : const Color(0xFF2563EB),
+      'nasdaq' => dark ? benchmarkNasdaq : const Color(0xFFA21CAF),
+      'dow' => dark ? benchmarkDow : const Color(0xFF4D7C0F),
+      'ftse' => dark ? benchmarkFtse : const Color(0xFF0E7490),
+      'nikkei' => dark ? benchmarkNikkei : const Color(0xFF927000),
+      'dax' => dark ? benchmarkDax : const Color(0xFF475569),
       _ => primary,
     };
   }

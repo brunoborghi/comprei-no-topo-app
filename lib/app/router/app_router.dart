@@ -206,8 +206,9 @@ final class AppRouter {
                   path: AppDestination.noticias.path,
                   name: AppDestination.noticias.id,
                   builder: (context, state) => NewsFocusPage(
-                    openCalendar:
-                        state.uri.queryParameters['tab'] == 'calendario',
+                    initialSection: PanoramaSection.parse(
+                      state.uri.queryParameters['tab'],
+                    ),
                   ),
                 ),
               ],

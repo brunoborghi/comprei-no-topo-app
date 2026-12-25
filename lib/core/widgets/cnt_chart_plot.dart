@@ -405,6 +405,7 @@ LineChartBarData _line(
       // An isolated value between gaps has no line segment.
       checkToShowDot: (spot, _) {
         if (spot.isNull()) return false;
+        if (line.showPoints) return true;
         final i = spot.x.toInt();
         return (i == 0 || spots[i - 1].isNull()) &&
             (i == spots.length - 1 || spots[i + 1].isNull());

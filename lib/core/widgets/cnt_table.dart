@@ -195,9 +195,11 @@ class CntRecord extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.minInlineWidth,
   });
   final Widget? leading, subtitle, trailing;
   final Widget title;
+  final double? minInlineWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +232,7 @@ class CntRecord extends StatelessWidget {
         final stack =
             value != null &&
             box.maxWidth <
-                (leading == null ? 270 : 315) *
+                (minInlineWidth ?? (leading == null ? 270 : 315)) *
                     MediaQuery.textScalerOf(context).scale(1);
         return Column(
           mainAxisSize: MainAxisSize.min,
