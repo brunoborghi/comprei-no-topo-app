@@ -1,9 +1,8 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:dio/dio.dart';
 
-import '../../data/datasources/benchmark_api.dart';
+import '../../domain/entities/benchmark_history.dart';
 import '../widgets/portfolio_return_comparison.dart';
 
 import '../widgets/allocation_goals_card.dart';
@@ -221,10 +220,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           height: height,
                           limit: _horizon.points,
                           load:
-                              state.isAuthenticated && getIt.isRegistered<Dio>()
+                              state.isAuthenticated &&
+                                  getIt.isRegistered<LoadBenchmarkHistory>()
                               ? () =>
-                                    BenchmarkApi(getIt<Dio>())
-                                        .load(state.ownerId)
+                                    getIt<LoadBenchmarkHistory>()(state.ownerId)
                               : null,
                           indices: _indices,
                           toggle: (b) => setState(() {
