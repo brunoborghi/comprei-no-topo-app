@@ -1,5 +1,7 @@
 import '../widgets/quick_composer_sheet.dart';
 
+import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
 import '../widgets/asset_class_row.dart';
@@ -14,7 +16,6 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/asset_class_summary_service.dart';
@@ -26,6 +27,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,6 +52,7 @@ class AssetsPage extends StatefulWidget {
 }
 
 class _AssetsPageState extends State<AssetsPage> {
+  final _mobileScroll = ScrollController(keepScrollOffset: false);
   final TextEditingController _searchCtrl = TextEditingController();
   final AssetClassSummaryService _classSummaryService =
       const AssetClassSummaryService();
@@ -57,7 +60,46 @@ class _AssetsPageState extends State<AssetsPage> {
   PositionOrder _order = PositionOrder.balance;
   bool _descending = true;
   final _expanded = <String>{};
+  void _showFirstResult() {
+    if (_mobileScroll.hasClients && _mobileScroll.offset > 0) {
+      _mobileScroll.jumpTo(0);
+    }
+  }
+
+  // At the foot of the page the newly opened content can otherwise sit
+  // entirely below the navigation bar. Keep the tapped row in view.
+  void _revealExpanded(BuildContext row, {bool group = false}) {
+    if (!_mobileScroll.hasClients) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !row.mounted || !_mobileScroll.hasClients) return;
+      final box = row.findRenderObject();
+      if (box == null || !box.attached) return;
+      final viewport = RenderAbstractViewport.of(box);
+      final top = viewport.getOffsetToReveal(box, 0).offset;
+      final bottom = viewport.getOffsetToReveal(box, 1).offset;
+      final position = _mobileScroll.position;
+      // Leave space for the first position when opening a class.
+      final target = (bottom + (group ? 88 : 0)).clamp(
+        0.0,
+        position.maxScrollExtent,
+      );
+      if (target <= position.pixels) return;
+      final offset = top < target ? top : target;
+      if (offset <= position.pixels) return;
+      if (MediaQuery.disableAnimationsOf(row)) {
+        position.jumpTo(offset);
+      } else {
+        position.animateTo(
+          offset,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
   void _sort(PositionOrder next) => setState(() {
+    _showFirstResult();
     _descending = _order == next ? !_descending : next != PositionOrder.ticker;
     _order = next;
   });
@@ -105,6 +147,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
   @override
   void dispose() {
+    _mobileScroll.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -170,8 +213,8 @@ class _AssetsPageState extends State<AssetsPage> {
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 768;
-            final horizontalPadding = isWide ? 24.0 : 16.0;
+            final mobile =
+                constraints.maxWidth < AppLayoutTokens.tabletMinWidth;
 
             final portfolioTotalBrl = allAssets.fold<double>(
               0,
@@ -194,6 +237,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
             final masterPane = _buildPositions(
               context,
+              mobile: mobile,
               filtered: filtered,
               classGroups: classGroups,
               selectedAsset: selectedAsset,
@@ -204,7 +248,9 @@ class _AssetsPageState extends State<AssetsPage> {
             );
 
             return Padding(
-              padding: EdgeInsets.all(horizontalPadding),
+              padding: mobile
+                  ? const EdgeInsets.symmetric(horizontal: 12)
+                  : const EdgeInsets.all(24),
               child: masterPane,
             );
           },
@@ -215,6 +261,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
   Widget _buildPositions(
     BuildContext context, {
+    required bool mobile,
     required List<PortfolioAssetEntity> filtered,
     required List<AssetClassGroupSummary> classGroups,
     required PortfolioAssetEntity? selectedAsset,
@@ -254,11 +301,14 @@ class _AssetsPageState extends State<AssetsPage> {
     final showMatches = hasFilter || _query.trim().isNotEmpty;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final grouping = CntUnderlineTabs<_AssetsViewMode>.labels(
-      iconFor: (mode) => mode == _AssetsViewMode.byClass
-          ? LucideIcons.layers
-          : LucideIcons.list,
+      iconFor: mobile && MediaQuery.sizeOf(context).width < 365 * scale
+          ? null
+          : (mode) => mode == _AssetsViewMode.byClass
+                ? LucideIcons.layers
+                : LucideIcons.list,
       selected: _viewMode,
       onChanged: (mode) => setState(() {
+        _showFirstResult();
         _viewMode = mode;
       }),
       items: [
@@ -284,10 +334,12 @@ class _AssetsPageState extends State<AssetsPage> {
         },
       ),
       onSearch: (q) => setState(() {
+        _showFirstResult();
         _query = q;
         _collapsedMatches.clear();
       }),
       onApply: (next, q) => setState(() {
+        _showFirstResult();
         _query = q;
         _collapsedMatches.clear();
         _classFilter = next.assetClass;
@@ -308,7 +360,8 @@ class _AssetsPageState extends State<AssetsPage> {
     ));
     return LayoutBuilder(
       builder: (context, box) {
-        final columnsVisible = MarketColumns.fits(box.maxWidth - 28, scale);
+        final columnsVisible =
+            !mobile && MarketColumns.fits(box.maxWidth - 28, scale);
         final columns = !loading && filtered.isNotEmpty && columnsVisible
             ? CntTableHeader(
                 inset: 14,
@@ -320,33 +373,14 @@ class _AssetsPageState extends State<AssetsPage> {
                 ),
               )
             : null;
-        final summary = loading
-            ? const AssetSurface(
-                padding: EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Posições · Saldo da seleção'),
-                    CntBone(.55, 20),
-                  ],
-                ),
-              )
-            : MarketSnapshotHeader(
-                data: insights,
-                groups: classGroups,
-                count: filtered.length,
-                all: readState.snapshot.assets.length,
-                orderMenu: columnsVisible || filtered.isEmpty
-                    ? null
-                    : PositionOrderMenu(
-                        order: _order,
-                        descending: _descending,
-                        onSort: _sort,
-                      ),
-                onOpen: _openRaioX,
-                masked: isMasked,
+        final orderMenu = columnsVisible || filtered.isEmpty
+            ? null
+            : PositionOrderMenu(
+                order: _order,
+                descending: _descending,
+                onSort: _sort,
               );
-        final toolbar = box.maxWidth >= 900 * scale
+        final toolbar = !mobile && box.maxWidth >= 900 * scale
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -358,128 +392,177 @@ class _AssetsPageState extends State<AssetsPage> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(alignment: Alignment.centerLeft, child: grouping),
+                  Row(
+                    children: [
+                      Expanded(child: grouping),
+                      if (mobile && orderMenu != null) orderMenu,
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   filters,
                 ],
               );
-        final positions = !loading && filtered.isEmpty
-            ? SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Icon(LucideIcons.search, size: 22, color: c.textSecondary),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Nenhuma posição neste filtro',
-                      style: context.cntText.bodySemiBold,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      hasFilter
-                          ? 'Altere os filtros ou mostre todas as posições.'
-                          : 'Tente outro ticker, empresa ou setor.',
-                      textAlign: TextAlign.center,
-                      style: context.cntText.label.copyWith(
-                        color: c.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () => setState(() {
-                        _query = '';
-                        _searchCtrl.clear();
-                        _classFilter = null;
-                        _onlyDiscounted = false;
-                        _onlyDividendPayers = false;
-                        _onlyPricingGaps = false;
-                        _collapsedMatches.clear();
-                      }),
-                      child: Text(
-                        hasFilter
-                            ? 'Mostrar todas as posições'
-                            : 'Limpar busca',
-                      ),
-                    ),
-                  ],
+        final empty = !loading && filtered.isEmpty;
+        Widget noResults(BuildContext context) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Icon(LucideIcons.search, size: 22, color: c.textSecondary),
+              const SizedBox(height: 10),
+              Text(
+                'Nenhuma posição neste filtro',
+                style: context.cntText.bodySemiBold,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                hasFilter
+                    ? 'Altere os filtros ou mostre todas as posições.'
+                    : 'Tente outro ticker, empresa ou setor.',
+                textAlign: TextAlign.center,
+                style: context.cntText.label.copyWith(color: c.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => setState(() {
+                  _showFirstResult();
+                  _query = '';
+                  _searchCtrl.clear();
+                  _classFilter = null;
+                  _onlyDiscounted = false;
+                  _onlyDividendPayers = false;
+                  _onlyPricingGaps = false;
+                  _collapsedMatches.clear();
+                }),
+                child: Text(
+                  hasFilter ? 'Mostrar todas as posições' : 'Limpar busca',
                 ),
-              )
-            : grouped
-            ? ListView.separated(
-                shrinkWrap: true,
-                key: listKey,
-                primary: false,
-                padding: EdgeInsets.zero,
-                itemCount: loading ? 4 : classGroups.length,
-                separatorBuilder: (_, _) => Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 18,
-                  endIndent: 18,
-                  color: c.borderSubtle.withValues(
-                    alpha: c.borderSubtle.a * .5,
-                  ),
-                ),
-                itemBuilder: (context, index) {
-                  if (loading) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: AssetPositionRow(byClass: true),
-                    );
-                  }
-                  final group = classGroups[index];
-                  final key = group.assetClass;
-                  final collapsed = showMatches
-                      ? _collapsedMatches.contains(key)
-                      : !_expandedClasses.contains(key);
-                  final section = _buildClassGroupSection(
-                    context,
+              ),
+            ],
+          ),
+        );
+
+        WidgetBuilder position(PortfolioAssetEntity? asset) =>
+            (context) => _buildAssetRow(
+              context,
+              asset: asset,
+              insights: insights,
+              selectedAsset: selectedAsset,
+              isMasked: isMasked,
+              hydratingTickers: hydratingTickers,
+            );
+
+        // One lazy list, including the assets of each open class. Neither the
+        // class nor its children need a separate viewport.
+        final rows = <WidgetBuilder>[];
+        if (empty) {
+          rows.add(noResults);
+        } else if (loading) {
+          rows.addAll(List.filled(grouped ? 4 : 5, position(null)));
+        } else if (grouped) {
+          for (final group in classGroups) {
+            final key = group.assetClass;
+            final collapsed = showMatches
+                ? _collapsedMatches.contains(key)
+                : !_expandedClasses.contains(key);
+            rows.add(
+              (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!mobile && group == classGroups.first)
+                    const AssetClassRow.labels(),
+                  _classHeader(
                     group: group,
-                    insights: insights,
-                    columns: columns,
+                    readState: readState,
+                    expanded: !collapsed,
+                    isMasked: isMasked,
                     onToggle: () => setState(() {
                       final classes = showMatches
                           ? _collapsedMatches
                           : _expandedClasses;
                       if (!classes.add(key)) classes.remove(key);
+                      if (collapsed) _revealExpanded(context, group: true);
                     }),
-                    collapsed: collapsed,
-                    selectedAsset: selectedAsset,
-                    isMasked: isMasked,
-                    hydratingTickers: hydratingTickers,
-                  );
-                  return index == 0
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [const AssetClassRow.labels(), section],
-                        )
-                      : section;
-                },
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ?columns,
-                  Expanded(
-                    child: ListView.separated(
-                      key: listKey,
-                      primary: false,
-                      itemCount: loading ? 5 : filtered.length,
-                      separatorBuilder: (_, _) =>
-                          Divider(height: 1, color: c.borderSubtle),
-                      itemBuilder: (context, index) => _buildAssetRow(
-                        context,
-                        asset: loading ? null : ordered[index],
-                        insights: insights,
-                        selectedAsset: selectedAsset,
-                        isMasked: isMasked,
-                        hydratingTickers: hydratingTickers,
-                      ),
-                    ),
                   ),
+                  if (!collapsed && columns != null) columns,
                 ],
+              ),
+            );
+            if (!collapsed) {
+              rows.addAll(
+                insights
+                    .ordered(group.assets, _order, _descending)
+                    .map(position),
               );
+            }
+          }
+        } else {
+          rows.addAll(ordered.map(position));
+        }
+        Widget item(BuildContext context, int i) => Builder(builder: rows[i]);
+        Widget separator(BuildContext context, int i) =>
+            Divider(height: 1, color: c.borderSubtle);
+        final stale = !walletEmpty && readState.unavailable;
+        if (mobile) {
+          return CustomScrollView(
+            controller: _mobileScroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              if (stale)
+                const SliverToBoxAdapter(
+                  child: PortfolioReadFailure(stale: true),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 14),
+                  child: toolbar,
+                ),
+              ),
+              DecoratedSliver(
+                decoration: CntCardSurface.decoration(c),
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: 1,
+                  ),
+                  sliver: SliverList.separated(
+                    key: listKey,
+                    itemCount: rows.length,
+                    itemBuilder: item,
+                    separatorBuilder: separator,
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            ],
+          );
+        }
+
+        final summary = loading
+            ? const AssetSurface(
+                padding: EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [Text('Posições'), CntBone(.55, 20)],
+                ),
+              )
+            : MarketSnapshotHeader(
+                data: insights,
+                count: filtered.length,
+                all: readState.snapshot.assets.length,
+                orderMenu: orderMenu,
+                onOpen: _openRaioX,
+                masked: isMasked,
+              );
+        final positions = ListView.separated(
+          key: listKey,
+          primary: false,
+          shrinkWrap: grouped,
+          padding: EdgeInsets.zero,
+          itemCount: rows.length,
+          itemBuilder: item,
+          separatorBuilder: separator,
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -488,7 +571,7 @@ class _AssetsPageState extends State<AssetsPage> {
               child: SingleChildScrollView(primary: false, child: summary),
             ),
             const SizedBox(height: 12),
-            if (!walletEmpty && readState.unavailable)
+            if (stale)
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: box.maxHeight * .24),
                 child: const SingleChildScrollView(
@@ -516,6 +599,7 @@ class _AssetsPageState extends State<AssetsPage> {
                         ),
                       ),
                       const SizedBox(height: 4),
+                      if (!grouped && columns != null) columns,
                       Flexible(child: positions),
                     ],
                   ),
@@ -528,19 +612,14 @@ class _AssetsPageState extends State<AssetsPage> {
     );
   }
 
-  Widget _buildClassGroupSection(
-    BuildContext context, {
+  Widget _classHeader({
     required AssetClassGroupSummary group,
-    required PositionInsights insights,
-    required Widget? columns,
+    required PortfolioState readState,
     required VoidCallback onToggle,
-    required bool collapsed,
-    required PortfolioAssetEntity? selectedAsset,
+    required bool expanded,
     required bool isMasked,
-    required Set<String> hydratingTickers,
   }) {
-    final c = context.cnt;
-    final report = context.read<PortfolioBloc>().state.snapshot.returnReport;
+    final report = readState.snapshot.returnReport;
     double? classReturn = group.profitabilityPct;
     if (report != null) {
       classReturn = null;
@@ -557,37 +636,12 @@ class _AssetsPageState extends State<AssetsPage> {
         }
       }
     }
-    final visibleAssets = collapsed
-        ? const <PortfolioAssetEntity>[]
-        : insights.ordered(group.assets, _order, _descending);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AssetClassRow(
-          group: group,
-          classReturn: classReturn,
-          masked: isMasked,
-          expanded: !collapsed,
-          onToggle: onToggle,
-        ),
-        if (!collapsed) ...[
-          Divider(height: 1, color: c.borderSubtle),
-          ?columns,
-          for (var i = 0; i < visibleAssets.length; i++) ...[
-            _buildAssetRow(
-              context,
-              asset: visibleAssets[i],
-              insights: insights,
-              selectedAsset: selectedAsset,
-              isMasked: isMasked,
-              hydratingTickers: hydratingTickers,
-            ),
-            if (i < visibleAssets.length - 1)
-              Divider(height: 1, color: c.borderSubtle),
-          ],
-        ],
-      ],
+    return AssetClassRow(
+      group: group,
+      classReturn: classReturn,
+      masked: isMasked,
+      expanded: expanded,
+      onToggle: onToggle,
     );
   }
 
@@ -599,12 +653,17 @@ class _AssetsPageState extends State<AssetsPage> {
     required bool isMasked,
     required Set<String> hydratingTickers,
   }) => AssetPositionRow(
+    key: asset == null ? null : ValueKey(asset.id),
     insights: insights,
     expanded: asset != null && _expanded.contains(asset.id),
     onExpand: asset == null
         ? null
         : () => setState(() {
-            if (!_expanded.add(asset.id)) _expanded.remove(asset.id);
+            if (_expanded.add(asset.id)) {
+              _revealExpanded(context);
+            } else {
+              _expanded.remove(asset.id);
+            }
           }),
     byClass: _viewMode == _AssetsViewMode.byClass,
     asset: asset,
@@ -641,383 +700,291 @@ class AssetPositionRow extends StatelessWidget {
     final asset = this.asset;
     final c = context.cnt;
     final t = context.cntText;
-    final isSelected = asset != null && asset.id == selectedAsset?.id;
-    final variationPct = asset?.effectiveVariationPct ?? 0.0;
-    final profitabilityPct = asset?.effectiveProfitabilityPct ?? 0.0;
-    final reference = asset?.referenceBrl;
-    final referenceText = reference == null
-        ? '—'
-        : asset!.lacksValuation
-        ? 'Custo ${AppFormatters.brl(reference)}'
-        : AppFormatters.brl(reference);
-    final missingReturn =
-        asset == null ||
-        asset.missingObservedReturn ||
-        (asset.hasPricingGap && asset.profitabilityPct == null);
-    final variationText =
-        asset != null && asset.hasPricingGap && asset.variationPct == null
-        ? '—'
-        : AppFormatters.percent(variationPct);
-    final positive = variationPct >= 0;
-    final rentPositive = profitabilityPct >= 0;
-    final classColor = asset == null
-        ? c.textSecondary
-        : c.assetClassColor(asset.assetClass.label);
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(10),
-      haptic: CntHapticLevel.light,
-      selected: isSelected,
-      enabled: asset != null && onOpen != null,
-      onTap: asset == null ? null : () => onOpen?.call(asset),
-      child: CntDataRow(
-        selected: isSelected || expanded,
+    if (asset == null) {
+      return const CntDataRow(
         inset: 14,
-        dense: MarketColumns.fits(
-          MediaQuery.sizeOf(context).width,
-          MediaQuery.textScalerOf(context).scale(1),
-        ),
         divider: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LayoutBuilder(
-              builder: (context, box) {
-                final scale = MediaQuery.textScalerOf(context).scale(1);
-                final stacked = box.maxWidth < 410 * scale;
-                final launch = asset == null
-                    ? const SizedBox(width: 44, child: CntBone(1, 36))
-                    : _PositionLaunchButton(
-                        key: ValueKey(asset.id),
-                        asset: asset,
-                      );
-                final more = IconButton(
-                  tooltip: expanded
-                      ? 'Recolher detalhes · ${asset?.ticker}'
-                      : 'Detalhes · ${asset?.ticker}',
-                  onPressed: onExpand,
-                  icon: Icon(
-                    expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                    size: 18,
-                    color: c.textSecondary,
-                  ),
-                  constraints: const BoxConstraints.tightFor(
-                    width: 44,
-                    height: 44,
-                  ),
-                  padding: EdgeInsets.zero,
-                );
-                final heading = Row(
+        child: CntAreaSkeleton.custom(
+          area: SkeletonArea.assets,
+          label: 'Carregando posição',
+          child: Row(
+            spacing: 10,
+            children: [
+              SizedBox(width: 34, child: CntBone(1, 34)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [CntBone(.4, 14), CntBone(.75, 11)],
+                ),
+              ),
+              SizedBox(width: 86, child: CntBone(1, 15)),
+            ],
+          ),
+        ),
+      );
+    }
+    final data = insights;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final selected = asset.id == selectedAsset?.id;
+    final syncing = hydratingTickers.contains(asset.ticker.toUpperCase());
+    final weight = isMasked
+        ? '•••%'
+        : asset.lacksValuation
+        ? null
+        : CntFormat.percent(asset.weightPct, decimals: 1);
+    final logo = CntAssetMonogram(
+      ticker: asset.ticker,
+      brandCode: asset.brandCode,
+      accentColor: c.assetClassColor(asset.assetClass.label),
+      size: 34,
+    );
+    final more = Semantics(
+      expanded: expanded,
+      child: IconButton(
+        tooltip: expanded
+            ? 'Recolher detalhes · ${asset.ticker}'
+            : 'Detalhes · ${asset.ticker}',
+        onPressed: onExpand,
+        icon: Icon(
+          expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+          size: 18,
+          color: expanded ? c.primary : c.textSecondary,
+        ),
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        padding: EdgeInsets.zero,
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final table =
+            data != null && MarketColumns.fits(box.maxWidth - 28, scale);
+        final launch = _PositionLaunchButton(
+          key: ValueKey(asset.id),
+          asset: asset,
+          withLabel: !table,
+        );
+        final row = table
+            ? MarketColumns.row(
+                asset: asset,
+                heading: Row(
+                  spacing: 10,
                   children: [
-                    if (asset == null)
-                      const SizedBox(width: 34, child: CntBone(1, 34))
-                    else
-                      CntAssetMonogram(
-                        ticker: asset.ticker,
-                        brandCode: asset.brandCode,
-                        accentColor: classColor,
-                        size: 34,
-                      ),
-                    const SizedBox(width: 10),
+                    logo,
                     Expanded(
-                      child: asset == null
-                          ? const CntAreaSkeleton.custom(
-                              area: SkeletonArea.assets,
-                              label: 'Carregando posição',
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 6,
-                                children: [CntBone(.4, 14), CntBone(.75, 11)],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  asset.ticker,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: t.tableValue,
+                                ),
                               ),
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        asset.ticker,
-                                        maxLines: stacked ? null : 1,
-                                        overflow: stacked
-                                            ? TextOverflow.clip
-                                            : TextOverflow.ellipsis,
-                                        style: t.tableValue.copyWith(
-                                          color: c.textPrimary,
-                                        ),
-                                      ),
+                              Text(' · ${weight ?? "—"}', style: t.label),
+                            ],
+                          ),
+                          if (asset.showPricingContext)
+                            Text(
+                              data.quoteFor(asset) == null
+                                  ? asset.pricingLabel
+                                  : asset.pricingLabel.replaceFirst(
+                                      'Última cotação',
+                                      'Cotação do saldo',
                                     ),
-                                    const SizedBox(width: 5),
-                                    Flexible(
-                                      child: Text(
-                                        isMasked
-                                            ? '· •••%'
-                                            : asset.lacksValuation
-                                            ? '· —'
-                                            : '· ${CntFormat.percent(asset.weightPct, decimals: 1)}',
-                                        maxLines: stacked ? null : 1,
-                                        overflow: stacked
-                                            ? TextOverflow.clip
-                                            : TextOverflow.ellipsis,
-                                        style: t.label.copyWith(
-                                          color: c.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                if (asset.showPricingContext)
-                                  Text(
-                                    insights?.quoteFor(asset) == null
-                                        ? asset.pricingLabel
-                                        : asset.pricingLabel.replaceFirst(
-                                            'Última cotação',
-                                            'Cotação do saldo',
-                                          ),
-                                    style: t.labelSemiBold.copyWith(
-                                      color: c.textSecondary,
-                                    ),
-                                  ),
-                                Text(
-                                  hydratingTickers.contains(
-                                        asset.ticker.toUpperCase(),
-                                      )
-                                      ? 'Sincronizando cotação e perfil…'
-                                      : _assetSubtitle(asset),
-                                  maxLines: stacked ? null : 1,
-                                  overflow: stacked
-                                      ? TextOverflow.clip
-                                      : TextOverflow.ellipsis,
-                                  style: t.label.copyWith(
-                                    color: c.textSecondary,
-                                  ),
-                                ),
-                              ],
+                              style: t.labelSemiBold.copyWith(
+                                color: c.textSecondary,
+                              ),
                             ),
-                    ),
-                    if (stacked) launch,
-                  ],
-                );
-                if (asset != null &&
-                    insights != null &&
-                    MarketColumns.fits(box.maxWidth, scale)) {
-                  return MarketColumns.row(
-                    asset: asset,
-                    heading: heading,
-                    actions: SizedBox(
-                      height: 44,
-                      child: Row(
-                        children: [
-                          Expanded(child: more),
-                          Expanded(child: launch),
-                        ],
-                      ),
-                    ),
-                    data: insights!,
-                    masked: isMasked,
-                    byClass: byClass,
-                  );
-                }
-                final metrics = asset == null
-                    ? const SizedBox(
-                        width: 112,
-                        child: Column(
-                          spacing: 5,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            CntBone(.85, 15),
-                            CntBone(.65, 12),
-                            CntBone(.65, 12),
-                          ],
-                        ),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (!isMasked && !asset.lacksValuation) ...[
-                            PositionSparkline(asset: asset, width: 44),
-                            const SizedBox(width: 10),
-                          ],
-                          Flexible(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                CntMaskedValue(
-                                  referenceText,
-                                  maxLines: null,
-                                  overflow: TextOverflow.clip,
-                                  placeholder: 'R\$ •••••',
-                                  style: t.tableValue.copyWith(
-                                    color: c.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                CntMaskedValue(
-                                  placeholder: 'Var. •••',
-                                  'Var. $variationText',
-                                  style: t.labelSemiBold.copyWith(
-                                    color: isMasked || variationText == '—'
-                                        ? c.textSecondary
-                                        : positive
-                                        ? c.positive
-                                        : c.negative,
-                                  ),
-                                ),
-                                CntMaskedValue(
-                                  'Rent. ${(missingReturn ? '—' : AppFormatters.percent(profitabilityPct))}',
-                                  maxLines: null,
-                                  overflow: TextOverflow.clip,
-                                  placeholder: 'Rent. •••',
-                                  style: t.labelSemiBold.copyWith(
-                                    color: isMasked || missingReturn
-                                        ? c.textSecondary
-                                        : rentPositive
-                                        ? c.positive
-                                        : c.negative,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          Text(
+                            syncing
+                                ? 'Sincronizando cotação e perfil…'
+                                : _assetSubtitle(asset),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.label,
                           ),
                         ],
-                      );
-                if (stacked) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      heading,
-                      const SizedBox(height: 10),
-                      if (asset == null)
-                        const Wrap(
-                          spacing: 10,
-                          runSpacing: 6,
-                          children: [
-                            SizedBox(width: 100, child: CntBone(1, 16)),
-                            SizedBox(width: 75, child: CntBone(1, 14)),
-                            SizedBox(width: 75, child: CntBone(1, 14)),
-                          ],
-                        )
-                      else
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 10,
-                          runSpacing: 6,
-                          children: [
-                            if (!isMasked && !asset.lacksValuation)
-                              PositionSparkline(
-                                asset: asset,
-                                width: 44,
-                                hideMissing: true,
-                              ),
-                            CntMaskedValue(
-                              referenceText,
-                              placeholder: 'R\$ •••••',
-                              style: t.tableValue,
-                            ),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 4,
-                              children: [
-                                CntMaskedValue(
-                                  'Var. $variationText',
-                                  placeholder: 'Var. •••',
-                                  style: t.labelSemiBold.copyWith(
-                                    color: isMasked || variationText == '—'
-                                        ? c.textSecondary
-                                        : positive
-                                        ? c.positive
-                                        : c.negative,
-                                  ),
-                                ),
-                                CntMaskedValue(
-                                  'Rent. ${(missingReturn ? '—' : AppFormatters.percent(profitabilityPct))}',
-                                  placeholder: 'Rent. •••',
-                                  style: t.labelSemiBold.copyWith(
-                                    color: isMasked || missingReturn
-                                        ? c.textSecondary
-                                        : rentPositive
-                                        ? c.positive
-                                        : c.negative,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                    ],
-                  );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: heading),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: metrics,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    launch,
                   ],
-                );
-              },
-            ),
-            if (asset != null && insights != null)
-              LayoutBuilder(
-                builder: (context, box) {
-                  final compact = !MarketColumns.fits(
-                    box.maxWidth,
-                    MediaQuery.textScalerOf(context).scale(1),
-                  );
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                ),
+                actions: SizedBox(
+                  height: 44,
+                  child: Row(
                     children: [
-                      if (compact)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: !isMasked && asset.listed
-                                  ? SessionQuote(
-                                      asset: asset,
-                                      data: insights!,
-                                      compact: true,
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                            TextButton.icon(
-                              onPressed: onExpand,
-                              label: Text(expanded ? 'Recolher' : 'Detalhes'),
-                              icon: Icon(
-                                expanded
-                                    ? LucideIcons.chevronUp
-                                    : LucideIcons.chevronDown,
-                                size: 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                      if (expanded)
-                        PositionDetails(
-                          asset: asset,
-                          data: insights!,
-                          masked: isMasked,
-                        ),
+                      Expanded(child: more),
+                      Expanded(child: launch),
                     ],
-                  );
-                },
+                  ),
+                ),
+                data: data,
+                masked: isMasked,
+                byClass: byClass,
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: _compactPosition(
+                      context,
+                      asset,
+                      logo: logo,
+                      weight: weight,
+                      syncing: syncing,
+                    ),
+                  ),
+                  more,
+                ],
+              );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CntPressable(
+              borderRadius: CntRadius.smallCorners,
+              selected: selected,
+              onTap: onOpen == null ? null : () => onOpen!(asset),
+              child: CntDataRow(
+                selected: selected || expanded,
+                inset: table ? 14 : 0,
+                dense: table,
+                divider: false,
+                child: row,
+              ),
+            ),
+            if (expanded && data != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                child: PositionDetails(
+                  asset: asset,
+                  data: data,
+                  masked: isMasked,
+                  launch: table ? null : launch,
+                ),
               ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _compactPosition(
+    BuildContext context,
+    PortfolioAssetEntity asset, {
+    required Widget logo,
+    required String? weight,
+    required bool syncing,
+  }) {
+    final c = context.cnt, t = context.cntText;
+    final reference = asset.referenceBrl;
+    final variation = asset.observedVariation;
+    final short =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(360);
+    final subtitle = [
+      if (!byClass) asset.assetClass.label,
+      if (weight != null)
+        !byClass
+            ? weight
+            : short
+            ? 'Peso $weight'
+            : '$weight da carteira',
+    ].join(' · ');
+    final identity = Row(
+      spacing: 10,
+      children: [
+        logo,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(asset.ticker, style: t.tableValue),
+              if (subtitle.isNotEmpty) Text(subtitle, style: t.label),
+            ],
+          ),
         ),
+      ],
+    );
+    final values = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 2,
+      children: [
+        CntMaskedValue(
+          reference == null
+              ? '—'
+              : '${asset.lacksValuation ? "Custo " : ""}${AppFormatters.brl(reference)}',
+          maxLines: null,
+          overflow: TextOverflow.clip,
+          style: t.tableValue,
+        ),
+        if (variation != null)
+          CntMaskedValue(
+            'Var. ${AppFormatters.percent(variation)}',
+            placeholder: 'Var. •••',
+            maxLines: null,
+            style: t.labelSemiBold.copyWith(
+              color: isMasked || variation == 0
+                  ? c.textSecondary
+                  : variation > 0
+                  ? c.positive
+                  : c.negative,
+            ),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(left: 12),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final stack =
+              box.maxWidth < MediaQuery.textScalerOf(context).scale(228);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 5,
+            children: [
+              if (stack) ...[
+                identity,
+                values,
+              ] else
+                Row(
+                  spacing: 6,
+                  children: [
+                    Expanded(child: identity),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * .51),
+                      child: values,
+                    ),
+                  ],
+                ),
+              if (asset.hasPricingGap)
+                Text(
+                  asset.pricingLabel,
+                  style: t.labelSemiBold.copyWith(color: c.warning),
+                ),
+              if (syncing)
+                Text('Sincronizando cotação e perfil…', style: t.label),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _PositionLaunchButton extends StatefulWidget {
-  const _PositionLaunchButton({super.key, required this.asset});
+  const _PositionLaunchButton({
+    super.key,
+    required this.asset,
+    required this.withLabel,
+  });
+  final bool withLabel;
   final PortfolioAssetEntity asset;
 
   @override
@@ -1036,21 +1003,35 @@ class _PositionLaunchButtonState extends State<_PositionLaunchButton> {
   @override
   Widget build(BuildContext context) {
     final asset = widget.asset;
+    final tooltip = 'Lançar operação · ${asset.ticker}';
+    Future<void> launch() async {
+      await QuickComposerSheet.show(
+        context,
+        initialTicker: asset.ticker,
+        initialAssetClass: asset.assetClass,
+      );
+      if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+        _focus.requestFocus();
+      }
+    }
+
+    if (widget.withLabel) {
+      return Tooltip(
+        message: tooltip,
+        child: TextButton.icon(
+          focusNode: _focus,
+          onPressed: launch,
+          icon: const Icon(LucideIcons.plus, size: 16),
+          label: const Text('Lançar operação'),
+        ),
+      );
+    }
     return IconButton(
       focusNode: _focus,
-      tooltip: 'Lançar operação · ${asset.ticker}',
+      tooltip: tooltip,
       style: CntActionStyles.of(context, CntActionKind.shortcut),
       icon: const Icon(LucideIcons.plus),
-      onPressed: () async {
-        await QuickComposerSheet.show(
-          context,
-          initialTicker: asset.ticker,
-          initialAssetClass: asset.assetClass,
-        );
-        if (context.mounted && ModalRoute.of(context)?.isCurrent == true) {
-          _focus.requestFocus();
-        }
-      },
+      onPressed: launch,
     );
   }
 }

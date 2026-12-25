@@ -241,7 +241,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pregão').last);
         await tester.pumpAndSettle();
-        await tap('Detalhes');
+        await tester.tap(find.byTooltip('Detalhes · TAEE11'));
+        await tester.pumpAndSettle();
       }
       expect(find.text('Preço usado no saldo'), findsNothing);
       expect(find.text('Proventos acumulados'), findsOneWidget);

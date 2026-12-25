@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -349,6 +350,11 @@ void main() {
           await tester.enterText(find.byType(TextField).first, 'ITUB');
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
           expect(find.text('Lista (1)'), findsOneWidget);
+          if (width < 768) {
+            expect(find.byTooltip('Lançar operação · ITUB4'), findsNothing);
+            await tester.tap(find.byTooltip('Detalhes · ITUB4'));
+            await tester.pumpAndSettle();
+          }
           final launch = find.byTooltip('Lançar operação · ITUB4');
           expect(launch, findsOneWidget);
           final search = _FlowSearch();
@@ -362,20 +368,27 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
           expect(find.byType(QuickComposerSheet), findsNothing);
-          expect(
-            FocusManager.instance.primaryFocus,
-            same(
-              tester
-                  .widget<IconButton>(
-                    find.byWidgetPredicate(
-                      (w) =>
-                          w is IconButton &&
-                          w.tooltip == 'Lançar operação · ITUB4',
-                    ),
-                  )
-                  .focusNode,
-            ),
-          );
+          final launchFocus = width < 768
+              ? tester
+                    .widget<TextButton>(
+                      find.descendant(
+                        of: launch,
+                        matching: find.byWidgetPredicate(
+                          (w) => w is TextButton,
+                        ),
+                      ),
+                    )
+                    .focusNode
+              : tester
+                    .widget<IconButton>(
+                      find.byWidgetPredicate(
+                        (w) =>
+                            w is IconButton &&
+                            w.tooltip == 'Lançar operação · ITUB4',
+                      ),
+                    )
+                    .focusNode;
+          expect(FocusManager.instance.primaryFocus, same(launchFocus));
           expect(find.text('Lista (1)'), findsOneWidget);
           await tester.tap(find.text('ITUB4').first);
           await tester.pumpAndSettle();
@@ -655,6 +668,110 @@ void main() {
     expect(find.text('ITUB4'), findsWidgets);
   });
 
+  testWidgets('Meus Ativos · uma rolagem até a última classe e posição', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 580);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final bloc = _MockPortfolioBloc();
+    final positions = [
+      for (var i = 10; i < 48; i++) asset(ticker: 'AC${i}3'),
+      asset(
+        ticker: 'HGLG11',
+        assetClass: AssetClass.fiis,
+      ).copyWith(weightPct: 2.6, dailyChangePct: 1.25, profitabilityPct: 4.5),
+    ];
+    when(() => bloc.state).thenReturn(
+      PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        snapshot: PortfolioSnapshot(assets: positions),
+      ),
+    );
+    when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+    SharedPreferences.setMockInitialValues({});
+    final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+    addTearDown(privacy.close);
+    var reloads = 0;
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<PortfolioBloc>.value(value: bloc),
+          BlocProvider<PrivacyCubit>.value(value: privacy),
+        ],
+        child: MaterialApp(
+          theme: CntTheme.dark(),
+          home: Scaffold(
+            body: CntWebRefresh(
+              web: true,
+              onRefresh: () async {
+                reloads++;
+              },
+              child: const AssetsPage(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final vertical = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
+    expect(vertical, findsOneWidget);
+    expect(find.byType(MarketSnapshotHeader), findsNothing);
+    expect(find.text('Saldo da seleção'), findsNothing);
+    expect(find.byTooltip('Ordenar posições'), findsOneWidget);
+    await tester.tap(find.text('Ações BR'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AssetPositionRow).evaluate().length, lessThan(38));
+    await tester.scrollUntilVisible(
+      find.text('FIIs'),
+      360,
+      scrollable: vertical,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Filtros').hitTestable(), findsNothing);
+    expect(find.text('AC473').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('FIIs'));
+    await tester.pumpAndSettle();
+    expect(find.text('HGLG11').hitTestable(), findsOneWidget);
+    expect(find.text('2,6% da carteira'), findsOneWidget);
+    expect(find.text('Pregão'), findsNothing);
+    expect(find.text('Rentabilidade'), findsNothing);
+    expect(find.text('Lançar operação'), findsNothing);
+    await tester.tap(find.byTooltip('Detalhes · HGLG11'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pregão'), findsOneWidget);
+    expect(find.text('Rentabilidade'), findsOneWidget);
+    expect(find.text('Lançar operação').hitTestable(), findsOneWidget);
+    await privacy.setMasked(true);
+    await tester.pumpAndSettle();
+    expect(find.text('2,6% da carteira'), findsNothing);
+    expect(find.textContaining('4,50%'), findsNothing);
+    expect(find.textContaining('120,00'), findsNothing);
+    expect(find.text('•••% da carteira'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Filtros'),
+      -360,
+      scrollable: vertical,
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(vertical, const Offset(0, 180));
+    await tester.pumpAndSettle();
+    expect(reloads, 0);
+    await tester.tap(find.text('Lista (39)'));
+    await tester.pumpAndSettle();
+    expect(vertical, findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('HGLG11'),
+      360,
+      scrollable: vertical,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('HGLG11').hitTestable(), findsOneWidget);
+    expect(find.text('Filtros').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('mobile faz drill-in do Raio-X · escala $scale', (
       tester,
@@ -703,7 +820,18 @@ void main() {
       expect(find.byType(AssetPositionRow), findsNothing);
       await tester.tap(find.text(AssetClass.acoesBr.label));
       await tester.pumpAndSettle();
-      expect(find.text('Sincronizando cotação e perfil…'), findsOneWidget);
+      final syncing = find.text('Sincronizando cotação e perfil…');
+      if (scale == 2) {
+        await tester.scrollUntilVisible(
+          syncing,
+          200,
+          scrollable: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(syncing, findsOneWidget);
       if (scale == 2) {
         final ticker = find.text('ITUB4').first;
         await tester.ensureVisible(ticker);
