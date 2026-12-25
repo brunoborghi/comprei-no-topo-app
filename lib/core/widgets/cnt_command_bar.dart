@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
@@ -64,14 +65,16 @@ class CntCommandBar extends StatefulWidget {
               ),
             ),
             body: SafeArea(
-              child: calendar
-                  ? const NewsFocusPage(
-                      initialSection: PanoramaSection.calendario,
-                    )
-                  : ExplorePage(
-                      initialTab: 'buscador',
-                      initialTicker: (transfer as _MarketLookup).query,
-                    ),
+              child: CntWebRefresh(
+                child: calendar
+                    ? const NewsFocusPage(
+                        initialSection: PanoramaSection.calendario,
+                      )
+                    : ExplorePage(
+                        initialTab: 'buscador',
+                        initialTicker: (transfer as _MarketLookup).query,
+                      ),
+              ),
             ),
           ),
         ),

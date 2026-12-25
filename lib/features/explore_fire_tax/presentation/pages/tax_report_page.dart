@@ -143,17 +143,20 @@ class _ReportState extends State<_Report> {
     final data = cubit.state.report;
     if (data == null && cubit.state.failed) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Não foi possível conferir os dados. Reabra o relatório e verifique o arquivo e a versão da carteira.',
-            ),
-            TextButton(
-              onPressed: () => cubit.load(),
-              child: const Text('Tentar novamente'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Não foi possível conferir os dados. Reabra o relatório e verifique o arquivo e a versão da carteira.',
+              ),
+              TextButton(
+                onPressed: () => cubit.load(),
+                child: const Text('Tentar novamente'),
+              ),
+            ],
+          ),
         ),
       );
     }
