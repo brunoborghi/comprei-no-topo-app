@@ -6,6 +6,9 @@ enum PaymentResult {
   matched('Conferem'),
   included('Incluídos pela referência'),
   outside('Fora do recorte do resumo'),
+  adjusted('Parcelas conciliadas'),
+  paired('Datas conciliadas'),
+  principal('Amortização fora da renda'),
   different('Valores diferentes'),
   wallet('Só na carteira'),
   nearby('Datas próximas'),
@@ -14,7 +17,8 @@ enum PaymentResult {
   const PaymentResult(this.label);
   final String label;
   bool get added => this == included || this == outside;
-  bool get pending => this != matched && !added;
+  bool get pending =>
+      this == different || this == wallet || this == nearby || this == review;
 }
 
 typedef PaymentLine = ({
@@ -25,6 +29,9 @@ typedef PaymentLine = ({
   PaymentResult result,
   bool dated,
   int count,
+  List<int> parts,
+  String? linkedDay,
+  int appliedCents,
 });
 typedef PaymentReport = ({
   List<PortfolioTransactionEntity> ledger,
@@ -43,6 +50,7 @@ PaymentReport reconcileIncome(
   Map? book,
   DateTime now, {
   String? truncatedAt,
+  Set<String> automaticIds = const {},
 }) {
   final history = data?['paymentHistory'];
   if (data?['managementOnly'] != true ||
@@ -72,6 +80,8 @@ PaymentReport reconcileIncome(
   final ambiguous = <String>{};
   final wallet = <_Key, int>{};
   final blocked = <_Key>{};
+  final protected = <_Key>{};
+  final generated = <_Key, List<PortfolioTransactionEntity>>{};
   for (final t in ledger) {
     final symbol = t.ticker?.trim().toUpperCase();
     if (symbol == null || !scope.contains(symbol)) continue;
@@ -82,9 +92,17 @@ PaymentReport reconcileIncome(
     }
     if (!t.type.isIncome && t.group != TransactionGroup.renda) continue;
     final k = (symbol, t.date);
+    if (!['Pago', 'Confirmado'].contains(t.status)) {
+      protected.add(k);
+    }
     if (!['Pago', 'Confirmado'].contains(t.status) || !t.totalBrl.isFinite) {
       blocked.add(k);
       continue;
+    }
+    if (!automaticIds.contains(t.id)) {
+      protected.add(k);
+    } else {
+      (generated[k] ??= []).add(t);
     }
     if (_valid(t.date)) {
       wallet.update(
@@ -105,7 +123,11 @@ PaymentReport reconcileIncome(
             r['paymentDate'].toString().compareTo(truncatedAt) > 0)
           'paid',
       ].contains(r['status'])) {
-        blocked.add((r['ticker'].toString(), r['paymentDate'].toString()));
+        final key = (r['ticker'].toString(), r['paymentDate'].toString());
+        blocked.add(key);
+        if (r['status'] != 'paid' || r['overrideId'] != null) {
+          protected.add(key);
+        }
       }
     }
   }
@@ -117,21 +139,140 @@ PaymentReport reconcileIncome(
     }
     final n = p['netBrl'] as num;
     if (!n.isFinite || n <= 0) continue;
-    if (refs.containsKey(k)) blocked.add(k);
+    if (refs.containsKey(k)) {
+      blocked.add(k);
+      protected.add(k);
+    }
     refs[k] = p;
   }
   final rows = <PaymentLine>[], result = [...ledger];
   final unmatched = wallet.keys.where((k) => !refs.containsKey(k)).toList();
+  // The same credit can appear on adjacent dates, including as one
+  // installment of a larger group. Only pair unique, exact cent amounts.
+  final parts = <_Key, List<int>>{};
+  for (final e in refs.entries) {
+    final p = e.value;
+    if (p['installments'] case final List raw) {
+      final cents = [
+        for (final n in raw.whereType<num>())
+          if (n.isFinite && n > 0) (n * 100).round(),
+      ];
+      if (cents.length == p['count'] &&
+          cents.length == raw.length &&
+          cents.fold<int>(0, (a, b) => a + b) ==
+              ((p['netBrl'] as num) * 100).round()) {
+        parts[e.key] = cents;
+      }
+    }
+  }
+  bool safe(_Key k) =>
+      !protected.contains(k) &&
+      !ambiguous.contains(k.$1) &&
+      classes.containsKey(k.$1);
+  final candidates = <_Key, List<_Key>>{};
+  for (final k in parts.keys) {
+    if (!safe(k) || refs[k]!['blocked'] != false) continue;
+    final multi = parts[k]!.length > 1;
+    if (multi &&
+        (classes[k.$1] != AssetClass.acoesBr ||
+            refs[k]!['dated'] != true ||
+            !generated.containsKey(k) ||
+            (wallet[k]! - parts[k]!.fold<int>(0, (a, b) => a + b)).abs() <= 1 ||
+            unmatched
+                    .where(
+                      (o) =>
+                          o.$1 == k.$1 &&
+                          DateTime.parse(o.$2)
+                                  .difference(DateTime.parse(k.$2))
+                                  .inDays
+                                  .abs() <=
+                              1,
+                    )
+                    .length !=
+                1)) {
+      continue;
+    }
+    if (!multi && (wallet.containsKey(k) || blocked.contains(k))) continue;
+    for (final other in unmatched) {
+      if (other.$1 != k.$1 ||
+          !covered(other.$2) ||
+          !safe(other) ||
+          !generated.containsKey(other) ||
+          other.$2.substring(0, 7) != k.$2.substring(0, 7) ||
+          DateTime.parse(other.$2)
+                  .difference(DateTime.parse(k.$2))
+                  .inDays
+                  .abs() !=
+              1 ||
+          parts[k]!.where((v) => v == wallet[other]).length != 1) {
+        continue;
+      }
+      (candidates[k] ??= []).add(other);
+      (candidates[other] ??= []).add(k);
+    }
+  }
+  final links = {
+    for (final e in candidates.entries)
+      if (e.value.length == 1 && candidates[e.value.single]!.length == 1)
+        e.key: e.value.single,
+  };
   for (final k in {...refs.keys, ...wallet.keys.where((k) => covered(k.$2))}) {
     final (ticker, day) = k;
     final w = wallet[k], p = refs[k], asset = classes[ticker];
     final ref = p == null ? null : ((p['netBrl'] as num) * 100).round();
     final date = DateTime.parse(day);
     final PaymentResult status;
-    if (ref == null) {
+    final partner = links[k];
+    final installments = parts[k] ?? const <int>[];
+    int applied = w ?? 0;
+    if (partner != null && (ref == null || installments.length == 1)) {
+      status = PaymentResult.paired;
+    } else if (ref != null &&
+        p?['principal'] == true &&
+        w == null &&
+        safe(k) &&
+        installments.length == 1) {
+      status = PaymentResult.principal;
+    } else if (ref == null) {
       status = PaymentResult.wallet;
     } else if (p?['blocked'] != false || ambiguous.contains(ticker)) {
       status = PaymentResult.review;
+    } else if (w != null &&
+        (w - ref).abs() > 1 &&
+        asset == AssetClass.acoesBr &&
+        safe(k) &&
+        generated.containsKey(k) &&
+        installments.length > 1 &&
+        p?['dated'] == true &&
+        (candidates[k] == null || partner != null) &&
+        !unmatched.any(
+          (o) =>
+              o.$1 == ticker &&
+              o != partner &&
+              date.difference(DateTime.parse(o.$2)).inDays.abs() <= 1,
+        )) {
+      status = PaymentResult.adjusted;
+      applied = ref - (wallet[partner] ?? 0);
+      final originals = generated[k]!;
+      result.removeWhere((tx) => originals.contains(tx));
+      final types = originals.map((t) => t.type).toSet();
+      result.add(
+        PortfolioTransactionEntity(
+          id: 'ref-group:$ticker:$day',
+          ownerId: originals.first.ownerId,
+          date: day,
+          group: TransactionGroup.renda,
+          type: types.length == 1 ? types.single : TransactionType.rendimento,
+          ticker: ticker,
+          assetClass: AssetClass.acoesBr,
+          totalBrl: applied / 100,
+          feesBrl: 0,
+          status: 'Pago',
+          notes: 'Investidor10 · líquido agregado para análise gerencial',
+          createdAt: date,
+          updatedAt: date,
+        ),
+      );
     } else if (w != null) {
       status = (ref - w).abs() <= 1
           ? PaymentResult.matched
@@ -145,6 +286,7 @@ PaymentReport reconcileIncome(
     })) {
       status = PaymentResult.nearby;
     } else {
+      applied = ref;
       status = truncatedAt != null && day.compareTo(truncatedAt) <= 0
           ? PaymentResult.outside
           : PaymentResult.included;
@@ -175,6 +317,9 @@ PaymentReport reconcileIncome(
       wallet: w == null ? null : w / 100,
       reference: ref == null ? null : ref / 100,
       result: status,
+      parts: installments,
+      linkedDay: partner?.$2,
+      appliedCents: applied,
       dated: p?['dated'] == true,
       count: p?['count'] is int ? p!['count'] as int : 0,
     ));

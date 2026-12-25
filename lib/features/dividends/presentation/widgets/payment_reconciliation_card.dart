@@ -35,6 +35,11 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
     }
     final added = rows.where((r) => r.result.added);
     final amount = added.fold<double>(0, (v, r) => v + r.reference!);
+    final adjusted = rows.where((r) => r.result == PaymentResult.adjusted);
+    final delta = adjusted.fold<double>(
+      0,
+      (s, r) => s + r.appliedCents / 100 - r.wallet!,
+    );
     final pending = rows.where((r) => r.result.pending).length;
     final selected = counts.containsKey(filter) ? filter : null;
     final show = rows
@@ -55,14 +60,19 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
             style: context.cntText.tableValue,
           ),
           subtitle: Text(
-            '${counts[PaymentResult.matched] ?? 0} conferem · ${added.length} incluídos (${money(amount)}) · $pending para conferir',
+            '${counts[PaymentResult.matched] ?? 0} conferem · ${added.length} incluídos (${money(amount)}) · ${rows.length - added.length - pending - (counts[PaymentResult.matched] ?? 0)} classificados · $pending para conferir',
             style: style,
           ),
           children: [
             Text(
-              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Quando os valores divergem, mantemos a carteira.',
+              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o líquido do Investidor10 para a análise gerencial. O extrato original fica preservado.',
               style: style,
             ),
+            if (adjusted.isNotEmpty)
+              Text(
+                'Ajuste líquido de ${money(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
+                style: style,
+              ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -99,6 +109,16 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
                 'O resumo limita a lista a 500 lançamentos. Nestes dias usamos a referência sem presumir que o pagamento está ausente da carteira.',
                 style: style,
               ),
+            if (selected == PaymentResult.principal)
+              Text(
+                'Devolução de capital na liquidação do fundo. O valor não entra nos rendimentos.',
+                style: style,
+              ),
+            if (selected == PaymentResult.paired)
+              Text(
+                'A mesma parcela aparece com um dia de diferença. Mantivemos a data da carteira e contamos uma vez.',
+                style: style,
+              ),
             if (selected == PaymentResult.nearby)
               Text(
                 'Mantivemos o crédito da carteira quando há outra data em até 7 dias ou valor equivalente em até 31 dias.',
@@ -123,6 +143,21 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
                       'Carteira ${money(r.wallet)}   ·   Investidor10 ${money(r.reference)}${r.count > 1 ? " (${r.count} parcelas)" : ""}',
                       style: style,
                     ),
+                    if (r.parts.length > 1)
+                      Text(
+                        r.parts.map((v) => money(v / 100)).join(' + '),
+                        style: style,
+                      ),
+                    if (r.linkedDay != null)
+                      Text(
+                        'Vínculo com ${CntFormat.dateBr(r.linkedDay)}',
+                        style: style,
+                      ),
+                    if (r.result == PaymentResult.adjusted)
+                      Text(
+                        'Usado no dia ${money(r.appliedCents / 100)}',
+                        style: style,
+                      ),
                     if (r.dated)
                       Text('Data presente no calendário', style: style),
                   ],
