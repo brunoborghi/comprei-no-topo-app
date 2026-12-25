@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 
 import 'ledger_panel.dart';
+import '../widgets/stock_income_card.dart';
 import '../widgets/dividend_payers_card.dart';
 import '../widgets/income_heatmap.dart';
 import '../widgets/monthly_income_summary.dart';
@@ -74,6 +75,7 @@ class DividendsLedgerPage extends StatelessWidget {
           assets: snap.assets,
           transactions: snap.transactions,
           bffDividendsSummary: snap.dividendsSummary,
+          incomeEvidence: snap.returnReport?['incomeEvidence'] as Map?,
         );
         return cubit;
       },
@@ -84,6 +86,8 @@ class DividendsLedgerPage extends StatelessWidget {
             assets: state.snapshot.assets,
             transactions: state.snapshot.transactions,
             bffDividendsSummary: state.snapshot.dividendsSummary,
+            incomeEvidence:
+                state.snapshot.returnReport?['incomeEvidence'] as Map?,
           );
         },
         child: _DividendsLedgerView(
@@ -460,6 +464,16 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   const SizedBox(height: 16),
 
                   if (_subTab == _DividendsSubTab.analise) ...[
+                    StockIncomeCard(
+                      ledger: allTransactions,
+                      year: _year,
+                      data:
+                          portfolioState
+                                  .snapshot
+                                  .returnReport?['incomeEvidence']
+                              as Map?,
+                      masked: isMasked,
+                    ),
                     _buildFiveKpiCards(
                       context,
                       masked: isMasked,

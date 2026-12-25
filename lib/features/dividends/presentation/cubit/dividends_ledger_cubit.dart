@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../domain/services/stock_income.dart';
+
 import 'package:comprei_no_topo_app/features/dividends/domain/services/consolidated_transactions.dart';
 
 import 'package:comprei_no_topo_app/features/dividends/domain/services/corporate_dividend_canonicalizer.dart';
@@ -64,6 +66,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
   int _generation = 0;
+  Map? _evidence;
   List<PortfolioTransactionEntity> _ledger = const [];
   List<PortfolioTransactionEntity> get ledger => _ledger;
   void retryEvents() {
@@ -105,9 +108,11 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   void syncPortfolioData({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
+    Map? incomeEvidence,
     DividendsConsolidatedSummaryEntity? bffDividendsSummary,
     DateTime? now,
   }) {
+    _evidence = incomeEvidence;
     _assets = assets;
     _transactions = transactions;
     _bffDividendsSummary = bffDividendsSummary;
@@ -290,7 +295,12 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     String? eventsError,
   }) {
     final eventsMap = corporateEventsByTicker ?? state.corporateEventsByTicker;
-    final effectiveTx = _ledger = _mergeEventsIntoTransactions(eventsMap);
+    final effectiveTx = _ledger = withStockPayments(
+      _mergeEventsIntoTransactions(eventsMap),
+      _evidence,
+      _bffDividendsSummary?.incomeBook,
+      now ?? _asOf,
+    );
     final analysisYear = _selectedYear ?? (now ?? _asOf).year;
     final summary = _analyticsService.computeSummary(
       assets: _assets,
