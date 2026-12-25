@@ -810,7 +810,6 @@ class CntTopHeader extends StatelessWidget {
             ? TextOverflow.clip
             : TextOverflow.ellipsis,
         style: context.cntText.headerTitle.copyWith(
-          color: c.textPrimary,
           height: 1.15,
           letterSpacing: -0.45,
         ),

@@ -471,7 +471,7 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
         fontSize: isMobile ? 20 : 22,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.25,
-        color: c.chromeText,
+        color: c.textPrimary,
       ),
       sectionTitle: TextStyle(
         fontFamily: sansFamily,
