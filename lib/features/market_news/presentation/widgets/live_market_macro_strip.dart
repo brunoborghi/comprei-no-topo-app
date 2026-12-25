@@ -21,10 +21,12 @@ class LiveMarketMacroStrip extends StatelessWidget {
     required this.isMobile,
     required this.onSelectSymbol,
     this.onPickerVisibilityChanged,
+    this.search,
   });
 
   final bool isMobile;
   final ValueChanged<String> onSelectSymbol;
+  final Widget? search;
   final ValueChanged<bool>? onPickerVisibilityChanged;
 
   @override
@@ -87,6 +89,7 @@ class LiveMarketMacroStrip extends StatelessWidget {
               isMobile: isMobile,
               onSelectSymbol: onSelectSymbol,
               onPickerVisibilityChanged: onPickerVisibilityChanged,
+              search: search,
             ),
           ],
         );
@@ -100,6 +103,7 @@ class _MacroStripBody extends StatefulWidget {
     required this.loading,
     required this.symbols,
     required this.quotes,
+    this.search,
     required this.selectedSymbol,
     required this.isMobile,
     required this.onSelectSymbol,
@@ -107,6 +111,7 @@ class _MacroStripBody extends StatefulWidget {
   });
 
   final List<String> symbols;
+  final Widget? search;
   final Map<String, LiveQuoteEntity> quotes;
   final bool loading;
   final String selectedSymbol;
@@ -121,6 +126,14 @@ class _MacroStripBody extends StatefulWidget {
 class _MacroStripBodyState extends State<_MacroStripBody> {
   final Map<String, double> _lastPrices = {};
   final Map<String, int> _flashDir = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final entry in widget.quotes.entries) {
+      _lastPrices[entry.key] = entry.value.price;
+    }
+  }
 
   @override
   void didUpdateWidget(covariant _MacroStripBody oldWidget) {
@@ -165,41 +178,67 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () {
-              CntHaptics.selection();
-              _openPicker(context);
-            },
-            icon: const Icon(LucideIcons.slidersHorizontal),
-            label: const Text('Personalizar faixa'),
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (widget.isMobile)
-          SizedBox(
-            height: 40 + MediaQuery.textScalerOf(context).scale(60),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: tiles.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (_, i) => SizedBox(width: 196, child: tiles[i]),
-            ),
-          )
-        else
-          Row(
-            children: [
-              for (var i = 0; i < tiles.length; i++) ...[
-                Expanded(child: tiles[i]),
-                if (i < tiles.length - 1) const SizedBox(width: 10),
-              ],
+    final customize = TextButton.icon(
+      onPressed: () {
+        CntHaptics.selection();
+        _openPicker(context);
+      },
+      icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
+      label: const Text('Personalizar faixa'),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final inline = !widget.isMobile && box.maxWidth >= scaler.scale(580);
+        final scroll =
+            widget.isMobile || box.maxWidth < tiles.length * scaler.scale(184);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (inline && widget.search != null)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: widget.search!),
+                  const SizedBox(width: 16),
+                  customize,
+                ],
+              )
+            else ...[
+              if (widget.search != null) widget.search!,
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Referências', style: context.cntText.sectionTitle),
+                  customize,
+                ],
+              ),
             ],
-          ),
-      ],
+            const SizedBox(height: 8),
+            if (scroll)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    for (final tile in tiles)
+                      SizedBox(width: scaler.scale(208), child: tile),
+                  ],
+                ),
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [for (final tile in tiles) Expanded(child: tile)],
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -291,7 +330,13 @@ class _MacroStripTile extends StatelessWidget {
         ? rawPrice
         : null;
     final change = price == null ? null : quote?.changePct;
-    final surface = CntCardSurface.decoration(c, selected: selected);
+    final surface = BoxDecoration(
+      color: selected ? c.primarySoft : Colors.transparent,
+      borderRadius: CntRadius.controls,
+      border: c.highContrast
+          ? Border.all(color: selected ? c.primary : c.borderStrong)
+          : null,
+    );
     final flashColor = flashDir > 0
         ? c.positive.withValues(alpha: 0.16)
         : flashDir < 0
@@ -302,28 +347,33 @@ class _MacroStripTile extends StatelessWidget {
         ? '—'
         : CntLiveMarketHelpers.formatBenchmarkPrice(spec.symbol, price);
 
-    return AnimatedContainer(
+    return TweenAnimationBuilder<Color?>(
       key: ValueKey('macro-flash-${spec.symbol}-$flashDir-${price ?? 0}'),
-      duration: const Duration(milliseconds: 420),
-      decoration: surface.copyWith(color: flashColor),
+      tween: ColorTween(begin: flashColor, end: surface.color),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 420),
+      builder: (_, color, child) => DecoratedBox(
+        decoration: surface.copyWith(color: color),
+        child: child,
+      ),
       child: CntPressable(
-        borderRadius: CntRadius.cards,
+        borderRadius: CntRadius.controls,
+        selected: selected,
         haptic: CntHapticLevel.selection,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
-                  Flexible(
-                    child: Text(
-                      spec.shortLabel,
-                      style: t.labelSemiBold.copyWith(
-                        color: selected ? c.primary : c.textPrimary,
-                      ),
+                  Text(
+                    spec.shortLabel,
+                    style: t.labelSemiBold.copyWith(
+                      color: selected ? c.accent : c.textPrimary,
                     ),
                   ),
                   const SizedBox(width: 6),

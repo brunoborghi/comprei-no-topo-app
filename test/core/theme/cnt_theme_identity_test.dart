@@ -15,7 +15,9 @@ void main() {
     expect(CntColors.light.sidebar, const Color(0xFF16141A));
     expect(CntColors.light.chromeText, isNot(CntColors.light.textPrimary));
     expect(CntColors.light.chromeText, const Color(0xFFF4F4F5));
-    expect(CntColors.light.canvas, const Color(0xFFF4F1EA));
+    expect(CntColors.light.canvas, Colors.white);
+    expect(CntColors.light.surface, CntColors.light.canvas);
+    expect(CntColors.light.card, CntColors.light.canvas);
     expect(CntColors.dark.canvas, const Color(0xFF101114));
   });
 }

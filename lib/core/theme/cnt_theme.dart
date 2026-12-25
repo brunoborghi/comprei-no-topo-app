@@ -224,10 +224,10 @@ class CntColors extends ThemeExtension<CntColors> {
     ],
   );
 
-  /// Papel Quente — light content theme with graphite chrome.
+  /// Claro — white page and header with graphite navigation.
   static const CntColors light = CntColors(
-    canvas: Color(0xFFF4F1EA),
-    surface: Color(0xFFFBF8F2),
+    canvas: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
     card: Color(0xFFFFFFFF),
     elevated: Color(0xFFF8F8FB),
     fieldWell: Color(0xFFFAFAFC),
@@ -471,7 +471,7 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
         fontSize: isMobile ? 20 : 22,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.25,
-        color: c.chromeText,
+        color: c.textPrimary,
       ),
       sectionTitle: TextStyle(
         fontFamily: sansFamily,

@@ -21,7 +21,7 @@ void main() {
     }
   });
   test(
-    'design-tokens.json publishes graphite canvas and warm paper canvas',
+    'design-tokens.json publishes graphite canvas and white canvas',
     () {
       final file = File('openspec/contracts/design-tokens.json');
       expect(file.existsSync(), isTrue);
@@ -33,7 +33,9 @@ void main() {
       final light = themes['light']['colors'] as Map<String, dynamic>;
 
       expect(dark['canvas'], '#101114');
-      expect(light['canvas'], '#F4F1EA');
+      for (final token in ['canvas', 'bg', 'surface', 'card']) {
+        expect(light[token], '#FFFFFF');
+      }
       expect(light['chrome'], '#16141A');
       expect(decoded['brand']['highContrast'], isA<Map<String, dynamic>>());
       expect(decoded['typography']['scale']['kpiValue']['px'], 28);

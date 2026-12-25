@@ -257,7 +257,7 @@ class _ControlSheetBody extends StatelessWidget {
                     title: 'Tema grafite sóbrio',
                     subtitle: isDark
                         ? 'Grafite sóbrio ativo'
-                        : 'Papel quente ativo',
+                        : 'Claro ativo',
                     value: isDark,
                     onChanged: (_) => AuthControlSheet.toggleTheme(context),
                   ),

@@ -158,7 +158,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.getRect(button), rect);
           final first = tester.getRect(
-            find.widgetWithText(OutlinedButton, 'Comparar').first,
+            find.widgetWithText(TextButton, 'Comparar').first,
           );
           final last = tester.getRect(
             find.byTooltip('Lançar na carteira').first,

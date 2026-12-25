@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -80,9 +81,7 @@ class _HiddenIssues extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
-    children: [
-      CntSectionCard(child: Text(message, style: context.cntText.body)),
-    ],
+    children: [_IssueMessage(icon: LucideIcons.eyeOff, message: message)],
   );
 }
 
@@ -102,54 +101,90 @@ class IssuesView extends StatelessWidget {
     final empty =
         data.transactions.isEmpty && data.assets.isEmpty && daily == null;
     final t = context.cntText;
+    final c = context.cnt;
+    final groups = {
+      for (final automatic in [false, true])
+        automatic: IssueKind.values
+            .where(
+              (kind) =>
+                  kind.automatic == automatic &&
+                  issues.groups.containsKey(kind),
+            )
+            .toList(),
+    };
     return ListView(
       padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 680 ? 16 : 24),
       children: [
         if (failed) PortfolioReadFailure(stale: !empty),
         if (uncertain)
-          const CntSectionCard(
-            title: 'Confirme o último lançamento',
-            child: Text(
-              'A gravação ainda não foi confirmada. Confira o extrato antes de enviar a operação novamente.',
-            ),
+          const _IssueMessage(
+            icon: LucideIcons.triangleAlert,
+            message: 'Confirme o último lançamento',
+            detail: 'A gravação ainda não foi confirmada. Confira o extrato antes de enviar a operação novamente.',
           ),
         if (issues.groups.isEmpty && !failed && !uncertain)
-          CntSectionCard(
-            child: Text(
-              empty
-                  ? 'As pendências aparecerão aqui quando você adicionar investimentos.'
-                  : 'Nenhuma pendência identificada na última leitura.',
-              style: t.body,
-            ),
+          _IssueMessage(
+            icon: empty ? LucideIcons.listChecks : LucideIcons.circleCheck,
+            message: empty
+                ? 'As pendências aparecerão aqui quando você adicionar investimentos.'
+                : 'Nenhuma pendência identificada na última leitura.',
           ),
-        for (final automatic in [false, true])
-          if (issues.groups.keys.any((k) => k.automatic == automatic)) ...[
+        for (final group in groups.entries)
+          if (group.value.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.only(bottom: 12, top: 8),
-              child: Text(
-                automatic ? 'Aguardando atualização' : 'Para você conferir',
-                style: t.headerTitle,
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    group.key ? LucideIcons.clock : LucideIcons.listChecks,
+                    size: 20,
+                    color: group.key ? c.info : c.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        group.key
+                            ? 'Aguardando atualização'
+                            : 'Para você conferir',
+                        style: t.headerTitle,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    group.value.length == 1
+                        ? '1 grupo'
+                        : '${group.value.length} grupos',
+                    style: t.label,
+                  ),
+                ],
               ),
             ),
-            for (final kind in IssueKind.values)
-              if (kind.automatic == automatic &&
-                  issues.groups.containsKey(kind))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _IssueCard(
-                    key: ValueKey(kind),
-                    kind: kind,
-                    details: issues.groups[kind]!.toList(),
-                  ),
+            for (final kind in group.value) ...[
+              if (kind != group.value.first)
+                Divider(height: 1, color: c.borderSubtle),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: _IssueCard(
+                  key: ValueKey(kind),
+                  kind: kind,
+                  details: issues.groups[kind]!.toList(),
                 ),
+              ),
+            ],
+            const SizedBox(height: 14),
           ],
         if (daily != null) ...[
-          const SizedBox(height: 12),
+          Divider(height: 20, color: c.borderSubtle),
           CntSectionCard(
+            embedded: true,
             child: Material(
               type: MaterialType.transparency,
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
                 title: Text(
                   'Histórico de rentabilidade',
                   style: t.sectionTitle,
@@ -170,6 +205,41 @@ class IssuesView extends StatelessWidget {
   }
 }
 
+class _IssueMessage extends StatelessWidget {
+  const _IssueMessage({required this.icon, required this.message, this.detail});
+  final IconData icon;
+  final String message;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 20),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          icon,
+          size: 23,
+          color: detail == null ? context.cnt.primary : context.cnt.warning,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message, style: context.cntText.bodySemiBold),
+              if (detail case final text?) ...[
+                const SizedBox(height: 6),
+                Text(text, style: context.cntText.body),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _IssueCard extends StatefulWidget {
   const _IssueCard({super.key, required this.kind, required this.details});
   final IssueKind kind;
@@ -186,12 +256,13 @@ class _IssueCardState extends State<_IssueCard> {
     final details = widget.details;
     final t = context.cntText;
     return CntSectionCard(
+      embedded: true,
       title: kind.title,
       subtitle: kind.effect,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(kind.step, style: t.body),
+          Text(kind.step, style: t.body.copyWith(height: 1.4)),
           const SizedBox(height: 8),
           for (final item in details.take(visible)) ...[
             Divider(color: context.cnt.borderSubtle),
@@ -212,10 +283,10 @@ class _IssueCardState extends State<_IssueCard> {
                           },
                         ),
                         ReviewArea.ledger || ReviewArea.income => Uri(
-                          path: AppDestination.proventos.path,
+                          path: kind.area == ReviewArea.ledger
+                              ? AppDestination.extrato.path
+                              : AppDestination.proventos.path,
                           queryParameters: {
-                            if (kind.area == ReviewArea.ledger)
-                              'tab': 'extrato',
                             if (item.month != null) 'month': item.month!,
                           },
                         ),

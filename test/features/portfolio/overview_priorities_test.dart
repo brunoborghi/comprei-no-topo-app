@@ -1,0 +1,234 @@
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Portfolio extends Mock implements PortfolioBloc {}
+
+class _Alerts extends Mock implements PriceAlertsBloc {}
+
+Future<PrivacyCubit> _open(
+  WidgetTester tester, {
+  required double width,
+  bool uncertain = false,
+  bool dark = false,
+  double upcoming = 0,
+  double scale = 1,
+}) async {
+  tester.view.physicalSize = Size(width, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({});
+  final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+  addTearDown(privacy.close);
+  final now = DateTime.utc(2026, 12, 1);
+  final snapshot = PortfolioSnapshot(
+    assets: [
+      PortfolioAssetEntity(
+        id: 'fixture',
+        ownerId: 'test',
+        ticker: 'ITUB4',
+        name: 'Itaú',
+        sector: 'Bancos',
+        assetClass: AssetClass.acoesBr,
+        currency: CurrencyCode.brl,
+        quantity: 10000,
+        avgPrice: 30,
+        currentPrice: 35,
+        fxRate: 1,
+        balanceBrl: 350000,
+        investedBrl: 300000,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ],
+    totalProfitabilityPct: 14.4,
+    consolidatedHistory: const [
+      MonthlyWealthPointEntity(
+        month: '2026-10',
+        label: 'Out/26',
+        wealthBrl: 303000,
+        investedBrl: 290000,
+      ),
+      MonthlyWealthPointEntity(
+        month: '2026-11',
+        label: 'Nov/26',
+        wealthBrl: 350000,
+        investedBrl: 300000,
+      ),
+    ],
+    dividendsSummary: DividendsConsolidatedSummaryEntity(
+      totalAllTimeBrl: 15000,
+      total12mBrl: 15000,
+      monthlyAverage12mBrl: 1250,
+      yoyGrowthPct: 4,
+      projectedAnnualBrl: 18000,
+      upcomingTotalBrl: upcoming,
+      monthlySeries: const [],
+      byTicker: const [],
+      entries: [
+        if (upcoming > 0)
+          for (final ticker in ['HGLG11', 'KNRI11', 'VISC11'])
+            ConsolidatedDividendEntryEntity(
+              id: ticker,
+              ticker: ticker,
+              date: ticker == 'KNRI11' ? '2099-01-05' : '2099-03-01',
+              status: ticker == 'VISC11' ? 'Pago' : 'A receber',
+              exDate: '',
+              assetClass: AssetClass.fiis,
+              type: 'Rendimento',
+              quantity: 100,
+              unitAmountNative: 1,
+              currency: 'BRL',
+              fxRate: 1,
+              netTotalBrl: 100,
+              source: 'market',
+              label: '',
+            ),
+      ],
+    ),
+  );
+  final portfolio = _Portfolio();
+  when(() => portfolio.state).thenReturn(
+    PortfolioState(
+      ownerId: 'test',
+      isAuthenticated: true,
+      status: PortfolioLoadStatus.ready,
+      lastQuotesUpdatedAt: now,
+      snapshot: snapshot,
+      transactionStatus: uncertain
+          ? PortfolioTransactionStatus.uncertain
+          : PortfolioTransactionStatus.idle,
+      summary: const PortfolioValuationService().computeSummary(snapshot),
+    ),
+  );
+  when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
+  final alerts = _Alerts();
+  when(() => alerts.state).thenReturn(const PriceAlertsState());
+  when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => const Scaffold(body: PortfolioOverviewPage()),
+      ),
+      GoRoute(
+        path: '/pendencias',
+        builder: (_, _) => const Text('Pendências abertas'),
+      ),
+      GoRoute(
+        path: '/proventos',
+        builder: (_, _) => const Text('Agenda aberta'),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<PortfolioBloc>.value(value: portfolio),
+        BlocProvider<PrivacyCubit>.value(value: privacy),
+        BlocProvider<PriceAlertsBloc>.value(value: alerts),
+      ],
+      child: MaterialApp.router(
+        theme: dark ? CntTheme.dark() : CntTheme.light(),
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return privacy;
+}
+
+void main() {
+  for (final width in [390.0, 1200.0]) {
+    testWidgets(
+      'A agenda acompanha a evolução sem expor dados ocultos · $width',
+      (tester) async {
+        final privacy = await _open(
+          tester,
+          width: width,
+          upcoming: 617.26,
+          dark: width < 600,
+        );
+        final chart = find.byType(CntWealthEvolutionChart);
+        final agenda = find.text('Próximos proventos');
+        expect(find.textContaining('617,26'), findsOneWidget);
+        expect(find.text('KNRI11'), findsOneWidget);
+        expect(find.text('05/01/2099'), findsOneWidget);
+        expect(find.text('HGLG11'), findsNothing);
+        expect(find.textContaining('1.250,00'), findsNothing);
+        expect(find.text('Confirme o último lançamento'), findsNothing);
+        if (width < 600) {
+          expect(
+            tester.getTopLeft(agenda).dy,
+            greaterThan(tester.getBottomLeft(chart).dy),
+          );
+        } else {
+          expect(
+            tester.getTopLeft(agenda).dx,
+            greaterThan(tester.getTopRight(chart).dx),
+          );
+        }
+        await privacy.setMasked(true);
+        await tester.pumpAndSettle();
+        expect(agenda, findsNothing);
+        expect(find.text('KNRI11'), findsNothing);
+        expect(find.textContaining('617,26'), findsNothing);
+        expect(chart, findsNothing);
+        await privacy.setMasked(false);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(agenda);
+        await tester.tap(agenda);
+        await tester.pumpAndSettle();
+        expect(find.text('Agenda aberta'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'A média histórica é distinta dos anúncios e o aviso abre Pendências',
+    (tester) async {
+      final privacy = await _open(
+        tester,
+        width: 320,
+        scale: 2,
+        uncertain: true,
+      );
+      expect(find.text('Média recebida nos últimos 12 meses'), findsOneWidget);
+      expect(find.textContaining('1.250,00'), findsOneWidget);
+      expect(find.text('Próximos proventos'), findsNothing);
+      final review = find.text('Confirme o último lançamento');
+      expect(review, findsOneWidget);
+      await privacy.setMasked(true);
+      await tester.pumpAndSettle();
+      expect(review, findsNothing);
+      await privacy.setMasked(false);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(review);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      expect(find.text('Pendências abertas'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

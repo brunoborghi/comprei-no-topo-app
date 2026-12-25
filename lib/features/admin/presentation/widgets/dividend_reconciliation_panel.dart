@@ -47,9 +47,10 @@ class _DividendReconciliationPanelState
       },
       builder: (context, state) {
         return CntSectionCard(
+          embedded: true,
           key: const Key('admin_dividend_reconciliation_card'),
           title: 'Conciliação de proventos por fonte',
-          subtitle: 'Diagnóstico somente leitura, prévia da janela e confirmação explícita no cache compartilhado',
+          subtitle: 'Consulte as diferenças entre fontes e revise a prévia antes de confirmar a atualização dos dados compartilhados.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

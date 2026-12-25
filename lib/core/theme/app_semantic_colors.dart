@@ -127,11 +127,11 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
     heat5Text: Color(0xFF101114),
   );
 
-  /// Papel Quente
+  /// Claro
   static const AppSemanticColors light = AppSemanticColors(
-    canvas: Color(0xFFF4F1EA),
-    bg: Color(0xFFF4F1EA),
-    surface: Color(0xFFFBF8F2),
+    canvas: Color(0xFFFFFFFF),
+    bg: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
     card: Color(0xFFFFFFFF),
     elevated: Color(0xFFF8F8FB),
     sidebar: Color(0xFF16141A),

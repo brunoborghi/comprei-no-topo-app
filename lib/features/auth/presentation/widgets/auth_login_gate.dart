@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_summit_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
@@ -118,200 +118,164 @@ class _SignInGateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final width = MediaQuery.sizeOf(context).width;
-    final isSplit = width >= 768;
-
     return Scaffold(
       backgroundColor: c.canvas,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _AmbientAuthBackdrop(isDark: isDark, primary: c.primaryButtonBg),
-          if (isBusy)
-            const SafeArea(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: CntTopProgress(label: 'Autenticando'),
-              ),
-            ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isSplit ? 32 : 20,
-                  vertical: isSplit ? 28 : 16,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final height = constraints.maxHeight;
+            final split =
+                width >= 768 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 22;
+            final compact = height < 680;
+            final inset = split ? (width >= 1100 ? 36.0 : 22.0) : 20.0;
+            final welcome = _WelcomeLandscape(
+              split: split,
+              short: compact,
+              height: height,
+            );
+            final signIn = _AuthActionCard(
+              isBusy: isBusy,
+              errorMessage: errorMessage,
+            );
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: inset,
+                      vertical: compact ? 14 : inset,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: split ? 1320 : 510),
+                      child: split
+                          ? Row(
+                              children: [
+                                Expanded(flex: 11, child: welcome),
+                                Expanded(
+                                  flex: 9,
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: width >= 1100 ? 56 : 24,
+                                    ),
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 368,
+                                        ),
+                                        child: signIn,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                welcome,
+                                SizedBox(height: compact ? 22 : 36),
+                                signIn,
+                              ],
+                            ),
+                    ),
+                  ),
                 ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: isSplit ? 1080 : 460),
-                  child: isSplit
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Expanded(
-                              flex: 6,
-                              child: _FintechHeroColumn(compact: false),
-                            ),
-                            const SizedBox(width: 32),
-                            Expanded(
-                              flex: 5,
-                              child: _AuthActionCard(
-                                isBusy: isBusy,
-                                errorMessage: errorMessage,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _AuthActionCard(
-                              isBusy: isBusy,
-                              errorMessage: errorMessage,
-                            ),
-                            const SizedBox(height: 22),
-                            const _FintechHeroColumn(compact: true),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ],
+                if (isBusy)
+                  const Align(
+                    alignment: Alignment.topCenter,
+                    child: CntTopProgress(label: 'Autenticando'),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-class _FintechHeroColumn extends StatelessWidget {
-  const _FintechHeroColumn({required this.compact});
-
-  final bool compact;
+class _WelcomeLandscape extends StatelessWidget {
+  const _WelcomeLandscape({
+    required this.split,
+    required this.short,
+    required this.height,
+  });
+  final bool split;
+  final bool short;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
+    final wide = split && MediaQuery.sizeOf(context).width >= 1100;
+    final inset = wide
+        ? 48.0
+        : split
+        ? 28.0
+        : 20.0;
+    final sceneHeight = split
+        ? (height * .36).clamp(190.0, 355.0)
+        : (height * .176).clamp(72.0, 156.0);
+    return CntSummitPanel(
+      sceneHeight: sceneHeight,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(inset, inset, inset, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CntBrandMark(size: compact ? 38 : 44),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
               children: [
-                Text(
-                  'Comprei no Topo',
-                  style: t.sectionTitle.copyWith(
-                    fontSize: compact ? 17 : 19,
-                    letterSpacing: -0.25,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: c.primary.withValues(alpha: 0.28),
-                    ),
-                  ),
+                CntBrandMark(size: split ? 40 : 32),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Text(
-                    'CARTEIRA INTELIGENTE',
-                    style: t.micro.copyWith(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
-                      color: c.accent,
+                    'Comprei no Topo',
+                    style: t.sectionTitle.copyWith(
+                      fontSize: split ? 19 : 16,
+                      letterSpacing: -.4,
                     ),
                   ),
                 ),
               ],
             ),
+            SizedBox(height: split ? (short ? 32 : 60) : 22),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 530),
+              child: Text(
+                'Patrimônio, risco e proventos sob controle.',
+                style: t.pageTitle.copyWith(
+                  fontSize: wide
+                      ? 46
+                      : split
+                      ? 34
+                      : 26,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                  letterSpacing: wide ? -1.8 : -.8,
+                ),
+              ),
+            ),
+            if (split) ...[
+              const SizedBox(height: 18),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Text(
+                  'Veja como sua carteira evoluiu, de onde vem sua renda e quanto falta para atingir suas metas.',
+                  style: t.body.copyWith(
+                    fontSize: 16,
+                    height: 1.5,
+                    color: c.textSecondary,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
-        SizedBox(height: compact ? 18 : 26),
-        Text(
-          'Patrimônio, risco e proventos sob controle.',
-          style: t.pageTitle.copyWith(
-            fontSize: compact ? 24 : 34,
-            height: 1.16,
-            letterSpacing: -0.6,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Acompanhe B3, ações globais, FIIs e renda fixa com cotações ao vivo, Diagrama do Cerrado e inteligência artificial.',
-          style: t.body.copyWith(
-            fontSize: compact ? 13.5 : 15,
-            height: 1.48,
-            color: c.textSecondary,
-          ),
-        ),
-        SizedBox(height: compact ? 18 : 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: const [
-            _CapabilityPill(
-              icon: LucideIcons.activity,
-              label: 'Cotações ao vivo',
-            ),
-            _CapabilityPill(
-              icon: LucideIcons.radar,
-              label: 'Diagrama do Cerrado',
-            ),
-            _CapabilityPill(
-              icon: LucideIcons.sparkles,
-              label: 'Proventos & IA',
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _CapabilityPill extends StatelessWidget {
-  const _CapabilityPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: c.accent),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: t.micro.copyWith(
-              color: c.textPrimary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -328,78 +292,69 @@ class _AuthActionCard extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
 
-    return CntCardSurface(
-      padding: EdgeInsets.all(context.cntDensity.sectionPadding),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Acesse sua carteira',
-            style: t.sectionTitle.copyWith(fontSize: 20),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Acesse sua carteira',
+          style: t.pageTitle.copyWith(
+            fontSize: 28,
+            height: 1.15,
+            letterSpacing: -.8,
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Entre com sua conta Google autorizada para acompanhar seus investimentos, proventos e alertas.',
-            style: t.body.copyWith(color: c.textSecondary, height: 1.45),
-          ),
-          if (errorMessage != null && errorMessage!.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: c.negativeSoft,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.negative.withValues(alpha: 0.35)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(LucideIcons.circleAlert, size: 16, color: c.negative),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      errorMessage!,
-                      style: t.micro.copyWith(color: c.negative),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 22),
-          _GoogleSignInButton(
-            isBusy: isBusy,
-            onTap: () => context.read<AuthBloc>().add(
-              const AuthSignInWithGoogleRequested(),
-            ),
-          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Entre com o Google para consultar suas posições, acompanhar proventos e revisar alertas.',
+          style: t.body.copyWith(color: c.textSecondary, height: 1.45),
+        ),
+        if (errorMessage != null && errorMessage!.isNotEmpty) ...[
           const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: c.surface,
+              color: c.negativeSoft,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderSubtle),
+              border: Border.all(color: c.negative.withValues(alpha: 0.35)),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(LucideIcons.shieldCheck, size: 16, color: c.positive),
-                const SizedBox(width: 10),
+                Icon(LucideIcons.circleAlert, size: 16, color: c.negative),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Acesso restrito a contas autorizadas',
-                    style: t.micro.copyWith(
-                      color: c.textSecondary,
-                      height: 1.35,
-                    ),
+                    errorMessage!,
+                    style: t.micro.copyWith(color: c.negative),
                   ),
                 ),
               ],
             ),
           ),
         ],
-      ),
+        const SizedBox(height: 22),
+        _GoogleSignInButton(
+          isBusy: isBusy,
+          onTap: () => context.read<AuthBloc>().add(
+            const AuthSignInWithGoogleRequested(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(LucideIcons.shieldCheck, size: 15, color: c.textSecondary),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                'Acesso restrito a contas autorizadas',
+                style: t.micro.copyWith(color: c.textSecondary, height: 1.35),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

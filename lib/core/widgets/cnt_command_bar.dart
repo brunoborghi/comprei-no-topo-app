@@ -190,9 +190,9 @@ class _CntCommandBarState extends State<CntCommandBar> {
               ),
               (
                 icon: LucideIcons.sunMoon,
-                title: 'Alternar Tema (Grafite sóbrio / Papel quente)',
+                title: 'Alternar Tema (Grafite sóbrio / Claro)',
                 subtitle: Theme.of(context).brightness == Brightness.dark
-                    ? 'Usar Papel quente em todas as telas'
+                    ? 'Usar Claro em todas as telas'
                     : 'Usar Grafite sóbrio em todas as telas',
                 onTap: () {
                   AuthControlSheet.toggleTheme(context);

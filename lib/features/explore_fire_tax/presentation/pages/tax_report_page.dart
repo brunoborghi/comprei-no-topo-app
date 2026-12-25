@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 
@@ -25,18 +28,38 @@ class TaxPeriodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final report = data;
-    return CntSectionCard(
-      title: 'Imposto de Renda',
-      subtitle: report == null
-          ? 'Consultando exercício…'
-          : "Exercício ${report['exercise']}",
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: 220,
+    final t = context.cntText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (context.findAncestorWidgetOfExactType<AppShell>() == null)
+                  Text('Imposto de Renda', style: t.sectionTitle),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    report == null
+                        ? 'Consultando exercício…'
+                        : "Exercício ${report['exercise']}",
+                    style: t.headerTitle,
+                  ),
+                ),
+                if (report != null && report['version'] != null) ...[
+                  const SizedBox(height: 4),
+                  Text("Versão ${report['version']}", style: t.label),
+                ],
+              ],
+            ),
+            SizedBox(
+              width: 188,
               child: report == null
                   ? const CntFieldWell(
                       label: 'Ano-calendário',
@@ -55,14 +78,14 @@ class TaxPeriodCard extends StatelessWidget {
                       onChanged: onChanged,
                     ),
             ),
-          ),
-          const SizedBox(height: 12),
-          if (report == null)
-            const CntBone(1, 76)
-          else
-            CntNotice(type: CntNoticeType.warning, message: report['notice']),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (report == null)
+          const CntBone(1, 76)
+        else
+          CntNotice(type: CntNoticeType.warning, message: report['notice']),
+      ],
     );
   }
 }
@@ -132,10 +155,12 @@ class _ReportState extends State<_Report> {
       );
     }
     return ListView(
-      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 400 ? 8 : 16),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 680 ? 16 : 24),
       children: [
-        const CntPortfolioBackLinks(),
-        const SizedBox(height: 16),
+        if (context.findAncestorWidgetOfExactType<AppShell>() == null) ...[
+          const CntPortfolioBackLinks(),
+          const SizedBox(height: 16),
+        ],
         TaxPeriodCard(
           data: data,
           onChanged: (year) {
@@ -162,6 +187,7 @@ class _ReportState extends State<_Report> {
       const SizedBox(height: 16),
       CntUnderlineTabs<int>(
         wrap: true,
+        expand: false,
         selected: current,
         onChanged: (i) => setState(() => tab = i),
         items: [
@@ -180,8 +206,9 @@ class _ReportState extends State<_Report> {
           runSpacing: 8,
           children: [
             if (data['reconciliationTemplate'] is String)
-              OutlinedButton(
-                child: const Text('Conferir informes'),
+              TextButton.icon(
+                icon: const Icon(LucideIcons.files, size: 17),
+                label: const Text('Conferir informes'),
                 onPressed: () => showCntRightDrawer<void>(
                   context: context,
                   title: 'Conferir informes',
@@ -247,15 +274,13 @@ class _ReportState extends State<_Report> {
                   ),
                 ),
               ),
-            OutlinedButton(
-              onPressed: rows.isEmpty
-                  ? null
-                  : () => export(
-                      "IRPF-${data['year']}-$current.csv",
-                      section['csv'],
-                    ),
-              child: const Text('Exportar CSV'),
-            ),
+            if (rows.isNotEmpty)
+              TextButton.icon(
+                icon: const Icon(LucideIcons.download, size: 17),
+                onPressed: () =>
+                    export("IRPF-${data['year']}-$current.csv", section['csv']),
+                label: const Text('Exportar CSV'),
+              ),
           ],
         ),
       const SizedBox(height: 12),
@@ -279,7 +304,8 @@ class _ReportState extends State<_Report> {
             child: CntRecord(
               title: Text(row['title']),
               subtitle: Text(row['detail']),
-              trailing: TextButton(
+              trailing: TextButton.icon(
+                icon: const Icon(LucideIcons.copy, size: 16),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: row['copy']));
                   if (context.mounted) {
@@ -288,7 +314,7 @@ class _ReportState extends State<_Report> {
                     );
                   }
                 },
-                child: const Text('Copiar referência'),
+                label: const Text('Copiar referência'),
               ),
             ),
           ),

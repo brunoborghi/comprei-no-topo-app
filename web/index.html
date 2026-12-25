@@ -114,12 +114,10 @@
       100% { transform: translateX(250%); }
     }
     html.cnt-light, html.cnt-light body {
-      background-color: #F4F1EA;
+      background-color: #FFFFFF;
     }
     html.cnt-light #cnt-preloader {
-      background:
-        radial-gradient(circle at 50% 42%, rgba(91, 43, 184, 0.12), rgba(244, 241, 234, 0) 58%),
-        #F4F1EA;
+      background: #FFFFFF;
     }
     html.cnt-light .cnt-wordmark { color: #1C1915; }
     @media (prefers-reduced-motion: reduce) {
@@ -154,7 +152,7 @@
         if (stored && stored.indexOf('light') !== -1) {
           document.documentElement.classList.add('cnt-light');
           var themeMeta = document.querySelector('meta[name="theme-color"]');
-          if (themeMeta) themeMeta.setAttribute('content', '#F4F1EA');
+          if (themeMeta) themeMeta.setAttribute('content', '#FFFFFF');
         }
       } catch (_) {}
       var removed = false;

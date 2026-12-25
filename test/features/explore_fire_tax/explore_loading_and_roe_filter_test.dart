@@ -335,7 +335,7 @@ void main() {
           await tap(width < 768 ? 'Alertas' : 'Alertas de Preço');
           await tap('Criar alerta');
           expect(find.text('Informe um ticker sem espaços.'), findsOneWidget);
-          await tap(width < 768 ? 'Buscar' : 'Buscador (Screener)');
+          await tap(width < 768 ? 'Buscar' : 'Buscar ativos');
           expect(find.text('WEGE3'), findsWidgets);
           expect(tester.takeException(), isNull);
         },

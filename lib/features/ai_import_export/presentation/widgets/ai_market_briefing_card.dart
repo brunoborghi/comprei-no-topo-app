@@ -95,6 +95,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
         final isLoading = state.briefingStatus == AiLoadStatus.loading;
 
         return CntSectionCard(
+          embedded: true,
           title: 'Resumo Diário Inteligente com IA',
           action: OutlinedButton.icon(
             onPressed: isLoading

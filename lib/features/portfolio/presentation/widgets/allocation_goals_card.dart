@@ -246,8 +246,8 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'Soma das metas: ',
@@ -286,6 +286,8 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
             builder: (context, box) {
               final wide =
                   box.maxWidth >= MediaQuery.textScalerOf(context).scale(690);
+              final stacked =
+                  box.maxWidth < MediaQuery.textScalerOf(context).scale(340);
               return Column(
                 children: [
                   if (wide) _GoalColumns(),
@@ -300,6 +302,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                         child: _GoalColumns(
                           item: item,
                           wide: wide,
+                          stacked: stacked,
                           onChanged: (value) => setState(() {
                             _draftTargets = {...draft, item.assetClass: value};
                           }),
@@ -589,10 +592,15 @@ Widget _difference(BuildContext context, _RebalanceClassItem item) {
 }
 
 class _GoalColumns extends StatelessWidget {
-  const _GoalColumns({this.item, this.onChanged, this.wide = true});
+  const _GoalColumns({
+    this.item,
+    this.onChanged,
+    this.wide = true,
+    this.stacked = false,
+  });
   final _RebalanceClassItem? item;
   final ValueChanged<double>? onChanged;
-  final bool wide;
+  final bool wide, stacked;
 
   @override
   Widget build(BuildContext context) {
@@ -626,20 +634,44 @@ class _GoalColumns extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Column(
           children: [
-            Row(
-              children: [
-                Expanded(child: _className(context, data)),
-                _difference(context, data),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Text('Atual $current', style: t.label),
-                Expanded(child: slider),
-                Text('Meta $target', style: t.labelSemiBold),
-              ],
-            ),
+            if (stacked) ...[
+              _className(context, data),
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: [
+                    Text('Atual $current', style: t.label),
+                    Text('Meta $target', style: t.labelSemiBold),
+                    _difference(context, data),
+                  ],
+                ),
+              ),
+              slider,
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(child: _className(context, data)),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _difference(context, data),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Flexible(child: Text('Atual $current', style: t.label)),
+                  Expanded(child: slider),
+                  Flexible(child: Text('Meta $target', style: t.labelSemiBold)),
+                ],
+              ),
+            ],
             if (data.suggestedBuyBrl > 0)
               Align(
                 alignment: Alignment.centerRight,
