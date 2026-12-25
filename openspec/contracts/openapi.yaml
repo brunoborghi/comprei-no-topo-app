@@ -1875,6 +1875,16 @@ components:
         status: { type: string, enum: [unapproved, incomplete, matched] }
         documentUrl: { type: [string, 'null'], format: uri }
         recordedIncome: { type: [number, 'null'] }
+        property:
+          type: [object, 'null']
+          description: Identificação do bem. Valores documentais somente após conciliação sem divergência.
+          properties:
+            name: { type: [string, 'null'] }
+            currency: { type: [string, 'null'] }
+            issuer: { type: [string, 'null'] }
+            opening: { type: [number, 'null'] }
+            closing: { type: [number, 'null'] }
+            units: { type: [number, 'null'] }
         origin:
           type: [object, 'null']
           properties:

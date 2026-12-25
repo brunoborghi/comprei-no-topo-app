@@ -23,7 +23,7 @@ class _ExportGuide extends StatelessWidget {
         Text('Guia de preenchimento', style: t.sectionTitle),
         const SizedBox(height: 8),
         Text(
-          'O Comprei no Topo calcula os resultados a partir do extrato e dos ajustes fiscais da carteira. O PDF inclui as fichas do ano, a memória dos cálculos e os documentos que precisam de revisão.',
+          'O Comprei no Topo calcula os resultados a partir do extrato e dos ajustes fiscais da carteira. O PDF inclui Copia e Cola, fichas do ano, memória dos cálculos e documentos para revisão.',
           style: t.body,
         ),
         const Divider(height: 26),

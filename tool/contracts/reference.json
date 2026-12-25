@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "c3aff89fbca35ab63f295a51b63d41eee2adae08fe844794e4542e0cf1527834",
+    "fieldsDigest": "c76de04d164b14f88369ddc914d073cad1baaea1ee466722a09ae7c3cdb8e05d",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -571,7 +571,7 @@
     "TaxBalance": "04246dbfe7876189e35145047f2a1206c8411640781fc8d1378b4ccdb023cfdd",
     "TaxReport": "efb3ec7f40f058c466d5947a859c648db9ec17979fbcbe75ce680c1313c06180",
     "TaxSection": "68ebac4f0747de587c3e0dc844f2b53013674684ef5be1aa4b85bbea9ebec2c3",
-    "TaxLine": "8fad3682e02b00f279d046ba751b34e309f346de181293a77007010cfcd3b40f",
+    "TaxLine": "0a1c45e63749661ef057281f735d72410ab1cd7f4dfd1ba77a798f840564f4f8",
     "ServerCorporateEvent": "0cf4c37dd40b998c1043e57d35e16494410c8cafbed8c07e6abfb6de34c35473",
     "DividendSourceProbeResult": "e5fca5ca0fecf9d03fd0b1186d809025566ef40135ec2e33dc4faa8dc50e028f",
     "CorporateEventsCacheDocument": "b8a9e1cd10a3511a2f46bdce952d9a16488cb9b62405d44189c920ed7822b27c",

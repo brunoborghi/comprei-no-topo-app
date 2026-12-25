@@ -25,12 +25,14 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 
+import 'tax_copy.dart';
 import 'tax_document.dart';
 import 'tax_draft.dart';
 
 import 'tax_inputs.dart';
 
 part 'tax_export.dart';
+part 'tax_copy_drawer.dart';
 
 part 'tax_dashboard.dart';
 part 'tax_balance.dart';
@@ -493,6 +495,35 @@ class _WorkspaceState extends State<_Workspace> {
             icon: const Icon(LucideIcons.undo2, size: 16),
             label: const Text('Voltar à carteira'),
           ),
+        TextButton.icon(
+          icon: const Icon(LucideIcons.copy, size: 16),
+          label: const Text('Copia e Cola'),
+          onPressed: () => showCntRightDrawer<void>(
+            context: context,
+            title: 'Copia e Cola',
+            subtitle:
+                'IRPF ${widget.report["exercise"]}  ·  Ano-calendário ${widget.report["year"]}',
+            width: 520,
+            body: BlocProvider<PrivacyCubit>.value(
+              value: privacy,
+              child: BlocBuilder<PrivacyCubit, bool>(
+                builder: (_, hidden) =>
+                    BlocBuilder<
+                      TaxReportCubit,
+                      ({TaxData? report, bool failed})
+                    >(
+                      bloc: cubit,
+                      builder: (_, state) =>
+                          hidden ||
+                              !mounted ||
+                              !identical(state.report, widget.report)
+                          ? const Text('Consulta indisponível.')
+                          : _TaxCopyDrawer(widget.report),
+                    ),
+              ),
+            ),
+          ),
+        ),
         if (total > 0)
           TextButton.icon(
             onPressed: widget.onPdf,

@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../cubit/tax_report_cubit.dart';
+import 'tax_copy.dart';
 
 /// Selectable text, embedded fonts and repeated table headings. Never serialize
 /// the reconciliation template, owner, transaction IDs or the fiscal settings.
@@ -279,6 +280,10 @@ class _Book {
           [
             '06   Imposto pago ou retido',
             'IRRF, comprovantes de DARF e diferenças antes de transmitir.',
+          ],
+          [
+            '07   Copia e Cola',
+            'Descrições selecionáveis, campos separados e modelos por classe de ativo.',
           ],
           [
             'Anexo   Conferência',
@@ -712,6 +717,98 @@ class _Book {
     );
   }
 
+  void copyGuide() {
+    final items = TaxCopyEntry.portfolio(report);
+    pw.Widget card(TaxCopyEntry entry) => pw.Container(
+      width: double.infinity,
+      margin: const pw.EdgeInsets.only(bottom: 7),
+      padding: const pw.EdgeInsets.symmetric(vertical: 6.5, horizontal: 12),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: line),
+        borderRadius: pw.BorderRadius.circular(5),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          txt(
+            '${entry.label}    /    ${entry.template.destination}',
+            9,
+            accent,
+            true,
+          ),
+          space(5),
+          pw.Text(entry.text, style: pw.TextStyle(fontSize: 11, color: ink)),
+          space(6),
+          if (entry.fields.isNotEmpty)
+            txt(
+              entry.fields.entries
+                  .map((f) => '${f.key}   ${f.value}')
+                  .join('      •      '),
+              8.6,
+              ink,
+            ),
+          if (entry.fields.isNotEmpty) space(4),
+          txt('${entry.note}   /   ${entry.template.check}', 8.2, muted),
+        ],
+      ),
+    );
+    if (items.isNotEmpty) {
+      chapter(
+        '07  COPIA E COLA',
+        'Copia e Cola  /  Minha carteira',
+        'Selecione a descrição para copiar. Complete os colchetes e confira a titularidade e os saldos em reais com os informes.',
+        [for (final entry in items) pw.Inseparable(child: card(entry))],
+      );
+    }
+    final models = TaxCopyEntry.models();
+    for (final (name, group) in [
+      ('Brasil e renda fixa', models.take(8)),
+      ('Exterior e criptoativos', models.skip(8).take(4)),
+      ('Previdência, direitos e rendimentos', models.skip(12)),
+    ]) {
+      chapter(
+        '07  COPIA E COLA',
+        'Copia e Cola  /  $name',
+        'Modelos do Comprei no Topo baseados nos campos do manual da Receita Federal. Substitua os colchetes e confirme a ficha no exercício selecionado. Os textos são sugestões.',
+        [
+          table(
+            ['Classe e ficha', 'Modelo de texto', 'O que conferir'],
+            [2.1, 3.9, 2.5],
+            [
+              for (final e in group)
+                [
+                  '${e.label}\n${e.template.destination}',
+                  e.text,
+                  e.template.check,
+                ],
+            ],
+          ),
+          heading('Consultar na Receita Federal'),
+          pw.Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              for (final url in {
+                TaxCopyTemplate.financial,
+                ...group.map((e) => e.template.source),
+              })
+                pw.UrlLink(
+                  destination: url,
+                  child: txt(TaxCopyTemplate.sources[url]!, 10, accent, true),
+                ),
+            ],
+          ),
+          space(),
+          txt(
+            'Em conta conjunta, complete os dados do cotitular quando exigidos. No painel, edite o texto e copie cada campo em separado. Valores do ano em curso são parciais.',
+            9,
+            muted,
+          ),
+        ],
+      );
+    }
+  }
+
   void rules() {
     const path =
         'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda';
@@ -785,6 +882,7 @@ class _Book {
     markets(false);
     markets(true);
     withheld();
+    copyGuide();
     if (periods.isNotEmpty) rules();
     final warnings = [
       for (final p in periods)

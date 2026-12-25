@@ -285,6 +285,55 @@ void main() {
       await tap(find.text('Ver cálculo'));
       expect(find.text('Operações comuns'), findsOneWidget);
       await tap(find.text('Recolher cálculo'));
+      await tap(find.text('Copia e Cola'));
+      expect(find.text('Modelos por classe'), findsOneWidget);
+      expect(find.text('Copiar descrição'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Copiar descrição'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'Posição de 15 ações ordinárias.',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Copiar descrição'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (
+        method,
+      ) async {
+        if (method.method == 'Clipboard.setData') {
+          copied = method.arguments['text'];
+        }
+        return null;
+      });
+      try {
+        await tap(find.text('Copiar descrição'));
+        expect(copied, 'Posição de 15 ações ordinárias.');
+        expect(find.text('Descrição copiada'), findsOneWidget);
+        await tap(find.byTooltip('Copiar Ativo'));
+        expect(copied, 'ABCD3');
+      } finally {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      }
+      await tap(find.text('Modelos por classe'));
+      expect(find.text('Buscar ativo ou classe'), findsOneWidget);
+      await tap(find.byTooltip('Próximo item'));
+      expect(find.text('Units'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Modelos por classe'))).pop();
+      await tester.pumpAndSettle();
       await tap(find.text('Relatório PDF'));
       expect(find.text('Gerar PDF'), findsOneWidget);
       Navigator.of(tester.element(find.text('Gerar PDF'))).pop();
@@ -332,6 +381,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Conferir na API'), findsNothing);
       expect(find.text('Relatório PDF'), findsNothing);
+      expect(find.text('Copia e Cola'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
