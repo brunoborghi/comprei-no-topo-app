@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -150,6 +152,7 @@ class _LiveMarketView extends StatefulWidget {
 }
 
 class _LiveMarketViewState extends State<_LiveMarketView> {
+  final _marketScroll = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
   final ValueNotifier<CandleBarEntity?> _hoveredBarNotifier =
       ValueNotifier<CandleBarEntity?>(null);
@@ -182,6 +185,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
 
   @override
   void dispose() {
+    _marketScroll.dispose();
     _searchCtrl.dispose();
     _hoveredBarNotifier.dispose();
     super.dispose();
@@ -194,7 +198,12 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     _hoveredBarNotifier.value = null;
     context.read<MarketSearchBloc>().add(const MarketSearchCleared());
     context.read<LiveMarketBloc>().add(
-      LiveMarketSymbolRequested(symbol: clean),
+      LiveMarketSymbolRequested(
+        symbol: clean,
+        timeframe: BrazilReference.bySymbol.containsKey(clean)
+            ? CntTvTimeframe.d5
+            : null,
+      ),
     );
   }
 
@@ -538,6 +547,25 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 if (mounted) setState(() => _modalOverlayOpen = open);
               },
             );
+            final abroad = BrazilMarketStrip(
+              selected: state.symbol,
+              onSelect: (symbol) {
+                _selectSymbol(context, symbol);
+                if (isMobile && _marketScroll.hasClients) {
+                  if (MediaQuery.disableAnimationsOf(context)) {
+                    _marketScroll.jumpTo(0);
+                  } else {
+                    _marketScroll.animateTo(
+                      0,
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOut,
+                    );
+                  }
+                }
+              },
+              paused: _isAutoRefreshPaused || _modalOverlayOpen,
+              seconds: _refreshIntervalSec,
+            );
             final watchlist = LiveMarketPortfolioChips(
               chart: isMobile ? null : chart,
               selectedSymbol: state.displayTicker,
@@ -545,6 +573,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             );
             final pad = isMobile ? 16.0 : 24.0;
             return SingleChildScrollView(
+              controller: _marketScroll,
               padding: EdgeInsets.fromLTRB(pad, 16, pad, pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -557,8 +586,12 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                     watchlist,
                     const SizedBox(height: 16),
                     references,
+                    const SizedBox(height: 12),
+                    abroad,
                   ] else ...[
                     references,
+                    const SizedBox(height: 12),
+                    abroad,
                     Divider(height: 32, color: c.borderSubtle),
                     watchlist,
                   ],
@@ -757,7 +790,8 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               children: [
                 CntAssetMonogram(ticker: state.displayTicker, size: 34),
                 Text(
-                  state.displayTicker,
+                  BrazilReference.bySymbol[state.symbol]?.name ??
+                      state.displayTicker,
                   style: t.kpiValueSm.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
@@ -797,12 +831,14 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    (useLive ? liveQuote?.currency : series?.currency) == 'USD'
-                        ? AppFormatters.usd(price)
-                        : CntLiveMarketHelpers.formatBenchmarkPrice(
-                            state.symbol,
-                            price,
-                          ),
+                    BrazilReference.bySymbol[state.symbol]?.format(price) ??
+                        ((useLive ? liveQuote?.currency : series?.currency) ==
+                                'USD'
+                            ? AppFormatters.usd(price)
+                            : CntLiveMarketHelpers.formatBenchmarkPrice(
+                                state.symbol,
+                                price,
+                              )),
                     style: t.kpiValue.copyWith(
                       fontSize: isMobile ? 24 : 28,
                       letterSpacing: -.6,
@@ -824,7 +860,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               ),
               if (series != null && series.bars.isNotEmpty)
                 Text(
-                  'Último fechamento do gráfico · ${series.currency == 'USD' ? AppFormatters.usd(series.bars.last.close) : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, series.bars.last.close)}'
+                  'Último fechamento do gráfico · ${BrazilReference.bySymbol[state.symbol]?.format(series.bars.last.close) ?? (series.currency == 'USD' ? AppFormatters.usd(series.bars.last.close) : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, series.bars.last.close))}'
                   ' · ${_barTimeLabel(series)}',
                   style: t.micro,
                 ),
