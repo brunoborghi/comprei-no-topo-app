@@ -47,6 +47,7 @@
       "GET /api/v1/market/search": "AllowlistedInvestor",
       "GET /api/v1/oauth/authorize": "no-policy",
       "GET /api/v1/portfolio": "AllowlistedInvestor",
+      "GET /api/v1/portfolio/benchmarks": "AllowlistedInvestor",
       "GET /api/v1/portfolio/export": "AllowlistedInvestor",
       "GET /api/v1/portfolio/imports/{id}": "AllowlistedInvestor",
       "GET /api/v1/portfolio/income-evidence": "AllowlistedInvestor",
@@ -96,7 +97,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "2bcf929dcc0ab3a59acc574924b0d80f67d8cf164acdbdf3d9ab8009c4dcf0ce",
-    "runtimeDigest": "21474823f82f53ef3ebbd22ac7e12b15811b834db5d252f723ff6a5acee83681",
+    "runtimeDigest": "4a4a071e795ebf7390fd2f3ce87138d6651668486ca170ff0e0d8ab53a181cb5",
     "published": [
       "DELETE /api/v1/portfolio/transactions/{id}",
       "GET /.well-known/oauth-authorization-server",
@@ -473,6 +474,9 @@
       "/api/market/macro",
       "/api/market/news"
     ],
+    "features/portfolio/data/datasources/benchmark_api.dart": [
+      "/api/v1/portfolio/benchmarks"
+    ],
     "features/portfolio/data/datasources/portfolio_api_datasource.dart": [
       "/api/v1/portfolio",
       "/api/v1/portfolio/assets/{}/valuation",
@@ -518,6 +522,7 @@
     "POST /api/ai/analyze-asset": "aec046abd7d327864891ca9f04d2c41fe8f92d278b0ec24a2d6b90ba603b43ca",
     "POST /api/ai/market-briefing": "47e3f23d0c92d932b6379a890fd9d392389b960f757c8108c80e16d3e1ea0a3a",
     "POST /api/ai/analyze-import": "a3e5a75337d1bd14fcb8b21574dc8fd3bb434a6851fc716f668a9172d5aeed39",
+    "GET /api/v1/portfolio/benchmarks": "345397b6a89ad32eac5e676a6f02184153a21f48f1df11d394ed5b63f973cc1c",
     "GET /api/v1/portfolio": "02bc7ed31b5331cf347a4e450f2f1efc08d47f13d89321ba8d7f1a002352599f",
     "GET /api/v1/portfolio/operations/{operationId}": "5982eacc74fcbd28b14fff1abd91300297f621420a3ac540ec2cb19e62d8042e",
     "DELETE /api/v1/portfolio/operations/{operationId}": "5dafb2b8aef6545a1a9dd38c34f1bf3d71dbea2ed8bc3af499434ab5f2e6dce2",
@@ -543,7 +548,7 @@
     "POST /api/v1/admin/market/dividends/{ticker}/confirm": "bf9e702f7333585db7927ca9ca5da49d41c1beea17d4bf057875a8fabc2c1be3",
     "GET /api/v1/admin/system/status": "9054fb80078f1e9fd49c01c8dee0bbdf6d1ee3989f929cdc7afbc7d25d28a4dd",
     "FireReference": "7dc550981be3845b337855896562447bec67a4743abbb5fb95d2983c469ac7e9",
-    "RiskMetric": "36da147e933e60f8cd32b3f28137073203b86c2b461f8d6335bcc0f6d4568053",
+    "RiskMetric": "3d79a89173b7197c0737910eaaa0590a95066403d6c2ba65fc18acb640e0d5ae",
     "RiskRow": "86e5c222f7028ed99ea79bcfb8bc015053dcf29a66312b4f24f1ae2764e253f3",
     "RiskReport": "7501337ee026c81e77f41186e9dd6d932a2cf209abc3c41dc5816484137edd71",
     "LedgerPage": "104901eeab91d54fba8bf95bb235b1ad19ff59dd0a5879eec42523bb9700904e",

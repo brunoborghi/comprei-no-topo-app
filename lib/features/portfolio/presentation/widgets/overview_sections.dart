@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/management_volatility.dart';
+
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -399,7 +401,9 @@ class ExecutiveKpiStrip extends StatelessWidget {
 /// Section 2 (Right): Saúde e Risco da Carteira (1:1 with `PortfolioHealthRiskCard`).
 class PortfolioHealthRiskCard extends StatelessWidget {
   final Map? report;
+  final Map<String, dynamic>? returnReport;
   const PortfolioHealthRiskCard({
+    this.returnReport,
     this.report,
     super.key,
     required this.summary,
@@ -425,7 +429,15 @@ class PortfolioHealthRiskCard extends StatelessWidget {
 
   Widget _metrics(BuildContext context) {
     final c = context.cnt;
-    final metrics = _computeHealthMetrics(summary, assets, report: report);
+    final estimate = report?['portfolio']?['volatility']?['value'] == null
+        ? estimateVolatility(returnReport)
+        : null;
+    final metrics = _computeHealthMetrics(
+      summary,
+      assets,
+      report: report,
+      estimate: estimate,
+    );
     final hhiColor = metrics.hhi < 1500
         ? c.positive
         : metrics.hhi < 2500
@@ -449,9 +461,9 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               value: metrics.volatilityPct == null
                   ? 'N/D'
                   : CntFormat.percent(metrics.volatilityPct!, decimals: 1),
-              caption: metrics.volatilityPct == null
-                  ? 'Série insuficiente'
-                  : 'Desvio padrão da série',
+              caption: estimate == null
+                  ? RiskMetricsSummary.portfolioCaption(report, 'volatility')
+                  : 'Estimado · TWR com RDB · ${estimate.months} meses',
               valueColor: c.textPrimary,
             ),
             _RiskMetricCell(
@@ -460,9 +472,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               value: metrics.sharpe == null
                   ? 'N/D'
                   : CntFormat.decimal(metrics.sharpe!, decimals: 2),
-              caption: metrics.sharpe == null
-                  ? 'Série insuficiente'
-                  : 'Excesso sobre CDI · anualizado',
+              caption: RiskMetricsSummary.portfolioCaption(report, 'sharpe'),
               valueColor: metrics.sharpe == null
                   ? c.textSecondary
                   : metrics.sharpe! >= 1
@@ -477,9 +487,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
               value: metrics.beta == null
                   ? 'N/D'
                   : CntFormat.decimal(metrics.beta!, decimals: 2),
-              caption: metrics.beta == null
-                  ? 'Sem série do IBOV'
-                  : 'Sensibilidade ao IBOV · índice de referência = 1',
+              caption: RiskMetricsSummary.portfolioCaption(report, 'beta'),
               valueColor: metrics.beta == null ? c.textSecondary : c.info,
             ),
             _RiskMetricCell(
@@ -626,6 +634,7 @@ _HealthMetrics _computeHealthMetrics(
   PortfolioSummaryEntity? summary,
   List<PortfolioAssetEntity> assets, {
   Map? report,
+  ManagementVolatility? estimate,
 }) {
   if (summary == null || assets.isEmpty || summary.totalBalanceBrl <= 0) {
     return const _HealthMetrics(
@@ -656,7 +665,7 @@ _HealthMetrics _computeHealthMetrics(
     }
   }
 
-  final vol = riskSummary.weightedVolatilityPct;
+  final vol = riskSummary.weightedVolatilityPct ?? estimate?.pct;
   final monthlyVol = vol == null ? null : (vol / 100) / math.sqrt(12);
   final var95 = monthlyVol == null ? null : total * monthlyVol * 1.645;
 

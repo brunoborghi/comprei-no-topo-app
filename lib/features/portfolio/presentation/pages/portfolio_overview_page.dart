@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:dio/dio.dart';
+
+import '../../data/datasources/benchmark_api.dart';
+import '../widgets/portfolio_return_comparison.dart';
 
 import '../widgets/allocation_goals_card.dart';
 
@@ -163,21 +166,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         ),
                 );
                 final window = primarySeries?.select(_horizon.points);
-                final comparison = window == null
-                    ? null
-                    : OverviewHistory.compare(window, report, _indices);
-                final points =
-                    comparison?.points ??
-                    (legacy
-                        ? OverviewHistory.select(
-                            [],
-                            state.snapshot.monthlyProfitability,
-                            limit: _horizon.points,
-                          ).returns
-                        : <BenchmarkReturnPoint>[]);
-                final available =
-                    comparison?.available ?? <BenchmarkSeriesKey>{};
-                final selected = available.intersection(_indices);
                 final besideChart =
                     isDesktop && !isMasked && balances.isNotEmpty;
                 final height = isDesktop
@@ -226,59 +214,24 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           label: 'Carregando gráfico',
                           child: CntBone(1, 256),
                         )
-                      else if (_returns) ...[
-                        if (points.isEmpty)
-                          const Text('Sem dados em comum neste período.')
-                        else ...[
-                          CntBenchmarkReturnChart(
-                            key: ValueKey((
-                              _horizon,
-                              selected.join(),
-                              window?.revision,
-                            )),
-                            data: points,
-                            activeBenchmarks: selected,
-                            height: height,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(
-                              '${primarySeries?.label ?? "Série de referência"} · ${points.first.label} – ${points.last.label}${selected.isEmpty ? "" : " · Período comum"}',
-                              style: context.cntText.label,
-                            ),
-                          ),
-                        ],
-                        if (available.isNotEmpty)
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                'Comparar com',
-                                style: context.cntText.label,
-                              ),
-                              for (final b in available)
-                                CntChartReference(
-                                  label: b.label,
-                                  color: b.colorFor(context.cnt),
-                                  selected: selected.contains(b),
-                                  value:
-                                      points.isNotEmpty &&
-                                          b.extract(points.last).isFinite
-                                      ? AppFormatters.percent(
-                                          b.extract(points.last),
-                                        )
-                                      : null,
-                                  onTap: () => setState(() {
-                                    if (!_indices.add(b)) {
-                                      _indices.remove(b);
-                                    }
-                                  }),
-                                ),
-                            ],
-                          ),
-                      ] else if (balances.isEmpty)
+                      else if (_returns)
+                        PortfolioReturnComparison(
+                          key: ValueKey(state.ownerId),
+                          snapshot: state.snapshot,
+                          height: height,
+                          limit: _horizon.points,
+                          load:
+                              state.isAuthenticated && getIt.isRegistered<Dio>()
+                              ? () =>
+                                    BenchmarkApi(getIt<Dio>())
+                                        .load(state.ownerId)
+                              : null,
+                          indices: _indices,
+                          toggle: (b) => setState(() {
+                            if (!_indices.add(b)) _indices.remove(b);
+                          }),
+                        )
+                      else if (balances.isEmpty)
                         const Text('Ainda não há saldos mensais disponíveis.')
                       else ...[
                         CntWealthEvolutionChart(
@@ -397,6 +350,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         ),
                         divider,
                         PortfolioHealthRiskCard(
+                          returnReport: state.snapshot.returnReport,
                           report: state.snapshot.returnReport?['risk'] as Map?,
                           summary: summary,
                           assets: state.snapshot.assets,
