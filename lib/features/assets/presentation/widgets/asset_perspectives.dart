@@ -15,7 +15,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/services/asset_class_summary_service.dart';
 import '../../domain/services/position_insights.dart';
 
 /// Shared treatment for each independent block on the positions page.
@@ -48,11 +47,10 @@ Color _direction(CntColors c, double? n) => n == null || n == 0
     : c.negative;
 String _pct(double? n) => n == null ? '—' : AppFormatters.percent(n);
 
-class MarketSnapshotHeader extends StatefulWidget {
+class MarketSnapshotHeader extends StatelessWidget {
   const MarketSnapshotHeader({
     super.key,
     required this.data,
-    required this.groups,
     required this.count,
     required this.all,
     required this.onOpen,
@@ -61,67 +59,44 @@ class MarketSnapshotHeader extends StatefulWidget {
   });
   final Widget? orderMenu;
   final PositionInsights data;
-  final List<AssetClassGroupSummary> groups;
   final int count, all;
   final ValueChanged<PortfolioAssetEntity> onOpen;
   final bool masked;
   @override
-  State<MarketSnapshotHeader> createState() => _MarketSnapshotHeaderState();
-}
-
-class _MarketSnapshotHeaderState extends State<MarketSnapshotHeader> {
-  bool expanded = false;
-  @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText, d = widget.data;
-    final hidden = widget.masked;
-    final balance = CntPressable(
-      onTap: () => setState(() => expanded = !expanded),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    'Saldo da seleção',
-                    style: t.labelSemiBold.copyWith(color: c.primary),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                  color: c.primary,
-                  size: 16,
-                ),
-              ],
+    final c = context.cnt, t = context.cntText, d = data;
+    final hidden = masked;
+    final balance = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            count == all ? 'Saldo em ativos' : 'Saldo filtrado',
+            style: t.labelSemiBold.copyWith(color: c.primary),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: CntMaskedValue(
+              AppFormatters.brl(d.visibleBalance),
+              style: t.kpiValue,
+              overflow: TextOverflow.visible,
             ),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: CntMaskedValue(
-                AppFormatters.brl(d.visibleBalance),
-                style: t.kpiValue,
-                overflow: TextOverflow.visible,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${widget.count} de ${widget.all} posições${d.partial ? ' · Parcial' : ''}',
-              style: CntMetric.captionStyle(context),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '$count de $all posições${d.partial ? ' · Parcial' : ''}',
+            style: CntMetric.captionStyle(context),
+          ),
+        ],
       ),
     );
     Widget mover(String title, PortfolioAssetEntity? a) => a == null
         ? Text('$title  —', style: t.label)
         : CntPressable(
-            onTap: () => widget.onOpen(a),
+            onTap: () => onOpen(a),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Column(
@@ -223,7 +198,7 @@ class _MarketSnapshotHeaderState extends State<MarketSnapshotHeader> {
           child: Row(
             children: [
               Expanded(child: balance),
-              if (widget.orderMenu != null) widget.orderMenu!,
+              ?orderMenu,
               IconButton(
                 tooltip: 'Como começar sua carteira',
                 icon: const Icon(LucideIcons.info, size: 18),
@@ -272,74 +247,6 @@ class _MarketSnapshotHeaderState extends State<MarketSnapshotHeader> {
                         child: moverCard('Maior queda', d.laggard),
                       ),
                     ],
-                  ],
-                ),
-              ),
-            if (!hidden && expanded)
-              AssetSurface(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!large && d.observed > 0)
-                      Wrap(
-                        spacing: 16,
-                        children: [
-                          mover('Maior alta', d.leader),
-                          mover('Maior queda', d.laggard),
-                        ],
-                      ),
-                    Wrap(
-                      spacing: 22,
-                      runSpacing: 8,
-                      children: [
-                        Text(
-                          'Custo comparável  ${d.comparable == 0 ? "—" : AppFormatters.brl(d.cost)}',
-                          style: t.labelSemiBold,
-                        ),
-                        Text(
-                          'Resultado em aberto  ${d.comparable == 0 ? "—" : AppFormatters.brl(d.result)}',
-                          style: t.labelSemiBold.copyWith(
-                            color: _direction(c, d.result),
-                          ),
-                        ),
-                        Text(
-                          '${d.comparable} de ${widget.count} com custo e avaliação',
-                          style: t.label,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Peso e meta de cada classe na carteira${d.incompleteWeights ? " · Parcial" : ""}',
-                      style: t.labelSemiBold,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 18,
-                      runSpacing: 8,
-                      children: [
-                        for (final g in widget.groups)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              CircleAvatar(
-                                radius: 4,
-                                backgroundColor: c.assetClassColor(
-                                  g.assetClass.label,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  '${g.assetClass.label}  ${_allocation(d.classes[g.assetClass], d.classGoals[g.assetClass])}',
-                                  style: t.micro,
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -411,15 +318,9 @@ String _price(double value, String currency) => currency.toUpperCase() == 'USD'
     : AppFormatters.brl(value);
 
 class SessionQuote extends StatelessWidget {
-  const SessionQuote({
-    super.key,
-    required this.asset,
-    required this.data,
-    this.compact = false,
-  });
+  const SessionQuote({super.key, required this.asset, required this.data});
   final PortfolioAssetEntity asset;
   final PositionInsights data;
-  final bool compact;
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
@@ -435,21 +336,13 @@ class SessionQuote extends StatelessWidget {
     );
     return Tooltip(
       message: '$detail\nVariação sobre o fechamento anterior',
-      child: compact
-          ? Wrap(
-              spacing: 8,
-              children: [
-                Text('Pregão  $price', style: t.label),
-                if (q != null || move != null) change,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(price, style: t.tableValue),
-                if (q != null || move != null) change,
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(price, style: t.tableValue),
+          if (q != null || move != null) change,
+        ],
+      ),
     );
   }
 }
@@ -460,7 +353,9 @@ class PositionDetails extends StatelessWidget {
     required this.asset,
     required this.data,
     required this.masked,
+    this.launch,
   });
+  final Widget? launch;
   final PortfolioAssetEntity asset;
   final PositionInsights data;
   final bool masked;
@@ -474,62 +369,106 @@ class PositionDetails extends StatelessWidget {
     final target = asset.targetPct > 0
         ? data.individual[asset.id]
         : data.classes[asset.assetClass];
+    final compact = launch != null;
+    final fields = [
+      if (compact && asset.observedReturn != null)
+        ('Rentabilidade', _pct(asset.observedReturn)),
+      if (compact && asset.sessionMove != null)
+        ('Pregão', CntFormat.percent(asset.sessionMove!, showPlusSign: true)),
+      if (asset.listed &&
+          !asset.lacksValuation &&
+          asset.currentPrice.isFinite &&
+          asset.currentPrice > 0)
+        (
+          'Preço usado no saldo',
+          _price(asset.currentPrice, asset.currency.code),
+        ),
+      if (quote != null)
+        (
+          'Cotação · ${CntFormat.dateTimeBr(quote.updatedAt.toLocal())}',
+          _price(quote.price, quote.currency),
+        ),
+      ('Custo', _money(asset.displayCost)),
+      ('Resultado em aberto', _money(asset.comparableGain)),
+      ('Proventos acumulados', _money(asset.totalDividendsBrl)),
+      (
+        asset.targetPct > 0
+            ? 'Meta do ativo'
+            : 'Classe · ${asset.assetClass.label}',
+        '${_allocation(target, goal)}${data.incompleteWeights ? " · Parcial" : ""}',
+      ),
+    ];
+    Widget field((String, String) item) {
+      final label = Text(item.$1, style: t.micro);
+      final value = Text(
+        masked ? '•••••' : item.$2,
+        style: t.labelSemiBold,
+        textAlign: compact ? TextAlign.end : TextAlign.start,
+      );
+      if (compact) {
+        return Wrap(
+          spacing: 10,
+          runSpacing: 2,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [label, value],
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [label, value],
+      );
+    }
+
+    final dividends = GoRouter.maybeOf(context) == null
+        ? null
+        : TextButton.icon(
+            icon: const Icon(LucideIcons.calendarDays, size: 16),
+            label: const Text('Ver proventos'),
+            onPressed: () => context.go(
+              Uri(
+                path: AppDestination.proventos.path,
+                queryParameters: {'tab': 'mapa', 'ticker': asset.ticker},
+              ).toString(),
+            ),
+          );
+    final name = asset.name.trim();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: c.elevated,
         borderRadius: CntRadius.controls,
       ),
-      child: Wrap(
-        spacing: 26,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final item in [
-            if (asset.listed &&
-                !asset.lacksValuation &&
-                asset.currentPrice.isFinite &&
-                asset.currentPrice > 0)
-              (
-                'Preço usado no saldo',
-                _price(asset.currentPrice, asset.currency.code),
-              ),
-            if (quote != null)
-              (
-                'Cotação · ${CntFormat.dateTimeBr(quote.updatedAt.toLocal())}',
-                _price(quote.price, quote.currency),
-              ),
-            ('Custo', _money(asset.displayCost)),
-            ('Resultado em aberto', _money(asset.comparableGain)),
-            ('Proventos acumulados', _money(asset.totalDividendsBrl)),
-            (
-              asset.targetPct > 0
-                  ? 'Meta do ativo'
-                  : 'Classe · ${asset.assetClass.label}',
-              '${_allocation(target, goal)}${data.incompleteWeights ? " · Parcial" : ""}',
-            ),
-          ])
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: compact
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
               children: [
-                Text(item.$1, style: t.micro),
-                Text(masked ? '•••••' : item.$2, style: t.labelSemiBold),
+                if (name.isNotEmpty &&
+                    name.toUpperCase() != asset.ticker.toUpperCase())
+                  Text(name, style: t.bodySemiBold),
+                if (asset.showPricingContext && !asset.hasPricingGap)
+                  Text(
+                    asset.pricingLabel
+                        .replaceFirst('Última cotação', 'Cotação do saldo')
+                        .replaceFirst(RegExp(r' · BRL$'), ''),
+                    style: t.micro,
+                  ),
+                ...fields.map(field),
+                Divider(height: 1, color: c.borderSubtle),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [?launch, ?dividends],
+                ),
               ],
+            )
+          : Wrap(
+              spacing: 26,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [...fields.map(field), ?dividends],
             ),
-          if (GoRouter.maybeOf(context) != null)
-            TextButton.icon(
-              icon: const Icon(LucideIcons.calendarDays, size: 16),
-              label: const Text('Ver proventos'),
-              onPressed: () => context.go(
-                Uri(
-                  path: AppDestination.proventos.path,
-                  queryParameters: {'tab': 'mapa', 'ticker': asset.ticker},
-                ).toString(),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

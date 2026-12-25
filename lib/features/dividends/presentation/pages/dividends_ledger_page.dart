@@ -56,6 +56,7 @@ class DividendsLedgerPage extends StatelessWidget {
   const DividendsLedgerPage({
     super.key,
     this.initialMonth,
+    this.initialSearch,
     this.openLedger = false,
     this.initialTicker,
     this.showMap = false,
@@ -65,6 +66,7 @@ class DividendsLedgerPage extends StatelessWidget {
   final bool openLedger;
 
   final String? initialMonth;
+  final String? initialSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +97,7 @@ class DividendsLedgerPage extends StatelessWidget {
           initialTicker: initialTicker,
           showMap: showMap,
           initialMonth: initialMonth,
+          initialSearch: initialSearch,
           openLedger: openLedger,
         ),
       ),
@@ -105,6 +108,7 @@ class DividendsLedgerPage extends StatelessWidget {
 class _DividendsLedgerView extends StatefulWidget {
   const _DividendsLedgerView({
     this.initialMonth,
+    this.initialSearch,
     required this.openLedger,
     this.initialTicker,
     required this.showMap,
@@ -114,6 +118,7 @@ class _DividendsLedgerView extends StatefulWidget {
   final bool openLedger;
 
   final String? initialMonth;
+  final String? initialSearch;
 
   @override
   State<_DividendsLedgerView> createState() => _DividendsLedgerViewState();
@@ -197,6 +202,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     if (widget.openLedger && _selectedMonthIdx != null) {
       _incomeTicker = widget.initialTicker?.toUpperCase();
     }
+    // Search includes purchases and sales. A payer filter only covers income.
+    if (widget.openLedger && widget.initialSearch != null) {
+      _searchCtrl.text = widget.initialSearch!.trim();
+      context.read<DividendsLedgerCubit>()
+        ..setGroupFilter(null)
+        ..setSearchQuery(_searchCtrl.text);
+    }
   }
 
   _DividendsSubTab _subTab = _DividendsSubTab.analise;
@@ -279,16 +291,20 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     if (widget.openLedger != oldWidget.openLedger ||
         widget.initialMonth != oldWidget.initialMonth ||
         widget.initialTicker != oldWidget.initialTicker ||
+        widget.initialSearch != oldWidget.initialSearch ||
         widget.showMap != oldWidget.showMap) {
       _onlyHeld = false;
-      if (widget.openLedger &&
+      final newPeriod = oldWidget.initialMonth != widget.initialMonth;
+      final focusMonth =
           widget.initialMonth != null &&
-          (oldWidget.initialMonth != widget.initialMonth ||
-              widget.initialTicker != null)) {
+          (newPeriod || widget.initialTicker != null);
+      if (widget.openLedger &&
+          widget.initialSearch == null &&
+          (oldWidget.initialSearch != null || focusMonth)) {
         _searchCtrl.clear();
-        context.read<DividendsLedgerCubit>()
-          ..setGroupFilter(null)
-          ..setSearchQuery('');
+        final cubit = context.read<DividendsLedgerCubit>();
+        if (newPeriod || focusMonth) cubit.setGroupFilter(null);
+        cubit.setSearchQuery('');
       }
       _applyDestination();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1348,7 +1364,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             StatementFilters(
               controller: _searchCtrl,
               group: cubitState.selectedGroup,
-              onSearch: cubit.setSearchQuery,
+              onSearch: (query) {
+                cubit.setSearchQuery(query);
+                if (query.isEmpty && widget.initialSearch != null) {
+                  GoRouter.maybeOf(context)
+                      ?.go(_ledgerPath(_selectedMonthIdx, _incomeTicker));
+                }
+              },
               onGroup: cubit.setGroupFilter,
             ),
             if (_selectedMonthIdx != null)
