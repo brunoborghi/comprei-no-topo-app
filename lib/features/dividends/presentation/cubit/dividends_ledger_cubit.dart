@@ -303,6 +303,14 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
       _evidence,
       _bffDividendsSummary?.incomeBook,
       now ?? _asOf,
+      automaticIds: {
+        if (entries != null)
+          for (final e in entries)
+            if (e.id.isNotEmpty &&
+                e.source.toLowerCase() != 'manual' &&
+                !_transactions.any((t) => t.id == e.id))
+              e.id,
+      },
       truncatedAt: entries != null && entries.length >= 500
           ? entries.last.date
           : null,
