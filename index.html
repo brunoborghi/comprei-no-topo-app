@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Comprei no Topo — Gestão de Carteira, Proventos, Risco e Mercado ao Vivo.">
+  <meta name="theme-color" content="#101114">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Comprei no Topo">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Comprei no Topo</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #101114;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    /* On compact layouts Flutter handles the gesture inside the active page. */
+    @media (width < 1200px) {
+      html, body { overscroll-behavior-y: contain; }
+    }
+    #cnt-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #101114;
+      color: #F4F4F5;
+      text-align: center;
+    }
+    .cnt-brand-wrap { padding: 24px; }
+    .cnt-brand-wrap svg { display: block; margin: auto; }
+    .cnt-wordmark {
+      margin-top: 16px;
+      font-size: 22px;
+      line-height: 29px;
+      font-weight: 600;
+      letter-spacing: -0.25px;
+    }
+    .cnt-status {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 17px;
+      color: #B4B4BE;
+    }
+    html.cnt-light, html.cnt-light body, html.cnt-light #cnt-preloader {
+      background-color: #FFFFFF;
+      color: #1C1915;
+    }
+    html.cnt-light .cnt-status { color: #5C564E; }
+    #cnt-preloader.cnt-fade-out { opacity: 0; pointer-events: none; }
+
+    /* Same 36-frame timeline as CntBrandMark. Static by default. */
+    @media (prefers-reduced-motion: no-preference) {
+      html:not(.cnt-reduce-motion) #cnt-preloader {
+        transition: opacity 180ms ease-out;
+      }
+      html:not(.cnt-reduce-motion) .cnt-line,
+      html:not(.cnt-reduce-motion) .cnt-area,
+      html:not(.cnt-reduce-motion) .cnt-peak {
+        animation: 1200ms cubic-bezier(.32, 0, .35, 1) both;
+      }
+      html:not(.cnt-reduce-motion) .cnt-line {
+        stroke-dasharray: 1 1;
+        animation-name: cntDraw;
+      }
+      html:not(.cnt-reduce-motion) .cnt-area { animation-name: cntFill; }
+      html:not(.cnt-reduce-motion) .cnt-peak {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation-name: cntPeak;
+      }
+    }
+    @keyframes cntDraw {
+      from { stroke-dashoffset: 1; }
+      61.111%, to { stroke-dashoffset: 0; }
+    }
+    @keyframes cntFill {
+      from, 36.111% { opacity: 0; }
+      66.667%, to { opacity: 1; }
+    }
+    @keyframes cntPeak {
+      from, 47.222% { transform: scale(0); }
+      63.889% { transform: scale(1.166667); }
+      77.778%, to { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="cnt-preloader" role="status" aria-label="Carregando Comprei no Topo">
+    <div class="cnt-brand-wrap">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 32 32" fill="none">
+        <defs>
+          <linearGradient id="cntPreloaderGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#8B5CF6" />
+            <stop offset="1" stop-color="#5B21B6" />
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="url(#cntPreloaderGrad)" />
+        <path class="cnt-area" d="M7 22.5L13.8 11.5L18.4 18L21.5 13.5L25 22.5H7Z" fill="#FFFFFF" fill-opacity="0.2" />
+        <path class="cnt-line" pathLength="1" d="M7 22.5L13.8 11.5L18.4 18L21.5 13.5L25 22.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="cnt-peak" cx="13.8" cy="11.5" r="2.1" fill="#E9D5FF" />
+      </svg>
+      <div class="cnt-wordmark">Comprei no Topo</div>
+      <div class="cnt-status">Preparando sua carteira...</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        if (window.localStorage.getItem('flutter.comprei_no_topo_reduce_motion') === 'true') {
+          document.documentElement.classList.add('cnt-reduce-motion');
+        }
+        var stored = window.localStorage.getItem('flutter.comprei_no_topo_theme_mode');
+        if (stored && stored.indexOf('light') !== -1) {
+          document.documentElement.classList.add('cnt-light');
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) themeMeta.setAttribute('content', '#FFFFFF');
+        }
+      } catch (_) {}
+      var removed = false;
+      function dismissPreloader() {
+        if (removed) return;
+        removed = true;
+        var el = document.getElementById('cnt-preloader');
+        if (!el) return;
+        el.classList.add('cnt-fade-out');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 320);
+      }
+      window.addEventListener('flutter-first-frame', dismissPreloader, { once: true });
+      setTimeout(dismissPreloader, 12000);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
