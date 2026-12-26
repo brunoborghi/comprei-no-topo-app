@@ -478,6 +478,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       range: targetTf.range,
       interval: targetTf.interval,
     );
+    if (emit.isDone) return;
 
     result.fold(
       onSuccess: (series) {

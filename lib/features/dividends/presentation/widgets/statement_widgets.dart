@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -14,6 +12,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -176,18 +175,10 @@ class StatementFilters extends StatefulWidget {
   State<StatementFilters> createState() => _StatementFiltersState();
 }
 
-class _StatementFiltersState extends State<StatementFilters> {
-  Timer? _pending;
-
+class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
   void _submit() {
-    _pending?.cancel();
+    cancelFilter();
     widget.onSearch(widget.controller.text.trim());
-  }
-
-  @override
-  void dispose() {
-    _pending?.cancel();
-    super.dispose();
   }
 
   @override
@@ -204,11 +195,11 @@ class _StatementFiltersState extends State<StatementFilters> {
           style: context.cntText.body,
           onSubmitted: (_) => _submit(),
           onChanged: (text) {
-            _pending?.cancel();
+            cancelFilter();
             if (text.trim().isEmpty) {
               _submit();
             } else {
-              _pending = Timer(const Duration(milliseconds: 300), _submit);
+              debounceFilter(const Duration(milliseconds: 300), _submit);
             }
           },
           decoration: cntSearchDecoration(
@@ -242,7 +233,7 @@ class _StatementFiltersState extends State<StatementFilters> {
             for (final item in TransactionGroup.values) item: item.label,
           },
           onSelected: (group) {
-            if (_pending?.isActive == true) _submit();
+            if (filterPending) _submit();
             widget.onGroup(group);
           },
         ),

@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
@@ -141,46 +142,22 @@ class _ReferenceTile extends StatefulWidget {
   State<_ReferenceTile> createState() => _ReferenceTileState();
 }
 
-class _ReferenceTileState extends State<_ReferenceTile> {
+class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
   CandleSeriesEntity? data;
-  Timer? timer;
   bool failed = false;
   bool busy = false;
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(load());
-  }
+  Duration get refreshInterval => Duration(seconds: widget.strip.seconds);
 
   @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
+  bool get refreshPaused => widget.strip.paused;
 
   @override
-  void didUpdateWidget(_ReferenceTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.strip.paused != widget.strip.paused ||
-        oldWidget.strip.seconds != widget.strip.seconds) {
-      schedule();
-    }
-  }
+  bool get loadOnFirstAppearance => true;
 
-  void schedule() {
-    timer?.cancel();
-    if (widget.strip.paused) return;
-    timer = Timer(Duration(seconds: widget.strip.seconds), () {
-      if (!mounted) return;
-      if (!TickerMode.valuesOf(context).enabled ||
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) {
-        schedule();
-        return;
-      }
-      unawaited(load());
-    });
-  }
+  @override
+  void requestRefresh() => unawaited(load());
 
   Future<void> load() async {
     if (busy) return;
@@ -203,7 +180,6 @@ class _ReferenceTileState extends State<_ReferenceTile> {
       failed = !valid;
       if (valid) data = next;
     });
-    schedule();
   }
 
   @override

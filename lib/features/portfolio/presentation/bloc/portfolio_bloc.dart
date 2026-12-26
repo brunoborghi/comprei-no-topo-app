@@ -50,7 +50,7 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       reader.subscribe,
       transformer: restartable(),
     );
-    on<PortfolioLiveQuotesRequested>(quotes.refresh, transformer: droppable());
+    on<PortfolioLiveQuotesRequested>(quotes.refresh);
     on<PortfolioListedAssetsHydrationRequested>(
       quotes.hydrate,
       transformer: sequential(),

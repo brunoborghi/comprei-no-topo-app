@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -151,7 +152,14 @@ class _LiveMarketView extends StatefulWidget {
   State<_LiveMarketView> createState() => _LiveMarketViewState();
 }
 
-class _LiveMarketViewState extends State<_LiveMarketView> {
+class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
+  @override
+  void visibilityChanged() {
+    context.read<MarketSearchBloc?>()?.add(
+      MarketSearchVisibilityChanged(screenVisible),
+    );
+  }
+
   final _marketScroll = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
   final ValueNotifier<CandleBarEntity?> _hoveredBarNotifier =
@@ -518,10 +526,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                         final refresh = Wrap(
                           spacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _cadenceSelector(),
-                            _countdown(context, state),
-                          ],
+                          children: [_cadenceSelector(), _countdown(context)],
                         );
                         if (box.maxWidth <
                             MediaQuery.textScalerOf(context).scale(560)) {
@@ -929,10 +934,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (_isFullscreen) ...[
-                _cadenceSelector(),
-                _countdown(context, state),
-              ],
+              if (_isFullscreen) ...[_cadenceSelector(), _countdown(context)],
               TextButton.icon(
                 onPressed: isLoading
                     ? null
@@ -979,18 +981,18 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     onChanged: (sec) => setState(() => _refreshIntervalSec = sec),
   );
 
-  Widget _countdown(BuildContext context, LiveMarketState state) {
-    final visible =
-        TickerMode.valuesOf(context).enabled &&
-        (ModalRoute.isCurrentOf(context) ?? true);
+  Widget _countdown(BuildContext context) {
     return CntIsolatedLiveCountdown(
       intervalSeconds: _refreshIntervalSec,
-      isPaused: _isAutoRefreshPaused || !visible,
+      isPaused: _isAutoRefreshPaused || _modalOverlayOpen,
       onTogglePause: () =>
           setState(() => _isAutoRefreshPaused = !_isAutoRefreshPaused),
       onRefreshTick: () {
-        if (!mounted || state.status == LiveMarketStatus.loading) return;
-        context.read<LiveMarketBloc>().add(
+        if (!mounted) return;
+        final bloc = context.read<LiveMarketBloc>();
+        final state = bloc.state;
+        if (bloc.isClosed || state.status == LiveMarketStatus.loading) return;
+        bloc.add(
           LiveMarketSymbolRequested(
             symbol: state.symbol,
             timeframe: state.timeframe,
@@ -1182,7 +1184,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 selected: state.indicators.activeCount > 0,
                 onTap: () => _openMobileIndicatorsSheet(context, bloc),
               ),
-              _countdown(context, state),
+              _countdown(context),
             ],
           ),
         ],

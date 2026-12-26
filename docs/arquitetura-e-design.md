@@ -33,6 +33,8 @@ O SDK usa `FirebaseFirestore.instanceFor` no banco nomeado. Produtos, lançament
 
 Todo timer ou stream novo deve identificar o dono, a frequência, o custo em chamadas, a condição de pausa e o descarte. Mantenha no máximo uma consulta equivalente em voo. Ao retomar, verifique a validade dos dados antes de atualizar. Diferencie relógio visual de consulta remota. Meça também com aba oculta, duas sessões e reconexão.
 
+Para fluxos periódicos use [VisibleRefreshState](../lib/core/widgets/visible_refresh.dart). Para filtros adiados use `VisibleFilterState` ou controle a visibilidade por evento no BLoC. Preserve o prazo nas trocas de aba, descarte o trabalho da sessão anterior entre chamadas e teste uma rede mais lenta que o intervalo. Siga o [ensaio da E06](e06-leituras.md#como-reproduzir) ao alterar a frequência, a política de repetição ou a retomada.
+
 ## Design e acessibilidade
 
 - Reuse o tema `CntTheme`, `context.cntText`, os tokens semânticos e componentes do catálogo. Use IBM Plex Sans com números tabulares para valores financeiros. Use IBM Plex Mono apenas nas exceções registradas em AGENTS. Cores de marca e valores de tema são definidos centralmente.

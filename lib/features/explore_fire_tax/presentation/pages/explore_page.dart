@@ -1,7 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 
-import 'dart:async';
-
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -37,6 +35,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -73,7 +72,7 @@ class _ExploreView extends StatefulWidget {
   State<_ExploreView> createState() => _ExploreViewState();
 }
 
-class _ExploreViewState extends State<_ExploreView> {
+class _ExploreViewState extends VisibleFilterState<_ExploreView> {
   String? _selectedMetric;
   bool _showMissing = false;
   final TextEditingController _searchCtrl = TextEditingController();
@@ -97,14 +96,17 @@ class _ExploreViewState extends State<_ExploreView> {
 
   String? _pendingAlert;
   String _fundQuery = '';
-  Timer? _fundTimer;
   final _fundSearch = TextEditingController();
   final _scroll = ScrollController();
   final _offsets = <_ExploreSubTab, double>{};
+  @override
+  bool get filterVisible => screenVisible && _tab == _ExploreSubTab.fiis;
+
   void _switchTab(_ExploreSubTab next) {
     FocusScope.of(context).unfocus();
     if (_scroll.hasClients) _offsets[_tab] = _scroll.offset;
     setState(() => _tab = next);
+    visibilityChanged();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients || _tab != next) return;
       _scroll.jumpTo(
@@ -275,7 +277,6 @@ class _ExploreViewState extends State<_ExploreView> {
   @override
   void dispose() {
     _scroll.dispose();
-    _fundTimer?.cancel();
     _fundSearch.dispose();
     _searchCtrl.dispose();
     _alertTickerCtrl.dispose();
@@ -560,8 +561,7 @@ class _ExploreViewState extends State<_ExploreView> {
             controller: _fundSearch,
             onChanged: (value) {
               setState(() => _fundQuery = value);
-              _fundTimer?.cancel();
-              _fundTimer = Timer(const Duration(milliseconds: 350), () {
+              debounceFilter(const Duration(milliseconds: 350), () {
                 if (mounted) cubit.loadFiis(search: value);
               });
             },
@@ -573,7 +573,7 @@ class _ExploreViewState extends State<_ExploreView> {
                   : IconButton(
                       tooltip: 'Limpar busca',
                       onPressed: () {
-                        _fundTimer?.cancel();
+                        cancelFilter();
                         _fundSearch.clear();
                         cubit.loadFiis(search: '');
                         setState(() => _fundQuery = '');
@@ -669,7 +669,7 @@ class _ExploreViewState extends State<_ExploreView> {
                   if (allFiis.isNotEmpty)
                     TextButton(
                       onPressed: () {
-                        _fundTimer?.cancel();
+                        cancelFilter();
                         _fundSearch.clear();
                         cubit.loadFiis(search: '');
                         setState(() {

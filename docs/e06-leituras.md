@@ -8,7 +8,7 @@ As consultas autenticadas pedem `includeIncomeEvidence=true`. O app só aceita e
 
 Aberturas simultâneas do mesmo titular compartilham a leitura antes de entrar na trava entre abas. A chave incorpora a geração da sessão, a revisão financeira, a revisão de metas, a revisão aguardada, o ciclo de escrita e o tipo da consulta. A confirmação de um comando já detém a trava e tem fluxo separado. A promessa é removida ao terminar, inclusive em falha. A atualização manual seguinte consulta o servidor. O cliente não persiste cópias adicionais da carteira.
 
-A leitura autenticada da carteira e a consulta legada de evidência dispensam a repetição automática por falhas de rede ou HTTP 5xx. O tratamento de 401 mantém a renovação única da E02. As demais rotas conservam suas políticas. Uma projeção atual com resposta completa de eventos vazia deixa de acionar a reconciliação após carregar um novo ticker. A atualização diária por dados ausentes ou defasados, os intervalos das cotações e o comando manual continuam preservados.
+A leitura autenticada da carteira e a consulta legada de evidência dispensam a repetição automática por falhas de rede ou HTTP 5xx. O tratamento de 401 mantém a renovação única da E02. O item 4 aplica o mesmo limite a cotações, velas e busca de símbolos. Uma projeção atual com resposta completa de eventos vazia deixa de acionar a reconciliação após carregar um novo ticker. A atualização diária por dados ausentes ou defasados, os intervalos das cotações e o comando manual continuam preservados.
 
 ## Resumo na abertura autenticada
 
@@ -26,8 +26,33 @@ Os movimentos sem filtros ou apenas com datas podem usar os totais diários da r
 
 A [amostra de integração](../test/fixtures/e06/ledger-pages.json) vem do teste HTTP em banco sintético. O teste do Flutter encaminha cursor e exportação pelo adaptador Dio, confere 50 e 11 linhas, total de R$ 1.905,03, mês sem cobertura distinto do zero e os 61 IDs do CSV. Não há alteração visual ou temporizador novo.
 
+## Atualização automática
+
+O [OpenSpec da atualização](../openspec/changes/e06-atualizacao-automatica/specs/market-refresh/spec.md) cobre carteira e Mercado ao Vivo. O [controle de visibilidade](../lib/core/widgets/visible_refresh.dart) combina ciclo de vida, aba ativa, rota local e sobreposição do navegador principal. A tela suspende o relógio ao perder visibilidade. Ao voltar, mantém o prazo pendente ou executa uma vez cada trabalho vencido. A ação de pausar gráfico e referências continua independente do pulso da carteira.
+
+- A carteira pede cotações a cada 15 s, com até 25 símbolos por lote. O gráfico e as referências preservam 15 ou 30 s. Cada segundo do contador atualiza apenas o texto. Uma referência nova carrega ao aparecer, desde que a atualização esteja habilitada.
+- [MarketReads](../lib/features/market_news/data/datasources/market_reads.dart) compartilha o GET em andamento por geração, rota, parâmetros e política de cancelamento. O lote preserva a ordem original. O mapa libera a entrada em sucesso ou falha. A próxima tentativa manual pode ir à rede imediatamente. A autenticação mantém a renovação única em 401.
+- O BLoC verifica a sessão entre lotes e antes da hidratação enfileirada. A conta seguinte não espera a consulta da anterior. O fluxo de alertas continua vinculado à sessão, com cancelamento no logout. Um tick de cotação pode atualizar a avaliação local de alertas sem abrir uma assinatura.
+- Filtros da lista e do extrato aguardam 300 ms. FIIs e busca de símbolos aguardam 350 ms. Uma busca vencida com a tela oculta aguarda a volta. Limpar ou descartar o campo cancela o trabalho pendente. Uma resposta anterior não repõe sugestões já descartadas.
+
+### Como reproduzir
+
+Use o mesmo SDK e as dependências do projeto. Execute os comandos na raiz do Flutter. Os dois últimos usam HTTP na interface de loopback com cotações e velas sintéticas. A execução padrão da suíte usa o adaptador em memória.
+
+```powershell
+flutter test --no-pub test/features/market_news/market_concurrency_test.dart test/features/portfolio/presentation/widgets/portfolio_quote_pulse_test.dart test/features/auth/session_alerts_test.dart test/features/dividends/statement_visibility_test.dart
+flutter test --no-pub --reporter expanded --dart-define=E06_LOOPBACK=true test/features/market_news/refresh_activity_test.dart
+flutter test --no-pub --reporter expanded --concurrency=2 --dart-define=E06_LOOPBACK=true tool/e06/tab_a_test.dart tool/e06/tab_b_test.dart
+```
+
+Para reproduzir a referência, use outra pasta com o código de `b3e48a68` e copie somente [o ensaio](../test/features/market_news/refresh_activity_test.dart) e os executores [A](../tool/e06/tab_a_test.dart) e [B](../tool/e06/tab_b_test.dart). Acrescente `--dart-define=E06_BEFORE=true` aos comandos HTTP apenas nessa pasta. Isso reproduz a ligação anterior entre contador e aba e permite registrar as contagens antigas.
+
+Cada linha `E06` mostra mercado, cenário, duração simulada em segundos, GETs de cotações, gráfico e referências, bytes JSON, idade da cotação e da vela em segundos, duração real em ms, processo e instantes de início e fim. O relógio avança com `pump`. O servidor HTTP usa tempo real. As duas abas são processos Flutter independentes com os eventos de visibilidade simulados.
+
+Com um lote e quatro referências, a tela ativa a 15 s manteve 24 GETs por minuto. A aba oculta caiu de 20 para zero e o app em segundo plano de quatro para zero. Ao voltar após um minuto, ocorreram seis GETs, um por consulta vencida. A volta após um segundo não iniciou nenhum. Com duas abas, uma visível, o total caiu de 44 para 24 GETs por minuto. Estes valores excluem a montagem e a atualização manual. A quantidade de lotes e referências varia por carteira e largura.
+
 ## Validação e retorno
 
 Os testes de leitura simulam latência, troca de conta, nova sessão do mesmo titular, alteração de metas, servidor anterior, resposta incompatível, falha e repetição manual. A suíte de integração exercita também a abertura com os corpos sintéticos da API. Seguir os [comandos de validação](../tool/contracts/README.md#verificação-local).
 
-O cliente da E05 continua podendo usar a API nova. O retorno à versão anterior do app restaura as duas consultas independentes, sem mudar o formato de armazenamento. Esta entrega é local. A meta global de redução e a medição de temporizadores continuam pendentes.
+O cliente da E05 continua podendo usar a API nova. O retorno à versão anterior do app restaura as duas consultas independentes, sem mudar o formato de armazenamento. Esta entrega é local. Para reverter só o item 4, use `b3e48a68`. A meta global de leituras e a aferição de custo real continuam pendentes.

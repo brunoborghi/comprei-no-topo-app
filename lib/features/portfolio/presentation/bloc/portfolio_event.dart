@@ -152,12 +152,14 @@ final class PortfolioReconcileRequested extends PortfolioCommand {
 }
 
 final class PortfolioListedAssetsHydrationRequested extends PortfolioEvent {
-  const PortfolioListedAssetsHydrationRequested(this.tickers);
+  const PortfolioListedAssetsHydrationRequested(this.tickers, {this.epoch});
+
+  final int? epoch;
 
   final List<String> tickers;
 
   @override
-  List<Object?> get props => [tickers];
+  List<Object?> get props => [tickers, epoch];
 }
 
 final class PortfolioAssetValuationUpdated extends PortfolioCommand {

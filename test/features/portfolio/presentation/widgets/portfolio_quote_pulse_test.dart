@@ -104,6 +104,75 @@ void main() {
     });
   });
 
+  final large = PortfolioSnapshot(
+    assets: [
+      for (var i = 0; i < 30; i++)
+        sampleAsset.copyWith(id: 'asset_$i', ticker: 'AAA$i'),
+    ],
+  );
+  final slow = Completer<void>();
+  final batches = <List<String>>[];
+  blocTest<PortfolioBloc, PortfolioState>(
+    'logout durante o primeiro lote cancela os demais e libera a sessão B',
+    build: () {
+      when(() => marketRepo.fetchQuotes(any())).thenAnswer((call) async {
+        final batch = call.positionalArguments.first as List<String>;
+        batches.add(batch);
+        if (batches.length == 1) await slow.future;
+        return Success(
+          MarketQuotesBatchEntity(
+            quotes: const {},
+            liveCount: 0,
+            requestedCount: batch.length,
+            fetchedAt: now,
+          ),
+        );
+      });
+      when(
+        () => portfolioRepo.watchPortfolio(ownerId: 'B', isAuthenticated: true),
+      ).thenAnswer((_) => Stream.value(sampleSnapshot));
+      return buildBloc();
+    },
+    seed: () => PortfolioState(
+      ownerId: 'A',
+      isAuthenticated: true,
+      status: PortfolioLoadStatus.ready,
+      snapshot: large,
+      summary: valuationService.computeSummary(large),
+    ),
+    act: (bloc) async {
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await Future<void>.delayed(Duration.zero);
+      expect(batches, hasLength(1));
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'guest',
+          isAuthenticated: false,
+          clearOnly: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'B',
+          isAuthenticated: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      slow.complete();
+      await Future<void>.delayed(Duration.zero);
+    },
+    verify: (bloc) {
+      expect(bloc.state.ownerId, 'B');
+      expect(batches, hasLength(2));
+      expect(batches.first, hasLength(25));
+      expect(batches.last, contains('ITUB4'));
+      expect(batches.last.where((e) => e.startsWith('AAA')), isEmpty);
+    },
+  );
+
   blocTest<PortfolioBloc, PortfolioState>(
     'segundo tick de cotação reaplica preço e variação diária',
     build: buildBloc,

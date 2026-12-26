@@ -87,12 +87,16 @@ final class PortfolioQuotes {
       knownListedTickers.addAll(listedSet);
       if (fresh.isNotEmpty) {
         hydrating = {...hydrating, ...fresh};
-        session.add(PortfolioListedAssetsHydrationRequested(fresh));
+        session.add(
+          PortfolioListedAssetsHydrationRequested(fresh, epoch: session.epoch),
+        );
       }
     }
 
     return hydrating;
   }
+
+  int? _refreshingEpoch;
 
   Future<void> refresh(
     PortfolioLiveQuotesRequested event,
@@ -105,6 +109,16 @@ final class PortfolioQuotes {
       return;
     }
     final epoch = session.epoch;
+    if (_refreshingEpoch == epoch || session.isClosed()) return;
+    _refreshingEpoch = epoch;
+    try {
+      await _refresh(epoch, emit);
+    } finally {
+      if (_refreshingEpoch == epoch) _refreshingEpoch = null;
+    }
+  }
+
+  Future<void> _refresh(int epoch, Emitter<PortfolioState> emit) async {
     emit(
       session.state.copyWith(
         status: session.state.summary != null
@@ -139,6 +153,7 @@ final class PortfolioQuotes {
       final end = (i + _quoteChunkSize).clamp(0, requestTickers.length);
       final chunk = requestTickers.sublist(i, end);
       final result = await _marketQuotesRepository.fetchQuotes(chunk);
+      if (epoch != session.epoch || session.isClosed() || emit.isDone) return;
       result.fold(
         onSuccess: (batch) {
           anySuccess = true;
@@ -178,6 +193,11 @@ final class PortfolioQuotes {
     Emitter<PortfolioState> emit,
   ) async {
     final epoch = session.epoch;
+    if (session.isClosed() ||
+        emit.isDone ||
+        (event.epoch != null && event.epoch != epoch)) {
+      return;
+    }
     final tickers = event.tickers
         .map((t) => t.trim().toUpperCase())
         .where((t) => t.isNotEmpty)

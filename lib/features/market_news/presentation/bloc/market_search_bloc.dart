@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
 import 'package:equatable/equatable.dart';
@@ -27,6 +26,14 @@ final class MarketSearchCleared extends MarketSearchEvent {
   const MarketSearchCleared();
 }
 
+final class MarketSearchVisibilityChanged extends MarketSearchEvent {
+  const MarketSearchVisibilityChanged(this.visible);
+  final bool visible;
+
+  @override
+  List<Object?> get props => [visible];
+}
+
 enum MarketSearchStatus { idle, searching, ready, failure }
 
 final class MarketSearchState extends Equatable {
@@ -46,61 +53,66 @@ final class MarketSearchState extends Equatable {
   List<Object?> get props => [status, query, results, errorMessage];
 }
 
-EventTransformer<E> _debounceRestartable<E>(Duration duration) {
-  return (events, mapper) {
-    final debounced = _debounceStream(events, duration);
-    return restartable<E>().call(debounced, mapper);
-  };
-}
+final class _SearchDue extends MarketSearchEvent {
+  const _SearchDue(this.query, this.version);
+  final String query;
+  final int version;
 
-Stream<T> _debounceStream<T>(Stream<T> source, Duration duration) {
-  late StreamController<T> controller;
-  Timer? timer;
-  StreamSubscription<T>? subscription;
-
-  controller = StreamController<T>(
-    onListen: () {
-      subscription = source.listen(
-        (event) {
-          timer?.cancel();
-          timer = Timer(duration, () {
-            if (!controller.isClosed) {
-              controller.add(event);
-            }
-          });
-        },
-        onError: controller.addError,
-        onDone: () {
-          timer?.cancel();
-          controller.close();
-        },
-      );
-    },
-    onCancel: () async {
-      timer?.cancel();
-      await subscription?.cancel();
-    },
-  );
-
-  return controller.stream;
+  @override
+  List<Object?> get props => [query, version];
 }
 
 @injectable
 class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
   MarketSearchBloc(this._repository) : super(const MarketSearchState()) {
-    on<MarketSearchQueryChanged>(
-      _onQueryChanged,
-      transformer: _debounceRestartable(const Duration(milliseconds: 350)),
-    );
-    on<MarketSearchCleared>(_onCleared);
+    on<MarketSearchQueryChanged>((event, emit) {
+      if (isClosed) return;
+      _deferred = null;
+      _pending?.cancel();
+      final version = ++_version;
+      _pending = Timer(const Duration(milliseconds: 350), () {
+        if (!isClosed) add(_SearchDue(event.query, version));
+      });
+    });
+    on<MarketSearchVisibilityChanged>((event, emit) {
+      _visible = event.visible;
+      final waiting = _deferred;
+      if (_visible && waiting != null && !isClosed) {
+        _deferred = null;
+        add(waiting);
+      }
+    });
+    on<MarketSearchCleared>((event, emit) {
+      _deferred = null;
+      _pending?.cancel();
+      _version++;
+      emit(const MarketSearchState());
+    });
+    on<_SearchDue>(_onSearch);
   }
 
   final MarketQuotesRepository _repository;
+  int _version = 0;
+  Timer? _pending;
+  bool _visible = true;
+  _SearchDue? _deferred;
 
-  Future<void> _onQueryChanged(
-    MarketSearchQueryChanged event,
+  @override
+  Future<void> close() {
+    _pending?.cancel();
+    _version++;
+    return super.close();
+  }
+
+  Future<void> _onSearch(
+    _SearchDue event,
     Emitter<MarketSearchState> emit,
   ) async {
+    if (event.version != _version || isClosed) return;
+    if (!_visible) {
+      _deferred = event;
+      return;
+    }
     final trimmed = event.query.trim();
     if (trimmed.length < 2) {
       emit(MarketSearchState(status: MarketSearchStatus.idle, query: trimmed));
@@ -116,6 +128,7 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
     );
 
     final result = await _repository.searchSymbols(trimmed);
+    if (event.version != _version || emit.isDone || isClosed) return;
     result.fold(
       onSuccess: (items) {
         emit(
@@ -136,12 +149,5 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
         );
       },
     );
-  }
-
-  void _onCleared(
-    MarketSearchCleared event,
-    Emitter<MarketSearchState> emit,
-  ) {
-    emit(const MarketSearchState());
   }
 }

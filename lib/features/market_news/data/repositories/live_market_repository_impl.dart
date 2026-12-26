@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_reads.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -21,6 +22,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
   static const int _alertsLimit = 100;
 
   final Dio _dio;
+  late final _reads = MarketReads(_dio);
   final FirebaseFirestore _firestore;
   final SharedPreferences _prefs;
 
@@ -34,14 +36,11 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
     String interval = '1d',
   }) async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/api/market/candles',
-        queryParameters: {
-          'symbol': symbol.trim(),
-          'range': range,
-          'interval': interval,
-        },
-      );
+      final response = await _reads.get('/api/market/candles', {
+        'symbol': symbol.trim(),
+        'range': range,
+        'interval': interval,
+      });
       if (response.data != null) {
         return Success(CandleSeriesModel.fromJson(response.data!).entity);
       }

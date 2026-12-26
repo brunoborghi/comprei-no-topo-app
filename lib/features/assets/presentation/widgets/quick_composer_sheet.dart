@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -112,7 +113,14 @@ class QuickComposerSheet extends StatefulWidget {
   State<QuickComposerSheet> createState() => _QuickComposerSheetState();
 }
 
-class _QuickComposerSheetState extends State<QuickComposerSheet> {
+class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
+  @override
+  void visibilityChanged() {
+    context.read<MarketSearchBloc?>()?.add(
+      MarketSearchVisibilityChanged(screenVisible),
+    );
+  }
+
   bool _isCustomMode = false;
   String? _newPositionTicker;
   AssetClass? _newPositionClass;

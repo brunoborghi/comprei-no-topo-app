@@ -217,7 +217,9 @@ final class PortfolioCommands {
                   event.type == TransactionType.aporte);
           if (shouldHydrate) {
             quotes.knownListedTickers.add(ticker);
-            session.add(PortfolioListedAssetsHydrationRequested([ticker]));
+            session.add(
+              PortfolioListedAssetsHydrationRequested([ticker], epoch: epoch),
+            );
           }
           emit(
             session.state.copyWith(
