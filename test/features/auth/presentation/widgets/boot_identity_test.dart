@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
@@ -33,7 +36,63 @@ void main() {
     expect(index.contains('#120E20'), isFalse);
     expect(manifest.contains('#120E20'), isFalse);
     expect(index.contains('#101114'), isTrue);
+    expect(index, contains('prefers-reduced-motion: no-preference'));
+    expect(index, contains('flutter.comprei_no_topo_reduce_motion'));
+    expect(index, contains('flutter-first-frame'));
+    expect(index, isNot(contains('infinite')));
     expect(manifest.contains('#101114'), isTrue);
+  });
+
+  Finder markPaint() => find.descendant(
+    of: find.byType(CntBrandMark),
+    matching: find.byType(CustomPaint),
+  );
+
+  testWidgets('startup draws the line, area and peak once', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: CntTheme.light(), home: const CntStartupLoader()),
+    );
+    expect(tester.getSize(markPaint()), const Size.square(112));
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 1));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 2));
+    expect(markPaint(), paintsExactlyCountTimes(#drawCircle, 0));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('session result interrupts the reveal immediately', (
+    tester,
+  ) async {
+    final bloc = _MockAuthBloc();
+    final states = StreamController<AuthState>();
+    addTearDown(states.close);
+    final initial = AuthState.initial();
+    whenListen(bloc, states.stream, initialState: initial);
+    await tester.pumpWidget(
+      BlocProvider<AuthBloc>.value(
+        value: bloc,
+        child: MaterialApp(
+          theme: CntTheme.dark(),
+          home: const AuthLoginGate(child: Text('Workspace')),
+        ),
+      ),
+    );
+    expect(markPaint(), paintsExactlyCountTimes(#drawPath, 0));
+    await tester.pump(const Duration(milliseconds: 100));
+    states.add(initial.copyWith(status: AuthStatus.guest));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CntStartupLoader), findsNothing);
+    expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.text('Workspace'), findsNothing);
   });
 
   testWidgets('boot screen uses the identity canvas and skips looping motion', (
@@ -60,5 +119,7 @@ void main() {
     expect(scaffold.backgroundColor, const Color(0xFF101114));
     expect(find.text('Preparando sua carteira...'), findsOneWidget);
     expect(find.text('#120E20'), findsNothing);
+    expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));
+    expect(tester.binding.transientCallbackCount, 0);
   });
 }

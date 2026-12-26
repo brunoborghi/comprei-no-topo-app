@@ -127,49 +127,13 @@ class _AppShellState extends State<AppShell> {
         child: Focus(autofocus: true, skipTraversal: true, child: child),
       ),
     );
-    if (isMobile) {
-      return withSearch(
-        Scaffold(
-          backgroundColor: c.canvas,
-          body: SafeArea(
-            bottom: false,
-            child: CntLoadingHost(
-              loading: widget.loading || widget.quotesLoading,
-              child: Column(
-                children: [
-                  CntTopHeader(
-                    destination: _activeDestination,
-                    isMobile: true,
-                    liveQuotesCount: widget.liveQuotesCount,
-                    quotesLoading: widget.quotesLoading,
-                    onRefreshQuotes: widget.onRefreshQuotes,
-                    onOpenComposer: widget.onOpenComposer,
-                    onOpenCommandSearch: openSearch,
-                  ),
-                  Expanded(child: branch),
-                ],
-              ),
-            ),
-          ),
-          bottomNavigationBar: CntMobileBottomBar(
-            activeDestination: _activeDestination,
-            triggeredAlertsCount: widget.triggeredAlertsCount,
-            onSelectDestination: widget.onSelectDestination,
-            onOpenMoreSheet: () => _showMoreSheet(context),
-          ),
-        ),
-      );
-    }
-
-    final protectAccount = context.select<PrivacyCubit, bool>(
-      (cubit) => cubit.state,
-    );
-    return withSearch(
-      Scaffold(
-        backgroundColor: c.canvas,
-        body: Row(
-          children: [
-            CntDesktopSidebar(
+    final protectAccount =
+        !isMobile && context.select<PrivacyCubit, bool>((cubit) => cubit.state);
+    final surface = CntLoadingHost(
+      loading: widget.loading || widget.quotesLoading,
+      sidebar: isMobile
+          ? null
+          : CntDesktopSidebar(
               activeDestination: _activeDestination,
               showRailOnly: showRailOnly,
               isTablet: isTablet,
@@ -186,30 +150,37 @@ class _AppShellState extends State<AppShell> {
               onSelectDestination: widget.onSelectDestination,
               onOpenAccountSheet: widget.onOpenAccountSheet,
             ),
-            Expanded(
-              child: CntLoadingHost(
-                loading: widget.loading || widget.quotesLoading,
-                child: Column(
-                  children: [
-                    CntTopHeader(
-                      destination: _activeDestination,
-                      isMobile: false,
-                      liveQuotesCount: widget.liveQuotesCount,
-                      quotesLoading: widget.quotesLoading,
-                      onRefreshQuotes: widget.onRefreshQuotes,
-                      onOpenComposer: widget.onOpenComposer,
-                      onOpenCommandSearch: openSearch,
-                      onToggleTheme:
-                          widget.onToggleTheme ??
-                          () => context.read<ThemeCubit>().toggleTheme(),
-                    ),
-                    Expanded(child: branch),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+      child: Column(
+        children: [
+          CntTopHeader(
+            destination: _activeDestination,
+            isMobile: isMobile,
+            liveQuotesCount: widget.liveQuotesCount,
+            quotesLoading: widget.quotesLoading,
+            onRefreshQuotes: widget.onRefreshQuotes,
+            onOpenComposer: widget.onOpenComposer,
+            onOpenCommandSearch: openSearch,
+            onToggleTheme: isMobile
+                ? null
+                : widget.onToggleTheme ??
+                      () => context.read<ThemeCubit>().toggleTheme(),
+          ),
+          Expanded(child: branch),
+        ],
+      ),
+    );
+    return withSearch(
+      Scaffold(
+        backgroundColor: c.canvas,
+        body: isMobile ? SafeArea(bottom: false, child: surface) : surface,
+        bottomNavigationBar: isMobile
+            ? CntMobileBottomBar(
+                activeDestination: _activeDestination,
+                triggeredAlertsCount: widget.triggeredAlertsCount,
+                onSelectDestination: widget.onSelectDestination,
+                onOpenMoreSheet: () => _showMoreSheet(context),
+              )
+            : null,
       ),
     );
   }
@@ -553,7 +524,7 @@ class CntDesktopSidebar extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const CntBrandMark(size: 30),
+                          const _ShellBrand(28),
                           if (!showRailOnly &&
                               MediaQuery.textScalerOf(context).scale(15) <=
                                   19) ...[
@@ -761,6 +732,20 @@ class CntDesktopSidebar extends StatelessWidget {
   }
 }
 
+/// One loader for the whole visible page, even with multiple pending cards.
+class _ShellBrand extends StatelessWidget {
+  const _ShellBrand(this.size);
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CntBrandMark(
+    size: size,
+    loop:
+        CntLoadingHost.isLoadingOf(context) &&
+        (ModalRoute.isCurrentOf(context) ?? true),
+  );
+}
+
 /// The current route and global actions share the page's own surface.
 class CntTopHeader extends StatelessWidget {
   const CntTopHeader({
@@ -818,7 +803,7 @@ class CntTopHeader extends StatelessWidget {
         final controls = Row(
           children: [
             if (isMobile) ...[
-              const CntBrandMark(size: 24),
+              const _ShellBrand(24),
               const SizedBox(width: 8),
             ],
             if (stacked)

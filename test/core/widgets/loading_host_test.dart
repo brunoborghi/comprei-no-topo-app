@@ -14,77 +14,110 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   final progress = find.byType(CntTopProgress);
 
-  for (final width in [390.0, 1440.0]) {
-    testWidgets(
-      'Barra única acima do cabeçalho, sem mover o conteúdo em $width',
-      (tester) async {
-        tester.view.physicalSize = Size(width, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final state = ValueNotifier(0);
-        addTearDown(state.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: CntTheme.light(),
-            home: CatalogScope(
-              child: ValueListenableBuilder<int>(
-                valueListenable: state,
-                builder: (_, phase, _) => AppShell(
-                  currentIndex: 0,
-                  onSelectDestination: (_) {},
-                  loading: phase == 1,
-                  quotesLoading: phase == 2,
-                  body: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        TickerMode(
-                          enabled: phase < 4,
-                          child: const CntRefreshMark(),
-                        ),
-                        if (phase == 1) const CntRefreshMark(),
-                        const SizedBox(
-                          key: Key('data'),
-                          height: 2000,
-                          width: double.infinity,
-                        ),
-                      ],
-                    ),
+  for (final width in [390.0, 834.0, 1440.0]) {
+    testWidgets('Marca e barra únicas sem mover o conteúdo em $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final state = ValueNotifier(0);
+      addTearDown(state.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.light(),
+          home: CatalogScope(
+            child: ValueListenableBuilder<int>(
+              valueListenable: state,
+              builder: (_, phase, _) => AppShell(
+                currentIndex: 0,
+                onSelectDestination: (_) {},
+                loading: phase == 1,
+                quotesLoading: phase == 2,
+                body: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      TickerMode(
+                        enabled: phase == 0 || phase == 3,
+                        child: const CntRefreshMark(),
+                      ),
+                      if (phase == 1) const CntRefreshMark(),
+                      const SizedBox(
+                        key: Key('data'),
+                        height: 2000,
+                        width: double.infinity,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        final header = find.byType(CntTopHeader);
-        final data = find.byKey(const Key('data'));
-        final rect = tester.getRect(header);
-        final start = tester.getTopLeft(data);
-        expect(rect.top, 0);
-        for (final phase in [1, 2, 3, 4, 0]) {
-          state.value = phase;
-          await tester.pump();
-          await tester.pump();
-          expect(tester.getRect(header), rect);
-          expect(tester.getTopLeft(data), start);
-          expect(progress, phase == 4 ? findsNothing : findsOneWidget);
-          if (phase != 4) {
-            expect(
-              tester.getRect(progress),
-              rect.topLeft & Size(rect.width, 3),
-            );
-          }
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final mark = find.byType(CntBrandMark);
+      expect(tester.getSize(mark), Size.square(width < 768 ? 24 : 28));
+      final logoRect = tester.getRect(mark);
+      final header = find.byType(CntTopHeader);
+      final data = find.byKey(const Key('data'));
+      final rect = tester.getRect(header);
+      final start = tester.getTopLeft(data);
+      expect(rect.top, 0);
+      for (final phase in [1, 2, 3, 4, 0]) {
+        state.value = phase;
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getRect(header), rect);
+        expect(tester.getTopLeft(data), start);
+        expect(progress, phase == 4 ? findsNothing : findsOneWidget);
+        expect(tester.getRect(mark), logoRect);
+        expect(tester.widget<CntBrandMark>(mark).loop, phase != 4);
+        if (phase != 4) {
+          expect(tester.getRect(progress), rect.topLeft & Size(rect.width, 3));
         }
-        await tester.drag(
-          find.byType(SingleChildScrollView).last,
-          const Offset(0, -240),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.getTopLeft(data).dy, lessThan(start.dy));
-        expect(tester.getTopLeft(progress), rect.topLeft);
-      },
-    );
+      }
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -240),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getTopLeft(data).dy, lessThan(start.dy));
+      expect(tester.getTopLeft(progress), rect.topLeft);
+      state.value = 4;
+      await tester.pumpAndSettle();
+      expect(tester.widget<CntBrandMark>(mark).loop, isFalse);
+    });
   }
+  testWidgets(
+    'A marca repete até a carga terminar e respeita movimento reduzido',
+    (tester) async {
+      Widget mark({bool loading = true, bool reduced = false}) => MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: Center(child: CntBrandMark(size: 24, loop: loading)),
+      );
+      final painter = find.byType(CustomPaint);
+      await tester.pumpWidget(mark());
+      for (var cycle = 0; cycle < 3; cycle++) {
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(painter, paintsExactlyCountTimes(#drawPath, 1));
+        expect(painter, paintsExactlyCountTimes(#drawCircle, 0));
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(painter, paints..circle(color: CntColors.brandPeakDot));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.pumpWidget(mark(reduced: true));
+      expect(painter, paints..circle(color: CntColors.brandPeakDot));
+      expect(tester.binding.transientCallbackCount, 0);
+      await tester.pumpWidget(mark());
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(mark(loading: false));
+      expect(painter, paints..circle(color: CntColors.brandPeakDot));
+      expect(tester.binding.transientCallbackCount, 0);
+    },
+  );
+
   testWidgets(
     'Progresso do lote expõe o percentual e respeita redução de movimento',
     (tester) async {

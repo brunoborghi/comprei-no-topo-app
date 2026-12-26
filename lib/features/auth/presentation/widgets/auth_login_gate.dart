@@ -6,6 +6,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_summit_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -41,7 +43,9 @@ class AuthLoginGate extends StatelessWidget {
           );
         } else if (state.status == AuthStatus.initial ||
             state.status == AuthStatus.loading) {
-          activeView = const _CheckingGateScreen(
+          // The web preloader already draws the mark before Flutter starts.
+          activeView = const CntStartupLoader(
+            animateMark: !kIsWeb,
             key: ValueKey<String>('auth_checking'),
           );
         } else if (state.isForbidden) {
@@ -72,44 +76,6 @@ class AuthLoginGate extends StatelessWidget {
       },
     );
   }
-}
-
-class _CheckingGateScreen extends StatelessWidget {
-  const _CheckingGateScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.cnt.canvas,
-    body: SafeArea(
-      child: Column(
-        children: [
-          const CntTopProgress(label: 'Verificando sua sessão'),
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CntBrandMark(size: 54),
-                      const SizedBox(height: 16),
-                      Text('Comprei no Topo', style: context.cntText.pageTitle),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Preparando sua carteira...',
-                        style: context.cntText.label,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 class _SignInGateScreen extends StatelessWidget {

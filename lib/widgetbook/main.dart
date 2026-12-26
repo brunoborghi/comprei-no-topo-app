@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 
@@ -287,6 +288,7 @@ List<WidgetbookNode> get catalogDirectories {
       WidgetbookComponent(
         name: 'Carregamento por componente',
         useCases: [
+          _case('Abertura do aplicativo', const CntStartupLoader()),
           for (final destination in AppDestination.values)
             _case(
               destination.label,

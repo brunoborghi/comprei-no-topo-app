@@ -67,73 +67,72 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background:
-        radial-gradient(circle at 50% 42%, rgba(124, 58, 237, 0.22), rgba(16, 17, 20, 0) 58%),
-        #101114;
-      transition: opacity 280ms ease-out;
+      background: #101114;
+      color: #F4F4F5;
+      text-align: center;
     }
-    #cnt-preloader.cnt-fade-out {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .cnt-brand-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-    .cnt-logo-pulse {
-      width: 64px;
-      height: 64px;
-      border-radius: 18px;
-      box-shadow: 0 12px 36px rgba(124, 58, 237, 0.35);
-      animation: cntPulse 2.2s ease-in-out infinite;
-    }
+    .cnt-brand-wrap { padding: 24px; }
+    .cnt-brand-wrap svg { display: block; margin: auto; }
     .cnt-wordmark {
-      color: #F4F2FA;
-      font-size: 18px;
+      margin-top: 16px;
+      font-size: 22px;
+      line-height: 29px;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.25px;
     }
-    .cnt-bar-track {
-      width: 148px;
-      height: 3px;
-      border-radius: 999px;
-      background: rgba(157, 123, 255, 0.16);
-      overflow: hidden;
+    .cnt-status {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 17px;
+      color: #B4B4BE;
     }
-    .cnt-bar-fill {
-      width: 45%;
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #7C3AED, #A78BFA);
-      animation: cntSlide 1.3s ease-in-out infinite;
-    }
-    @keyframes cntPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.035); }
-    }
-    @keyframes cntSlide {
-      0% { transform: translateX(-110%); }
-      100% { transform: translateX(250%); }
-    }
-    html.cnt-light, html.cnt-light body {
+    html.cnt-light, html.cnt-light body, html.cnt-light #cnt-preloader {
       background-color: #FFFFFF;
+      color: #1C1915;
     }
-    html.cnt-light #cnt-preloader {
-      background: #FFFFFF;
+    html.cnt-light .cnt-status { color: #5C564E; }
+    #cnt-preloader.cnt-fade-out { opacity: 0; pointer-events: none; }
+
+    /* Same 36-frame timeline as CntBrandMark. Static by default. */
+    @media (prefers-reduced-motion: no-preference) {
+      html:not(.cnt-reduce-motion) #cnt-preloader {
+        transition: opacity 180ms ease-out;
+      }
+      html:not(.cnt-reduce-motion) .cnt-line,
+      html:not(.cnt-reduce-motion) .cnt-area,
+      html:not(.cnt-reduce-motion) .cnt-peak {
+        animation: 1200ms cubic-bezier(.32, 0, .35, 1) both;
+      }
+      html:not(.cnt-reduce-motion) .cnt-line {
+        stroke-dasharray: 1 1;
+        animation-name: cntDraw;
+      }
+      html:not(.cnt-reduce-motion) .cnt-area { animation-name: cntFill; }
+      html:not(.cnt-reduce-motion) .cnt-peak {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation-name: cntPeak;
+      }
     }
-    html.cnt-light .cnt-wordmark { color: #1C1915; }
-    @media (prefers-reduced-motion: reduce) {
-      .cnt-logo-pulse, .cnt-bar-fill { animation: none; }
-      .cnt-bar-fill { width: 100%; }
+    @keyframes cntDraw {
+      from { stroke-dashoffset: 1; }
+      61.111%, to { stroke-dashoffset: 0; }
+    }
+    @keyframes cntFill {
+      from, 36.111% { opacity: 0; }
+      66.667%, to { opacity: 1; }
+    }
+    @keyframes cntPeak {
+      from, 47.222% { transform: scale(0); }
+      63.889% { transform: scale(1.166667); }
+      77.778%, to { transform: scale(1); }
     }
   </style>
 </head>
 <body>
-  <div id="cnt-preloader" aria-label="Carregando Comprei no Topo">
+  <div id="cnt-preloader" role="status" aria-label="Carregando Comprei no Topo">
     <div class="cnt-brand-wrap">
-      <svg class="cnt-logo-pulse" xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" fill="none">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 32 32" fill="none">
         <defs>
           <linearGradient id="cntPreloaderGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
             <stop stop-color="#8B5CF6" />
@@ -141,17 +140,20 @@
           </linearGradient>
         </defs>
         <rect width="32" height="32" rx="9" fill="url(#cntPreloaderGrad)" />
-        <path d="M7 22.5L13.8 11.5L18.4 18L21.5 13.5L25 22.5H7Z" fill="#FFFFFF" fill-opacity="0.2" />
-        <path d="M7 22.5L13.8 11.5L18.4 18L21.5 13.5L25 22.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
-        <circle cx="13.8" cy="11.5" r="2.1" fill="#E9D5FF" />
+        <path class="cnt-area" d="M7 22.5L13.8 11.5L18.4 18L21.5 13.5L25 22.5H7Z" fill="#FFFFFF" fill-opacity="0.2" />
+        <path class="cnt-line" pathLength="1" d="M7 22.5L13.8 11.5L18.4 18L21.5 13.5L25 22.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="cnt-peak" cx="13.8" cy="11.5" r="2.1" fill="#E9D5FF" />
       </svg>
       <div class="cnt-wordmark">Comprei no Topo</div>
-      <div class="cnt-bar-track"><div class="cnt-bar-fill"></div></div>
+      <div class="cnt-status">Preparando sua carteira...</div>
     </div>
   </div>
   <script>
     (function () {
       try {
+        if (window.localStorage.getItem('flutter.comprei_no_topo_reduce_motion') === 'true') {
+          document.documentElement.classList.add('cnt-reduce-motion');
+        }
         var stored = window.localStorage.getItem('flutter.comprei_no_topo_theme_mode');
         if (stored && stored.indexOf('light') !== -1) {
           document.documentElement.classList.add('cnt-light');
