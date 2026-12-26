@@ -759,7 +759,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
     super.initState();
     _exportCubit = getIt.isRegistered<PortfolioExportCubit>()
         ? getIt<PortfolioExportCubit>()
-        : PortfolioExportCubit(getIt<AiImportExportRepository>());
+        : PortfolioExportCubit.lazy(() => getIt<AiImportExportRepository>());
   }
 
   @override

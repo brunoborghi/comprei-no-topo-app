@@ -24,9 +24,16 @@ final class PortfolioExportState extends Equatable {
 
 @injectable
 final class PortfolioExportCubit extends Cubit<PortfolioExportState> {
-  PortfolioExportCubit(this._repository) : super(const PortfolioExportState());
+  PortfolioExportCubit(AiImportExportRepository repository)
+    : _resolve = (() => repository),
+      super(const PortfolioExportState());
 
-  final AiImportExportRepository _repository;
+  /// Resolves the repository only on the first export, so hosts that never
+  /// export (and tests without DI) do not need the dependency at build time.
+  PortfolioExportCubit.lazy(this._resolve)
+    : super(const PortfolioExportState());
+
+  final AiImportExportRepository Function() _resolve;
 
   Future<void> export({
     required PortfolioSnapshot snapshot,
@@ -42,7 +49,7 @@ final class PortfolioExportCubit extends Cubit<PortfolioExportState> {
       ),
     );
     try {
-      final result = await _repository.exportPortfolio(
+      final result = await _resolve().exportPortfolio(
         snapshot: snapshot,
         format: format,
       );
