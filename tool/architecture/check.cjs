@@ -83,6 +83,9 @@ assert.ok(files.some(([p])=>p===generated), 'Verifique a DI gerada');
 assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 
 const current = scan(files);
+assert.deepEqual(current.filter(x=>x.startsWith('ui-sdk | ')), [],
+  'A apresentação de funcionalidades deve obter rede e preferências por portas');
+
 assert.deepEqual(current.filter(x=>/^(core|di-ui|feature-app) \| /.test(x)), [],
   'Violação de fronteira entre controles compartilhados, composição e funcionalidades');
 if(process.argv[2]==='--candidate'){

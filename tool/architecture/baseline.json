@@ -68,6 +68,5 @@
   "cycle | assets <-> portfolio",
   "cycle | explore_fire_tax <-> portfolio",
   "cycle | market_news <-> portfolio",
-  "cycle | portfolio <-> risk_cerrado",
-  "ui-sdk | lib/features/market_news/presentation/bloc/live_market_bloc.dart -> package:shared_preferences/shared_preferences.dart"
+  "cycle | portfolio <-> risk_cerrado"
 ]

@@ -1,5 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:comprei_no_topo_app/core/preferences/macro_strip_store.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tr
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Exact timeframe specs matching `TIMEFRAMES` in `LiveMarketView.tsx`.
 enum CntTvTimeframe {
@@ -228,7 +227,8 @@ final class LiveMarketDrawingsCleared extends LiveMarketEvent {
 }
 
 final class LiveMarketMacroStripChanged extends LiveMarketEvent {
-  const LiveMarketMacroStripChanged(this.symbols);
+  LiveMarketMacroStripChanged(List<String> symbols)
+    : symbols = MacroStripPreferences.normalize(symbols);
 
   final List<String> symbols;
 
@@ -249,7 +249,7 @@ final class LiveMarketState extends Equatable {
     this.indexQuotes = const {},
     this.indicesLoading = false,
     this.indicesFailed = false,
-    this.macroStripSymbols = MacroStripStore.defaultSymbols,
+    this.macroStripSymbols = MacroStripPreferences.defaultSymbols,
     this.hoveredBar,
     this.drawTool = CntTvDrawTool.cursor,
     this.pendingTrendStart,
@@ -363,7 +363,10 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       _onIndicesRequested,
       transformer: restartable(),
     );
-    on<LiveMarketMacroStripChanged>(_onMacroStripChanged);
+    on<LiveMarketMacroStripChanged>(
+      _onMacroStripChanged,
+      transformer: sequential(),
+    );
     on<LiveMarketSymbolRequested>(
       _onSymbolRequested,
       transformer: restartable(),
@@ -393,7 +396,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
 
   final LiveMarketRepository _liveMarketRepository;
   final MarketQuotesRepository _marketQuotesRepository;
-  final SharedPreferences _prefs;
+  final MacroStripPreferences _prefs;
 
   Future<void> _onStarted(
     LiveMarketStarted event,
@@ -403,7 +406,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       state.copyWith(
         indicesLoading: true,
         indicesFailed: false,
-        macroStripSymbols: MacroStripStore.read(_prefs),
+        macroStripSymbols: _prefs.read(),
       ),
     );
     add(const LiveMarketIndicesRequested());
@@ -414,10 +417,10 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     LiveMarketMacroStripChanged event,
     Emitter<LiveMarketState> emit,
   ) async {
-    final symbols = event.symbols.isEmpty
-        ? MacroStripStore.defaultSymbols
-        : event.symbols;
-    await MacroStripStore.write(_prefs, symbols);
+    if (isClosed || emit.isDone) return;
+    final symbols = event.symbols;
+    await _prefs.write(symbols);
+    if (isClosed || emit.isDone) return;
     emit(
       state.copyWith(
         indicesLoading: true,

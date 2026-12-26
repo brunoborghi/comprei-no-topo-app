@@ -63,7 +63,15 @@ A [tela de IR](../lib/features/explore_fire_tax/presentation/pages/tax_report_pa
 - Ajuste e simulação são comandos distintos. Não duplicar gravação em curso. Um conflito preserva a edição e pede recarga. Uma resposta tardia não pode confirmar sucesso em outra consulta. Cancelar a tela não desfaz uma escrita aceita pela API.
 - O relatório preserva os campos heterogêneos em coleções imutáveis. `TaxData` continua como formato de leitura dos formulários, tabelas e exportações. Manter a identidade do relatório, o cenário e o resultado da simulação em tipos próprios. Nenhum cliente HTTP na apresentação.
 
-O [recorte fiscal](../openspec/changes/e07-fiscal/proposal.md) retirou a dependência de Dio do antigo Cubit. Restam 71 ocorrências no verificador, das quais 63 são referências entre apresentações, sete são pares com ciclos e uma é o acesso de `LiveMarketBloc` a SDK. A revisão de `core` continua separada.
+O [recorte fiscal](../openspec/changes/e07-fiscal/proposal.md) retirou a dependência de Dio do antigo Cubit. Ao final do recorte fiscal restavam 71 ocorrências no verificador.
+
+## Preferência do mercado ao vivo
+
+O [LiveMarketBloc](../lib/features/market_news/presentation/bloc/live_market_bloc.dart) depende de [MacroStripPreferences](../lib/features/market_news/domain/repositories/macro_strip_preferences.dart). A preferência é local ao dispositivo e contém somente os símbolos da faixa de índices. O [adaptador](../lib/features/market_news/data/repositories/macro_strip_store.dart) mantém a chave `live_market_macro_strip_v1`. Não usar essa preferência para valores da carteira, identificação de titular ou credenciais.
+
+A lista é copiada ao receber o evento. A normalização remove espaços externos e entradas vazias, preserva a ordem e usa os cinco símbolos padrão quando a lista fica vazia. As gravações são sequenciais. Se a tela já fechou, a conclusão de uma gravação não inicia outra consulta. A frequência de atualização e as fontes de preços não mudaram.
+
+A [verificação da E07](../openspec/changes/e07-live-market/proposal.md) inclui persistência, reabertura, concorrência, fechamento e resolução da DI gerada. O verificador rejeita imports diretos dos SDKs de rede, Firebase e preferências rastreados na apresentação das funcionalidades, mesmo se adicionados ao inventário. Restam 70 ocorrências monitoradas, 63 entre apresentações e sete pares com ciclos diretos. A revisão adicional dos controles compartilhados de `core` continua separada.
 
 ## Aceite
 

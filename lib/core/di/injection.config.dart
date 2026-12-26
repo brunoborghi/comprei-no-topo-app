@@ -83,12 +83,16 @@ import 'package:comprei_no_topo_app/features/market_news/data/datasources/market
     as _i242;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
     as _i313;
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart'
+    as _i1036;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_intelligence_repository_impl.dart'
     as _i861;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_quotes_repository_impl.dart'
     as _i931;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart'
     as _i277;
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart'
+    as _i494;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart'
     as _i344;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart'
@@ -192,6 +196,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i694.PortfolioExportService>(
       () => registerModule.providePortfolioExportService(),
+    );
+    gh.lazySingleton<_i494.MacroStripPreferences>(
+      () => _i1036.MacroStripStore(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i233.LocalFileParserAndExporter>(
       () =>
@@ -313,6 +320,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
     );
+    gh.factory<_i114.LiveMarketBloc>(
+      () => _i114.LiveMarketBloc(
+        gh<_i277.LiveMarketRepository>(),
+        gh<_i706.MarketQuotesRepository>(),
+        gh<_i494.MacroStripPreferences>(),
+      ),
+    );
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i412.ApiHealthService>()),
     );
@@ -358,13 +372,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i107.UpdateUserPreferencesUseCase>(
       () => registerModule.provideUpdateUserPreferencesUseCase(
         gh<_i186.AuthRepository>(),
-      ),
-    );
-    gh.factory<_i114.LiveMarketBloc>(
-      () => _i114.LiveMarketBloc(
-        gh<_i277.LiveMarketRepository>(),
-        gh<_i706.MarketQuotesRepository>(),
-        gh<_i460.SharedPreferences>(),
       ),
     );
     gh.factory<_i557.MarketSearchBloc>(

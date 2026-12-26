@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MarketMock extends Mock implements LiveMarketBloc {}
@@ -123,7 +124,7 @@ void main() {
       await getIt.unregister<MarketSearchBloc>();
     }
     getIt.registerFactory<LiveMarketBloc>(
-      () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+      () => LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore(prefs)),
     );
     getIt.registerFactory<MarketSearchBloc>(() => MarketSearchBloc(quotesRepo));
   }

@@ -12,7 +12,6 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
-import 'package:comprei_no_topo_app/core/preferences/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -37,6 +36,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
@@ -524,13 +524,8 @@ void main() {
   test('Nasdaq substitui BTC e a faixa permanece ao reabrir', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    await MacroStripStore.write(prefs, const [
-      '^BVSP',
-      '^GSPC',
-      'USDBRL=X',
-      'IFIX.SA',
-      '^IXIC',
-    ]);
+    await MacroStripStore(prefs)
+        .write(const ['^BVSP', '^GSPC', 'USDBRL=X', 'IFIX.SA', '^IXIC']);
 
     final liveRepo = _MockLiveMarketRepo();
     final quotesRepo = _MockQuotesRepo();
@@ -552,15 +547,18 @@ void main() {
       ),
     ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
 
-    final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
+    final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore(prefs))
       ..add(const LiveMarketStarted());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(bloc.state.macroStripSymbols, contains('^IXIC'));
     expect(bloc.state.macroStripSymbols, isNot(contains('BTC-USD')));
     await bloc.close();
 
-    final reopened = LiveMarketBloc(liveRepo, quotesRepo, prefs)
-      ..add(const LiveMarketStarted());
+    final reopened = LiveMarketBloc(
+      liveRepo,
+      quotesRepo,
+      MacroStripStore(prefs),
+    )..add(const LiveMarketStarted());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(reopened.state.macroStripSymbols.last, '^IXIC');
     await reopened.close();
@@ -606,7 +604,7 @@ void main() {
       ),
     ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
 
-    final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
+    final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore(prefs))
       ..add(const LiveMarketStarted());
     await tester.pump();
 
