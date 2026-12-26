@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/pages/ledger_panel.dart';
+import 'package:comprei_no_topo_app/features/dividends/data/models/ledger_page_model.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/ledger_csv.dart';
 
 void main() {
   for (final restore in [false, true]) {
@@ -95,7 +96,10 @@ void main() {
     expect(portfolio.assets.single.quantity, 2);
     expect(portfolio.revision, revisao);
     expect(portfolio.transactions.length, 2);
-    final rows = ledgerCsv(fixture['ledger']).split('\r\n').skip(1).toList();
+    final rows = ledgerCsv(decodeLedgerPage(fixture['ledger']))
+        .split('\r\n')
+        .skip(1)
+        .toList();
     expect(rows.length, 2);
     for (final date in ['2025-01-01', '2025-02-03']) {
       expect(

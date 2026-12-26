@@ -6,7 +6,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 
 import 'dart:math' as math;
 
-import 'package:dio/dio.dart';
+import '../../domain/entities/ledger.dart';
+import '../bloc/ledger_bloc.dart';
 
 import 'ledger_panel.dart';
 import '../widgets/payment_reconciliation_card.dart';
@@ -448,7 +449,6 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     _statementHeader(
                       context,
                       count: loading ? null : monthFilteredTx.length,
-                      masked: isMasked,
                     )
                   else
                     _navigation(context),
@@ -572,14 +572,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   Widget _statementHeader(
     BuildContext context, {
     required int? count,
-    required bool masked,
   }) {
     final period = _selectedMonthIdx == null
         ? 'Todos os períodos'
         : '${_months[_selectedMonthIdx!]}/$_year';
     final t = context.cntText;
     final hasHistory =
-        getIt.isRegistered<Dio>() &&
+        getIt.isRegistered<LedgerBloc>() &&
         const bool.fromEnvironment('LEDGER_TRANSACTIONS', defaultValue: true);
     return LayoutBuilder(
       builder: (context, box) {
@@ -614,14 +613,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             ),
             if (hasHistory)
               LedgerPanel(
-                dio: getIt<Dio>(),
-                initialView: 'transactions',
+                createBloc: () => getIt<LedgerBloc>(),
+                initialView: LedgerView.transactions,
                 year: _selectedMonthIdx == null ? null : _year,
                 month: _selectedMonthIdx == null
                     ? null
                     : _selectedMonthIdx! + 1,
                 instrument: _incomeTicker,
-                masked: masked,
                 compact: compact,
               ),
           ],

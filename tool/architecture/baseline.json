@@ -87,8 +87,6 @@
   "cycle | market_news <-> portfolio",
   "cycle | portfolio <-> risk_cerrado",
   "ui-sdk | lib/features/admin/presentation/cubit/dividend_reconciliation_cubit.dart -> package:dio/dio.dart",
-  "ui-sdk | lib/features/dividends/presentation/pages/dividends_ledger_page.dart -> package:dio/dio.dart",
-  "ui-sdk | lib/features/dividends/presentation/pages/ledger_panel.dart -> package:dio/dio.dart",
   "ui-sdk | lib/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart -> package:dio/dio.dart",
   "ui-sdk | lib/features/market_news/presentation/bloc/live_market_bloc.dart -> package:shared_preferences/shared_preferences.dart",
   "ui-sdk | lib/features/portfolio/presentation/bloc/portfolio_bloc.dart -> package:shared_preferences/shared_preferences.dart"
