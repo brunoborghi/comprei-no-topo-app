@@ -161,22 +161,73 @@ class _CntPressableState extends State<CntPressable> {
   }
 }
 
-/// Exact Mountain-Peak BrandMark matching `BrandMark` SVG in `DesignSystem.tsx`.
+/// Startup plays once. The shell loops the same artwork only while busy.
 class CntBrandMark extends StatelessWidget {
-  const CntBrandMark({super.key, this.size = 28});
+  const CntBrandMark({
+    super.key,
+    this.size = 28,
+    this.animate = false,
+    this.loop = false,
+  });
 
   final double size;
+  final bool animate;
+  final bool loop;
 
   @override
   Widget build(BuildContext context) {
+    final play =
+        (animate || loop) &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
     return RepaintBoundary(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(painter: _CntBrandMarkPainter()),
+      child: SizedBox.square(
+        dimension: size,
+        child: play
+            ? _BrandMotion(key: ValueKey(loop), loop: loop)
+            : const CustomPaint(painter: _CntBrandMarkPainter()),
       ),
     );
   }
+}
+
+class _BrandMotion extends StatefulWidget {
+  const _BrandMotion({super.key, required this.loop});
+  final bool loop;
+
+  @override
+  State<_BrandMotion> createState() => _BrandMotionState();
+}
+
+class _BrandMotionState extends State<_BrandMotion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+      upperBound: 36,
+    );
+    if (widget.loop) {
+      _controller.repeat();
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _CntBrandMarkPainter(animation: _controller, loop: widget.loop),
+  );
 }
 
 /// Circular authenticated user avatar displaying the Google profile photo
@@ -253,6 +304,18 @@ class CntUserAvatar extends StatelessWidget {
 }
 
 class _CntBrandMarkPainter extends CustomPainter {
+  const _CntBrandMarkPainter({this.animation, this.loop = false})
+    : super(repaint: animation);
+
+  // abertura.json, 30 fps. Match the SVG timeline in web/index.html.
+  final Animation<double>? animation;
+  final bool loop;
+  double get frame => animation?.value ?? 36;
+  static const _ease = Cubic(.32, 0, .35, 1);
+
+  double _progress(double start, double end) =>
+      _ease.transform(((frame - start) / (end - start)).clamp(0.0, 1.0));
+
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / 32.0;
@@ -270,43 +333,56 @@ class _CntBrandMarkPainter extends CustomPainter {
       ).createShader(Offset.zero & size);
     canvas.drawRRect(rect, bgPaint);
 
-    final fillPath = Path()
-      ..moveTo(7 * sx, 22.5 * sy)
-      ..lineTo(13.8 * sx, 11.5 * sy)
-      ..lineTo(18.4 * sx, 18 * sy)
-      ..lineTo(21.5 * sx, 13.5 * sy)
-      ..lineTo(25 * sx, 22.5 * sy)
-      ..close();
-    canvas.drawPath(
-      fillPath,
-      Paint()..color = Colors.white.withValues(alpha: 0.18),
-    );
-
-    final strokePath = Path()
+    final mountain = Path()
       ..moveTo(7 * sx, 22.5 * sy)
       ..lineTo(13.8 * sx, 11.5 * sy)
       ..lineTo(18.4 * sx, 18 * sy)
       ..lineTo(21.5 * sx, 13.5 * sy)
       ..lineTo(25 * sx, 22.5 * sy);
+
+    // Fade just the artwork over the last five frames to soften the restart.
+    final opacity = loop ? 1 - _progress(31, 36) : 1.0;
+    // Fill implicitly closes the path. Keep the baseline out of the stroke.
+    if (frame > 13) {
+      canvas.drawPath(
+        mountain,
+        Paint()
+          ..color = Colors.white.withValues(
+            alpha: .2 * opacity * _progress(13, 24),
+          ),
+      );
+    }
+    if (frame <= 0 || size.isEmpty) return;
+    var line = mountain;
+    if (frame < 22) {
+      final metric = mountain.computeMetrics().first;
+      line = metric.extractPath(0, metric.length * _progress(0, 22));
+    }
     canvas.drawPath(
-      strokePath,
+      line,
       Paint()
-        ..color = Colors.white
+        ..color = Colors.white.withValues(alpha: opacity)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2 * sx
+        ..strokeWidth = 2.1 * sx
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
 
-    canvas.drawCircle(
-      Offset(13.8 * sx, 11.5 * sy),
-      2 * sx,
-      Paint()..color = CntColors.brandPeakDot,
-    );
+    if (frame > 17) {
+      final radius = frame < 23
+          ? 2.45 * _progress(17, 23)
+          : 2.45 - .35 * _progress(23, 28);
+      canvas.drawCircle(
+        Offset(13.8 * sx, 11.5 * sy),
+        radius * sx,
+        Paint()..color = CntColors.brandPeakDot.withValues(alpha: opacity),
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_CntBrandMarkPainter oldDelegate) =>
+      animation != oldDelegate.animation || loop != oldDelegate.loop;
 }
 
 /// Calm Premium Flat Bordered Surface Card (1:1 with `CntSectionCard` in `DesignSystem.tsx`).

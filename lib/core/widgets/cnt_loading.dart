@@ -111,14 +111,22 @@ class CntLoadingHost extends StatefulWidget {
   const CntLoadingHost({
     super.key,
     required this.child,
+    this.sidebar,
     this.loading = false,
     this.paused = false,
     this.label = 'Atualizando',
   });
 
   final Widget child;
+
+  /// Shares the loading state but stays outside the progress rail.
+  final Widget? sidebar;
   final bool loading, paused;
   final String label;
+
+  static bool isLoadingOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LoadingScope>()?.active ??
+      false;
 
   @override
   State<CntLoadingHost> createState() => _CntLoadingHostState();
@@ -143,18 +151,41 @@ class _CntLoadingHostState extends State<CntLoadingHost> {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      widget.child,
-      if (widget.loading || _visible)
-        PositionedDirectional(
-          top: 0,
-          start: 0,
-          end: 0,
-          child: CntTopProgress(label: widget.label, paused: widget.paused),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final busy = widget.loading || _visible;
+    final surface = Stack(
+      children: [
+        widget.child,
+        if (busy)
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            end: 0,
+            child: CntTopProgress(label: widget.label, paused: widget.paused),
+          ),
+      ],
+    );
+    return _LoadingScope(
+      active: busy && !widget.paused,
+      child: widget.sidebar == null
+          ? surface
+          : Row(
+              children: [
+                widget.sidebar!,
+                Expanded(child: surface),
+              ],
+            ),
+    );
+  }
+}
+
+class _LoadingScope extends InheritedWidget {
+  const _LoadingScope({required this.active, required super.child});
+  final bool active;
+
+  @override
+  bool updateShouldNotify(_LoadingScope oldWidget) =>
+      active != oldWidget.active;
 }
 
 /// A zero-size signal in the loading branch, or a wrapper around a skeleton.
