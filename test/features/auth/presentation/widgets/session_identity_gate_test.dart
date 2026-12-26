@@ -4,7 +4,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dar
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';

@@ -1,6 +1,6 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';

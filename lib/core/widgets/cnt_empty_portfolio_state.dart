@@ -2,14 +2,37 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_summit_panel.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 
 import 'dart:math' as math;
 
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// The app supplies destinations inside the authenticated subtree.
+class PortfolioEntryActions extends InheritedWidget {
+  const PortfolioEntryActions({
+    super.key,
+    required this.compose,
+    required this.importData,
+    required super.child,
+  });
+
+  final ValueChanged<BuildContext> compose;
+  final ValueChanged<BuildContext> importData;
+
+  static PortfolioEntryActions of(BuildContext context) {
+    final actions = context.getInheritedWidgetOfExactType<PortfolioEntryActions>();
+    if (actions == null) {
+      throw FlutterError('PortfolioEntryActions ausente na composição.');
+    }
+    return actions;
+  }
+
+  @override
+  bool updateShouldNotify(PortfolioEntryActions oldWidget) =>
+      compose != oldWidget.compose || importData != oldWidget.importData;
+}
 
 /// First access and contextual guide for an existing account.
 class CntEmptyPortfolioState extends StatelessWidget {
@@ -59,8 +82,9 @@ class CntEmptyPortfolioState extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     void open(void Function(BuildContext) action) {
+      final target = origin ?? context;
       if (origin != null) Navigator.of(context).pop();
-      action(origin ?? context);
+      if (target.mounted) action(target);
     }
 
     return LayoutBuilder(
@@ -110,14 +134,14 @@ class CntEmptyPortfolioState extends StatelessWidget {
               icon: LucideIcons.plus,
               label: 'Lançar',
               description: 'Registre uma operação por vez. Confira o ativo, a data e os valores antes de salvar.',
-              onTap: () => open((ctx) => QuickComposerSheet.show(ctx)),
+              onTap: () => open((ctx) => PortfolioEntryActions.of(ctx).compose(ctx)),
             ),
             Divider(height: 1, color: c.borderSubtle),
             _EmptyAction(
               icon: LucideIcons.upload,
               label: 'Importar',
               description: 'Use Excel, CSV ou backup JSON. Revise os registros e as duplicatas antes de confirmar.',
-              onTap: () => open((ctx) => SmartImportExportSheet.show(ctx)),
+              onTap: () => open((ctx) => PortfolioEntryActions.of(ctx).importData(ctx)),
             ),
             Divider(height: 1, color: c.borderSubtle),
             _EmptyAction(

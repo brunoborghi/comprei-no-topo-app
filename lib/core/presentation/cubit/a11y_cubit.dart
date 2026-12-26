@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';

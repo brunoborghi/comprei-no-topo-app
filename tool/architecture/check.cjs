@@ -11,6 +11,12 @@ function sources(dir, suffix) {
     .sort().map(file=>[file, fs.readFileSync(path.join(root,file),'utf8')]);
 }
 
+// Only these composition files may wire features. Never exempt the entire directory.
+const composition = new Set([
+  'lib/core/di/injection.dart',
+  'lib/core/di/injection.config.dart',
+  'lib/core/di/register_module.dart',
+]);
 function scan(files) {
   const names = new Set(files.map(([file])=>file));
   const findings = new Set(), pairs = new Set();
@@ -20,10 +26,10 @@ function scan(files) {
   }
   for (const [file,source] of files) {
     const from = info(file);
-    for(const directive of source.matchAll(/^\s*(?:import|export)\s+([^;]+);/gm)) {
+    for(const directive of source.matchAll(/(?:^|(?<=;))\s*(?:import|export|part(?:\s+of)?)\s+([^;]+);/gm)) {
       for (const [,uri] of directive[1].matchAll(/['"]([^'"]+)['"]/g)) {
         const self = 'package:comprei_no_topo_app/';
-        const dest = uri.startsWith(self) ? 'lib/'+uri.slice(self.length) :
+        const dest = uri.startsWith(self) ? path.posix.normalize('lib/'+uri.slice(self.length)) :
           uri.includes(':') ? null : path.posix.join(path.posix.dirname(file),uri);
         const note = name => findings.add(name+' | '+file+' -> '+(dest||uri));
         if (!dest) {
@@ -33,7 +39,12 @@ function scan(files) {
         }
         if (!names.has(dest)) note('unresolved');
         const to = info(dest);
-        if (from.layer==='core' && !file.startsWith('lib/core/di/') && to.feature) note('core');
+        if (from.layer==='core' && !composition.has(file) &&
+            (!dest.startsWith('lib/core/') || dest.startsWith('lib/core/di/'))) note('core');
+        if (from.feature && dest.startsWith('lib/app/')) note('feature-app');
+        if (composition.has(file) && (dest.startsWith('lib/app/') ||
+            /\/presentation\/(?:widgets|pages)\//.test(dest) ||
+            directive[0].trimStart().startsWith('export'))) note('di-ui');
         if (from.layer==='domain' && ['presentation','data'].includes(to.layer)) note('domain');
         if (from.layer==='presentation' && to.layer==='data') note('ui-data');
         if (from.feature && to.feature && from.feature!==to.feature) {
@@ -48,10 +59,32 @@ function scan(files) {
   return [...findings].sort();
 }
 assert.equal(scan([['lib/features/example/presentation/view.dart',"import 'package:dio/dio.dart';"]]).length,1);
+const control = 'lib/core/widgets/example.dart';
+for (const [directive, target] of [
+  ["import '../../features/auth/presentation/a.dart';", 'lib/features/auth/presentation/a.dart'],
+  ["export 'package:comprei_no_topo_app/app/cnt_command_bar.dart';", 'lib/app/cnt_command_bar.dart'],
+  ["import '../di/injection.config.dart';", 'lib/core/di/injection.config.dart'],
+  ["import 'dart:async'; export 'dart:math' if (dart.library.io) '../../features/a/data/b.dart';", 'lib/features/a/data/b.dart'],
+  ["part '../../features/a/data/b.dart';", 'lib/features/a/data/b.dart'],
+]) {
+  assert.deepEqual(scan([[control, directive], [target, '']]), ['core | '+control+' -> '+target]);
+}
+const generated = 'lib/core/di/injection.config.dart';
+const page = 'lib/features/auth/presentation/pages/profile.dart';
+const bloc = 'lib/features/auth/presentation/bloc/auth_bloc.dart';
+const bar = 'lib/app/cnt_command_bar.dart';
+const wiring = (target, kind='import') => kind+" 'package:comprei_no_topo_app/"+target.slice(4)+"';";
+assert.deepEqual(scan([[generated, wiring(bloc)], [bloc, '']]), []);
+assert.deepEqual(scan([[generated, wiring(page)], [page, '']]), ['di-ui | '+generated+' -> '+page]);
+assert.deepEqual(scan([[generated, wiring(bloc, 'export')], [bloc, '']]), ['di-ui | '+generated+' -> '+bloc]);
+assert.deepEqual(scan([[page, wiring(bar)], [bar, '']]), ['feature-app | '+page+' -> '+bar]);
 const files = sources('lib','.dart');
+assert.ok(files.some(([p])=>p===generated), 'Verifique a DI gerada');
 assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 
 const current = scan(files);
+assert.deepEqual(current.filter(x=>/^(core|di-ui|feature-app) \| /.test(x)), [],
+  'Violação de fronteira entre controles compartilhados, composição e funcionalidades');
 if(process.argv[2]==='--candidate'){
   console.log(JSON.stringify(current,null,2));
 } else {

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
@@ -268,7 +269,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                         disableAnimations: reduceMotion,
                         highContrast: highContrast,
                       ),
-                      child: AuthLoginGate(child: themed),
+                      child: AuthLoginGate(child: AppPortfolioEntry(child: themed)),
                     );
                   },
                 );

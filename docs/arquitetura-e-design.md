@@ -42,6 +42,18 @@ Para fluxos periódicos use [VisibleRefreshState](../lib/core/widgets/visible_re
 - Teste 390, 768, 1.200 e 1.440 px nos dois temas. Verifique foco por teclado, escala de texto, contraste, leitores de tela, movimento reduzido, toque, rolagem e ausência de sobreposição. Garanta ação acessível também nas telas vazias e de erro.
 - Ao mudar um componente reutilizável, atualize os casos do Widgetbook. Preserve a interface vigente durante refatorações. Use os testes de renderização e de interação para detectar alterações inadvertidas.
 
+## Composição global da E07
+
+A [barra de comandos](../lib/app/cnt_command_bar.dart) pertence ao app. Só a composição decide quais telas, blocos e ações abrir. O roteador continua calculando a visibilidade administrativa com o estado autorizado. A composição do [primeiro acesso](../lib/app/portfolio_entry.dart) fornece os destinos abaixo do controle de autenticação e no catálogo. [O componente compartilhado](../lib/core/widgets/cnt_empty_portfolio_state.dart) envia a ação a partir da página ou do contexto de origem do guia. Se a origem foi descartada, nenhuma tela é aberta.
+
+A [densidade](../lib/core/preferences/app_density_preference.dart) é um valor compartilhado em Dart puro. O perfil reexporta o mesmo tipo para preservar os consumidores. O padrão continua sendo `confortavel`. Não criar uma cópia do enum na autenticação.
+
+O [verificador](../tool/architecture/check.cjs) trata como erro dependências de controles em `core` para funcionalidades, app ou DI. A composição existente tem três arquivos identificados em `core/di`. Eles podem registrar serviços e blocos. Importar páginas ou widgets de apresentação ou reexportar funcionalidades por esses arquivos falha no CI. O código gerado é conferido junto das demais fontes. Funcionalidades não podem importar `app` para alcançar a barra. A verificação lê diretivas e não substitui análise semântica do Dart.
+
+Na [primeira parte da E07](../openspec/changes/e07-composicao/proposal.md), 12 dependências saíram da referência. Restaram 63 acessos entre apresentações, sete ciclos diretos e dois acessos a SDK em apresentação de funcionalidades. Esses 72 registros não cobrem todos os problemas de arquitetura. O diagnóstico de SDK nos controles e Cubits de `core` continua separado. Preservar as restrições mesmo que uma nova ocorrência seja incluída no inventário.
+
+Os [testes de ações](../test/core/widgets/portfolio_entry_actions_test.dart) exercitam página e guia, ambos os temas e larguras de 390, 768, 1.200 e 1.440 px. Em mudanças dessa composição, repetir também os testes de teclado, navegação, conta, privacidade, carteira vazia e Widgetbook.
+
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Ao remover uma violação antiga, remova somente a entrada correspondente do inventário. Não libere falha por aumento da referência.

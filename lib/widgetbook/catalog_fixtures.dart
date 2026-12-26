@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -178,7 +179,7 @@ class _CatalogSectionBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state == CatalogSectionState.empty) {
-      return _emptyFor(section);
+      return AppPortfolioEntry(child: _emptyFor(section));
     }
     return switch (section) {
       CatalogSection.visaoGeral => const _OverviewFixture(),
