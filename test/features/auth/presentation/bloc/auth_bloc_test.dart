@@ -4,7 +4,6 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
-import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -18,7 +17,6 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 void main() {
   late _MockAuthRepository repository;
   late SignInWithGoogleUseCase signInWithGoogle;
-  late ContinueAsGuestUseCase continueAsGuest;
   late SignOutUseCase signOut;
 
   final cloudProfile = UserProfileEntity(
@@ -42,12 +40,10 @@ void main() {
   setUp(() {
     repository = _MockAuthRepository();
     signInWithGoogle = SignInWithGoogleUseCase(repository);
-    continueAsGuest = ContinueAsGuestUseCase(repository);
     signOut = SignOutUseCase(repository);
   });
 
-  AuthBloc buildBloc() =>
-      AuthBloc(repository, signInWithGoogle, continueAsGuest, signOut);
+  AuthBloc buildBloc() => AuthBloc(repository, signInWithGoogle, signOut);
 
   group('AuthBloc', () {
     blocTest<AuthBloc, AuthState>(

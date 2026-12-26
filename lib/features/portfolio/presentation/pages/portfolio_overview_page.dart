@@ -226,9 +226,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           limit: _horizon.points,
                           load:
                               state.isAuthenticated &&
-                                  getIt.isRegistered<LoadBenchmarkHistory>()
-                              ? () =>
-                                    getIt<LoadBenchmarkHistory>()(state.ownerId)
+                                  getIt.isRegistered<BenchmarkHistoryLoader>()
+                              ? () => getIt<BenchmarkHistoryLoader>().load(
+                                  state.ownerId,
+                                )
                               : null,
                           indices: _indices,
                           toggle: (b) => setState(() {

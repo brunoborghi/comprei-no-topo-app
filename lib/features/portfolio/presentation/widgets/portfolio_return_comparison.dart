@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
@@ -36,8 +37,13 @@ class PortfolioReturnComparison extends StatelessWidget {
     if (loader == null || series?.daily != true) {
       return _chart(context, series, const {}, null);
     }
-    return BlocProvider(
-      create: (_) => BenchmarkCubit(loader)..refresh(),
+    return BlocProvider<BenchmarkCubit>(
+      create: (_) {
+        final cubit = getIt.isRegistered<BenchmarkCubit>()
+            ? getIt<BenchmarkCubit>(param1: loader)
+            : BenchmarkCubit(loader);
+        return cubit..refresh();
+      },
       child: BlocBuilder<BenchmarkCubit, BenchmarkHistory?>(
         builder: (context, history) => _chart(
           context,

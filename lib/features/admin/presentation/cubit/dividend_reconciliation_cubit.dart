@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_dividen
 import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 
 enum DividendReconciliationStatus {
   idle,
@@ -77,6 +78,7 @@ final class DividendReconciliationState extends Equatable {
   ];
 }
 
+@injectable
 final class DividendReconciliationCubit
     extends Cubit<DividendReconciliationState> {
   DividendReconciliationCubit(this._repository)

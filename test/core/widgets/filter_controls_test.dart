@@ -3,11 +3,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/ledger_date_range.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   for (final scale in [1.0, 2.0]) {
     testWidgets('Atalhos do extrato refletem as duas datas com escala $scale', (

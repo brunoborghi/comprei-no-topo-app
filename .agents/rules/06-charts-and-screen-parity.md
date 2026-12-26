@@ -1,6 +1,6 @@
 ---
 name: charts-and-screen-parity
-description: Regras obrigatórias para gráficos TradingView Lightweight Charts v5 (local offline em Android/iOS/Web), Syncfusion Charts (paridade Recharts) e paridade tela-a-tela consultando openspec/_web_ref/src/.
+description: Regras obrigatórias para gráficos TradingView Lightweight Charts v5 (local offline em Android/iOS/Web), fl_chart para gráficos analíticos (paridade Recharts) e paridade tela-a-tela consultando openspec/_web_ref/src/.
 ---
 
 # Regra 06 — Gráficos Institucionais & Paridade Tela-a-Tela
@@ -26,25 +26,25 @@ description: Regras obrigatórias para gráficos TradingView Lightweight Charts 
 
 ---
 
-## 2. Gráficos Analíticos: `syncfusion_flutter_charts` (Paridade 1:1 com Recharts)
+## 2. Gráficos Analíticos: `fl_chart` (Paridade com Recharts)
 
-Substitua `fl_chart` por **`syncfusion_flutter_charts`** em todos os gráficos analíticos, seguindo `openspec/antigravity/reference/cnt_analytical_charts.dart`:
+Use **`fl_chart`** encapsulado em `lib/core/widgets/cnt_analytical_charts.dart` para todos os gráficos analíticos (com `duration: Duration.zero` em gráficos reativos e sempre envolvido em `RepaintBoundary`):
 
-| Tela / Gráfico | Web (Recharts) | Flutter (`syncfusion_flutter_charts`) |
+| Tela / Gráfico | Web (Recharts) | Flutter (`fl_chart`) |
 | :--- | :--- | :--- |
-| Visão Geral — Evolução Patrimonial | `AreaChart` roxo `#A78BFA` + gradiente `#8B5CF6` + linha tracejada aplicada | `SfCartesianChart` com `SplineAreaSeries` + `SplineSeries(dashArray: [5,5])` + `TrackballBehavior` |
-| Visão Geral — Comparativo Benchmarks | `LineChart` multi-série (`CDI`, `IPCA`, `IBOV`, `IFIX`, `S&P 500`) | `SfCartesianChart` com múltiplas `SplineSeries` usando `CntColors.benchmark*` |
-| Visão Geral — Alocação Donut | SVG donut fino `16px` + hover `20px` + texto central | `SfCircularChart` + `DoughnutSeries(innerRadius: '78%', explode: true)` + `Stack` central |
-| Proventos — Mensal Empilhado & Anual | `BarChart` empilhado clicável por classe/ano | `SfCartesianChart` com `StackedColumnSeries` / `ColumnSeries` + `SelectionBehavior` |
-| Meus Ativos — Receita/Lucro & Proventos | `BarChart` no Raio-X do ativo | `SfCartesianChart` com `ColumnSeries` arredondado no topo (`borderRadius: BorderRadius.vertical(top: Radius.circular(6))`) |
-| Notícias & Focus BCB — Histórico Selic/IPCA | `LineChart` multi-indicador | `SfCartesianChart` com `LineSeries` + `TrackballBehavior` |
-| Simulador FIRE — Projeção Patrimonial | `AreaChart` composto cenários | `SfCartesianChart` com `SplineAreaSeries` + `TrackballBehavior` |
+| Visão Geral — Evolução Patrimonial | `AreaChart` roxo `#A78BFA` + gradiente `#8B5CF6` + linha tracejada aplicada | `LineChart` com `LineChartBarData` + `BarAreaData` gradiente + linha tracejada `dashArray: [5, 5]` + `LineTouchData` |
+| Visão Geral — Comparativo Benchmarks | `LineChart` multi-série (`CDI`, `IPCA`, `IBOV`, `IFIX`, `S&P 500`) | `LineChart` multi-série usando `CntColors.benchmark*` |
+| Visão Geral — Alocação Donut | SVG donut fino `16px` + hover `20px` + texto central | `PieChart` com `centerSpaceRadius` + `PieTouchData` + `Stack` central |
+| Proventos — Mensal Empilhado & Anual | `BarChart` empilhado clicável por classe/ano | `BarChart` com `BarChartGroupData` / `BarChartRodStackItem` + `BarTouchData` |
+| Meus Ativos — Receita/Lucro & Proventos | `BarChart` no Raio-X do ativo | `BarChart` com barras arredondadas no topo (`BorderRadius.vertical(top: Radius.circular(6))`) |
+| Notícias & Focus BCB — Histórico Selic/IPCA | `LineChart` multi-indicador | `LineChart` multi-série + `LineTouchData` |
+| Simulador FIRE — Projeção Patrimonial | `AreaChart` composto cenários | `LineChart` com `BarAreaData` + `LineTouchData` e `duration: Duration.zero` |
 
-**Estilização obrigatória em TODOS os `SfCartesianChart`:**
-- `plotAreaBorderWidth: 0` (nunca moldura fechada)
+**Estilização obrigatória em TODOS os gráficos `fl_chart`:**
+- `FlBorderData(show: false)` (nunca moldura fechada)
 - Eixo X sem linha de eixo, sem ticks, sem grade vertical
 - Eixo Y sem linha de eixo, sem ticks, grade horizontal tracejada `[3, 4]` com `cnt.borderSubtle`
-- Tooltip via `TrackballBehavior` com fundo `cnt.elevated` (`#241C3B`), borda `1px cnt.borderStrong`, texto `12px tabular`
+- Tooltip via `LineTouchTooltipData` / `BarTouchTooltipData` com fundo `cnt.elevated`, borda `1px cnt.borderStrong`, texto `12px IBM Plex Sans` com `FontFeature.tabularFigures()`
 
 ---
 

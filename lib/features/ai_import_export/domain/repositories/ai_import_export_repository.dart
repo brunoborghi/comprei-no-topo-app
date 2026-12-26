@@ -22,12 +22,13 @@ final class ParsedFileOutcome {
 }
 
 abstract interface class AiImportExportRepository {
-  Future<Result<AiStatusEntity>> fetchAiStatus();
+  Future<Result<AiStatusEntity>> fetchAiStatus({Future<void>? cancelled});
 
   Future<Result<AiAssetAnalysisEntity>> analyzeAsset({
     required PortfolioAssetEntity asset,
     Map<String, dynamic>? valuation,
     bool forceRefresh = false,
+    Future<void>? cancelled,
   });
 
   Future<Result<AiMarketBriefingEntity>> generateMarketBriefing({
@@ -36,6 +37,7 @@ abstract interface class AiImportExportRepository {
     required List<String> headlines,
     required List<Map<String, dynamic>> focus,
     bool forceRefresh = false,
+    Future<void>? cancelled,
   });
 
   Future<Result<ParsedFileOutcome>> parseLocalFile({
@@ -47,6 +49,7 @@ abstract interface class AiImportExportRepository {
     required String fileName,
     required String fileType,
     required List<ParsedSheetData> sheets,
+    Future<void>? cancelled,
   });
 
   Future<Result<String>> exportPortfolio({

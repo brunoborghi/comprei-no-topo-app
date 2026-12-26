@@ -1,11 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/benchmark_history.dart';
 
 /// null during a refresh. Failures leave the local CDI and IPCA available.
+@injectable
 class BenchmarkCubit extends Cubit<BenchmarkHistory?> {
-  BenchmarkCubit(this._load) : super(const {});
-  final Future<BenchmarkHistory> Function() _load;
+  BenchmarkCubit(@factoryParam this._load) : super(const {});
+  final BenchmarkHistoryCallback _load;
 
   Future<void> refresh() async {
     if (state == null || isClosed) return;

@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/security_val
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield_curve_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
-import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_preferences_usecase.dart';
@@ -58,11 +57,6 @@ abstract class RegisterModule {
   SignInWithGoogleUseCase provideSignInWithGoogleUseCase(
     AuthRepository repository,
   ) => SignInWithGoogleUseCase(repository);
-
-  @lazySingleton
-  ContinueAsGuestUseCase provideContinueAsGuestUseCase(
-    AuthRepository repository,
-  ) => ContinueAsGuestUseCase(repository);
 
   @lazySingleton
   SignOutUseCase provideSignOutUseCase(AuthRepository repository) =>

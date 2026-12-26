@@ -6,22 +6,22 @@
 
 ## 1. As 6 Leis de Performance 60 FPS (Flutter Web + Mobile)
 
-### Lei P1 — Syncfusion Charts: `animationDuration: 0` em gráficos reativos
-- O `syncfusion_flutter_charts` usa `animationDuration: 1500` ms por padrão — a cada `setState`, filtro ou arraste de slider, o gráfico redesenha uma animação de 1,5s travando o navegador (CanvasKit) e o mobile.
+### Lei P1 — `fl_chart`: `duration: Duration.zero` em gráficos reativos
+- Animações longas em cada `setState`, filtro ou arraste de slider travam o navegador (CanvasKit) e o mobile.
 - **Obrigatório:**
-  - Gráficos reativos (Simulador FIRE, filtros de período em Proventos, evolução patrimonial filtrável, gráficos em tabs): **`animationDuration: 0`** em TODAS as `series`.
-  - Gráficos estáticos de carga inicial única: máximo **`animationDuration: 250`**.
-  - Envolver TODO `SfCartesianChart` e `SfCircularChart` em **`RepaintBoundary`**.
+  - Gráficos reativos (Simulador FIRE, filtros de período em Proventos, evolução patrimonial filtrável, gráficos em tabs): **`duration: Duration.zero`** em `LineChart` / `BarChart` / `PieChart`.
+  - Gráficos estáticos de carga inicial única: máximo **`duration: Duration(milliseconds: 250)`**.
+  - Envolver TODO `LineChart`, `BarChart` e `PieChart` em **`RepaintBoundary`**.
   - Formatar eixo Y sempre em **uma única linha** (`100k`, `R$ 100k`, `R$ 400`) — nunca deixar quebrar em duas linhas (`R$\n100 mil`).
 
-### Lei P2 — ZERO `GoogleFonts.*()` dentro de `Widget.build()`
-- Chamar `GoogleFonts.ibmPlexSans(...)` ou `GoogleFonts.ibmPlexMono(...)` dentro de `build()` (especialmente em tabelas, listas de notícias, cards e células) cria objetos `TextStyle` e consulta o registro de fontes centenas de vezes por segundo.
+### Lei P2 — Fontes locais `IBM Plex Sans` pré-computadas (ZERO font fetching em runtime)
+- O app empacota localmente `IBM Plex Sans` (pesos 300–700) e `IBM Plex Mono` em `assets/fonts/` (sem dependência de `google_fonts`).
 - **Obrigatório:**
-  - Pré-computar `ThemeData` (cacheado em `CntTheme.dark()` / `CntTheme.light()`) e expor todos os estilos pelo `ThemeExtension<CntTextStyles>` (`context.cntText`), definido em `openspec/antigravity/reference/cnt_design_system.dart`.
+  - Pré-computar `ThemeData` (cacheado em `CntTheme.dark()` / `CntTheme.light()`) e expor todos os estilos pelo `ThemeExtension<CntTextStyles>` (`context.cntText`), usando `IBM Plex Sans` + `FontFeature.tabularFigures()` em todos os KPIs, tabelas, moedas e legendas.
   - Dentro de qualquer `Widget.build()`, usar apenas `context.cntText.*` (ou `.copyWith(color: ...)`).
 
 ### Lei P3 — Isolamento Cirúrgico de Rebuilds (`BlocSelector` & `ValueNotifier`)
-- **NUNCA** colocar um `BlocBuilder` no topo de uma página inteira que reconstrua gráficos Syncfusion ou o `HtmlElementView` / `WebViewWidget` do TradingView quando:
+- **NUNCA** colocar um `BlocBuilder` no topo de uma página inteira que reconstrua gráficos `fl_chart` ou o `HtmlElementView` / `WebViewWidget` do TradingView quando:
   - o cronômetro `Ao vivo (15s)` faz tick de 1 em 1 segundo;
   - o mouse faz hover nos candles (barra OHLCV + RSI);
   - o usuário alterna modo privacidade ou digita na busca.
@@ -33,7 +33,7 @@
 ### Lei P4 — Sliders sem Lag (Simulador FIRE & Filtros)
 - **NUNCA** disparar `context.read<FireBloc>().add(...)` dentro de `Slider.onChanged` (dispara 60 eventos/segundo e trava tudo).
 - **Obrigatório:**
-  - Manter os valores de arraste em `ValueNotifier<FireParams>` local (ou `StatefulWidget` enxuto) para resposta instantânea do thumb e recálculo puro em memória (com `animationDuration: 0` no gráfico).
+  - Manter os valores de arraste em `ValueNotifier<FireParams>` local (ou `StatefulWidget` enxuto) para resposta instantânea do thumb e recálculo puro em memória (com `duration: Duration.zero` no gráfico `fl_chart`).
   - Persistir/sincronizar no `Bloc` apenas em **`onChangeEnd`** (ou com debounce de 150ms).
 
 ### Lei P5 — TradingView `HtmlElementView` / `WebView` + Overlay Guard no Web
@@ -45,7 +45,7 @@
 ### Lei P6 — Virtualização de Listas & Lazy Tabs
 - Listas com 6+ itens (Ativos, Proventos/Extrato, Notícias, Screener, FIIs, Número Mágico, Diagrama do Cerrado): usar **`ListView.builder` / `SliverList.builder` / `SliverGrid.builder`** (NUNCA `Column(children: items.map(...).toList())` com dezenas de cards).
 - **Navegação sem Mount Eager das 9 Telas:**
-  - Não montar todas as 9 páginas pesadas (incluindo TradingView + vários gráficos Syncfusion) simultaneamente no primeiro frame de inicialização.
+  - Não montar todas as 9 páginas pesadas (incluindo TradingView + vários gráficos `fl_chart`) simultaneamente no primeiro frame de inicialização.
   - Usar lazy-mounting nas branches do `StatefulShellRoute` (montar cada aba apenas na primeira visita e preservar estado depois com `AutomaticKeepAliveClientMixin` apenas onde faz sentido, destruindo/pausando timers quando fora de foco).
 
 ---
@@ -63,8 +63,8 @@
    - Lista de `Número Mágico` no `Simulador FIRE`: grid de **2 a 3 colunas** em desktop (`LayoutBuilder` / `SliverGrid`) em vez de linhas únicas esticadas em 1800px.
 3. **Header Único (Sem Toolbar Duplicada):**
    - Em `Visão Geral`, as ações globais (`Buscar ⌘K`, `Cotações`, `Privacidade`, `+ Lançar`) vivem **exclusivamente na barra superior (`CntTopBar`)**. Nunca duplicar uma segunda fileira de botões `Atualizar` / `Importar` / `+ Novo lançamento` abaixo do header.
-4. **Barras de Gráficos Legíveis (Syncfusion):**
-   - `StackedColumnSeries` / `ColumnSeries` em `Proventos e Extrato`: usar **`width: 0.58`** e **`spacing: 0.1`**, com cantos arredondados no topo (`BorderRadius.vertical(top: Radius.circular(6))`), para espessura idêntica ao Recharts web (nunca filetes finos verticais).
+4. **Barras de Gráficos Legíveis (`fl_chart`):**
+   - `BarChartRodData` em `Proventos e Extrato`: usar largura proporcional legível com cantos arredondados no topo (`BorderRadius.vertical(top: Radius.circular(6))`), nunca filetes finos verticais.
 
 ---
 
@@ -77,7 +77,7 @@
 - **Maiores altas & Maiores quedas:**
   - `Maiores altas` filtra estritamente `dailyChangePct > 0` ordenado decrescente (top 3).
   - `Maiores quedas` filtra estritamente `dailyChangePct < 0` ordenado crescente (top 3). Se nenhum ativo caiu no dia, exibir estado vazio neutro (`"Nenhum ativo em queda no pregão"`), **NUNCA** exibir ativos positivos verdes na coluna de quedas!
-- Filtro de período (`3M`, `6M`, `1A`, `Tudo`) recalcula a série de evolução patrimonial instantaneamente (`animationDuration: 0`).
+- Filtro de período (`3M`, `6M`, `1A`, `Tudo`) recalcula a série de evolução patrimonial instantaneamente (`duration: Duration.zero`).
 - Donut de Alocação interativo: tocar/clicar em fatia destaca o centro e filtra/navega para a classe.
 - Card **Resumo com IA**: botão `Gerar resumo` chama `/api/ai/portfolio-briefing` (Cloud Run) com estado de loading e exibição formatada.
 
@@ -150,7 +150,7 @@ Auditar **todos** os 11 requisitos interativos abaixo (ver `openspec/_web_ref/sr
 
 ### 3.8 `Simulador FIRE` (`openspec/_web_ref/src/views/FireView.tsx`)
 - Todos os KPIs e títulos sem clip no canto direito (`Meta FIRE: R$ 2,4 mi` legível por completo).
-- Sliders (`Aporte mensal`, `Rentabilidade real anual`, `Renda passiva alvo`, `Taxa de retirada SWR`) operando a 60 FPS via `ValueNotifier` local + `animationDuration: 0` no gráfico de projeção.
+- Sliders (`Aporte mensal`, `Rentabilidade real anual`, `Renda passiva alvo`, `Taxa de retirada SWR`) operando a 60 FPS via `ValueNotifier` local + `duration: Duration.zero` no gráfico de projeção.
 - **Número Mágico (Efeito Bola de Neve):** grid responsivo de **2 a 3 colunas** em desktop (`>= 1200px`), 2 colunas em tablet e 1 coluna em mobile — nunca linhas soltas de 1800px.
 
 ### 3.9 `Imposto de Renda` (`openspec/_web_ref/src/views/ImpostoRendaView.tsx`)

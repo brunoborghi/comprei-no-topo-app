@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -238,6 +239,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     on<SmartImportReset>((_, emit) {
       if (state is SmartImportApplyingBatch) return;
       _generation++;
+      _cancelAiRequest();
       emit(const SmartImportIdle());
     });
   }
@@ -255,6 +257,21 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   String? _owner;
   int? _revision;
   ImportCheckpoint? _checkpoint;
+  Completer<void>? _aiCancel;
+
+  void _cancelAiRequest() {
+    final pending = _aiCancel;
+    _aiCancel = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete();
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _cancelAiRequest();
+    return super.close();
+  }
 
   List<ImportPreviewRowEntity> _review(List<ImportPreviewRowEntity> rows) {
     final seen = <String>{};
@@ -713,15 +730,24 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     required Emitter<SmartImportState> emit,
   }) async {
     final version = _generation;
+    _cancelAiRequest();
+    final cancel = Completer<void>();
+    _aiCancel = cancel;
     emit(SmartImportAnalyzingWithAi(fileName));
 
     final aiResult = await _repository.analyzeImportWithAi(
       fileName: fileName,
       fileType: fileType,
       sheets: sheets,
+      cancelled: cancel.future,
     );
 
-    if (emit.isDone || version != _generation) return;
+    if (identical(_aiCancel, cancel)) {
+      _aiCancel = null;
+    }
+    if (emit.isDone || isClosed || cancel.isCompleted || version != _generation) {
+      return;
+    }
     aiResult.fold(
       onSuccess: (proposal) {
         final rows = _deduplicationService.buildPreviewRows(

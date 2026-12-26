@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +16,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Portfolio extends Mock implements PortfolioBloc {}
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   Future<void> host(
     WidgetTester tester,
     double width,

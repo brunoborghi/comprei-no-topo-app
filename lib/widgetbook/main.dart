@@ -21,13 +21,11 @@ import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  GoogleFonts.config.allowRuntimeFetching = false;
   await CatalogScope.ensureReady();
   runApp(const CatalogApp());
 }

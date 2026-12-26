@@ -40,7 +40,10 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       _onLiveQuotesRequested,
       transformer: droppable(),
     );
-    on<PortfolioTransactionRecorded>(_onTransactionRecorded);
+    on<PortfolioTransactionRecorded>(
+      _onTransactionRecorded,
+      transformer: droppable(),
+    );
     on<PortfolioUndoLastTransactionRequested>(
       _onUndoLastTransaction,
       transformer: droppable(),

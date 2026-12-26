@@ -1,11 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   for (final (width, scale) in [(720.0, 1.0), (320.0, 2.0)]) {
     testWidgets('Valor alinhado à direita sem cobrir a descrição em $width', (

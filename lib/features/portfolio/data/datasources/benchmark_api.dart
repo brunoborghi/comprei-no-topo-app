@@ -1,11 +1,14 @@
 import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/benchmark_history.dart';
 
-class BenchmarkApi {
+@LazySingleton(as: BenchmarkHistoryLoader)
+class BenchmarkApi implements BenchmarkHistoryLoader {
   const BenchmarkApi(this._dio);
   final Dio _dio;
 
+  @override
   Future<BenchmarkHistory> load(String owner) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/portfolio/benchmarks',

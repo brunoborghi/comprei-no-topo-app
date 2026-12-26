@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_dividend_entities.dart';
 import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
 
 abstract interface class AdminDividendRemoteDataSource {
   Future<AdminDividendDiagnosis> fetchSources(
@@ -20,6 +21,7 @@ abstract interface class AdminDividendRemoteDataSource {
   });
 }
 
+@LazySingleton(as: AdminDividendRemoteDataSource)
 final class AdminDividendRemoteDataSourceImpl
     implements AdminDividendRemoteDataSource {
   AdminDividendRemoteDataSourceImpl(this._dio);

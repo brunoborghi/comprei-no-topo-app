@@ -16,10 +16,6 @@ final class AuthSignInWithGoogleRequested extends AuthEvent {
   const AuthSignInWithGoogleRequested();
 }
 
-final class AuthContinueAsGuestRequested extends AuthEvent {
-  const AuthContinueAsGuestRequested();
-}
-
 final class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }

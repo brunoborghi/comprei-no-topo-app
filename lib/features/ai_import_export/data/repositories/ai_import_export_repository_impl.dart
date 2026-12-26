@@ -19,10 +19,24 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
   final Dio _dio;
   final LocalFileParserAndExporter _fileService;
 
+  CancelToken? _createCancelToken(Future<void>? cancelled) {
+    if (cancelled == null) return null;
+    final token = CancelToken();
+    cancelled.then((_) {
+      if (!token.isCancelled) {
+        token.cancel('Request cancelled');
+      }
+    });
+    return token;
+  }
+
   @override
-  Future<Result<AiStatusEntity>> fetchAiStatus() async {
+  Future<Result<AiStatusEntity>> fetchAiStatus({Future<void>? cancelled}) async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>('/api/ai/status');
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/ai/status',
+        cancelToken: _createCancelToken(cancelled),
+      );
       if (response.data == null) {
         return const Err(
           ServerFailure(message: 'Resposta vazia ao consultar status da IA.'),
@@ -41,10 +55,12 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     required PortfolioAssetEntity asset,
     Map<String, dynamic>? valuation,
     bool forceRefresh = false,
+    Future<void>? cancelled,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/ai/analyze-asset',
+        cancelToken: _createCancelToken(cancelled),
         options: DioClientFactory.aiRequestOptions(),
         data: <String, dynamic>{
           'ticker': asset.ticker,
@@ -75,10 +91,12 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     required List<String> headlines,
     required List<Map<String, dynamic>> focus,
     bool forceRefresh = false,
+    Future<void>? cancelled,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/ai/market-briefing',
+        cancelToken: _createCancelToken(cancelled),
         options: DioClientFactory.aiRequestOptions(),
         data: <String, dynamic>{
           'portfolioTickers': portfolioTickers,
@@ -122,6 +140,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     required String fileName,
     required String fileType,
     required List<ParsedSheetData> sheets,
+    Future<void>? cancelled,
   }) async {
     try {
       // Only the schema leaves the device. Restore names after mapping.
@@ -150,6 +169,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
 
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/ai/analyze-import',
+        cancelToken: _createCancelToken(cancelled),
         options: DioClientFactory.aiRequestOptions(),
         data: <String, dynamic>{
           'fileName': 'arquivo',

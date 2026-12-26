@@ -28,7 +28,7 @@ Execute este workflow antes de abrir PRs ou finalizar qualquer onda/mudança no 
 
 4. **Auditar paridade de UI & Tokens:**
    - Verifique ausência de cores hexadecimais hardcoded (`Color(0xFF...)`) fora de `lib/core/theme/`.
-   - Verifique que valores monetários em novas telas usam `PrivacyMaskText` e fonte tabular (`IBM Plex Mono` + `tabularFigures()`).
+   - Verifique que valores monetários em novas telas usam `PrivacyMaskText` e fonte tabular (`IBM Plex Sans` + `FontFeature.tabularFigures()`, nunca `IBM Plex Mono`).
 
 5. **Executar gates oficiais Flutter:**
    - Rode `flutter analyze` (exigir 0 issues).

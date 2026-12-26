@@ -568,6 +568,7 @@ void main() {
               fileName: any(named: 'fileName'),
               fileType: any(named: 'fileType'),
               sheets: any(named: 'sheets'),
+              cancelled: any(named: 'cancelled'),
             ),
           );
           await bloc.close();

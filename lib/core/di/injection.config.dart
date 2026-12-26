@@ -19,16 +19,20 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
     as _i149;
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart'
+    as _i951;
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart'
     as _i989;
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart'
     as _i690;
 import 'package:comprei_no_topo_app/features/admin/data/admin_dividend_remote_datasource.dart'
-    as _i1881;
+    as _i370;
 import 'package:comprei_no_topo_app/features/admin/data/repositories/admin_dividend_repository_impl.dart'
-    as _i1882;
+    as _i291;
 import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart'
-    as _i1883;
+    as _i389;
+import 'package:comprei_no_topo_app/features/admin/presentation/cubit/dividend_reconciliation_cubit.dart'
+    as _i236;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart'
     as _i80;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart'
@@ -63,8 +67,6 @@ import 'package:comprei_no_topo_app/features/auth/data/repositories/auth_reposit
     as _i1061;
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart'
     as _i186;
-import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart'
-    as _i220;
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart'
     as _i100;
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart'
@@ -115,6 +117,8 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_
     as _i1023;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart'
     as _i996;
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart'
+    as _i90;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
     as _i941;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart'
@@ -123,6 +127,8 @@ import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfoli
     as _i715;
 import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart'
     as _i227;
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart'
+    as _i797;
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
     as _i15;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart'
@@ -131,6 +137,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_tr
     as _i816;
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart'
     as _i990;
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/benchmark_cubit.dart'
+    as _i964;
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart'
     as _i22;
 import 'package:comprei_no_topo_app/features/risk_cerrado/data/repositories/cerrado_notes_repository_impl.dart'
@@ -233,12 +241,20 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1022.A11yCubit>(
       () => _i1022.A11yCubit(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i951.PageSizeCubit>(
+      () => _i951.PageSizeCubit(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i989.PrivacyCubit>(
       () => _i989.PrivacyCubit(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i690.ThemeCubit>(
       () => _i690.ThemeCubit(gh<_i460.SharedPreferences>()),
     );
+    gh.factoryParam<
+      _i964.BenchmarkCubit,
+      _i797.BenchmarkHistoryCallback,
+      dynamic
+    >((_load, _) => _i964.BenchmarkCubit(_load));
     gh.lazySingleton<_i361.Dio>(
       () => registerModule.provideDio(gh<_i59.FirebaseAuth>()),
     );
@@ -259,9 +275,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
         gh<_i974.FirebaseFirestore>(),
       ),
-    );
-    gh.factory<_i430.TaxReportCubit>(
-      () => _i430.TaxReportCubit(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i1063.MarketSnapshotsFirestoreDataSource>(
       () => _i1063.MarketSnapshotsFirestoreDataSource(
@@ -287,6 +300,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i941.PortfolioApiDataSource>(
       () => _i941.PortfolioApiDataSourceImpl(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i797.BenchmarkHistoryLoader>(
+      () => _i90.BenchmarkApi(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i996.PriceAlertsBloc>(
       () => _i996.PriceAlertsBloc(
         gh<_i277.LiveMarketRepository>(),
@@ -296,22 +312,20 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
-    gh.lazySingleton<_i1881.AdminDividendRemoteDataSource>(
-      () => _i1881.AdminDividendRemoteDataSourceImpl(gh<_i361.Dio>()),
-    );
-    gh.lazySingleton<_i1883.AdminDividendRepository>(
-      () => _i1882.AdminDividendRepositoryImpl(
-        gh<_i1881.AdminDividendRemoteDataSource>(),
-      ),
-    );
     gh.factory<_i963.RiskCerradoCubit>(
       () => _i963.RiskCerradoCubit(
         gh<_i410.RiskCerradoService>(),
         gh<_i23.CerradoNotesRepository>(),
       ),
     );
+    gh.factory<_i430.TaxReportCubit>(
+      () => _i430.TaxReportCubit(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i412.ApiHealthService>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i370.AdminDividendRemoteDataSource>(
+      () => _i370.AdminDividendRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
@@ -331,8 +345,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i722.CntApiAuthClient>(),
       ),
     );
-    gh.factory<_i635.ExploreCubit>(
-      () => _i635.ExploreCubit(gh<_i706.MarketQuotesRepository>(),gh<_i344.MarketIntelligenceRepository>()),
+    gh.lazySingleton<_i389.AdminDividendRepository>(
+      () => _i291.AdminDividendRepositoryImpl(
+        gh<_i370.AdminDividendRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i236.DividendReconciliationCubit>(
+      () => _i236.DividendReconciliationCubit(
+        gh<_i389.AdminDividendRepository>(),
+      ),
     );
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
@@ -371,11 +392,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i186.AuthRepository>(),
       ),
     );
-    gh.lazySingleton<_i220.ContinueAsGuestUseCase>(
-      () => registerModule.provideContinueAsGuestUseCase(
-        gh<_i186.AuthRepository>(),
-      ),
-    );
     gh.lazySingleton<_i630.SignOutUseCase>(
       () => registerModule.provideSignOutUseCase(gh<_i186.AuthRepository>()),
     );
@@ -393,6 +409,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i557.MarketSearchBloc>(
       () => _i557.MarketSearchBloc(gh<_i706.MarketQuotesRepository>()),
+    );
+    gh.factory<_i635.ExploreCubit>(
+      () => _i635.ExploreCubit(
+        gh<_i706.MarketQuotesRepository>(),
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
     );
     gh.factory<_i969.SmartImportBloc>(
       () => _i969.SmartImportBloc(
@@ -416,7 +438,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i669.AuthBloc(
         gh<_i186.AuthRepository>(),
         gh<_i100.SignInWithGoogleUseCase>(),
-        gh<_i220.ContinueAsGuestUseCase>(),
         gh<_i630.SignOutUseCase>(),
       ),
     );

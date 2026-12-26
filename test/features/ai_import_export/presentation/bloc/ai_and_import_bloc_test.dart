@@ -101,8 +101,10 @@ void main() {
       aiRepo = _MockAiRepo();
     });
 
-    test('troca de conta descarta briefing ainda em geração', () async {
+    test('troca de conta descarta briefing ainda em geração e cancela requisição', () async {
       final pending = Completer<void>();
+      Future<void>? capturedCancelled;
+      var cancelledTriggered = false;
       when(
         () => aiRepo.generateMarketBriefing(
           portfolioTickers: any(named: 'portfolioTickers'),
@@ -110,8 +112,11 @@ void main() {
           headlines: any(named: 'headlines'),
           focus: any(named: 'focus'),
           forceRefresh: any(named: 'forceRefresh'),
+          cancelled: any(named: 'cancelled'),
         ),
-      ).thenAnswer((_) async {
+      ).thenAnswer((invocation) async {
+        capturedCancelled = invocation.namedArguments[#cancelled] as Future<void>?;
+        capturedCancelled?.then((_) => cancelledTriggered = true);
         await pending.future;
         return Success(
           AiMarketBriefingEntity(
@@ -146,6 +151,8 @@ void main() {
       final closing = previous.close();
       pending.complete();
       await closing;
+      expect(capturedCancelled, isNotNull);
+      expect(cancelledTriggered, isTrue);
       expect(results.every((s) => s.briefing == null), isTrue);
       expect(next.state.briefing, isNull);
       await next.close();
@@ -161,6 +168,7 @@ void main() {
             headlines: any(named: 'headlines'),
             focus: any(named: 'focus'),
             forceRefresh: any(named: 'forceRefresh'),
+            cancelled: any(named: 'cancelled'),
           ),
         ).thenAnswer(
           (_) async => Success(
@@ -210,6 +218,7 @@ void main() {
             headlines: any(named: 'headlines'),
             focus: any(named: 'focus'),
             forceRefresh: any(named: 'forceRefresh'),
+            cancelled: any(named: 'cancelled'),
           ),
         ).thenAnswer((_) async => const Err(AiQuotaOrTimeoutFailure()));
         return AiAnalystBloc(aiRepo);
@@ -282,6 +291,7 @@ void main() {
             fileName: 'extrato.csv',
             fileType: 'csv',
             sheets: sheets,
+            cancelled: any(named: 'cancelled'),
           ),
         ).thenAnswer((_) async => const Err(AiQuotaOrTimeoutFailure()));
 

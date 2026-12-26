@@ -2,7 +2,9 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:comprei_no_topo_app/features/admin/data/admin_dividend_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_dividend_entities.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart';
+import 'package:injectable/injectable.dart';
 
+@LazySingleton(as: AdminDividendRepository)
 final class AdminDividendRepositoryImpl implements AdminDividendRepository {
   AdminDividendRepositoryImpl(this._datasource);
 

@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Persisted page size for lists that still paginate. Default is 10.
+@lazySingleton
 class PageSizeCubit extends Cubit<int> {
   PageSizeCubit(this._prefs) : super(read(_prefs));
 

@@ -6,8 +6,6 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
-import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
-import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
@@ -30,8 +28,6 @@ class _MockUser extends Mock implements User {}
 class _MockFirestore extends Mock implements FirebaseFirestore {}
 
 class _MockPrefs extends Mock implements SharedPreferences {}
-
-class _MockAuthRepository extends Mock implements AuthRepository {}
 
 class _MockMarketQuotesRepository extends Mock
     implements MarketQuotesRepository {}
@@ -354,15 +350,6 @@ void main() {
   });
 
   group('Login Gate & Dividends /api/market/events checks', () {
-    test('ContinueAsGuestUseCase is disabled by Login Gate', () async {
-      final useCase = ContinueAsGuestUseCase(_MockAuthRepository());
-      final result = await useCase();
-
-      expect(result, isA<Err>());
-      expect(result.failureOrNull, isA<AuthFailure>());
-      expect(result.failureOrNull?.code, 'GUEST_DISABLED');
-    });
-
     test('DividendsLedgerCubit fetches /api/market/events without inferring past ownership from current position', () async {
       final mockRepo = _MockMarketQuotesRepository();
       final now = DateTime.utc(2026, 12, 19);

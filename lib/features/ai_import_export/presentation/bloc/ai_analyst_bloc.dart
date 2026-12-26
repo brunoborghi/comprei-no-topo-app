@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
@@ -122,11 +124,40 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
   }
 
   final AiImportExportRepository _repository;
+  Completer<void>? _assetCancel;
+  Completer<void>? _briefingCancel;
+
+  void _cancelAssetRequest() {
+    final pending = _assetCancel;
+    _assetCancel = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete();
+    }
+  }
+
+  void _cancelBriefingRequest() {
+    final pending = _briefingCancel;
+    _briefingCancel = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete();
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _cancelAssetRequest();
+    _cancelBriefingRequest();
+    return super.close();
+  }
 
   Future<void> _onAssetAnalysisRequested(
     AiAssetAnalysisRequested event,
     Emitter<AiAnalystState> emit,
   ) async {
+    _cancelAssetRequest();
+    final cancel = Completer<void>();
+    _assetCancel = cancel;
+
     emit(
       state.copyWith(
         assetStatus: AiLoadStatus.loading,
@@ -138,9 +169,13 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       asset: event.asset,
       valuation: event.valuation,
       forceRefresh: event.forceRefresh,
+      cancelled: cancel.future,
     );
 
-    if (isClosed || emit.isDone) return;
+    if (identical(_assetCancel, cancel)) {
+      _assetCancel = null;
+    }
+    if (isClosed || emit.isDone || cancel.isCompleted) return;
     result.fold(
       onSuccess: (analysis) => emit(
         state.copyWith(
@@ -162,6 +197,10 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
     AiMarketBriefingRequested event,
     Emitter<AiAnalystState> emit,
   ) async {
+    _cancelBriefingRequest();
+    final cancel = Completer<void>();
+    _briefingCancel = cancel;
+
     emit(
       state.copyWith(
         briefingStatus: AiLoadStatus.loading,
@@ -175,9 +214,13 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       headlines: event.headlines,
       focus: event.focus,
       forceRefresh: event.forceRefresh,
+      cancelled: cancel.future,
     );
 
-    if (isClosed || emit.isDone) return;
+    if (identical(_briefingCancel, cancel)) {
+      _briefingCancel = null;
+    }
+    if (isClosed || emit.isDone || cancel.isCompleted) return;
     result.fold(
       onSuccess: (briefing) => emit(
         state.copyWith(

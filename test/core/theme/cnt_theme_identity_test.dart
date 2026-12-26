@@ -1,14 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
 
   test('light chrome is graphite and content text is not used on the sidebar', () {
     expect(CntColors.light.chrome, const Color(0xFF16141A));
