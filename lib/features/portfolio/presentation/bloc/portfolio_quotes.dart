@@ -255,7 +255,7 @@ final class PortfolioQuotes {
         onFailure: (_) {},
       );
     }
-    await _marketQuotesRepository.fetchCorporateEvents(tickers);
+    final events = await _marketQuotesRepository.fetchCorporateEvents(tickers);
 
     if (epoch != session.epoch || emit.isDone) return;
     final remaining = {...session.state.hydratingTickers}
@@ -263,6 +263,21 @@ final class PortfolioQuotes {
         (ticker) => tickers.contains(ticker) && (quotesLanded || profileLanded),
       );
     emit(session.state.copyWith(hydratingTickers: remaining));
+    final snapshot = session.state.snapshot;
+    final batch = events.dataOrNull;
+    final current =
+        session.state.isAuthenticated &&
+        snapshot.revision != null &&
+        snapshot.projectionRevision == snapshot.revision;
+    // A confirmed projection and a complete, empty event response need no
+    // financial command or second full read. Keep the legacy recovery path.
+    if (current &&
+        batch != null &&
+        batch.tickersCount == tickers.length &&
+        batch.totalEvents == 0 &&
+        batch.eventsByTicker.values.every((events) => events.isEmpty)) {
+      return;
+    }
     session.add(const PortfolioReconcileRequested(silent: true));
   }
 

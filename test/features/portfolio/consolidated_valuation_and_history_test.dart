@@ -159,6 +159,7 @@ void main() {
       when(
         () => dio.get<Map<String, dynamic>>(
           '/api/v1/portfolio',
+          queryParameters: const {'includeIncomeEvidence': true},
           options: any(named: 'options'),
         ),
       ).thenAnswer(

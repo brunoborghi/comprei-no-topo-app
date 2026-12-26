@@ -1399,96 +1399,120 @@ void main() {
     expect(find.text('Página 1 de 5'), findsOneWidget);
   });
 
-  blocTest<PortfolioBloc, PortfolioState>(
-    'hidrata ticker novo com cotação, perfil, eventos e reconcile',
-    build: () {
-      final portfolioRepo = _MockPortfolioRepository();
-      final marketRepo = _MockMarketQuotesRepository();
-      when(() => marketRepo.fetchQuotes(any())).thenAnswer(
-        (_) async => Success(
-          MarketQuotesBatchEntity(
-            quotes: {
-              'TAEE11': LiveQuoteEntity(
-                ticker: 'TAEE11',
-                price: 35,
-                changePct: 1.1,
-                currency: 'BRL',
-                source: 'brapi',
-                updatedAt: now,
-              ),
-            },
-            liveCount: 1,
-            requestedCount: 1,
-            fetchedAt: now,
+  for (final current in [false, true]) {
+    final portfolioRepo = _MockPortfolioRepository();
+    blocTest<PortfolioBloc, PortfolioState>(
+      current
+          ? 'hidrata ticker novo sem recarregar uma projeção atual sem eventos'
+          : 'hidrata ticker novo com cotação, perfil, eventos e reconcile',
+      build: () {
+        final marketRepo = _MockMarketQuotesRepository();
+        when(() => marketRepo.fetchQuotes(any())).thenAnswer(
+          (_) async => Success(
+            MarketQuotesBatchEntity(
+              quotes: {
+                'TAEE11': LiveQuoteEntity(
+                  ticker: 'TAEE11',
+                  price: 35,
+                  changePct: 1.1,
+                  currency: 'BRL',
+                  source: 'brapi',
+                  updatedAt: now,
+                ),
+              },
+              liveCount: 1,
+              requestedCount: 1,
+              fetchedAt: now,
+            ),
           ),
-        ),
-      );
-      when(() => marketRepo.fetchAssetProfile('TAEE11')).thenAnswer(
-        (_) async => Success(
-          DynamicAssetProfileEntity(
-            ticker: 'TAEE11',
-            name: 'Taesa',
-            assetClass: 'Ações BR',
-            sector: 'Energia',
-            exchange: 'B3',
-            currency: 'BRL',
-            price: 35,
-            sparkline: const [],
-            annualDps5y: const [],
-            fundamentals: const AssetFundamentalsEntity(),
-            events: const [],
-            source: 'brapi',
-            brapiEnhanced: false,
-            fetchedAt: now,
-            dy12m: 8.2,
+        );
+        when(() => marketRepo.fetchAssetProfile('TAEE11')).thenAnswer(
+          (_) async => Success(
+            DynamicAssetProfileEntity(
+              ticker: 'TAEE11',
+              name: 'Taesa',
+              assetClass: 'Ações BR',
+              sector: 'Energia',
+              exchange: 'B3',
+              currency: 'BRL',
+              price: 35,
+              sparkline: const [],
+              annualDps5y: const [],
+              fundamentals: const AssetFundamentalsEntity(),
+              events: const [],
+              source: 'brapi',
+              brapiEnhanced: false,
+              fetchedAt: now,
+              dy12m: 8.2,
+            ),
           ),
-        ),
-      );
-      when(() => marketRepo.fetchCorporateEvents(any())).thenAnswer(
-        (_) async => Success(
-          CorporateEventsBatchEntity(
-            eventsByTicker: const {},
-            tickersCount: 1,
-            totalEvents: 0,
-            range: '5y',
-            brapiTokenConfigured: true,
-            fetchedAt: now,
+        );
+        when(() => marketRepo.fetchCorporateEvents(any())).thenAnswer(
+          (_) async => Success(
+            CorporateEventsBatchEntity(
+              eventsByTicker: const {},
+              tickersCount: 1,
+              totalEvents: 0,
+              range: '5y',
+              brapiTokenConfigured: true,
+              fetchedAt: now,
+            ),
           ),
-        ),
-      );
-      when(
-        () => portfolioRepo.reconcilePortfolio(
-          ownerId: any(named: 'ownerId'),
-          isAuthenticated: any(named: 'isAuthenticated'),
-        ),
-      ).thenAnswer(
-        (_) async => Success(
-          PortfolioSnapshot(assets: [asset(ticker: 'TAEE11', dy12m: 8.2)]),
-        ),
-      );
-      return PortfolioBloc(
-        portfolioRepo,
-        marketRepo,
-        const PortfolioValuationService(),
-        RecordTransactionUseCase(
+        );
+        when(
+          () => portfolioRepo.reconcilePortfolio(
+            ownerId: any(named: 'ownerId'),
+            isAuthenticated: any(named: 'isAuthenticated'),
+          ),
+        ).thenAnswer(
+          (_) async => Success(
+            PortfolioSnapshot(assets: [asset(ticker: 'TAEE11', dy12m: 8.2)]),
+          ),
+        );
+        return PortfolioBloc(
           portfolioRepo,
+          marketRepo,
           const PortfolioValuationService(),
-          const CustomCurveEngine(),
+          RecordTransactionUseCase(
+            portfolioRepo,
+            const PortfolioValuationService(),
+            const CustomCurveEngine(),
+          ),
+          SaveClassTargetsUseCase(portfolioRepo),
+          PortfolioCommandCoordinator(),
+        );
+      },
+      seed: () => PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        ownerId: current ? 'owner' : 'guest',
+        isAuthenticated: current,
+        snapshot: PortfolioSnapshot(
+          revision: current ? 8 : null,
+          projectionRevision: current ? 8 : null,
+          assets: [asset(ticker: 'TAEE11')],
         ),
-        SaveClassTargetsUseCase(portfolioRepo),
-        PortfolioCommandCoordinator(),
-      );
-    },
-    seed: () => PortfolioState(
-      status: PortfolioLoadStatus.ready,
-      ownerId: 'guest',
-      snapshot: PortfolioSnapshot(assets: [asset(ticker: 'TAEE11')]),
-    ),
-    act: (bloc) =>
-        bloc.add(const PortfolioListedAssetsHydrationRequested(['TAEE11'])),
-    wait: const Duration(milliseconds: 50),
-    verify: (bloc) {
-      expect(bloc.state.hydratingTickers.contains('TAEE11'), isFalse);
-    },
-  );
+      ),
+      act: (bloc) =>
+          bloc.add(const PortfolioListedAssetsHydrationRequested(['TAEE11'])),
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) {
+        expect(bloc.state.hydratingTickers.contains('TAEE11'), isFalse);
+        if (current) {
+          verifyNever(
+            () => portfolioRepo.reconcilePortfolio(
+              ownerId: 'owner',
+              isAuthenticated: true,
+            ),
+          );
+        } else {
+          verify(
+            () => portfolioRepo.reconcilePortfolio(
+              ownerId: 'guest',
+              isAuthenticated: false,
+            ),
+          ).called(1);
+        }
+      },
+    );
+  }
 }

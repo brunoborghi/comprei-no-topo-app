@@ -77,6 +77,18 @@ function verifyRuntime(runtime,published,ref){
       assert.equal(runtime.routes[key],'AdminInvestor',key);
       continue;
     }
+    if(key==='GET /api/v1/portfolio'){
+      assert.equal(runtime.routes[key],'AllowlistedInvestor');
+      assert.deepEqual(candidate.parameters,[
+        {name:'includeIncomeEvidence',in:'query',schema:{type:'boolean'}},
+        {name:'returnsRevision',in:'query',schema:{type:'string'}}
+      ]);
+      const fields=runtime.schemas.PortfolioSnapshot.properties;
+      assert.deepEqual(fields.incomeEvidence.oneOf,[{type:'null'},{$ref:'#/components/schemas/IncomeEvidenceResponse'}]);
+      assert.deepEqual(fields.incomeEvidenceUnavailable.type,['null','boolean']);
+      assert.equal(candidate.responses[200].content['application/json'].schema.$ref,'#/components/schemas/PortfolioSnapshot');
+      delete candidate.parameters;
+    }
     if(expanded.has(key)){
       assert.ok(candidate.responses[200].content['application/json'].schema,key);
       for(const [status,response] of Object.entries(prior.responses)){

@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfoli
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('E01 · corpo v1 gerado pela API', () {
@@ -42,6 +43,29 @@ void main() {
       expect(history['^BVSP']!.returnsPct, {'2025-01': -1.25, '2025-02': 0.0});
       expect(history['IFIX']!.returnsPct, isEmpty);
     }, tags: 'integration');
+
+    test(
+      'E06 · a abertura autenticada inclui a evidência sem outra rota',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        Map<String, dynamic> sample(String file) =>
+            const bool.fromEnvironment('ACCEPTANCE_23')
+            ? jsonDecode(File('build/$file.json').readAsStringSync())
+                  as Map<String, dynamic>
+            : fixture(file);
+        final book = sample('23-http')['snapshot'] as Map<String, dynamic>;
+        final evidence = sample('financial')['evidence'];
+        final dio = client({
+          '/api/v1/portfolio': {...book, 'incomeEvidence': evidence},
+        });
+        final portfolio = await PortfolioApiDataSourceImpl(dio)
+            .fetchPortfolio(ownerId: book['ownerId'] as String);
+        expect(portfolio.returnReport!['incomeEvidence'], evidence);
+        expect(portfolio.revision, evidence['revision']);
+        expect(portfolio.returnReport!['incomeEvidenceUnavailable'], isNull);
+      },
+      tags: 'integration',
+    );
 
     for (final valid in [true, false]) {
       test('risco e evidências compatíveis com a revisão = $valid', () async {

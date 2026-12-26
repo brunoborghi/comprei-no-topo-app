@@ -36,14 +36,14 @@ final class DioClientFactory {
     );
 
     if (firebaseAuth != null || tokenProvider != null) {
-      dio.interceptors.add(
-        AuthBearerInterceptor(
-          dio: dio,
-          firebaseAuth: firebaseAuth,
-          tokenProvider: tokenProvider,
-          onForbidden: onForbidden,
-        ),
+      final auth = AuthBearerInterceptor(
+        dio: dio,
+        firebaseAuth: firebaseAuth,
+        tokenProvider: tokenProvider,
+        onForbidden: onForbidden,
       );
+      auth._session.bind(dio);
+      dio.interceptors.add(auth);
     }
     dio.interceptors.add(_ExponentialRetryInterceptor(dio: dio));
     return dio;

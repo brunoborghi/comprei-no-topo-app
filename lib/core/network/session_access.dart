@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// A geração distingue inclusive duas entradas consecutivas do mesmo titular.
 final class SessionAccess {
   static final _sessions = Expando<SessionAccess>();
+  static final _clients = Expando<SessionAccess>();
+  void bind(Dio client) => _clients[client] = this;
+  static int? generationOf(Dio client) => _clients[client]?.generation;
   static SessionAccess forAuth(FirebaseAuth auth) =>
       _sessions[auth] ??= SessionAccess();
 

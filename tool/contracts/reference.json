@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "3828da172143355469fcd961691e8e06050855c3491c1e05f8b5eca522e5e986",
+    "fieldsDigest": "b466b0ca959d290eeb8e90244cbeeef01bba9424f05bb0d112bd36c96486cad6",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -101,7 +101,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "7f14d5c954b7bb9a9d8acf28e0f86587982916d7dd45fdec878a464760a40747",
+    "runtimeDigest": "191be1102559c5633a965a258186c1ea9a6ad61be331926a5430cfbb719c9e1e",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -267,7 +267,7 @@
     "GET /api/v1/portfolio/fundamentals": "a660282bc45f189beb3f3877fa68b605c1cd9d92be0265e64fe8bebd6d16f868",
     "GET /api/v1/portfolio/income-evidence": "8c731e741149d9df126fa18bcd9cbdae13df8699d41d6061b5d80b81a413b9e9",
     "GET /api/v1/portfolio/benchmarks": "0b8ccabba1cba1103d6702c66933dc901c46b6f4b70a970078c0c11573813cce",
-    "GET /api/v1/portfolio": "02bc7ed31b5331cf347a4e450f2f1efc08d47f13d89321ba8d7f1a002352599f",
+    "GET /api/v1/portfolio": "689d35c99ae97d6151948b224b86e980be440297778f1d61593addd89ca06e68",
     "GET /api/v1/portfolio/operations/{operationId}": "5982eacc74fcbd28b14fff1abd91300297f621420a3ac540ec2cb19e62d8042e",
     "DELETE /api/v1/portfolio/operations/{operationId}": "5dafb2b8aef6545a1a9dd38c34f1bf3d71dbea2ed8bc3af499434ab5f2e6dce2",
     "POST /api/v1/portfolio/custom-products": "7c9cbb3c83667e3553e74a312e81118d01aa0ae9cbefd131da17b3a7412dd658",
@@ -369,7 +369,7 @@
     "IncomeBook": "f1a27fe8add109e33f1d09720c0544610b0432ccf5fc8652b0b5e1010f1e30d9",
     "ReturnSeries": "68b8a3d3e4e10f9c15d5dfdd07e15ea4dba71410cebe4e6fe89c0d7fa9e621e4",
     "ReturnReport": "d77883f09f6ec5005a7fcff6272cbf76eeeaa1a61710915906ac7828928d58ce",
-    "PortfolioSnapshot": "1b342efbb99d6ad2d766d26fac6124fbb4409a5098cb64786575531d8600cb0f",
+    "PortfolioSnapshot": "6e77c60cb8d8132a9aef52829f92fc355d62509c836bfb965235809667897a04",
     "UpdateAssetValuationRequest": "db6175eec55e17da6455fe746ebefd0b96bd9e230d759ffec5713b2ebe7f0267",
     "security": "47ca4209c48d439f138b57b6e5bb91f63a33f3ea3c28cd483ecd827bdf683b09",
     "schemes": "c2c2431058c10cb2745694b23e0262dffcdcb5426a927341f08c9746191a538c"

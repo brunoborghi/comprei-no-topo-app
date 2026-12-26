@@ -1,4 +1,8 @@
-# Contrato do Flutter · E05
+# Contrato do Flutter · E06
+
+Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entregar a evidência gerencial na própria resposta. O contrato mantém 84 rotas classificadas e o mesmo escopo de acesso. A captura reconhece os parâmetros opcionais `includeIncomeEvidence` e `returnsRevision`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
+
+## Base da E05
 
 A E05 tem 84 combinações de verbo, caminho e política, com 59 operações v1 candidatas. As 58 da referência publicada continuam protegidas. A rota adicional `POST /api/v1/portfolio/custom-products` exige `Idempotency-Key` e `X-Expected-Revision`. A resposta contém o recibo sem assinatura. O titular é definido pelo servidor. Os cabeçalhos também passam a ser obrigatórios nas escritas versionadas após a ativação explícita da API. Uma prévia de avaliação não grava.
 
@@ -27,7 +31,7 @@ flutter test --tags integration --file-reporter json:build/integration.json test
 node tool/contracts/check-reports.cjs build/unit.json build/integration.json
 ```
 
-O teste de integração usa os exemplos sintéticos revisados em `test/fixtures/e01`. Para testar uma nova captura, copiar `23-http.json`, `23-restore-2.json` e `23-restore-4.json` gerados pela suíte Recovery para `build` e acrescentar `--dart-define=ACCEPTANCE_23=true --dart-define=ACCEPTANCE_BACKUP=true`. O arquivo `financial.json` é produzido por FinancialContractTests da API. Usar somente exemplos sintéticos.
+O teste de integração usa os exemplos sintéticos revisados em `test/fixtures/e01`. Para testar uma nova captura, copiar `financial.json` da suíte unitária e `23-http.json`, `23-restore-2.json` e `23-restore-4.json` gerados pela suíte Recovery para `build` e acrescentar `--dart-define=ACCEPTANCE_23=true --dart-define=ACCEPTANCE_BACKUP=true`. O arquivo `financial.json` é produzido por FinancialContractTests da API. A suíte de integração exige seis testes aprovados. Usar somente exemplos sintéticos.
 
 ## Revisão conjunta
 

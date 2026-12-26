@@ -2,6 +2,10 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_pr
 
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
+
+import 'portfolio_lock.dart';
+
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
     show ImportCheckpoint, ImportWindow;
 
@@ -47,7 +51,10 @@ final class PortfolioResetApiResponse {
 }
 
 abstract interface class PortfolioApiDataSource {
-  Future<PortfolioSnapshot> fetchPortfolio({String? ownerId});
+  Future<PortfolioSnapshot> fetchPortfolio({
+    String? ownerId,
+    bool forSubscription = false,
+  });
   Future<PortfolioTransactionEntity> addTransaction(
     PortfolioTransactionEntity transaction,
   );
@@ -85,6 +92,13 @@ abstract interface class PortfolioApiDataSource {
   });
 }
 
+typedef _ReadKey = ({
+  String owner,
+  int? generation,
+  (int?, int?, int?, int) stamp,
+  bool subscription,
+});
+
 @LazySingleton(as: PortfolioApiDataSource)
 class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   PortfolioApiDataSourceImpl(this._dio);
@@ -92,15 +106,63 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   final Dio _dio;
   late final _operations = PortfolioOperations(_dio);
 
+  final _reads = <_ReadKey, Future<PortfolioSnapshot>>{};
+
   @override
-  Future<PortfolioSnapshot> fetchPortfolio({String? ownerId}) async {
-    final pending = ownerId == null ? null : await _operations.resolve(ownerId);
+  Future<PortfolioSnapshot> fetchPortfolio({
+    String? ownerId,
+    bool forSubscription = false,
+  }) {
+    if (ownerId == null) return _fetch(null);
+    final key = (
+      owner: ownerId,
+      generation: SessionAccess.generationOf(_dio),
+      stamp: _operations.readStamp(ownerId),
+      subscription: forSubscription,
+    );
+    // Coalesce before entering the Web Lock. Confirmations already own it.
+    return _reads.putIfAbsent(key, () {
+      final result = forSubscription
+          ? withPortfolioLock(ownerId, () => _fetch(key))
+          : _fetch(key);
+      return result.whenComplete(() {
+        _reads.remove(key);
+      });
+    });
+  }
+
+  void _checkRead(_ReadKey? key, {bool settled = false}) {
+    if (key == null) return;
+    if (SessionAccess.generationOf(_dio) != key.generation ||
+        (!settled && _operations.readStamp(key.owner) != key.stamp)) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/api/v1/portfolio'),
+        type: DioExceptionType.cancel,
+        message: 'Sessão ou revisão alterada.',
+      );
+    }
+  }
+
+  Future<PortfolioSnapshot> _fetch(_ReadKey? key) async {
+    _checkRead(key);
+    final ownerId = key?.owner;
+    final pending = ownerId == null
+        ? null
+        : await _operations.resolve(ownerId, generation: key?.generation);
+    _checkRead(key);
+    final extra = <String, dynamic>{
+      'expectedOwnerId': ?ownerId,
+      'sessionGeneration': ?key?.generation,
+      'skipAutomaticRetry': true,
+    };
     final res = ownerId == null
         ? await _dio.get<Map<String, dynamic>>('/api/v1/portfolio')
         : await _dio.get<Map<String, dynamic>>(
             '/api/v1/portfolio',
-            options: Options(extra: {'expectedOwnerId': ownerId}),
+            queryParameters: const {'includeIncomeEvidence': true},
+            options: Options(extra: extra),
           );
+    _checkRead(key);
     final data = res.data;
     if (data == null ||
         data['assets'] is! List ||
@@ -121,27 +183,41 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       throw const FormatException('Dados de outra conta na carteira.');
     }
     final report = snapshot.returnReport;
-    if (report != null && data['coverage']?['revision'] != null) {
-      try {
-        final response = await _dio.get<Map<String, dynamic>>(
-          '/api/v1/portfolio/income-evidence',
-          options: Options(
-            extra: {'expectedOwnerId': ?ownerId},
-            receiveTimeout: const Duration(seconds: 5),
-          ),
-        );
-        final body = response.data;
-        if (body != null &&
-            body['managementOnly'] == true &&
-            body['revision'] == data['coverage']['revision'] &&
-            body['evidence'] is List &&
-            body['contributions'] is List) {
-          report['incomeEvidence'] = body;
-        } else {
-          report['incomeEvidenceUnavailable'] = true;
+    // Only the validated evidence contract can populate these fields.
+    report?.remove('incomeEvidence');
+    report?.remove('incomeEvidenceUnavailable');
+    if (report != null && snapshot.revision != null) {
+      Object? body = data['incomeEvidence'];
+      // Older hosts ignore the opt-in. Only absence of both keys means legacy.
+      if (!data.containsKey('incomeEvidence') &&
+          !data.containsKey('incomeEvidenceUnavailable')) {
+        try {
+          final response = await _dio.get<Map<String, dynamic>>(
+            '/api/v1/portfolio/income-evidence',
+            options: Options(
+              extra: extra,
+              receiveTimeout: const Duration(seconds: 5),
+            ),
+          );
+          body = response.data;
+        } on DioException catch (error) {
+          if (error.type == DioExceptionType.cancel ||
+              error.response?.statusCode == 401 ||
+              error.response?.statusCode == 403) {
+            rethrow;
+          }
         }
-      } on DioException catch (error) {
-        if (error.type == DioExceptionType.cancel) rethrow;
+      }
+      _checkRead(key);
+      if (data['incomeEvidenceUnavailable'] != true &&
+          body is Map<String, dynamic> &&
+          body['managementOnly'] == true &&
+          body['revision'] is int &&
+          body['revision'] == snapshot.revision &&
+          body['evidence'] is List &&
+          body['contributions'] is List) {
+        report['incomeEvidence'] = body;
+      } else {
         report['incomeEvidenceUnavailable'] = true;
       }
     }
@@ -155,6 +231,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       tickers: snapshot.assets.map((a) => a.ticker).toSet(),
       targetRevision: snapshot.targetRevision,
     );
+    _checkRead(key, settled: true);
     return snapshot.copyWith(recoveredOperation: recovered);
   }
 

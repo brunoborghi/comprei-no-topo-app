@@ -1011,6 +1011,7 @@ paths:
       operationId: getPortfolioV1
       parameters:
         - { name: returnsRevision, in: query, schema: { type: string }, description: Seleciona a série atual ou a anterior disponível sem alterar o livro }
+        - { name: includeIncomeEvidence, in: query, schema: { type: boolean, default: false }, description: Inclui a evidência gerencial da mesma carteira e da série selecionada em uma única leitura. }
       tags: [Carteira]
       summary: Retorna o snapshot consolidado da carteira do investidor autenticado
       responses:
@@ -3437,6 +3438,13 @@ components:
         classTargets: { type: object, additionalProperties: { type: number } }
         exportedAt: { type: string, format: date-time }
         coverage: { $ref: '#/components/schemas/PortfolioCoverage' }
+        incomeEvidence:
+          $ref: '#/components/schemas/IncomeEvidenceResponse'
+          description: Somente gerencial. Exige managementOnly verdadeiro e revision igual a coverage.revision.
+        incomeEvidenceUnavailable:
+          type: boolean
+          const: true
+          description: Fonte gerencial indisponível. Exclusivo com incomeEvidence. Não interpretar como renda zero.
         risk:
           oneOf:
             - { $ref: '#/components/schemas/RiskReport' }

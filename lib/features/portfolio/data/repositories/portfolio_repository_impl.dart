@@ -2,7 +2,6 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -29,9 +28,9 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       yield* _localDataSource.watchLocalSnapshot();
       return;
     }
-    yield await withPortfolioLock(
-      ownerId,
-      () => _apiDataSource.fetchPortfolio(ownerId: ownerId),
+    yield await _apiDataSource.fetchPortfolio(
+      ownerId: ownerId,
+      forSubscription: true,
     );
   }
 
