@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_tax_report.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -21,6 +24,25 @@ final GetIt getIt = GetIt.instance;
 )
 Future<void> configureDependencies() async {
   await getIt.init();
+  getIt.registerFactory<TaxReportBloc>(() {
+    final auth = getIt<FirebaseAuth>();
+    final owner = auth.currentUser?.uid;
+    final session = SessionAccess.forAuth(auth);
+    final generation = session.generation;
+    return TaxReportBloc(
+      QueryTaxReport(
+        DioTaxReportRepository(
+          getIt<Dio>(),
+          ownerId: owner,
+          generation: generation,
+          active: () =>
+              auth.currentUser?.uid == owner &&
+              session.allows(owner, generation),
+        ),
+      ),
+      sessionEnded: session.cancel.whenCancel.asStream(),
+    );
+  });
   getIt.registerFactory<LedgerBloc>(() {
     final auth = getIt<FirebaseAuth>();
     final owner = auth.currentUser?.uid;

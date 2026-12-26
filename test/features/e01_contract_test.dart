@@ -4,9 +4,12 @@ import 'dart:io';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'tax_response.dart';
 
 void main() {
   group('E01 · corpo v1 gerado pela API', () {
@@ -33,6 +36,36 @@ void main() {
       );
       return dio;
     }
+
+    test(
+      'E07 · relatório parcial e modelo da API usam a mesma revisão',
+      () async {
+        final payload = const bool.fromEnvironment('ACCEPTANCE_23')
+            ? jsonDecode(File('build/financial.json').readAsStringSync())
+                  as Map<String, dynamic>
+            : fixture('financial');
+        final bloc = taxBloc((request) async {
+          expect(request.path, '/api/v1/portfolio/tax-report');
+          expect(request.queryParameters['year'], 2026);
+          return payload['tax'] as TaxData;
+        });
+        addTearDown(bloc.close);
+        final state = await requestTax(
+          bloc,
+          const TaxReportRequested(year: 2026, revision: 19),
+        );
+        final report = state.report!;
+        expect(report.asOf, DateTime.utc(2026, 3, 12));
+        expect(report.exercise, 2027);
+        expect(report.fields['calendar'], hasLength(3));
+        final template = jsonDecode(
+          report.fields['reconciliationTemplate'] as String,
+        );
+        expect(template['revision'], report.revision);
+        expect(template['year'], report.year);
+      },
+      tags: 'integration',
+    );
 
     test('retornos preservam percentuais, moeda, zero e mês ausente', () async {
       final dio = client({

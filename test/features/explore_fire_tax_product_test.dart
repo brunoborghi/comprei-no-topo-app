@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show DioException;
 import 'dart:async';
 
 import 'tax_response.dart';
@@ -13,7 +14,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
@@ -615,10 +616,10 @@ void main() {
     PortfolioLoadStatus load = PortfolioLoadStatus.ready,
     required List<PortfolioTransactionEntity> transactions,
   }) async {
-    if (getIt.isRegistered<TaxReportCubit>()) {
-      await getIt.unregister<TaxReportCubit>();
+    if (getIt.isRegistered<TaxReportBloc>()) {
+      await getIt.unregister<TaxReportBloc>();
     }
-    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
+    getIt.registerFactory<TaxReportBloc>(() => taxResponse());
 
     final portfolio = _MockPortfolioBloc();
     when(() => portfolio.state).thenReturn(
@@ -677,20 +678,26 @@ void main() {
     'IR descarta resposta anterior e não reutiliza dados após falha',
     () async {
       final lateResult = Completer<TaxData>();
-      final cubit = TaxReportCubit.withReader((year) async {
-        if (year == 2024) return lateResult.future;
-        if (year == 2023) throw Exception();
-        return {'year': year};
+      final started = Completer<void>();
+      final bloc = taxBloc((request) async {
+        final year = request.queryParameters['year'] as int;
+        if (year == 2024) {
+          started.complete();
+          return lateResult.future;
+        }
+        if (year == 2023) throw DioException(requestOptions: request);
+        return taxPayload(year);
       });
-      final pending = cubit.load(2024);
-      await cubit.load(2025);
-      lateResult.complete({'year': 2024});
-      await pending;
-      expect(cubit.state.report?['year'], 2025);
-      await cubit.load(2023);
-      expect(cubit.state.failed, isTrue);
-      expect(cubit.state.report, isNull);
-      await cubit.close();
+      addTearDown(bloc.close);
+      bloc.add(const TaxReportRequested(year: 2024));
+      await started.future;
+      await requestTax(bloc, const TaxReportRequested(year: 2025));
+      lateResult.complete(taxPayload(2024));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.report?.year, 2025);
+      await requestTax(bloc, const TaxReportRequested(year: 2023));
+      expect(bloc.state.failed, isTrue);
+      expect(bloc.state.report, isNull);
     },
   );
 }

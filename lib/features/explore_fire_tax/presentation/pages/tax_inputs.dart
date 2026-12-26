@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../cubit/tax_report_cubit.dart';
+import 'tax_data.dart';
 import 'tax_draft.dart';
 
 /// Detached edit buffer. A cancelled drawer never mutates the loaded report.

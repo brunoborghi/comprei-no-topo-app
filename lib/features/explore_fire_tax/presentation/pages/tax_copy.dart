@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 
-import '../cubit/tax_report_cubit.dart';
+import 'tax_data.dart';
 
 /// Original descriptions, following the fields in the Receita Federal manual.
 /// The same data feeds the PDF and the on-device editor. Never parse labels,

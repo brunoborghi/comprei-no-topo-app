@@ -7,7 +7,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -63,10 +63,10 @@ void main() {
     getIt.registerFactory<FireSimulatorCubit>(
       () => FireSimulatorCubit(getIt<FireProjectionService>()),
     );
-    if (getIt.isRegistered<TaxReportCubit>()) {
-      await getIt.unregister<TaxReportCubit>();
+    if (getIt.isRegistered<TaxReportBloc>()) {
+      await getIt.unregister<TaxReportBloc>();
     }
-    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
+    getIt.registerFactory<TaxReportBloc>(() => taxResponse());
   }
 
   testWidgets('Risco, FIRE e IR voltam para Visão Geral e IR usa cntText', (

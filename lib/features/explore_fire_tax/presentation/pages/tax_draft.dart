@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../cubit/tax_report_cubit.dart';
+import 'tax_data.dart';
 
 typedef _Key = (String, String, String);
 

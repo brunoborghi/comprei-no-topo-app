@@ -11,7 +11,7 @@ import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/divide
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -217,10 +217,10 @@ void main() {
     getIt.registerFactory<FireSimulatorCubit>(
       () => FireSimulatorCubit(getIt<FireProjectionService>()),
     );
-    if (getIt.isRegistered<TaxReportCubit>()) {
-      await getIt.unregister<TaxReportCubit>();
+    if (getIt.isRegistered<TaxReportBloc>()) {
+      await getIt.unregister<TaxReportBloc>();
     }
-    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
+    getIt.registerFactory<TaxReportBloc>(() => taxResponse());
     if (getIt.isRegistered<RiskCerradoCubit>()) {
       await getIt.unregister<RiskCerradoCubit>();
     }
@@ -283,7 +283,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bens e Direitos'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Dados ocultos'), findsOneWidget);

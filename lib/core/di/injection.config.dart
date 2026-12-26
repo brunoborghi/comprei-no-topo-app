@@ -79,8 +79,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit
     as _i635;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
     as _i566;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart'
-    as _i430;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
     as _i242;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
@@ -292,9 +290,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i410.RiskCerradoService>(),
         gh<_i23.CerradoNotesRepository>(),
       ),
-    );
-    gh.factory<_i430.TaxReportCubit>(
-      () => _i430.TaxReportCubit(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i412.ApiHealthService>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),

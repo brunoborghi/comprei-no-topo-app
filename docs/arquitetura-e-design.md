@@ -54,6 +54,17 @@ Na [primeira parte da E07](../openspec/changes/e07-composicao/proposal.md), 12 d
 
 Os [testes de ações](../test/core/widgets/portfolio_entry_actions_test.dart) exercitam página e guia, ambos os temas e larguras de 390, 768, 1.200 e 1.440 px. Em mudanças dessa composição, repetir também os testes de teclado, navegação, conta, privacidade, carteira vazia e Widgetbook.
 
+## Consulta fiscal da E07
+
+A [tela de IR](../lib/features/explore_fire_tax/presentation/pages/tax_report_page.dart) obtém um [TaxReportBloc](../lib/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart) por titular na composição. [QueryTaxReport](../lib/features/explore_fire_tax/domain/usecases/query_tax_report.dart) valida a base antes e depois da consulta. O [adaptador Dio](../lib/features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart) usa o cliente autenticado, vincula titular e geração a cada operação e traduz as falhas. Manter o cálculo e as decisões fiscais na API.
+
+- Ao trocar o ano ou a base da carteira, substituir a leitura ou conferência anterior. Um painel de uma consulta descartada não pode interromper a consulta nova. A revogação da sessão cancela as requisições e remove o relatório.
+- Validar ano, exercício, revisão, data de corte, ordem dos meses e o modelo quando presente. Os bytes do informe são enviados intactos somente para a revisão e o ano abertos, com limite de 4 MiB. Uma nova tentativa após falha consulta o relatório por GET.
+- Ajuste e simulação são comandos distintos. Não duplicar gravação em curso. Um conflito preserva a edição e pede recarga. Uma resposta tardia não pode confirmar sucesso em outra consulta. Cancelar a tela não desfaz uma escrita aceita pela API.
+- O relatório preserva os campos heterogêneos em coleções imutáveis. `TaxData` continua como formato de leitura dos formulários, tabelas e exportações. Manter a identidade do relatório, o cenário e o resultado da simulação em tipos próprios. Nenhum cliente HTTP na apresentação.
+
+O [recorte fiscal](../openspec/changes/e07-fiscal/proposal.md) retirou a dependência de Dio do antigo Cubit. Restam 71 ocorrências no verificador, das quais 63 são referências entre apresentações, sete são pares com ciclos e uma é o acesso de `LiveMarketBloc` a SDK. A revisão de `core` continua separada.
+
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Ao remover uma violação antiga, remova somente a entrada correspondente do inventário. Não libere falha por aumento da referência.

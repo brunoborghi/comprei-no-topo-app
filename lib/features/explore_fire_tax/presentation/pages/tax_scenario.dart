@@ -8,7 +8,7 @@ class _Scenario extends StatefulWidget {
     required this.simulate,
   });
   final int year, last, initial;
-  final Future<TaxData> Function(TaxData) simulate;
+  final Future<TaxIllustration> Function(TaxScenario) simulate;
   @override
   State<_Scenario> createState() => _ScenarioState();
 }
@@ -16,7 +16,7 @@ class _Scenario extends StatefulWidget {
 class _ScenarioState extends State<_Scenario> {
   late int month = widget.initial;
   String category = 'stock';
-  TaxData? result;
+  TaxIllustration? result;
   String? error;
   bool busy = false;
   final values = <String, String>{};
@@ -50,12 +50,17 @@ class _ScenarioState extends State<_Scenario> {
           'Preencha os quatro valores. Vendas e custo devem ser positivos. Use zero apenas se confirmado.',
         );
       }
-      final response = await widget.simulate({
-        'category': category,
-        'month': month,
-        'year': widget.year,
-        ...inputs,
-      });
+      final response = await widget.simulate(
+        TaxScenario(
+          category: category,
+          month: month,
+          year: widget.year,
+          sales: inputs['sales']!,
+          cost: inputs['cost']!,
+          sellingFees: inputs['sellingFees']!,
+          priorLoss: inputs['priorLoss']!,
+        ),
+      );
       if (mounted) setState(() => result = response);
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
@@ -154,24 +159,21 @@ class _ScenarioState extends State<_Scenario> {
         ),
         if (error != null)
           CntNotice(type: CntNoticeType.error, message: error!),
-        if (result case final TaxData output) ...[
+        if (result case final TaxIllustration output) ...[
           const SizedBox(height: 14),
           CntCardSurface(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('Estimativa antes de créditos', style: t.labelSemiBold),
-                Text(
-                  _money(output['estimatedBeforeCredits']),
-                  style: t.kpiValue,
-                ),
+                Text(_money(output.estimatedBeforeCredits), style: t.kpiValue),
                 const Divider(height: 24),
-                for (final item in const {
-                  'result': 'Resultado líquido',
-                  'exemptGain': 'Ganho isento',
-                  'appliedLoss': 'Prejuízo utilizado',
-                  'remainingLoss': 'Prejuízo restante',
-                  'basis': 'Base simulada',
+                for (final item in {
+                  'Resultado líquido': output.result,
+                  'Ganho isento': output.exemptGain,
+                  'Prejuízo utilizado': output.appliedLoss,
+                  'Prejuízo restante': output.remainingLoss,
+                  'Base simulada': output.basis,
                 }.entries)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -179,13 +181,13 @@ class _ScenarioState extends State<_Scenario> {
                       alignment: WrapAlignment.spaceBetween,
                       spacing: 8,
                       children: [
-                        Text(item.value, style: t.body),
-                        Text(_money(output[item.key]), style: t.tableValue),
+                        Text(item.key, style: t.body),
+                        Text(_money(item.value), style: t.tableValue),
                       ],
                     ),
                   ),
                 Text(
-                  'Alíquota de ${output["ratePercent"]}% sobre a base simulada.',
+                  'Alíquota de ${output.ratePercent}% sobre a base simulada.',
                   style: t.label,
                 ),
               ],

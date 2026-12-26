@@ -14,7 +14,11 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
+
+import 'tax_data.dart';
+
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/services.dart';
@@ -123,28 +127,37 @@ class TaxPeriodCard extends StatelessWidget {
 class TaxReportPage extends StatelessWidget {
   const TaxReportPage({super.key});
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<TaxReportCubit>()..load(),
-    child: BlocListener<PortfolioBloc, PortfolioState>(
-      // Market ticks update prices but do not change the fiscal ledger.
-      listenWhen: (a, b) =>
-          a.ownerId != b.ownerId ||
-          a.snapshot.revision != b.snapshot.revision ||
-          a.snapshot.importEpoch != b.snapshot.importEpoch ||
-          a.snapshot.restoreId != b.snapshot.restoreId ||
-          a.snapshot.transactions != b.snapshot.transactions,
-      listener: (context, _) => context.read<TaxReportCubit>().load(),
-      child: BlocBuilder<PortfolioBloc, PortfolioState>(
-        buildWhen: (a, b) =>
-            a.ownerId != b.ownerId ||
-            a.snapshot.revision != b.snapshot.revision ||
-            a.snapshot.importEpoch != b.snapshot.importEpoch ||
-            a.snapshot.restoreId != b.snapshot.restoreId ||
-            a.snapshot.transactions != b.snapshot.transactions,
-        builder: (_, state) => _Report(key: ObjectKey(state.snapshot)),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      BlocSelector<PortfolioBloc, PortfolioState, String>(
+        selector: (state) => state.ownerId,
+        builder: (context, owner) => BlocProvider<TaxReportBloc>(
+          key: ValueKey(owner),
+          create: (_) => getIt<TaxReportBloc>()
+            ..add(
+              TaxReportRequested(
+                revision: context.read<PortfolioBloc>().state.snapshot.revision,
+              ),
+            ),
+          child: BlocConsumer<PortfolioBloc, PortfolioState>(
+            listenWhen: (before, after) =>
+                before.ownerId == after.ownerId &&
+                _ledgerChanged(before, after),
+            listener: (context, state) => context.read<TaxReportBloc>().add(
+              TaxReportRequested(revision: state.snapshot.revision),
+            ),
+            buildWhen: _ledgerChanged,
+            builder: (_, state) => _Report(key: ObjectKey(state.snapshot)),
+          ),
+        ),
+      );
+
+  // Market ticks update prices but do not change the fiscal ledger.
+  static bool _ledgerChanged(PortfolioState a, PortfolioState b) =>
+      a.ownerId != b.ownerId ||
+      a.snapshot.revision != b.snapshot.revision ||
+      a.snapshot.importEpoch != b.snapshot.importEpoch ||
+      a.snapshot.restoreId != b.snapshot.restoreId ||
+      a.snapshot.transactions != b.snapshot.transactions;
 }
 
 class _Report extends StatefulWidget {
@@ -178,8 +191,14 @@ class _ReportState extends State<_Report> {
   TaxDraft? draft;
   bool generating = false;
   bool get allowed => mounted && !context.read<PrivacyCubit>().state;
-  bool current(TaxData report) =>
-      allowed && identical(context.read<TaxReportCubit>().state.report, report);
+  bool current(TaxData report) {
+    if (!allowed) return false;
+    final bloc = context.read<TaxReportBloc>();
+    final basis = bloc.state.report;
+    return basis != null &&
+        bloc.isCurrent(basis) &&
+        identical(basis.fields, report);
+  }
 
   void notify(String message) {
     if (mounted) {
@@ -204,7 +223,7 @@ class _ReportState extends State<_Report> {
 
   void exportGuide(TaxData report) {
     if (!current(report)) return;
-    final cubit = context.read<TaxReportCubit>();
+    final bloc = context.read<TaxReportBloc>();
     showCntRightDrawer<void>(
       context: context,
       title: 'Relatório PDF',
@@ -212,14 +231,13 @@ class _ReportState extends State<_Report> {
           'IRPF ${report["exercise"]}  ·  Ano-calendário ${report["year"]}',
       body: BlocBuilder<PrivacyCubit, bool>(
         bloc: context.read<PrivacyCubit>(),
-        builder: (_, hidden) =>
-            BlocBuilder<TaxReportCubit, ({TaxData? report, bool failed})>(
-              bloc: cubit,
-              builder: (_, state) =>
-                  hidden || !mounted || !identical(state.report, report)
-                  ? const Text('Consulta indisponível.')
-                  : _ExportGuide(report: report, generate: () => pdf(report)),
-            ),
+        builder: (_, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
+          bloc: bloc,
+          builder: (_, state) =>
+              hidden || !mounted || !identical(state.report?.fields, report)
+              ? const Text('Consulta indisponível.')
+              : _ExportGuide(report: report, generate: () => pdf(report)),
+        ),
       ),
     );
   }
@@ -244,7 +262,7 @@ class _ReportState extends State<_Report> {
 
   void documents(TaxData report) {
     if (!current(report)) return;
-    final cubit = context.read<TaxReportCubit>();
+    final bloc = context.read<TaxReportBloc>();
     final privacy = context.read<PrivacyCubit>();
     final json = report['reconciliationTemplate'] as String;
     showCntRightDrawer<void>(
@@ -255,48 +273,49 @@ class _ReportState extends State<_Report> {
           'Ano-calendário ${report["year"]}  ·  Exercício ${report["exercise"]}',
       body: BlocBuilder<PrivacyCubit, bool>(
         bloc: privacy,
-        builder: (context, hidden) =>
-            BlocBuilder<TaxReportCubit, ({TaxData? report, bool failed})>(
-              bloc: cubit,
-              builder: (ctx, state) {
-                if (hidden || !current(report)) {
-                  return const Text(
-                    'Consulta indisponível. Feche o painel e volte ao relatório.',
-                  );
-                }
-                return _Documents(
-                  initial: draft,
-                  report: report,
-                  onDraft: (value) {
-                    if (current(report)) draft = value;
-                  },
-                  download: (value) => save(
-                    report,
-                    'IRPF-${report["year"]}.json',
-                    utf8.encode(value ?? json),
-                    'application/json',
-                  ),
-                  submit: (bytes) {
-                    if (!current(report) ||
-                        ModalRoute.of(ctx)?.isCurrent != true) {
-                      return;
-                    }
-                    Navigator.of(ctx).pop();
-                    cubit.load(null, bytes);
-                  },
-                );
+        builder: (context, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
+          bloc: bloc,
+          builder: (ctx, state) {
+            if (hidden || !current(report)) {
+              return const Text(
+                'Consulta indisponível. Feche o painel e volte ao relatório.',
+              );
+            }
+            return _Documents(
+              initial: draft,
+              report: report,
+              onDraft: (value) {
+                if (current(report)) draft = value;
               },
-            ),
+              download: (value) => save(
+                report,
+                'IRPF-${report["year"]}.json',
+                utf8.encode(value ?? json),
+                'application/json',
+              ),
+              submit: (bytes) {
+                if (!current(report) || ModalRoute.of(ctx)?.isCurrent != true) {
+                  return;
+                }
+                Navigator.of(ctx).pop();
+                bloc.add(TaxReconciliationRequested(bloc.state.report!, bytes));
+              },
+            );
+          },
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.watch<TaxReportCubit>();
+    final bloc = context.watch<TaxReportBloc>();
     final masked = context.watch<PrivacyCubit>().state;
-    final data = cubit.state.report;
-    if (cubit.state.failed) {
+    final data = bloc.state.report?.fields;
+    final revision = context.read<PortfolioBloc>().state.snapshot.revision;
+    void refresh([int? year]) =>
+        bloc.add(TaxReportRequested(year: year, revision: revision));
+    if (bloc.state.failed) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -306,12 +325,12 @@ class _ReportState extends State<_Report> {
               const Icon(LucideIcons.fileWarning, size: 32),
               const SizedBox(height: 12),
               Text(
-                cubit.failureMessage,
+                bloc.state.failure!.message,
                 style: context.cntText.body,
                 textAlign: TextAlign.center,
               ),
               TextButton(
-                onPressed: () => cubit.load(),
+                onPressed: () => refresh(),
                 child: const Text('Tentar novamente'),
               ),
             ],
@@ -331,18 +350,18 @@ class _ReportState extends State<_Report> {
           data: data,
           onChanged: (year) {
             draft = null;
-            cubit.load(year);
+            refresh(year);
           },
         ),
         if (data != null)
           _Workspace(
             key: ObjectKey(data),
-            report: data,
+            basis: bloc.state.report!,
             masked: masked,
             onDocuments: data['reconciliationTemplate'] is String
                 ? () => documents(data)
                 : null,
-            onReset: () => cubit.load(),
+            onReset: () => refresh(),
             onPdf: generating ? null : () => exportGuide(data),
             onCsv: (index, csv) => save(
               data,
@@ -359,14 +378,15 @@ class _ReportState extends State<_Report> {
 class _Workspace extends StatefulWidget {
   const _Workspace({
     super.key,
-    required this.report,
+    required this.basis,
     required this.masked,
     required this.onDocuments,
     required this.onPdf,
     required this.onCsv,
     required this.onReset,
   });
-  final TaxData report;
+  final TaxReport basis;
+  TaxData get report => basis.fields;
   final bool masked;
   final VoidCallback? onDocuments, onPdf;
   final VoidCallback onReset;
@@ -389,7 +409,7 @@ class _WorkspaceState extends State<_Workspace> {
   bool monthly(int index) =>
       _list(sections[index]['rows']).any((e) => _origin(e)['month'] != null);
   void adjust(int start) {
-    final cubit = context.read<TaxReportCubit>();
+    final bloc = context.read<TaxReportBloc>();
     final privacy = context.read<PrivacyCubit>();
     final report = widget.report;
     showCntRightDrawer<void>(
@@ -398,25 +418,27 @@ class _WorkspaceState extends State<_Workspace> {
       subtitle: 'Bolsa brasileira  ·  ${report["year"]}',
       body: BlocBuilder<PrivacyCubit, bool>(
         bloc: privacy,
-        builder: (_, hidden) =>
-            BlocBuilder<TaxReportCubit, ({TaxData? report, bool failed})>(
-              bloc: cubit,
-              builder: (_, state) =>
-                  hidden || !mounted || !identical(state.report, report)
-                  ? const Text('Consulta indisponível.')
-                  : _TaxSettings(
-                      report: report,
-                      start: start,
-                      month: month == 0 && start == 3
-                          ? _list(report['assessment']['periods']).last['month']
-                                as int
-                          : month,
-                      save: (changes) async {
-                        if (privacy.state || !mounted) return;
-                        await cubit.updateInputs(report, changes);
-                      },
-                    ),
-            ),
+        builder: (_, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
+          bloc: bloc,
+          builder: (_, state) =>
+              hidden || !mounted || !identical(state.report?.fields, report)
+              ? const Text('Consulta indisponível.')
+              : _TaxSettings(
+                  report: report,
+                  start: start,
+                  month: month == 0 && start == 3
+                      ? _list(report['assessment']['periods']).last['month']
+                            as int
+                      : month,
+                  save: (changes) async {
+                    if (privacy.state || !mounted) return;
+                    final result = await bloc.save(widget.basis, changes);
+                    if (result.failureOrNull case final error?) {
+                      throw FormatException(error.message);
+                    }
+                  },
+                ),
+        ),
       ),
     );
   }
@@ -444,9 +466,8 @@ class _WorkspaceState extends State<_Workspace> {
     final rows = _list(section['rows']);
     final masked = widget.masked;
     final modern = periods.isNotEmpty;
-    final cubit = context.read<TaxReportCubit>();
+    final bloc = context.read<TaxReportBloc>();
     final privacy = context.read<PrivacyCubit>();
-    final simulate = cubit.simulate;
     final actions = Wrap(
       spacing: 8,
       runSpacing: 6,
@@ -459,7 +480,6 @@ class _WorkspaceState extends State<_Workspace> {
             label: const Text('Conferir informes'),
           ),
         if (modern &&
-            simulate != null &&
             (widget.report['year'] == 2025 || widget.report['year'] == 2026))
           TextButton.icon(
             icon: const Icon(LucideIcons.calculator, size: 16),
@@ -471,19 +491,27 @@ class _WorkspaceState extends State<_Workspace> {
               body: BlocBuilder<PrivacyCubit, bool>(
                 bloc: privacy,
                 builder: (_, hidden) =>
-                    BlocBuilder<
-                      TaxReportCubit,
-                      ({TaxData? report, bool failed})
-                    >(
-                      bloc: cubit,
+                    BlocBuilder<TaxReportBloc, TaxReportState>(
+                      bloc: bloc,
                       builder: (_, state) =>
-                          hidden || !mounted || state.report != widget.report
+                          hidden ||
+                              !mounted ||
+                              state.report?.fields != widget.report
                           ? const Text('Consulta indisponível.')
                           : _Scenario(
                               year: widget.report['year'],
                               last: periods.length,
                               initial: month == 0 ? periods.length : month,
-                              simulate: simulate,
+                              simulate: (scenario) async {
+                                final result = await bloc.simulate(
+                                  widget.basis,
+                                  scenario,
+                                );
+                                if (result.failureOrNull case final error?) {
+                                  throw FormatException(error.message);
+                                }
+                                return result.dataOrNull!;
+                              },
                             ),
                     ),
               ),
@@ -508,15 +536,12 @@ class _WorkspaceState extends State<_Workspace> {
               value: privacy,
               child: BlocBuilder<PrivacyCubit, bool>(
                 builder: (_, hidden) =>
-                    BlocBuilder<
-                      TaxReportCubit,
-                      ({TaxData? report, bool failed})
-                    >(
-                      bloc: cubit,
+                    BlocBuilder<TaxReportBloc, TaxReportState>(
+                      bloc: bloc,
                       builder: (_, state) =>
                           hidden ||
                               !mounted ||
-                              !identical(state.report, widget.report)
+                              !identical(state.report?.fields, widget.report)
                           ? const Text('Consulta indisponível.')
                           : _TaxCopyDrawer(widget.report),
                     ),
@@ -557,7 +582,7 @@ class _WorkspaceState extends State<_Workspace> {
                 ? _TaxBalancePanel(
                     report: widget.report,
                     month: month,
-                    edit: cubit.writeInputs == null ? null : adjust,
+                    edit: adjust,
                     selectMonth: chooseMonth,
                   )
                 : null,
