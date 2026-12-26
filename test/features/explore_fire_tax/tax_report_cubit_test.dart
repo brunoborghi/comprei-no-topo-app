@@ -1,0 +1,203 @@
+import 'dart:typed_data';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/data/models/tax_report_models.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/repositories/tax_report_repository.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockTaxReportRepository extends Mock implements TaxReportRepository {}
+
+class _MockTaxPdfGeneratorService extends Mock
+    implements TaxPdfGeneratorService {}
+
+class _MockTaxFileTransferService extends Mock
+    implements TaxFileTransferService {}
+
+void main() {
+  late _MockTaxReportRepository repository;
+  late _MockTaxPdfGeneratorService pdfGenerator;
+  late _MockTaxFileTransferService fileTransfer;
+
+  final report2025 = TaxReportModel.fromJson({
+    'year': 2025,
+    'exercise': 2026,
+    'revision': 4,
+    'years': [2025, 2024],
+    'sections': const <Map<String, dynamic>>[],
+  });
+
+  final updatedReport2025 = TaxReportModel.fromJson({
+    'year': 2025,
+    'exercise': 2026,
+    'revision': 5,
+    'years': [2025, 2024],
+    'sections': const <Map<String, dynamic>>[],
+  });
+
+  setUpAll(() {
+    registerFallbackValue(const TaxInputsEntity());
+    registerFallbackValue(report2025);
+    registerFallbackValue(Uint8List(0));
+  });
+
+  setUp(() {
+    repository = _MockTaxReportRepository();
+    pdfGenerator = _MockTaxPdfGeneratorService();
+    fileTransfer = _MockTaxFileTransferService();
+  });
+
+  TaxReportCubit buildCubit() =>
+      TaxReportCubit(repository, pdfGenerator, fileTransfer);
+
+  group('TaxReportCubit', () {
+    blocTest<TaxReportCubit, TaxReportState>(
+      'emits loading then ready when fetchReport succeeds',
+      build: () {
+        when(
+          () => repository.fetchReport(year: 2025),
+        ).thenAnswer((_) async => Success(report2025));
+        return buildCubit();
+      },
+      act: (cubit) => cubit.load(2025),
+      expect: () => [
+        const TaxReportState(
+          status: TaxReportStatus.loading,
+          selectedYear: 2025,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: report2025,
+        ),
+      ],
+    );
+
+    blocTest<TaxReportCubit, TaxReportState>(
+      'emits loading then failure preserving typed failure message',
+      build: () {
+        when(() => repository.fetchReport(year: 2025)).thenAnswer(
+          (_) async => const Err(
+            ServerFailure(
+              message: 'A carteira mudou.',
+              statusCode: 409,
+            ),
+          ),
+        );
+        return buildCubit();
+      },
+      act: (cubit) => cubit.load(2025),
+      expect: () => [
+        const TaxReportState(
+          status: TaxReportStatus.loading,
+          selectedYear: 2025,
+        ),
+        const TaxReportState(
+          status: TaxReportStatus.failure,
+          selectedYear: 2025,
+          failureMessage: 'A carteira mudou.',
+        ),
+      ],
+    );
+
+    blocTest<TaxReportCubit, TaxReportState>(
+      'updateInputs toggles isSavingInputs and updates report on success',
+      build: () {
+        when(
+          () => repository.fetchReport(year: 2025),
+        ).thenAnswer((_) async => Success(report2025));
+        when(
+          () => repository.updateInputs(
+            year: 2025,
+            revision: 4,
+            inputs: any(named: 'inputs'),
+          ),
+        ).thenAnswer((_) async => Success(updatedReport2025));
+        return buildCubit();
+      },
+      act: (cubit) async {
+        await cubit.load(2025);
+        final res = await cubit.updateInputs(
+          report2025,
+          const TaxInputsEntity(estimateFees: true),
+        );
+        expect(res.isSuccess, isTrue);
+      },
+      expect: () => [
+        const TaxReportState(
+          status: TaxReportStatus.loading,
+          selectedYear: 2025,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: report2025,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: report2025,
+          isSavingInputs: true,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: updatedReport2025,
+          isSavingInputs: false,
+        ),
+      ],
+    );
+
+    blocTest<TaxReportCubit, TaxReportState>(
+      'exportPdf toggles isGeneratingPdf and saves generated bytes',
+      build: () {
+        when(
+          () => repository.fetchReport(year: 2025),
+        ).thenAnswer((_) async => Success(report2025));
+        when(
+          () => pdfGenerator.generatePdf(report2025),
+        ).thenAnswer((_) async => Uint8List.fromList([37, 80, 68, 70]));
+        when(
+          () => fileTransfer.saveFile(
+            fileName: 'Conferencia-IR-2025.pdf',
+            bytes: any(named: 'bytes'),
+            mimeType: 'application/pdf',
+          ),
+        ).thenAnswer((_) async => const Success(null));
+        return buildCubit();
+      },
+      act: (cubit) async {
+        await cubit.load(2025);
+        final res = await cubit.exportPdf(report2025);
+        expect(res.isSuccess, isTrue);
+      },
+      expect: () => [
+        const TaxReportState(
+          status: TaxReportStatus.loading,
+          selectedYear: 2025,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: report2025,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: report2025,
+          isGeneratingPdf: true,
+        ),
+        TaxReportState(
+          status: TaxReportStatus.ready,
+          selectedYear: 2025,
+          report: report2025,
+          isGeneratingPdf: false,
+        ),
+      ],
+    );
+  });
+}

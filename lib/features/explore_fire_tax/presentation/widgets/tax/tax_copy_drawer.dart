@@ -1,13 +1,25 @@
-part of 'tax_report_page.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_copy_service.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _TaxCopyDrawer extends StatefulWidget {
-  const _TaxCopyDrawer(this.report);
-  final TaxData report;
+class TaxCopyDrawer extends StatefulWidget {
+  const TaxCopyDrawer(this.report, {super.key});
+
+  final TaxReportEntity report;
+
   @override
-  State<_TaxCopyDrawer> createState() => _TaxCopyDrawerState();
+  State<TaxCopyDrawer> createState() => _TaxCopyDrawerState();
 }
 
-class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
+class _TaxCopyDrawerState extends State<TaxCopyDrawer> {
   late final assets = TaxCopyEntry.portfolio(widget.report);
   final models = TaxCopyEntry.models();
   late bool catalog = assets.isEmpty;
@@ -15,6 +27,7 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
   int index = 0;
   final query = TextEditingController();
   final drafts = <TaxCopyEntry, String>{};
+  (TaxCopyEntry, String)? copied;
 
   @override
   void dispose() {
@@ -22,7 +35,6 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
     super.dispose();
   }
 
-  (TaxCopyEntry, String)? copied;
   Future<void> copy(TaxCopyEntry entry, String key, String text) async {
     if (context.read<PrivacyCubit>().state || text.isEmpty) return;
     try {
@@ -59,6 +71,7 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
     final value = entry == null ? '' : (drafts[entry] ?? entry.text);
     final incomplete =
         value.trim().isEmpty || value.contains('[') || value.contains(']');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

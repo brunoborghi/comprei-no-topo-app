@@ -1,15 +1,31 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-
+import 'package:comprei_no_topo_app/features/dividends/data/datasources/ledger_remote_datasource.dart';
+import 'package:comprei_no_topo_app/features/dividends/data/repositories/ledger_repository_impl.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/entities/ledger_entities.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/repositories/ledger_repository.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/ledger_cubit.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/ledger_panel.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+class _NoopFileSaver implements LedgerFileSaver {
+  const _NoopFileSaver();
+
+  @override
+  Future<Result<void>> saveCsv({
+    required String fileName,
+    required String csvContent,
+  }) async => const Success(null);
+}
+
 class Delayed extends Fake implements Dio {
   final params = <Map<String, dynamic>>[];
-  final calls = <Completer<Response<LedgerData>>>[];
+  final calls = <Completer<Response<Map<String, dynamic>>>>[];
+
   @override
   Future<Response<T>> get<T>(
     String path, {
@@ -19,7 +35,7 @@ class Delayed extends Fake implements Dio {
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
   }) {
-    final c = Completer<Response<LedgerData>>();
+    final c = Completer<Response<Map<String, dynamic>>>();
     params.add({...?queryParameters});
     calls.add(c);
     return c.future as Future<Response<T>>;
@@ -44,6 +60,11 @@ class Delayed extends Fake implements Dio {
       ),
     );
   }
+
+  LedgerCubit createCubit() => createLedgerCubit(
+    repository: LedgerRepositoryImpl(LedgerRemoteDataSourceImpl(this)),
+    fileSaver: const _NoopFileSaver(),
+  );
 }
 
 void main() {
@@ -63,7 +84,7 @@ void main() {
             home: Scaffold(
               body: SingleChildScrollView(
                 child: LedgerPanel(
-                  dio: api,
+                  cubitFactory: api.createCubit,
                   initialView: 'transactions',
                   masked: false,
                 ),
@@ -119,7 +140,7 @@ void main() {
             theme: CntTheme.light(),
             home: Scaffold(
               body: LedgerPanel(
-                dio: api,
+                cubitFactory: api.createCubit,
                 initialView: 'transactions',
                 masked: true,
                 year: 2024,
@@ -202,7 +223,11 @@ void main() {
         MaterialApp(
           theme: CntTheme.light(),
           home: Scaffold(
-            body: LedgerPanel(dio: api, initialView: 'income', masked: false),
+            body: LedgerPanel(
+              cubitFactory: api.createCubit,
+              initialView: 'income',
+              masked: false,
+            ),
           ),
         ),
       );
@@ -242,13 +267,15 @@ void main() {
 
   test('CSV preserva revisão e neutraliza fórmula', () {
     expect(
-      ledgerCsv({
-        'revision': 7,
-        'queryId': 'abc',
-        'rows': [
-          {'instrument': '=FOO'},
-        ],
-      }),
+      buildLedgerCsv(
+        const LedgerPageEntity(
+          revision: 7,
+          queryId: 'abc',
+          complete: true,
+          knownCount: 1,
+          rows: [LedgerRowEntity(instrument: '=FOO')],
+        ),
+      ),
       contains("'=FOO"),
     );
   });

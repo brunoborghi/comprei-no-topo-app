@@ -1,7 +1,19 @@
-part of 'tax_report_page.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/tax/tax_format_helpers.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _Ledger extends StatefulWidget {
-  const _Ledger({
+class TaxLedgerSection extends StatefulWidget {
+  const TaxLedgerSection({
     super.key,
     required this.rows,
     required this.section,
@@ -12,32 +24,35 @@ class _Ledger extends StatefulWidget {
     required this.export,
     required this.modern,
   });
-  final List<TaxData> rows;
-  final TaxData section;
+
+  final List<TaxSectionRowEntity> rows;
+  final TaxSectionEntity section;
   final int month;
-  final Set<TaxData> reviewed;
-  final ValueChanged<TaxData> onReview;
+  final Set<TaxSectionRowEntity> reviewed;
+  final ValueChanged<TaxSectionRowEntity> onReview;
   final VoidCallback clearMonth, export;
   final bool modern;
+
   @override
-  State<_Ledger> createState() => _LedgerState();
+  State<TaxLedgerSection> createState() => _TaxLedgerSectionState();
 }
 
-class _LedgerState extends State<_Ledger> {
+class _TaxLedgerSectionState extends State<TaxLedgerSection> {
   final query = TextEditingController();
   String product = '', kind = '', status = '';
   bool alphabetical = false;
-  late final classes = choices('product');
-  late final kinds = choices('kind');
+  late final classes = _choices((r) => r.origin.product);
+  late final kinds = _choices((r) => r.origin.kind);
 
-  List<String> choices(String key) =>
+  List<String> _choices(String? Function(TaxSectionRowEntity) getter) =>
       widget.rows
-          .map((r) => _origin(r)[key])
+          .map(getter)
           .whereType<String>()
           .where((v) => v.isNotEmpty)
           .toSet()
           .toList()
         ..sort();
+
   @override
   void dispose() {
     query.dispose();
@@ -52,38 +67,35 @@ class _LedgerState extends State<_Ledger> {
     });
   }
 
-  bool accepts(TaxData row) {
-    final origin = _origin(row);
-    if (widget.month != 0 && origin['month'] != widget.month) return false;
-    if (product.isNotEmpty && product != origin['product']) return false;
-    if (kind.isNotEmpty && kind != origin['kind']) return false;
+  bool accepts(TaxSectionRowEntity row) {
+    final origin = row.origin;
+    if (widget.month != 0 && origin.month != widget.month) return false;
+    if (product.isNotEmpty && product != origin.product) return false;
+    if (kind.isNotEmpty && kind != origin.kind) return false;
     if (status == 'reviewed' && !widget.reviewed.contains(row)) return false;
     if (status == 'open' && widget.reviewed.contains(row)) return false;
-    if (status == 'matched' && row['status'] != 'matched') return false;
-    if (status == 'issue' && row['status'] != 'incomplete') return false;
+    if (status == 'matched' && row.status != 'matched') return false;
+    if (status == 'issue' && row.status != 'incomplete') return false;
     final search = query.text.trim().toLowerCase();
     return search.isEmpty ||
         [
-          row['title'],
-          row['detail'],
-          origin['payer'],
-          origin['mode'],
+          row.title,
+          row.detail,
+          origin.payer ?? '',
+          origin.mode ?? '',
         ].join(' ').toLowerCase().contains(search);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    final title = widget.section['title'];
+    final title = widget.section.title;
     final list = widget.rows.where(accepts).toList();
     if (alphabetical) {
-      String name(TaxData row) =>
-          (_origin(row)['ticker'] ?? row['title']).toString();
+      String name(TaxSectionRowEntity row) => row.origin.ticker ?? row.title;
       list.sort((a, b) {
         final order = name(a).compareTo(name(b));
-        return order != 0
-            ? order
-            : a['title'].toString().compareTo(b['title'].toString());
+        return order != 0 ? order : a.title.compareTo(b.title);
       });
     }
     final active =
@@ -129,9 +141,9 @@ class _LedgerState extends State<_Ledger> {
           '': 'Todos',
           'open': 'Por revisar',
           'reviewed': 'Revisados',
-          if (widget.rows.any((r) => r['status'] == 'matched'))
+          if (widget.rows.any((r) => r.status == 'matched'))
             'matched': 'Sem diferença',
-          if (widget.rows.any((r) => r['status'] == 'incomplete'))
+          if (widget.rows.any((r) => r.status == 'incomplete'))
             'issue': 'A conferir',
         },
         value: status,
@@ -170,7 +182,9 @@ class _LedgerState extends State<_Ledger> {
                       TextButton.icon(
                         onPressed: widget.clearMonth,
                         icon: const Icon(LucideIcons.x, size: 14),
-                        label: Text(_months[widget.month - 1]),
+                        label: Text(
+                          TaxFormatHelpers.shortMonths[widget.month - 1],
+                        ),
                       ),
                     if (widget.rows.isNotEmpty)
                       Tooltip(
@@ -248,14 +262,11 @@ class _LedgerState extends State<_Ledger> {
             const SizedBox(height: 6),
           ],
           if (widget.rows.isEmpty)
-            CntNotice(
-              type: CntNoticeType.info,
-              message: widget.section['empty'],
-            )
+            CntNotice(type: CntNoticeType.info, message: widget.section.empty)
           else if (list.isEmpty)
             Text('Nenhum registro para esta seleção.', style: t.body)
           else
-            CntPagedList<TaxData>(
+            CntPagedList<TaxSectionRowEntity>(
               items: list,
               filterKey: '$product-$kind-$status-${query.text}-$alphabetical',
               pageSize: 10,
@@ -292,19 +303,22 @@ class _TaxRow extends StatefulWidget {
     required this.review,
     required this.modern,
   });
-  final TaxData row;
+
+  final TaxSectionRowEntity row;
   final bool reviewed, modern;
   final VoidCallback review;
+
   @override
   State<_TaxRow> createState() => _TaxRowState();
 }
 
 class _TaxRowState extends State<_TaxRow> {
   bool expanded = false;
+
   Future<void> copy() async {
     if (context.read<PrivacyCubit>().state) return;
     try {
-      await Clipboard.setData(ClipboardData(text: widget.row['copy']));
+      await Clipboard.setData(ClipboardData(text: widget.row.copy));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           cntSnackBar('Referência copiada.', type: CntNoticeType.success),
@@ -322,21 +336,21 @@ class _TaxRowState extends State<_TaxRow> {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    final row = widget.row, origin = _origin(row);
-    final sales = _list(origin['sales']);
-    final matched = row['status'] == 'matched';
-    final ticker = origin['ticker'] as String?;
+    final row = widget.row, origin = row.origin;
+    final sales = origin.sales;
+    final matched = row.status == 'matched';
+    final ticker = origin.ticker;
     final details = expanded || !widget.modern;
     final summary = [
-      origin['product'],
-      if (sales.isEmpty) origin['kind'],
-      origin['institution'],
-      origin['contract'],
-      if (origin['date'] case String d)
-        _date(d)
-      else if (origin['month'] case int m)
-        _months[m - 1],
-      if (origin['mode'] case String mode)
+      origin.product,
+      if (sales.isEmpty) origin.kind,
+      origin.institution,
+      origin.contract,
+      if (origin.date case final String d)
+        TaxFormatHelpers.formatDateBr(d)
+      else if (origin.month case final int m)
+        TaxFormatHelpers.shortMonths[m - 1],
+      if (origin.mode case final String mode)
         switch (mode) {
           'common' => 'Comum',
           'day_trade' => 'Day trade',
@@ -346,23 +360,24 @@ class _TaxRowState extends State<_TaxRow> {
       if (sales.isNotEmpty)
         '${sales.length} ${sales.length == 1 ? "venda" : "vendas"}',
     ].whereType<String>().where((s) => s.isNotEmpty).join('  ·  ');
+
     final identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          ticker?.isNotEmpty == true && row['documentUrl'] == null
+          ticker?.isNotEmpty == true && row.documentUrl == null
               ? ticker!
-              : row['title'],
+              : row.title,
           style: t.bodySemiBold,
         ),
         if (summary.isNotEmpty) Text(summary, style: t.label),
-        if (!details && widget.modern && origin['statement'] != null)
-          Text('Informe ${origin["statement"]}', style: t.labelSemiBold),
+        if (!details && widget.modern && origin.statement != null)
+          Text('Informe ${origin.statement}', style: t.labelSemiBold),
         if (!details &&
             widget.modern &&
-            row['status'] == 'incomplete' &&
-            origin['statement'] != null)
-          Text(row['detail'], style: t.label.copyWith(color: c.warning)),
+            row.status == 'incomplete' &&
+            origin.statement != null)
+          Text(row.detail, style: t.label.copyWith(color: c.warning)),
       ],
     );
     final controls = Wrap(
@@ -370,7 +385,10 @@ class _TaxRowState extends State<_TaxRow> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (sales.isNotEmpty)
-          Text(_money(origin['recordedBrl']), style: t.tableValue),
+          Text(
+            TaxFormatHelpers.formatMoney(origin.recordedBrl),
+            style: t.tableValue,
+          ),
         if (matched)
           Text(
             'Sem diferença',
@@ -414,10 +432,10 @@ class _TaxRowState extends State<_TaxRow> {
         ),
         if (details) ...[
           if (ticker?.isNotEmpty == true)
-            Text(row['title'], style: t.labelSemiBold),
+            Text(row.title, style: t.labelSemiBold),
           const SizedBox(height: 4),
-          Text(row['detail'], style: t.body),
-          if (row['documentUrl'] case final String url)
+          Text(row.detail, style: t.body),
+          if (row.documentUrl case final String url)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -430,7 +448,7 @@ class _TaxRowState extends State<_TaxRow> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                '${_date(sale["date"])}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
+                '${TaxFormatHelpers.formatDateBr(sale.date)}  ·  ${sale.status}  ·  ${TaxFormatHelpers.formatMoney(sale.recordedBrl)}  ·  Despesas ${TaxFormatHelpers.formatMoney(sale.feesBrl)}',
                 style: t.tableValue,
               ),
             ),

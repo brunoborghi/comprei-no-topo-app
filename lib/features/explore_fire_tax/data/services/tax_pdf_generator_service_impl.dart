@@ -1,47 +1,60 @@
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/repositories/tax_report_repository.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_copy_service.dart';
 import 'package:flutter/services.dart';
+import 'package:injectable/injectable.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../cubit/tax_report_cubit.dart';
-import 'tax_copy.dart';
+/// Generates the selectable-text annual IRPF conference PDF guide with embedded
+/// IBM Plex Sans fonts and repeated table headers. Never serializes the
+/// reconciliation template, owner, transaction IDs or fiscal settings.
+@LazySingleton(as: TaxPdfGeneratorService)
+final class TaxPdfGeneratorServiceImpl implements TaxPdfGeneratorService {
+  const TaxPdfGeneratorServiceImpl();
 
-/// Selectable text, embedded fonts and repeated table headings. Never serialize
-/// the reconciliation template, owner, transaction IDs or the fiscal settings.
-Future<Uint8List> taxPdf(TaxData report) async {
-  final theme = pw.ThemeData.withFont(
-    base: pw.Font.ttf(
-      await rootBundle.load('assets/fonts/IBMPlexSans-Regular.ttf'),
-    ),
-    bold: pw.Font.ttf(
-      await rootBundle.load('assets/fonts/IBMPlexSans-SemiBold.ttf'),
-    ),
-  );
-  return _Book(report, theme).write();
+  @override
+  Future<Uint8List> generatePdf(TaxReportEntity report) async {
+    final theme = pw.ThemeData.withFont(
+      base: pw.Font.ttf(
+        await rootBundle.load('assets/fonts/IBMPlexSans-Regular.ttf'),
+      ),
+      bold: pw.Font.ttf(
+        await rootBundle.load('assets/fonts/IBMPlexSans-SemiBold.ttf'),
+      ),
+    );
+    return _TaxPdfBook(report, theme).write();
+  }
 }
 
-class _Book {
-  _Book(this.report, this.theme);
-  final TaxData report;
+class _TaxPdfBook {
+  _TaxPdfBook(this.report, this.theme);
+
+  final TaxReportEntity report;
   final pw.ThemeData theme;
-  late final int year = report['year'];
-  late final int exercise = report['exercise'];
+
+  late final int year = report.year;
+  late final int exercise = report.exercise;
   late final String cut =
-      report['asOf']?.toString().split('-').reversed.join('/') ?? '31/12/$year';
+      report.asOf?.split('-').reversed.join('/') ?? '31/12/$year';
   late final bool partial = cut != '31/12/$year';
   late final doc = pw.Document(
     title: 'IRPF $exercise | Comprei no Topo',
     author: 'Comprei no Topo',
   );
-  final ink = PdfColor.fromHex('#1D1C25'),
-      muted = PdfColor.fromHex('#565664'),
-      accent = PdfColor.fromHex('#5B2BB8'),
-      paper = PdfColor.fromHex('#F6F4FB'),
-      stripe = PdfColor.fromHex('#F7F7FA'),
-      line = PdfColor.fromHex('#E1DEE9'),
-      white = PdfColors.white;
+
+  final ink = PdfColor.fromHex('#1D1C25');
+  final muted = PdfColor.fromHex('#565664');
+  final accent = PdfColor.fromHex('#5B2BB8');
+  final paper = PdfColor.fromHex('#F6F4FB');
+  final stripe = PdfColor.fromHex('#F7F7FA');
+  final line = PdfColor.fromHex('#E1DEE9');
+  final white = PdfColors.white;
+
   final fmt = NumberFormat('#,##0.00', 'pt_BR');
-  String money(Object? v) => v is num ? fmt.format(v) : '—';
+  String money(num? v) => v != null ? fmt.format(v) : '—';
+
   static const months = [
     'Jan',
     'Fev',
@@ -56,15 +69,23 @@ class _Book {
     'Nov',
     'Dez',
   ];
-  List<TaxData> list(Object? data) =>
-      (data as List? ?? const []).cast<TaxData>();
-  late final sections = list(report['sections']);
-  late final periods = list(report['assessment']?['periods']);
-  late final holdings = list(report['assessment']?['holdings']);
-  List<TaxData> section(String title) =>
-      list(sections.where((s) => s['title'] == title).firstOrNull?['rows']);
-  TaxData mode(TaxData p, String m) =>
-      list(p['balances']).firstWhere((r) => r['mode'] == m, orElse: () => {});
+
+  List<TaxSectionEntity> get sections => report.sections;
+  List<TaxPeriodAssessmentEntity> get periods =>
+      report.assessment?.periods ?? const <TaxPeriodAssessmentEntity>[];
+  List<TaxHoldingEntity> get holdings =>
+      report.assessment?.holdings ?? const <TaxHoldingEntity>[];
+
+  List<TaxSectionRowEntity> sectionRows(String title) =>
+      sections.where((s) => s.title == title).firstOrNull?.rows ??
+      const <TaxSectionRowEntity>[];
+
+  TaxModeBalanceEntity modeBalance(TaxPeriodAssessmentEntity p, String m) =>
+      p.balances.firstWhere(
+        (r) => r.mode == m,
+        orElse: () => TaxModeBalanceEntity(mode: m),
+      );
+
   pw.Widget txt(
     String text, [
     double size = 10,
@@ -78,7 +99,9 @@ class _Book {
       fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
     ),
   );
+
   pw.Widget space([double n = 10]) => pw.SizedBox(height: n);
+
   pw.Widget hint(String text) => pw.Container(
     width: double.infinity,
     padding: const pw.EdgeInsets.symmetric(vertical: 9, horizontal: 12),
@@ -88,6 +111,7 @@ class _Book {
     ),
     child: txt(text, 9.5),
   );
+
   pw.Widget heading(String text) => pw.Padding(
     padding: const pw.EdgeInsets.only(top: 12, bottom: 7),
     child: txt(text, 13, ink, true),
@@ -200,21 +224,30 @@ class _Book {
     );
   }
 
-  String sum(List<TaxData> items, String k) =>
-      items.isEmpty || items.any((x) => x[k] is! num)
-      ? '—'
-      : money(
-          items.fold<int>(0, (v, x) => v + ((x[k] as num) * 100).round()) / 100,
-        );
+  String sumValues(Iterable<num?> values) {
+    final list = values.toList(growable: false);
+    if (list.isEmpty || list.any((v) => v == null)) return '—';
+    final cents = list.fold<int>(0, (acc, v) => acc + (v! * 100).round());
+    return money(cents / 100);
+  }
+
   void cover() {
     final stats = [
       (
         'Vendas em bolsa',
-        money(report['annualSalesBrl']),
+        money(report.annualSalesBrl),
         'Operações registradas',
       ),
-      ('Resultado em bolsa', sum(periods, 'result'), 'Antes das isenções'),
-      ('IR calculado', sum(periods, 'estimate'), 'Antes de IRRF e créditos'),
+      (
+        'Resultado em bolsa',
+        sumValues(periods.map((p) => p.result)),
+        'Antes das isenções',
+      ),
+      (
+        'IR calculado',
+        sumValues(periods.map((p) => p.estimate)),
+        'Antes de IRRF e créditos',
+      ),
       (
         'Custódia em bolsa',
         '${holdings.length} ativos',
@@ -303,13 +336,13 @@ class _Book {
   }
 
   void income(bool exempt) {
-    final common = periods.map((p) => mode(p, 'common')).toList();
-    final rows = section('Rendimentos').where((r) {
-      final k = r['origin']?['kind'];
+    final common = periods.map((p) => modeBalance(p, 'common')).toList();
+    final rows = sectionRows('Rendimentos').where((r) {
+      final k = r.origin.kind;
       return exempt ? k == 'Dividendo' : k == 'JCP';
     }).toList();
-    final bonus = section('Eventos')
-        .where((r) => r['origin']?['kind'] == 'Bonificação');
+    final bonus = sectionRows('Eventos')
+        .where((r) => r.origin.kind == 'Bonificação');
     chapter(
       exempt ? '01  RENDIMENTOS' : '02  RENDIMENTOS',
       exempt
@@ -321,9 +354,9 @@ class _Book {
       [
         if (exempt) ...[
           hint(
-            'Ganho isento estimado em ações à vista   /   R\$ ${sum(common, "exempt")}. A faixa mensal considera apenas as alienações elegíveis até R\$ 20 mil. As operações intradiárias ficam separadas.',
+            'Ganho isento estimado em ações à vista   /   R\$ ${sumValues(common.map((b) => b.exempt))}. A faixa mensal considera apenas as alienações elegíveis até R\$ 20 mil. As operações intradiárias ficam separadas.',
           ),
-          if (common.any((r) => (r['exempt'] ?? 0) > 0)) ...[
+          if (common.any((r) => (r.exempt ?? 0) > 0)) ...[
             heading('Ganhos isentos em bolsa'),
             table(
               [
@@ -335,13 +368,13 @@ class _Book {
               [1.3, 1.5, 1.6, 1.5],
               [
                 for (final p in periods)
-                  for (final b in [mode(p, 'common')])
-                    if ((b['exempt'] ?? 0) > 0)
+                  for (final b in [modeBalance(p, 'common')])
+                    if ((b.exempt ?? 0) > 0)
                       [
-                        months[p['month'] - 1],
-                        money(b['sales']),
-                        money(b['result']),
-                        money(b['exempt']),
+                        months[p.month - 1],
+                        money(b.sales),
+                        money(b.result),
+                        money(b.exempt),
                       ],
               ],
               numeric: 1,
@@ -359,7 +392,7 @@ class _Book {
               ['Evento', 'Custo de aquisição a conferir no aviso da empresa'],
               [2, 6],
               [
-                for (final r in bonus) [r['title'], r['detail']],
+                for (final r in bonus) [r.title, r.detail],
               ],
             ),
             space(4),
@@ -412,17 +445,10 @@ class _Book {
             [
               for (final r in rows)
                 [
-                  r['origin']['date']
-                          ?.toString()
-                          .split('-')
-                          .reversed
-                          .join('/') ??
-                      '—',
-                  r['origin']['ticker'] ?? '—',
-                  r['origin']['payer'] ??
-                      r['origin']['institution'] ??
-                      'Conferir informe',
-                  money(r['recordedIncome']),
+                  r.origin.date?.split('-').reversed.join('/') ?? '—',
+                  r.origin.ticker ?? '—',
+                  r.origin.payer ?? r.origin.institution ?? 'Conferir informe',
+                  money(r.recordedIncome ?? r.origin.recordedIncome),
                 ],
             ],
             numeric: 3,
@@ -465,15 +491,15 @@ class _Book {
           [
             for (final h in holdings)
               [
-                h['ticker'],
-                h['product'],
-                h['units'] == null ? '—' : quantity.format(h['units']),
-                h['average'] == null ? '—' : quantity.format(h['average']),
-                money(h['opening']),
-                money(h['closing']),
-                h['closing'] == null || h['opening'] == null
+                h.ticker,
+                h.product,
+                h.units == null ? '—' : quantity.format(h.units),
+                h.average == null ? '—' : quantity.format(h.average),
+                money(h.opening),
+                money(h.closing),
+                h.closing == null || h.opening == null
                     ? '—'
-                    : money(h['closing'] - h['opening']),
+                    : money(h.closing! - h.opening!),
               ],
           ],
           numeric: 2,
@@ -510,17 +536,15 @@ class _Book {
   void markets(bool funds) {
     final modeId = funds ? 'fii' : 'common';
     final first = periods.firstOrNull;
-    final origin = first == null ? null : mode(first, modeId);
+    final origin = first == null ? null : modeBalance(first, modeId);
     String initial(String key) {
-      final row = first == null ? null : mode(first, key);
-      return row?['assumedOpening'] == true
-          ? 'a confirmar'
-          : money(row?['prior']);
+      final row = first == null ? null : modeBalance(first, key);
+      return row?.assumedOpening == true ? 'a confirmar' : money(row?.prior);
     }
 
-    String net(TaxData row) => row['result'] is num
-        ? money(row['result'] - (row['exempt'] ?? 0))
-        : '—';
+    String net(TaxModeBalanceEntity row) =>
+        row.result != null ? money(row.result! - (row.exempt ?? 0)) : '—';
+
     chapter(
       funds ? '05  RENDA VARIÁVEL' : '04  RENDA VARIÁVEL',
       funds ? 'Fundos imobiliários' : 'Operações comuns e day trade',
@@ -549,18 +573,18 @@ class _Book {
             [.62, 1, 1, .82, 1, 1.13, .91, 1.07, .92, .98],
             [
               for (final p in periods)
-                for (final b in [mode(p, modeId)])
+                for (final b in [modeBalance(p, modeId)])
                   [
-                    months[p['month'] - 1],
-                    money(b['sales']),
-                    money(b['cost']),
-                    money(b['fees']),
-                    money(b['result']),
-                    money(b['prior']),
-                    money(b['used']),
-                    money(b['remaining']),
-                    money(b['base']),
-                    money(b['estimate']),
+                    months[p.month - 1],
+                    money(b.sales),
+                    money(b.cost),
+                    money(b.fees),
+                    money(b.result),
+                    money(b.prior),
+                    money(b.used),
+                    money(b.remaining),
+                    money(b.base),
+                    money(b.estimate),
                   ],
             ],
             numeric: 1,
@@ -581,20 +605,20 @@ class _Book {
             [.63, 1.01, .9, .98, 1.04, 1.1, .96, .94, .97],
             [
               for (final p in periods)
-                for (final b in [mode(p, 'common')])
-                  for (final dt in [mode(p, 'day_trade')])
+                for (final b in [modeBalance(p, 'common')])
+                  for (final dt in [modeBalance(p, 'day_trade')])
                     [
-                      months[p['month'] - 1],
-                      money(b['sales']),
-                      money(b['exempt']),
+                      months[p.month - 1],
+                      money(b.sales),
+                      money(b.exempt),
                       net(b),
-                      money(b['used']),
-                      money(b['remaining']),
-                      money(dt['result']),
-                      money(dt['remaining']),
-                      b['estimate'] == null || dt['estimate'] == null
+                      money(b.used),
+                      money(b.remaining),
+                      money(dt.result),
+                      money(dt.remaining),
+                      b.estimate == null || dt.estimate == null
                           ? '—'
-                          : money(b['estimate'] + dt['estimate']),
+                          : money(b.estimate! + dt.estimate!),
                     ],
             ],
             numeric: 1,
@@ -607,18 +631,16 @@ class _Book {
           9,
           muted,
         ),
-        if (origin?['assumedOpening'] == true ||
-            !funds &&
+        if (origin?.assumedOpening == true ||
+            (!funds &&
                 first != null &&
-                mode(first, 'day_trade')['assumedOpening'] == true)
+                modeBalance(first, 'day_trade').assumedOpening))
           txt(
             'Na ausência de perda inicial informada, a carteira projeta a partir de zero. Revise o saldo de dezembro anterior.',
             9,
             muted,
           ),
-        if (periods.any(
-          (p) => list(p['balances']).any((b) => b['estimatedFees'] == true),
-        ))
+        if (periods.any((p) => p.balances.any((b) => b.estimatedFees)))
           txt(
             'A projeção inclui despesas estimadas. Substitua pelas despesas da nota.',
             9,
@@ -629,7 +651,8 @@ class _Book {
   }
 
   void withheld() {
-    final receipts = list(report['assessment']?['inputs']?['receipts']);
+    final receipts =
+        report.assessment?.inputs.receipts ?? const <TaxReceiptInputEntity>[];
     chapter(
       '06  RETENÇÕES',
       'Imposto retido e pagamentos',
@@ -656,19 +679,16 @@ class _Book {
           [
             for (final p in periods)
               [
-                months[p['month'] - 1],
-                money(p['estimate']),
-                for (final k in [
-                  'withheld',
-                  'creditUsed',
-                  'creditBalance',
-                  'previousSmall',
-                  'deferred',
-                  'principal',
-                  'paid',
-                  'outstanding',
-                ])
-                  money(p['settlement']?[k]),
+                months[p.month - 1],
+                money(p.estimate),
+                money(p.settlement?.withheld),
+                money(p.settlement?.creditUsed),
+                money(p.settlement?.creditBalance),
+                money(p.settlement?.previousSmall),
+                money(p.settlement?.deferred),
+                money(p.settlement?.principal),
+                money(p.settlement?.paid),
+                money(p.settlement?.outstanding),
               ],
           ],
           numeric: 1,
@@ -679,7 +699,7 @@ class _Book {
           9,
           muted,
         ),
-        if (receipts.any((r) => r['year'] == year)) ...[
+        if (receipts.any((r) => r.year == year)) ...[
           heading('Valores informados nas notas e comprovantes'),
           table(
             [
@@ -693,14 +713,14 @@ class _Book {
             [
               for (final p in periods)
                 for (final r in receipts.where(
-                  (r) => r['year'] == year && r['month'] == p['month'],
+                  (r) => r.year == year && r.month == p.month,
                 ))
                   [
-                    months[p['month'] - 1],
-                    money(r['common']),
-                    money(r['dayTrade']),
-                    money(r['fii']),
-                    money(r['paid']),
+                    months[p.month - 1],
+                    money(r.common),
+                    money(r.dayTrade),
+                    money(r.fii),
+                    money(r.paid),
                   ],
             ],
             numeric: 1,
@@ -815,7 +835,7 @@ class _Book {
     chapter(
       'ANEXO  /  MÉTODO',
       'Como o imposto foi calculado',
-      'Comprei no Topo   /   ${report["assessment"]?["rules"] ?? "Apuração indisponível"}   /   Carteira de pessoa física residente no Brasil',
+      'Comprei no Topo   /   ${report.assessment?.rules ?? "Apuração indisponível"}   /   Carteira de pessoa física residente no Brasil',
       [
         table(['Etapa', 'Procedimento'], [1.7, 6], [
           [
@@ -886,10 +906,9 @@ class _Book {
     if (periods.isNotEmpty) rules();
     final warnings = [
       for (final p in periods)
-        for (final message in p['warnings'] as List)
-          [months[p['month'] - 1], message.toString()],
+        for (final message in p.warnings) [months[p.month - 1], message],
     ];
-    if (warnings.isNotEmpty || section('Eventos').isNotEmpty) {
+    if (warnings.isNotEmpty || sectionRows('Eventos').isNotEmpty) {
       chapter(
         'ANEXO  /  REVISÃO',
         'Eventos e pontos de atenção',
@@ -897,40 +916,39 @@ class _Book {
         [
           if (warnings.isNotEmpty)
             table(['Mês', 'Conferência'], [1, 8], warnings),
-          if (section('Eventos').isNotEmpty) ...[
+          if (sectionRows('Eventos').isNotEmpty) ...[
             heading('Eventos societários e direitos'),
             table(['Evento', 'Memória'], [2.2, 6.8], [
-              for (final row in section('Eventos'))
-                [row['title'], row['detail']],
+              for (final row in sectionRows('Eventos')) [row.title, row.detail],
             ]),
           ],
         ],
       );
     }
     for (final s in sections) {
-      final rows = list(s['rows'])
+      final rows = s.rows
           .where(
             (r) =>
-                s['title'] != 'Bens e Direitos' ||
+                s.title != 'Bens e Direitos' ||
                 !holdings.any(
                   (h) =>
-                      h['ticker'] == r['origin']?['ticker'] &&
-                      h['product'] == r['origin']?['product'],
+                      h.ticker == r.origin.ticker &&
+                      h.product == r.origin.product,
                 ),
           )
           .toList();
       if (rows.isEmpty ||
-          ['Apuração', 'Eventos', 'Renda variável'].contains(s['title']) &&
-              periods.isNotEmpty) {
+          (['Apuração', 'Eventos', 'Renda variável'].contains(s.title) &&
+              periods.isNotEmpty)) {
         continue;
       }
       chapter(
         'ANEXO  /  CARTEIRA',
-        s['title'],
+        s.title,
         '${rows.length} registros para conferência. Considere o documento de origem antes de preencher a declaração.',
         [
           table(['Registro', 'Detalhes'], [2.8, 6.2], [
-            for (final r in rows) [r['title'], r['detail']],
+            for (final r in rows) [r.title, r.detail],
           ]),
         ],
       );

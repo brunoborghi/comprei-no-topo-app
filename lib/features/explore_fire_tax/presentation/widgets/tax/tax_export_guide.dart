@@ -1,22 +1,35 @@
-part of 'tax_report_page.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/tax/tax_format_helpers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _ExportGuide extends StatelessWidget {
-  const _ExportGuide({required this.report, required this.generate});
-  final TaxData report;
+class TaxExportGuide extends StatelessWidget {
+  const TaxExportGuide({
+    super.key,
+    required this.report,
+    required this.generate,
+  });
+
+  final TaxReportEntity report;
   final VoidCallback generate;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final periods = _list(report['assessment']?['periods'] ?? []);
-    final months = periods.where((p) => (p['warnings'] as List).isNotEmpty);
-    final pending = periods.where((p) => p['settlement']?['principal'] == null);
+    final periods =
+        report.assessment?.periods ?? const <TaxPeriodAssessmentEntity>[];
+    final months = periods.where((p) => p.warnings.isNotEmpty);
+    final pending = periods.where((p) => p.settlement?.principal == null);
     final initial =
         periods.isNotEmpty &&
-        _list(periods.first['balances'])
-            .any((b) => b['assumedOpening'] == true);
-    final names = months.map((p) => _months[p['month'] - 1]).join(' · ');
-    final holdings = _list(report['assessment']?['holdings'] ?? []);
+        periods.first.balances.any((b) => b.assumedOpening);
+    final names = months
+        .map((p) => TaxFormatHelpers.shortMonths[p.month - 1])
+        .join(' · ');
+    final holdings = report.assessment?.holdings ?? const <TaxHoldingEntity>[];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,7 +82,7 @@ class _ExportGuide extends StatelessWidget {
           icon: const Icon(LucideIcons.externalLink, size: 16),
           onPressed: () => openExternalArticle(
             context,
-            _Resources.links['Manual do ReVar']!,
+            TaxFormatHelpers.rfbLinks['Manual do ReVar']!,
           ),
           label: const Text('Manual do ReVar'),
         ),

@@ -1,7 +1,15 @@
-part of 'tax_report_page.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/tax/tax_format_helpers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _Dashboard extends StatelessWidget {
-  const _Dashboard({
+class TaxDashboard extends StatelessWidget {
+  const TaxDashboard({
+    super.key,
     required this.periods,
     required this.annualSales,
     required this.month,
@@ -15,8 +23,10 @@ class _Dashboard extends StatelessWidget {
     this.balance,
     required this.hasDocuments,
   });
+
   final num? annualSales;
-  final List<TaxData> periods, sections;
+  final List<TaxCalendarMonthEntity> periods;
+  final List<TaxSectionEntity> sections;
   final int month, pending, reviewed, total;
   final ValueChanged<int> choose, switchTab;
   final Widget actions;
@@ -26,21 +36,14 @@ class _Dashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    final selected = periods.where((m) => m['month'] == month).firstOrNull;
-    final sales = periods.fold<int>(0, (n, p) => n + (p['sales'] as int));
-    final maxSales = periods.fold<int>(
-      1,
-      (n, p) => p['sales'] > n ? p['sales'] as int : n,
-    );
-    final selectedSales = selected?['sales'] as int? ?? 0;
-    final reviewCount = pending < 0
-        ? 0
-        : _list(sections[pending]['rows']).length;
+    final selected = periods.where((m) => m.month == month).firstOrNull;
+    final sales = periods.fold<int>(0, (n, p) => n + p.sales);
+    final maxSales = periods.fold<int>(1, (n, p) => p.sales > n ? p.sales : n);
+    final selectedSales = selected?.sales ?? 0;
+    final reviewCount = pending < 0 ? 0 : sections[pending].rows.length;
     final matches = pending < 0
         ? 0
-        : _list(sections.first['rows'])
-              .where((r) => r['status'] == 'matched')
-              .length;
+        : sections.first.rows.where((r) => r.status == 'matched').length;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -97,16 +100,18 @@ class _Dashboard extends StatelessWidget {
                 children: [
                   Text(
                     selected == null
-                        ? (sales == 0 ? 'Sem vendas' : _money(annualSales))
+                        ? (sales == 0
+                              ? 'Sem vendas'
+                              : TaxFormatHelpers.formatMoney(annualSales))
                         : selectedSales == 0
                         ? 'Sem vendas'
-                        : _money(selected['recordedBrl']),
+                        : TaxFormatHelpers.formatMoney(selected.recordedBrl),
                     style: t.kpiValue,
                   ),
                   Text(
                     selected == null
                         ? '$sales ${sales == 1 ? "venda" : "vendas"} no ano'
-                        : '${_months[month - 1]}  ·  $selectedSales ${selectedSales == 1 ? "registro" : "registros"}',
+                        : '${TaxFormatHelpers.shortMonths[month - 1]}  ·  $selectedSales ${selectedSales == 1 ? "registro" : "registros"}',
                     style: t.labelSemiBold,
                   ),
                 ],
@@ -222,8 +227,10 @@ class _Dashboard extends StatelessWidget {
 
 class _Meter extends StatelessWidget {
   const _Meter({required this.ratio, required this.color});
+
   final double ratio;
   final Color color;
+
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(4),
@@ -247,21 +254,23 @@ class _MonthTile extends StatelessWidget {
     required this.peak,
     required this.onTap,
   });
+
   final int number, peak;
   final bool chosen;
-  final TaxData? period;
+  final TaxCalendarMonthEntity? period;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    final count = period?['sales'] as int?;
-    final month = _months[number - 1];
+    final count = period?.sales;
+    final month = TaxFormatHelpers.shortMonths[number - 1];
     final active = count != null;
     final info = !active
         ? 'Fora do período'
         : count == 0
         ? 'Sem vendas registradas'
-        : '$count ${count == 1 ? "venda" : "vendas"} · ${_money(period?["recordedBrl"])}';
+        : '$count ${count == 1 ? "venda" : "vendas"} · ${TaxFormatHelpers.formatMoney(period?.recordedBrl)}';
     return Semantics(
       button: true,
       selected: chosen,
@@ -318,17 +327,11 @@ class _MonthTile extends StatelessWidget {
   }
 }
 
-class _Resources extends StatelessWidget {
-  const _Resources({required this.notice});
+class TaxResourcesFooter extends StatelessWidget {
+  const TaxResourcesFooter({super.key, required this.notice});
+
   final String? notice;
-  static const links = {
-    'Manual do ReVar': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual',
-    'Apurar com o ReVar':
-        'https://www.gov.br/pt-br/servicos/apurar-imposto-sobre-renda-variavel',
-    'Emitir DARF na Receita': 'https://www.gov.br/pt-br/servicos/emitir-darf-para-pagamento-de-tributos-federais',
-    'Declaração pré-preenchida': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/declaracao-pre-preenchida',
-    'Compensação de perdas': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/bolsa-de-valores-1/compensacoes',
-  };
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,7 +341,7 @@ class _Resources extends StatelessWidget {
       Wrap(
         spacing: 12,
         children: [
-          for (final link in links.entries)
+          for (final link in TaxFormatHelpers.rfbLinks.entries)
             TextButton.icon(
               onPressed: () => openExternalArticle(context, link.value),
               icon: const Icon(LucideIcons.externalLink, size: 14),

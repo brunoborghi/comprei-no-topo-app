@@ -10,6 +10,9 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/data/models/tax_report_models.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/data/services/tax_pdf_generator_service_impl.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
@@ -676,17 +679,25 @@ void main() {
   test(
     'IR descarta resposta anterior e não reutiliza dados após falha',
     () async {
-      final lateResult = Completer<TaxData>();
-      final cubit = TaxReportCubit.withReader((year) async {
-        if (year == 2024) return lateResult.future;
-        if (year == 2023) throw Exception();
-        return {'year': year};
-      });
+      final lateResult = Completer<Result<TaxReportEntity>>();
+      final cubit = TaxReportCubit(
+        FakeTaxReportRepository(
+          onFetch: (year) async {
+            if (year == 2024) return lateResult.future;
+            if (year == 2023) {
+              return const Err(ServerFailure(message: 'Erro simulado'));
+            }
+            return Success(TaxReportModel.fromJson({'year': year ?? 2025}));
+          },
+        ),
+        const TaxPdfGeneratorServiceImpl(),
+        const FakeTaxFileTransferService(),
+      );
       final pending = cubit.load(2024);
       await cubit.load(2025);
-      lateResult.complete({'year': 2024});
+      lateResult.complete(Success(TaxReportModel.fromJson({'year': 2024})));
       await pending;
-      expect(cubit.state.report?['year'], 2025);
+      expect(cubit.state.report?.year, 2025);
       await cubit.load(2023);
       expect(cubit.state.failed, isTrue);
       expect(cubit.state.report, isNull);

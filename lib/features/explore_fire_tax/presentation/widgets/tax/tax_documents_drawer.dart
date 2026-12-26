@@ -1,23 +1,43 @@
-part of 'tax_report_page.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 
-class _Documents extends StatefulWidget {
-  const _Documents({
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_draft_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/tax/tax_format_helpers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+class TaxDocumentsDrawer extends StatefulWidget {
+  const TaxDocumentsDrawer({
+    super.key,
     required this.initial,
     required this.report,
     required this.onDraft,
     required this.download,
     required this.submit,
+    required this.pickJson,
   });
+
   final TaxDraft? initial;
-  final TaxData report;
+  final TaxReportEntity report;
   final ValueChanged<TaxDraft> onDraft;
   final ValueChanged<String?> download;
   final ValueChanged<Uint8List> submit;
+  final Future<Result<Uint8List?>> Function({
+    required int maxBytes,
+    required String limitExceededMessage,
+  })
+  pickJson;
+
   @override
-  State<_Documents> createState() => _DocumentsState();
+  State<TaxDocumentsDrawer> createState() => _TaxDocumentsDrawerState();
 }
 
-class _DocumentsState extends State<_Documents> {
+class _TaxDocumentsDrawerState extends State<TaxDocumentsDrawer> {
   late final draft = widget.initial ?? TaxDraft(widget.report);
   bool editing = false;
   int index = 0, entry = 0, step = 0;
@@ -38,40 +58,36 @@ class _DocumentsState extends State<_Documents> {
   }
 
   Future<void> pick() async {
-    try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-      );
-      if (!mounted || result.isEmpty) return;
-      if ((await result.single.length() ?? 0) > 4194304) {
-        throw const FormatException('O limite é de 4 MB.');
-      }
-      final bytes = await result.single.readAsBytes();
-      if (bytes.length > 4194304) {
-        throw const FormatException('O limite é de 4 MB.');
-      }
-      final file = jsonDecode(utf8.decode(bytes));
-      if (file is! TaxData ||
-          file['year'] != widget.report['year'] ||
-          file['revision'] != widget.report['revision'] ||
-          file['statements'] is! List ||
-          file['entries'] is! List ||
-          file['adjustments'] is! List) {
-        throw const FormatException(
-          'Confira o ano, a revisão da carteira e a estrutura do modelo.',
-        );
-      }
-      if (mounted) widget.submit(bytes);
-    } catch (e) {
-      if (mounted) {
-        setState(
-          () => error = e is FormatException && e.source == null
-              ? e.message
-              : 'Não foi possível ler o arquivo. Selecione o JSON preenchido.',
-        );
-      }
-    }
+    final picked = await widget.pickJson(
+      maxBytes: 4194304,
+      limitExceededMessage: 'O limite é de 4 MB.',
+    );
+    if (!mounted) return;
+    picked.fold(
+      onSuccess: (bytes) {
+        if (bytes == null) return;
+        try {
+          TaxDraft.validateUploadedReconciliationJson(
+            bytes,
+            expectedYear: widget.report.year,
+            expectedRevision: widget.report.revision,
+          );
+          widget.submit(bytes);
+        } on FormatException catch (e) {
+          setState(
+            () => error = e.source == null
+                ? e.message
+                : 'Não foi possível ler o arquivo. Selecione o JSON preenchido.',
+          );
+        } catch (_) {
+          setState(
+            () => error =
+                'Não foi possível ler o arquivo. Selecione o JSON preenchido.',
+          );
+        }
+      },
+      onFailure: (failure) => setState(() => error = failure.message),
+    );
   }
 
   @override
@@ -189,7 +205,6 @@ class _DocumentsState extends State<_Documents> {
   }
 
   List<Widget> folderFields(TaxFolder folder) {
-    final s = folder.statement;
     return [
       CntPreferenceSwitch(
         title: 'Incluir este informe',
@@ -212,25 +227,30 @@ class _DocumentsState extends State<_Documents> {
             'Identifique as instituições brasileiras pelo CNPJ de 14 dígitos. Use códigos diferentes para o informe anterior e o atual.',
             style: context.cntText.label,
           ),
-          ...fields(s, {
-            'id': 'Referência do informe atual',
-            'previousDocument': 'Documento do ano anterior',
-            'broker': 'Instituição ou corretora',
-            'issuer': 'Emissor',
-            if (!folder.units && folder.contract == null)
-              'contract': 'Contrato',
-            'previousBrl': 'Saldo anterior declarado (R\$)',
-            'openingBrl': 'Abertura do informe (R\$)',
-            'closingBrl': widget.report['asOf'] is String
-                ? 'Saldo em ${_date(widget.report["asOf"])} (R\$)'
-                : 'Saldo em 31/12 (R\$)',
-            'incomeBrl': 'Rendimentos do informe (R\$)',
-            'withheldBrl': 'IRRF do informe (R\$)',
-            if (folder.units) ...{
-              'openingUnits': 'Quantidade inicial',
-              'closingUnits': 'Quantidade final',
+          ..._fields(
+            identity: folder,
+            read: folder.readStatement,
+            write: folder.writeStatement,
+            labels: {
+              'id': 'Referência do informe atual',
+              'previousDocument': 'Documento do ano anterior',
+              'broker': 'Instituição ou corretora',
+              'issuer': 'Emissor',
+              if (!folder.units && folder.contract == null)
+                'contract': 'Contrato',
+              'previousBrl': 'Saldo anterior declarado (R\$)',
+              'openingBrl': 'Abertura do informe (R\$)',
+              'closingBrl': widget.report.asOf != null
+                  ? 'Saldo em ${TaxFormatHelpers.formatDateBr(widget.report.asOf!)} (R\$)'
+                  : 'Saldo em 31/12 (R\$)',
+              'incomeBrl': 'Rendimentos do informe (R\$)',
+              'withheldBrl': 'IRRF do informe (R\$)',
+              if (folder.units) ...{
+                'openingUnits': 'Quantidade inicial',
+                'closingUnits': 'Quantidade final',
+              },
             },
-          }),
+          ),
         ] else if (step == 1) ...[
           if (folder.entries.isEmpty)
             const Text('Sem lançamentos deste ativo no ano.')
@@ -240,11 +260,11 @@ class _DocumentsState extends State<_Documents> {
               value: entry,
               options: {
                 for (final (i, e) in folder.entries.indexed)
-                  i: '${e["_included"] == true ? "✓ " : ""}${i + 1} · ${_date(e["day"])} · ${e["kind"]}',
+                  i: '${e.included ? "✓ " : ""}${i + 1} · ${TaxFormatHelpers.formatDateBr(e.day)} · ${e.kind}',
               },
               onChanged: (i) => setState(() => entry = i),
             ),
-            ...movement(folder, folder.entries[entry]),
+            ..._movement(folder, folder.entries[entry]),
           ],
         ] else ...[
           Text(
@@ -255,13 +275,17 @@ class _DocumentsState extends State<_Documents> {
             const Divider(height: 24),
             CntSelectField<int>(
               label: 'Competência',
-              value: credit['month'],
-              options: {for (var m = 1; m <= 12; m++) m: _months[m - 1]},
-              onChanged: (m) => setState(() => credit['month'] = m),
+              value: credit.month,
+              options: {
+                for (var m = 1; m <= 12; m++)
+                  m: TaxFormatHelpers.shortMonths[m - 1],
+              },
+              onChanged: (m) => setState(() => credit.month = m),
             ),
-            modality(
-              credit,
-              folder.market
+            _modality(
+              value: credit.mode,
+              onChanged: (v) => setState(() => credit.mode = v),
+              options: folder.market
                   ? {
                       'common': folder.product == 'FIIs'
                           ? 'FIIs · comum'
@@ -270,20 +294,25 @@ class _DocumentsState extends State<_Documents> {
                     }
                   : {'investment': 'Investimento'},
             ),
-            ...fields(credit, {
-              'document': 'Comprovante ou documento',
-              'priorLossBrl': 'Prejuízo anterior (R\$)',
-              'creditBrl': 'Crédito (R\$)',
-              'offsetBrl': 'Compensado (R\$)',
-              'paidBrl': 'Pago (R\$)',
-            }),
+            ..._fields(
+              identity: credit,
+              read: credit.read,
+              write: credit.write,
+              labels: const {
+                'document': 'Comprovante ou documento',
+                'priorLossBrl': 'Prejuízo anterior (R\$)',
+                'creditBrl': 'Crédito (R\$)',
+                'offsetBrl': 'Compensado (R\$)',
+                'paidBrl': 'Pago (R\$)',
+              },
+            ),
             TextButton(
               onPressed: () => setState(() => folder.credits.remove(credit)),
               child: const Text('Remover controle'),
             ),
           ],
           TextButton.icon(
-            onPressed: () => setState(() => folder.credits.add({'month': 1})),
+            onPressed: () => setState(() => folder.credits.add(TaxCreditDraft())),
             icon: const Icon(LucideIcons.plus, size: 16),
             label: const Text('Adicionar controle mensal'),
           ),
@@ -292,27 +321,31 @@ class _DocumentsState extends State<_Documents> {
     ];
   }
 
-  Widget modality(TaxData data, Map<String, String> options) =>
-      CntSelectField<String>(
-        label: 'Modalidade',
-        value: data['mode'] ?? '',
-        options: {'': 'Selecione', ...options},
-        onChanged: (v) => setState(() => data['mode'] = v.isEmpty ? null : v),
-      );
+  Widget _modality({
+    required String? value,
+    required ValueChanged<String?> onChanged,
+    required Map<String, String> options,
+  }) => CntSelectField<String>(
+    label: 'Modalidade',
+    value: value ?? '',
+    options: {'': 'Selecione', ...options},
+    onChanged: (v) => onChanged(v.isEmpty ? null : v),
+  );
 
-  List<Widget> movement(TaxFolder folder, TaxData e) {
-    final trade = ['Compra', 'Venda'].contains(e['kind']);
-    final income = ['Dividendo', 'JCP', 'Rendimento'].contains(e['kind']);
+  List<Widget> _movement(TaxFolder folder, TaxEntryDraft e) {
+    final trade = ['Compra', 'Venda'].contains(e.kind);
+    final income = ['Dividendo', 'JCP', 'Rendimento'].contains(e.kind);
     return [
       CntPreferenceSwitch(
         title: 'Vincular documento',
-        value: e['_included'] == true,
-        onChanged: (v) => setState(() => e['_included'] = v),
+        value: e.included,
+        onChanged: (v) => setState(() => e.included = v),
       ),
-      if (e['_included'] == true) ...[
-        modality(
-          e,
-          trade
+      if (e.included) ...[
+        _modality(
+          value: e.mode,
+          onChanged: (v) => setState(() => e.mode = v),
+          options: trade
               ? (folder.market
                     ? {'common': 'Comum', 'day_trade': 'Day trade'}
                     : {'investment': 'Investimento'})
@@ -320,36 +353,45 @@ class _DocumentsState extends State<_Documents> {
               ? {'income': 'Provento'}
               : {'corporate': 'Evento societário'},
         ),
-        ...fields(e, {
-          'note': 'Nota ou documento',
-          'execution': 'Identificador da execução',
-          '_time': 'Horário de Brasília (HH:mm)',
-          'market': 'Mercado',
-          if (trade) 'grossBrl': 'Valor bruto (R\$)',
-          'costBrl': 'Custo documentado (R\$)',
-          'feesBrl': 'Taxas (R\$)',
-          'withheldBrl': 'IRRF (R\$)',
-          'incomeBrl': 'Renda (R\$)',
-          'nature': 'Natureza do rendimento',
-          'payer': 'Fonte pagadora',
-          if (!trade && !income) 'units': 'Variação de unidades',
-          if (folder.foreign)
-            'fxSource': 'Referência cambial (document:código)',
-        }),
+        ..._fields(
+          identity: e,
+          read: e.read,
+          write: e.write,
+          labels: {
+            'note': 'Nota ou documento',
+            'execution': 'Identificador da execução',
+            '_time': 'Horário de Brasília (HH:mm)',
+            'market': 'Mercado',
+            if (trade) 'grossBrl': 'Valor bruto (R\$)',
+            'costBrl': 'Custo documentado (R\$)',
+            'feesBrl': 'Taxas (R\$)',
+            'withheldBrl': 'IRRF (R\$)',
+            'incomeBrl': 'Renda (R\$)',
+            'nature': 'Natureza do rendimento',
+            'payer': 'Fonte pagadora',
+            if (!trade && !income) 'units': 'Variação de unidades',
+            if (folder.foreign) 'fxSource': 'Referência cambial (document:código)',
+          },
+        ),
       ],
     ];
   }
 
-  List<Widget> fields(TaxData record, Map<String, String> labels) => [
+  List<Widget> _fields({
+    required Object identity,
+    required String Function(String key) read,
+    required void Function(String key, String value) write,
+    required Map<String, String> labels,
+  }) => [
     for (final field in labels.entries)
       Padding(
         padding: const EdgeInsets.only(top: 10),
         child: CntFieldWell(
           label: field.value,
           child: TextFormField(
-            key: ValueKey((record, field.key)),
-            initialValue: record[field.key]?.toString() ?? '',
-            onChanged: (text) => record[field.key] = text,
+            key: ValueKey((identity, field.key)),
+            initialValue: read(field.key),
+            onChanged: (text) => write(field.key, text),
             autocorrect: false,
             enableSuggestions: false,
             decoration: const InputDecoration(

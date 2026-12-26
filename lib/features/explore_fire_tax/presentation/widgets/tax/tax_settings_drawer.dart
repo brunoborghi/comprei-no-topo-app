@@ -1,20 +1,40 @@
-part of 'tax_report_page.dart';
+import 'dart:typed_data';
 
-class _TaxSettings extends StatefulWidget {
-  const _TaxSettings({
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_draft_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/tax/tax_format_helpers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+class TaxSettingsDrawer extends StatefulWidget {
+  const TaxSettingsDrawer({
+    super.key,
     required this.report,
     required this.start,
     required this.month,
     required this.save,
+    required this.pickJson,
   });
-  final TaxData report;
-  final int start, month;
-  final Future<void> Function(TaxData) save;
+
+  final TaxReportEntity report;
+  final int start;
+  final int month;
+  final Future<Result<TaxReportEntity>> Function(TaxInputsEntity) save;
+  final Future<Result<Uint8List?>> Function({
+    required int maxBytes,
+    required String limitExceededMessage,
+  })
+  pickJson;
+
   @override
-  State<_TaxSettings> createState() => _TaxSettingsState();
+  State<TaxSettingsDrawer> createState() => _TaxSettingsDrawerState();
 }
 
-class _TaxSettingsState extends State<_TaxSettings> {
+class _TaxSettingsDrawerState extends State<TaxSettingsDrawer> {
   late final book = TaxBookDraft(widget.report);
   late int tab = widget.start;
   int selected = 0;
@@ -23,6 +43,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
   String? error;
   bool busy = false;
   bool instructions = false;
+  late int month = widget.month > 0 ? widget.month : 1;
 
   Future<void> save() async {
     if (busy) return;
@@ -34,16 +55,24 @@ class _TaxSettingsState extends State<_TaxSettings> {
       error = null;
     });
     try {
-      await widget.save(book.encode());
-      if (route?.isCurrent == true && navigator.mounted) navigator.pop();
-      if (messenger.mounted) {
-        messenger.showSnackBar(
-          cntSnackBar(
-            'Ajustes salvos e apuração atualizada.',
-            type: CntNoticeType.success,
-          ),
-        );
-      }
+      final encoded = book.encode();
+      final outcome = await widget.save(encoded);
+      outcome.fold(
+        onSuccess: (_) {
+          if (route?.isCurrent == true && navigator.mounted) navigator.pop();
+          if (messenger.mounted) {
+            messenger.showSnackBar(
+              cntSnackBar(
+                'Ajustes salvos e apuração atualizada.',
+                type: CntNoticeType.success,
+              ),
+            );
+          }
+        },
+        onFailure: (failure) {
+          if (mounted) setState(() => error = failure.message);
+        },
+      );
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
     } catch (_) {
@@ -59,42 +88,36 @@ class _TaxSettingsState extends State<_TaxSettings> {
   }
 
   Future<void> pick() async {
-    try {
-      final picked = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-      );
-      if (!mounted || picked.isEmpty) return;
-      if ((await picked.single.length() ?? 0) > 512000) {
-        throw const FormatException('O limite para direitos é de 500 KB.');
-      }
-      final bytes = await picked.single.readAsBytes();
-      if (!mounted || busy) return;
-      if (bytes.length > 512000) {
-        throw const FormatException('O limite para direitos é de 500 KB.');
-      }
-      final previous = book.rights.length;
-      book.import(bytes);
-      setState(() {
-        selected = previous;
-        error = null;
-      });
-    } on FormatException catch (e) {
-      if (mounted) {
-        setState(
-          () => error = e.source == null
-              ? e.message
-              : 'Arquivo inválido. Confira o modelo de direitos.',
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => error = 'Não foi possível abrir o arquivo JSON.');
-      }
-    }
+    final picked = await widget.pickJson(
+      maxBytes: 512000,
+      limitExceededMessage: 'O limite para direitos é de 500 KB.',
+    );
+    if (!mounted || busy) return;
+    picked.fold(
+      onSuccess: (bytes) {
+        if (bytes == null) return;
+        try {
+          final previous = book.rights.length;
+          book.import(bytes);
+          setState(() {
+            selected = previous;
+            error = null;
+          });
+        } on FormatException catch (e) {
+          setState(
+            () => error = e.source == null
+                ? e.message
+                : 'Arquivo inválido. Confira o modelo de direitos.',
+          );
+        } catch (_) {
+          setState(() => error = 'Não foi possível abrir o arquivo JSON.');
+        }
+      },
+      onFailure: (failure) => setState(() => error = failure.message),
+    );
   }
 
-  Widget field(
+  Widget _field(
     String label,
     String initial,
     ValueChanged<String> onChanged, {
@@ -122,22 +145,8 @@ class _TaxSettingsState extends State<_TaxSettings> {
       ),
     ),
   );
-  Widget input(
-    TaxData row,
-    String key,
-    String label, {
-    bool decimal = false,
-    String? hint,
-  }) => field(
-    label,
-    row[key]?.toString() ?? '',
-    (v) => row[key] = v,
-    id: (row, key),
-    decimal: decimal,
-    hint: hint,
-  );
 
-  List<Widget> opening() {
+  List<Widget> _opening() {
     final t = context.cntText;
     return [
       Text('Prejuízos em 1º de janeiro de ${book.year}', style: t.bodySemiBold),
@@ -149,7 +158,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
         style: t.label,
       ),
       for (final entry in TaxBookDraft.modes.entries)
-        field(
+        _field(
           '${entry.value} (R\$)',
           book.openings[entry.key] ?? '',
           (v) => book.openings[entry.key] = v,
@@ -165,10 +174,9 @@ class _TaxSettingsState extends State<_TaxSettings> {
     ];
   }
 
-  late int month = widget.month > 0 ? widget.month : 1;
-  List<Widget> receipts() {
+  List<Widget> _receipts() {
     final t = context.cntText;
-    final row = book.receipts.putIfAbsent(month, () => {});
+    final row = book.receipts.putIfAbsent(month, TaxReceiptDraft.new);
     return [
       Text('Retenções e pagamentos', style: t.bodySemiBold),
       const SizedBox(height: 6),
@@ -182,16 +190,17 @@ class _TaxSettingsState extends State<_TaxSettings> {
         value: month,
         options: {
           for (var i = 1; i <= int.parse(book.asOf.substring(5, 7)); i++)
-            i: '${_months[i - 1]} de ${book.year}',
+            i: '${TaxFormatHelpers.shortMonths[i - 1]} de ${book.year}',
         },
         onChanged: (v) => setState(() => month = v),
       ),
       for (final e in TaxBookDraft.amounts.entries)
         if (e.key != 'openingSmall' || month == 1)
-          input(
-            row,
-            e.key,
+          _field(
             '${e.value} (R\$)',
+            row.read(e.key),
+            (v) => row.write(e.key, v),
+            id: (row, e.key),
             decimal: true,
             hint: 'A confirmar',
           ),
@@ -203,14 +212,10 @@ class _TaxSettingsState extends State<_TaxSettings> {
     ];
   }
 
-  List<Widget> fees() {
+  List<Widget> _fees() {
     final t = context.cntText;
     final matches = book.choices
-        .where(
-          (x) => x['label'].toString().toUpperCase().contains(
-            filter.toUpperCase(),
-          ),
-        )
+        .where((x) => x.label.toUpperCase().contains(filter.toUpperCase()))
         .toList();
     final visible = matches.skip(page * 6).take(6);
     return [
@@ -229,7 +234,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
         'Ajuste as despesas da execução sem incluir IRRF. Compras anteriores também alteram o custo médio. Apague o valor para voltar ao extrato.',
         style: t.label,
       ),
-      field(
+      _field(
         'Buscar ativo ou data',
         filter,
         (v) => setState(() {
@@ -267,31 +272,45 @@ class _TaxSettingsState extends State<_TaxSettings> {
         const Divider(height: 18),
         Builder(
           builder: (context) {
-            final id = choice['transaction'] as String;
-            final row = book.executions.putIfAbsent(id, () => {});
+            final row = book.executions.putIfAbsent(
+              choice.transaction,
+              TaxExecutionDraft.new,
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(choice['label'], style: t.bodySemiBold),
+                Text(choice.label, style: t.bodySemiBold),
                 Text(
-                  'Despesa registrada · ${_money(choice["recordedFee"])}',
+                  'Despesa registrada · ${TaxFormatHelpers.formatMoney(choice.recordedFee)}',
                   style: t.label,
                 ),
-                input(
-                  row,
-                  'fees',
+                _field(
                   'Despesa na nota (R\$)',
+                  row.fees,
+                  (v) => row.fees = v,
+                  id: (row, 'fees'),
                   decimal: true,
                   hint: 'Usar registro',
                 ),
-                if (choice['sameDay'] == true || row['broker'] != null) ...[
+                if (choice.sameDay || row.hasBrokerOverride) ...[
                   const SizedBox(height: 6),
                   Text(
                     'Compra e venda no mesmo dia. Use o mesmo nome para cada corretora e a ordem dos negócios na nota.',
                     style: t.label,
                   ),
-                  input(row, 'broker', 'Corretora'),
-                  input(row, 'order', 'Ordem da execução', hint: '1, 2, 3…'),
+                  _field(
+                    'Corretora',
+                    row.broker,
+                    (v) => row.broker = v,
+                    id: (row, 'broker'),
+                  ),
+                  _field(
+                    'Ordem da execução',
+                    row.order,
+                    (v) => row.order = v,
+                    id: (row, 'order'),
+                    hint: '1, 2, 3…',
+                  ),
                 ],
               ],
             );
@@ -301,10 +320,10 @@ class _TaxSettingsState extends State<_TaxSettings> {
     ];
   }
 
-  List<Widget> rights() {
+  List<Widget> _rights() {
     final t = context.cntText;
     final r = book.rights.isEmpty ? null : book.rights[selected];
-    final suggested = widget.report['assessment']['suggestedRights'] as int?;
+    final suggested = widget.report.assessment?.suggestedRights;
     return [
       Text('Direitos de subscrição', style: t.bodySemiBold),
       Text(
@@ -319,7 +338,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
           OutlinedButton.icon(
             onPressed: () => setState(() {
               selected = book.rights.length;
-              book.rights.add({'kind': 'grant'});
+              book.rights.add(TaxRightDraft(kind: 'grant'));
             }),
             icon: const Icon(LucideIcons.plus, size: 16),
             label: const Text('Adicionar'),
@@ -344,8 +363,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
           '[{"reference":"nota-1","date":"2026-03-11","ticker":"ABCD1","kind":"grant","quantity":10,"gross":0,"fees":0},{"reference":"nota-2","date":"2026-03-12","ticker":"ABCD1F","kind":"sell","quantity":10,"gross":15.50,"fees":0.01}]',
         ),
       ],
-      if (suggested != null &&
-          !book.rights.any((x) => x['ticker'] == 'VAMO1')) ...[
+      if (suggested != null && !book.rights.any((x) => x.ticker == 'VAMO1')) ...[
         const SizedBox(height: 10),
         Text(
           'VAMO1 · $suggested direitos previstos. Confirme a quantidade, a data do crédito e a referência no extrato.',
@@ -354,11 +372,13 @@ class _TaxSettingsState extends State<_TaxSettings> {
         TextButton(
           onPressed: () => setState(() {
             selected = book.rights.length;
-            book.rights.add({
-              'kind': 'grant',
-              'quantity': '$suggested',
-              'ticker': 'VAMO1',
-            });
+            book.rights.add(
+              TaxRightDraft(
+                kind: 'grant',
+                quantity: '$suggested',
+                ticker: 'VAMO1',
+              ),
+            );
           }),
           child: const Text('Usar quantidade prevista'),
         ),
@@ -370,7 +390,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
           value: selected,
           options: {
             for (final (i, x) in book.rights.indexed)
-              i: '${i + 1} · ${x["ticker"] ?? ""} · ${TaxBookDraft.kinds[x["kind"]]}',
+              i: '${i + 1} · ${x.ticker} · ${TaxBookDraft.kinds[x.kind]}',
           },
           onChanged: (i) => setState(() => selected = i),
         ),
@@ -378,27 +398,55 @@ class _TaxSettingsState extends State<_TaxSettings> {
         CntSelectField<String>(
           label: 'Natureza',
           options: TaxBookDraft.kinds,
-          value: r['kind'],
+          value: r.kind,
           onChanged: (v) => setState(() {
-            r['kind'] = v;
+            r.kind = v;
             if (v == 'grant' || v == 'expire') {
-              r.remove('fees');
-              r.remove('gross');
+              r.clearMonetary();
             }
           }),
         ),
-        input(r, 'ticker', 'Código do direito', hint: 'ABCD1'),
-        input(
-          r,
-          'reference',
+        _field(
+          'Código do direito',
+          r.ticker,
+          (v) => r.ticker = v,
+          id: (r, 'ticker'),
+          hint: 'ABCD1',
+        ),
+        _field(
           'Referência única da execução',
+          r.reference,
+          (v) => r.reference = v,
+          id: (r, 'reference'),
           hint: 'Nota e número da execução',
         ),
-        input(r, 'date', 'Data (AAAA-MM-DD)'),
-        input(r, 'quantity', 'Quantidade'),
-        if (r['kind'] == 'buy' || r['kind'] == 'sell') ...[
-          input(r, 'gross', 'Valor bruto total (R\$)', decimal: true),
-          input(r, 'fees', 'Despesas (R\$)', decimal: true),
+        _field(
+          'Data (AAAA-MM-DD)',
+          r.date,
+          (v) => r.date = v,
+          id: (r, 'date'),
+        ),
+        _field(
+          'Quantidade',
+          r.quantity,
+          (v) => r.quantity = v,
+          id: (r, 'quantity'),
+        ),
+        if (r.kind == 'buy' || r.kind == 'sell') ...[
+          _field(
+            'Valor bruto total (R\$)',
+            r.gross,
+            (v) => r.gross = v,
+            id: (r, 'gross'),
+            decimal: true,
+          ),
+          _field(
+            'Despesas (R\$)',
+            r.fees,
+            (v) => r.fees = v,
+            id: (r, 'fees'),
+            decimal: true,
+          ),
         ],
         TextButton(
           onPressed: () => setState(() {
@@ -429,10 +477,10 @@ class _TaxSettingsState extends State<_TaxSettings> {
         ),
         const SizedBox(height: 16),
         ...switch (tab) {
-          0 => opening(),
-          1 => fees(),
-          2 => rights(),
-          _ => receipts(),
+          0 => _opening(),
+          1 => _fees(),
+          2 => _rights(),
+          _ => _receipts(),
         },
         const Divider(height: 28),
         Text(

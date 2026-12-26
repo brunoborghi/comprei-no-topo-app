@@ -5,12 +5,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/data/models/tax_report_models.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/data/services/tax_pdf_generator_service_impl.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_draft_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_document.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,11 +22,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'tax_response.dart';
+
 class _Portfolio extends Mock implements PortfolioBloc {}
 
-TaxData sample() {
+TaxReportEntity sample() {
   const counts = [2, 0, 3, 1, 0, 0, 2, 1, 1, 4, 1, 2];
-  return {
+  return TaxReportModel.fromJson({
     'annualSalesBrl': 20400.0,
     'assessment': <String, dynamic>{
       'periods': [
@@ -48,7 +53,7 @@ TaxData sample() {
             ],
           },
       ],
-      'choices': <TaxData>[
+      'choices': <Map<String, dynamic>>[
         {
           'transaction': 't1',
           'label': '02/01/2025 · ABCD3 · Compra · 100 un.',
@@ -137,34 +142,33 @@ TaxData sample() {
           ],
         },
     ],
-  };
+  });
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  const pdfService = TaxPdfGeneratorServiceImpl();
+
   test('Documento mantém valores em branco, saldos e ajustes separados', () {
     final draft = TaxDraft(sample());
     final item = draft.folders.first;
     expect(draft.encode, throwsFormatException);
     draft.resident = true;
     item.included = true;
-    item.statement.addAll({
+    item.statementFields.addAll({
       'id': 'doc1',
       'openingBrl': '1.234,56',
       'closingBrl': '',
       'incomeBrl': '0',
     });
-    item.credits.add({
-      'month': 1,
-      'mode': 'common',
-      'document': 'dez',
-      'priorLossBrl': '99,89',
-    });
-    item.entries.single.addAll({
-      '_included': true,
-      '_time': '14:30',
-      'grossBrl': '10,10',
-    });
+    final credit = TaxCreditDraft(month: 1, mode: 'common')
+      ..write('document', 'dez')
+      ..write('priorLossBrl', '99,89');
+    item.credits.add(credit);
+    item.entries.single
+      ..included = true
+      ..time = '14:30'
+      ..write('grossBrl', '10,10');
     final data = jsonDecode(utf8.decode(draft.encode()));
     expect(data['statements'].single['closingBrl'], isNull);
     expect(data['statements'].single['openingBrl'], 1234.56);
@@ -176,7 +180,7 @@ void main() {
     expect(() => TaxDraft.number('-3'), throwsFormatException);
   });
   test('Caderno de conferência gera PDF com dados sintéticos', () async {
-    final bytes = await taxPdf(sample());
+    final bytes = await pdfService.generatePdf(sample());
     expect(ascii.decode(bytes.take(4).toList()), '%PDF');
   });
   for (final width in [320.0, 390.0, 800.0, 1280.0]) {
@@ -193,28 +197,33 @@ void main() {
       when(() => portfolio.state).thenReturn(const PortfolioState());
       when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
       getIt.registerFactory<TaxReportCubit>(
-        () => TaxReportCubit.withReader(
-          (_) async => sample(),
-          null,
-          (input) async {
-            expect(input['month'], 1);
-            expect(input['category'], 'stock');
-            return {
-              'result': 100,
-              'exemptGain': 100,
-              'appliedLoss': 0,
-              'remainingLoss': 0,
-              'basis': 0,
-              'ratePercent': 15,
-              'estimatedBeforeCredits': 0,
-            };
-          },
-          (input) async {
-            expect(input['revision'], 7);
-            expect(input['inputs']['receipts'].single['common'], 0.57);
-            expect(input['inputs']['openings'].single['loss'], 123.45);
-            return sample();
-          },
+        () => TaxReportCubit(
+          FakeTaxReportRepository(
+            onFetch: (_) async => Success(sample()),
+            onSimulate: (input) async {
+              expect(input.month, 1);
+              expect(input.category, 'stock');
+              return const Success(
+                TaxScenarioResultEntity(
+                  result: 100,
+                  exemptGain: 100,
+                  appliedLoss: 0,
+                  remainingLoss: 0,
+                  basis: 0,
+                  ratePercent: 15,
+                  estimatedBeforeCredits: 0,
+                ),
+              );
+            },
+            onUpdateInputs: (year, revision, inputs) async {
+              expect(revision, 7);
+              expect(inputs.receipts.single.common, 0.57);
+              expect(inputs.openings.single.loss, 123.45);
+              return Success(sample());
+            },
+          ),
+          pdfService,
+          const FakeTaxFileTransferService(),
         ),
       );
       addTearDown(() => getIt.unregister<TaxReportCubit>());

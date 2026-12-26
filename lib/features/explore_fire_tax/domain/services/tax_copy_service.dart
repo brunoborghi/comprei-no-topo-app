@@ -1,8 +1,7 @@
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
 import 'package:intl/intl.dart';
 
-import '../cubit/tax_report_cubit.dart';
-
-/// Original descriptions, following the fields in the Receita Federal manual.
+/// Original descriptions following the fields in the Receita Federal manual.
 /// The same data feeds the PDF and the on-device editor. Never parse labels,
 /// market valuations or opaque contract ids to infer fiscal amounts.
 class TaxCopyTemplate {
@@ -13,6 +12,7 @@ class TaxCopyTemplate {
     this.check, [
     this.source = financial,
   ]);
+
   final String name, destination, text, check, source;
 
   static const base = 'https://www.gov.br/receitafederal/pt-br';
@@ -159,12 +159,24 @@ class TaxCopyEntry {
     this.fields,
     this.note,
   );
+
   final String label, text, note;
   final TaxCopyTemplate template;
   final Map<String, String> fields;
+
   bool get needsInput => text.contains('[');
 
-  static List<TaxCopyEntry> models() => [
+  static List<TaxCopyEntry> models() => const TaxCopyService().buildModels();
+
+  static List<TaxCopyEntry> portfolio(TaxReportEntity report) =>
+      const TaxCopyService().buildPortfolioEntries(report);
+}
+
+/// Pure-Dart service generating Receita Federal "Copia e Cola" declaration entries.
+class TaxCopyService {
+  const TaxCopyService();
+
+  List<TaxCopyEntry> buildModels() => [
     for (final t in TaxCopyTemplate.catalog.values)
       TaxCopyEntry(
         t.name,
@@ -175,52 +187,54 @@ class TaxCopyEntry {
       ),
   ];
 
-  static List<TaxCopyEntry> portfolio(TaxData report) {
-    List<TaxData> list(Object? v) => (v as List? ?? const []).cast<TaxData>();
-    String str(dynamic v) =>
-        v is String ? v.trim().replaceAll(RegExp(r'\s+'), ' ') : '';
-    final year = report['year'] as int;
-    final cut = (report['asOf'] as String? ?? '$year-12-31')
-        .split('-')
-        .reversed
-        .join('/');
+  List<TaxCopyEntry> buildPortfolioEntries(TaxReportEntity report) {
+    String clean(String? v) =>
+        v == null ? '' : v.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+    final year = report.year;
+    final cut = (report.asOf ?? '$year-12-31').split('-').reversed.join('/');
     final money = NumberFormat('0.00', 'pt_BR');
     final units = NumberFormat('0.################', 'pt_BR');
-    final sections = list(report['sections']);
-    final docs = sections.any((s) => s['title'] == 'Saldos');
-    final rows = list(
-      sections
-          .where((s) => s['title'] == (docs ? 'Saldos' : 'Bens e Direitos'))
-          .firstOrNull?['rows'],
-    );
-    final lots = {
-      for (final h in list(report['assessment']?['holdings']))
-        (str(h['product']), str(h['ticker'])): h,
+    final docs = report.sections.any((s) => s.title == 'Saldos');
+    final rows =
+        report.sections
+            .where((s) => s.title == (docs ? 'Saldos' : 'Bens e Direitos'))
+            .firstOrNull
+            ?.rows ??
+        const <TaxSectionRowEntity>[];
+
+    final lots = <(String, String), TaxHoldingEntity>{
+      for (final h in report.assessment?.holdings ?? const <TaxHoldingEntity>[])
+        (clean(h.product), clean(h.ticker)): h,
     };
+
     final result = <TaxCopyEntry>[];
-    void add(
-      String product,
-      String ticker,
-      TaxData origin,
-      TaxData details,
-      TaxData values,
-      bool verified,
-    ) {
-      final name = str(details['name']);
+
+    void add({
+      required String product,
+      required String ticker,
+      required TaxRowOriginEntity origin,
+      required TaxRowPropertyEntity details,
+      required num? quantity,
+      required num? opening,
+      required num? closing,
+      required bool hasValues,
+      required bool verified,
+    }) {
+      final name = clean(details.name);
       final asset = [
         if (ticker.isNotEmpty) ticker,
         if (name.isNotEmpty && name != ticker) name,
       ].join(' · ');
-      final institution = str(origin['institution']);
-      final issuer = verified ? str(details['issuer']) : '';
-      final quantity = values['units'];
-      final known = verified || !docs && values.isNotEmpty;
+      final institution = clean(origin.institution);
+      final issuer = verified ? clean(details.issuer) : '';
+      final known = verified || (!docs && hasValues);
       final code = ticker.toUpperCase();
       var key = product;
       if (product == 'Ações BR' && RegExp(r'^[A-Z0-9]{4}11$').hasMatch(code)) {
         key = 'Units';
       }
-      if (product == 'ETFs' && details['currency'] == 'USD') {
+      if (product == 'ETFs' && details.currency == 'USD') {
         key = 'ETFs Internacionais';
       }
       if (product == 'Previdência / Outros') {
@@ -255,7 +269,7 @@ class TaxCopyEntry {
         'ano': '$year',
         'data': cut,
         'instituição': institution,
-        'quantidade': quantity is num ? units.format(quantity) : '',
+        'quantidade': quantity != null ? units.format(quantity) : '',
         'tipo': type,
       };
       var description = t.text.replaceAllMapped(RegExp(r'\[([^\]]+)\]'), (m) {
@@ -280,16 +294,17 @@ class TaxCopyEntry {
       }
       if (asset.isNotEmpty &&
           quantity == 0 &&
-          values['closing'] == 0 &&
+          closing == 0 &&
           key != 'PGBL') {
         description = '$asset. Sem posição em $cut.';
       }
+      final statement = clean(origin.statement);
       final label = [
         if (asset.isNotEmpty) asset else t.name,
         if (institution.isNotEmpty) institution,
-        if (str(origin['statement']).isNotEmpty)
-          'Informe ${origin["statement"]}',
+        if (statement.isNotEmpty) 'Informe $statement',
       ].join(' · ');
+
       result.add(
         TaxCopyEntry(
           label,
@@ -310,11 +325,9 @@ class TaxCopyEntry {
                   issuer,
             if (institution.isNotEmpty) 'Instituição': institution,
             if (key != 'PGBL') ...{
-              if (quantity is num) 'Quantidade': units.format(quantity),
-              if (values['opening'] is num)
-                '31/12/${year - 1}': money.format(values['opening']),
-              if (values['closing'] is num)
-                cut: money.format(values['closing']),
+              if (quantity != null) 'Quantidade': units.format(quantity),
+              if (opening != null) '31/12/${year - 1}': money.format(opening),
+              if (closing != null) cut: money.format(closing),
             },
           },
           verified
@@ -327,31 +340,80 @@ class TaxCopyEntry {
     }
 
     for (final r in rows) {
-      final origin = r['origin'] as TaxData? ?? {};
-      final product = str(origin['product']);
+      final origin = r.origin;
+      final product = clean(origin.product);
       if (product.isEmpty) continue;
-      final ticker = str(origin['ticker']);
-      final meta = r['property'] as TaxData? ?? {};
-      final verified = docs && r['status'] == 'matched' && meta.isNotEmpty;
+      final ticker = clean(origin.ticker);
+      final meta = r.property;
+      final verified = docs && r.status == 'matched' && meta.isNotEmpty;
       final lot = lots.remove((product, ticker));
+
+      final num? quantity;
+      final num? opening;
+      final num? closing;
+      final bool hasValues;
+      if (docs) {
+        if (verified) {
+          quantity = meta.units;
+          opening = meta.opening;
+          closing = meta.closing;
+          hasValues = meta.isNotEmpty;
+        } else {
+          quantity = null;
+          opening = null;
+          closing = null;
+          hasValues = false;
+        }
+      } else if (meta.currency == 'USD') {
+        quantity = null;
+        opening = null;
+        closing = null;
+        hasValues = false;
+      } else if (lot != null) {
+        quantity = lot.units;
+        opening = lot.opening;
+        closing = lot.closing;
+        hasValues = true;
+      } else {
+        quantity = null;
+        opening = null;
+        closing = null;
+        hasValues = false;
+      }
+
       add(
-        product,
-        ticker,
-        origin,
-        meta,
-        docs
-            ? (verified ? meta : {})
-            : meta['currency'] == 'USD'
-            ? {}
-            : lot ?? {},
-        verified,
+        product: product,
+        ticker: ticker,
+        origin: origin,
+        details: meta,
+        quantity: quantity,
+        opening: opening,
+        closing: closing,
+        hasValues: hasValues,
+        verified: verified,
       );
     }
+
     if (!docs) {
       for (final e in lots.entries) {
-        add(e.key.$1, e.key.$2, {}, {}, e.value, false);
+        final holding = e.value;
+        add(
+          product: e.key.$1,
+          ticker: e.key.$2,
+          origin: const TaxRowOriginEntity(),
+          details: TaxRowPropertyEntity(
+            name: holding.name,
+            currency: holding.currency,
+          ),
+          quantity: holding.units,
+          opening: holding.opening,
+          closing: holding.closing,
+          hasValues: true,
+          verified: false,
+        );
       }
     }
+
     result.sort((a, b) => a.label.compareTo(b.label));
     return result;
   }

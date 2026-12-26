@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_g
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_preferences_usecase.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/ledger_csv_export_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
@@ -137,4 +138,8 @@ abstract class RegisterModule {
   @lazySingleton
   PortfolioExportService providePortfolioExportService() =>
       const PortfolioExportService();
+
+  @lazySingleton
+  LedgerCsvExportService provideLedgerCsvExportService() =>
+      const LedgerCsvExportService();
 }

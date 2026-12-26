@@ -1,101 +1,211 @@
-import 'package:dio/dio.dart';
+import 'dart:typed_data';
+
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/repositories/tax_report_repository.dart';
+import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-typedef TaxData = Map<String, dynamic>;
-typedef TaxReader = Future<TaxData> Function(int? year);
+enum TaxReportStatus { initial, loading, ready, failure }
+
+final class TaxReportState extends Equatable {
+  const TaxReportState({
+    this.status = TaxReportStatus.initial,
+    this.selectedYear,
+    this.report,
+    this.failureMessage = '',
+    this.isSavingInputs = false,
+    this.isGeneratingPdf = false,
+  });
+
+  final TaxReportStatus status;
+  final int? selectedYear;
+  final TaxReportEntity? report;
+  final String failureMessage;
+  final bool isSavingInputs;
+  final bool isGeneratingPdf;
+
+  bool get failed => status == TaxReportStatus.failure;
+
+  TaxReportState copyWith({
+    TaxReportStatus? status,
+    int? selectedYear,
+    TaxReportEntity? report,
+    bool clearReport = false,
+    String? failureMessage,
+    bool? isSavingInputs,
+    bool? isGeneratingPdf,
+  }) {
+    return TaxReportState(
+      status: status ?? this.status,
+      selectedYear: selectedYear ?? this.selectedYear,
+      report: clearReport ? null : (report ?? this.report),
+      failureMessage: failureMessage ?? this.failureMessage,
+      isSavingInputs: isSavingInputs ?? this.isSavingInputs,
+      isGeneratingPdf: isGeneratingPdf ?? this.isGeneratingPdf,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    status,
+    selectedYear,
+    report,
+    failureMessage,
+    isSavingInputs,
+    isGeneratingPdf,
+  ];
+}
 
 @injectable
-class TaxReportCubit extends Cubit<({TaxData? report, bool failed})> {
-  TaxReportCubit(Dio dio)
-    : this.withReader(
-        (year) async {
-          final response = await dio.get<TaxData>(
-            '/api/v1/portfolio/tax-report',
-            queryParameters: {'year': ?year},
-          );
-          return response.data!;
-        },
-        (raw) async => (await dio.post<TaxData>(
-          '/api/v1/portfolio/tax-report/reconcile',
-          data: raw,
-          options: Options(contentType: 'application/json'),
-        )).data!,
-        (scenario) async => (await dio.post<TaxData>(
-          '/api/v1/portfolio/tax-report/scenario',
-          data: scenario,
-        )).data!,
-        (changes) async => (await dio.put<TaxData>(
-          '/api/v1/portfolio/tax-report/inputs',
-          data: changes,
-        )).data!,
+class TaxReportCubit extends Cubit<TaxReportState> {
+  TaxReportCubit(
+    this._repository,
+    this._pdfGenerator,
+    this._fileTransfer,
+  ) : super(const TaxReportState());
+
+  final TaxReportRepository _repository;
+  final TaxPdfGeneratorService _pdfGenerator;
+  final TaxFileTransferService _fileTransfer;
+
+  int _generation = 0;
+
+  Future<void> load([int? year, List<int>? fileBytes]) async {
+    final id = ++_generation;
+    final targetYear = year ?? state.selectedYear;
+    emit(
+      state.copyWith(
+        status: TaxReportStatus.loading,
+        selectedYear: targetYear,
+        clearReport: true,
+        failureMessage: '',
+      ),
+    );
+
+    final result = fileBytes == null
+        ? await _repository.fetchReport(year: targetYear)
+        : await _repository.reconcileReport(fileBytes: fileBytes);
+
+    if (isClosed || id != _generation) return;
+    result.fold(
+      onSuccess: (report) => emit(
+        state.copyWith(
+          status: TaxReportStatus.ready,
+          selectedYear: report.year,
+          report: report,
+          failureMessage: '',
+        ),
+      ),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: TaxReportStatus.failure,
+          clearReport: true,
+          failureMessage: failure.message,
+        ),
+      ),
+    );
+  }
+
+  Future<Result<TaxReportEntity>> updateInputs(
+    TaxReportEntity report,
+    TaxInputsEntity changes,
+  ) async {
+    if (isClosed || !identical(report, state.report)) {
+      return const Err(
+        ValidationFailure(message: 'A consulta mudou. Reabra os ajustes.'),
       );
-  TaxReportCubit.withReader(
-    this.read, [
-    this.reconcile,
-    this.simulate,
-    this.writeInputs,
-  ]) : super((report: null, failed: false));
-  final TaxReader read;
-  final Future<TaxData> Function(TaxData)? simulate;
-  final Future<TaxData> Function(List<int>)? reconcile;
-  final Future<TaxData> Function(TaxData)? writeInputs;
-  Future<void> updateInputs(TaxData report, TaxData changes) async {
-    if (isClosed || !identical(report, state.report) || writeInputs == null) {
-      throw const FormatException('A consulta mudou. Reabra os ajustes.');
     }
     final id = ++_generation;
+    emit(state.copyWith(isSavingInputs: true));
+
+    final result = await _repository.updateInputs(
+      year: report.year,
+      revision: report.revision,
+      inputs: changes,
+    );
+
+    if (isClosed) return result;
+    result.fold(
+      onSuccess: (updated) {
+        if (id == _generation && identical(report, state.report)) {
+          emit(
+            state.copyWith(
+              status: TaxReportStatus.ready,
+              selectedYear: updated.year,
+              report: updated,
+              failureMessage: '',
+              isSavingInputs: false,
+            ),
+          );
+        } else {
+          emit(state.copyWith(isSavingInputs: false));
+        }
+      },
+      onFailure: (_) {
+        emit(state.copyWith(isSavingInputs: false));
+      },
+    );
+    return result;
+  }
+
+  Future<Result<TaxScenarioResultEntity>> simulateScenario(
+    TaxScenarioRequestEntity request,
+  ) {
+    return _repository.simulateScenario(request);
+  }
+
+  Future<Result<void>> exportPdf(TaxReportEntity report) async {
+    if (isClosed || !identical(report, state.report)) {
+      return const Err(ValidationFailure(message: 'Consulta indisponível.'));
+    }
+    emit(state.copyWith(isGeneratingPdf: true));
     try {
-      final updated = await writeInputs!({
-        'year': report['year'],
-        'revision': report['revision'],
-        'inputs': changes,
-      });
-      if (!isClosed && id == _generation && identical(report, state.report)) {
-        emit((report: updated, failed: false));
+      final bytes = await _pdfGenerator.generatePdf(report);
+      if (isClosed || !identical(report, state.report)) {
+        return const Err(ValidationFailure(message: 'Consulta indisponível.'));
       }
-    } on DioException catch (e) {
-      final data = e.response?.data;
-      if (e.response?.statusCode == 409) {
-        throw const FormatException(
-          'A carteira ou os ajustes mudaram em outra sessão. Recarregue o ano antes de salvar.',
-        );
-      }
-      if (data is TaxData &&
-          data['code'] == 'invalid_tax_inputs' &&
-          data['message'] is String) {
-        throw FormatException(data['message'] as String);
-      }
-      throw const FormatException(
-        'Não foi possível salvar. Confira os dados e a conexão.',
+      return await _fileTransfer.saveFile(
+        fileName: 'Conferencia-IR-${report.year}.pdf',
+        bytes: bytes,
+        mimeType: 'application/pdf',
       );
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível gerar o PDF.'),
+      );
+    } finally {
+      if (!isClosed) {
+        emit(state.copyWith(isGeneratingPdf: false));
+      }
     }
   }
 
-  int _generation = 0;
-  int? selectedYear;
-  String failureMessage = '';
-  Future<void> load([int? year, List<int>? file]) async {
-    final id = ++_generation;
-    selectedYear = year ?? selectedYear;
-    emit((report: null, failed: false));
-    try {
-      final data = file == null
-          ? await read(selectedYear)
-          : await reconcile!(file);
-      if (isClosed || id != _generation) return;
-      selectedYear = data['year'] as int;
-      emit((report: data, failed: false));
-    } catch (error) {
-      if (isClosed || id != _generation) return;
-      final code = error is DioException ? error.response?.statusCode : null;
-      failureMessage = switch (code) {
-        409 => 'A carteira mudou. Atualize o relatório e baixe um novo modelo.',
-        413 => 'O arquivo excede 4 MB. Confira o tamanho e tente novamente.',
-        400 when file != null => 'Informe inválido. Revise os identificadores, os vínculos das notas e as datas do exercício.',
-        _ => 'Não foi possível conferir os dados. Verifique sua conexão e reabra o relatório.',
-      };
-      emit((report: null, failed: true));
+  Future<Result<void>> saveFile({
+    required TaxReportEntity report,
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    if (isClosed || !identical(report, state.report)) {
+      return const Err(ValidationFailure(message: 'Consulta indisponível.'));
     }
+    return _fileTransfer.saveFile(
+      fileName: fileName,
+      bytes: bytes,
+      mimeType: mimeType,
+    );
+  }
+
+  Future<Result<Uint8List?>> pickJsonFile({
+    required int maxBytes,
+    required String limitExceededMessage,
+  }) {
+    return _fileTransfer.pickJsonFile(
+      maxBytes: maxBytes,
+      limitExceededMessage: limitExceededMessage,
+    );
   }
 }

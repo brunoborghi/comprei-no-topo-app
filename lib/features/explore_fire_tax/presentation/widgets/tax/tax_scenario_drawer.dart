@@ -1,31 +1,51 @@
-part of 'tax_report_page.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/entities/tax_report_entities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/tax_draft_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/tax/tax_format_helpers.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _Scenario extends StatefulWidget {
-  const _Scenario({
+class TaxScenarioDrawer extends StatefulWidget {
+  const TaxScenarioDrawer({
+    super.key,
     required this.year,
     required this.last,
     required this.initial,
     required this.simulate,
   });
-  final int year, last, initial;
-  final Future<TaxData> Function(TaxData) simulate;
+
+  final int year;
+  final int last;
+  final int initial;
+  final Future<Result<TaxScenarioResultEntity>> Function(
+    TaxScenarioRequestEntity,
+  )
+  simulate;
+
   @override
-  State<_Scenario> createState() => _ScenarioState();
+  State<TaxScenarioDrawer> createState() => _TaxScenarioDrawerState();
 }
 
-class _ScenarioState extends State<_Scenario> {
+class _TaxScenarioDrawerState extends State<TaxScenarioDrawer> {
   late int month = widget.initial;
   String category = 'stock';
-  TaxData? result;
+  TaxScenarioResultEntity? result;
   String? error;
   bool busy = false;
   final values = <String, String>{};
+
   static const labels = {
     'sales': 'Vendas brutas do mês',
     'cost': 'Custo vendido, com despesas de compra',
     'sellingFees': 'Despesas de venda',
     'priorLoss': 'Prejuízo anterior disponível',
   };
+
   void reset() {
     setState(() {
       error = null;
@@ -40,23 +60,36 @@ class _ScenarioState extends State<_Scenario> {
       error = null;
     });
     try {
-      final inputs = {
-        for (final k in labels.keys) k: TaxDraft.number(values[k] ?? ''),
-      };
-      if (inputs.containsValue(null) ||
-          inputs['sales'] == 0 ||
-          inputs['cost'] == 0) {
+      final sales = TaxDraft.number(values['sales'] ?? '');
+      final cost = TaxDraft.number(values['cost'] ?? '');
+      final sellingFees = TaxDraft.number(values['sellingFees'] ?? '');
+      final priorLoss = TaxDraft.number(values['priorLoss'] ?? '');
+      if (sales == null ||
+          cost == null ||
+          sellingFees == null ||
+          priorLoss == null ||
+          sales == 0 ||
+          cost == 0) {
         throw const FormatException(
           'Preencha os quatro valores. Vendas e custo devem ser positivos. Use zero apenas se confirmado.',
         );
       }
-      final response = await widget.simulate({
-        'category': category,
-        'month': month,
-        'year': widget.year,
-        ...inputs,
-      });
-      if (mounted) setState(() => result = response);
+      final outcome = await widget.simulate(
+        TaxScenarioRequestEntity(
+          year: widget.year,
+          month: month,
+          category: category,
+          sales: sales,
+          cost: cost,
+          sellingFees: sellingFees,
+          priorLoss: priorLoss,
+        ),
+      );
+      if (!mounted) return;
+      outcome.fold(
+        onSuccess: (output) => setState(() => result = output),
+        onFailure: (failure) => setState(() => error = failure.message),
+      );
     } on FormatException catch (e) {
       if (mounted) setState(() => error = e.message);
     } catch (_) {
@@ -86,7 +119,10 @@ class _ScenarioState extends State<_Scenario> {
         CntSelectField<int>(
           label: 'Mês',
           value: month,
-          options: {for (var m = 1; m <= widget.last; m++) m: _months[m - 1]},
+          options: {
+            for (var m = 1; m <= widget.last; m++)
+              m: TaxFormatHelpers.shortMonths[m - 1],
+          },
           onChanged: busy
               ? null
               : (m) {
@@ -154,7 +190,7 @@ class _ScenarioState extends State<_Scenario> {
         ),
         if (error != null)
           CntNotice(type: CntNoticeType.error, message: error!),
-        if (result case final TaxData output) ...[
+        if (result case final TaxScenarioResultEntity output) ...[
           const SizedBox(height: 14),
           CntCardSurface(
             child: Column(
@@ -162,30 +198,33 @@ class _ScenarioState extends State<_Scenario> {
               children: [
                 Text('Estimativa antes de créditos', style: t.labelSemiBold),
                 Text(
-                  _money(output['estimatedBeforeCredits']),
+                  TaxFormatHelpers.formatMoney(output.estimatedBeforeCredits),
                   style: t.kpiValue,
                 ),
                 const Divider(height: 24),
-                for (final item in const {
-                  'result': 'Resultado líquido',
-                  'exemptGain': 'Ganho isento',
-                  'appliedLoss': 'Prejuízo utilizado',
-                  'remainingLoss': 'Prejuízo restante',
-                  'basis': 'Base simulada',
-                }.entries)
+                for (final item in [
+                  ('Resultado líquido', output.result),
+                  ('Ganho isento', output.exemptGain),
+                  ('Prejuízo utilizado', output.appliedLoss),
+                  ('Prejuízo restante', output.remainingLoss),
+                  ('Base simulada', output.basis),
+                ])
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       spacing: 8,
                       children: [
-                        Text(item.value, style: t.body),
-                        Text(_money(output[item.key]), style: t.tableValue),
+                        Text(item.$1, style: t.body),
+                        Text(
+                          TaxFormatHelpers.formatMoney(item.$2),
+                          style: t.tableValue,
+                        ),
                       ],
                     ),
                   ),
                 Text(
-                  'Alíquota de ${output["ratePercent"]}% sobre a base simulada.',
+                  'Alíquota de ${output.ratePercent}% sobre a base simulada.',
                   style: t.label,
                 ),
               ],

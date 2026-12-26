@@ -6,8 +6,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 
 import 'dart:math' as math;
 
-import 'package:dio/dio.dart';
-
+import '../cubit/ledger_cubit.dart';
 import 'ledger_panel.dart';
 import '../widgets/payment_reconciliation_card.dart';
 import '../widgets/stock_income_card.dart';
@@ -579,7 +578,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         : '${_months[_selectedMonthIdx!]}/$_year';
     final t = context.cntText;
     final hasHistory =
-        getIt.isRegistered<Dio>() &&
+        getIt.isRegistered<LedgerCubit>() &&
         const bool.fromEnvironment('LEDGER_TRANSACTIONS', defaultValue: true);
     return LayoutBuilder(
       builder: (context, box) {
@@ -614,7 +613,6 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             ),
             if (hasHistory)
               LedgerPanel(
-                dio: getIt<Dio>(),
                 initialView: 'transactions',
                 year: _selectedMonthIdx == null ? null : _year,
                 month: _selectedMonthIdx == null
