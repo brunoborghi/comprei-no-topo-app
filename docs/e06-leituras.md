@@ -18,6 +18,14 @@ O [contrato do resumo](../openspec/changes/e06-resumo-versionado/specs/portfolio
 
 Para desligar o reaproveitamento no servidor, definir `Portfolio__DisableOpeningCache=true` e reiniciar as réplicas. Para reverter só o cliente, retirar `useProjection` e manter a inclusão de evidências. A resposta completa tem o mesmo formato. A redução diz respeito aos documentos retornados pelo Firestore no emulador. A transferência do corpo HTTP completo até o app continua.
 
+## Extrato paginado
+
+O [OpenSpec do extrato](../openspec/changes/e06-extrato-paginado/specs/portfolio-api-and-persistence/spec.md) mantém `GET /api/v1/portfolio/ledger`. A paginação ocorre dentro da API. O Flutter continua solicitando 50 linhas por padrão, com os mesmos parâmetros e escopo de sessão. `cursor` e `queryId` são opacos. Para avançar, enviar o `nextCursor` com os mesmos filtros. Para exportar, enviar apenas `exportQuery` com a identificação da consulta além dos filtros, sem cursor. Um 409 requer reiniciar a consulta.
+
+Os movimentos sem filtros ou apenas com datas podem usar os totais diários da revisão. O app não lê esse campo no Firestore. Busca, renda, direitos, filtros adicionais e CSV seguem a validação integral. A API pode voltar ao caminho integral sem mudar o cliente. O painel preserva a máscara de privacidade e o bloqueio de exportação incompleta.
+
+A [amostra de integração](../test/fixtures/e06/ledger-pages.json) vem do teste HTTP em banco sintético. O teste do Flutter encaminha cursor e exportação pelo adaptador Dio, confere 50 e 11 linhas, total de R$ 1.905,03, mês sem cobertura distinto do zero e os 61 IDs do CSV. Não há alteração visual ou temporizador novo.
+
 ## Validação e retorno
 
 Os testes de leitura simulam latência, troca de conta, nova sessão do mesmo titular, alteração de metas, servidor anterior, resposta incompatível, falha e repetição manual. A suíte de integração exercita também a abertura com os corpos sintéticos da API. Seguir os [comandos de validação](../tool/contracts/README.md#verificação-local).

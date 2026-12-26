@@ -342,6 +342,7 @@
         "transactions": { "firestore": "integer", "required": true },
         "assets": { "firestore": "integer", "required": true },
         "importEpoch": { "firestore": "integer", "required": false },
+        "ledgerDaysV1": { "firestore": "string", "required": false, "notes": "Projeção privada da API por revisão. Totais diários decimais, contagens e verificação da consulta. Ausência usa o livro integral." },
         "transfer": { "firestore": "String", "required": false },
         "phase": { "firestore": "String", "required": false },
         "cursor": { "firestore": "integer", "required": false },

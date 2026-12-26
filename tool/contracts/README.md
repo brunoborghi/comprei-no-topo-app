@@ -2,6 +2,8 @@
 
 Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entregar a evidência gerencial na própria resposta. A captura da E06 classifica 86 rotas e inclui as consultas de resumo e posições com o mesmo escopo de investidor da carteira. A abertura aceita os parâmetros opcionais `includeIncomeEvidence`, `returnsRevision` e `useProjection`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
 
+O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contrato HTTP. A única mudança de armazenamento desta entrega é o campo opcional `ledgerDaysV1` em `portfolioRevision`, de uso exclusivo da API. O relatório de integração exige sete testes. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
+
 ## Base da E05
 
 A E05 tem 84 combinações de verbo, caminho e política, com 59 operações v1 candidatas. As 58 da referência publicada continuam protegidas. A rota adicional `POST /api/v1/portfolio/custom-products` exige `Idempotency-Key` e `X-Expected-Revision`. A resposta contém o recibo sem assinatura. O titular é definido pelo servidor. Os cabeçalhos também passam a ser obrigatórios nas escritas versionadas após a ativação explícita da API. Uma prévia de avaliação não grava.
