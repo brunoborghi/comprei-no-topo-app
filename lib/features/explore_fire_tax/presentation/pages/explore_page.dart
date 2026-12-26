@@ -16,6 +16,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
     show parseContribution;
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
+import '../widgets/explore_cards.dart';
 import '../widgets/explore_filters.dart';
 
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
@@ -311,10 +312,11 @@ class _ExploreViewState extends State<_ExploreView> {
 
   @override
   Widget build(BuildContext context) {
-    final alertsState = context.watch<PriceAlertsBloc>().state;
-    final alertsBadge = alertsState.triggeredCount > 0
-        ? alertsState.triggeredCount
-        : alertsState.alerts.length;
+    final alertsBadge = context.select(
+      (PriceAlertsBloc b) => b.state.triggeredCount > 0
+          ? b.state.triggeredCount
+          : b.state.alerts.length,
+    );
 
     return BlocListener<PriceAlertsBloc, PriceAlertsState>(
       listenWhen: (prev, next) => prev.saving && !next.saving,
@@ -386,7 +388,7 @@ class _ExploreViewState extends State<_ExploreView> {
                           _tab == _ExploreSubTab.fiis))
                     Padding(
                       padding: EdgeInsets.fromLTRB(pad, 10, pad, 0),
-                      child: _ComparisonSelection(
+                      child: ExploreComparisonSelection(
                         tickers: state.compareTickers,
                         onRemove: context
                             .read<ExploreCubit>()
@@ -424,7 +426,10 @@ class _ExploreViewState extends State<_ExploreView> {
                           if (_tab == _ExploreSubTab.comparador)
                             _buildComparatorTab(context, state),
                           if (_tab == _ExploreSubTab.alertas)
-                            _buildAlertsTab(context, alertsState),
+                            BlocBuilder<PriceAlertsBloc, PriceAlertsState>(
+                              builder: (context, alertsState) =>
+                                  _buildAlertsTab(context, alertsState),
+                            ),
                           const SizedBox(height: 24),
                         ],
                       ),
@@ -925,7 +930,7 @@ class _ExploreViewState extends State<_ExploreView> {
               physics: const NeverScrollableScrollPhysics(),
               onVisibleItems: (visible) =>
                   cubit.hydrateProfiles(visible.map((item) => item.ticker)),
-              itemBuilder: (_, fii, i) => _ScreenerMobileCard(
+              itemBuilder: (_, fii, i) => ExploreScreenerMobileCard(
                 sec: fii,
                 isCompared: state.compareTickers.contains(fii.ticker),
                 onOpen: () => _detail(fii),
@@ -1068,8 +1073,8 @@ class _ExploreViewState extends State<_ExploreView> {
         MediaQuery.sizeOf(context).width < 1050 ||
         MediaQuery.textScalerOf(context).scale(14) > 16;
 
-    final allMetrics = <_CompareMetricSpec>[
-      _CompareMetricSpec(
+    final allMetrics = <ExploreCompareMetricSpec>[
+      ExploreCompareMetricSpec(
         group: 'Mercado',
         label: 'Variação diária',
         extract: (s) => s.change,
@@ -1081,63 +1086,63 @@ class _ExploreViewState extends State<_ExploreView> {
               s.assetClass == AssetClass.acoesBr ||
               s.assetClass == AssetClass.fiis,
         )) ...[
-          _CompareMetricSpec(
+          ExploreCompareMetricSpec(
             group: 'Mercado',
             label: 'Valor de mercado',
             extract: (s) => s.marketCapBi,
             format: (v) => 'R\$ ${CntFormat.decimal(v)} bi',
           ),
-          _CompareMetricSpec(
+          ExploreCompareMetricSpec(
             group: 'Mercado',
             label: 'Liquidez média financeira',
             extract: (s) => s.dailyLiquidityM,
             format: (v) => CntFormat.brlCompact(v * 1e6),
           ),
-          _CompareMetricSpec(
+          ExploreCompareMetricSpec(
             group: 'Proventos',
             label: 'Último provento por papel',
             extract: (s) => s.lastDividendBrl,
             format: (v) => AppFormatters.brl(v),
           ),
         ],
-        _CompareMetricSpec(
+        ExploreCompareMetricSpec(
           group: 'Mercado',
           label: 'Mínima em 52 semanas',
           extract: (s) => s.low52,
           format: money,
         ),
-        _CompareMetricSpec(
+        ExploreCompareMetricSpec(
           group: 'Mercado',
           label: 'Máxima em 52 semanas',
           extract: (s) => s.high52,
           format: money,
         ),
-        _CompareMetricSpec(
+        ExploreCompareMetricSpec(
           group: 'Fundamentos',
           label: 'Lucro por ação',
           extract: (s) => s.lpa,
           format: money,
         ),
-        _CompareMetricSpec(
+        ExploreCompareMetricSpec(
           group: 'Fundamentos',
           label: 'Valor patrimonial por ação',
           extract: (s) => s.vpa,
           format: money,
         ),
       ],
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'CVM',
         label: 'Margem EBITDA',
         extract: (s) => state.ratios[s.ticker]?.ebitdaMarginPct,
         format: (v) => CntFormat.percent(v, showPlusSign: false),
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'CVM',
         label: 'Liquidez corrente',
         extract: (s) => state.ratios[s.ticker]?.currentLiquidity,
         format: (v) => CntFormat.decimal(v),
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Qualidade & Valuation',
         label: 'Score Fundamentalista (0–100)',
         higherIsBetter: true,
@@ -1152,7 +1157,7 @@ class _ExploreViewState extends State<_ExploreView> {
             : null,
         format: (v) => '${v.round()} pts',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Qualidade & Valuation',
         label: 'Margem Preço Teto Bazin (6%)',
         higherIsBetter: true,
@@ -1160,7 +1165,7 @@ class _ExploreViewState extends State<_ExploreView> {
         format: (v) =>
             '${v > 0 ? '+' : ''}${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Qualidade & Valuation',
         label: 'Margem Valor Justo Graham',
         higherIsBetter: true,
@@ -1168,63 +1173,63 @@ class _ExploreViewState extends State<_ExploreView> {
         format: (v) =>
             '${v > 0 ? '+' : ''}${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Múltiplos',
         label: 'P/L',
         higherIsBetter: false,
         extract: (s) => s.metric(ScreenerMetric.pl),
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}x',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Múltiplos',
         label: 'P/VP',
         higherIsBetter: false,
         extract: (s) => s.metric(ScreenerMetric.pvp),
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}x',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Múltiplos',
         label: 'EV / EBITDA',
         higherIsBetter: false,
         extract: (s) => s.evEbitda,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}x',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'Dividend Yield (12m)',
         higherIsBetter: true,
         extract: (s) => s.metric(ScreenerMetric.dy),
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'ROE',
         higherIsBetter: true,
         extract: roe,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'ROIC',
         higherIsBetter: true,
         extract: (s) => s.roicPct ?? state.ratios[s.ticker]?.roicPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'Margem Líquida',
         higherIsBetter: true,
         extract: (s) => s.netMarginPct ?? state.ratios[s.ticker]?.netMarginPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'Dívida Líq. / EBITDA',
         higherIsBetter: false,
         extract: (s) => s.debtEbitda ?? state.ratios[s.ticker]?.netDebtToEbitda,
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}x',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'CAGR Receitas (5a)',
         higherIsBetter: true,
@@ -1232,7 +1237,7 @@ class _ExploreViewState extends State<_ExploreView> {
             s.cagrRev5yPct ?? state.ratios[s.ticker]?.cagrRevenue5yPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'CAGR Lucros (5a)',
         higherIsBetter: true,
@@ -1240,14 +1245,14 @@ class _ExploreViewState extends State<_ExploreView> {
             s.cagrNet5yPct ?? state.ratios[s.ticker]?.cagrNetIncome5yPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Risco',
         label: 'Volatilidade Anualizada',
         higherIsBetter: false,
         extract: (s) => null,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
-      _CompareMetricSpec(
+      ExploreCompareMetricSpec(
         group: 'Risco',
         label: 'Beta vs IBOV',
         higherIsBetter: false,
@@ -2048,204 +2053,4 @@ class _ExploreViewState extends State<_ExploreView> {
       ),
     );
   }
-}
-
-/// Keep the selection accessible across searches and pages of results.
-class _ComparisonSelection extends StatelessWidget {
-  const _ComparisonSelection({
-    required this.tickers,
-    required this.onRemove,
-    required this.onOpen,
-  });
-
-  final List<String> tickers;
-  final ValueChanged<String> onRemove;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    return Row(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: 6,
-              children: [
-                for (final ticker in tickers)
-                  CntFilterChip(
-                    selected: true,
-                    label: ticker,
-                    removeTooltip: 'Retirar $ticker da comparação',
-                    onTap: () => onRemove(ticker),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: TextButton(
-            onPressed: onOpen,
-            child: Text(
-              'Comparar (${tickers.length}/4)',
-              style: context.cntText.labelSemiBold.copyWith(color: c.primary),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ScreenerMobileCard extends StatelessWidget {
-  const _ScreenerMobileCard({
-    required this.sec,
-    required this.isCompared,
-    required this.onToggleCompare,
-    required this.onOpen,
-  });
-  final Security sec;
-  final bool isCompared;
-  final VoidCallback? onToggleCompare;
-  final VoidCallback onOpen;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
-    return CntDataRow(
-      selected: isCompared,
-      inset: 6,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CntPressable(
-            onTap: onOpen,
-            borderRadius: CntRadius.controls,
-            child: Row(
-              children: [
-                CntAssetMonogram(
-                  ticker: sec.ticker,
-                  accentColor: c.primary,
-                  size: 32,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        sec.ticker,
-                        style: t.bodySemiBold.copyWith(color: c.primary),
-                      ),
-                      Text(
-                        sec.fiiSegment ?? sec.name,
-                        style: t.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                Flexible(child: MarketColumn.price.cell(sec)),
-                const Icon(LucideIcons.chevronRight, size: 16),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          CntMetricGrid(
-            minWidth: 120,
-            children: [
-              MarketColumn.pvp.cell(sec, mobile: true),
-              MarketColumn.dy.cell(sec, mobile: true),
-              for (final m in [
-                (
-                  'Último rendimento',
-                  sec.lastDividendBrl == null
-                      ? 'N/D'
-                      : AppFormatters.brl(sec.lastDividendBrl!),
-                ),
-                (
-                  'Vacância',
-                  sec.vacancyPct == null
-                      ? 'N/D'
-                      : CntFormat.percent(sec.vacancyPct!, showPlusSign: false),
-                ),
-                (
-                  'Cap rate',
-                  sec.capRatePct == null
-                      ? 'N/D'
-                      : CntFormat.percent(sec.capRatePct!, showPlusSign: false),
-                ),
-                (
-                  'Liquidez',
-                  sec.dailyLiquidityM == null
-                      ? 'N/D'
-                      : AppFormatters.brl(sec.dailyLiquidityM! * 1e6),
-                ),
-              ])
-                if (m.$2 != 'N/D' || m.$1 == 'Último rendimento')
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(m.$1, style: t.micro),
-                      Text(
-                        m.$2,
-                        style: t.tableValue.copyWith(
-                          color: m.$2 == "N/D"
-                              ? c.textSecondary
-                              : c.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              OutlinedButton(
-                onPressed: onToggleCompare,
-                child: Text(
-                  isCompared
-                      ? 'Remover da comparação'
-                      : onToggleCompare == null
-                      ? 'Limite de 4'
-                      : 'Comparar',
-                ),
-              ),
-              TextButton(onPressed: onOpen, child: const Text('Raio-X')),
-              IconButton(
-                tooltip: 'Lançar na carteira',
-                icon: const Icon(LucideIcons.plus, size: 18),
-                onPressed: () => QuickComposerSheet.show(
-                  context,
-                  initialTicker: sec.ticker,
-                  initialAssetClass: sec.assetClass,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CompareMetricSpec {
-  const _CompareMetricSpec({
-    required this.group,
-    required this.label,
-    this.higherIsBetter,
-    required this.extract,
-    required this.format,
-  });
-
-  final String group;
-  final String label;
-  final bool? higherIsBetter;
-  final double? Function(ScreenerSecurityEntity) extract;
-  final String Function(double) format;
 }

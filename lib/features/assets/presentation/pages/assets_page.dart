@@ -156,6 +156,14 @@ class _AssetsPageState extends State<AssetsPage> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<PortfolioBloc, PortfolioState>(
+      buildWhen: (prev, curr) =>
+          prev.snapshot.assets != curr.snapshot.assets ||
+          prev.snapshot.transactions != curr.snapshot.transactions ||
+          prev.summary != curr.summary ||
+          prev.status != curr.status ||
+          prev.pending != curr.pending ||
+          prev.unavailable != curr.unavailable ||
+          prev.ownerId != curr.ownerId,
       builder: (context, state) {
         final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
         final allAssets = state.snapshot.assets;

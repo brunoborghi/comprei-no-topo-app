@@ -74,24 +74,35 @@ class FireSimulatorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PortfolioBloc>().state;
+    final slice = context.select(
+      (PortfolioBloc b) => (
+        ownerId: b.state.ownerId,
+        isAuthenticated: b.state.isAuthenticated,
+        readInProgress: b.state.readInProgress,
+        readFailed: b.state.readFailed,
+        status: b.state.status,
+        totalBalanceBrl: b.state.summary?.totalBalanceBrl,
+        assets: b.state.snapshot.assets,
+        fire: b.state.snapshot.fire,
+      ),
+    );
     final busy =
-        state.readInProgress ||
+        slice.readInProgress ||
         {
           PortfolioLoadStatus.initial,
           PortfolioLoadStatus.loading,
           PortfolioLoadStatus.refreshing,
-        }.contains(state.status);
+        }.contains(slice.status);
     final failed =
-        state.readFailed || state.status == PortfolioLoadStatus.failure;
-    final empty = state.summary == null && state.snapshot.assets.isEmpty;
+        slice.readFailed || slice.status == PortfolioLoadStatus.failure;
+    final empty = slice.totalBalanceBrl == null && slice.assets.isEmpty;
     final failure = CntLoadFailure(
       subject: 'a carteira',
       stale: !empty,
       onRetry: () => context.read<PortfolioBloc>().add(
         PortfolioSubscriptionRequested(
-          ownerId: state.ownerId,
-          isAuthenticated: state.isAuthenticated,
+          ownerId: slice.ownerId,
+          isAuthenticated: slice.isAuthenticated,
         ),
       ),
     );
@@ -101,21 +112,18 @@ class FireSimulatorPage extends StatelessWidget {
       );
     }
     final balance =
-        (state.summary?.totalBalanceBrl ??
-                state.snapshot.assets.fold<double>(
-                  0,
-                  (sum, a) => sum + a.balanceBrl,
-                ))
+        (slice.totalBalanceBrl ??
+                slice.assets.fold<double>(0, (sum, a) => sum + a.balanceBrl))
             .clamp(0.0, double.infinity)
             .toDouble();
     return BlocProvider<FireSimulatorCubit>(
-      key: ValueKey((state.ownerId, empty && busy)),
+      key: ValueKey((slice.ownerId, empty && busy)),
       create: (_) =>
           getIt<FireSimulatorCubit>()
-            ..start(balance, FireGoal.read(state.snapshot.fire)),
+            ..start(balance, FireGoal.read(slice.fire)),
       child: _FireSimulatorView(
         balance,
-        FireGoal.read(state.snapshot.fire),
+        FireGoal.read(slice.fire),
         empty && busy,
         failed
             ? failure
@@ -959,7 +967,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             ),
           if (widget.loading) ...[
             for (final label in [
-              if (!context.watch<PrivacyCubit>().state) ...[
+              if (!context.select<PrivacyCubit, bool>((c) => c.state)) ...[
                 'Aporte mensal',
                 'Renda mensal alvo',
               ],
@@ -975,7 +983,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             Wrap(
               spacing: 8,
               children: [
-                if (!context.watch<PrivacyCubit>().state)
+                if (!context.select<PrivacyCubit, bool>((c) => c.state))
                   FilledButton.icon(
                     onPressed: () => _editAmounts(draft),
                     icon: const Icon(LucideIcons.pencil),
@@ -1007,7 +1015,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 ),
               ],
             ),
-            if (!context.watch<PrivacyCubit>().state) ...[
+            if (!context.select<PrivacyCubit, bool>((c) => c.state)) ...[
               _FireSliderControl(
                 label: 'Aporte mensal',
                 valueText: AppFormatters.brl(draft.monthlyContributionBrl),
@@ -1153,7 +1161,7 @@ class _FireDeadline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.watch<PrivacyCubit>().state) {
+    if (!context.select<PrivacyCubit, bool>((c) => c.state)) {
       return Text(value, style: style);
     }
     return Text(

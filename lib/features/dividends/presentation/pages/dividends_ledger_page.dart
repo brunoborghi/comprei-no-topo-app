@@ -339,8 +339,19 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   @override
   Widget build(BuildContext context) {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
-    final portfolioState = context.watch<PortfolioBloc>().state;
-    final assets = portfolioState.snapshot.assets;
+    final portfolioSlice = context.select(
+      (PortfolioBloc b) => (
+        assets: b.state.snapshot.assets,
+        dividendsSummary: b.state.snapshot.dividendsSummary,
+        fire: b.state.snapshot.fire,
+        incomeEvidence:
+            b.state.snapshot.returnReport?['incomeEvidence'] as Map?,
+        status: b.state.status,
+        unavailable: b.state.unavailable,
+        pending: b.state.pending,
+      ),
+    );
+    final assets = portfolioSlice.assets;
 
     return BlocBuilder<DividendsLedgerCubit, DividendsLedgerState>(
       builder: (context, state) {
@@ -350,18 +361,18 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         final noData =
             assets.isEmpty &&
             allTransactions.isEmpty &&
-            portfolioState.snapshot.dividendsSummary == null;
+            portfolioSlice.dividendsSummary == null;
         final statement = _subTab == _DividendsSubTab.extrato;
         final refreshing =
-            portfolioState.status == PortfolioLoadStatus.refreshing;
-        final unavailable = portfolioState.unavailable && !refreshing;
+            portfolioSlice.status == PortfolioLoadStatus.refreshing;
+        final unavailable = portfolioSlice.unavailable && !refreshing;
         if ((source == null || noData) && unavailable) {
           const failure = SingleChildScrollView(child: PortfolioReadFailure());
           return ColoredBox(color: context.cnt.card, child: failure);
         }
         final summary =
             noData &&
-                (portfolioState.pending || refreshing || state.isLoadingEvents)
+                (portfolioSlice.pending || refreshing || state.isLoadingEvents)
             ? null
             : source;
         final loading = summary == null;
@@ -398,9 +409,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           0,
           (sum, asset) => sum + asset.balanceBrl,
         );
-        final goal = FireGoal.read(
-          context.watch<PortfolioBloc>().state.snapshot.fire,
-        );
+        final goal = FireGoal.read(portfolioSlice.fire);
         final fireCoveragePct = goal.progress(walletBalanceBrl);
 
         final monthFilteredTx = _selectedMonthIdx == null
@@ -452,8 +461,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     )
                   else
                     _navigation(context),
-                  if (portfolioState
-                          .snapshot
+                  if (portfolioSlice
                           .dividendsSummary
                           ?.incomeBook?['complete'] ==
                       false)
@@ -491,11 +499,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     StockIncomeCard(
                       ledger: allTransactions,
                       year: _year,
-                      data:
-                          portfolioState
-                                  .snapshot
-                                  .returnReport?['incomeEvidence']
-                              as Map?,
+                      data: portfolioSlice.incomeEvidence,
                       masked: isMasked,
                     ),
                     _buildFiveKpiCards(
@@ -545,11 +549,10 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       summary: summary,
                       assets: assets,
                       complete:
-                          portfolioState.unavailable ||
+                          portfolioSlice.unavailable ||
                               state.eventsErrorMessage != null
                           ? false
-                          : switch (portfolioState
-                                .snapshot
+                          : switch (portfolioSlice
                                 .dividendsSummary
                                 ?.incomeBook?['complete']) {
                               bool flag => flag,
@@ -990,7 +993,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     DividendsSummaryEntity? summary,
   ) {
     final c = context.cnt, t = context.cntText;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final entries =
         (summary?.distributionByClass.entries
                   .where((e) => e.value > 0)

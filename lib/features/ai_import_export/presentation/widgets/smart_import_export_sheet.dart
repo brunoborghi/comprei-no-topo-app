@@ -371,7 +371,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.upload_file_rounded,
+                    LucideIcons.fileUp,
                     size: 44,
                     color: semantic.primary,
                   ),
@@ -472,7 +472,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.warning_amber_rounded,
+                    LucideIcons.triangleAlert,
                     size: 40,
                     color: semantic.warning,
                   ),
@@ -498,7 +498,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                             SmartImportRetryAiRequested(existingSnapshot: snap),
                           );
                         },
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        icon: const Icon(LucideIcons.refreshCw, size: 18),
                         label: const Text('Tentar novamente com IA'),
                       ),
                       FilledButton.icon(
@@ -513,7 +513,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                             ),
                           );
                         },
-                        icon: const Icon(Icons.offline_bolt_outlined, size: 18),
+                        icon: const Icon(LucideIcons.zap, size: 18),
                         label: const Text('Mapear localmente (offline)'),
                       ),
                     ],
@@ -556,7 +556,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.check_circle_outline_rounded,
+                      LucideIcons.circleCheck,
                       size: 44,
                       color: semantic.positive,
                     ),

@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/core/widgets/privacy_mask_text.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -130,7 +131,7 @@ class FoundationOverviewPage extends StatelessWidget {
                             : () => context
                                 .read<AuthBloc>()
                                 .add(const AuthSignInWithGoogleRequested()),
-                        icon: const Icon(Icons.login_rounded, size: 18),
+                        icon: const Icon(LucideIcons.logIn, size: 18),
                         label: Text(
                           state.isBusy
                               ? 'Conectando...'
@@ -144,7 +145,7 @@ class FoundationOverviewPage extends StatelessWidget {
                             : () => context
                                 .read<AuthBloc>()
                                 .add(const AuthSignOutRequested()),
-                        icon: const Icon(Icons.logout_rounded, size: 18),
+                        icon: const Icon(LucideIcons.logOut, size: 18),
                         label: const Text('Sair da conta Google'),
                       ),
                   ],
@@ -194,7 +195,7 @@ class FoundationOverviewPage extends StatelessWidget {
                       onPressed: isLoading
                           ? null
                           : () => context.read<ApiHealthCubit>().checkHealth(),
-                      icon: const Icon(Icons.refresh_rounded, size: 20),
+                      icon: const Icon(LucideIcons.refreshCw, size: 20),
                     ),
                   ],
                 ),

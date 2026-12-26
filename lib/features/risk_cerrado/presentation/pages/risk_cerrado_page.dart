@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/widgets/risk_cerrado_kpi_strip.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/widgets/risk_cerrado_sections.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/allocation_goals_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -24,7 +26,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -34,6 +35,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:comprei_no_topo_app/features/risk_cerrado/presentation/widgets/risk_cerrado_kpi_strip.dart';
 
 enum _Tab { risk, targets, notes, stress }
 
@@ -54,125 +57,6 @@ const _riskTabs = [
   (id: _Tab.notes, label: 'Notas por ativo', count: null),
   (id: _Tab.stress, label: 'Simulações', count: null),
 ];
-
-class RiskKpiStrip extends StatelessWidget {
-  const RiskKpiStrip({super.key, this.summary, this.estimate});
-  final ManagementVolatility? estimate;
-  final RiskMetricsSummary? summary;
-  @override
-  Widget build(BuildContext context) {
-    final summary = this.summary;
-    final fallback = summary?.weightedVolatilityPct == null ? estimate : null;
-    final volatility = summary?.weightedVolatilityPct ?? fallback?.pct;
-    final c = context.cnt;
-    final masked =
-        summary != null && context.select<PrivacyCubit, bool>((c) => c.state);
-    Widget metric({
-      required String label,
-      required String? value,
-      required String caption,
-      required Color valueColor,
-      bool percentage = false,
-      bool featured = false,
-    }) => CntMetric(
-      label: label,
-      tone: featured ? CntCardTone.featured : CntCardTone.standard,
-      valueColor: masked ? c.textSecondary : valueColor,
-      value: value == null
-          ? null
-          : CntMaskedValue(
-              value,
-              overflow: TextOverflow.visible,
-              placeholder: percentage ? '•••%' : '•••',
-            ),
-      caption: masked ? null : Text(caption),
-    );
-    final cards = [
-      metric(
-        label: 'Índice de Sharpe',
-        value: summary == null
-            ? null
-            : summary.estimatedSharpe == null
-            ? '—'
-            : CntFormat.decimal(summary.estimatedSharpe!, decimals: 2),
-        caption: summary == null ? '' : summary.caption('sharpe'),
-        valueColor:
-            summary != null &&
-                summary.estimatedSharpe != null &&
-                summary.estimatedSharpe! >= 0.8
-            ? c.positive
-            : c.textPrimary,
-      ),
-      metric(
-        label: 'Volatilidade Anual',
-        percentage: true,
-        value: summary == null
-            ? null
-            : volatility == null
-            ? '—'
-            : CntFormat.percent(volatility, decimals: 1),
-        caption: summary == null
-            ? ''
-            : fallback != null
-            ? 'Estimado · TWR com RDB · ${fallback.months} meses'
-            : summary.caption('volatility'),
-        valueColor: c.textPrimary,
-      ),
-      metric(
-        label: 'Beta vs IBOV',
-        value: summary == null
-            ? null
-            : summary.weightedBeta == null
-            ? '—'
-            : CntFormat.decimal(summary.weightedBeta!, decimals: 2),
-        caption: summary == null ? '' : summary.caption('beta'),
-        valueColor: c.textPrimary,
-      ),
-      metric(
-        label: 'Concentração Top 3',
-        featured: true,
-        percentage: true,
-        value: summary == null
-            ? null
-            : CntFormat.percent(summary.top3ConcentrationPct, decimals: 1),
-        caption: 'Peso das 3 maiores posições',
-        valueColor: summary != null && summary.top3ConcentrationPct > 55
-            ? c.warning
-            : c.positive,
-      ),
-      metric(
-        label: 'Índice HHI',
-        value: summary == null
-            ? null
-            : summary.hhi > 0
-            ? CntFormat.decimal(summary.hhi, decimals: 0)
-            : '—',
-        caption: 'Maior índice indica maior concentração',
-        valueColor: summary != null && summary.hhi >= 2500
-            ? c.warning
-            : c.textPrimary,
-      ),
-    ];
-
-    final ordered = [
-      for (final i in const [3, 4, 0, 1, 2]) cards[i],
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(900)) {
-          return CntMetricGrid(minWidth: 165, children: ordered);
-        }
-        return Column(
-          spacing: 20,
-          children: [
-            CntMetricGrid(minWidth: 138, children: ordered.take(2).toList()),
-            CntMetricGrid(minWidth: 138, children: ordered.skip(2).toList()),
-          ],
-        );
-      },
-    );
-  }
-}
 
 class RiskCerradoPage extends StatelessWidget {
   const RiskCerradoPage({super.key});
@@ -298,7 +182,19 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final portfolio = context.watch<PortfolioBloc>().state;
+    final portfolio = context.select(
+      (PortfolioBloc b) => (
+        ownerId: b.state.ownerId,
+        isAuthenticated: b.state.isAuthenticated,
+        readFailed: b.state.readFailed,
+        readInProgress: b.state.readInProgress,
+        status: b.state.status,
+        summary: b.state.summary,
+        snapshot: b.state.snapshot,
+        assetsEmpty: b.state.snapshot.assets.isEmpty,
+        totalBalanceBrl: b.state.summary?.totalBalanceBrl,
+      ),
+    );
     final owner = '${portfolio.ownerId}:${portfolio.isAuthenticated}';
     if (_owner != owner) {
       _owner = owner;
@@ -334,7 +230,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     );
     return BlocBuilder<RiskCerradoCubit, RiskCerradoState>(
       builder: (context, state) {
-        final summary = portfolio.snapshot.assets.isEmpty && (loading || failed)
+        final summary = portfolio.assetsEmpty && (loading || failed)
             ? null
             : state.summary;
         if (summary == null && failed) {
@@ -344,7 +240,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
           );
         }
         final totalBalanceBrl =
-            portfolio.summary?.totalBalanceBrl ??
+            portfolio.totalBalanceBrl ??
             summary?.cerradoAllocations.fold<double>(
               0,
               (a, b) => a + b.currentBalanceBrl,
@@ -780,7 +676,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                   final row = filtered[idx];
                                   final key = row.ticker.toUpperCase();
                                   final note = _draftNotes?[key] ?? row.score;
-                                  return _CerradoDesktopRow(
+                                  return CerradoDesktopRow(
                                     item: row,
                                     note: note,
                                     onNoteChanged: (n) => setState(() {
@@ -802,7 +698,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                   final row = filtered[idx];
                                   final key = row.ticker.toUpperCase();
                                   final note = _draftNotes?[key] ?? row.score;
-                                  return _CerradoMobileCard(
+                                  return CerradoMobileCard(
                                     item: row,
                                     note: note,
                                     onNoteChanged: (n) => setState(() {
@@ -946,7 +842,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
           if (matrix[i][j] != null) (i, j),
     ];
     final open = _matrixOpen ?? pairs.isNotEmpty;
-    return _RiskDetails(
+    return RiskDetailsCard(
       title: 'Correlação entre classes',
       label: 'matriz',
       subtitle: pairs.isEmpty
@@ -1129,7 +1025,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       return '$text · $n ${n == 1 ? 'mês' : 'meses'}';
     }
 
-    return _RiskDetails(
+    return RiskDetailsCard(
       title: 'Amostras por classe e ativo',
       label: 'amostras',
       subtitle: report == null
@@ -1362,353 +1258,12 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
             for (final r
                 in (summary.report?['rates'] as List? ?? const [])
                     .whereType<Map>())
-              _RateExposure(rate: r),
+              RiskRateExposure(rate: r),
           ],
           if (simulation.exposed == 0)
             const Text('Sem posições nas classes afetadas por este cenário.'),
         ],
       ),
-    );
-  }
-}
-
-class _RateExposure extends StatelessWidget {
-  const _RateExposure({required this.rate});
-  final Map rate;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.cntText;
-    final indexer = rate['indexer'];
-    final curve = YieldCurveType.values
-        .where((type) => type.contractValue == indexer)
-        .firstOrNull;
-    final duration = rate['duration'];
-    final details = [
-      curve?.label ?? indexer ?? 'Indexador não informado',
-      if (rate['maturity'] != null)
-        'Vencimento em ${CntFormat.dateBr(rate['maturity'])}'
-      else
-        'Vencimento não informado',
-      if (duration is num)
-        'Duração de ${CntFormat.decimal(duration.toDouble(), decimals: 2)} anos'
-      else if (duration != null)
-        '$duration anos'
-      else
-        'Sem duração observada',
-      if (rate['vertex'] != null) rate['vertex'],
-      if (rate['source'] != null) rate['source'],
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 12,
-            children: [
-              Text(rate['key'].toString(), style: t.bodySemiBold),
-              if (duration is num && rate['impact200Bp'] != null)
-                Text(
-                  'Choque de +2 p.p. · ${CntFormat.percent(-2 * duration.toDouble(), decimals: 2)}',
-                  style: t.labelSemiBold,
-                ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(details.join(' · '), style: t.label),
-        ],
-      ),
-    );
-  }
-}
-
-class _RiskDetails extends StatelessWidget {
-  const _RiskDetails({
-    required this.title,
-    required this.subtitle,
-    required this.label,
-    required this.open,
-    required this.onToggle,
-    required this.child,
-  });
-  final String title, subtitle, label;
-  final bool open;
-  final VoidCallback? onToggle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.cntText;
-    final description = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: t.sectionTitle),
-        const SizedBox(height: 5),
-        Text(subtitle, style: t.label),
-      ],
-    );
-    final toggle = TextButton.icon(
-      onPressed: onToggle,
-      icon: Icon(
-        open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-        size: 16,
-      ),
-      label: Text('${open ? 'Ocultar' : 'Ver'} $label'),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            if (onToggle == null) return description;
-            if (box.maxWidth < MediaQuery.textScalerOf(context).scale(620)) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [description, toggle],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(child: description),
-                const SizedBox(width: 16),
-                toggle,
-              ],
-            );
-          },
-        ),
-        if (open) ...[const SizedBox(height: 16), child],
-      ],
-    );
-  }
-}
-
-class _CerradoDesktopRow extends StatelessWidget {
-  const _CerradoDesktopRow({
-    required this.item,
-    required this.note,
-    required this.onNoteChanged,
-  });
-
-  final CerradoAssetAllocation item;
-  final int note;
-  final ValueChanged<int> onNoteChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final classColor =
-        CntColors.assetClassColors[item.assetClass.label] ?? c.primary;
-    final gap = item.gapPp.abs() < .05 ? 0.0 : item.gapPp;
-    final gapColor = gap > .5
-        ? c.warning
-        : gap < -.5
-        ? c.primary
-        : c.textSecondary;
-
-    return CntDataRow(
-      inset: 12,
-      divider: false,
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Row(
-              children: [
-                CntAssetMonogram(
-                  ticker: item.ticker,
-                  accentColor: classColor,
-                  size: 32,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.ticker, style: t.bodySemiBold),
-                      Text(
-                        item.assetClass.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.micro,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Row(
-              children: [
-                Expanded(
-                  child: CntSlider(
-                    min: 1,
-                    max: 10,
-                    divisions: 9,
-                    semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
-                    value: note.toDouble().clamp(1, 10),
-                    onChanged: (v) => onNoteChanged(v.round()),
-                  ),
-                ),
-                SizedBox(
-                  width: 26,
-                  child: Text(
-                    '$note',
-                    textAlign: TextAlign.right,
-                    style: t.tableValue,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              '${CntFormat.decimal(item.currentWeightPct, decimals: 1)}%',
-              textAlign: TextAlign.right,
-              style: t.label.copyWith(fontFeatures: CntTheme.tabular),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              '${CntFormat.decimal(item.idealWeightPct, decimals: 1)}%',
-              textAlign: TextAlign.right,
-              style: t.tableValue,
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              '${gap > 0 ? '+' : ''}${CntFormat.decimal(gap, decimals: 1)} p.p.',
-              textAlign: TextAlign.right,
-              style: t.labelSemiBold.copyWith(color: gapColor),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: item.suggestedContributionBrl > 0
-                  ? CntMaskedValue(
-                      AppFormatters.brl(item.suggestedContributionBrl),
-                      placeholder: 'R\$ •••',
-                      style: t.tableValue.copyWith(color: c.positive),
-                    )
-                  : Text('Sem aporte', style: t.micro),
-            ),
-          ),
-          const SizedBox(width: 12),
-          _ContributeButton(item: item),
-        ],
-      ),
-    );
-  }
-}
-
-class _ContributeButton extends StatelessWidget {
-  const _ContributeButton({required this.item});
-  final CerradoAssetAllocation item;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 44,
-    child: IconButton(
-      tooltip: 'Aportar em ${item.ticker}',
-      icon: Icon(LucideIcons.plus, size: 18, color: context.cnt.primary),
-      onPressed: () => QuickComposerSheet.show(
-        context,
-        initialTicker: item.ticker,
-        initialAssetClass: item.assetClass,
-      ),
-    ),
-  );
-}
-
-class _CerradoMobileCard extends StatelessWidget {
-  const _CerradoMobileCard({
-    required this.item,
-    required this.note,
-    required this.onNoteChanged,
-  });
-
-  final CerradoAssetAllocation item;
-  final int note;
-  final ValueChanged<int> onNoteChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final classColor =
-        CntColors.assetClassColors[item.assetClass.label] ?? c.primary;
-    final hasSuggestion = item.suggestedContributionBrl > 0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            CntAssetMonogram(
-              ticker: item.ticker,
-              accentColor: classColor,
-              size: 32,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.ticker, style: t.bodySemiBold),
-                  Text(
-                    '${CntFormat.percent(item.currentWeightPct, decimals: 1)} → ${CntFormat.percent(item.idealWeightPct, decimals: 1)}',
-                    style: t.micro,
-                  ),
-                ],
-              ),
-            ),
-            if (hasSuggestion)
-              Flexible(
-                child: CntMaskedValue(
-                  AppFormatters.brl(item.suggestedContributionBrl),
-                  placeholder: r'R$ •••',
-                  style: t.tableValue.copyWith(color: c.positive),
-                ),
-              ),
-            _ContributeButton(item: item),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Text('Nota', style: t.micro),
-            const SizedBox(width: 10),
-            Expanded(
-              child: CntSlider(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                min: 1,
-                max: 10,
-                divisions: 9,
-                semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
-                value: note.toDouble().clamp(1, 10),
-                onChanged: (v) => onNoteChanged(v.round()),
-              ),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 56,
-              child: Text(
-                '$note/10',
-                textAlign: TextAlign.right,
-                style: t.tableValue,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

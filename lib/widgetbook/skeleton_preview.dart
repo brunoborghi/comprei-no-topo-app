@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/cnt_primitives.dart';
@@ -83,7 +84,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                         onPressed: () {
                           setState(() => paused = !paused);
                         },
-                        icon: Icon(paused ? Icons.play_arrow : Icons.pause),
+                        icon: Icon(paused ? LucideIcons.play : LucideIcons.pause),
                       ),
                     ),
                 ],

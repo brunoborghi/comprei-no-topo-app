@@ -80,30 +80,42 @@ final class AppRouter {
             );
           },
           builder: (context, state, navigationShell) {
-            final authState = context.watch<AuthBloc>().state;
-            final portfolioState = context.watch<PortfolioBloc>().state;
+            final authShell = context.select(
+              (AuthBloc b) => (
+                displayName: b.state.session.profile.displayName,
+                initials: b.state.session.profile.initials,
+                photoUrl: b.state.session.profile.photoUrl,
+                connected: b.state.isAuthenticated && !b.state.isForbidden,
+                canAdmin:
+                    b.state.isAuthenticated &&
+                    !b.state.isForbidden &&
+                    b.state.isAdmin,
+              ),
+            );
+            final portfolioShell = context.select(
+              (PortfolioBloc b) => (
+                liveQuotesCount: b.state.liveQuotes.length,
+                loading:
+                    b.state.readInProgress ||
+                    b.state.status == PortfolioLoadStatus.loading,
+                quotesLoading:
+                    b.state.status == PortfolioLoadStatus.refreshing,
+              ),
+            );
             final triggeredAlertsCount = context.select(
               (PriceAlertsBloc b) => b.state.triggeredCount,
             );
 
-            final canAdmin =
-                authState.isAuthenticated &&
-                !authState.isForbidden &&
-                authState.isAdmin;
             return AppShell(
               currentIndex: navigationShell.currentIndex,
-              profileName: authState.session.profile.displayName,
-              profileInitials: authState.session.profile.initials,
-              profilePhotoUrl: authState.session.profile.photoUrl,
-              isAccountConnected:
-                  authState.isAuthenticated && !authState.isForbidden,
-              isAdmin: canAdmin,
-              liveQuotesCount: portfolioState.liveQuotes.length,
-              loading:
-                  portfolioState.readInProgress ||
-                  portfolioState.status == PortfolioLoadStatus.loading,
-              quotesLoading:
-                  portfolioState.status == PortfolioLoadStatus.refreshing,
+              profileName: authShell.displayName,
+              profileInitials: authShell.initials,
+              profilePhotoUrl: authShell.photoUrl,
+              isAccountConnected: authShell.connected,
+              isAdmin: authShell.canAdmin,
+              liveQuotesCount: portfolioShell.liveQuotesCount,
+              loading: portfolioShell.loading,
+              quotesLoading: portfolioShell.quotesLoading,
               triggeredAlertsCount: triggeredAlertsCount,
               onSelectDestination: (index) {
                 navigationShell.goBranch(
@@ -118,7 +130,7 @@ final class AppRouter {
               onToggleTheme: () => AuthControlSheet.toggleTheme(context),
               onOpenAccountSheet: () => AuthControlSheet.show(context),
               onOpenCommandSearch: () =>
-                  CntCommandBar.show(context, isAdmin: canAdmin),
+                  CntCommandBar.show(context, isAdmin: authShell.canAdmin),
               body: navigationShell,
             );
           },

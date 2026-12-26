@@ -901,16 +901,14 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     // account identifiers or portfolio data in the device preferences.
     _dailyAttempts[owner] = today;
     try {
-      final prefs = _devicePrefs;
+      final prefs = await resolveDevicePreferencesStore(_devicePrefs);
       final key = 'portfolio.dailyTwr.${sha256.convert(utf8.encode(owner))}';
-      if (prefs != null) {
-        if (prefs.getString(key) == today) return;
-        if (!current()) {
-          _dailyAttempts.remove(owner);
-          return;
-        }
-        if (!await prefs.setString(key, today) || !current()) return;
+      if (prefs.getString(key) == today) return;
+      if (!current()) {
+        _dailyAttempts.remove(owner);
+        return;
       }
+      if (!await prefs.setString(key, today) || !current()) return;
       final result = await _portfolioRepository.reconcilePortfolio(
         ownerId: owner,
         isAuthenticated: true,

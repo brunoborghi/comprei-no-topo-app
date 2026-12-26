@@ -556,7 +556,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                             first: CntFieldWell(
                               label: 'Data',
                               padding: EdgeInsets.zero,
-                              child: InkWell(
+                              child: CntPressable(
                                 borderRadius: CntRadius.fields,
                                 onTap: () async {
                                   final current =

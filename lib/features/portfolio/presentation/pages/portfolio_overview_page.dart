@@ -65,6 +65,14 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     );
     final pulse = PortfolioQuotePulse(
       child: BlocBuilder<PortfolioBloc, PortfolioState>(
+        buildWhen: (prev, next) =>
+            prev.snapshot != next.snapshot ||
+            prev.summary != next.summary ||
+            prev.status != next.status ||
+            prev.readInProgress != next.readInProgress ||
+            prev.readFailed != next.readFailed ||
+            prev.liveQuotes != next.liveQuotes ||
+            prev.ownerId != next.ownerId,
         builder: (context, state) {
           final summary = state.snapshot.assets.isEmpty ? null : state.summary;
           final bloc = context.read<PortfolioBloc>();

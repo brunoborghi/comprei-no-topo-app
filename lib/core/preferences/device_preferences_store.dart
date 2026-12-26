@@ -30,3 +30,10 @@ final class SharedPreferencesDeviceStore implements DevicePreferencesStore {
   Future<bool> setStringList(String key, List<String> value) =>
       _prefs.setStringList(key, value);
 }
+
+Future<DevicePreferencesStore> resolveDevicePreferencesStore(
+  DevicePreferencesStore? injected,
+) async =>
+    injected ??
+    SharedPreferencesDeviceStore(await SharedPreferences.getInstance());
+

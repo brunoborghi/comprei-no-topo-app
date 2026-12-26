@@ -67,7 +67,7 @@ class _SummitLandscape extends CustomPainter {
     canvas.clipRect(bounds);
     final sun = Offset(size.width * .685, size.height * .49);
     final radius = size.shortestSide * .304;
-    final glow = dark ? light : const Color(0xFFFFF6DA);
+    final glow = dark ? light : CntColors.brandSunGlowLight;
     canvas.drawCircle(
       sun,
       radius,

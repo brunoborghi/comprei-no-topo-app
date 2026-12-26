@@ -88,7 +88,7 @@ class CntAssetLogo extends StatefulWidget {
   }
 
   static String normalizeTicker(String ticker, String brandCode) {
-    final raw = (ticker.isNotEmpty ? ticker : brandCode).trim().toUpperCase();
+    final raw = ticker.trim().toUpperCase();
     return raw.replaceAll('.SA', '');
   }
 

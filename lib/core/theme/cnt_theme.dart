@@ -176,6 +176,7 @@ class CntColors extends ThemeExtension<CntColors> {
   static const Color brandGradStart = Color(0xFF8B5CF6);
   static const Color brandGradEnd = Color(0xFF5B21B6);
   static const Color brandPeakDot = Color(0xFFE9D5FF);
+  static const Color brandSunGlowLight = Color(0xFFFFF6DA);
 
   /// TradingView indicator dot colors matching `LiveMarketView.tsx`.
   static const Map<String, Color> tvIndicatorDotColors = {
