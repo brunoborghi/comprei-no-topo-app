@@ -66,10 +66,10 @@ A API `.NET 10` MUST fornecer operações server-side para importar transações
 - **THEN** a API retorna `400 Bad Request` e nenhum dado da carteira é removido
 
 ### Requirement: Segregação entre dados compartilhados de sistema/mercado e dados privados do usuário
-O sistema MUST armazenar dados públicos compartilhados de sistema e mercado nas coleções globais (`/system/config`, `/market/snapshots/{snapshotKey}`, `/market/catalog/{ticker}`, `/market/financials/{ticker}`), mantendo `/users/{uid}/*` estritamente restrito aos dados pessoais da carteira do investidor.
+O sistema MUST armazenar dados públicos compartilhados de sistema e mercado nas coleções globais (`/system/config`, `/market/shared/snapshots/{snapshotKey}`, `/market/catalog/{ticker}`, `/market/financials/{ticker}`), mantendo `/users/{uid}/*` estritamente restrito aos dados pessoais da carteira do investidor.
 
 #### Scenario: Leitura de snapshots globais compartilhados por qualquer investidor autenticado
-- **GIVEN** snapshots de mercado (`macro`, `treasury`, `investor_flow`) persistidos em `/market/snapshots/{snapshotKey}`
+- **GIVEN** snapshots de mercado (`macro`, `treasury`, `investor_flow`) persistidos em `/market/shared/snapshots/{snapshotKey}`
 - **WHEN** qualquer investidor autenticado consulta `GET /api/v1/intelligence/macro`, `treasury` ou `investor-flow`
 - **THEN** a API serve os dados compartilhados sem duplicar documentos dentro de `/users/{uid}`
 
@@ -78,18 +78,17 @@ O sistema MUST armazenar dados públicos compartilhados de sistema e mercado nas
 - **WHEN** um cliente autenticado tenta gravar diretamente nessas coleções via SDK cliente
 - **THEN** a escrita é negada, permitindo alterações apenas por meio da API `.NET 10`
 
-### Requirement: Controle de acesso RBAC para administração de dados de mercado
-A API `.NET 10` MUST distinguir as roles `investor` e `admin`, expondo `roles` e `isAdmin` em `GET /api/v1/auth/me` e restringindo toda operação de inserção/atualização de dados compartilhados de mercado (`/api/v1/admin/*` e rota legada `POST /api/market/dumps/ingest`) exclusivamente a usuários com role `admin`.
+### Requirement: Recusa de operações manuais encerradas
 
-#### Scenario: Investidor comum tenta ingerir dump ou atualizar dados compartilhados
-- **GIVEN** um investidor autenticado cujo e-mail não consta em `ADMIN_EMAILS` nem possui claim `role: admin`
-- **WHEN** ele chama `POST /api/v1/admin/market/dumps/ingest`, `POST /api/v1/admin/market/snapshots/refresh` ou `POST /api/market/dumps/ingest`
-- **THEN** a API rejeita a requisição com `403 Forbidden`
+A API MUST verificar a política `AdminInvestor` e a sessão atual antes de recusar a prévia e a confirmação de proventos, o envio de arquivos nos dois caminhos e a atualização manual de snapshots. O catálogo, os diagnósticos, as rotinas oficiais e a reconciliação pessoal mantêm seus contratos próprios.
 
-#### Scenario: Administrador autenticado insere dados compartilhados de mercado
-- **GIVEN** um usuário autenticado cujo e-mail consta em `ADMIN_EMAILS` (ou possui claim `role: admin`)
-- **WHEN** ele consulta `GET /api/v1/auth/me` e executa `POST /api/v1/admin/market/dumps/ingest` ou `POST /api/v1/admin/market/snapshots/refresh`
-- **THEN** `/api/v1/auth/me` retorna `isAdmin: true` com `roles` contendo `"admin"` e a operação administrativa persiste os dados compartilhados no escopo global `/market/*` com status `200 OK`
+#### Scenario: Identidade ausente ou sem autorização
+- **WHEN** um cliente anterior tenta uma das cinco operações
+- **THEN** sem identidade a resposta é 401 e com um investidor sem permissão é 403, sem efeitos sobre os dados
+
+#### Scenario: Administrador autorizado
+- **WHEN** uma sessão administrativa válida solicita qualquer dessas operações, mesmo com corpo inválido
+- **THEN** a API responde 410 sem ler o corpo, iniciar consulta ou criar revisão, recibo ou publicação
 
 ### Requirement: Sincronização da carteira Flutter via API .NET 10
 O aplicativo Flutter MUST utilizar os endpoints `/api/v1/portfolio/*` como fonte primária para carregar, registrar transações, atualizar metas, importar e zerar a carteira do investidor autenticado, sem re-injetar dados de demonstração quando a carteira real estiver vazia.
@@ -117,18 +116,13 @@ O aplicativo Flutter MUST disponibilizar na interface um fluxo explícito para z
 - **WHEN** o texto digitado é diferente de `"ZERAR"`
 - **THEN** o botão de confirmação permanece desabilitado e nenhuma chamada de reset é enviada à API
 
-### Requirement: Visibilidade condicional da área administrativa por role admin no Flutter
-O aplicativo Flutter MUST interpretar `roles` e `isAdmin` retornados por `GET /api/v1/auth/me` e exibir os controles administrativos de dados compartilhados de mercado (ingestão de dumps e refresh de snapshots globais) exclusivamente quando `isAdmin == true`.
+### Requirement: Visibilidade condicional da administração no Flutter
 
-#### Scenario: Investidor comum não vê controles administrativos
-- **GIVEN** uma sessão autenticada onde `GET /api/v1/auth/me` retorna `isAdmin: false`
-- **WHEN** o usuário navega pelas telas de Mercado, Inteligência e Configurações
-- **THEN** nenhum botão de ingestão de dumps ou refresh administrativo de snapshots globais é exibido
+O aplicativo MUST limitar a área administrativa aos usuários autorizados. Nenhum perfil tem acesso aos painéis retirados, por rota, atalho ou menu.
 
-#### Scenario: Administrador acessa controles de dados compartilhados
-- **GIVEN** uma sessão autenticada onde `GET /api/v1/auth/me` retorna `isAdmin: true`
-- **WHEN** o administrador acessa a seção de Dados de Mercado
-- **THEN** a interface exibe os controles administrativos conectados a `POST /api/v1/admin/market/dumps/ingest`, `POST /api/v1/admin/market/snapshots/refresh` e `GET /api/v1/admin/system/status`
+#### Scenario: Verificar estado administrativo
+- **WHEN** o administrador abre `/admin`
+- **THEN** o cartão de estado da API e a verificação de acesso permanecem disponíveis
 
 ### Requirement: Importação exclusiva de movimentações (posições e proventos derivados pela plataforma)
 O pipeline de importação MUST aceitar exclusivamente registros de movimentações (compras, vendas, conversões e eventos corporativos). Posições consolidadas e proventos SHALL NOT ser importados de arquivos externos, sendo sempre calculados pela plataforma com base nas movimentações e nas informações de mercado.
@@ -242,13 +236,13 @@ O motor de proventos MUST calcular o valor recebido de cada dividendo, JCP ou re
 - **WHEN** a API retorna proventos com `exDate = 2025-02-01` (`R$ 0,50/ação`), `exDate = 2025-05-01` (`R$ 0,50/ação`) e `exDate = 2025-10-01` (`R$ 0,50/ação`)
 - **THEN** o provento de `2025-02-01` é ignorado (`qty = 0`), o de `2025-05-01` gera `R$ 50,00` (`100 × 0,50`) e o de `2025-10-01` gera `R$ 75,00` (`150 × 0,50`)
 
-### Requirement: Área Administrativa segregada em item próprio de menu (`/admin`)
-O aplicativo Flutter MUST segregar a `Central de Dumps (.jsonl.zip)`, o controle de snapshots globais e a conciliação de proventos por fonte em uma rota e item de menu dedicado **`Administração`** (`/admin`), visível exclusivamente para usuários com `isAdmin == true`, removendo esses controles da tela pública de Notícias e Macro.
+### Requirement: Navegação administrativa
 
-#### Scenario: Navegação para usuário administrador vs investidor padrão
-- **GIVEN** um usuário autenticado no aplicativo
-- **WHEN** `authState.isAdmin == true`
-- **THEN** o menu lateral (desktop) e o menu "Mais" (mobile) exibem o item `Administração` apontando para `/admin` com a `Central de Dumps` e a conciliação de proventos por fonte, enquanto a tela `Notícias e Focus BCB` não exibe abas administrativas; quando `authState.isAdmin == false`, o item `Administração` não aparece no menu e `/admin` exibe aviso de acesso restrito
+O menu de Administração MUST permanecer exclusivo de administradores, no desktop e em Mais no celular.
+
+#### Scenario: Investidor tenta navegar diretamente
+- **WHEN** um investidor comum tenta abrir `/admin`
+- **THEN** o acesso continua restrito e os atalhos administrativos permanecem ocultos
 
 ### Requirement: Atualização automática de cotações ao vivo e exibição de rentabilidade acumulada
 O aplicativo Flutter MUST disparar automaticamente a busca de cotações ao vivo (`PortfolioLiveQuotesRequested`) ao carregar uma carteira com ativos listados, calcular `personalReturnPct` na desserialização do snapshot da API e exibir a rentabilidade acumulada real em cada linha de ativo (não `0,00%` congelado). A API `.NET 10` MUST aplicar cotações ao vivo de mercado aos ativos listados durante `POST /api/v1/portfolio/reconcile`.
@@ -354,29 +348,24 @@ A API `.NET 10` MUST expor, só para `admin`, a consulta de um ticker listado br
 
 #### Scenario: Admin consulta PETR4 com B3 indisponível
 - **GIVEN** um administrador autenticado e a B3 sem resposta útil para `PETR4`
-- **WHEN** ele consulta o diagnóstico de `PETR4` em `/admin`
-- **THEN** a tela mostra a falha da B3 com o tempo decorrido, a série Yahoo sem `paymentDate` quando for o caso, e o cache gravado, sem alterar o documento compartilhado
+- **WHEN** um cliente compatível chama `GET /api/v1/admin/market/dividends/PETR4/sources`
+- **THEN** a resposta identifica a falha da B3 com o tempo decorrido, a série Yahoo sem `paymentDate` quando for o caso, e o cache gravado, sem alterar o documento compartilhado
 
 #### Scenario: Investidor comum não acessa o diagnóstico
 - **GIVEN** um investidor autenticado com `isAdmin: false`
 - **WHEN** ele chama a rota administrativa de diagnóstico de proventos
 - **THEN** a API responde `403 Forbidden` e nenhum fetch de fonte nem leitura privilegiada do cache é executado
 
-### Requirement: Prévia e confirmação da fonte vencedora no cache
-O admin MUST escolher a fonte vencedora somente entre fontes com eventos. A API MUST devolver a prévia do cache proposto sem gravar. A gravação MUST ocorrer só após confirmação explícita e MUST substituir apenas o caixa da janela que começa no primeiro `exDate` da fonte menos 3 dias e segue até a data atual. Histórico anterior, splits e bonificações MUST permanecer.
+### Requirement: Preservação de escolhas anteriores
 
-#### Scenario: Prévia de fonte curta até o presente
-- **GIVEN** o cache de `TRXF11` com proventos até dezembro e a CVM cobrindo só até setembro
-- **WHEN** o admin seleciona CVM e pede a prévia
-- **THEN** a prévia marca outubro a dezembro como saída sem reposição e o cache gravado permanece inalterado
+O servidor MUST preservar o histórico de escolhas, revisões e recibos existentes, sem expor uma nova via de publicação manual.
 
-#### Scenario: Confirmação grava a janela e preserva o passado
-- **GIVEN** uma prévia válida de `PETR4` com a fonte escolhida começando em abril de 2026
-- **WHEN** o admin confirma a gravação
-- **THEN** o cache compartilhado troca o caixa a partir dessa janela até hoje, mantém os proventos anteriores a ela e registra o administrador que confirmou
+#### Scenario: Cliente sem o painel antigo
+- **WHEN** o cliente acessa o extrato e a carteira
+- **THEN** continuam disponíveis proventos e ajustes pessoais sem recálculo administrativo automático
 
 ### Requirement: Sync oficial só substitui conciliação quando a B3 traz paymentDate
-Depois de uma gravação administrativa, `POST /api/v1/admin/market/sync-official` MUST substituir a janela daquele ticker somente se a B3 devolver proventos com `paymentDate`. Se a B3 falhar, voltar vazia ou sem `paymentDate`, o cache conciliado MUST permanecer e o fallback Yahoo/Brapi MUST NOT regravar essa janela.
+Quando há uma escolha administrativa histórica, `POST /api/v1/admin/market/sync-official` MUST substituir a janela daquele ticker somente se a B3 devolver proventos com `paymentDate`. Se a B3 falhar, voltar vazia ou sem `paymentDate`, o cache conciliado MUST permanecer e o fallback Yahoo/Brapi MUST NOT regravar essa janela.
 
 #### Scenario: Sync preserva a escolha do admin quando a B3 falha
 - **GIVEN** o cache de `PETR4` gravado pelo admin a partir de uma fonte com `paymentDate`
@@ -387,11 +376,3 @@ Depois de uma gravação administrativa, `POST /api/v1/admin/market/sync-officia
 - **GIVEN** o cache de `PETR4` gravado pelo admin
 - **WHEN** o sync oficial obtém da B3 proventos com `paymentDate`
 - **THEN** a janela até o presente é atualizada com a série oficial, preservando o histórico anterior
-
-### Requirement: Recalcular do admin após confirmar o cache
-Depois de gravar o cache, a área administrativa MUST disparar `POST /api/v1/portfolio/reconcile` somente da carteira do administrador autenticado. O reconcile MUST ler a série recém-gravada, sem reutilizar cache em memória anterior daquele ticker.
-
-#### Scenario: Confirmação recalcula só a carteira do admin
-- **GIVEN** o admin confirmou a fonte vencedora de um ticker da própria carteira
-- **WHEN** a gravação do cache conclui
-- **THEN** a API reconcilia apenas a carteira desse admin e as carteiras dos demais investidores permanecem como estavam

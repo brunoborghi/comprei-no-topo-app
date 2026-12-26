@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "81b096ebf60c7ec70ba802f70ac24782d495e908322f6439c33d8eaa815713e7",
+    "fieldsDigest": "b7ffff65bd5609d8d14d4ac0deadb71ce6fae6a636d2da89268e39d4cc181cb3",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -92,7 +92,6 @@
     "physical": [
       "/market/shared/catalog",
       "/market/shared/corporateEvents",
-      "/market/shared/corporateEvents/{ticker}/confirmations",
       "/market/shared/corporateEvents/{ticker}/reviews",
       "/market/shared/investorFlow",
       "/market/shared/monthlyCloses",
@@ -101,7 +100,7 @@
     ],
     "version": "3.0.0",
     "publicDigest": "418796df8a98d2590a353b755aeec6ea4025e6b49ca8b22aceb76ac64d9fc878",
-    "runtimeDigest": "950b044a20c76f53051d30b133f5f28a7343e548d44009e21e3fbf6a9be0b65d",
+    "runtimeDigest": "0cc72f0ad3af178610d907de91113b2359e1f7bf92e14882339cc4e5555b3b02",
     "published": [
       "DELETE /api/v1/portfolio/operations/{operationId}",
       "DELETE /api/v1/portfolio/transactions/{id}",
@@ -179,11 +178,6 @@
       "/api/v1/oauth/authorize",
       "/api/v1/oauth/token"
     ],
-    "features/admin/data/admin_dividend_remote_datasource.dart": [
-      "/api/v1/admin/market/dividends/{}/confirm",
-      "/api/v1/admin/market/dividends/{}/preview",
-      "/api/v1/admin/market/dividends/{}/sources"
-    ],
     "features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart": [
       "/api/ai/analyze-asset",
       "/api/ai/analyze-import",
@@ -201,7 +195,6 @@
     ],
     "features/market_news/data/datasources/market_remote_datasource.dart": [
       "/api/market/catalog",
-      "/api/market/dumps/status",
       "/api/market/events",
       "/api/market/financials/{}",
       "/api/market/investor-flow",
@@ -209,9 +202,7 @@
       "/api/market/profile/{}",
       "/api/market/quotes",
       "/api/market/search",
-      "/api/market/treasury",
-      "/api/v1/admin/market/dumps/ingest",
-      "/api/v1/admin/market/snapshots/refresh"
+      "/api/market/treasury"
     ],
     "features/market_news/data/repositories/live_market_repository_impl.dart": [
       "/api/market/calendar",
@@ -263,8 +254,9 @@
     "GET /api/market/treasury": "c5a904011ebdfc76d1c0854411c94987b5e1ecb20ced9ed0d75525c776df107e",
     "GET /api/market/investor-flow": "7af411aeaf48cc17310715403ea9d77566c7fb69daeb0e5eab540febd65afe8f",
     "GET /api/market/financials/{ticker}": "c8a862972def42b2d75808467a722cd374979bdeb2974577a7a38da41cbc1b56",
-    "GET /api/market/dumps/status": "704ab4a37de85884cc08578844114634b8b3d3909c23137816e0df2be762e5ba",
-    "POST /api/market/dumps/ingest": "52383f628c1e190c10b7fa981f07e50a5e50deeb53b73d4427960ce4d5f59191",
+    "GET /api/v1/intelligence/dumps/status": "e8c55a837a99f240be41869481176152cfebc90b27ecc508995c9de732f815cc",
+    "GET /api/market/dumps/status": "1441e172a80b77812e30816200307db039d00fae9571ff7debfe7c230c8cd495",
+    "POST /api/market/dumps/ingest": "ad3e52f06c34af6e09b22a5930960d8e7c8e736d0c9b3770e1e0371a89d5b9bf",
     "GET /api/ai/status": "493abc9b49efcdd049958232810ec62413b26f5f38b16fb5b379de70667c7493",
     "POST /api/ai/analyze-asset": "aec046abd7d327864891ca9f04d2c41fe8f92d278b0ec24a2d6b90ba603b43ca",
     "POST /api/ai/market-briefing": "47e3f23d0c92d932b6379a890fd9d392389b960f757c8108c80e16d3e1ea0a3a",
@@ -289,14 +281,14 @@
     "POST /api/v1/portfolio/reconcile": "017c885effbbbbc958c9d1db67bf53848aaf4aca0a4bea7113afa87bdb9c7d8a",
     "PUT /api/v1/portfolio/assets/{ticker}/valuation": "0e3fed3222ff59e600d6be86a2869fbc5381d16716a0a9b5e53132cab1eb9e49",
     "PUT /api/v1/admin/market/catalog/{ticker}": "3a19b39279416cc78daf128bea0e55f908023c7ed0fbbd16673f70142e272666",
-    "POST /api/v1/admin/market/dumps/ingest": "3e7f7b7268ae1746ae3ba3e30e80a3f2fc92000ed5c714b3c3307b3e6f017fca",
-    "POST /api/v1/admin/market/snapshots/refresh": "0589c1e0ab663448d8b7e92eab3d27be18af91f598f593428f13811c9a99bbd9",
+    "POST /api/v1/admin/market/dumps/ingest": "9a4d142e1a621eb0e1b8519d1f9e73a69117bc84b96ea50f8a73681b9f839ac8",
+    "POST /api/v1/admin/market/snapshots/refresh": "88eea4efad4e741f99c774e4a6b2e2620943af3e95c8b72bc7aaf3e2dfb3f06e",
     "POST /api/v1/admin/market/sync-fundamentals": "65d0688686fb7b8c22b095031c7903d7ec63a5c771845b62060a8a5338fe5b38",
     "POST /api/v1/admin/market/sync-investor-flow": "74c43e3428ac1686c410770a436daf3a0629e239d0a3bbbadb25d9b7fcd30478",
     "POST /api/v1/admin/market/sync-official": "83329abedb09896b036005c8375c2b1ab67c87da29fd968b0697da2ab60c0455",
     "GET /api/v1/admin/market/dividends/{ticker}/sources": "57fde26587b84e86256ae06a98985e0657613a6e4d78ae90f67c158e21dcb73e",
-    "POST /api/v1/admin/market/dividends/{ticker}/preview": "1deb9adc0a1b2c35abe35636635ab251cf51dfd1a7c8d8a7768c39906392b231",
-    "POST /api/v1/admin/market/dividends/{ticker}/confirm": "bf9e702f7333585db7927ca9ca5da49d41c1beea17d4bf057875a8fabc2c1be3",
+    "POST /api/v1/admin/market/dividends/{ticker}/preview": "05857e96a17bd615bc87797f7eb955de8b04b21b1329dcc8f5b111d54fa8441e",
+    "POST /api/v1/admin/market/dividends/{ticker}/confirm": "0f9fc4453dd24f91eb6324b68d28202ca5dba01ad8af54b5049cee33c7aecbfd",
     "GET /api/v1/admin/system/status": "9054fb80078f1e9fd49c01c8dee0bbdf6d1ee3989f929cdc7afbc7d25d28a4dd",
     "FireReference": "7dc550981be3845b337855896562447bec67a4743abbb5fb95d2983c469ac7e9",
     "IncomeEvidenceResponse": "a774bd7f971d0f96c11de6760739486d5966c7ac24ab25d95c773014d1d4cfd8",
@@ -337,8 +329,6 @@
     "DividendSourceProbeResult": "e5fca5ca0fecf9d03fd0b1186d809025566ef40135ec2e33dc4faa8dc50e028f",
     "CorporateEventsCacheDocument": "b8a9e1cd10a3511a2f46bdce952d9a16488cb9b62405d44189c920ed7822b27c",
     "DividendSourceDiagnosisPayload": "fe64cd871fa0d205261828f7fbe2258c411c4b8ca124088a9df5ea83b6c608f9",
-    "DividendReconciliationPreview": "22fb61f1ec132f55222e1635b0a8ff6001a923fe3e6753030f72e64ff5ef2d52",
-    "DividendReconciliationConfirmResult": "e8c6602e5160207b6acca4c41673cb2ae4bb1c70e281130eb933509a1bdc04b8",
     "MarketClock": "6ad85bec706cadccb4b695327cf650c66df0af50294cc5d26496d33599f0275b",
     "MarketObservation": "1b4b0a8b78054e7ddc251766a7da0d60bf7e76120667b36c3119415c8def0802",
     "MarketFocusRow": "f84e597626bb5ca004fdd378007866cd399a113988155497fb6bc50efa9dfbba",
@@ -395,17 +385,17 @@
     "portfolioRevision": "79c042b30eb2a9d58f35b40eaef3bd92770345fbac95b0a9c3d5e971a7a88b29",
     "consolidatedSummary": "61359f46b3bee5320e4d80ddc1872e9bc95aa8c76a5085ab21da0c015f6110c1",
     "marketInvestorFlow": "d93f9c077694e15de58f74db223c6c083079ff0c04934b4cf431e27422beed1c",
-    "marketSnapshots": "41b62addf0a3d111406692064f28300fedbc5412507b70226665ead8d7f9e9c3",
+    "marketSnapshots": "519905d66fdcfeb1a6432e5a35bb2db9772bd247ccf76ff1cac3aecdb6d4dea2",
     "systemConfig": "39e70b9eb6927400b5348fd8448524c4865ae48c7f991d8e79369c2417e30411",
     "sharedCatalog": "ef85b0067912e380578ba9149a1ec6580f5ecf5cac65d62986c211dfd5161c97",
     "sharedFinancials": "cb5a0d69dc4d247de5c2c89a819df2a86ada197a7be3f11d99aaed2ee6bbe98f",
     "marketSeriesRevisions": "2396db16666b14bc912fba33096c49ee04325f8bbdcb700e2e1ae32526a142fa",
     "marketMonthlyCloses": "a294dfc43b1a147e406118aa1d2fc452b256ea9369a26166175395578a9b86bf",
     "dailyCloses": "fc1fa916d4969c644e7f0f43465a36b836c37948a7d11f7a3308221ccdded37d",
-    "dividendreviews": "f0a55faf42d9dc5310ab3e19ca11a14fb65ffe89fe3828fba74d4297fab64bec",
-    "dividendconfirmations": "fab05d2cc13b504777592bd152d307b8a15934aeaf60f1d1a48b47f8e1b7c326",
+    "dividendreviews": "9f8ed780bbedead296cdf5538a35b0dba5378a99c28409bfcb2aa05bf78f8d54",
+    "dividendconfirmations": "26908e9acfbce05307de009c917172579062342c99f5a58b15a9c7021cb51149",
     "marketCorporateEvents": "3f091f3c1ca09514027f47462f6f5745652aa84451ab4613b936a1fb33366b68"
   },
-  "store": "047df3a422bdb42807736839f39a288e43e522130ab6853c7a0e222f158c9ab2",
+  "store": "fbe95501ccb27a2004c6db18a6e9932eddc154df77dd658d927a89a834d9a22c",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }

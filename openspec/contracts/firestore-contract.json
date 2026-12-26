@@ -410,7 +410,7 @@
       "legacyPath": "/users/{userId}/marketSnapshots/{snapshotId}",
       "scope": "shared",
       "dartEntity": "MarketSnapshotEntity",
-      "notes": "Global shared market snapshots (writable ONLY by .NET 10 API with AdminInvestor role). snapshotId MUST equal snapshotKey (macro | treasury | investor_flow | dump_manifest). Native Firestore Map in summary (max 24 keys, never JSON string).",
+      "notes": "Historical market snapshots. No client writes. E03 retired manual ingest and refresh. The manifest is metadata, not a backup. snapshotId MUST equal snapshotKey (macro | treasury | investor_flow | dump_manifest). Native Firestore Map in summary (max 24 keys, never JSON string).",
       "fields": {
         "snapshotKey": { "dart": "String", "enum": "MarketSnapshotKey", "required": true, "maxLength": 32 },
         "source": { "dart": "String", "enum": "MarketDataSource", "required": true, "maxLength": 32 },
@@ -502,7 +502,7 @@
     "dividendreviews": {
       "path": "/market/shared/corporateEvents/{ticker}/reviews/{version}",
       "scope": "shared",
-      "notes": "Server only. AdminInvestor. No direct client reads.",
+      "notes": "Historical reviews preserved for conditional restoration on the server. No client access or new manual reviews.",
       "fields": {
         "review": {
           "dart": "String",
@@ -521,7 +521,8 @@
     "dividendconfirmations": {
       "path": "/market/shared/corporateEvents/{ticker}/confirmations/{key}",
       "scope": "shared",
-      "notes": "Server only. AdminInvestor. No direct client reads.",
+      "historicalOnly": true,
+      "notes": "Historical confirmation receipts remain stored without an active reader or writer. No client access.",
       "fields": {
         "version": {
           "dart": "String",

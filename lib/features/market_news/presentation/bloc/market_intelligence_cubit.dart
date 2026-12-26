@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:equatable/equatable.dart';
@@ -28,15 +26,10 @@ final class MarketIntelligenceState extends Equatable {
     this.macroFailed = false,
     this.treasuryFailed = false,
     this.flowFailed = false,
-    this.dumpsFailed = false,
     this.macro,
     this.treasury,
     this.investorFlow,
     this.flowRange = '30d',
-    this.dumpStatus,
-    this.uploading = false,
-    this.syncingCloud = false,
-    this.feedbackMessage,
     this.error,
   });
 
@@ -44,16 +37,11 @@ final class MarketIntelligenceState extends Equatable {
   final Set<MarketSection>? pending;
   bool waitingFor(MarketSection section) =>
       pending?.contains(section) ?? loading;
-  final bool dumpsFailed;
   final bool macroFailed, treasuryFailed, flowFailed;
   final MacroSnapshotEntity? macro;
   final TreasurySnapshotEntity? treasury;
   final InvestorFlowEntity? investorFlow;
   final String flowRange;
-  final DumpStatusSummaryEntity? dumpStatus;
-  final bool uploading;
-  final bool syncingCloud;
-  final String? feedbackMessage;
   final String? error;
 
   MarketIntelligenceState copyWith({
@@ -62,16 +50,10 @@ final class MarketIntelligenceState extends Equatable {
     bool? macroFailed,
     bool? treasuryFailed,
     bool? flowFailed,
-    bool? dumpsFailed,
     MacroSnapshotEntity? macro,
     TreasurySnapshotEntity? treasury,
     InvestorFlowEntity? investorFlow,
     String? flowRange,
-    DumpStatusSummaryEntity? dumpStatus,
-    bool? uploading,
-    bool? syncingCloud,
-    String? feedbackMessage,
-    bool clearFeedback = false,
     String? error,
     bool clearError = false,
   }) {
@@ -81,17 +63,10 @@ final class MarketIntelligenceState extends Equatable {
       macroFailed: macroFailed ?? this.macroFailed,
       treasuryFailed: treasuryFailed ?? this.treasuryFailed,
       flowFailed: flowFailed ?? this.flowFailed,
-      dumpsFailed: dumpsFailed ?? this.dumpsFailed,
       macro: macro ?? this.macro,
       treasury: treasury ?? this.treasury,
       investorFlow: investorFlow ?? this.investorFlow,
       flowRange: flowRange ?? this.flowRange,
-      dumpStatus: dumpStatus ?? this.dumpStatus,
-      uploading: uploading ?? this.uploading,
-      syncingCloud: syncingCloud ?? this.syncingCloud,
-      feedbackMessage: clearFeedback
-          ? null
-          : (feedbackMessage ?? this.feedbackMessage),
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -107,11 +82,6 @@ final class MarketIntelligenceState extends Equatable {
     treasury,
     investorFlow,
     flowRange,
-    dumpStatus,
-    dumpsFailed,
-    uploading,
-    syncingCloud,
-    feedbackMessage,
     error,
   ];
 }
@@ -126,27 +96,6 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
   Set<MarketSection> _finish(MarketSection section) =>
       {...?state.pending}..remove(section);
   int _request = 0, _flowRequest = 0;
-  Future<void> loadDumps() async {
-    if (state.waitingFor(MarketSection.dumps)) return;
-    emit(
-      state.copyWith(
-        pending: {...?state.pending, MarketSection.dumps},
-        clearError: true,
-      ),
-    );
-    final version = _request;
-    final value = await _safe(() => _repository.getDumpStatus());
-    if (!isClosed && version == _request) {
-      emit(
-        state.copyWith(
-          pending: _finish(MarketSection.dumps),
-          dumpStatus: value,
-          dumpsFailed: value == null,
-        ),
-      );
-    }
-  }
-
   Future<void> loadAll() async {
     final version = ++_request;
     final flowVersion = ++_flowRequest;
@@ -195,17 +144,6 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
           );
         }
       }),
-      _safe(() => _repository.getDumpStatus()).then((value) {
-        if (active()) {
-          emit(
-            state.copyWith(
-              pending: _finish(MarketSection.dumps),
-              dumpStatus: value,
-              dumpsFailed: value == null,
-            ),
-          );
-        }
-      }),
     ]);
   }
 
@@ -246,102 +184,6 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
     }
   }
 
-  Future<void> uploadDump({
-    required String fileName,
-    required Uint8List bytes,
-    String? datasetType,
-  }) async {
-    if (state.uploading || state.syncingCloud) return;
-    emit(
-      state.copyWith(uploading: true, clearError: true, clearFeedback: true),
-    );
-    try {
-      final result = await _repository.uploadDumpBytes(
-        fileName: fileName,
-        bytes: bytes,
-        datasetType: datasetType,
-      );
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          uploading: false,
-          dumpStatus: result.status,
-          feedbackMessage:
-              'Dump ${result.fileName} ingerido (${result.recordCount} registros).',
-        ),
-      );
-      await loadAll();
-    } catch (e) {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          uploading: false,
-          error: 'Falha ao enviar dump $fileName.',
-        ),
-      );
-    }
-  }
-
-  Future<void> refreshAdminSnapshots() async {
-    if (state.uploading || state.syncingCloud) return;
-    emit(
-      state.copyWith(syncingCloud: true, clearError: true, clearFeedback: true),
-    );
-    try {
-      final ok = await _repository.refreshAdminSnapshots();
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          syncingCloud: false,
-          feedbackMessage: ok
-              ? 'Snapshots globais de mercado atualizados no servidor.'
-              : 'Atualização concluída sem persistência remota.',
-        ),
-      );
-      await loadAll();
-    } catch (_) {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          syncingCloud: false,
-          error: 'Acesso negado ou falha ao atualizar snapshots globais.',
-        ),
-      );
-    }
-  }
-
-  Future<void> syncToCloud(String uid) async {
-    if (uid.trim().isEmpty) return;
-    emit(
-      state.copyWith(syncingCloud: true, clearError: true, clearFeedback: true),
-    );
-    try {
-      final count = await _repository.syncSnapshotsToCloud(
-        uid: uid,
-        macro: state.macro,
-        treasury: state.treasury,
-        investorFlow: state.investorFlow,
-        dumpStatus: state.dumpStatus,
-      );
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          syncingCloud: false,
-          feedbackMessage:
-              '$count snapshots de mercado sincronizados na nuvem.',
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          syncingCloud: false,
-          error: 'Não foi possível sincronizar snapshots na nuvem.',
-        ),
-      );
-    }
-  }
-
   Future<T?> _safe<T>(Future<T> Function() fn) async {
     try {
       return await fn();
@@ -351,4 +193,4 @@ class MarketIntelligenceCubit extends Cubit<MarketIntelligenceState> {
   }
 }
 
-enum MarketSection { macro, treasury, flow, dumps }
+enum MarketSection { macro, treasury, flow }

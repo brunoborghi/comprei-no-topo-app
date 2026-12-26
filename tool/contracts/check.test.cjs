@@ -89,3 +89,31 @@ test('a captura ativa é autônoma e exige o banco nomeado do Flutter',()=>{
   db.firebase.firestoreDatabaseId='(default)';
   assert.throws(()=>storage(ref,db));
 });
+
+test('E03 mantém autorização, 410 e ausência de consumidor nas cinco operações retiradas',()=>{
+  const [spec]=current();
+  const rows=inventory(ref,spec,clients).filter(row=>row[6].includes('desativada E03'));
+  assert.equal(rows.length,5);
+  for(const [key,,policy,,,client] of rows){
+    assert.equal(policy,'AdminInvestor');
+    assert.equal(client,'');
+    const path=key.slice(5);
+    assert.throws(()=>inventory(ref,spec,{...clients,'legacy.dart':[path.replace('{ticker}','{}')]}));
+    const candidate=structuredClone(spec);
+    candidate.paths[path].post.responses['200']={description:'ok'};
+    assert.throws(()=>inventory(ref,candidate,clients));
+  }
+});
+
+test('recibos preservados sem consumidor e leituras de diagnóstico protegidas',()=>{
+  const [spec,db]=current();
+  const rows=inventory(ref,spec,clients);
+  for(const name of ['GET /api/market/dumps/status','GET /api/v1/intelligence/dumps/status',
+    'GET /api/v1/admin/market/dividends/{ticker}/sources','GET /api/v1/admin/system/status']){
+    const row=rows.find(r=>r[0]===name);
+    assert.equal(row[2],name.includes('/admin/')?'AdminInvestor':'AllowlistedInvestor');
+    assert.ok(row[4]);
+    if(!name.endsWith('/system/status')) assert.equal(row[5],'');
+  }
+  assert.throws(()=>storage({...ref,physical:[...ref.physical,'/market/shared/corporateEvents/{ticker}/confirmations']},db));
+});

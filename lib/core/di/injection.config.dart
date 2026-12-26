@@ -23,12 +23,6 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart'
     as _i989;
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart'
     as _i690;
-import 'package:comprei_no_topo_app/features/admin/data/admin_dividend_remote_datasource.dart'
-    as _i1881;
-import 'package:comprei_no_topo_app/features/admin/data/repositories/admin_dividend_repository_impl.dart'
-    as _i1882;
-import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart'
-    as _i1883;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart'
     as _i80;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart'
@@ -89,8 +83,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit
     as _i430;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
     as _i242;
-import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_snapshots_firestore_datasource.dart'
-    as _i1063;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart'
     as _i313;
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/market_intelligence_repository_impl.dart'
@@ -260,14 +252,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i974.FirebaseFirestore>(),
       ),
     );
-    gh.factory<_i430.TaxReportCubit>(
-      () => _i430.TaxReportCubit(gh<_i361.Dio>()),
-    );
-    gh.lazySingleton<_i1063.MarketSnapshotsFirestoreDataSource>(
-      () => _i1063.MarketSnapshotsFirestoreDataSource(
-        gh<_i974.FirebaseFirestore>(),
-      ),
-    );
     gh.lazySingleton<_i327.AuthLocalDataSource>(
       () => _i327.AuthLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
     );
@@ -296,22 +280,22 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
-    gh.lazySingleton<_i1881.AdminDividendRemoteDataSource>(
-      () => _i1881.AdminDividendRemoteDataSourceImpl(gh<_i361.Dio>()),
-    );
-    gh.lazySingleton<_i1883.AdminDividendRepository>(
-      () => _i1882.AdminDividendRepositoryImpl(
-        gh<_i1881.AdminDividendRemoteDataSource>(),
-      ),
-    );
     gh.factory<_i963.RiskCerradoCubit>(
       () => _i963.RiskCerradoCubit(
         gh<_i410.RiskCerradoService>(),
         gh<_i23.CerradoNotesRepository>(),
       ),
     );
+    gh.factory<_i430.TaxReportCubit>(
+      () => _i430.TaxReportCubit(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i412.ApiHealthService>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i344.MarketIntelligenceRepository>(
+      () => _i861.MarketIntelligenceRepositoryImpl(
+        gh<_i242.MarketRemoteDataSource>(),
+      ),
     );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
@@ -331,9 +315,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i722.CntApiAuthClient>(),
       ),
     );
-    gh.factory<_i635.ExploreCubit>(
-      () => _i635.ExploreCubit(gh<_i706.MarketQuotesRepository>(),gh<_i344.MarketIntelligenceRepository>()),
-    );
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
     );
@@ -345,12 +326,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i15.PortfolioRepository>(),
         gh<_i1057.PortfolioValuationService>(),
         gh<_i701.CustomCurveEngine>(),
-      ),
-    );
-    gh.lazySingleton<_i344.MarketIntelligenceRepository>(
-      () => _i861.MarketIntelligenceRepositoryImpl(
-        gh<_i242.MarketRemoteDataSource>(),
-        gh<_i1063.MarketSnapshotsFirestoreDataSource>(),
       ),
     );
     gh.factory<_i11.CvmFinancialsCubit>(
@@ -393,6 +368,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i557.MarketSearchBloc>(
       () => _i557.MarketSearchBloc(gh<_i706.MarketQuotesRepository>()),
+    );
+    gh.factory<_i635.ExploreCubit>(
+      () => _i635.ExploreCubit(
+        gh<_i706.MarketQuotesRepository>(),
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
     );
     gh.factory<_i969.SmartImportBloc>(
       () => _i969.SmartImportBloc(

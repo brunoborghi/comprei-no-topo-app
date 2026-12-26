@@ -975,17 +975,17 @@ class CatalogAdminPreview extends StatelessWidget {
             Text('Administração', style: t.pageTitle),
             const SizedBox(height: 4),
             Text(
-              'Snapshots, dumps e saúde da API com dados fictícios',
+              'Disponibilidade da API e perfil de acesso com dados fictícios',
               style: t.label,
             ),
             const SizedBox(height: 16),
             CntSectionCard(
-              title: 'Saúde do catálogo',
+              title: 'Status da API',
               action: const Icon(LucideIcons.shield, size: 18),
               child: Text(
                 state == CatalogSectionState.empty
-                    ? 'Nenhum snapshot local'
-                    : 'API mock · 4 snapshots · dump 2026-12',
+                    ? 'Indisponível'
+                    : 'Online · Administrador',
                 style: t.body,
               ),
             ),

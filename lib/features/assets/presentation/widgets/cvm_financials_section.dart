@@ -126,7 +126,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
                       Expanded(
                         child: Text(
                           state.error ??
-                              'Demonstrativos CVM de ${widget.ticker.toUpperCase()} ainda não carregados. Importe o arquivo financial-statements-10y.jsonl.zip na Central de Dumps em Notícias & Focus.',
+                              'Demonstrativos CVM de ${widget.ticker.toUpperCase()} indisponíveis no momento.',
                           style: t.label.copyWith(
                             color: c.textSecondary,
                             height: 1.4,

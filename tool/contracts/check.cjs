@@ -42,8 +42,11 @@ function fields(sources){
     for(const name of Object.keys(schemas).sort()) visit(origin,name,'',schemas[name],'');
   return rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n')+'\n';
 }
-// The published and candidate surfaces are independently reviewed. A PR can only
-// add response metadata to the six operations approved for this cut.
+// Historical published API baseline. Keep explicit, operation-level approvals for each cut.
+const retired = new Set([
+  'POST /api/v1/admin/market/dumps/ingest', 'POST /api/v1/admin/market/snapshots/refresh',
+  'POST /api/v1/admin/market/dividends/{ticker}/preview', 'POST /api/v1/admin/market/dividends/{ticker}/confirm'
+]);
 const expanded = new Set([
   'GET /api/v1/market/fundamentals/{ticker}', 'GET /api/v1/portfolio/fundamentals',
   'GET /api/v1/portfolio/benchmarks', 'GET /api/v1/portfolio/income-evidence',
@@ -54,6 +57,14 @@ function verifyRuntime(runtime,published,ref){
   assert.deepEqual(Object.keys(next).sort(),Object.keys(old).sort(),'operações publicadas');
   for(const [key,prior] of Object.entries(old)){
     const candidate=structuredClone(next[key]);
+    if(retired.has(key)){
+      const expected=structuredClone(prior);
+      delete expected.requestBody;
+      expected.responses={410:{description:'Gone'}};
+      assert.deepEqual(candidate,expected,key);
+      assert.equal(runtime.routes[key],'AdminInvestor',key);
+      continue;
+    }
     if(expanded.has(key)){
       assert.ok(candidate.responses[200].content['application/json'].schema,key);
       for(const [status,response] of Object.entries(prior.responses)){
@@ -64,8 +75,11 @@ function verifyRuntime(runtime,published,ref){
     }
     assert.deepEqual(candidate,prior,key);
   }
-  for(const [key,value] of Object.entries(published.components.schemas))
-    assert.deepEqual(runtime.schemas[key],value,key);
+  for(const [key,value] of Object.entries(published.components.schemas)){
+    if(key==='DividendReconciliationRequest') assert.ok(!Object.hasOwn(runtime.schemas,key));
+    else assert.deepEqual(runtime.schemas[key],value,key);
+  }
+  assert.equal(runtime.routes['POST /api/market/dumps/ingest'],'AdminInvestor');
   if(ref){
     assert.deepEqual(runtime.routes,ref.routes,'rota ou política alterada');
     assert.deepEqual(Object.keys(old).sort(),ref.published);
@@ -147,7 +161,13 @@ function inventory(ref,spec,clients){
     }
     if(ops[key]?.['x-policy']) assert.equal(ops[key]['x-policy'],policy,key);
     const flutter=callers(clients,key);
-    const status=[key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
+    if(retired.has(v1)){
+      assert.equal(policy,'AdminInvestor',key);
+      assert.equal(flutter,'',key+' ainda tem consumidor Flutter');
+      assert.equal(ops[key]?.deprecated,true,key);
+      assert.ok(ops[key]?.responses['410'] && !ops[key].responses['200'] && !ops[key].requestBody,key);
+    }
+    const status=[retired.has(v1)?'desativada E03 (410)':'',key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
       !flutter?'sem literal cliente':''].filter(Boolean).join('|') || 'direta';
     return [key,v1,policy,ref.published.includes(key)?ref.version:'',!!ops[key],flutter,status,actor(v1,policy)];
   });
@@ -160,7 +180,12 @@ function storage(ref,db){
   assert.equal(ref.physical.includes('/market/shared/dailyCloses'),dbPhysicalDaily(db));
   assert.equal(db.firebase.firestoreDatabaseId,ref.database);
   assert.ok(read('lib/core/config/env_config.dart').includes(ref.database));
+  const receipts='/market/shared/corporateEvents/{ticker}/confirmations';
+  assert.equal(db.collections.dividendconfirmations.path,receipts+'/{key}');
+  assert.equal(db.collections.dividendconfirmations.historicalOnly,true);
+  assert.ok(!ref.physical.includes(receipts),'Escritor ou leitor de confirmações reintroduzido');
   for(const c of Object.values(db.collections)){
+    if(c===db.collections.dividendconfirmations) continue;
     if(c.path.startsWith('/market/') && c.physicalPath!==null)
       assert.ok(ref.physical.includes(c.path.split('/').slice(0,-1).join('/')),c.path);
   }

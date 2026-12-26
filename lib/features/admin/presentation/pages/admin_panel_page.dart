@@ -1,16 +1,10 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart';
-import 'package:comprei_no_topo_app/features/admin/presentation/cubit/dividend_reconciliation_cubit.dart';
-import 'package:comprei_no_topo_app/features/admin/presentation/widgets/dividend_reconciliation_panel.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,18 +29,7 @@ class AdminPanelPage extends StatelessWidget {
       );
     }
 
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<MarketIntelligenceCubit>(
-          create: (_) => getIt<MarketIntelligenceCubit>()..loadDumps(),
-        ),
-        BlocProvider<DividendReconciliationCubit>(
-          create: (_) =>
-              DividendReconciliationCubit(getIt<AdminDividendRepository>()),
-        ),
-      ],
-      child: const _AdminPanelContent(),
-    );
+    return const _AdminPanelContent();
   }
 }
 
@@ -71,7 +54,7 @@ class _AdminRestrictedView extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Sua conta não possui permissão de administrador para gerenciar arquivos e dados compartilhados.',
+                    'Sua conta não possui permissão para acessar a administração da plataforma.',
                     style: t.body.copyWith(color: c.textSecondary),
                   ),
                 ),
@@ -91,22 +74,9 @@ class _AdminPanelContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 768;
-    final c = context.cnt;
     return SingleChildScrollView(
       padding: EdgeInsets.all(isWide ? 24 : 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AdminStatusCard(checkingAccess: checkingAccess),
-          if (!checkingAccess) ...[
-            Divider(height: 40, color: c.borderSubtle),
-            const DividendReconciliationPanel(),
-            Divider(height: 40, color: c.borderSubtle),
-            const DumpsHubTab(),
-            const SizedBox(height: 24),
-          ],
-        ],
-      ),
+      child: AdminStatusCard(checkingAccess: checkingAccess),
     );
   }
 }
@@ -170,7 +140,9 @@ class AdminStatusCard extends StatelessWidget {
       key: const Key('admin_api_health_card'),
       embedded: true,
       title: 'Administração da plataforma',
-      subtitle: checkingAccess ? 'Verificando acesso à administração' : 'Alterações em fontes, arquivos e dados consolidados afetam todos os investidores.',
+      subtitle: checkingAccess
+          ? 'Verificando acesso à administração'
+          : 'Acompanhe a disponibilidade da API e confira seu acesso.',
       child: Wrap(
         spacing: 32,
         runSpacing: 16,

@@ -1,6 +1,10 @@
-# Contrato do Flutter · E02
+# Contrato do Flutter · E03
 
 O arquivo `contracts.runtime.json` é a captura revisada da API candidata. `published.json` guarda versão, caminhos e schemas publicados em 26/12/2026, sem os endereços variáveis dos servidores. O aplicativo de referência é o Flutter `d22897c`, publicado no Render como `ab4f184`. O inventário cobre a API .NET e os clientes Flutter Web, Android e iOS. Os agendamentos usam OIDC próprio e estão fora da sessão do investidor. Ver `openspec/changes/stage-2-01-contracts/contratos.csv` e `campos.csv`.
+
+## Retirada de operações manuais
+
+A referência publicada original permanece congelada. O comparador exige `410 Gone` sem corpo nas quatro operações v1 retiradas, política `AdminInvestor` também no alias de ingestão e nenhum consumidor Flutter das cinco operações. O diagnóstico autorizado e os dados históricos permanecem. A coleção de confirmações é histórica e saiu da lista de referências ativas do servidor. A E03 preserva os recibos. A referência OpenSpec do app contém os dois caminhos de leitura do status de arquivos.
 
 ## Verificação local
 
