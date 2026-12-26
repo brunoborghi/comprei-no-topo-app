@@ -11,3 +11,11 @@
 - [ ] `flutter test` 100% verde
 - [ ] Responsividade verificada (`<768px`, `768px–1199px`, `>=1200px`) nos temas Dark/Light (quando houver mudança de UI)
 - [ ] Nenhuma keystore, `key.properties` ou segredo versionado
+
+## Arquitetura e design
+
+- [ ] Apliquei [as diretrizes de arquitetura e design](../docs/arquitetura-e-design.md) e validei as dependências.
+- [ ] Registrei eventos, concorrência, cancelamento e isolamento A → B quando há sessão.
+- [ ] Validei a captura compartilhada, as unidades financeiras e os estados de erro.
+- [ ] Registrei custo e pausa de consultas automáticas ou indiquei que não mudaram.
+- [ ] Para UI, anexei evidência de teclado, privacidade, escala de texto, temas e larguras afetadas.

@@ -72,6 +72,7 @@ abstract interface class PortfolioApiDataSource {
   });
   Future<void> reconcilePortfolio({String? ownerId});
   Future<void> updateAssetValuation({
+    required String ownerId,
     required String ticker,
     double? manualBalanceBrl,
     YieldCurveConfig? yieldCurve,
@@ -468,6 +469,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
 
   @override
   Future<void> updateAssetValuation({
+    required String ownerId,
     required String ticker,
     double? manualBalanceBrl,
     YieldCurveConfig? yieldCurve,
@@ -476,6 +478,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   }) async {
     await _dio.put<Map<String, dynamic>>(
       '/api/v1/portfolio/assets/${Uri.encodeComponent(ticker.trim().toUpperCase())}/valuation',
+      options: Options(extra: {'expectedOwnerId': ownerId}),
       data: {
         'manualBalanceBrl': ?manualBalanceBrl,
         if (clearManualBalance) 'clearManualBalance': true,

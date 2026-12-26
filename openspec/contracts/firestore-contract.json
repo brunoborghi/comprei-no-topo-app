@@ -487,6 +487,8 @@
     },
     "dailyCloses": {
       "path": "/market/shared/dailyCloses/{symbol}",
+      "physicalPath": null,
+      "implementation": "Esquema reservado no Flutter. Sem leitor ou escritor na API fb66139. Não acessar pelo SDK.",
       "scope": "shared",
       "notes": "Fechamentos diários por símbolo e data ISO na moeda de origem. A API faz a conversão para reais ao montar a carteira. Sem dados do investidor.",
       "fields": {

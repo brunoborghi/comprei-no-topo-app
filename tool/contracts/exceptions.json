@@ -1,11 +1,5 @@
 [
   {
-    "id": "aliases e cobertura parcial do Node",
-    "owner": "API + Web",
-    "until": "2027-03-31",
-    "exit": "Migrar consumidores identificados no CSV antes de remover aliases. Manter teste 401 nas duas rotas."
-  },
-  {
     "id": "descoberta OAuth e emissão sem YAML app",
     "owner": "Identidade",
     "until": "2027-03-31",
@@ -22,23 +16,5 @@
     "owner": "API",
     "until": "2027-03-31",
     "exit": "Declarar respostas e autenticação na API após validar consumidores e o banco efetivo por ambiente."
-  },
-  {
-    "id": "stage-2-04 GET e DELETE /api/v1/portfolio/operations/{operationId} locais",
-    "owner": "API + Flutter",
-    "until": "2027-03-31",
-    "exit": "Publicar leitura e cancelamento antes do Flutter, conferir captura publicada e remover exceção."
-  },
-  {
-    "id": "stage-2-05 GET reset/{id} e POST reset/{id}/restore locais",
-    "owner": "API + Flutter",
-    "until": "2027-03-31",
-    "exit": "Validar banco, retenção, recuperação e publicação antes de remover exceção."
-  },
-  {
-    "id": "stage-2-06 GET e POST /api/v1/portfolio/imports/{id} e schemas ImportBatch e ImportLine locais",
-    "owner": "API + Flutter",
-    "until": "2027-03-31",
-    "exit": "Publicar consulta e lote, revisar captura e remover exceção antes da ativação do cliente."
   }
 ]

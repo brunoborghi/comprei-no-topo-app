@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change branding-splash-and-fintech-login. Update Purpose after archive.
+Protect the investor session across Firebase, the API, local storage and asynchronous UI work.
 
 ## Requirements
 
@@ -29,3 +29,17 @@ When a user signs in with Google, the application SHALL expose the Google accoun
 #### Scenario: Profile photo is unavailable or fails to load
 - **WHEN** `photoURL` is absent or the network image fails to load
 - **THEN** the avatar falls back seamlessly to displaying the user's initials without layout errors
+
+### Requirement: Session ownership
+
+The client SHALL verify the Firebase UID against a positive authenticated and authorized response from the API before opening private data. Only one refresh can run for a rejected token generation.
+
+#### Scenario: Sign out during work
+- **WHEN** A signs out during a request, alert subscription, file selection or image load and B signs in
+- **THEN** no result from A can appear in B's session, even if the old request completes
+- **AND** only A can resolve a pending financial receipt from A
+
+#### Scenario: Limited permission
+- **WHEN** the API rejects an administrative action with INSUFFICIENT_PERMISSION
+- **THEN** the investor remains signed in
+- **AND** explicit account revocation invalidates the entire private scope

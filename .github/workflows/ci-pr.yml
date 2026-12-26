@@ -1,6 +1,7 @@
 name: CI (Pull Request)
 
 on:
+  workflow_call:
   pull_request:
     branches:
       - main
@@ -9,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-pr-app-${{ github.ref }}
+  group: ci-pr-app-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,10 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Contratos revisados da API, Flutter e Web
+      - name: Contratos revisados da API e Flutter
         run: |
           npm install --prefix "$RUNNER_TEMP/contracts" --ignore-scripts --no-audit --no-fund js-yaml@5.6.1
           export NODE_PATH="$RUNNER_TEMP/contracts/node_modules"
+          node tool/architecture/check.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
 
@@ -34,6 +36,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.3'
           cache: true
 
       - name: Install dependencies
@@ -42,5 +45,19 @@ jobs:
       - name: Static analysis (flutter analyze)
         run: flutter analyze
 
-      - name: Run unit & widget tests (flutter test)
-        run: flutter test
+      - name: Run unit and widget tests
+        run: flutter test --no-pub --exclude-tags integration --file-reporter json:unit.json
+
+      - name: Run typed .NET response and recovery tests
+        run: |
+          flutter test --no-pub --tags integration --file-reporter json:integration.json test/features/e01_contract_test.dart test/features/stage23_acceptance_test.dart
+          node tool/contracts/check-reports.cjs unit.json integration.json
+
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-tests-${{ github.sha }}
+          path: |
+            unit.json
+            integration.json

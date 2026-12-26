@@ -1,0 +1,88 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('E01 · corpo v1 gerado pela API', () {
+    Map<String, dynamic> fixture(String name) =>
+        jsonDecode(File('test/fixtures/e01/$name.json').readAsStringSync())
+            as Map<String, dynamic>;
+
+    Dio client(Map<String, dynamic> routes) {
+      final dio = Dio();
+      addTearDown(dio.close);
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            expect(routes.containsKey(request.path), isTrue);
+            handler.resolve(
+              Response<Map<String, dynamic>>(
+                requestOptions: request,
+                statusCode: 200,
+                data: routes[request.path] as Map<String, dynamic>,
+              ),
+            );
+          },
+        ),
+      );
+      return dio;
+    }
+
+    test('retornos preservam percentuais, moeda, zero e mês ausente', () async {
+      final dio = client({
+        '/api/v1/portfolio/benchmarks': fixture('financial')['benchmarks'],
+      });
+      final history = await BenchmarkApi(dio).load('synthetic');
+      expect(history['^BVSP']!.currency, 'BRL');
+      expect(history['^BVSP']!.returnsPct, {'2025-01': -1.25, '2025-02': 0.0});
+      expect(history['IFIX']!.returnsPct, isEmpty);
+    }, tags: 'integration');
+
+    for (final valid in [true, false]) {
+      test('risco e evidências compatíveis com a revisão = $valid', () async {
+        final data = fixture('financial');
+        final snapshot = fixture('23-http')['snapshot'] as Map<String, dynamic>;
+        final revision = snapshot['consolidatedSummary']['returns']['revision'];
+        snapshot['risk'] = {
+          'revision': valid ? revision : 'anterior',
+          'portfolio': {
+            'volatility': data['estimated'],
+            'beta': data['insufficient'],
+          },
+        };
+        if (!valid) data['evidence']['revision'] = 18;
+        final dio = client({
+          '/api/v1/portfolio': snapshot,
+          '/api/v1/portfolio/income-evidence': data['evidence'],
+        });
+        final portfolio = await PortfolioApiDataSourceImpl(dio)
+            .fetchPortfolio();
+        final report = portfolio.returnReport!;
+        if (!valid) {
+          expect(report['risk'], isNull);
+          expect(report['incomeEvidence'], isNull);
+          expect(report['incomeEvidenceUnavailable'], isTrue);
+          return;
+        }
+        expect(report['incomeEvidence']['managementOnly'], isTrue);
+        expect(report['incomeEvidence']['revision'], portfolio.revision);
+        expect(report['incomeEvidence']['estimatedGrossMonths'], isNull);
+        final risk = report['risk'] as Map;
+        expect(
+          RiskMetricsSummary.portfolioCaption(risk, 'volatility'),
+          contains('Estimado · TWR com RDB'),
+        );
+        expect(
+          RiskMetricsSummary.portfolioCaption(risk, 'beta'),
+          contains('n=11'),
+        );
+        expect(risk['portfolio']['beta']['value'], isNull);
+      }, tags: 'integration');
+    }
+  });
+}

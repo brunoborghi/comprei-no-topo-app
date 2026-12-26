@@ -1,4 +1,6 @@
-# Flutter Repo B — Baseline Sincronizada (Reverse Sync)
+# Flutter · linha de base
+
+A partir de E02, os contratos ativos são os do Flutter com a API .NET. A referência de sincronização abaixo é histórica. Consulte [AGENTS.md](../AGENTS.md) para o procedimento vigente.
 
 > Última equalização recebida do repositório Flutter (`comprei-no-topo-app`):
 > - **Data:** `2026-12-19T12:13:28Z`

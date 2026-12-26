@@ -9,13 +9,13 @@ final class EnvConfig {
   /// an `idToken` accepted by Firebase Auth.
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue:
-        '652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com',
+    defaultValue: '652103854523-v0nd5b6sj3t00liup2pe0o469idnebj8.apps.googleusercontent.com',
   );
 
   static const String firestoreDatabaseId = String.fromEnvironment(
     'FIRESTORE_DATABASE_ID',
-    defaultValue: 'ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8',
+    defaultValue:
+        'ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8',
   );
 
   static const String defaultApiBaseUrl =
@@ -26,7 +26,7 @@ final class EnvConfig {
     defaultValue: defaultApiBaseUrl,
   );
 
-  /// Cloud Run backend base URL (`.NET 10` or `Node.js`).
+  /// Cloud Run backend base URL (`.NET 10`).
   ///
   /// Defaults to [defaultApiBaseUrl] when `--dart-define=API_BASE_URL`
   /// is not provided.

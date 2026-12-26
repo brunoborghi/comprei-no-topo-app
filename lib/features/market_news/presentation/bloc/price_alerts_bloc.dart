@@ -106,6 +106,7 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     on<PriceAlertDeleted>(_onDeleted, transformer: droppable());
   }
 
+  int _generation = 0;
   final LiveMarketRepository _repository;
   final PriceAlertEvaluatorService _evaluator;
 
@@ -113,9 +114,16 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     PriceAlertsSubscriptionRequested event,
     Emitter<PriceAlertsState> emit,
   ) async {
+    _generation++;
+    if (!event.isAuthenticated) {
+      emit(const PriceAlertsState());
+      return;
+    }
     final prices = event.livePrices.isNotEmpty
         ? event.livePrices
-        : state.livePrices;
+        : state.ownerId == event.ownerId
+        ? state.livePrices
+        : const <String, double>{};
 
     final sameOwner =
         event.ownerId == state.ownerId &&
@@ -184,6 +192,7 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     Emitter<PriceAlertsState> emit,
   ) async {
     final owner = state.ownerId;
+    final generation = _generation;
     if (event.alert.ownerId != owner) return;
     emit(_writeState(saving: true));
     final result = await _repository.upsertPriceAlert(
@@ -191,7 +200,7 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
       isAuthenticated: state.isAuthenticated,
       alert: event.alert,
     );
-    if (state.ownerId != owner) return;
+    if (state.ownerId != owner || generation != _generation) return;
     result.fold(
       onSuccess: (_) => emit(_writeState(savedId: event.alert.id)),
       onFailure: (failure) => emit(_writeState(error: failure.message)),
@@ -219,12 +228,13 @@ class PriceAlertsBloc extends Bloc<PriceAlertsEvent, PriceAlertsState> {
     Emitter<PriceAlertsState> emit,
   ) async {
     final owner = state.ownerId;
+    final generation = _generation;
     final result = await _repository.deletePriceAlert(
       ownerId: state.ownerId,
       isAuthenticated: state.isAuthenticated,
       alertId: event.alertId,
     );
-    if (owner != state.ownerId) return;
+    if (owner != state.ownerId || generation != _generation) return;
     result.fold(
       onSuccess: (_) {},
       onFailure: (failure) =>

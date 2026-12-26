@@ -37,6 +37,7 @@ class DumpsHubTab extends StatelessWidget {
     String? datasetType,
   }) async {
     final cubit = context.read<MarketIntelligenceCubit>();
+    final owner = context.read<AuthBloc>().state.session.profile.ownerId;
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
@@ -56,6 +57,7 @@ class DumpsHubTab extends StatelessWidget {
         throw const FormatException();
       }
       if (!context.mounted ||
+          context.read<AuthBloc>().state.session.profile.ownerId != owner ||
           !context.read<AuthBloc>().state.isAdmin ||
           cubit.isClosed) {
         return;

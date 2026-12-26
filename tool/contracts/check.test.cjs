@@ -17,8 +17,8 @@ test('remoção e restauração da cópia anterior mantêm clientes, método, ve
     assert.equal(matches.length,1);
     const row=matches[0];
     assert.deepEqual(row.slice(2,5),['AllowlistedInvestor','3.0.0',false]);
-    assert.match(row[7],/portfolio_api_datasource/);
-    assert.match(row[9],/lacuna/);
+    assert.match(row[5],/portfolio_api_datasource/);
+    assert.match(row[6],/lacuna/);
   }
   for(const p of Object.keys(spec.paths)) old.paths[p]??=spec.paths[p];
   assert.deepEqual(inventory(ref,old,clients),original);
@@ -56,4 +56,36 @@ test('método, obrigatoriedade, nulabilidade, enum e segurança alteram as assin
 });
 test('prazo vencido exige revisão',()=>{
   assert.throws(()=>exceptions(require('./exceptions.json'),'2027-04-01'),/vencida/);
+});
+
+test('captura real protege resposta, autoridade e endpoints fiscais',()=>{
+  const {verifyRuntime}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  verifyRuntime(runtime,published,ref);
+  for(const mutate of [
+    x=>{delete x.paths['/api/v1/portfolio/tax-report/inputs'];},
+    x=>{delete x.schemas.RiskMetric.properties.estimate;},
+    x=>{x.routes['GET /api/v1/portfolio/benchmarks']='no-policy';},
+    x=>{delete x.paths['/api/v1/portfolio/income-evidence'].get.responses[200].content;}
+  ]){
+    const candidate=structuredClone(runtime);
+    mutate(candidate);
+    assert.throws(()=>verifyRuntime(candidate,published,ref));
+  }
+});
+test('sincronização não vira operação do investidor e alias preserva política',()=>{
+  const [spec]=current();
+  const rows=inventory(ref,spec,clients);
+  const sync=rows.find(r=>r[0]==='POST /api/v1/admin/market/sync-fundamentals');
+  assert.match(sync[7],/MarketJob OIDC/);
+  assert.equal(sync[5],'');
+  assert.equal(rows.find(r=>r[0]==='GET /api/market/fundamentals/{ticker}')[1],
+    'GET /api/v1/market/fundamentals/{ticker}');
+});
+
+test('a captura ativa é autônoma e exige o banco nomeado do Flutter',()=>{
+  for (const retired of ['server','web','webFields']) assert.ok(!(retired in ref));
+  const [,db]=current();
+  db.firebase.firestoreDatabaseId='(default)';
+  assert.throws(()=>storage(ref,db));
 });

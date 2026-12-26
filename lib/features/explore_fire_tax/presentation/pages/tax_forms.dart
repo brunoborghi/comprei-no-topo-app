@@ -48,6 +48,7 @@ class _DocumentsState extends State<_Documents> {
         throw const FormatException('O limite é de 4 MB.');
       }
       final bytes = await result.single.readAsBytes();
+      if (!mounted) return;
       if (bytes.length > 4194304) {
         throw const FormatException('O limite é de 4 MB.');
       }

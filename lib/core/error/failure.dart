@@ -20,11 +20,7 @@ final class NetworkFailure extends Failure {
 }
 
 final class ServerFailure extends Failure {
-  const ServerFailure({
-    required super.message,
-    this.statusCode,
-    super.code,
-  });
+  const ServerFailure({required super.message, this.statusCode, super.code});
 
   final int? statusCode;
 
@@ -34,8 +30,7 @@ final class ServerFailure extends Failure {
 
 final class AiQuotaOrTimeoutFailure extends Failure {
   const AiQuotaOrTimeoutFailure({
-    super.message =
-        'A análise de IA demorou mais que o esperado ou atingiu a cota temporária.',
+    super.message = 'A análise de IA demorou mais que o esperado ou atingiu a cota temporária.',
     super.code,
   });
 }
@@ -58,22 +53,17 @@ final class AuthFailure extends Failure {
 }
 
 final class FirestoreFailure extends Failure {
-  const FirestoreFailure({
-    required super.message,
-    super.code,
-  });
+  const FirestoreFailure({required super.message, super.code});
 }
 
 final class ValidationFailure extends Failure {
-  const ValidationFailure({
-    required super.message,
-    super.code,
-  });
+  const ValidationFailure({required super.message, super.code});
 }
 
 final class ImportParseFailure extends Failure {
-  const ImportParseFailure({
-    required super.message,
-    super.code,
-  });
+  const ImportParseFailure({required super.message, super.code});
+}
+
+final class PermissionFailure extends Failure {
+  const PermissionFailure({required super.message, super.code});
 }

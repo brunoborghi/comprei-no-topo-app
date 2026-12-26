@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
@@ -6,12 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:injectable/injectable.dart';
 
 /// Auth gate status aligned 1:1 with `openspec/antigravity/reference/cnt_auth_client.dart`.
-enum CntAuthGateStatus {
-  checking,
-  unauthenticated,
-  forbidden,
-  authorized,
-}
+enum CntAuthGateStatus { checking, unauthenticated, forbidden, authorized }
 
 /// Authenticated investor payload returned by `GET /api/auth/me` (`AuthMeResponse`).
 final class CntAuthMe extends Equatable {
@@ -45,9 +41,12 @@ final class CntAuthMe extends Equatable {
     final rawScopes = json['scopes'];
     final rawRoles = json['roles'];
     final parsedRoles = rawRoles is List
-        ? rawRoles.map((e) => e.toString().toLowerCase()).toList(growable: false)
+        ? rawRoles
+              .map((e) => e.toString().toLowerCase())
+              .toList(growable: false)
         : const ['investor'];
-    final parsedIsAdmin = json['isAdmin'] == true || parsedRoles.contains('admin');
+    final parsedIsAdmin =
+        json['isAdmin'] == true || parsedRoles.contains('admin');
     return CntAuthMe(
       uid: (json['uid'] ?? '').toString(),
       email: (json['email'] ?? '').toString(),
@@ -67,18 +66,18 @@ final class CntAuthMe extends Equatable {
 
   @override
   List<Object?> get props => [
-        uid,
-        email,
-        name,
-        picture,
-        authProvider,
-        scopes,
-        roles,
-        isAdmin,
-        serverRuntime,
-        serverVersion,
-        scalarUrl,
-      ];
+    uid,
+    email,
+    name,
+    picture,
+    authProvider,
+    scopes,
+    roles,
+    isAdmin,
+    serverRuntime,
+    serverVersion,
+    scalarUrl,
+  ];
 }
 
 final class CntAuthVerificationResult extends Equatable {
@@ -109,20 +108,33 @@ class CntApiAuthClient {
     @ignoreParam Dio? dio,
     @ignoreParam String? baseUrl,
     @ignoreParam this.onForbidden,
-  })  : baseUrl = (baseUrl ?? EnvConfig.apiBaseUrl).replaceAll(RegExp(r'/+$'), ''),
-        _dio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: (baseUrl ?? EnvConfig.apiBaseUrl)
-                    .replaceAll(RegExp(r'/+$'), ''),
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 12),
-                headers: const {'Accept': 'application/json'},
-                validateStatus: (status) => status != null && status < 500,
-              ),
-            );
+  }) : baseUrl = (baseUrl ?? EnvConfig.apiBaseUrl).replaceAll(
+         RegExp(r'/+$'),
+         '',
+       ),
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: (baseUrl ?? EnvConfig.apiBaseUrl).replaceAll(
+                 RegExp(r'/+$'),
+                 '',
+               ),
+               connectTimeout: const Duration(seconds: 8),
+               receiveTimeout: const Duration(seconds: 12),
+               headers: const {'Accept': 'application/json'},
+               validateStatus: (status) => status != null && status < 500,
+             ),
+           );
 
   final FirebaseAuth _firebaseAuth;
+  SessionAccess get session => SessionAccess.forAuth(_firebaseAuth);
+  static SessionAccess? get activeSession => Firebase.apps.isEmpty
+      ? null
+      : SessionAccess.forAuth(FirebaseAuth.instance);
+
+  Future<CntAuthVerificationResult>? _pending;
+  int? _pendingGeneration;
   final Dio _dio;
   final String baseUrl;
   void Function(String? email, String message)? onForbidden;
@@ -136,7 +148,16 @@ class CntApiAuthClient {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return null;
-      return await user.getIdToken(forceRefresh);
+      final session = activeSession!;
+      final generation = session.generation;
+      if (!session.allows(user.uid, generation)) return null;
+      final value = forceRefresh
+          ? await session.refresh(() => user.getIdToken(true))
+          : await user.getIdToken();
+      return session.allows(user.uid, generation) &&
+              FirebaseAuth.instance.currentUser?.uid == user.uid
+          ? value
+          : null;
     } catch (_) {
       return null;
     }
@@ -146,7 +167,14 @@ class CntApiAuthClient {
     final user = _firebaseAuth.currentUser;
     if (user == null) return null;
     try {
-      return await user.getIdToken(forceRefresh);
+      final generation = session.generation;
+      final value = forceRefresh
+          ? await session.refresh(() => user.getIdToken(true))
+          : await user.getIdToken();
+      return session.matches(user.uid, generation) &&
+              _firebaseAuth.currentUser?.uid == user.uid
+          ? value
+          : null;
     } catch (_) {
       return null;
     }
@@ -163,9 +191,8 @@ class CntApiAuthClient {
 
   Uri buildUri(String path, [Map<String, String>? queryParameters]) {
     final normalized = path.startsWith('/') ? path : '/$path';
-    return Uri.parse('$baseUrl$normalized').replace(
-      queryParameters: queryParameters,
-    );
+    return Uri.parse('$baseUrl$normalized')
+        .replace(queryParameters: queryParameters);
   }
 
   /// Validates the current Firebase session against the backend allowlist
@@ -178,6 +205,15 @@ class CntApiAuthClient {
       );
     }
 
+    final generation = session.begin(user.uid);
+    if (_pendingGeneration == generation && _pending != null) return _pending!;
+    _pendingGeneration = generation;
+    return _pending = _verify(user, generation).whenComplete(() {
+      if (_pendingGeneration == generation) _pending = null;
+    });
+  }
+
+  Future<CntAuthVerificationResult> _verify(User user, int generation) async {
     final token = await getBearerToken(forceRefresh: true);
     if (token == null || token.isEmpty) {
       return const CntAuthVerificationResult(
@@ -189,6 +225,7 @@ class CntApiAuthClient {
     try {
       final res = await _dio.get<dynamic>(
         '/api/auth/me',
+        cancelToken: session.cancel,
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
@@ -202,7 +239,19 @@ class CntApiAuthClient {
           ? res.data as Map<String, dynamic>
           : <String, dynamic>{};
 
-      if (res.statusCode == 200) {
+      if (!session.matches(user.uid, generation) ||
+          _firebaseAuth.currentUser?.uid != user.uid) {
+        return const CntAuthVerificationResult(
+          status: CntAuthGateStatus.unauthenticated,
+          code: 'SESSION_CHANGED',
+        );
+      }
+      if (res.statusCode == 200 &&
+          body['authenticated'] == true &&
+          body['authorized'] == true &&
+          body['uid'] == user.uid &&
+          user.uid.isNotEmpty &&
+          session.approve(user.uid, generation)) {
         return CntAuthVerificationResult(
           status: CntAuthGateStatus.authorized,
           profile: CntAuthMe.fromJson(body),
@@ -210,10 +259,11 @@ class CntApiAuthClient {
         );
       }
 
+      session.invalidate();
       if (res.statusCode == 403) {
-        final msg = (body['error'] ??
-                'Conta não autorizada na allowlist do servidor.')
-            .toString();
+        final msg =
+            (body['error'] ?? 'Conta não autorizada na allowlist do servidor.')
+                .toString();
         final email = (body['email'] ?? user.email)?.toString();
         final code = (body['code'] ?? 'EMAIL_NOT_ALLOWLISTED').toString();
         onForbidden?.call(email, msg);
@@ -227,8 +277,8 @@ class CntApiAuthClient {
 
       return CntAuthVerificationResult(
         status: CntAuthGateStatus.unauthenticated,
-        errorMessage:
-            (body['error'] ?? 'Sessão expirada ou inválida.').toString(),
+        errorMessage: (body['error'] ?? 'Sessão expirada ou inválida.')
+            .toString(),
         code: body['code']?.toString(),
       );
     } catch (_) {

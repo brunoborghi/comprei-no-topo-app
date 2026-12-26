@@ -303,7 +303,9 @@ class _SmartImportTabState extends State<_SmartImportTab>
         type: FileType.custom,
         allowedExtensions: const ['xlsx', 'csv', 'json'],
       );
-      if (files.isEmpty) return;
+      if (files.isEmpty || !mounted || portfolio.state.ownerId != origin) {
+        return;
+      }
       final file = files.first;
       final bytes = await file.readAsBytes();
       if (!context.mounted ||

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -119,8 +120,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required User user,
     required UserProfileEntity localFallback,
   }) async {
+    final access = SessionAccess.forAuth(_firebaseAuth);
+    final generation = access.generation;
+    void check() {
+      if (!access.allows(user.uid, generation) ||
+          currentUser?.uid != user.uid) {
+        throw StateError('Sessão alterada');
+      }
+    }
+
+    check();
     final docRef = _firestore.collection('users').doc(user.uid);
     final snapshot = await docRef.get();
+    check();
 
     if (snapshot.exists && snapshot.data() != null) {
       return CloudProfileResolution(
@@ -157,6 +169,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final batch = _firestore.batch();
     batch.set(docRef, newModel.toFirestore(isCreate: true));
     await batch.commit();
+    check();
 
     return CloudProfileResolution(profile: newModel, existedBefore: false);
   }
@@ -171,6 +184,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     bool? highContrast,
     bool? reduceMotion,
   }) async {
+    final access = SessionAccess.forAuth(_firebaseAuth);
+    final generation = access.generation;
+    void check() {
+      if (!access.allows(uid, generation) || currentUser?.uid != uid) {
+        throw StateError('Sessão alterada');
+      }
+    }
+
+    check();
     final docRef = _firestore.collection('users').doc(uid);
     final updates = <String, dynamic>{
       'ownerId': uid,
@@ -184,7 +206,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     };
 
     await docRef.set(updates, SetOptions(merge: true));
+    check();
     final updatedSnap = await docRef.get();
+    check();
     return UserProfileModel.fromFirestore(
       updatedSnap.data() ?? <String, dynamic>{},
       documentId: uid,

@@ -24,41 +24,76 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Stream<AuthSessionEntity> watchAuthSession() {
-    return _remoteDataSource.authStateChanges().asyncMap((user) async {
-      if (user == null) {
-        return AuthSessionEntity.guest(_localDataSource.readGuestProfile());
+    return Stream.multi((controller) {
+      var revision = 0;
+      String? previousUid;
+      void revoked() {
+        revision++;
+        previousUid = null;
+        controller.add(
+          AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
+        );
       }
-      try {
-        final verification = await _authClient.verifyBackendAccess();
-        if (verification.status == CntAuthGateStatus.forbidden) {
-          return AuthSessionEntity.forbidden(
-            email: verification.email ?? user.email,
-            reason:
-                verification.errorMessage ??
-                'Conta não autorizada na allowlist do servidor.',
-            profile: _localDataSource.readGuestProfile(),
-          );
-        }
-        if (verification.status != CntAuthGateStatus.authorized) {
-          return AuthSessionEntity.guest(_localDataSource.readGuestProfile());
-        }
 
-        final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
-          user: user,
-          localFallback: _localDataSource.readGuestProfile(),
-        );
-        return AuthSessionEntity(
-          mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity().copyWith(
-            photoUrl: user.photoURL,
-          ),
-          hasExistingCloudProfile: resolution.existedBefore,
-          backendAuth: verification.profile,
-        );
-      } catch (_) {
-        // Fallback safely without crashing stream; keep local preferences intact.
-        return AuthSessionEntity.guest(_localDataSource.readGuestProfile());
-      }
+      _authClient.session.onRevoked = revoked;
+      final subscription = _remoteDataSource.authStateChanges().listen(
+        (user) async {
+          final request = ++revision;
+          if (user == null) {
+            previousUid = null;
+            _authClient.session.invalidate();
+            controller.add(
+              AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
+            );
+            return;
+          }
+          if (user.uid != _remoteDataSource.currentUser?.uid) return;
+          final session = _authClient.session;
+          final replacing = previousUid != null && previousUid != user.uid;
+          previousUid = user.uid;
+          session.begin(user.uid);
+          if (replacing) {
+            controller.add(
+              AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
+            );
+          }
+          final result = await getCurrentSession();
+          if (request != revision ||
+              _remoteDataSource.currentUser?.uid != user.uid) {
+            return;
+          }
+          result.fold(
+            onSuccess: controller.add,
+            onFailure: (failure) {
+              if (failure.code == 'SESSION_CHANGED') return;
+              controller.add(
+                failure is AuthFailure && failure.isForbidden
+                    ? AuthSessionEntity.forbidden(
+                        email: user.email,
+                        reason: failure.message,
+                        profile: _localDataSource.readGuestProfile(),
+                      )
+                    : AuthSessionEntity.guest(
+                        _localDataSource.readGuestProfile(),
+                      ),
+              );
+            },
+          );
+        },
+        onError: (Object error, StackTrace stack) {
+          revision++;
+          _authClient.session.invalidate();
+          controller.addError(error, stack);
+        },
+        onDone: controller.close,
+      );
+      controller.onCancel = () {
+        revision++;
+        if (_authClient.session.onRevoked == revoked) {
+          _authClient.session.onRevoked = null;
+        }
+        return subscription.cancel();
+      };
     });
   }
 
@@ -72,7 +107,13 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
 
+      final access = _authClient.session;
+      final generation = access.begin(user.uid);
       final verification = await _authClient.verifyBackendAccess();
+      bool current() =>
+          access.allows(user.uid, generation) &&
+          user.uid == verification.profile?.uid &&
+          _remoteDataSource.currentUser?.uid == user.uid;
       if (verification.status == CntAuthGateStatus.forbidden) {
         return Err(
           AuthFailure(
@@ -95,10 +136,14 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
 
+      if (!current()) return _changed();
       final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
         user: user,
         localFallback: _localDataSource.readGuestProfile(),
       );
+      if (!current() || resolution.profile.ownerId != user.uid) {
+        return _changed();
+      }
       return Success(
         AuthSessionEntity(
           mode: AuthSessionMode.authenticated,
@@ -122,44 +167,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<AuthSessionEntity>> signInWithGoogle() async {
     try {
       final user = await _remoteDataSource.signInWithGoogle();
-      final verification = await _authClient.verifyBackendAccess();
-      if (verification.status == CntAuthGateStatus.forbidden) {
-        return Err(
-          AuthFailure(
-            message:
-                verification.errorMessage ??
-                'Conta não autorizada na allowlist do servidor.',
-            isForbidden: true,
-            email: verification.email ?? user.email,
-            code: verification.code ?? 'EMAIL_NOT_ALLOWLISTED',
-          ),
-        );
-      }
-      if (verification.status != CntAuthGateStatus.authorized) {
-        return Err(
-          AuthFailure(
-            message:
-                verification.errorMessage ??
-                'Não foi possível validar sua conta no servidor.',
-            code: verification.code ?? 'UNAUTHENTICATED',
-          ),
-        );
-      }
-
-      final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
-        user: user,
-        localFallback: _localDataSource.readGuestProfile(),
-      );
-      return Success(
-        AuthSessionEntity(
-          mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity().copyWith(
-            photoUrl: user.photoURL,
-          ),
-          hasExistingCloudProfile: resolution.existedBefore,
-          backendAuth: verification.profile,
-        ),
-      );
+      if (user.uid != _remoteDataSource.currentUser?.uid) return _changed();
+      return await getCurrentSession();
     } on GoogleSignInException catch (e) {
       final isCancelled = e.code == GoogleSignInExceptionCode.canceled;
       return Err(
@@ -205,8 +214,17 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
+  Result<AuthSessionEntity> _changed() => const Err(
+    AuthFailure(
+      message: 'A sessão mudou.',
+      code: 'SESSION_CHANGED',
+      isCancelled: true,
+    ),
+  );
+
   @override
   Future<Result<void>> signOut() async {
+    _authClient.session.invalidate();
     try {
       await _remoteDataSource.signOut();
       return const Success(null);
