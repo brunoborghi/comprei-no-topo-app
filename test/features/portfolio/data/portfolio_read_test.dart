@@ -119,6 +119,7 @@ void main() {
     final results = await Future.wait([first, second]);
     expect(server.log, hasLength(1));
     expect(server.log.single.queryParameters['includeIncomeEvidence'], true);
+    expect(server.log.single.queryParameters['useProjection'], true);
     expect(results.first.returnReport!['incomeEvidence'], server.evidence);
     expect(results.last.returnReport!['incomeEvidence'], server.evidence);
     await repo.watchPortfolio(ownerId: 'a', isAuthenticated: true).first;

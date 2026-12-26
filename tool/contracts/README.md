@@ -1,6 +1,6 @@
 # Contrato do Flutter · E06
 
-Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entregar a evidência gerencial na própria resposta. O contrato mantém 84 rotas classificadas e o mesmo escopo de acesso. A captura reconhece os parâmetros opcionais `includeIncomeEvidence` e `returnsRevision`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
+Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entregar a evidência gerencial na própria resposta. A captura da E06 classifica 86 rotas e inclui as consultas de resumo e posições com o mesmo escopo de investidor da carteira. A abertura aceita os parâmetros opcionais `includeIncomeEvidence`, `returnsRevision` e `useProjection`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
 
 ## Base da E05
 

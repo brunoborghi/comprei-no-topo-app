@@ -159,7 +159,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         ? await _dio.get<Map<String, dynamic>>('/api/v1/portfolio')
         : await _dio.get<Map<String, dynamic>>(
             '/api/v1/portfolio',
-            queryParameters: const {'includeIncomeEvidence': true},
+            queryParameters: {
+              'includeIncomeEvidence': true,
+              if (key!.subscription) 'useProjection': true,
+            },
             options: Options(extra: extra),
           );
     _checkRead(key);

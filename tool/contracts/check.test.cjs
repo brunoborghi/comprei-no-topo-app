@@ -66,6 +66,8 @@ test('captura real protege resposta, autoridade e endpoints fiscais',()=>{
     x=>{delete x.paths['/api/v1/portfolio/tax-report/inputs'];},
     x=>{x.paths['/api/v1/portfolio'].get.parameters[0].required=true;},
     x=>{delete x.schemas.PortfolioSnapshot.properties.incomeEvidence;},
+    x=>{x.routes['GET /api/v1/portfolio/summary']='no-policy';},
+    x=>{x.paths['/api/v1/portfolio/positions'].get.parameters[0].required=false;},
     x=>{delete x.schemas.RiskMetric.properties.estimate;},
     x=>{x.routes['GET /api/v1/portfolio/benchmarks']='no-policy';},
     x=>{delete x.paths['/api/v1/portfolio/income-evidence'].get.responses[200].content;}

@@ -1006,10 +1006,49 @@ paths:
         '401':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/portfolio/summary:
+    get:
+      operationId: getPortfolioSummaryV1
+      x-policy: AllowlistedInvestor
+      tags: [Carteira]
+      summary: Resumo atual em reais sob a mesma revisão da carteira
+      responses:
+        '200':
+          description: Projeção validada sem listas do livro
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortfolioSummaryView' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Projeção ausente, pendente, em transferência ou incompatível }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/portfolio/positions:
+    get:
+      operationId: getPortfolioPositionsV1
+      x-policy: AllowlistedInvestor
+      tags: [Carteira]
+      summary: Posições da revisão em ordem estável de identificador
+      parameters:
+        - { name: revision, in: query, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 250, default: 50 } }
+        - { name: after, in: query, schema: { type: string }, description: Último identificador da página anterior da mesma carteira }
+      responses:
+        '200':
+          description: Página da revisão, com total da carteira e próxima posição de leitura
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortfolioPositionPage' }
+        '400': { description: Parâmetros inválidos }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: A revisão mudou ou a projeção não está íntegra }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+
   /api/v1/portfolio:
     get:
       operationId: getPortfolioV1
       parameters:
+        - { name: useProjection, in: query, schema: { type: boolean, default: false }, description: Na abertura usa a projeção vigente e devolve a mesma carteira integral. }
         - { name: returnsRevision, in: query, schema: { type: string }, description: Seleciona a série atual ou a anterior disponível sem alterar o livro }
         - { name: includeIncomeEvidence, in: query, schema: { type: boolean, default: false }, description: Inclui a evidência gerencial da mesma carteira e da série selecionada em uma única leitura. }
       tags: [Carteira]
@@ -3425,6 +3464,29 @@ components:
                   blockers: { type: object, additionalProperties: { type: integer, minimum: 1 } }
                   commonPortfolioPct: { type: [number, 'null'] }
                   commonCdiPct: { type: [number, 'null'] }
+    PortfolioSummaryView:
+      type: object
+      required: [ownerId, revision, importEpoch, transactionCount, assetCount, totalBalanceBrl, totalInvestedBrl, totalProfitBrl, totalProfitPct, publishedAt]
+      properties:
+        ownerId: { type: string }
+        revision: { type: integer, format: int64 }
+        importEpoch: { type: integer, format: int64 }
+        transactionCount: { type: integer }
+        assetCount: { type: integer }
+        totalBalanceBrl: { type: number }
+        totalInvestedBrl: { type: number }
+        totalProfitBrl: { type: number }
+        totalProfitPct: { type: number }
+        publishedAt: { type: string, format: date-time }
+    PortfolioPositionPage:
+      type: object
+      required: [ownerId, revision, total, items, nextAfter]
+      properties:
+        ownerId: { type: string }
+        revision: { type: integer, format: int64 }
+        total: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/PortfolioAsset' } }
+        nextAfter: { type: [string, 'null'] }
     PortfolioSnapshot:
       type: object
       required: [ownerId, assets, transactions, customProducts, priceAlerts, corporateEventOverrides, classTargets, exportedAt]

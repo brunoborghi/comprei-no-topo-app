@@ -6,9 +6,17 @@
 
 As consultas autenticadas pedem `includeIncomeEvidence=true`. O app só aceita evidências com escopo gerencial, revisão do livro idêntica e listas de evidências e contribuições. Dado incompatível ou indisponível não equivale a renda zero. Se ambos os campos da inclusão estiverem ausentes, o app consulta uma vez a rota independente por compatibilidade. Erros de sessão interrompem o fluxo.
 
-Aberturas simultâneas do mesmo titular compartilham a leitura antes de entrar na trava entre abas. A chave incorpora a geração da sessão, a revisão financeira, a revisão de metas, a revisão aguardada, o ciclo de escrita e o tipo da consulta. A confirmação de um comando já detém a trava e tem fluxo separado. A promessa é removida ao terminar, inclusive em falha. A atualização manual seguinte consulta o servidor. Não há cache financeiro novo.
+Aberturas simultâneas do mesmo titular compartilham a leitura antes de entrar na trava entre abas. A chave incorpora a geração da sessão, a revisão financeira, a revisão de metas, a revisão aguardada, o ciclo de escrita e o tipo da consulta. A confirmação de um comando já detém a trava e tem fluxo separado. A promessa é removida ao terminar, inclusive em falha. A atualização manual seguinte consulta o servidor. O cliente não persiste cópias adicionais da carteira.
 
 A leitura autenticada da carteira e a consulta legada de evidência dispensam a repetição automática por falhas de rede ou HTTP 5xx. O tratamento de 401 mantém a renovação única da E02. As demais rotas conservam suas políticas. Uma projeção atual com resposta completa de eventos vazia deixa de acionar a reconciliação após carregar um novo ticker. A atualização diária por dados ausentes ou defasados, os intervalos das cotações e o comando manual continuam preservados.
+
+## Resumo na abertura autenticada
+
+A assinatura da carteira pede `GET /api/v1/portfolio?includeIncomeEvidence=true&useProjection=true`. A API valida o resumo do titular e a revisão dentro da leitura. O Flutter continua recebendo todas as posições e transações necessárias à tela, inclusive em uma API anterior que ignore a opção. A confirmação de escrita usa a leitura integral. A chave de deduplicação distingue os dois usos.
+
+O [contrato do resumo](../openspec/changes/e06-resumo-versionado/specs/portfolio-api-and-persistence/spec.md) também oferece `GET /api/v1/portfolio/summary` e `GET /api/v1/portfolio/positions?revision=R&size=50`. Para continuar a lista, usar o valor de `nextAfter` em `after` com a mesma revisão. Em 409 descartar as páginas e obter uma revisão válida antes de prosseguir. A assinatura atual evita essas chamadas HTTP adicionais. O servidor lê posições em lotes e pode reaproveitar os lançamentos validados por até cinco minutos na mesma réplica, enquanto a revisão e o instante de publicação forem iguais.
+
+Para desligar o reaproveitamento no servidor, definir `Portfolio__DisableOpeningCache=true` e reiniciar as réplicas. Para reverter só o cliente, retirar `useProjection` e manter a inclusão de evidências. A resposta completa tem o mesmo formato. A redução diz respeito aos documentos retornados pelo Firestore no emulador. A transferência do corpo HTTP completo até o app continua.
 
 ## Validação e retorno
 

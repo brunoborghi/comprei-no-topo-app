@@ -55,7 +55,18 @@ const expanded = new Set([
 function verifyRuntime(runtime,published,ref){
   const old=operations(published.paths), next=operations(runtime.paths);
   const catalog = 'POST /api/v1/portfolio/custom-products';
-  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog].sort(),'operações publicadas e cadastro E05');
+  const summary = 'GET /api/v1/portfolio/summary', positions = 'GET /api/v1/portfolio/positions';
+  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog,summary,positions].sort(),'operações publicadas, cadastro E05 e leituras E06');
+  for(const [route,shape,status] of [[summary,'PortfolioSummaryView',['200','409','503']],
+    [positions,'PortfolioPositionPage',['200','400','409','503']]]){
+    assert.equal(runtime.routes[route],'AllowlistedInvestor');
+    assert.deepEqual(Object.keys(next[route].responses).sort(),status);
+    assert.equal(next[route].responses[200].content['application/json'].schema.$ref,'#/components/schemas/'+shape);
+  }
+  assert.deepEqual(next[positions].parameters.map(p=>[p.name,p.in,p.required===true]),
+    [['revision','query',true],['size','query',false],['after','query',false]]);
+  assert.deepEqual(runtime.schemas.PortfolioPositionPage.required,['ownerId','revision','total','items','nextAfter']);
+  assert.ok(!Object.hasOwn(runtime.schemas.PortfolioSummaryView.properties,'transactions'));
   assert.equal(runtime.routes[catalog],'AllowlistedInvestor');
   const op=next[catalog];
   assert.deepEqual(op.parameters.map(p=>[p.name,p.in,p.required]),[
@@ -81,7 +92,8 @@ function verifyRuntime(runtime,published,ref){
       assert.equal(runtime.routes[key],'AllowlistedInvestor');
       assert.deepEqual(candidate.parameters,[
         {name:'includeIncomeEvidence',in:'query',schema:{type:'boolean'}},
-        {name:'returnsRevision',in:'query',schema:{type:'string'}}
+        {name:'returnsRevision',in:'query',schema:{type:'string'}},
+        {name:'useProjection',in:'query',schema:{type:'boolean'}}
       ]);
       const fields=runtime.schemas.PortfolioSnapshot.properties;
       assert.deepEqual(fields.incomeEvidence.oneOf,[{type:'null'},{$ref:'#/components/schemas/IncomeEvidenceResponse'}]);
@@ -191,7 +203,7 @@ function inventory(ref,spec,clients){
       assert.equal(ops[key]?.deprecated,true,key);
       assert.ok(ops[key]?.responses['410'] && !ops[key].responses['200'] && !ops[key].requestBody,key);
     }
-    const status=[v1==='POST /api/v1/portfolio/custom-products'?'cadastro E05':'',retired.has(v1)?'desativada E03 (410)':'',key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
+    const status=[['GET /api/v1/portfolio/positions','GET /api/v1/portfolio/summary'].includes(v1)?'leitura E06':'',v1==='POST /api/v1/portfolio/custom-products'?'cadastro E05':'',retired.has(v1)?'desativada E03 (410)':'',key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
       !flutter?'sem literal cliente':''].filter(Boolean).join('|') || 'direta';
     return [key,v1,policy,ref.published.includes(key)?ref.version:'',!!ops[key],flutter,status,actor(v1,policy)];
   });
