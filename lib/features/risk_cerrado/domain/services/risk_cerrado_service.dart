@@ -79,13 +79,14 @@ final class RiskMetricsSummary extends Equatable {
     return '$prefix$source$sample';
   }
 
-  static String sampleCaption(dynamic metric) {
-    final n = metric?['n'] ?? 0;
-    final reason = switch (metric?['reason']) {
+  static String sampleCaption(Object? metric) {
+    final map = metric is Map ? metric : null;
+    final n = map?['n'] ?? 0;
+    final reason = switch (map?['reason']) {
       'constant_benchmark' => 'IBOV sem variância',
       'constant_series' => 'Série constante',
       'constant_excess' => 'Excesso constante',
-      _ => metric?['value'] == null ? 'Mínimo de 12 meses' : 'Meses comuns',
+      _ => map?['value'] == null ? 'Mínimo de 12 meses' : 'Meses comuns',
     };
     return '$reason · n=$n';
   }
@@ -201,10 +202,10 @@ final class RiskCerradoService {
       0.0,
       (sum, a) => sum + (a.balanceBrl > 0 ? a.balanceBrl : 0.0),
     );
-    double? read(dynamic metric) {
+    double? read(Object? metric) {
       if (metric is! Map ||
           metric['n'] is! num ||
-          metric['n'] < 12 ||
+          (metric['n'] as num) < 12 ||
           metric['value'] is! num) {
         return null;
       }

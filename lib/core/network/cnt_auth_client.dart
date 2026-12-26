@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_user_identity.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -14,32 +15,20 @@ enum CntAuthGateStatus {
 }
 
 /// Authenticated investor payload returned by `GET /api/auth/me` (`AuthMeResponse`).
-final class CntAuthMe extends Equatable {
+final class CntAuthMe extends AuthUserIdentity {
   const CntAuthMe({
-    required this.uid,
-    required this.email,
-    required this.name,
-    required this.authProvider,
-    required this.serverRuntime,
-    required this.serverVersion,
-    required this.scalarUrl,
-    this.picture,
-    this.scopes = const [],
-    this.roles = const ['investor'],
-    this.isAdmin = false,
+    required super.uid,
+    required super.email,
+    required super.name,
+    required super.authProvider,
+    required super.serverRuntime,
+    required super.serverVersion,
+    required super.scalarUrl,
+    super.picture,
+    super.scopes = const [],
+    super.roles = const ['investor'],
+    super.isAdmin = false,
   });
-
-  final String uid;
-  final String email;
-  final String name;
-  final String? picture;
-  final String authProvider;
-  final List<String> scopes;
-  final List<String> roles;
-  final bool isAdmin;
-  final String serverRuntime;
-  final String serverVersion;
-  final String scalarUrl;
 
   factory CntAuthMe.fromJson(Map<String, dynamic> json) {
     final rawScopes = json['scopes'];
@@ -64,21 +53,6 @@ final class CntAuthMe extends Equatable {
       scalarUrl: (json['scalarUrl'] ?? '/scalar').toString(),
     );
   }
-
-  @override
-  List<Object?> get props => [
-        uid,
-        email,
-        name,
-        picture,
-        authProvider,
-        scopes,
-        roles,
-        isAdmin,
-        serverRuntime,
-        serverVersion,
-        scalarUrl,
-      ];
 }
 
 final class CntAuthVerificationResult extends Equatable {

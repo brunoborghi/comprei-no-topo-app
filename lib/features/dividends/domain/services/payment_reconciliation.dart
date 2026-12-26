@@ -327,3 +327,82 @@ PaymentReport reconcileIncome(
   rows.sort((a, b) => b.day.compareTo(a.day));
   return (ledger: result, lines: rows, through: through);
 }
+
+/// Pure-domain aggregation for the Investor10 payment reconciliation summary card.
+final class PaymentReconciliationSummary {
+  const PaymentReconciliationSummary({
+    required this.rows,
+    required this.counts,
+    required this.addedCount,
+    required this.addedAmount,
+    required this.adjustedCount,
+    required this.adjustedDelta,
+    required this.pendingCount,
+    required this.classifiedCount,
+    required this.selectedFilter,
+    required this.visibleRows,
+  });
+
+  final List<PaymentLine> rows;
+  final Map<PaymentResult, int> counts;
+  final int addedCount;
+  final double addedAmount;
+  final int adjustedCount;
+  final double adjustedDelta;
+  final int pendingCount;
+  final int classifiedCount;
+  final PaymentResult? selectedFilter;
+  final List<PaymentLine> visibleRows;
+
+  factory PaymentReconciliationSummary.compute({
+    required List<PaymentLine> lines,
+    required int year,
+    required bool allHistory,
+    required PaymentResult? filter,
+  }) {
+    final rows = lines
+        .where((r) => allHistory || r.day.startsWith('$year-'))
+        .toList(growable: false);
+    final counts = <PaymentResult, int>{};
+    var addedCount = 0;
+    var addedAmount = 0.0;
+    var adjustedCount = 0;
+    var adjustedDelta = 0.0;
+    var pendingCount = 0;
+
+    for (final r in rows) {
+      counts.update(r.result, (n) => n + 1, ifAbsent: () => 1);
+      if (r.result.added) {
+        addedCount++;
+        addedAmount += r.reference ?? 0;
+      }
+      if (r.result == PaymentResult.adjusted) {
+        adjustedCount++;
+        adjustedDelta += r.appliedCents / 100 - (r.wallet ?? 0);
+      }
+      if (r.result.pending) {
+        pendingCount++;
+      }
+    }
+
+    final matchedCount = counts[PaymentResult.matched] ?? 0;
+    final classifiedCount = rows.length - addedCount - pendingCount - matchedCount;
+    final selected = counts.containsKey(filter) ? filter : null;
+    final visibleRows = rows
+        .where((r) => selected == null ? r.result.pending : r.result == selected)
+        .toList(growable: false);
+
+    return PaymentReconciliationSummary(
+      rows: rows,
+      counts: counts,
+      addedCount: addedCount,
+      addedAmount: addedAmount,
+      adjustedCount: adjustedCount,
+      adjustedDelta: adjustedDelta,
+      pendingCount: pendingCount,
+      classifiedCount: classifiedCount,
+      selectedFilter: selected,
+      visibleRows: visibleRows,
+    );
+  }
+}

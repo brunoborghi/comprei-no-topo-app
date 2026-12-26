@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/cnt_theme.dart';
 import '../../../../core/utils/cnt_format.dart';
 import '../../../../core/widgets/cnt_card.dart';
-import '../../../../core/theme/cnt_theme.dart';
+import '../../../../core/widgets/cnt_primitives.dart';
 import '../../domain/services/payment_reconciliation.dart';
 
 class PaymentReconciliationCard extends StatefulWidget {
@@ -12,9 +13,11 @@ class PaymentReconciliationCard extends StatefulWidget {
     required this.year,
     required this.through,
   });
+
   final List<PaymentLine> lines;
   final int year;
   final String through;
+
   @override
   State<PaymentReconciliationCard> createState() =>
       _PaymentReconciliationCardState();
@@ -24,31 +27,20 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
   PaymentResult? filter;
   bool all = false;
   int limit = 12;
+
   @override
   Widget build(BuildContext context) {
-    final rows = widget.lines
-        .where((r) => all || r.day.startsWith('${widget.year}-'))
-        .toList();
-    final counts = <PaymentResult, int>{};
-    for (final r in rows) {
-      counts.update(r.result, (n) => n + 1, ifAbsent: () => 1);
-    }
-    final added = rows.where((r) => r.result.added);
-    final amount = added.fold<double>(0, (v, r) => v + r.reference!);
-    final adjusted = rows.where((r) => r.result == PaymentResult.adjusted);
-    final delta = adjusted.fold<double>(
-      0,
-      (s, r) => s + r.appliedCents / 100 - r.wallet!,
+    final summary = PaymentReconciliationSummary.compute(
+      lines: widget.lines,
+      year: widget.year,
+      allHistory: all,
+      filter: filter,
     );
-    final pending = rows.where((r) => r.result.pending).length;
-    final selected = counts.containsKey(filter) ? filter : null;
-    final show = rows
-        .where(
-          (r) => selected == null ? r.result.pending : r.result == selected,
-        )
-        .toList();
+    final selected = summary.selectedFilter;
+    final show = summary.visibleRows;
     final style = context.cntText.label;
     String money(double? n) => n == null ? '—' : CntFormat.brl(n);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: CntCardSurface(
@@ -60,17 +52,17 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
             style: context.cntText.tableValue,
           ),
           subtitle: Text(
-            '${counts[PaymentResult.matched] ?? 0} conferem · ${added.length} incluídos (${money(amount)}) · ${rows.length - added.length - pending - (counts[PaymentResult.matched] ?? 0)} classificados · $pending para conferir',
+            '${summary.counts[PaymentResult.matched] ?? 0} conferem · ${summary.addedCount} incluídos (${money(summary.addedAmount)}) · ${summary.classifiedCount} classificados · ${summary.pendingCount} para conferir',
             style: style,
           ),
           children: [
             Text(
-              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o líquido do Investidor10 para a análise gerencial. O extrato original fica preservado.',
+              'Até ${CntFormat.dateBr(widget.through)} · ${summary.rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o líquido do Investidor10 para a análise gerencial. O extrato original fica preservado.',
               style: style,
             ),
-            if (adjusted.isNotEmpty)
+            if (summary.adjustedCount > 0)
               Text(
-                'Ajuste líquido de ${money(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
+                'Ajuste líquido de ${money(summary.adjustedDelta)} em ${summary.adjustedCount} grupos de parcelas, já incluído no total.',
                 style: style,
               ),
             const SizedBox(height: 8),
@@ -78,22 +70,22 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                FilterChip(
-                  label: const Text('Todo o histórico'),
+                _ReconciliationFilterPill(
+                  label: 'Todo o histórico',
                   selected: all,
-                  onSelected: (v) => setState(() {
-                    all = v;
+                  onTap: () => setState(() {
+                    all = !all;
                     filter = null;
                     limit = 12;
                   }),
                 ),
                 for (final s in PaymentResult.values)
-                  if (counts.containsKey(s))
-                    ChoiceChip(
-                      label: Text('${s.label} · ${counts[s]}'),
+                  if (summary.counts.containsKey(s))
+                    _ReconciliationFilterPill(
+                      label: '${s.label} · ${summary.counts[s]}',
                       selected: selected == s,
-                      onSelected: (v) => setState(() {
-                        filter = v ? s : null;
+                      onTap: () => setState(() {
+                        filter = selected == s ? null : s;
                         limit = 12;
                       }),
                     ),
@@ -169,6 +161,50 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
                 child: const Text('Ver mais pagamentos'),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReconciliationFilterPill extends StatelessWidget {
+  const _ReconciliationFilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: CntPressable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? c.primarySoft : c.elevated,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected ? c.primary : c.borderSubtle,
+            ),
+          ),
+          child: Text(
+            label,
+            style: t.label.copyWith(
+              color: selected ? c.primary : c.textSecondary,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
         ),
       ),
     );

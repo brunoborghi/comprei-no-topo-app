@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/preferences/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -166,7 +167,7 @@ void main() {
           ),
         );
       });
-      final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs);
+      final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore.fromSharedPreferences(prefs));
       addTearDown(bloc.close);
       bloc.add(
         const LiveMarketSymbolRequested(
@@ -189,7 +190,7 @@ void main() {
     });
     blocTest<LiveMarketBloc, LiveMarketState>(
       'toggles styles, indicators, and adds/clears horizontal support drawing',
-      build: () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+      build: () => LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore.fromSharedPreferences(prefs)),
       act: (bloc) {
         bloc
           ..add(const LiveMarketStyleChanged(CntTvChartStyle.line))

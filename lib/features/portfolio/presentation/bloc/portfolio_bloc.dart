@@ -12,9 +12,9 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_tr
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences_store.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:injectable/injectable.dart';
 
 String portfolioDayInBrasilia(DateTime instant) => instant
@@ -30,8 +30,9 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     this._marketQuotesRepository,
     this._valuationService,
     this._recordTransactionUseCase,
-    this._saveClassTargetsUseCase,
-  ) : super(const PortfolioState()) {
+    this._saveClassTargetsUseCase, [
+    this._devicePrefs,
+  ]) : super(const PortfolioState()) {
     on<PortfolioSubscriptionRequested>(
       _onSubscriptionRequested,
       transformer: restartable(),
@@ -95,6 +96,7 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
   final PortfolioValuationService _valuationService;
   final RecordTransactionUseCase _recordTransactionUseCase;
   final SaveClassTargetsUseCase _saveClassTargetsUseCase;
+  final DevicePreferencesStore? _devicePrefs;
 
   int _sessionEpoch = 0;
   int _confirmedWriteRevision = 0;
@@ -899,14 +901,16 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     // account identifiers or portfolio data in the device preferences.
     _dailyAttempts[owner] = today;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = _devicePrefs;
       final key = 'portfolio.dailyTwr.${sha256.convert(utf8.encode(owner))}';
-      if (prefs.getString(key) == today) return;
-      if (!current()) {
-        _dailyAttempts.remove(owner);
-        return;
+      if (prefs != null) {
+        if (prefs.getString(key) == today) return;
+        if (!current()) {
+          _dailyAttempts.remove(owner);
+          return;
+        }
+        if (!await prefs.setString(key, today) || !current()) return;
       }
-      if (!await prefs.setString(key, today) || !current()) return;
       final result = await _portfolioRepository.reconcilePortfolio(
         ownerId: owner,
         isAuthenticated: true,

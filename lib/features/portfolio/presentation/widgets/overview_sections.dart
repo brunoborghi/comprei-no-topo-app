@@ -24,6 +24,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/cubit/overview_market_pulse_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -1028,49 +1029,36 @@ class MarketIndicesAndNewsRow extends StatefulWidget {
 }
 
 class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
-  List<NewsItemEntity> _news = const [];
-  List<FocusIndicatorEntity> _focus = const [];
-  bool _loadingNews = false, _loadingFocus = false;
+  OverviewMarketPulseCubit? _cubit;
+  bool _newsTriggered = false;
 
   @override
   void initState() {
     super.initState();
-    _news = widget.news ?? const [];
-    _focus = widget.focusIndicators ?? const [];
-    _loadingNews = widget.news == null;
-    _loadingFocus = widget.focusIndicators == null;
-    if (_loadingFocus) _loadFocus();
-    if (_loadingNews && !widget.pendingPortfolio) _loadNews();
-  }
-
-  @override
-  void didUpdateWidget(covariant MarketIndicesAndNewsRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.pendingPortfolio &&
-        !widget.pendingPortfolio &&
-        _loadingNews) {
-      _loadNews();
+    final needsFocus = widget.focusIndicators == null;
+    final needsNews = widget.news == null;
+    if (needsFocus || needsNews) {
+      _cubit = _resolveCubit();
+      if (needsFocus) _cubit?.loadFocus();
+      if (needsNews && !widget.pendingPortfolio) {
+        _triggerNews();
+      }
     }
   }
 
-  Future<void> _loadFocus() async {
-    if (!getIt.isRegistered<LiveMarketRepository>()) {
-      _loadingFocus = false;
-      return;
+  OverviewMarketPulseCubit? _resolveCubit() {
+    if (getIt.isRegistered<OverviewMarketPulseCubit>()) {
+      return getIt<OverviewMarketPulseCubit>();
     }
-    try {
-      final result = await getIt<LiveMarketRepository>().fetchFocusIndicators();
-      if (mounted) _focus = result.dataOrNull?.indicators ?? const [];
-    } finally {
-      if (mounted) setState(() => _loadingFocus = false);
+    if (getIt.isRegistered<LiveMarketRepository>()) {
+      return OverviewMarketPulseCubit(getIt<LiveMarketRepository>());
     }
+    return null;
   }
 
-  Future<void> _loadNews() async {
-    if (!getIt.isRegistered<LiveMarketRepository>()) {
-      _loadingNews = false;
-      return;
-    }
+  void _triggerNews() {
+    if (_newsTriggered) return;
+    _newsTriggered = true;
     final tickers =
         context
             .read<PortfolioBloc?>()
@@ -1080,25 +1068,59 @@ class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
             .map((a) => a.ticker)
             .toList(growable: false) ??
         const <String>[];
-    try {
-      final result = await getIt<LiveMarketRepository>().fetchNews(
-        portfolioTickers: tickers,
-      );
-      if (mounted) _news = result.dataOrNull ?? const [];
-    } finally {
-      if (mounted) setState(() => _loadingNews = false);
+    _cubit?.loadNews(portfolioTickers: tickers);
+  }
+
+  @override
+  void dispose() {
+    _cubit?.close();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant MarketIndicesAndNewsRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pendingPortfolio &&
+        !widget.pendingPortfolio &&
+        widget.news == null &&
+        !_newsTriggered) {
+      _triggerNews();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cubit = _cubit;
+    if (cubit == null) {
+      return _buildRow(
+        context,
+        OverviewMarketPulseState(
+          loadingFocus: false,
+          loadingNews: false,
+          focusIndicators: widget.focusIndicators ?? const [],
+          news: widget.news ?? const [],
+        ),
+      );
+    }
+    return BlocBuilder<OverviewMarketPulseCubit, OverviewMarketPulseState>(
+      bloc: cubit,
+      builder: _buildRow,
+    );
+  }
+
+  Widget _buildRow(BuildContext context, OverviewMarketPulseState pulse) {
+    final focus = widget.focusIndicators ?? pulse.focusIndicators;
+    final news = widget.news ?? pulse.news;
+    final loadingFocus =
+        widget.focusIndicators == null && pulse.loadingFocus;
+    final loadingNews = widget.news == null && pulse.loadingNews;
     final indicesCard = _MarketPulseFocusCard(
       liveQuotes: widget.liveQuotes,
-      focusIndicators: _focus,
-      loadingFocus: _loadingFocus,
+      focusIndicators: focus,
+      loadingFocus: loadingFocus,
       loadingQuotes: widget.pendingPortfolio,
     );
-    final newsCard = _RecentNewsPreviewCard(news: _news, loading: _loadingNews);
+    final newsCard = _RecentNewsPreviewCard(news: news, loading: loadingNews);
     final isWide = widget.isWide;
 
     if (isWide) {

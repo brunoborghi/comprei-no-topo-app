@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
@@ -153,13 +155,13 @@ void main() {
   late SharedPreferences prefs;
   test('Cancelar consulta descarta resposta atrasada', () async {
     final repo = _MockAdminDividendDataSource();
-    final pending = Completer<AdminDividendDiagnosis>();
+    final pending = Completer<Result<AdminDividendDiagnosis>>();
     when(() => repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')))
         .thenAnswer((_) => pending.future);
     final cubit = DividendReconciliationCubit(repo);
     final result = cubit.diagnose('PETR4');
     cubit.cancelDiagnosis();
-    pending.complete(_petr4Diagnosis());
+    pending.complete(Success(_petr4Diagnosis()));
     await result;
     expect(cubit.state.status, DividendReconciliationStatus.idle);
     expect(cubit.state.diagnosis, isNull);
@@ -181,7 +183,7 @@ void main() {
     () async {
       final repo = _MockAdminDividendDataSource();
       when(() => repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')))
-          .thenAnswer((_) async => _petr4Diagnosis());
+          .thenAnswer((_) async => Success(_petr4Diagnosis()));
       final cubit = DividendReconciliationCubit(repo);
       await cubit.diagnose('  ');
       expect(cubit.state.status, DividendReconciliationStatus.failure);
@@ -225,7 +227,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           final repo = _MockAdminDividendDataSource();
-          final pending = Completer<AdminDividendDiagnosis>();
+          final pending = Completer<Result<AdminDividendDiagnosis>>();
           when(
             () =>
                 repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
@@ -285,7 +287,14 @@ void main() {
             () =>
                 repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
           ).called(1);
-          pending.completeError(Exception('internal'));
+          pending.complete(
+            const Err(
+              ServerFailure(
+                message:
+                    'Não foi possível consultar as fontes. Confira a conexão e o ticker.',
+              ),
+            ),
+          );
           await tester.pumpAndSettle();
           expect(find.text('Consultar novamente'), findsOneWidget);
           checkAlignment();
@@ -293,7 +302,7 @@ void main() {
           when(
             () =>
                 repo.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
-          ).thenAnswer((_) async => _petr4Diagnosis());
+          ).thenAnswer((_) async => Success(_petr4Diagnosis()));
           await tester.tap(find.text('Consultar novamente'));
           await tester.pumpAndSettle();
           expect(find.textContaining('B3 · timeout'), findsOneWidget);
@@ -318,7 +327,7 @@ void main() {
           'PETR4',
           cancelled: any(named: 'cancelled'),
         ),
-      ).thenAnswer((_) async => _petr4Diagnosis());
+      ).thenAnswer((_) async => Success(_petr4Diagnosis()));
       final cubit = DividendReconciliationCubit(datasource);
 
       await tester.pumpWidget(
@@ -369,22 +378,24 @@ void main() {
     when(
       () =>
           datasource.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
-    ).thenAnswer((_) async => _petr4Diagnosis());
+    ).thenAnswer((_) async => Success(_petr4Diagnosis()));
     when(() => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'))
         .thenAnswer(
-          (_) async => AdminDividendPreview(
-            ticker: 'PETR4',
-            chosenSource: 'yahoo',
-            windowStart: '2026-04-20',
-            windowEnd: '2026-12-22',
-            proposedEvents: [],
-            keptEvents: [],
-            removedEvents: [],
-            unreplacedExits: [],
-            version: 'version1',
-            expiresAt: DateTime.utc(2099),
-            exceedsEventCap: false,
-            proposedCount: 0,
+          (_) async => Success(
+            AdminDividendPreview(
+              ticker: 'PETR4',
+              chosenSource: 'yahoo',
+              windowStart: '2026-04-20',
+              windowEnd: '2026-12-22',
+              proposedEvents: [],
+              keptEvents: [],
+              removedEvents: [],
+              unreplacedExits: [],
+              version: 'version1',
+              expiresAt: DateTime.utc(2099),
+              exceedsEventCap: false,
+              proposedCount: 0,
+            ),
           ),
         );
     when(
@@ -394,7 +405,7 @@ void main() {
         version: 'version1',
         acceptEventCap: false,
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => const Success(null));
     final cubit = DividendReconciliationCubit(datasource);
 
     await tester.pumpWidget(
@@ -464,22 +475,24 @@ void main() {
     when(
       () =>
           datasource.fetchSources('PETR4', cancelled: any(named: 'cancelled')),
-    ).thenAnswer((_) async => _petr4Diagnosis());
+    ).thenAnswer((_) async => Success(_petr4Diagnosis()));
     when(() => datasource.preview(ticker: 'PETR4', chosenSource: 'yahoo'))
         .thenAnswer(
-          (_) async => AdminDividendPreview(
-            ticker: 'PETR4',
-            chosenSource: 'yahoo',
-            windowStart: '2026-04-20',
-            windowEnd: '2026-12-22',
-            proposedEvents: [],
-            keptEvents: [],
-            removedEvents: [],
-            unreplacedExits: [],
-            version: 'version1',
-            expiresAt: DateTime.utc(2099),
-            exceedsEventCap: false,
-            proposedCount: 0,
+          (_) async => Success(
+            AdminDividendPreview(
+              ticker: 'PETR4',
+              chosenSource: 'yahoo',
+              windowStart: '2026-04-20',
+              windowEnd: '2026-12-22',
+              proposedEvents: [],
+              keptEvents: [],
+              removedEvents: [],
+              unreplacedExits: [],
+              version: 'version1',
+              expiresAt: DateTime.utc(2099),
+              exceedsEventCap: false,
+              proposedCount: 0,
+            ),
           ),
         );
     when(
@@ -489,7 +502,7 @@ void main() {
         version: 'version1',
         acceptEventCap: false,
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => const Success(null));
     final cubit = DividendReconciliationCubit(datasource);
 
     await tester.pumpWidget(

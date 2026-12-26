@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,21 +22,5 @@ class PageSizeCubit extends Cubit<int> {
     if (state == next) return;
     emit(next);
     await _prefs.setInt(prefsKey, next);
-  }
-}
-
-int watchPageSize(BuildContext context) {
-  try {
-    return context.watch<PageSizeCubit>().state;
-  } catch (_) {
-    return 10;
-  }
-}
-
-int readPageSize(BuildContext context) {
-  try {
-    return context.read<PageSizeCubit>().state;
-  } catch (_) {
-    return 10;
   }
 }

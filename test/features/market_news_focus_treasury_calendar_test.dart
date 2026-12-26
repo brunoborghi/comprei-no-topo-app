@@ -552,14 +552,14 @@ void main() {
       ),
     ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
 
-    final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
+    final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore.fromSharedPreferences(prefs))
       ..add(const LiveMarketStarted());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(bloc.state.macroStripSymbols, contains('^IXIC'));
     expect(bloc.state.macroStripSymbols, isNot(contains('BTC-USD')));
     await bloc.close();
 
-    final reopened = LiveMarketBloc(liveRepo, quotesRepo, prefs)
+    final reopened = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore.fromSharedPreferences(prefs))
       ..add(const LiveMarketStarted());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(reopened.state.macroStripSymbols.last, '^IXIC');
@@ -606,7 +606,7 @@ void main() {
       ),
     ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
 
-    final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs)
+    final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore.fromSharedPreferences(prefs))
       ..add(const LiveMarketStarted());
     await tester.pump();
 

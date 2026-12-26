@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tr
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Exact timeframe specs matching `TIMEFRAMES` in `LiveMarketView.tsx`.
 enum CntTvTimeframe {
@@ -356,7 +355,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
   LiveMarketBloc(
     this._liveMarketRepository,
     this._marketQuotesRepository,
-    this._prefs,
+    this._macroStripStore,
   ) : super(const LiveMarketState()) {
     on<LiveMarketStarted>(_onStarted);
     on<LiveMarketIndicesRequested>(
@@ -393,7 +392,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
 
   final LiveMarketRepository _liveMarketRepository;
   final MarketQuotesRepository _marketQuotesRepository;
-  final SharedPreferences _prefs;
+  final MacroStripStore _macroStripStore;
 
   Future<void> _onStarted(
     LiveMarketStarted event,
@@ -403,7 +402,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       state.copyWith(
         indicesLoading: true,
         indicesFailed: false,
-        macroStripSymbols: MacroStripStore.read(_prefs),
+        macroStripSymbols: _macroStripStore.readSymbols(),
       ),
     );
     add(const LiveMarketIndicesRequested());
@@ -417,7 +416,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     final symbols = event.symbols.isEmpty
         ? MacroStripStore.defaultSymbols
         : event.symbols;
-    await MacroStripStore.write(_prefs, symbols);
+    await _macroStripStore.writeSymbols(symbols);
     emit(
       state.copyWith(
         indicesLoading: true,

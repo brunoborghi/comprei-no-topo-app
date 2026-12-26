@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_user_identity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:equatable/equatable.dart';
 
@@ -40,7 +40,7 @@ final class AuthSessionEntity extends Equatable {
   final AuthSessionMode mode;
   final UserProfileEntity profile;
   final bool hasExistingCloudProfile;
-  final CntAuthMe? backendAuth;
+  final AuthUserIdentity? backendAuth;
   final String? forbiddenEmail;
   final String? forbiddenReason;
 

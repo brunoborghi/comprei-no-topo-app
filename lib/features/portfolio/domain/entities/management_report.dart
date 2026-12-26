@@ -1,4 +1,4 @@
-String? _isoDate(dynamic value) =>
+String? _isoDate(Object? value) =>
     value is String &&
         RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) &&
         DateTime.tryParse(value)?.toIso8601String().substring(0, 10) == value
@@ -103,7 +103,7 @@ final class ManagementReport {
     return ManagementReport._(readSeries(true), readSeries(false), preferred());
   }
 
-  static int? _monthIndex(dynamic value) {
+  static int? _monthIndex(Object? value) {
     if (value is! String ||
         !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(value)) {
       return null;
@@ -121,7 +121,7 @@ typedef PaymentComparison = ({
   int differentAmount,
 });
 
-PaymentComparison? _payments(dynamic raw) => switch (raw) {
+PaymentComparison? _payments(Object? raw) => switch (raw) {
   {
     'matched': int matched,
     'referenceOnly': int referenceOnly,
@@ -181,9 +181,9 @@ final class ManagementMonth {
       returnPct != null && quality != 'unavailable' && blockers.isEmpty;
   bool get estimated =>
       quality != 'verified' || estimates.isNotEmpty || provisional;
-  static double? _number(dynamic value) =>
+  static double? _number(Object? value) =>
       value is num && value.isFinite ? value.toDouble() : null;
-  static Map<String, int> _counts(dynamic raw) => Map.unmodifiable({
+  static Map<String, int> _counts(Object? raw) => Map.unmodifiable({
     if (raw is Map)
       for (final e in raw.entries)
         if (e.value is int && (e.value as int) > 0)

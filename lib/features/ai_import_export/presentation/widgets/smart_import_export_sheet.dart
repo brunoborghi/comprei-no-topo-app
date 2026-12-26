@@ -22,6 +22,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/cubit/portfolio_export_cubit.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -750,137 +751,133 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  ExportFormat? _exporting;
-  bool _error = false;
-  ExportFormat? _lastFormat;
-  String? _statusMessage;
+
+  late final PortfolioExportCubit _exportCubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _exportCubit = getIt.isRegistered<PortfolioExportCubit>()
+        ? getIt<PortfolioExportCubit>()
+        : PortfolioExportCubit(getIt<AiImportExportRepository>());
+  }
+
+  @override
+  void dispose() {
+    _exportCubit.close();
+    super.dispose();
+  }
+
   Future<void> _export(ExportFormat format) async {
-    if (_exporting != null) return;
     final portfolio = context.read<PortfolioBloc>().state;
     if (portfolio.readInProgress || portfolio.readFailed) return;
-    setState(() {
-      _exporting = format;
-      _lastFormat = format;
-      _statusMessage = null;
-      _error = false;
-    });
-    widget.onBusy(true);
-    try {
-      final result = await getIt<AiImportExportRepository>().exportPortfolio(
-        snapshot: TransferExamples.enabled
-            ? TransferExamples.snapshot
-            : portfolio.snapshot,
-        format: format,
-      );
-      if (!mounted) return;
-      setState(() {
-        _statusMessage = result.fold(
-          onSuccess: (name) =>
-              'Arquivo preparado: $name. Confira os downloads ou o destino escolhido.',
-          onFailure: (failure) {
-            _error = failure.message != 'Exportação cancelada.';
-            return failure.message;
-          },
-        );
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = true;
-          _statusMessage = 'Falha ao preparar o arquivo. Tente novamente.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        widget.onBusy(false);
-        setState(() => _exporting = null);
-      }
-    }
+    await _exportCubit.export(
+      snapshot: TransferExamples.enabled
+          ? TransferExamples.snapshot
+          : portfolio.snapshot,
+      format: format,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final semantic = context.semanticColors;
-
     final portfolio = context.watch<PortfolioBloc>().state;
-    final disabled =
-        _exporting != null || portfolio.readInProgress || portfolio.readFailed;
 
     final descriptions = <ExportFormat, String>{
       ExportFormat.xlsxMultiSheet:
           'Cinco abas com posições, extrato, proventos, produtos e metas.',
-      ExportFormat.jsonBackup: 'Dados da carteira em JSON. A importação exige revisão dos lançamentos.',
+      ExportFormat.jsonBackup:
+          'Dados da carteira em JSON. A importação exige revisão dos lançamentos.',
       ExportFormat.csvPosicoes: 'Posições e custo médio.',
       ExportFormat.csvExtrato: 'Lançamentos registrados, taxas e observações.',
       ExportFormat.csvProventos: 'Lançamentos de renda registrados.',
     };
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (TransferExamples.enabled)
-          const Text('Simulação local · exportação apenas de dados sintéticos'),
-        Text(
-          'Escolha o formato de exportação local',
-          style: context.cntText.bodySemiBold,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Os arquivos incluem valores pessoais mesmo quando ocultos na tela. CSV em português, separado por ponto e vírgula.',
-          style: context.cntText.label,
-        ),
-        if (portfolio.readFailed)
-          const Text('Atualize a carteira antes de exportar.'),
-        if (portfolio.readInProgress)
-          const Text('Carregando carteira para exportação…'),
-        const SizedBox(height: 12),
-        for (final format in ExportFormat.values) ...[
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border.all(color: semantic.borderSubtle),
-              borderRadius: BorderRadius.circular(12),
+
+    return BlocConsumer<PortfolioExportCubit, PortfolioExportState>(
+      bloc: _exportCubit,
+      listenWhen: (prev, next) =>
+          (prev.exporting != null) != (next.exporting != null),
+      listener: (_, state) => widget.onBusy(state.exporting != null),
+      builder: (context, exportState) {
+        final disabled =
+            exportState.exporting != null ||
+            portfolio.readInProgress ||
+            portfolio.readFailed;
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (TransferExamples.enabled)
+              const Text(
+                'Simulação local · exportação apenas de dados sintéticos',
+              ),
+            Text(
+              'Escolha o formato de exportação local',
+              style: context.cntText.bodySemiBold,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(format.label, style: context.cntText.bodySemiBold),
-                const SizedBox(height: 4),
-                Text(descriptions[format]!, style: context.cntText.label),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: disabled ? null : () => _export(format),
-                  icon: const Icon(LucideIcons.download, size: 16),
-                  label: Text(
-                    _exporting == format ? 'Preparando…' : 'Exportar',
-                  ),
+            const SizedBox(height: 6),
+            Text(
+              'Os arquivos incluem valores pessoais mesmo quando ocultos na tela. CSV em português, separado por ponto e vírgula.',
+              style: context.cntText.label,
+            ),
+            if (portfolio.readFailed)
+              const Text('Atualize a carteira antes de exportar.'),
+            if (portfolio.readInProgress)
+              const Text('Carregando carteira para exportação…'),
+            const SizedBox(height: 12),
+            for (final format in ExportFormat.values) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  border: Border.all(color: semantic.borderSubtle),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                if (_lastFormat == format && _statusMessage != null) ...[
-                  const SizedBox(height: 10),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _statusMessage!,
-                      style: context.cntText.labelSemiBold.copyWith(
-                        color: _error
-                            ? semantic.negative
-                            : semantic.textPrimary,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(format.label, style: context.cntText.bodySemiBold),
+                    const SizedBox(height: 4),
+                    Text(descriptions[format]!, style: context.cntText.label),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: disabled ? null : () => _export(format),
+                      icon: const Icon(LucideIcons.download, size: 16),
+                      label: Text(
+                        exportState.exporting == format
+                            ? 'Preparando…'
+                            : 'Exportar',
                       ),
                     ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
-
-        const SizedBox(height: 16),
-        if (!TransferExamples.enabled && _exporting == null)
-          PortfolioResetDangerCard(
-            key: ValueKey(context.watch<PortfolioBloc>().state.ownerId),
-          ),
-      ],
+                    if (exportState.lastFormat == format &&
+                        exportState.statusMessage != null) ...[
+                      const SizedBox(height: 10),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          exportState.statusMessage!,
+                          style: context.cntText.labelSemiBold.copyWith(
+                            color: exportState.isError
+                                ? semantic.negative
+                                : semantic.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 16),
+            if (!TransferExamples.enabled && exportState.exporting == null)
+              PortfolioResetDangerCard(
+                key: ValueKey(context.watch<PortfolioBloc>().state.ownerId),
+              ),
+          ],
+        );
+      },
     );
   }
 }

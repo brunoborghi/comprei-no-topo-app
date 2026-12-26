@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/preferences/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -123,7 +124,11 @@ void main() {
       await getIt.unregister<MarketSearchBloc>();
     }
     getIt.registerFactory<LiveMarketBloc>(
-      () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+      () => LiveMarketBloc(
+        liveRepo,
+        quotesRepo,
+        MacroStripStore.fromSharedPreferences(prefs),
+      ),
     );
     getIt.registerFactory<MarketSearchBloc>(() => MarketSearchBloc(quotesRepo));
   }

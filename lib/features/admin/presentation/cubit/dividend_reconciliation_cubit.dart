@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_dividend_entities.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/repositories/admin_dividend_repository.dart';
 import 'package:equatable/equatable.dart';
@@ -87,6 +87,7 @@ final class DividendReconciliationCubit
   final AdminDividendRepository _repository;
 
   Completer<void>? _diagnostic;
+
   void cancelDiagnosis() {
     if (state.status != DividendReconciliationStatus.loading) return;
     _diagnostic?.complete();
@@ -119,41 +120,39 @@ final class DividendReconciliationCubit
       ),
     );
     final token = _diagnostic = Completer<void>();
-    try {
-      final diagnosis = await _repository.fetchSources(
-        clean,
-        cancelled: token.future,
-      );
-      if (isClosed || token.isCompleted) return;
-      if (diagnosis.ticker.toUpperCase() != clean) {
-        throw StateError('ticker');
-      }
-      emit(
-        state.copyWith(
-          status: DividendReconciliationStatus.ready,
-          diagnosis: diagnosis,
-        ),
-      );
-    } catch (error) {
-      if (isClosed || token.isCompleted) return;
-      emit(
-        state.copyWith(
-          status: DividendReconciliationStatus.failure,
-          errorMessage: switch (error) {
-            DioException(
-              type: DioExceptionType.receiveTimeout ||
-                  DioExceptionType.connectionTimeout,
-            ) =>
-              'As fontes demoraram para responder. Tente novamente.',
-            DioException(response: Response(statusCode: 401 || 403)) =>
-              'Confira sua sessão e a permissão de administrador.',
-            DioException(response: Response(statusCode: final int code)) =>
-              'Consulta indisponível (HTTP $code). Tente novamente.',
-            _ => 'Não foi possível consultar as fontes. Confira a conexão e o ticker.',
-          },
-        ),
-      );
-    }
+    final result = await _repository.fetchSources(
+      clean,
+      cancelled: token.future,
+    );
+    if (isClosed || token.isCompleted) return;
+    result.fold(
+      onSuccess: (diagnosis) {
+        if (diagnosis.ticker.toUpperCase() != clean) {
+          emit(
+            state.copyWith(
+              status: DividendReconciliationStatus.failure,
+              errorMessage:
+                  'Não foi possível consultar as fontes. Confira a conexão e o ticker.',
+            ),
+          );
+          return;
+        }
+        emit(
+          state.copyWith(
+            status: DividendReconciliationStatus.ready,
+            diagnosis: diagnosis,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: DividendReconciliationStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
   }
 
   void editTicker(String value) {
@@ -188,32 +187,40 @@ final class DividendReconciliationCubit
         clearError: true,
       ),
     );
-    try {
-      final preview = await _repository.preview(
-        ticker: state.ticker,
-        chosenSource: source,
-      );
-      if (isClosed) return;
-      if (preview.ticker.toUpperCase() != state.ticker ||
-          preview.chosenSource != source) {
-        throw StateError("preview");
-      }
-      emit(
-        state.copyWith(
-          status: DividendReconciliationStatus.previewReady,
-          preview: preview,
-        ),
-      );
-    } catch (_) {
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          status: DividendReconciliationStatus.failure,
-          errorMessage:
-              'Não foi possível gerar a prévia. Consulte as fontes novamente.',
-        ),
-      );
-    }
+    final result = await _repository.preview(
+      ticker: state.ticker,
+      chosenSource: source,
+    );
+    if (isClosed) return;
+    result.fold(
+      onSuccess: (preview) {
+        if (preview.ticker.toUpperCase() != state.ticker ||
+            preview.chosenSource != source) {
+          emit(
+            state.copyWith(
+              status: DividendReconciliationStatus.failure,
+              errorMessage:
+                  'Não foi possível gerar a prévia. Consulte as fontes novamente.',
+            ),
+          );
+          return;
+        }
+        emit(
+          state.copyWith(
+            status: DividendReconciliationStatus.previewReady,
+            preview: preview,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        emit(
+          state.copyWith(
+            status: DividendReconciliationStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+      },
+    );
   }
 
   Future<void> confirmSelected() async {
@@ -244,38 +251,35 @@ final class DividendReconciliationCubit
         clearError: true,
       ),
     );
-    try {
-      await _repository.confirm(
-        ticker: state.ticker,
-        chosenSource: source,
-        version: preview.version!,
-        acceptEventCap: false,
-      );
-      if (isClosed) return;
-      emit(
-        state.copyWith(
-          status: DividendReconciliationStatus.confirmed,
-          clearPreview: true,
-          clearSelection: true,
-          reconcileRequested: true,
-        ),
-      );
-    } catch (error) {
-      if (isClosed) return;
-      final status = error is DioException ? error.response?.statusCode : null;
-      emit(
-        state.copyWith(
-          status: DividendReconciliationStatus.failure,
-          errorMessage: switch (status) {
-            403 => 'Acesso administrativo não confirmado.',
-            409 => 'A prévia mudou ou venceu. Consulte as fontes novamente.',
-            503 => 'Confirmação pausada. A consulta continua disponível.',
-            _ => 'Gravação sem confirmação. Repita a mesma prévia para recuperar o recibo.',
-          },
-          clearPreview: status == 403 || status == 409,
-        ),
-      );
-    }
+    final result = await _repository.confirm(
+      ticker: state.ticker,
+      chosenSource: source,
+      version: preview.version!,
+      acceptEventCap: false,
+    );
+    if (isClosed) return;
+    result.fold(
+      onSuccess: (_) {
+        emit(
+          state.copyWith(
+            status: DividendReconciliationStatus.confirmed,
+            clearPreview: true,
+            clearSelection: true,
+            reconcileRequested: true,
+          ),
+        );
+      },
+      onFailure: (failure) {
+        final status = failure is ServerFailure ? failure.statusCode : null;
+        emit(
+          state.copyWith(
+            status: DividendReconciliationStatus.failure,
+            errorMessage: failure.message,
+            clearPreview: status == 403 || status == 409,
+          ),
+        );
+      },
+    );
   }
 
   void markReconcileHandled() {

@@ -15,6 +15,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/cubit/security_raiox_cubit.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -56,82 +57,81 @@ class SecurityRaioXPane extends StatefulWidget {
 
 class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   _RaioXTab _subTab = _RaioXTab.valuation;
-  int _desiredDyPct = 6;
-  DynamicAssetProfileEntity? _marketProfile;
-  bool _pending = false, _failed = false;
-  int _generation = 0;
+  SecurityRaioXCubit? _cubit;
+  int _fallbackDesiredDyPct = 6;
+
+  int get _desiredDyPct => _cubit?.state.desiredDyPct ?? _fallbackDesiredDyPct;
+  DynamicAssetProfileEntity? get _marketProfile => _cubit?.state.marketProfile;
+  bool get _pending => _cubit?.state.pending ?? false;
+  bool get _failed => _cubit?.state.failed ?? false;
+  double? get _resolvedDy =>
+      _cubit?.state.resolvedDy ??
+      (widget.asset.dy12m != null && widget.asset.dy12m! > 0
+          ? widget.asset.dy12m
+          : null);
 
   @override
   void initState() {
     super.initState();
-    _loadMarketProfile();
+    _cubit = _resolveCubit();
+    _cubit?.loadForAsset(widget.asset);
+  }
+
+  SecurityRaioXCubit? _resolveCubit() {
+    if (getIt.isRegistered<SecurityRaioXCubit>()) {
+      return getIt<SecurityRaioXCubit>();
+    }
+    if (getIt.isRegistered<MarketQuotesRepository>() &&
+        getIt.isRegistered<ComputeValuationUseCase>()) {
+      return SecurityRaioXCubit(
+        getIt<MarketQuotesRepository>(),
+        getIt<ComputeValuationUseCase>(),
+      );
+    }
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _cubit?.close();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant SecurityRaioXPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset.ticker != widget.asset.ticker) {
-      _marketProfile = null;
-      _loadMarketProfile();
+      _cubit?.loadForAsset(widget.asset);
+    } else if (oldWidget.asset != widget.asset) {
+      _cubit?.syncAsset(widget.asset);
     }
   }
 
-  Future<void> _loadMarketProfile() async {
-    if (!getIt.isRegistered<MarketQuotesRepository>()) return;
-    final ticker = widget.asset.ticker;
-    final generation = ++_generation;
-    _pending = true;
-    _failed = false;
-    final result = await getIt<MarketQuotesRepository>().fetchAssetProfile(
-      ticker,
-    );
-    if (!mounted || generation != _generation) return;
-    setState(() {
-      _pending = false;
-      _failed = result.dataOrNull == null;
-      _marketProfile = result.dataOrNull;
-    });
+  void _loadMarketProfile() {
+    _cubit?.loadForAsset(widget.asset);
   }
 
-  double? get _resolvedPrice {
-    if (!widget.asset.lacksValuation && widget.asset.currentPrice > 0) {
-      return widget.asset.currentPrice;
+  void _selectDesiredDy(int dy) {
+    if (_cubit != null) {
+      _cubit!.setDesiredDyPct(dy);
+    } else {
+      setState(() => _fallbackDesiredDyPct = dy);
     }
-    final profilePrice = _marketProfile?.price;
-    if (profilePrice != null && profilePrice > 0) return profilePrice;
-    return null;
-  }
-
-  double? get _resolvedDy {
-    final assetDy = widget.asset.dy12m;
-    if (assetDy != null && assetDy > 0) return assetDy;
-    final profileDy =
-        _marketProfile?.dy12m ?? _marketProfile?.fundamentals.dividendYieldPct;
-    if (profileDy != null && profileDy > 0) return profileDy;
-    return null;
-  }
-
-  double? get _resolvedLpa {
-    final lpa = _marketProfile?.fundamentals.lpa;
-    if (lpa != null && lpa > 0) return lpa;
-    return null;
-  }
-
-  double? get _resolvedVpa {
-    final vpa = _marketProfile?.fundamentals.vpa;
-    if (vpa != null && vpa > 0) return vpa;
-    return null;
-  }
-
-  double? get _resolvedAvgDps5y {
-    final series = _marketProfile?.annualDps5y ?? const <double>[];
-    final positive = series.where((value) => value > 0).toList();
-    if (positive.isEmpty) return null;
-    return positive.reduce((a, b) => a + b) / positive.length;
   }
 
   @override
   Widget build(BuildContext context) {
+    final cubit = _cubit;
+    if (cubit == null) {
+      return _buildPane(context, const SecurityRaioXState());
+    }
+    return BlocBuilder<SecurityRaioXCubit, SecurityRaioXState>(
+      bloc: cubit,
+      builder: _buildPane,
+    );
+  }
+
+  Widget _buildPane(BuildContext context, SecurityRaioXState raiox) {
     final c = context.cnt;
     final asset = widget.asset;
     final profile = asset.effectiveDisplayProfile;
@@ -139,21 +139,16 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
     final isFii = profile.isFii;
 
-    final price = _resolvedPrice;
-    final dy = _resolvedDy;
-    final lpa = _resolvedLpa;
-    final vpa = _resolvedVpa;
-    final avgDps5y = _resolvedAvgDps5y;
-
-    final valuation = profile.hasValuation && price != null
-        ? getIt<ComputeValuationUseCase>()(
-            currentPrice: price,
-            lpa: lpa,
-            vpa: vpa,
-            avgDps5y: avgDps5y,
-            desiredDyPct: _desiredDyPct.toDouble(),
-          )
-        : null;
+    final price = raiox.resolvedPrice ??
+        (!asset.lacksValuation && asset.currentPrice > 0
+            ? asset.currentPrice
+            : null);
+    final dy = raiox.resolvedDy ??
+        (asset.dy12m != null && asset.dy12m! > 0 ? asset.dy12m : null);
+    final lpa = raiox.resolvedLpa;
+    final vpa = raiox.resolvedVpa;
+    final avgDps5y = raiox.resolvedAvgDps5y;
+    final valuation = raiox.valuation;
 
     final privatePosition =
         !widget.marketOnly && context.watch<PrivacyCubit>().state;
@@ -1381,7 +1376,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       CntPressable(
                         borderRadius: BorderRadius.circular(6),
                         haptic: CntHapticLevel.selection,
-                        onTap: () => setState(() => _desiredDyPct = dy),
+                        onTap: () => _selectDesiredDy(dy),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,

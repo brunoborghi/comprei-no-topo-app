@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/admin/data/models/admin_dividend_models.dart';
 import 'package:comprei_no_topo_app/features/admin/domain/entities/admin_dividend_entities.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -42,7 +43,7 @@ final class AdminDividendRemoteDataSourceImpl
         extra: const {'skipAutomaticRetry': true},
       ),
     );
-    return AdminDividendDiagnosis.fromJson(
+    return AdminDividendModels.diagnosisFromJson(
       response.data ?? const <String, dynamic>{},
     );
   }
@@ -60,7 +61,7 @@ final class AdminDividendRemoteDataSourceImpl
       ),
       data: {'chosenSource': chosenSource},
     );
-    return AdminDividendPreview.fromJson(
+    return AdminDividendModels.previewFromJson(
       response.data ?? const <String, dynamic>{},
     );
   }
