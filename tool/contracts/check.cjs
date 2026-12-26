@@ -3,7 +3,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const root = path.resolve(__dirname,'../..');
-const web = '../comprei-no-topo-web';
+const web = process.env.CONTRACT_WEB_ROOT || '../comprei-no-topo-web';
 const api = '../comprei-no-topo-api';
 const yaml = require(require.resolve('js-yaml',{paths:[root,path.resolve(root,web)]}));
 const read = f => fs.readFileSync(path.resolve(root,f),'utf8').replaceAll('\r\n','\n');
@@ -43,48 +43,43 @@ function fields(sources){
     for(const name of Object.keys(schemas).sort()) visit(origin,name,'',schemas[name],'');
   return rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n')+'\n';
 }
+// The published and candidate surfaces are independently reviewed. A PR can only
+// add response metadata to the six operations approved for this cut.
+const expanded = new Set([
+  'GET /api/v1/market/fundamentals/{ticker}', 'GET /api/v1/portfolio/fundamentals',
+  'GET /api/v1/portfolio/benchmarks', 'GET /api/v1/portfolio/income-evidence',
+  'GET /api/v1/portfolio', 'POST /api/v1/admin/market/sync-fundamentals'
+]);
+function verifyRuntime(runtime,published,ref){
+  const old=operations(published.paths), next=operations(runtime.paths);
+  assert.deepEqual(Object.keys(next).sort(),Object.keys(old).sort(),'operações publicadas');
+  for(const [key,prior] of Object.entries(old)){
+    const candidate=structuredClone(next[key]);
+    if(expanded.has(key)){
+      assert.ok(candidate.responses[200].content['application/json'].schema,key);
+      for(const [status,response] of Object.entries(prior.responses)){
+        for(const [field,value] of Object.entries(response))
+          assert.deepEqual(candidate.responses[status]?.[field],value,key+' '+status);
+      }
+      candidate.responses=prior.responses;
+    }
+    assert.deepEqual(candidate,prior,key);
+  }
+  for(const [key,value] of Object.entries(published.components.schemas))
+    assert.deepEqual(runtime.schemas[key],value,key);
+  if(ref){
+    assert.deepEqual(runtime.routes,ref.routes,'rota ou política alterada');
+    assert.deepEqual(Object.keys(old).sort(),ref.published);
+    assert.equal(published.info.version,ref.version);
+    assert.equal(digest([published.paths,published.components.schemas]),ref.publicDigest);
+    assert.equal(digest([runtime.paths,runtime.schemas]),ref.runtimeDigest);
+  }
+}
 function capture(file){
   const runtime=json(api+'/tests/CompreiNoTopo.Tests/contracts.runtime.json');
   const published=json(file);
-  const local = {...runtime.paths};
-  const staged = '/api/v1/portfolio/operations/{operationId}';
-  if (!published.paths[staged]) {
-    assert.deepStrictEqual(Object.keys(local[staged]).sort(), ['delete','get']);
-    delete local[staged];
-  }
-  for(const [path,method] of [['/api/v1/portfolio/tax-report/reconcile','post'],['/api/v1/portfolio/income-evidence','get'],['/api/v1/portfolio/ledger','get'],['/api/v1/portfolio/tax-report','get'],['/api/v1/portfolio/reset/{id}','get'],['/api/v1/portfolio/reset/{id}/restore','post']]){
-    if(!published.paths[path]){
-      assert.deepStrictEqual(Object.keys(local[path]),[method]);
-      delete local[path];
-    }
-  }
-  const schemas={...runtime.schemas};
-  const imports='/api/v1/portfolio/imports/{id}';
-  if (!published.paths[imports]) {
-    assert.deepStrictEqual(Object.keys(local[imports]).sort(),['get','post']);
-    delete local[imports];
-    for (const key of ['ImportBatch','ImportLine']) {
-      assert.ok(schemas[key] && !published.components.schemas[key]);
-      delete schemas[key];
-    }
-  }
-  // Stage 19 adds optional query fields. Keep checking every previously published parameter.
-  for(const [endpoint,additions] of [['news',['from','to','feedVersion']],['calendar',['feedVersion']]]){
-    const route='/api/v1/market/'+endpoint;
-    const prior=published.paths[route]?.get?.parameters??[];
-    if(prior.some(p=>p.name==='feedVersion'))continue;
-    const op=local[route].get;
-    const extra=op.parameters.filter(p=>additions.includes(p.name));
-    assert.deepStrictEqual(extra.map(p=>p.name),additions);
-    for(const p of extra){
-      assert.equal(p.in,'query');
-      assert.ok(!p.required);
-      assert.equal(p.schema.format,p.name==='feedVersion'?'int32':'date');
-    }
-    local[route]={...local[route],get:{...op,parameters:op.parameters.filter(p=>!additions.includes(p.name))}};
-  }
-  assert.deepStrictEqual(local,published.paths);
-  assert.deepStrictEqual(schemas,published.components.schemas);
+  verifyRuntime(runtime,published);
+  assert.deepEqual(runtime,json('tool/contracts/contracts.runtime.json'),'revisar primeiro a captura .NET');
   const server=require(path.resolve(root,web,'tools/contract-surface.cjs'))();
   assert.deepStrictEqual(server,json(web+'/tools/surface.json'));
   const webSpec=yaml.load(read(web+'/openspec/contracts/openapi.yaml'));
@@ -102,6 +97,9 @@ function capture(file){
   if(series.includes('reference.Collection("seriesRevisions")'))
     physical.push('/market/shared/monthlyCloses/{ticker}/seriesRevisions');
   physical.sort();
+  // Keep the reserved logical path visible. A new writer requires explicit review.
+  const daily = '/market/shared/dailyCloses';
+  assert.equal(physical.includes(daily), dbPhysicalDaily(current()[1]), daily);
   const [app,db]=current();
   const repo=read(api+'/src/CompreiNoTopo.Infrastructure/Persistence/Firestore/FirestorePortfolioCoverage.cs');
   const limits={pageSize:Number(repo.match(/const int PageSize = (\d+);/)?.[1])};
@@ -110,11 +108,12 @@ function capture(file){
   assert.ok(repo.includes('Collection("consolidated").Document("revision")'));
   assert.deepStrictEqual(limits,db.apiReadLimits);
   assert.ok(repo.includes('Collection("consolidated").Document("summary")'));
-  const csv=fields({publicado:published.components.schemas,local06:{ImportBatch:runtime.schemas.ImportBatch,ImportLine:runtime.schemas.ImportLine},app:app.components.schemas,web:webSpec.components.schemas,
+  const csv=fields({publicado:published.components.schemas,runtime:runtime.schemas,app:app.components.schemas,web:webSpec.components.schemas,
     firestoreApp:db.collections,firestoreWeb:webStore.collections});
+  fs.mkdirSync(path.resolve(root,'build'),{recursive:true});
   if(process.argv[2]==='--candidate') fs.writeFileSync(path.resolve(root,'build/campos.csv'),csv);
   else assert.equal(csv,read(dir+'campos.csv'));
-  return {limits,fieldsDigest:digest(csv),routes:runtime.routes,physical,version:published.info.version,publicDigest:digest([published.paths,published.components.schemas]),runtimeDigest:digest([runtime.paths,runtime.schemas]),
+  return {limits,fieldsDigest:digest(csv),routes:runtime.routes,physical:[...new Set(physical)],version:published.info.version,publicDigest:digest([published.paths,published.components.schemas]),runtimeDigest:digest([runtime.paths,runtime.schemas]),
     published:Object.keys(operations(published.paths)).sort(),server,web:signatures(webSpec),
     webFields:Object.fromEntries(Object.entries(webStore.collections).map(([k,c])=>[k,Object.keys(c.fields).sort()]))};
 }
@@ -132,6 +131,16 @@ function callers(refs,key){
   const p=key.split(' ')[1].replace(/\{[^}]+\}/g,'{}');
   return Object.keys(refs).filter(f=>refs[f].includes(p)).sort().join('|');
 }
+function actor(key,policy){
+  if(policy==='AllowlistedInvestor') return 'investidor autorizado';
+  if(policy==='AdminInvestor') return 'administrador';
+  if(/^POST \/api\/v1\/admin\/market\/sync-(official|fundamentals|investor-flow)$/.test(key))
+    return 'AdminInvestor ou agendador X-Sync-Secret (handler)';
+  if(key.endsWith('/health')) return 'saúde pública';
+  if(key.includes('/oauth/') || key.includes('/.well-known/')) return 'protocolo OAuth';
+  if(!policy) return 'somente Web ou especificação';
+  throw Error('Operação sem ator classificado: '+key);
+}
 function inventory(ref,spec,clients){
   const ops=operations(spec.paths);
   return [...new Set([...Object.keys(ref.routes),...Object.keys(ops),...ref.server.node,
@@ -146,10 +155,15 @@ function inventory(ref,spec,clients){
     const status=[key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
       !flutter&&!browser?'sem literal cliente':''].filter(Boolean).join('|') || 'direta';
     return [key,v1,policy,ref.published.includes(key)?ref.version:'',!!ops[key],ref.server.node.includes(key),
-      !!ref.web[key],flutter,browser,status];
+      !!ref.web[key],flutter,browser,status,actor(v1,policy)];
   });
 }
+function dbPhysicalDaily(db){
+  assert.equal(db.collections.dailyCloses.path,'/market/shared/dailyCloses/{symbol}');
+  return db.collections.dailyCloses.physicalPath!==null;
+}
 function storage(ref,db){
+  assert.equal(ref.physical.includes('/market/shared/dailyCloses'),dbPhysicalDaily(db));
   assert.equal(db.firebase.firestoreDatabaseId,ref.server.database);
   assert.ok(read('lib/core/config/env_config.dart').includes(ref.server.database));
   for(const c of Object.values(db.collections)){
@@ -175,16 +189,22 @@ function render(ref){
   const rows=inventory(ref,spec,clients);
   const ledger=json('tool/contracts/exceptions.json');
   exceptions(ledger,new Date().toISOString().slice(0,10));
-  const csv=[['operação','destino','política .NET','OpenAPI público','YAML app','Node','YAML web','Dart','Web','classificação'],...rows]
+  const csv=[['operação','destino','política .NET','OpenAPI público','YAML app','Node','YAML web','Dart','Web','classificação','ator'],...rows]
     .map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n')+'\n';
   const lock={ref,clients,app:signatures(spec),collections:storage(ref,db),store:digest(db),exceptions:digest(ledger)};
   return [lock,csv];
 }
-module.exports={render,digest,inventory,storage,current,dart,exceptions,signatures,operations};
+module.exports={verifyRuntime,render,digest,inventory,storage,current,dart,exceptions,signatures,operations};
 if(require.main===module){
   const [, ,mode,file]=process.argv;
   const lock='tool/contracts/reference.json';
-  const ref=file?capture(file):json(lock).ref;
+  const ref=file && mode!=='--api'?capture(file):json(lock).ref;
+  const runtime=json('tool/contracts/contracts.runtime.json');
+  verifyRuntime(runtime,json('tool/contracts/published.json'),ref);
+  if(mode==='--api'){
+    assert.deepEqual(json(file || api+'/tests/CompreiNoTopo.Tests/contracts.runtime.json'),runtime,
+      'captura .NET diferente da revisão consumida pelo Flutter');
+  }
   const [actual,csv]=render(ref);
   if(mode==='--candidate' && file){
     fs.mkdirSync(path.resolve(root,'build'),{recursive:true});

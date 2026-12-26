@@ -951,8 +951,56 @@ paths:
         '503':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/market/fundamentals/{ticker}:
+    get:
+      operationId: getMarketFundamentals
+      tags: [Mercado]
+      x-policy: AllowlistedInvestor
+      x-alias: /api/market/fundamentals/{ticker}
+      parameters:
+        - { name: ticker, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Indicadores por ativo com origem e sinalização de defasagem.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TickerFundamentalsResponse' }
+        '400': { description: Código inválido }
+        '401': { description: Sessão necessária }
+        '404': { description: Indicadores indisponíveis }
+
+  /api/v1/portfolio/fundamentals:
+    get:
+      operationId: getPortfolioFundamentals
+      tags: [Carteira]
+      x-policy: AllowlistedInvestor
+      responses:
+        '200':
+          description: Indicadores disponíveis nas posições do titular. A lista pode ser parcial ou vazia.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OfficialIndicators' }
+        '401': { description: Sessão necessária }
+
+  /api/v1/portfolio/income-evidence:
+    get:
+      operationId: getPortfolioIncomeEvidence
+      tags: [Carteira]
+      x-policy: AllowlistedInvestor
+      responses:
+        '200':
+          description: Evidências gerenciais válidas somente para a mesma revisão da carteira.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IncomeEvidenceResponse' }
+        '401': { description: Sessão necessária }
+        '404': { description: Arquivo de instrumentos indisponível }
+
   /api/v1/portfolio/benchmarks:
     get:
+      x-policy: AllowlistedInvestor
       operationId: getPortfolioBenchmarks
       tags: [Carteira]
       summary: Retornos percentuais mensais de índices em moeda local
@@ -1355,6 +1403,22 @@ paths:
         '403':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/admin/market/sync-fundamentals:
+    post:
+      security: [{ bearerAuth: [] }, { syncSecret: [] }]
+      operationId: adminSyncFundamentals
+      tags: [Administração]
+      x-audience: operational
+      summary: Atualiza indicadores das posições cadastradas mediante AdminInvestor ou agendador autorizado
+      responses:
+        '200':
+          description: Contagens de posições processadas e pendentes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FundamentalsSyncResponse' }
+        '401': { description: Administrador ou agendador obrigatório }
+        '503': { description: Configuração indisponível }
+
   /api/v1/admin/market/sync-investor-flow:
     post:
       security: [{ bearerAuth: [] }, { syncSecret: [] }]
@@ -1554,6 +1618,692 @@ components:
       example:
         goal: { revision: 7, monthlyIncomeBrl: 5000, swrPct: 5 }
         income: { source: income.v1, fromExclusive: '2024-12-31', through: '2025-12-31', complete: true, receivedBrl: 10, paidCount: 1, announcedBrl: 7, announcedCount: 1, unresolved: 0, estimatedTaxCount: 0, origins: [fixture], fxReferences: [] }
+    IncomeEvidenceResponse:
+      required:
+        - version
+        - parent
+        - through
+        - instruments
+        - transitions
+        - review
+        - evidence
+        - revision
+        - paymentHistory
+        - stockPayments
+        - contributions
+        - liquidations
+        - configuredPriceVersion
+        - configuredMonthVersion
+        - equityVersion
+        - estimatedGrossMonths
+        - managementOnly
+      type: object
+      properties:
+        version:
+          type:
+            - 'null'
+            - string
+        parent:
+          type: string
+        through:
+          type: string
+          format: date
+        instruments:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstrumentObservation'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstrumentChange'
+        review:
+          type: array
+          items:
+            type: string
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncomeEvidence'
+        revision:
+          type:
+            - 'null'
+            - integer
+          format: int64
+        paymentHistory:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/PaymentHistory'
+        stockPayments:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPaymentResponse'
+        contributions:
+          type: array
+          items:
+            $ref: '#/components/schemas/IncomeContribution'
+        liquidations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiquidationBreakdown'
+        configuredPriceVersion:
+          type:
+            - 'null'
+            - string
+        configuredMonthVersion:
+          type:
+            - 'null'
+            - string
+        equityVersion:
+          type:
+            - 'null'
+            - string
+        estimatedGrossMonths:
+          type:
+            - 'null'
+            - array
+          items:
+            $ref: '#/components/schemas/GrossMonth'
+        managementOnly:
+          type: boolean
+          const: true
+    InstrumentObservation:
+      required:
+        - symbol
+        - day
+        - identities
+      type: object
+      properties:
+        symbol:
+          type: string
+        day:
+          type: string
+          format: date
+        identities:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+    InstrumentChange:
+      required:
+        - issuer
+        - last
+        - first
+      type: object
+      properties:
+        issuer:
+          type: string
+        last:
+          type: array
+          items:
+            type: string
+        first:
+          type: array
+          items:
+            type: string
+    IncomeEvidence:
+      required:
+        - ticker
+        - isin
+        - kind
+        - eligibilityDay
+        - pay
+        - rate
+        - currency
+        - quantity
+        - estimatedGross
+        - status
+        - sources
+      type: object
+      properties:
+        ticker:
+          type: string
+        isin:
+          type:
+            - 'null'
+            - string
+        kind:
+          type: string
+        eligibilityDay:
+          type: string
+          format: date
+        pay:
+          type: string
+          format: date
+        rate:
+          type: number
+          format: double
+        currency:
+          type: string
+        quantity:
+          type:
+            - 'null'
+            - number
+          format: double
+        estimatedGross:
+          type:
+            - 'null'
+            - number
+          format: double
+        status:
+          type: string
+        sources:
+          type: array
+          items:
+            type: string
+    PaymentHistory:
+      required:
+        - from
+        - through
+        - symbols
+        - days
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        through:
+          type: string
+          format: date
+        symbols:
+          type: array
+          items:
+            type: string
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentDay'
+    PaymentDay:
+      required:
+        - ticker
+        - date
+        - netBrl
+        - count
+        - dated
+        - blocked
+        - installments
+        - principal
+      type: object
+      properties:
+        ticker:
+          type: string
+        date:
+          type: string
+        netBrl:
+          type: number
+          format: double
+          x-unit: BRL
+        count:
+          type: integer
+          format: int32
+        dated:
+          type: boolean
+        blocked:
+          type: boolean
+        installments:
+          type: array
+          items:
+            type: number
+            format: double
+        principal:
+          type: boolean
+    StockPaymentResponse:
+      required:
+        - ticker
+        - date
+        - netBrl
+      type: object
+      properties:
+        ticker:
+          type: string
+        date:
+          type: string
+        netBrl:
+          type: number
+          format: double
+          x-unit: BRL
+    IncomeContribution:
+      required:
+        - ticker
+        - pay
+        - fxDay
+        - fxRate
+        - grossBrl
+        - percentagePoints
+        - basisGap
+      type: object
+      properties:
+        ticker:
+          type: string
+        pay:
+          type: string
+          format: date
+        fxDay:
+          type:
+            - 'null'
+            - string
+          format: date
+        fxRate:
+          type:
+            - 'null'
+            - number
+          format: double
+        grossBrl:
+          type:
+            - 'null'
+            - number
+          format: double
+          x-unit: BRL
+        percentagePoints:
+          type:
+            - 'null'
+            - number
+          format: double
+        basisGap:
+          type:
+            - 'null'
+            - string
+    LiquidationBreakdown:
+      required:
+        - cashPerUnit
+        - assetsPerUnit
+        - totalPerUnit
+        - receiptFactor
+        - wholeUnits
+        - fraction
+        - grossCash
+        - grossAssets
+        - fiscalCostConfirmed
+        - document
+      type: object
+      properties:
+        cashPerUnit:
+          type: number
+          format: double
+        assetsPerUnit:
+          type: number
+          format: double
+        totalPerUnit:
+          type: number
+          format: double
+        receiptFactor:
+          type: number
+          format: double
+        wholeUnits:
+          type: number
+          format: double
+        fraction:
+          type: number
+          format: double
+        grossCash:
+          type: number
+          format: double
+        grossAssets:
+          type: number
+          format: double
+        fiscalCostConfirmed:
+          type: boolean
+        document:
+          type: string
+        fractionUnitBrl:
+          type: number
+          format: double
+        fractionPaymentDay:
+          type: string
+          format: date
+        estimatedFractionBrl:
+          type: number
+          format: double
+        fractionCreditConfirmed:
+          type: boolean
+        fractionDocument:
+          type:
+            - 'null'
+            - string
+    GrossMonth:
+      required:
+        - ticker
+        - month
+        - grossBrl
+        - returnPct
+      type: object
+      properties:
+        ticker:
+          type: string
+        month:
+          type: string
+        grossBrl:
+          type: number
+          format: double
+          x-unit: BRL
+        returnPct:
+          type: number
+          format: double
+          x-unit: percent
+    TickerFundamentalsResponse:
+      type: object
+      anyOf:
+        - $ref: '#/components/schemas/OfficialTickerDetails'
+        - $ref: '#/components/schemas/ConsolidatedTickerDetails'
+    OfficialTickerDetails:
+      required:
+        - ticker
+      properties:
+        fundamentals:
+          type:
+            - 'null'
+            - object
+          additionalProperties:
+            type:
+              - 'null'
+              - number
+            format: double
+        ticker:
+          type: string
+        source:
+          type: string
+        assetClass:
+          type: string
+        name:
+          type:
+            - 'null'
+            - string
+        collectedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+        official:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/OfficialIndicators'
+    OfficialIndicators:
+      required:
+        - ticker
+        - assetClass
+        - source
+        - collectedAt
+      type: object
+      properties:
+        ticker:
+          type: string
+        assetClass:
+          type: string
+        source:
+          type: string
+        collectedAt:
+          type: string
+          format: date-time
+        name:
+          type:
+            - 'null'
+            - string
+        issuerId:
+          type:
+            - 'null'
+            - string
+        period:
+          type:
+            - 'null'
+            - string
+          format: date
+        published:
+          type:
+            - 'null'
+            - string
+          format: date
+        filing:
+          type:
+            - 'null'
+            - string
+        latestDisclosure:
+          type:
+            - 'null'
+            - string
+        latestDisclosureDate:
+          type:
+            - 'null'
+            - string
+          format: date
+        latestForm:
+          type:
+            - 'null'
+            - string
+        priceDate:
+          type:
+            - 'null'
+            - string
+          format: date
+        metrics:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Indicator'
+        issues:
+          type: array
+          items:
+            type: string
+        method:
+          type: string
+    Indicator:
+      required:
+        - value
+        - unit
+        - formula
+      type: object
+      properties:
+        value:
+          type:
+            - 'null'
+            - number
+          format: double
+        unit:
+          type: string
+        formula:
+          type: string
+        status:
+          type: string
+          default: calculated
+    ConsolidatedTickerDetails:
+      required:
+        - ticker
+      properties:
+        legalName:
+          type:
+            - 'null'
+            - string
+        cnpj:
+          type:
+            - 'null'
+            - string
+        identityStatus:
+          type:
+            - 'null'
+            - string
+        checks:
+          type:
+            - 'null'
+            - object
+          additionalProperties:
+            $ref: '#/components/schemas/IndicatorCheck'
+        sources:
+          type:
+            - 'null'
+            - array
+          items:
+            $ref: '#/components/schemas/FundamentalsSource'
+        unavailable:
+          type:
+            - 'null'
+            - array
+          items:
+            type: string
+        fundamentals:
+          $ref: '#/components/schemas/FundamentusRow'
+        ticker:
+          type: string
+        source:
+          type: string
+        assetClass:
+          type: string
+        name:
+          type:
+            - 'null'
+            - string
+        collectedAt:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+        official:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/OfficialIndicators'
+    IndicatorCheck:
+      required:
+        - selected
+        - status
+        - values
+      type: object
+      properties:
+        selected:
+          type: string
+        status:
+          type: string
+        values:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+    FundamentalsSource:
+      required:
+        - source
+        - collectedAt
+        - values
+      type: object
+      properties:
+        source:
+          type: string
+        collectedAt:
+          type: string
+          format: date-time
+        values:
+          $ref: '#/components/schemas/FundamentusRow'
+        name:
+          type:
+            - 'null'
+            - string
+        cnpj:
+          type:
+            - 'null'
+            - string
+        legalName:
+          type:
+            - 'null'
+            - string
+        cash:
+          type:
+            - 'null'
+            - array
+          items:
+            $ref: '#/components/schemas/CashObservation'
+        firmValue:
+          type:
+            - 'null'
+            - number
+          format: double
+    FundamentusRow:
+      required:
+        - pl
+        - pvp
+        - roePct
+        - dividendYieldPct
+        - evEbitda
+        - roicPct
+        - ffoYieldPct
+        - vacancyPct
+      type: object
+      properties:
+        pl:
+          type:
+            - 'null'
+            - number
+          format: double
+        pvp:
+          type:
+            - 'null'
+            - number
+          format: double
+        roePct:
+          type:
+            - 'null'
+            - number
+          format: double
+        dividendYieldPct:
+          type:
+            - 'null'
+            - number
+          format: double
+        evEbitda:
+          type:
+            - 'null'
+            - number
+          format: double
+        roicPct:
+          type:
+            - 'null'
+            - number
+          format: double
+        ffoYieldPct:
+          type:
+            - 'null'
+            - number
+          format: double
+        vacancyPct:
+          type:
+            - 'null'
+            - number
+          format: double
+        lpa:
+          type:
+            - 'null'
+            - number
+          format: double
+        vpa:
+          type:
+            - 'null'
+            - number
+          format: double
+    CashObservation:
+      required:
+        - record
+        - payment
+        - gross
+        - jcp
+      type: object
+      properties:
+        record:
+          type: string
+          format: date
+        payment:
+          type: string
+          format: date
+        gross:
+          type: number
+          format: double
+        jcp:
+          type: boolean
+    FundamentalsSyncResponse:
+      required:
+        - total
+        - missing
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int32
+        missing:
+          type: integer
+          format: int32
     RiskMetric:
       type: object
       required: [n]
@@ -2704,7 +3454,10 @@ components:
         classTargets: { type: object, additionalProperties: { type: number } }
         exportedAt: { type: string, format: date-time }
         coverage: { $ref: '#/components/schemas/PortfolioCoverage' }
-        risk: { $ref: '#/components/schemas/RiskReport' }
+        risk:
+          oneOf:
+            - { $ref: '#/components/schemas/RiskReport' }
+            - { type: 'null' }
         managementComparison:
           type: object
           description: Recorte gerencial mensal nas lacunas do agregado. Universo restrito às séries de instrumentos representadas no mês. Não encadear os recortes nem usar no IRPF.

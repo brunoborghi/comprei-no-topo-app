@@ -69,9 +69,11 @@ void main() {
     }
   }
   Future<List<String>> conferir(String arquivo, int revisao) async {
-    final fixture = jsonDecode(
-      await File('build/$arquivo.json').readAsString(),
-    );
+    final generated = arquivo == '23-http'
+        ? const bool.fromEnvironment('ACCEPTANCE_23')
+        : const bool.fromEnvironment('ACCEPTANCE_BACKUP');
+    final dir = generated ? 'build' : 'test/fixtures/e01';
+    final fixture = jsonDecode(await File('$dir/$arquivo.json').readAsString());
     final dio = Dio();
     addTearDown(dio.close);
     dio.interceptors.add(
@@ -118,15 +120,13 @@ void main() {
       final depois = await conferir('23-restore-4', 4);
       expect(depois, antes);
     },
-    skip: !const bool.fromEnvironment('ACCEPTANCE_BACKUP'),
+    tags: 'integration',
   );
   test(
     '23 · snapshot HTTP sintético, projeção, Flutter e CSV por competência',
     () async {
       await conferir('23-http', 19);
     },
-    skip: !const bool.fromEnvironment('ACCEPTANCE_23')
-        ? 'Gerar captura HTTP com ACCEPTANCE_23 antes do ensaio integrado'
-        : false,
+    tags: 'integration',
   );
 }

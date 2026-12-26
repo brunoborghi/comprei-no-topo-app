@@ -57,3 +57,28 @@ test('método, obrigatoriedade, nulabilidade, enum e segurança alteram as assin
 test('prazo vencido exige revisão',()=>{
   assert.throws(()=>exceptions(require('./exceptions.json'),'2027-04-01'),/vencida/);
 });
+
+test('captura real protege resposta, autoridade e endpoints fiscais',()=>{
+  const {verifyRuntime}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  verifyRuntime(runtime,published,ref);
+  for(const mutate of [
+    x=>{delete x.paths['/api/v1/portfolio/tax-report/inputs'];},
+    x=>{delete x.schemas.RiskMetric.properties.estimate;},
+    x=>{x.routes['GET /api/v1/portfolio/benchmarks']='no-policy';},
+    x=>{delete x.paths['/api/v1/portfolio/income-evidence'].get.responses[200].content;}
+  ]){
+    const candidate=structuredClone(runtime);
+    mutate(candidate);
+    assert.throws(()=>verifyRuntime(candidate,published,ref));
+  }
+});
+test('sincronização não vira operação do investidor e alias preserva política',()=>{
+  const [spec]=current();
+  const rows=inventory(ref,spec,clients);
+  const sync=rows.find(r=>r[0]==='POST /api/v1/admin/market/sync-fundamentals');
+  assert.match(sync[10],/AdminInvestor.*X-Sync-Secret/);
+  assert.equal(sync[7],'');
+  assert.equal(rows.find(r=>r[0]==='GET /api/market/fundamentals/{ticker}')[1],
+    'GET /api/v1/market/fundamentals/{ticker}');
+});
