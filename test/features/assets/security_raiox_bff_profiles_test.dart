@@ -361,7 +361,7 @@ void main() {
       when(() => market.fetchAssetProfile('BBAS3'))
           .thenAnswer((_) => pending.future);
       if (getIt.isRegistered<MarketQuotesRepository>()) {
-        getIt.unregister<MarketQuotesRepository>();
+        await getIt.unregister<MarketQuotesRepository>();
       }
       getIt.registerSingleton<MarketQuotesRepository>(market);
 
@@ -374,7 +374,7 @@ void main() {
       when(() => cvm.loadForTicker(any())).thenAnswer((_) async {});
       when(() => cvm.close()).thenAnswer((_) async {});
       if (getIt.isRegistered<CvmFinancialsCubit>()) {
-        getIt.unregister<CvmFinancialsCubit>();
+        await getIt.unregister<CvmFinancialsCubit>();
       }
       getIt.registerFactory<CvmFinancialsCubit>(() => cvm);
 

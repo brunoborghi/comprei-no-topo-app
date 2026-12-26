@@ -260,7 +260,7 @@ class _Evidence extends StatelessWidget {
             in (data['liquidations'] as List? ?? []).whereType<Map>())
           if (item['estimatedFractionBrl'] is num &&
               item['fraction'] is num &&
-              item['fraction'] > 0)
+              (item['fraction'] as num) > 0)
             CntDataRow(
               child: CntRecord(
                 title: const Text('IRDM11 · Leilão de frações'),

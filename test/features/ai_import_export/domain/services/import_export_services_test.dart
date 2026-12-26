@@ -97,7 +97,7 @@ void main() {
               'confirmed': committed ? 401 : 400,
               'ignored': 0,
               'batches': [
-                {},
+                <String, Object?>{},
                 if (committed)
                   {
                     'revision': 2,

@@ -259,9 +259,10 @@ class LocalFileParserAndExporter {
               tx['type'] == null ||
               (tx['currency'] != null &&
                   !const ['BRL', 'USD'].contains(tx['currency'])) ||
-              ['quantity', 'totalBrl', 'feesBrl', 'unitPrice'].any(
-                (key) => tx[key] != null && (tx[key] is! num || tx[key] < 0),
-              )) {
+              ['quantity', 'totalBrl', 'feesBrl', 'unitPrice'].any((key) {
+                final val = tx[key];
+                return val != null && (val is! num || val < 0);
+              })) {
             throw const FormatException(
               'Há lançamentos sem tipo ou com data inválida no backup.',
             );

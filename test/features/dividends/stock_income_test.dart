@@ -80,7 +80,7 @@ void main() {
     expect(stockGross(data, 2026, now).single.brl, isNull);
     final gross = {
       ...data,
-      'stockPayments': [],
+      'stockPayments': <Object?>[],
       'contributions': [
         {'ticker': 'XYZ', 'pay': day, 'fxRate': 5},
       ],

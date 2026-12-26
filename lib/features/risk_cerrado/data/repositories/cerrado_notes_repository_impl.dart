@@ -23,7 +23,7 @@ class CerradoNotesRepositoryImpl
     String owner,
   ) {
     if (data == null || data['ownerId'] != owner) throw const FormatException();
-    final raw = data['cerradoNotes'] ?? const {};
+    final raw = data['cerradoNotes'] ?? const <String, Object?>{};
     if (raw is! Map) throw const FormatException();
     final notes = <String, int>{};
     for (final e in raw.entries) {

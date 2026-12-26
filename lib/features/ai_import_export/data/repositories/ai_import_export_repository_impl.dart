@@ -162,7 +162,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
                   )
                   .toList(),
               'rowCount': sheet.rows.length,
-              'sampleRows': const [],
+              'sampleRows': const <Object?>[],
             };
           })
           .toList(growable: false);

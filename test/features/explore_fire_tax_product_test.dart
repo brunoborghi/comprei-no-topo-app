@@ -533,7 +533,7 @@ void main() {
                 'fromExclusive': '2024-12-31',
                 'through': '2025-12-31',
                 'origins': ['fixture'],
-                'fxReferences': [],
+                'fxReferences': <Object?>[],
                 'estimatedTaxCount': 0,
                 'unresolved': 1,
               },

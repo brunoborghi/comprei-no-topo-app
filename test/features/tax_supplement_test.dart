@@ -15,12 +15,12 @@ void main() {
         'year': 2026,
         'asOf': '2026-12-25',
         'assessment': {
-          'choices': [],
+          'choices': <Object?>[],
           'inputs': {
             'version': 1,
             'estimateFees': true,
-            'rights': [],
-            'executions': [],
+            'rights': <Object?>[],
+            'executions': <Object?>[],
             'openings': [
               {'year': 2025, 'mode': 'common', 'loss': 25},
             ],
@@ -99,7 +99,7 @@ void main() {
               for (var i = 1; i <= 12; i++)
                 {
                   'month': i,
-                  'warnings': i == 2 ? ['Nota pendente'] : [],
+                  'warnings': i == 2 ? ['Nota pendente'] : <String>[],
                   'balances': [
                     for (final mode in ['common', 'fii', 'day_trade'])
                       {

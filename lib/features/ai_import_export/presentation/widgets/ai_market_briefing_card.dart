@@ -60,8 +60,9 @@ class _AiMarketBriefingBody extends StatelessWidget {
         .take(12)
         .toList(growable: false);
     final allocation = <String, double>{
-      for (final a in (pState.summary?.allocations ?? const []))
-        a.assetClass.label: a.actualPct,
+      if (pState.summary != null)
+        for (final a in pState.summary!.allocations)
+          a.assetClass.label: a.actualPct,
     };
     final focusJson = focusIndicators
         .map(

@@ -1120,7 +1120,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       style: context.cntText.micro,
                     ),
                   ),
-                if ((report?['omittedInstruments'] ?? 0) > 0)
+                if (((report?['omittedInstruments'] as num?) ?? 0) > 0)
                   Text(
                     'Limite de 20 ativos. Fora da matriz · ${report!['omittedInstruments']}',
                   ),

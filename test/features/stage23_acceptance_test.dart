@@ -83,7 +83,7 @@ void main() {
               requestOptions: request,
               statusCode: 200,
               data: request.path == '/api/v1/portfolio'
-                  ? fixture['snapshot']
+                  ? fixture['snapshot'] as Map<String, dynamic>?
                   : <String, dynamic>{},
             ),
           );

@@ -51,7 +51,7 @@ class Delayed extends Fake implements Dio {
           'complete': true,
           'knownCount': 1,
           'knownAmountBrl': 1.23,
-          'months': [],
+          'months': <Object?>[],
           'rows': [
             {'instrument': id, 'amountBrl': 1.23, 'type': 'Dividendo'},
           ],
@@ -243,7 +243,7 @@ void main() {
             'knownCount': 1,
             'knownAmountBrl': 0,
             'unpriced': 1,
-            'months': [],
+            'months': <Object?>[],
             'rows': [
               {'instrument': 'ABC', 'type': 'Rendimento', 'amountBrl': null},
             ],

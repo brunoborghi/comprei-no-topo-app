@@ -94,10 +94,9 @@ final class MarketSearchItemModel {
 
   factory MarketSearchItemModel.fromJson(Map<String, dynamic> json) {
     final symbol = (json['symbol'] as String?) ?? '';
+    final rawTrace = json['trace'];
     return MarketSearchItemModel(
-      trace: json["trace"] is Map<String, dynamic>
-          ? MarketTrace(json["trace"])
-          : null,
+      trace: rawTrace is Map<String, dynamic> ? MarketTrace(rawTrace) : null,
       symbol: symbol,
       displayTicker: (json['displayTicker'] as String?) ?? symbol,
       name: (json['name'] as String?) ?? symbol,

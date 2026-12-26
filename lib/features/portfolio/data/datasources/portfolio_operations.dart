@@ -58,7 +58,7 @@ final class PortfolioOperations {
           await prefs.remove(slot);
         } else {
           _validate(receipt, id, action);
-          await _remember(prefs, slot, receipt);
+          await _remember(prefs, slot, receipt as Map);
         }
         return data;
       } on DioException catch (error) {
@@ -149,8 +149,8 @@ final class PortfolioOperations {
     }
     _validate(receipt, id, pending['action'] as String);
     if (prefs.getString(slot) != value) throw StateError('Tentativa alterada.');
-    await _remember(prefs, slot, receipt);
-    return Map<String, dynamic>.from(receipt as Map);
+    await _remember(prefs, slot, receipt as Map);
+    return Map<String, dynamic>.from(receipt);
   }
 
   Future<String?> settle(

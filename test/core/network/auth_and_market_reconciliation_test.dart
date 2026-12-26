@@ -104,7 +104,7 @@ void main() {
         if (auth == 'Bearer stale-jwt') {
           return _jsonBody({'error': 'Token expirado'}, 401);
         }
-        return _jsonBody({'quotes': {}}, 200);
+        return _jsonBody({'quotes': <String, Object?>{}}, 200);
       });
 
       final res = await dio.get<Map<String, dynamic>>('/api/market/quotes');
@@ -264,7 +264,7 @@ void main() {
               'dy12m': 7.5,
               'annualDps5y': [2.1, 2.3, 2.5, 2.6, 2.7],
               'fundamentals': {'pl': 8.4, 'pvp': 1.7, 'roePct': 21.2},
-              'events': [],
+              'events': <Object?>[],
               'source': 'brapi',
               'brapiEnhanced': true,
               'fetchedAt': '2026-12-19T12:00:00.000Z',
@@ -299,7 +299,7 @@ void main() {
             200,
           );
         }
-        return _jsonBody({'items': []}, 200);
+        return _jsonBody({'items': <Object?>[]}, 200);
       });
       dataSource = MarketRemoteDataSourceImpl(dio);
     });

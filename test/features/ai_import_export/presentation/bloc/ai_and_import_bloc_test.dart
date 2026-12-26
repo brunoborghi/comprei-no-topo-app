@@ -115,8 +115,11 @@ void main() {
           cancelled: any(named: 'cancelled'),
         ),
       ).thenAnswer((invocation) async {
-        capturedCancelled = invocation.namedArguments[#cancelled] as Future<void>?;
-        capturedCancelled?.then((_) => cancelledTriggered = true);
+        capturedCancelled =
+            invocation.namedArguments[#cancelled] as Future<void>?;
+        if (capturedCancelled != null) {
+          unawaited(capturedCancelled!.then((_) => cancelledTriggered = true));
+        }
         await pending.future;
         return Success(
           AiMarketBriefingEntity(

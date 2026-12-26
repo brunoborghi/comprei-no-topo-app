@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/admin/data/admin_dividend_remote_datasource.dart';
@@ -18,7 +20,9 @@ final class AdminDividendRepositoryImpl implements AdminDividendRepository {
     Future<void>? cancelled,
   }) async {
     final token = CancelToken();
-    cancelled?.then((_) => token.cancel());
+    if (cancelled != null) {
+      unawaited(cancelled.then((_) => token.cancel()));
+    }
     try {
       final diagnosis = await _datasource.fetchSources(
         ticker,

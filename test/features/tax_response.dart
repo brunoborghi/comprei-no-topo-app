@@ -101,7 +101,7 @@ TaxReportCubit taxResponse() => TaxReportCubit(
                         'copy': 'Referência enviada pela API',
                       },
                     ]
-                  : [],
+                  : <Object?>[],
               'csv': 'arquivo',
             },
         ],

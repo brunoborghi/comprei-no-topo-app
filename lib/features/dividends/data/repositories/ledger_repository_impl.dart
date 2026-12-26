@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/datasources/ledger_remote_datasource.dart';
@@ -18,11 +20,15 @@ final class LedgerRepositoryImpl implements LedgerRepository {
     Future<void>? cancelled,
   }) async {
     final token = cancelled == null ? null : CancelToken();
-    cancelled?.then((_) {
-      if (token != null && !token.isCancelled) {
-        token.cancel('Ledger request cancelled');
-      }
-    });
+    if (cancelled != null) {
+      unawaited(
+        cancelled.then((_) {
+          if (token != null && !token.isCancelled) {
+            token.cancel('Ledger request cancelled');
+          }
+        }),
+      );
+    }
 
     final params = <String, dynamic>{
       'view': query.view,
