@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -130,6 +131,7 @@ void main() {
     valuation,
     RecordTransactionUseCase(repo, valuation, const CustomCurveEngine()),
     SaveClassTargetsUseCase(repo),
+    PortfolioCommandCoordinator(),
   );
   void confirm(int index, String id, List<PortfolioTransactionEntity> ledger) =>
       writes[index].complete(
@@ -321,9 +323,10 @@ void main() {
       await tick();
       bloc.add(attempt('one'));
       await tick();
-      confirm(0, 'confirmed', [tx('confirmed')]);
-      await tick();
+      expect(writes, isEmpty);
       oldRead.complete(const Success(empty));
+      await tick();
+      confirm(0, 'confirmed', [tx('confirmed')]);
       await tick();
       expect(bloc.state.snapshot.transactions.single.id, 'confirmed');
       expect(bloc.state.undoTransactionId, 'confirmed');
@@ -373,13 +376,94 @@ void main() {
       undo.complete(const Success(empty));
       await tick();
       expect(bloc.state.snapshot.transactions, isEmpty);
-      expect(bloc.state.transactionStatus, PortfolioTransactionStatus.idle);
+      expect(bloc.state.transactionStatus, PortfolioTransactionStatus.pending);
+      expect(writes, hasLength(2));
       bloc.add(attempt('two'));
       await tick();
       expect(writes, hasLength(2));
       confirm(1, 'new', [tx('new')]);
       await tick();
       expect(bloc.state.snapshot.transactions.single.id, 'new');
+    },
+  );
+
+  blocTest<PortfolioBloc, PortfolioState>(
+    'valuation ocupa a fila e invalida a prévia de reset antiga ao confirmar',
+    build: build,
+    seed: () => seeded().copyWith(
+      snapshot: const PortfolioSnapshot(revision: 4, resetPreview: 'old'),
+    ),
+    act: (bloc) async {
+      final pending = Completer<Result<PortfolioSnapshot>>();
+      when(
+        () => repo.updateAssetValuation(
+          ownerId: 'account-a',
+          isAuthenticated: true,
+          ticker: 'RDB-A',
+          manualBalanceBrl: 100,
+        ),
+      ).thenAnswer((_) => pending.future);
+      bloc.add(
+        const PortfolioAssetValuationUpdated(
+          ticker: 'RDB-A',
+          manualBalanceBrl: 100,
+        ),
+      );
+      bloc.add(
+        const PortfolioResetRequested(confirmPhrase: 'ZERAR', preview: 'old'),
+      );
+      await tick();
+      expect(bloc.state.errorMessage, isNull);
+      pending.complete(
+        const Success(PortfolioSnapshot(revision: 5, resetPreview: 'new')),
+      );
+      await tick();
+      expect(bloc.state.snapshot.revision, 5);
+      expect(bloc.state.errorMessage, contains('prévia'));
+      verifyNever(
+        () => repo.resetPortfolio(
+          ownerId: any(named: 'ownerId'),
+          isAuthenticated: true,
+          confirmPhrase: 'ZERAR',
+          preview: any(named: 'preview'),
+          revision: any(named: 'revision'),
+        ),
+      );
+    },
+  );
+
+  blocTest<PortfolioBloc, PortfolioState>(
+    'troca de conta invalida o comando ainda na fila e a resposta do comando anterior',
+    build: build,
+    seed: seeded,
+    act: (bloc) async {
+      bloc.add(attempt('first'));
+      bloc.add(
+        const PortfolioAssetValuationUpdated(
+          ticker: 'RDB-A',
+          manualBalanceBrl: 100,
+        ),
+      );
+      await tick();
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'account-b',
+          isAuthenticated: true,
+        ),
+      );
+      await tick();
+      confirm(0, 'saved', [tx('saved')]);
+      await tick();
+      expect(bloc.state.ownerId, 'account-b');
+      expect(bloc.state.snapshot.transactions, isEmpty);
+      verifyNever(
+        () => repo.updateAssetValuation(
+          ownerId: any(named: 'ownerId'),
+          isAuthenticated: true,
+          ticker: 'RDB-A',
+          manualBalanceBrl: 100,
+        ),
+      );
     },
   );
 

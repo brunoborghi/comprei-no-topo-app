@@ -1,0 +1,137 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'portfolio_quotes.dart';
+import 'portfolio_session.dart';
+
+final class PortfolioReader {
+  PortfolioReader(
+    this.session,
+    this.quotes,
+    this._portfolioRepository,
+    this._valuationService,
+    this._commands,
+  );
+  final PortfolioSession session;
+  final PortfolioQuotes quotes;
+  final PortfolioRepository _portfolioRepository;
+  final PortfolioValuationService _valuationService;
+  final PortfolioCommandCoordinator _commands;
+  Future<void> subscribe(
+    PortfolioSubscriptionRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final switched =
+        session.state.ownerId != event.ownerId ||
+        session.state.isAuthenticated != event.isAuthenticated ||
+        event.clearOnly;
+    if (switched) {
+      session.epoch++;
+      quotes.reset();
+      emit(
+        PortfolioState(
+          ownerId: event.ownerId,
+          isAuthenticated: event.isAuthenticated,
+          status: PortfolioLoadStatus.loading,
+          readInProgress: !event.clearOnly,
+          transactionStatus: session.activeOwners.contains(event.ownerId)
+              ? PortfolioTransactionStatus.pending
+              : session.unresolvedOwners.contains(event.ownerId)
+              ? PortfolioTransactionStatus.uncertain
+              : PortfolioTransactionStatus.idle,
+        ),
+      );
+    } else {
+      emit(
+        session.state.copyWith(
+          status: session.state.summary == null
+              ? PortfolioLoadStatus.loading
+              : PortfolioLoadStatus.refreshing,
+          readInProgress: true,
+          clearError: true,
+        ),
+      );
+    }
+    if (event.clearOnly) return;
+    final epoch = session.epoch;
+    final pending = _commands.pending(event.ownerId);
+    if (pending != null) await pending;
+    if (emit.isDone || epoch != session.epoch) return;
+    final revision = session.writeVersion;
+    var firstResponse = true;
+
+    await emit.forEach<PortfolioSnapshot>(
+      _portfolioRepository.watchPortfolio(
+        ownerId: event.ownerId,
+        isAuthenticated: event.isAuthenticated,
+      ),
+      onData: (rawSnapshot) {
+        if (epoch != session.epoch) return session.state;
+        // A GET begun before a confirmed write must not replace its ledger
+        // with an older snapshot. A subsequent explicit read can recover it.
+        if (firstResponse && revision != session.writeVersion) {
+          firstResponse = false;
+          return session.state.copyWith(
+            status: PortfolioLoadStatus.failure,
+            readInProgress: false,
+            readFailed: true,
+          );
+        }
+        if (firstResponse &&
+            event.isAuthenticated &&
+            event.ownerId != 'guest' &&
+            event.ownerId.trim().isNotEmpty &&
+            rawSnapshot.transactions.isNotEmpty &&
+            !session.isClosed()) {
+          session.add(PortfolioDailyRefreshRequested(epoch));
+        }
+        firstResponse = false;
+        final resolved =
+            !session.activeOwners.contains(event.ownerId) &&
+            session.unresolvedOwners.remove(event.ownerId);
+        final recovery = rawSnapshot.recoveredOperation;
+        final recovered = recovery == 'add' || recovery == 'delete';
+        final rejected =
+            resolved ||
+            const ['expired', 'cancelled', 'superseded'].contains(recovery);
+        if (recovered || recovery == 'superseded') {
+          session.drafts.remove(event.ownerId);
+        }
+        final enriched = quotes.apply(rawSnapshot, session.state.liveQuotes);
+        final summary = _valuationService.computeSummary(enriched);
+
+        final hydrating = quotes.observe(rawSnapshot);
+
+        return session.state.copyWith(
+          status: PortfolioLoadStatus.ready,
+          snapshot: enriched,
+          summary: summary,
+          hydratingTickers: hydrating,
+          readFailed: false,
+          readInProgress: false,
+          transactionStatus: recovered
+              ? PortfolioTransactionStatus.confirmed
+              : rejected
+              ? PortfolioTransactionStatus.rejected
+              : null,
+          clearTransactionError: recovered,
+          transactionError: !recovered && rejected
+              ? 'Extrato atualizado. Confira os lançamentos antes de uma nova tentativa.'
+              : null,
+          clearError: true,
+        );
+      },
+      onError: (_, _) => session.state.copyWith(
+        status: PortfolioLoadStatus.failure,
+        readFailed: true,
+        readInProgress: false,
+        errorMessage: 'Não foi possível carregar os dados da carteira.',
+      ),
+    );
+  }
+}

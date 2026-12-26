@@ -5,12 +5,14 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -32,7 +34,7 @@ void main() {
     test('parses consolidatedSummary.monthlyHistory starting from 2020-04 and yieldCurve', () async {
       final dio = _MockDio();
       when(() => dio.get<Map<String, dynamic>>('/api/v1/portfolio')).thenAnswer(
-        (_) async => Response<Map<String, dynamic>>(
+        (call) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(path: '/api/v1/portfolio'),
           statusCode: 200,
           data: {
@@ -109,10 +111,20 @@ void main() {
           options: any(named: 'options'),
         ),
       ).thenAnswer(
-        (_) async => Response<Map<String, dynamic>>(
+        (call) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(path: '/api/v1/portfolio/reconcile'),
           statusCode: 200,
-          data: {'consolidatedAssetsCount': 39},
+          data: {
+            'consolidatedAssetsCount': 39,
+            'receipt': {
+              'operationId': (call.namedArguments[#options] as Options)
+                  .headers!['Idempotency-Key'],
+              'status': 'confirmed',
+              'action': 'reconcile',
+              'revision': 4,
+              'transactionId': 'reconcile',
+            },
+          },
         ),
       );
       when(
@@ -122,17 +134,56 @@ void main() {
           data: any(named: 'data'),
         ),
       ).thenAnswer(
-        (_) async => Response<Map<String, dynamic>>(
+        (call) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(
             path: '/api/v1/portfolio/assets/PREV-IFM-B3/valuation',
           ),
           statusCode: 200,
-          data: {'updated': true},
+          data: {
+            'updated': true,
+            'receipt': {
+              'operationId': (call.namedArguments[#options] as Options)
+                  .headers!['Idempotency-Key'],
+              'status': 'confirmed',
+              'action': 'valuation',
+              'revision': 5,
+              'transactionId': 'PREV-IFM-B3',
+            },
+          },
         ),
       );
 
       final ds = PortfolioApiDataSourceImpl(dio);
-      await ds.reconcilePortfolio();
+      SharedPreferences.setMockInitialValues({});
+      var revision = 3;
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          '/api/v1/portfolio',
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: ''),
+          data: {
+            'ownerId': 'fixture',
+            'assets': [],
+            'transactions': [],
+            'coverage': {
+              'complete': true,
+              'rejected': 0,
+              'status': 'current',
+              'revision': revision,
+              'projectionRevision': revision,
+              'assetCount': 0,
+              'transactionCount': 0,
+            },
+          },
+        ),
+      );
+      await ds.fetchPortfolio(ownerId: 'fixture');
+      await ds.reconcilePortfolio(ownerId: 'fixture');
+      revision++;
+      await ds.fetchPortfolio(ownerId: 'fixture');
       await ds.updateAssetValuation(
         ownerId: 'fixture',
         ticker: 'prev-ifm-b3',
@@ -201,6 +252,7 @@ void main() {
           const PortfolioValuationService(),
           recordUc,
           targetsUc,
+          PortfolioCommandCoordinator(),
         );
 
         bloc.add(const PortfolioReconcileRequested());

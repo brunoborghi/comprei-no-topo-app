@@ -18,7 +18,6 @@ final class UserProfileModel {
     this.reduceMotion = false,
     required this.createdAt,
     required this.updatedAt,
-    this.classTargets = const {},
     this.cerradoNotes = const {},
     this.watchlistIds = const [],
     this.compareTickers = const [],
@@ -34,7 +33,6 @@ final class UserProfileModel {
   final int textScale;
   final bool highContrast;
   final bool reduceMotion;
-  final Map<String, double> classTargets;
   final Map<String, int> cerradoNotes;
   final List<String> watchlistIds;
   final List<String> compareTickers;
@@ -53,7 +51,6 @@ final class UserProfileModel {
       textScale: _parseTextScale(entity.textScale),
       highContrast: entity.highContrast,
       reduceMotion: entity.reduceMotion,
-      classTargets: Map<String, double>.from(entity.classTargets),
       cerradoNotes: Map<String, int>.from(entity.cerradoNotes),
       watchlistIds: entity.watchlistIds.take(100).toList(growable: false),
       compareTickers: entity.compareTickers.take(8).toList(growable: false),
@@ -96,7 +93,6 @@ final class UserProfileModel {
       reduceMotion: map['reduceMotion'] is bool
           ? map['reduceMotion'] as bool
           : false,
-      classTargets: _parseDoubleMap(map['classTargets']),
       cerradoNotes: _parseIntMap(map['cerradoNotes']),
       watchlistIds: _parseStringList(map['watchlistIds'], maxItems: 100),
       compareTickers: _parseStringList(map['compareTickers'], maxItems: 8),
@@ -139,7 +135,6 @@ final class UserProfileModel {
       textScale: _parseTextScale(textScale),
       highContrast: highContrast,
       reduceMotion: reduceMotion,
-      classTargets: classTargets,
       cerradoNotes: cerradoNotes,
       watchlistIds: watchlistIds,
       compareTickers: compareTickers,
@@ -178,19 +173,6 @@ final class UserProfileModel {
       return DateTime.tryParse(raw)?.toUtc() ?? DateTime.now().toUtc();
     }
     return DateTime.now().toUtc();
-  }
-
-  static Map<String, double> _parseDoubleMap(Object? raw) {
-    if (raw is! Map) return const {};
-    final result = <String, double>{};
-    for (final entry in raw.entries) {
-      final key = entry.key;
-      final value = entry.value;
-      if (key is String && value is num) {
-        result[key] = value.toDouble();
-      }
-    }
-    return result;
   }
 
   static Map<String, int> _parseIntMap(Object? raw) {

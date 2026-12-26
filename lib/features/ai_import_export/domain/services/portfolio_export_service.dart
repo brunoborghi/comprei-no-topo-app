@@ -79,6 +79,8 @@ final class PortfolioExportService {
       'app': 'comprei-no-topo',
       'schemaVersion': '2.3.0',
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'targetRevision': snapshot.targetRevision,
+      'corporateEventOverrides': snapshot.corporateEventOverrides,
       'classTargets': {
         for (final entry in snapshot.classTargets.entries)
           entry.key.label: entry.value,
@@ -99,6 +101,7 @@ final class PortfolioExportService {
               'fxRate': a.fxRate,
               'balanceBrl': a.balanceBrl,
               'investedBrl': a.investedBrl,
+              'manualBalanceBrl': ?a.manualBalanceBrl,
               'dy12m': a.dy12m,
               'customProductId': a.customProductId,
               if (a.yieldCurve != null)

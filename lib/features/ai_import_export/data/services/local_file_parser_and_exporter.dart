@@ -310,6 +310,12 @@ class LocalFileParserAndExporter {
           assets: assets,
           transactions: transactions,
           customProducts: products,
+          corporateEventOverrides: [
+            for (final value
+                in (decoded['corporateEventOverrides'] as List? ?? const []))
+              Map<String, Object?>.unmodifiable(value as Map),
+          ],
+          targetRevision: decoded['targetRevision'] as int? ?? 0,
           classTargets: targets,
         ),
       );

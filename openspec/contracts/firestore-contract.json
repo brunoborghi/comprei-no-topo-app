@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "firebase": {
     "projectId": "manifest-camera-vlhpf",
     "firestoreDatabaseId": "ai-studio-compreinotopo-d38a7977-39d6-49f9-a2bb-429b57ab36c8",
@@ -7,7 +7,15 @@
     "flutterInitializationNote": "Use FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: firestoreDatabaseId) — NEVER default instance, because the provisioned database is a named Firestore database."
   },
   "apiReadLimits": { "pageSize": 250 },
-  "directReadProbe": "Fetch one extra document past each direct portfolio bound to detect incomplete results. Never emit the probe as part of the portfolio.",
+  "directReadProbe": "Financial collections are only available through the .NET API. SDK bounds only apply to non-financial data.",
+  "financialAuthority": {
+    "project": "comprei-no-topo-api",
+    "database": "(default)",
+    "writer": "API",
+    "profileFields": ["classTargets", "targetRevision", "fireTarget"],
+    "role": "server-only",
+    "jobCollections": ["jobControl", "jobSlots", "jobRuns"]
+  },
   "securityInvariants": {
     "ownerIsolation": "Every document under /users/{userId}/** MUST include ownerId == FirebaseAuth.instance.currentUser!.uid.",
     "sharedWriteRestriction": "Global collections under /system/** and /market/** are read-only for clients (allow write: if false) and writable ONLY by the .NET 10 API after verifying AdminInvestor RBAC policy.",
@@ -88,7 +96,8 @@
         "reduceMotion": { "dart": "bool", "required": false, "default": false },
         "fireTarget": { "dart": "Map<String, dynamic>", "required": false },
         "targetRevision": { "dart": "int", "required": false, "default": 0 },
-        "classTargets": { "dart": "Map<String, double>", "required": false },
+        "classTargets": { "dart": "Map<String, double>", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },
+        "targetRevision": { "dart": "int", "required": false, "sdkAccess": "denied", "authority": "financialAuthority" },
         "cerradoNotes": { "dart": "Map<String, int>", "required": false },
         "watchlistIds": { "dart": "List<String>", "required": false, "maxItems": 100 },
         "compareTickers": { "dart": "List<String>", "required": false, "maxItems": 8 },
@@ -97,6 +106,8 @@
       }
     },
     "assets": {
+      "sdkAccess": "denied",
+      "authority": "financialAuthority",
       "path": "/users/{userId}/assets/{assetId}",
       "dartEntity": "PortfolioAssetEntity",
       "fields": {
@@ -149,6 +160,8 @@
       }
     },
     "transactions": {
+      "sdkAccess": "denied",
+      "authority": "financialAuthority",
       "path": "/users/{userId}/transactions/{transactionId}",
       "dartEntity": "PortfolioTransactionEntity",
       "fields": {
@@ -171,6 +184,8 @@
       }
     },
     "customProducts": {
+      "sdkAccess": "denied",
+      "authority": "financialAuthority",
       "path": "/users/{userId}/customProducts/{productId}",
       "dartEntity": "CustomProductEntity",
       "fields": {
@@ -202,6 +217,8 @@
       }
     },
     "corporateEventOverrides": {
+      "sdkAccess": "denied",
+      "authority": "financialAuthority",
       "path": "/users/{userId}/corporateEventOverrides/{overrideId}",
       "dartEntity": "CorporateEventOverrideEntity",
       "fields": {

@@ -234,6 +234,7 @@ final class PortfolioSnapshot extends Equatable {
     this.assets = const [],
     this.transactions = const [],
     this.customProducts = const [],
+    this.corporateEventOverrides = const [],
     this.classTargets = defaultClassTargets,
     this.returnReport,
     this.consolidatedHistory = const [],
@@ -259,6 +260,7 @@ final class PortfolioSnapshot extends Equatable {
   final List<PortfolioAssetEntity> assets;
   final List<PortfolioTransactionEntity> transactions;
   final List<CustomProductEntity> customProducts;
+  final List<Map<String, Object?>> corporateEventOverrides;
   final Map<AssetClass, double> classTargets;
   final Map<String, dynamic>? returnReport;
   // The report has its own revision. Never cross-link it to the ledger's
@@ -298,6 +300,7 @@ final class PortfolioSnapshot extends Equatable {
       assets: assets ?? this.assets,
       transactions: transactions ?? this.transactions,
       customProducts: customProducts ?? this.customProducts,
+      corporateEventOverrides: corporateEventOverrides,
       classTargets: classTargets ?? this.classTargets,
       returnReport: returnReport,
       consolidatedHistory: consolidatedHistory ?? this.consolidatedHistory,
@@ -324,6 +327,7 @@ final class PortfolioSnapshot extends Equatable {
     assets,
     transactions,
     customProducts,
+    corporateEventOverrides,
     classTargets,
     returnReport,
     consolidatedHistory,

@@ -20,7 +20,9 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
@@ -91,6 +93,11 @@ abstract class RegisterModule {
   @lazySingleton
   SecurityValuationService provideSecurityValuationService() =>
       const SecurityValuationService();
+
+  @lazySingleton
+  PortfolioCommandCoordinator providePortfolioCommandCoordinator(
+    PortfolioDailyAttempts attempts,
+  ) => PortfolioCommandCoordinator(attempts, withPortfolioLock);
 
   @lazySingleton
   PortfolioValuationService providePortfolioValuationService() =>

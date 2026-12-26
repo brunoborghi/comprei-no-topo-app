@@ -1,8 +1,7 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:equatable/equatable.dart';
 
-/// Domain representation of `/users/{userId}/customProducts/{productId}` from
-/// `openspec/contracts/firestore-contract.json`.
+/// Produto da carteira autenticada ou da demonstração local.
 final class CustomProductEntity extends Equatable {
   const CustomProductEntity({
     required this.id,
@@ -34,17 +33,17 @@ final class CustomProductEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        ownerId,
-        code,
-        name,
-        category,
-        institution,
-        taxRegime,
-        curveType,
-        rateValue,
-        notes,
-        createdAt,
-        updatedAt,
-      ];
+    id,
+    ownerId,
+    code,
+    name,
+    category,
+    institution,
+    taxRegime,
+    curveType,
+    rateValue,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
 }

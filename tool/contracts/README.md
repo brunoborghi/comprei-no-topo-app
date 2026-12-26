@@ -1,4 +1,10 @@
-# Contrato do Flutter · E03
+# Contrato do Flutter · E05
+
+A E05 tem 84 combinações de verbo, caminho e política, com 59 operações v1 candidatas. As 58 da referência publicada continuam protegidas. A rota adicional `POST /api/v1/portfolio/custom-products` exige `Idempotency-Key` e `X-Expected-Revision`. A resposta contém o recibo sem assinatura. O titular é definido pelo servidor. Os cabeçalhos também passam a ser obrigatórios nas escritas versionadas após a ativação explícita da API. Uma prévia de avaliação não grava.
+
+Os produtos e ajustes integram a leitura da carteira. A classe de metas mantém `If-Match` e `targetRevision` independentes do livro. O aplicativo não utiliza o SDK para ler ou alterar dados do livro financeiro. O contrato Firestore distingue os campos privados na API de preferências, notas e alertas no banco nomeado.
+
+## Referência histórica
 
 O arquivo `contracts.runtime.json` é a captura revisada da API candidata. `published.json` guarda versão, caminhos e schemas publicados em 26/12/2026, sem os endereços variáveis dos servidores. O aplicativo de referência é o Flutter `d22897c`, publicado no Render como `ab4f184`. O inventário cobre a API .NET e os clientes Flutter Web, Android e iOS. Os agendamentos usam OIDC próprio e estão fora da sessão do investidor. Ver `openspec/changes/stage-2-01-contracts/contratos.csv` e `campos.csv`.
 

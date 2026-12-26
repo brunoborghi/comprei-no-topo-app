@@ -70,6 +70,7 @@
 "POST /api/v1/ai/market-briefing","POST /api/v1/ai/market-briefing","AllowlistedInvestor","3.0.0","false","","via alias|sem literal cliente","investidor autorizado"
 "POST /api/v1/oauth/authorize/issue","POST /api/v1/oauth/authorize/issue","AllowlistedInvestor","3.0.0","false","","lacuna YAML app|sem literal cliente","investidor autorizado"
 "POST /api/v1/oauth/token","POST /api/v1/oauth/token","no-policy","3.0.0","false","core/network/dio_client.dart","via alias","protocolo OAuth"
+"POST /api/v1/portfolio/custom-products","POST /api/v1/portfolio/custom-products","AllowlistedInvestor","","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","cadastro E05","investidor autorizado"
 "POST /api/v1/portfolio/import","POST /api/v1/portfolio/import","AllowlistedInvestor","3.0.0","true","","sem literal cliente","investidor autorizado"
 "POST /api/v1/portfolio/imports/{id}","POST /api/v1/portfolio/imports/{id}","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "POST /api/v1/portfolio/reconcile","POST /api/v1/portfolio/reconcile","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"

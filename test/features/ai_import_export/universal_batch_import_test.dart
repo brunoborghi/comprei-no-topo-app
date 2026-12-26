@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -368,6 +369,7 @@ void main() {
         const ImportDeduplicationService(),
         _MockRecordTransactionUseCase(),
         _MockPortfolioRepository(),
+        PortfolioCommandCoordinator(),
       );
       bloc.add(
         SmartImportFileSelected(
@@ -463,6 +465,9 @@ void main() {
           );
 
           final chunkSizes = <int>[];
+          final queue = PortfolioCommandCoordinator();
+          final history = <String>[];
+          Future<void>? waiting;
           late final SmartImportBloc bloc;
           when(() => portfolioRepo.importProgress('uid-1', any())).thenAnswer(
             (_) async => resume ? const ImportCheckpoint(850, 800, 0, 2) : null,
@@ -484,6 +489,12 @@ void main() {
             expect(window.total, 850);
             expect(window.id.startsWith('r7_'), !resume);
             chunkSizes.add(txs.length);
+            history.add('lote ${window.index}');
+            waiting ??= queue.run('uid-1', () async {
+              history.add('próximo comando');
+            });
+            await Future<void>.delayed(Duration.zero);
+            expect(history, isNot(contains('próximo comando')));
             if (stop) {
               bloc.add(const SmartImportStopRequested());
               await Future<void>.delayed(Duration.zero);
@@ -505,6 +516,7 @@ void main() {
             const ImportDeduplicationService(),
             recordUc,
             portfolioRepo,
+            queue,
           );
 
           bloc.add(
@@ -553,6 +565,8 @@ void main() {
             ),
           );
 
+          await waiting;
+          expect(history.last, 'próximo comando');
           expect(
             chunkSizes,
             stop

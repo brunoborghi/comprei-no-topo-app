@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -78,7 +79,11 @@ void main() {
       final updated = valuation.applyLiveQuotes(
         assets: [btc],
         quotes: const {
-          'BTC': QuoteUpdateInput(price: 50000.0, changePct: -2.0, currency: 'USD'),
+          'BTC': QuoteUpdateInput(
+            price: 50000.0,
+            changePct: -2.0,
+            currency: 'USD',
+          ),
         },
         usdBrlRate: 5.50,
       );
@@ -99,11 +104,41 @@ void main() {
 
       final snapshot = PortfolioSnapshot(
         assets: [
-          _asset(ticker: 'B3SA3', assetClass: AssetClass.acoesBr, quantity: 100, avgPrice: 10, investedBrl: 1000),
-          _asset(ticker: 'ROXO34', assetClass: AssetClass.bdrs, quantity: 1, avgPrice: 6.10, investedBrl: 6.10),
-          _asset(ticker: 'BTC', assetClass: AssetClass.cripto, quantity: 0.00028692, avgPrice: 352397.87, investedBrl: 101.11),
-          _asset(ticker: 'RDB-NU-CLT', assetClass: AssetClass.rendaFixa, quantity: 1000, avgPrice: 1, investedBrl: 1000),
-          _asset(ticker: 'PREV-IFM-B3', assetClass: AssetClass.previdenciaOutros, quantity: 76, avgPrice: 829, investedBrl: 63007.54),
+          _asset(
+            ticker: 'B3SA3',
+            assetClass: AssetClass.acoesBr,
+            quantity: 100,
+            avgPrice: 10,
+            investedBrl: 1000,
+          ),
+          _asset(
+            ticker: 'ROXO34',
+            assetClass: AssetClass.bdrs,
+            quantity: 1,
+            avgPrice: 6.10,
+            investedBrl: 6.10,
+          ),
+          _asset(
+            ticker: 'BTC',
+            assetClass: AssetClass.cripto,
+            quantity: 0.00028692,
+            avgPrice: 352397.87,
+            investedBrl: 101.11,
+          ),
+          _asset(
+            ticker: 'RDB-NU-CLT',
+            assetClass: AssetClass.rendaFixa,
+            quantity: 1000,
+            avgPrice: 1,
+            investedBrl: 1000,
+          ),
+          _asset(
+            ticker: 'PREV-IFM-B3',
+            assetClass: AssetClass.previdenciaOutros,
+            quantity: 76,
+            avgPrice: 829,
+            investedBrl: 63007.54,
+          ),
         ],
       );
 
@@ -121,7 +156,8 @@ void main() {
         return Success(
           MarketQuotesBatchEntity(
             quotes: {
-              'B3SA3': LiveQuoteEntity(clock:const {'operational':true},
+              'B3SA3': LiveQuoteEntity(
+                clock: const {'operational': true},
                 ticker: 'B3SA3',
                 price: 12.50,
                 changePct: 1.8,
@@ -129,7 +165,8 @@ void main() {
                 source: 'yahoo',
                 updatedAt: DateTime.utc(2026, 12, 20),
               ),
-              'ROXO34': LiveQuoteEntity(clock:const {'operational':true},
+              'ROXO34': LiveQuoteEntity(
+                clock: const {'operational': true},
                 ticker: 'ROXO34',
                 price: 12.22,
                 changePct: 2.1,
@@ -145,7 +182,14 @@ void main() {
         );
       });
 
-      final bloc = PortfolioBloc(repo, quotes, valuation, recordUc, targetsUc);
+      final bloc = PortfolioBloc(
+        repo,
+        quotes,
+        valuation,
+        recordUc,
+        targetsUc,
+        PortfolioCommandCoordinator(),
+      );
       bloc.add(
         const PortfolioSubscriptionRequested(
           ownerId: 'uid-1',
@@ -162,7 +206,9 @@ void main() {
       expect(requested, isNot(contains('RDB-NU-CLT')));
       expect(requested, isNot(contains('PREV-IFM-B3')));
 
-      final b3 = bloc.state.snapshot.assets.firstWhere((a) => a.ticker == 'B3SA3');
+      final b3 = bloc.state.snapshot.assets.firstWhere(
+        (a) => a.ticker == 'B3SA3',
+      );
       expect(b3.currentPrice, 12.50);
       expect(b3.personalReturnPct, closeTo(25.0, 0.01));
 

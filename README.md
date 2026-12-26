@@ -2,7 +2,7 @@
 
 Aplicativo multiplataforma **Comprei no Topo** (Android, iOS e Web Responsivo), conectado à API `.NET 10` no Google Cloud Run (`comprei-no-topo-api`) e ao Firebase Auth / Firestore (`manifest-camera-vlhpf`).
 
-[Instruções de arquitetura e design](docs/arquitetura-e-design.md) · [Entrega e validação](tool/contracts/README.md)
+[Instruções de arquitetura e design](docs/arquitetura-e-design.md) · [Autoridade financeira da E05](docs/e05-autoridade.md) · [Entrega e validação](tool/contracts/README.md)
 
 ## Execução Local
 

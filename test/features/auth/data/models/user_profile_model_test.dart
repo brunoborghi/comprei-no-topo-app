@@ -36,7 +36,10 @@ void main() {
       expect(entity.textScale, 100);
       expect(entity.highContrast, isFalse);
       expect(entity.reduceMotion, isFalse);
-      expect(entity.classTargets, {'Ações BR': 40.0, 'FIIs': 30.5});
+      expect(
+        model.toFirestore(isCreate: false),
+        isNot(contains('classTargets')),
+      );
       expect(entity.cerradoNotes, {'WEGE3': 14});
       expect(entity.watchlistIds, ['ITUB4', 'NVDA']);
       expect(entity.compareTickers, ['WEGE3', 'ITUB4']);
@@ -61,7 +64,6 @@ void main() {
         expect(model.textScale, 100);
         expect(model.highContrast, isFalse);
         expect(model.reduceMotion, isFalse);
-        expect(model.classTargets, isEmpty);
         expect(model.watchlistIds, isEmpty);
 
         final entity = model.toEntity();

@@ -1056,6 +1056,37 @@ paths:
         '400': { description: Identificador inválido }
         '410': { description: Janela de recuperação encerrada }
 
+  /api/v1/portfolio/custom-products:
+    post:
+      operationId: createCustomProductV1
+      x-policy: AllowlistedInvestor
+      tags: [Carteira]
+      summary: Cadastrar produto do titular autenticado com recibo
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { name: X-Expected-Revision, in: header, required: true, schema: { type: integer, minimum: 0, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCustomProduct' }
+      responses:
+        '200':
+          description: Produto criado ou tentativa já confirmada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receipt]
+                properties:
+                  receipt: { $ref: '#/components/schemas/OperationReceipt' }
+        '400': { description: Produto ou cabeçalhos inválidos }
+        '401': { description: Autenticação necessária }
+        '403': { description: Escopo ou conta sem acesso }
+        '409': { description: Revisão alterada, chave divergente ou código já utilizado }
+        '410': { description: Recibo expirado }
+        '503': { description: Cadastro pausado ou indisponível }
+
   /api/v1/portfolio/transactions:
     post:
       operationId: addPortfolioTransactionV1
@@ -1064,7 +1095,9 @@ paths:
         - { in: header, name: X-Expected-Revision, required: false, schema: { type: integer, minimum: 0 } }
       tags: [Carteira]
       summary: Registra uma nova transação e reconsolida posição e preço médio no Firestore
+      x-versioned-write: Os dois cabeçalhos são obrigatórios após o corte em escritas efetivas. Uma repetição confirmada pode devolver somente o recibo.
       responses:
+        '428': { description: Faltam os cabeçalhos de escrita versionada após o corte }
         '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Tentativa repetida sem novo efeito
@@ -1098,7 +1131,9 @@ paths:
           in: path
           required: true
           schema: { type: string }
+      x-versioned-write: Os dois cabeçalhos são obrigatórios após o corte em escritas efetivas. Uma repetição confirmada pode devolver somente o recibo.
       responses:
+        '428': { description: Faltam os cabeçalhos de escrita versionada após o corte }
         '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Remoção confirmada ou recibo da repetição
@@ -1200,7 +1235,12 @@ paths:
       operationId: importPortfolioTransactionsV1
       tags: [Carteira]
       summary: Importa transações em lote com deduplicação determinística e reconsolidação
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { name: X-Expected-Revision, in: header, required: false, schema: { type: integer, minimum: 0, format: int64 } }
+      x-versioned-write: Os dois cabeçalhos são obrigatórios após o corte em escritas efetivas. Uma repetição confirmada pode devolver somente o recibo.
       responses:
+        '428': { description: Faltam os cabeçalhos de escrita versionada após o corte }
         '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Resumo de importados, duplicados ignorados e ativos consolidados
@@ -1291,7 +1331,12 @@ paths:
       operationId: reconcilePortfolioV1
       x-policy: AllowlistedInvestor
       summary: Reconstruir posições e histórico do titular
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { name: X-Expected-Revision, in: header, required: false, schema: { type: integer, minimum: 0, format: int64 } }
+      x-versioned-write: Os dois cabeçalhos são obrigatórios após o corte em escritas efetivas. Uma repetição confirmada pode devolver somente o recibo.
       responses:
+        '428': { description: Faltam os cabeçalhos de escrita versionada após o corte }
         '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Totais após reconciliação
@@ -1300,6 +1345,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  receipt: { $ref: '#/components/schemas/OperationReceipt' }
                   consolidatedAssetsCount: { type: integer }
                   monthlyHistoryPoints: { type: integer }
                   totalBalanceBrl: { type: number, x-unit: BRL }
@@ -1312,6 +1358,8 @@ paths:
       x-policy: AllowlistedInvestor
       summary: Atualizar a avaliação de um ativo
       parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' } }
+        - { name: X-Expected-Revision, in: header, required: false, schema: { type: integer, minimum: 0, format: int64 } }
         - { name: preview, in: query, schema: { type: boolean, default: false }, description: Calcula sem gravar }
         - { name: expected, in: query, schema: { type: integer, minimum: 0 }, description: Versão atual obrigatória para restaurar }
         - { name: restore, in: query, schema: { type: integer, minimum: 0 }, description: Versão anterior dos parâmetros }
@@ -1322,7 +1370,9 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/UpdateAssetValuationRequest' }
+      x-versioned-write: Os dois cabeçalhos são obrigatórios após o corte em escritas efetivas. Uma repetição confirmada pode devolver somente o recibo.
       responses:
+        '428': { description: Faltam os cabeçalhos de escrita versionada após o corte }
         '409': { description: Cobertura incompleta ou revisão incompatível. Atualize a carteira e reconcilie se necessário. }
         '200':
           description: Avaliação atualizada
@@ -1331,6 +1381,7 @@ paths:
               schema:
                 type: object
                 properties:
+                  receipt: { $ref: '#/components/schemas/OperationReceipt' }
                   updated: { type: boolean }
                   asset: { $ref: '#/components/schemas/PortfolioAsset' }
         '400': { description: Avaliação inválida }
@@ -3100,12 +3151,26 @@ components:
       required: [receipt]
       properties:
         receipt: { $ref: '#/components/schemas/OperationReceipt' }
+    CreateCustomProduct:
+      type: object
+      additionalProperties: false
+      required: [id, code, name, category, institution, curveType, rateValue]
+      properties:
+        id: { type: string, pattern: '^(?!__.*__$)[A-Za-z0-9_-]{1,64}$' }
+        code: { type: string, minLength: 2, maxLength: 24 }
+        name: { type: string, minLength: 2, maxLength: 120 }
+        category: { type: string, minLength: 2, maxLength: 48 }
+        institution: { type: string, minLength: 1, maxLength: 80 }
+        taxRegime: { type: [string, 'null'], maxLength: 32 }
+        curveType: { type: string, enum: [prefixado, pct_cdi, ipca_plus, cdi_plus] }
+        rateValue: { type: number, minimum: 0, maximum: 500, x-unit: percent }
+        notes: { type: [string, 'null'], maxLength: 280 }
     OperationReceipt:
       type: object
       required: [operationId, action, status, recordedAt, expiresAt]
       properties:
         operationId: { type: string }
-        action: { type: string, enum: [add, delete, cancel] }
+        action: { type: string, enum: [add, delete, cancel, custom-product, import, reconcile, valuation] }
         status: { type: string, enum: [confirmed, cancelled] }
         transactionId: { type: [string, 'null'] }
         revision: { type: [integer, 'null'] }

@@ -1,7 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -15,8 +14,6 @@ class _Dio extends Mock implements Dio {}
 class _Api extends Mock implements PortfolioApiDataSource {}
 
 class _Local extends Mock implements PortfolioLocalDataSource {}
-
-class _Remote extends Mock implements PortfolioRemoteDataSource {}
 
 final now = DateTime.utc(2026, 12, 23);
 PortfolioTransactionEntity transaction(String id) => PortfolioTransactionEntity(
@@ -53,10 +50,18 @@ void main() {
         options: any(named: 'options'),
       ),
     ).thenAnswer(
-      (_) async => Response(
+      (call) async => Response(
         requestOptions: RequestOptions(path: '/api/v1/portfolio/transactions'),
         statusCode: 201,
         data: {
+          'receipt': {
+            'operationId': (call.namedArguments[#options] as Options)
+                .headers!['Idempotency-Key'],
+            'status': 'confirmed',
+            'action': 'add',
+            'revision': 6,
+            'transactionId': 'server-id',
+          },
           'transaction': {
             'id': 'server-id',
             'ownerId': 'fixture',
@@ -71,8 +76,33 @@ void main() {
         },
       ),
     );
-    final result = await PortfolioApiDataSourceImpl(dio)
-        .addTransaction(transaction('local-id'));
+    when(
+      () => dio.get<Map<String, dynamic>>(
+        '/api/v1/portfolio',
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: ''),
+        data: {
+          'ownerId': 'fixture',
+          'assets': [],
+          'transactions': [],
+          'coverage': {
+            'complete': true,
+            'rejected': 0,
+            'status': 'current',
+            'revision': 5,
+            'projectionRevision': 5,
+            'assetCount': 0,
+            'transactionCount': 0,
+          },
+        },
+      ),
+    );
+    final client = PortfolioApiDataSourceImpl(dio);
+    await client.fetchPortfolio(ownerId: 'fixture');
+    final result = await client.addTransaction(transaction('local-id'));
     expect(result.id, 'server-id');
     final options =
         verify(
@@ -89,13 +119,12 @@ void main() {
   test('201 followed by a failed GET is a confirmed write with refresh required; no local cross-account cache', () async {
     final api = _Api();
     final local = _Local();
-    final remote = _Remote();
     final input = transaction('local');
     final confirmed = transaction('server');
     when(() => api.addTransaction(input)).thenAnswer((_) async => confirmed);
     when(() => api.fetchPortfolio(ownerId: 'fixture'))
         .thenThrow(StateError('offline'));
-    final repository = PortfolioRepositoryImpl(local, remote, api);
+    final repository = PortfolioRepositoryImpl(local, api);
     final result = await repository.saveTransactionAndAssets(
       ownerId: 'fixture',
       isAuthenticated: true,
@@ -112,13 +141,12 @@ void main() {
   test('undo removes the server ID through API and reads the current portfolio instead of overwriting the previous snapshot', () async {
     final api = _Api();
     final local = _Local();
-    final remote = _Remote();
     when(() => api.deleteTransaction('server', ownerId: 'fixture'))
         .thenAnswer((_) async {});
     final after = PortfolioSnapshot(transactions: [transaction('other')]);
     when(() => api.fetchPortfolio(ownerId: 'fixture'))
         .thenAnswer((_) async => after);
-    final repository = PortfolioRepositoryImpl(local, remote, api);
+    final repository = PortfolioRepositoryImpl(local, api);
     final result = await repository.restoreSnapshot(
       ownerId: 'fixture',
       isAuthenticated: true,

@@ -1,11 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
-/// Firestore + JSON DTO for `/users/{userId}/transactions/{transactionId}`
-/// aligned 1:1 with `openspec/contracts/firestore-contract.json`.
+/// JSON da demonstração local e dos arquivos importados.
 final class PortfolioTransactionModel {
   const PortfolioTransactionModel({
     required this.id,
@@ -67,13 +65,6 @@ final class PortfolioTransactionModel {
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
     );
-  }
-
-  factory PortfolioTransactionModel.fromFirestore(
-    Map<String, dynamic> map, {
-    required String documentId,
-  }) {
-    return PortfolioTransactionModel._fromMap(map, id: documentId);
   }
 
   factory PortfolioTransactionModel.fromJson(Map<String, dynamic> map) {
@@ -141,29 +132,6 @@ final class PortfolioTransactionModel {
     );
   }
 
-  Map<String, dynamic> toFirestore({required bool isCreate}) {
-    return <String, dynamic>{
-      'ownerId': _clamp(ownerId, 128),
-      'date': _clamp(date, 10),
-      'group': group,
-      'type': type,
-      if (ticker != null && ticker!.isNotEmpty) 'ticker': _clamp(ticker!, 24),
-      'assetClass': _clamp(assetClass, 32),
-      'quantity': ?quantity,
-      'unitPrice': ?unitPrice,
-      'totalBrl': totalBrl,
-      'feesBrl': feesBrl,
-      'status': _clamp(status, 24),
-      'notes': _clamp(notes, 280),
-      if (customProductId != null && customProductId!.isNotEmpty)
-        'customProductId': _clamp(customProductId!, 64),
-      if (yieldCurve != null)
-        'yieldCurve': PortfolioAssetModel.yieldCurveToMap(yieldCurve!),
-      if (isCreate) 'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
-  }
-
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'ownerId': ownerId,
@@ -226,7 +194,6 @@ final class PortfolioTransactionModel {
   }
 
   static DateTime _parseDate(Object? raw) {
-    if (raw is Timestamp) return raw.toDate().toUtc();
     if (raw is DateTime) return raw.toUtc();
     if (raw is String) {
       return DateTime.tryParse(raw)?.toUtc() ?? DateTime.now().toUtc();
