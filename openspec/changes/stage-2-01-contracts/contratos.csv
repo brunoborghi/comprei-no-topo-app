@@ -48,7 +48,7 @@
 "GET /api/v1/portfolio/fundamentals","GET /api/v1/portfolio/fundamentals","AllowlistedInvestor","3.0.0","true","","sem literal cliente","investidor autorizado"
 "GET /api/v1/portfolio/imports/{id}","GET /api/v1/portfolio/imports/{id}","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "GET /api/v1/portfolio/income-evidence","GET /api/v1/portfolio/income-evidence","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
-"GET /api/v1/portfolio/ledger","GET /api/v1/portfolio/ledger","AllowlistedInvestor","3.0.0","true","features/dividends/presentation/pages/ledger_panel.dart","direta","investidor autorizado"
+"GET /api/v1/portfolio/ledger","GET /api/v1/portfolio/ledger","AllowlistedInvestor","3.0.0","true","features/dividends/data/repositories/dio_ledger_repository.dart","direta","investidor autorizado"
 "GET /api/v1/portfolio/operations/{operationId}","GET /api/v1/portfolio/operations/{operationId}","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_operations.dart","direta","investidor autorizado"
 "GET /api/v1/portfolio/reset/{id}","GET /api/v1/portfolio/reset/{id}","AllowlistedInvestor","3.0.0","true","features/portfolio/data/datasources/portfolio_api_datasource.dart","direta","investidor autorizado"
 "GET /api/v1/portfolio/tax-report","GET /api/v1/portfolio/tax-report","AllowlistedInvestor","3.0.0","true","features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart","direta","investidor autorizado"

@@ -184,7 +184,7 @@
       "/api/ai/market-briefing",
       "/api/ai/status"
     ],
-    "features/dividends/presentation/pages/ledger_panel.dart": [
+    "features/dividends/data/repositories/dio_ledger_repository.dart": [
       "/api/v1/portfolio/ledger"
     ],
     "features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart": [

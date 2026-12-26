@@ -4,7 +4,7 @@
 - [x] Comprovar que abrir o mercado não consulta o status de arquivos.
 - [x] Verificar autorização anterior a 410 nas cinco entradas e preservar as leituras.
 - [x] Conferir a leitura do histórico de proventos e as escolhas anteriores à retirada.
-- [ ] Conferir contratos, oito famílias históricas e suítes completas na validação conjunta.
+- [x] Conferir contratos, oito famílias históricas e suítes completas na validação conjunta.
 - [x] Registrar a ordem obrigatória de publicação e seus critérios no procedimento da API. A evidência da execução em produção fica no plano integrado.
 
 ## Evidência local

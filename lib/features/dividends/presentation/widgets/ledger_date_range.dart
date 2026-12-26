@@ -43,13 +43,6 @@ class LedgerDateRange extends StatelessWidget {
     return errors;
   }
 
-  static Map<String, String> requestFilters(Map<String, String> applied) => {
-    for (final entry in applied.entries)
-      entry.key: labels.containsKey(entry.key)
-          ? entry.value.split('/').reversed.join('-')
-          : entry.value,
-  };
-
   static Map<String, String> month(DateTime date) => {
     'from': format(DateTime(date.year, date.month)),
     'to': format(DateTime(date.year, date.month + 1, 0)),
