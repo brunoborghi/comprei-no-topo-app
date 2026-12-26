@@ -3,13 +3,6 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
-import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
-import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
@@ -24,12 +17,6 @@ class _MockDio extends Mock implements Dio {}
 
 class _MockPortfolioBloc extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
-
-class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
-    implements AuthBloc {}
-
-class _MockMarketIntelligenceCubit extends MockCubit<MarketIntelligenceState>
-    implements MarketIntelligenceCubit {}
 
 void main() {
   const preview =
@@ -323,97 +310,5 @@ void main() {
         ).called(1);
       },
     );
-  });
-
-  group('DumpsHubTab RBAC visibility', () {
-    AuthState buildAuthState({required bool isAdmin}) => AuthState(
-      status: AuthStatus.authenticated,
-      session: AuthSessionEntity(
-        mode: AuthSessionMode.authenticated,
-        profile: UserProfileEntity.guest(),
-        backendAuth: CntAuthMe(
-          uid: 'u1',
-          email: isAdmin ? 'admin@test.com' : 'user@test.com',
-          name: isAdmin ? 'Admin' : 'User',
-          authProvider: 'firebase_oidc',
-          serverRuntime: 'dotnet-10',
-          serverVersion: '3.0.0',
-          scalarUrl: '/scalar',
-          roles: isAdmin ? const ['investor', 'admin'] : const ['investor'],
-          isAdmin: isAdmin,
-        ),
-      ),
-    );
-
-    testWidgets('hides admin upload and refresh buttons for regular investor', (
-      tester,
-    ) async {
-      final authBloc = _MockAuthBloc();
-      final intelCubit = _MockMarketIntelligenceCubit();
-      when(() => authBloc.state).thenReturn(buildAuthState(isAdmin: false));
-      when(() => intelCubit.state).thenReturn(const MarketIntelligenceState());
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: CntTheme.dark(),
-          home: Scaffold(
-            body: MultiBlocProvider(
-              providers: [
-                BlocProvider<AuthBloc>.value(value: authBloc),
-                BlocProvider<MarketIntelligenceCubit>.value(value: intelCubit),
-              ],
-              child: const SingleChildScrollView(child: DumpsHubTab()),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byKey(const Key('admin_upload_dump_button')), findsNothing);
-      expect(
-        find.byKey(const Key('admin_refresh_snapshots_button')),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('admin_restricted_notice')), findsOneWidget);
-    });
-
-    testWidgets('shows admin upload and refresh buttons when isAdmin is true', (
-      tester,
-    ) async {
-      final authBloc = _MockAuthBloc();
-      final intelCubit = _MockMarketIntelligenceCubit();
-      when(() => authBloc.state).thenReturn(buildAuthState(isAdmin: true));
-      when(() => intelCubit.state).thenReturn(const MarketIntelligenceState());
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: CntTheme.dark(),
-          home: Scaffold(
-            body: MultiBlocProvider(
-              providers: [
-                BlocProvider<AuthBloc>.value(value: authBloc),
-                BlocProvider<MarketIntelligenceCubit>.value(value: intelCubit),
-              ],
-              child: const SingleChildScrollView(child: DumpsHubTab()),
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byKey(const Key('admin_upload_dump_button')), findsOneWidget);
-      expect(
-        find.byKey(const Key('admin_refresh_snapshots_button')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('admin_restricted_notice')), findsNothing);
-      final refresh = find.byKey(const Key('admin_refresh_snapshots_button'));
-      await tester.ensureVisible(refresh);
-      await tester.tap(refresh);
-      await tester.pumpAndSettle();
-      expect(find.text('Confirmar atualização'), findsOneWidget);
-      await tester.tap(find.text('Cancelar'));
-      await tester.pumpAndSettle();
-      expect(find.text('Confirmar atualização'), findsNothing);
-      verifyNever(() => intelCubit.refreshAdminSnapshots());
-    });
   });
 }

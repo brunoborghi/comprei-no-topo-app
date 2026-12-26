@@ -330,7 +330,7 @@ final class PriceAlertEntity extends Equatable {
 }
 
 // ---------------------------------------------------------------------------
-// Dados de Mercado — Acessos Públicos Gov.BR, Dumps .jsonl.zip & CVM 10 Anos
+// Dados de Mercado — Acessos Públicos Gov.BR & CVM 10 Anos
 // ---------------------------------------------------------------------------
 
 final class MacroCurrentRatesEntity extends Equatable {
@@ -816,104 +816,5 @@ final class CvmFinancialsEntity extends Equatable {
     balances,
     cashFlows,
     documents,
-  ];
-}
-
-final class DumpDatasetMetaEntity extends Equatable {
-  const DumpDatasetMetaEntity({
-    required this.key,
-    required this.label,
-    required this.description,
-    required this.expectedFilePrefix,
-    required this.loaded,
-    this.fileName,
-    this.ingestedAt,
-    required this.recordCount,
-    required this.tickersIndexed,
-    required this.bytesStored,
-  });
-
-  final String key;
-  final String label;
-  final String description;
-  final String expectedFilePrefix;
-  final bool loaded;
-  final String? fileName;
-  final String? ingestedAt;
-  final int recordCount;
-  final int tickersIndexed;
-  final int bytesStored;
-
-  @override
-  List<Object?> get props => [
-    key,
-    label,
-    description,
-    expectedFilePrefix,
-    loaded,
-    fileName,
-    ingestedAt,
-    recordCount,
-    tickersIndexed,
-    bytesStored,
-  ];
-}
-
-final class DumpStatusSummaryEntity extends Equatable {
-  const DumpStatusSummaryEntity({
-    required this.dadosDeMercadoConfigured,
-    required this.loadedCount,
-    required this.totalSupported,
-    required this.totalRecordsIndexed,
-    required this.updatedAt,
-    required this.datasets,
-  });
-
-  final bool dadosDeMercadoConfigured;
-  final int loadedCount;
-  final int totalSupported;
-  final int totalRecordsIndexed;
-  final String updatedAt;
-  final List<DumpDatasetMetaEntity> datasets;
-
-  @override
-  List<Object?> get props => [
-    dadosDeMercadoConfigured,
-    loadedCount,
-    totalSupported,
-    totalRecordsIndexed,
-    updatedAt,
-    datasets,
-  ];
-}
-
-final class DumpIngestResultEntity extends Equatable {
-  const DumpIngestResultEntity({
-    required this.ok,
-    required this.fileName,
-    required this.dataset,
-    required this.recordCount,
-    required this.tickersIndexed,
-    required this.bytesStored,
-    required this.status,
-  });
-
-  final bool ok;
-  final String fileName;
-  final String dataset;
-  final int recordCount;
-  final int tickersIndexed;
-  final int bytesStored;
-  final DumpStatusSummaryEntity status;
-
-  @override
-  List<Object?> get props => [
-    ok,
-    fileName,
-    dataset,
-    recordCount,
-    tickersIndexed,
-    bytesStored,
-    status,
   ];
 }

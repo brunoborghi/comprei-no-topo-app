@@ -149,7 +149,7 @@ enum AppDestination {
     path: '/admin',
     label: 'Administração',
     mobileLabel: 'Admin',
-    subtitle: 'Fontes de dados, cópias de segurança e status dos serviços',
+    subtitle: 'Disponibilidade da API e perfil de acesso',
     group: AppNavGroup.administracao,
     icon: LucideIcons.shield,
     isMobilePrimary: false,

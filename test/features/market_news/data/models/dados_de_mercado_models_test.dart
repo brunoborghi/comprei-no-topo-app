@@ -3,54 +3,6 @@ import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_me
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('DumpStatusSummaryModel.fromJson', () {
-    test('normalizes legacy field names and missing numeric fields safely', () {
-      final summary = DumpStatusSummaryModel.fromJson({
-        'dadosDeMercadoConfigured': false,
-        'loadedDumpsCount': 2,
-        'totalDatasets': 8,
-        'totalRecords': 14250,
-        'datasets': [
-          {
-            'key': 'financial-statements-10y',
-            'label': 'Demonstrativos CVM 10a',
-            'loaded': true,
-            'fileName': 'financial-statements-10y.jsonl.zip',
-            'recordCount': 12000,
-            'tickersIndexed': 420,
-          },
-          {
-            'key': 'macro-indicators-10y',
-            'loaded': false,
-            // missing numeric fields should default to 0
-          },
-        ],
-      });
-
-      expect(summary.loadedCount, 2);
-      expect(summary.totalSupported, 8);
-      expect(summary.totalRecordsIndexed, 14250);
-      expect(summary.datasets.length, 2);
-      expect(summary.datasets[0].recordCount, 12000);
-      expect(summary.datasets[1].recordCount, 0);
-      expect(summary.datasets[1].tickersIndexed, 0);
-      expect(summary.datasets[1].bytesStored, 0);
-    });
-
-    test('computes fallback totals from datasets when top-level counts are absent', () {
-      final summary = DumpStatusSummaryModel.fromJson({
-        'datasets': [
-          {'key': 'quotes-5y', 'loaded': true, 'recordCount': 300},
-          {'key': 'dividends-5y', 'loaded': false, 'recordCount': 0},
-        ],
-      });
-
-      expect(summary.loadedCount, 1);
-      expect(summary.totalSupported, 2);
-      expect(summary.totalRecordsIndexed, 300);
-    });
-  });
-
   group('MacroSnapshotModel.fromJson', () {
     test('parses BCB SGS rates, Focus table, and ETTJ yield curves defensively', () {
       final macro = MacroSnapshotModel.fromJson({

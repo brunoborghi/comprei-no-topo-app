@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -69,16 +67,6 @@ abstract interface class MarketRemoteDataSource {
     CancelToken? cancelToken,
   });
 
-  Future<DumpStatusSummaryEntity> getDumpStatus({CancelToken? cancelToken});
-
-  Future<DumpIngestResultEntity> uploadDumpBytes({
-    required String fileName,
-    required Uint8List bytes,
-    String? datasetType,
-    CancelToken? cancelToken,
-  });
-
-  Future<bool> refreshAdminSnapshots({CancelToken? cancelToken});
 }
 
 @LazySingleton(as: MarketRemoteDataSource)
@@ -330,60 +318,5 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
       if (e.response?.statusCode == 404) return null;
       rethrow;
     }
-  }
-
-  @override
-  Future<DumpStatusSummaryEntity> getDumpStatus({
-    CancelToken? cancelToken,
-  }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/dumps/status',
-      cancelToken: cancelToken,
-    );
-    return DumpStatusSummaryModel.fromJson(
-      response.data ?? const <String, dynamic>{},
-    );
-  }
-
-  @override
-  Future<DumpIngestResultEntity> uploadDumpBytes({
-    required String fileName,
-    required Uint8List bytes,
-    String? datasetType,
-    CancelToken? cancelToken,
-  }) async {
-    final headers = <String, dynamic>{
-      'Content-Type': 'application/octet-stream',
-      'x-file-name': fileName,
-      if (datasetType != null && datasetType.trim().isNotEmpty)
-        'x-dataset-type': datasetType.trim(),
-    };
-
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/api/v1/admin/market/dumps/ingest',
-      data: Stream<List<int>>.fromIterable([bytes]),
-      options: Options(
-        headers: headers,
-        contentType: 'application/octet-stream',
-        sendTimeout: const Duration(seconds: 60),
-        receiveTimeout: const Duration(seconds: 60),
-      ),
-      cancelToken: cancelToken,
-    );
-
-    return DumpIngestResultModel.fromJson(
-      response.data ?? const <String, dynamic>{},
-      fallbackFileName: fileName,
-      fallbackDatasetType: datasetType,
-    );
-  }
-
-  @override
-  Future<bool> refreshAdminSnapshots({CancelToken? cancelToken}) async {
-    final response = await _dio.post<Map<String, dynamic>>(
-      '/api/v1/admin/market/snapshots/refresh',
-      cancelToken: cancelToken,
-    );
-    return response.data?['refreshed'] == true;
   }
 }

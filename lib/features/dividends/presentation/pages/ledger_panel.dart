@@ -11,29 +11,27 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'dart:convert';
+import 'dart:async';
 
-import 'package:dio/dio.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-typedef LedgerData = Map<String, dynamic>;
+import '../../domain/entities/ledger.dart';
+import '../bloc/ledger_bloc.dart';
 
 class LedgerPanel extends StatefulWidget {
   const LedgerPanel({
     super.key,
-    required this.dio,
+    required this.createBloc,
     required this.initialView,
-    required this.masked,
     this.year,
     this.month,
     this.instrument,
     this.compact = false,
   });
-  final Dio dio;
-  final String initialView;
-  final bool masked;
+  final LedgerBloc Function() createBloc;
+  final LedgerView initialView;
   final bool compact;
   final int? year, month;
   final String? instrument;
@@ -51,22 +49,46 @@ class _LauncherState extends State<LedgerPanel> {
     if (widget.initialView != oldWidget.initialView ||
         widget.year != oldWidget.year ||
         widget.month != oldWidget.month ||
-        widget.instrument != oldWidget.instrument ||
-        widget.dio != oldWidget.dio) {
+        widget.instrument != oldWidget.instrument) {
       session = _HistorySession(widget);
     }
   }
 
+  LedgerBloc? _panel;
+
+  Future<void> open() async {
+    if (_panel != null) return;
+    final bloc = _panel = widget.createBloc();
+    try {
+      await showCntRightDrawer<void>(
+        context: context,
+        useCardSurface: true,
+        title: 'Histórico da carteira',
+        subtitle: 'Movimentos, renda e direitos têm consultas separadas. Os filtros daqui não alteram o extrato.',
+        width: 700,
+        body: BlocProvider.value(
+          value: bloc,
+          child: _History(session: session),
+        ),
+      );
+    } finally {
+      if (identical(_panel, bloc)) {
+        _panel = null;
+        await bloc.close();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    final bloc = _panel;
+    _panel = null;
+    if (bloc != null) unawaited(bloc.close());
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    void open() => showCntRightDrawer<void>(
-      context: context,
-      useCardSurface: true,
-      title: 'Histórico da carteira',
-      subtitle: 'Movimentos, renda e direitos têm consultas separadas. Os filtros daqui não alteram o extrato.',
-      width: 700,
-      body: _History(panel: widget, session: session),
-    );
     const icon = Icon(LucideIcons.history, size: 17);
     return widget.compact
         ? IconButton(
@@ -83,7 +105,7 @@ class _LauncherState extends State<LedgerPanel> {
 }
 
 class _HistorySession {
-  _HistorySession(LedgerPanel panel) : view = panel.initialView {
+  _HistorySession(LedgerPanel panel) : view = panel.initialView.name {
     if (panel.year case final year?) {
       if (panel.month case final month?) {
         filters.addAll(LedgerDateRange.month(DateTime(year, month)));
@@ -103,9 +125,8 @@ class _HistorySession {
 }
 
 class _History extends StatefulWidget {
-  const _History({required this.panel, required this.session});
+  const _History({required this.session});
   final _HistorySession session;
-  final LedgerPanel panel;
   @override
   State<_History> createState() => _LedgerPanelState();
 }
@@ -114,7 +135,6 @@ class _LedgerPanelState extends State<_History> {
   String get view => widget.session.view;
   late final search = TextEditingController(text: widget.session.query);
   Map<String, String> get filters => widget.session.filters;
-  final history = <String?>[];
   bool monthly = false;
   static const labels = {
     ...LedgerDateRange.labels,
@@ -123,149 +143,83 @@ class _LedgerPanelState extends State<_History> {
     'source': 'Origem',
     'status': 'Status',
   };
-  CancelToken? token;
-  int request = 0;
-  LedgerData? data;
-  String? error;
-  bool busy = false;
   final money = NumberFormat.simpleCurrency(locale: 'pt_BR');
-  String amount(dynamic n) => n == null
-      ? 'Sem cobertura'
-      : widget.panel.masked
-      ? '••••'
-      : money.format(n);
+
   @override
   void initState() {
     super.initState();
-    load();
+    request();
   }
 
   @override
   void dispose() {
-    request++;
-    token?.cancel();
-
     search.dispose();
     super.dispose();
   }
 
-  void reset() {
-    monthly = false;
-
-    token?.cancel();
-    request++;
-    setState(() {
-      data = null;
-      error = null;
-      busy = true;
-      history.clear();
-    });
-    load();
+  void request() {
+    widget.session.query = search.text.trim();
+    context.read<LedgerBloc>().add(
+      LedgerRequested(
+        LedgerFilters(
+          view: LedgerView.values.byName(view),
+          from: LedgerDateRange.parse(filters['from']),
+          to: LedgerDateRange.parse(filters['to']),
+          instrument: filters['instrument'],
+          assetClass: filters['assetClass'],
+          status: filters['status'],
+          source: filters['source'],
+          search: widget.session.query.isEmpty ? null : widget.session.query,
+        ),
+      ),
+    );
   }
 
-  Future<void> load({
-    String? cursor,
-    bool export = false,
-    bool back = false,
-  }) async {
-    widget.session.query = search.text.trim();
-    final current = ++request;
-    token?.cancel();
-    token = CancelToken();
-    final previous = data;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      final response = await widget.panel.dio.get<LedgerData>(
-        '/api/v1/portfolio/ledger',
-        cancelToken: token,
-        queryParameters: {
-          'view': view,
-          ...LedgerDateRange.requestFilters(filters),
-          if (search.text.trim().isNotEmpty) 'q': search.text.trim(),
-          'cursor': ?cursor,
-          if (export) 'exportQuery': previous!['queryId'],
-        },
-      );
-      if (!mounted || current != request) return;
-      final result = response.data!;
-      if ((export || cursor != null || back) &&
-          result['queryId'] != previous?['queryId']) {
-        throw StateError('restart');
-      }
-      if (export) {
-        if (widget.panel.masked ||
-            result['complete'] != true ||
-            result['totalCount'] != (result['rows'] as List).length) {
-          throw StateError('restart');
-        }
-        await FilePicker.saveFile(
-          fileName: 'extrato-$view-${result["revision"]}.csv',
-          bytes: utf8.encode(ledgerCsv(result)),
-          mimeType: 'text/csv',
-        );
-      } else {
-        if (back) {
-          history.removeLast();
-        } else if (cursor == null) {
-          history.clear();
-        }
-        if (!back) history.add(cursor);
-        data = result;
-      }
-    } catch (e) {
-      if (!mounted || current != request) return;
-      data = null;
-      history.clear();
-      error = e is DioException && e.response?.statusCode == 400
-          ? 'Revise as datas e os filtros.'
-          : 'Consulta interrompida ou carteira atualizada. Reinicie a consulta.';
-    } finally {
-      if (mounted && current == request) {
-        setState(() {
-          busy = false;
-        });
-      }
-    }
+  void reset() {
+    setState(() => monthly = false);
+    request();
   }
 
   @override
-  Widget build(BuildContext context) {
-    Widget recordTile(Map? row) => CntDataRow(
+  Widget build(BuildContext context) =>
+      BlocBuilder<LedgerBloc, LedgerState>(builder: _buildHistory);
+
+  Widget _buildHistory(BuildContext context, LedgerState state) {
+    final bloc = context.read<LedgerBloc>();
+    final result = state.page;
+    final count = result?.knownCount ?? 0;
+    final unpriced = result?.unpriced ?? 0;
+    final error = state.failure?.message;
+    final busy = state.busy;
+    String amount(num? n) => n == null
+        ? 'Sem cobertura'
+        : state.masked
+        ? '••••'
+        : money.format(n);
+    Widget recordTile(LedgerRow? row) => CntDataRow(
       child: CntRecord(
         title: row == null
             ? const CntBone(.8, 16)
             : Text(
-                [row["instrument"], row["type"]]
-                    .whereType<String>()
-                    .where((part) => part.trim().isNotEmpty)
-                    .join(' · '),
+                [
+                  row.instrument,
+                  row.type,
+                ].where((part) => part.trim().isNotEmpty).join(' · '),
               ),
         subtitle: row == null
             ? const CntBone(.55, 14)
             : Text(
                 [
-                      if (row['date'] != null)
-                        CntFormat.dateBr(
-                          row['date'].toString().split('T').first,
-                        ),
-                      row['source'],
-                      row['status'],
-                    ]
-                    .whereType<String>()
-                    .where((part) => part.trim().isNotEmpty)
-                    .join(' · '),
+                  CntFormat.dateBr(row.date.split('T').first),
+                  row.source,
+                  row.status,
+                ].where((part) => part.trim().isNotEmpty).join(' · '),
               ),
         trailing: row == null
             ? const SizedBox(width: 72, child: CntBone(1, 16))
-            : Text(amount(row["amountBrl"])),
+            : Text(amount(row.amountBrl)),
       ),
     );
-    final result = data;
-    final count = result?['knownCount'] as int? ?? 0;
-    final unpriced = result?['unpriced'] as int? ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -363,9 +317,9 @@ class _LedgerPanelState extends State<_History> {
         if (error != null)
           CntNotice(
             type: CntNoticeType.error,
-            message: error!,
+            message: error,
             action: TextButton(
-              onPressed: () => load(),
+              onPressed: request,
               child: const Text('Reiniciar'),
             ),
           ),
@@ -378,7 +332,7 @@ class _LedgerPanelState extends State<_History> {
           else
             const SizedBox(height: 16),
           Text(
-            '${count == 1 ? "1 registro conhecido" : "${CntFormat.decimal(count.toDouble(), decimals: 0)} registros conhecidos"}${result["coverageStart"] == null ? "" : " · Desde ${CntFormat.dateBr(result["coverageStart"].toString().split("T").first)}"}',
+            '${count == 1 ? "1 registro conhecido" : "${CntFormat.decimal(count.toDouble(), decimals: 0)} registros conhecidos"}${result.coverageStart == null ? "" : " · Desde ${CntFormat.dateBr(result.coverageStart.toString().split("T").first)}"}',
           ),
           if (unpriced > 0)
             Text(
@@ -388,7 +342,7 @@ class _LedgerPanelState extends State<_History> {
             ),
           if (count > unpriced)
             Text(
-              'Soma dos valores conhecidos · ${amount(result["knownAmountBrl"])}',
+              'Soma dos valores conhecidos · ${amount(result.knownAmountBrl)}',
             ),
           Text(
             view == 'transactions'
@@ -397,12 +351,12 @@ class _LedgerPanelState extends State<_History> {
                 ? 'Por data-base. Direitos não se somam à renda.'
                 : 'Por data de pagamento.',
           ),
-          if (result['complete'] != true)
+          if (!result.complete)
             const CntNotice(
               type: CntNoticeType.warning,
               message: 'Cobertura parcial. Meses sem dados não indicam ausência de pagamentos. Exportação indisponível.',
             ),
-          if ((result['months'] as List).isNotEmpty)
+          if (result.months.isNotEmpty)
             CntUnderlineTabs<bool>.labels(
               items: const [
                 (id: false, label: 'Registros'),
@@ -411,28 +365,26 @@ class _LedgerPanelState extends State<_History> {
               selected: monthly,
               onChanged: (v) => setState(() => monthly = v),
             ),
-          if (monthly && (result['months'] as List).isNotEmpty)
-            for (final m in result['months'] as List)
+          if (monthly && result.months.isNotEmpty)
+            for (final m in result.months)
               CntDataRow(
                 child: CntRecord(
-                  title: Text(
-                    m['month'].toString().split('-').reversed.join('/'),
-                  ),
-                  trailing: Text(amount(m['amountBrl'])),
+                  title: Text(m.month.split('-').reversed.join('/')),
+                  trailing: Text(amount(m.amountBrl)),
                 ),
               )
-          else if ((result['rows'] as List).isEmpty)
+          else if (result.rows.isEmpty)
             const CntNotice(
               type: CntNoticeType.info,
               message: 'Nenhum registro para os filtros selecionados.',
             )
           else
-            for (final row in result['rows'] as List) recordTile(row),
+            for (final row in result.rows) recordTile(row),
           if (filters.isNotEmpty)
             Text(
               'Filtros aplicados · ${filters.entries.map((entry) => "${labels[entry.key]} ${entry.value}").join(" · ")}',
             ),
-          if (widget.panel.masked)
+          if (state.masked)
             const Text(
               'CSV indisponível no modo privacidade. Mostre os valores no extrato para exportar.',
             ),
@@ -440,31 +392,27 @@ class _LedgerPanelState extends State<_History> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (!monthly &&
-                  (history.length > 1 || result['nextCursor'] != null)) ...[
+                  (state.number > 1 || result.nextCursor != null)) ...[
                 IconButton(
                   tooltip: 'Anterior',
-                  onPressed: busy || history.length < 2
+                  onPressed: busy || state.number < 2
                       ? null
-                      : () => load(
-                          cursor: history[history.length - 2],
-                          back: true,
-                        ),
+                      : () => bloc.add(const LedgerPrevious()),
                   icon: const Icon(Icons.chevron_left),
                 ),
-                Text('Página ${history.length}'),
+                Text('Página ${state.number}'),
                 IconButton(
                   tooltip: 'Próxima',
-                  onPressed: busy || result['nextCursor'] == null
+                  onPressed: busy || result.nextCursor == null
                       ? null
-                      : () => load(cursor: result['nextCursor'] as String),
+                      : () => bloc.add(const LedgerNext()),
                   icon: const Icon(Icons.chevron_right),
                 ),
               ],
               TextButton(
-                onPressed:
-                    busy || widget.panel.masked || result['complete'] != true
-                    ? null
-                    : () => load(export: true),
+                onPressed: state.canExport
+                    ? () => bloc.add(const LedgerExport())
+                    : null,
                 child: const Text('Exportar consulta em CSV'),
               ),
             ],
@@ -503,35 +451,4 @@ class _DraftFieldState extends State<_DraftField> {
     decoration: CntFieldWell.innerDecoration(context),
     onChanged: widget.onChanged,
   );
-}
-
-String ledgerCsv(LedgerData result) {
-  String field(dynamic value) {
-    var text = (value ?? '')
-        .toString()
-        .replaceAll(RegExp(r'[\r\n\t]'), ' ')
-        .replaceAll('"', '""');
-    if (value is! num && RegExp(r'^\s*[=+@-]').hasMatch(text)) text = "'$text";
-    return '"$text"';
-  }
-
-  const columns = [
-    'id',
-    'date',
-    'instrument',
-    'assetClass',
-    'type',
-    'source',
-    'status',
-    'amountBrl',
-  ];
-  return [
-    '\uFEFFrevision;queryId;${columns.join(';')}',
-    for (final row in result['rows'] as List)
-      [
-        result['revision'],
-        result['queryId'],
-        for (final key in columns) row[key],
-      ].map(field).join(';'),
-  ].join('\r\n');
 }
