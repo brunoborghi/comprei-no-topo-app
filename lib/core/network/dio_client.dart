@@ -1,9 +1,10 @@
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Factory and utilities for the shared Cloud Run API HTTP client (`.NET 10` / `Node.js`).
+/// Factory and utilities for the shared Cloud Run API HTTP client (`.NET 10`).
 final class DioClientFactory {
   const DioClientFactory._();
 
@@ -53,6 +54,7 @@ final class DioClientFactory {
       Options(sendTimeout: aiConnectTimeout, receiveTimeout: aiReceiveTimeout);
 
   static Failure mapDioException(DioException e, {bool isAiRoute = false}) {
+    if (e.error case final Failure failure) return failure;
     if (e.type == DioExceptionType.cancel) {
       return const NetworkFailure(
         message: 'Requisição cancelada.',
@@ -104,6 +106,16 @@ final class DioClientFactory {
     }
 
     if (statusCode == 403) {
+      if (!const {
+        'ACCESS_REVOKED',
+        'EMAIL_NOT_VERIFIED',
+        'EMAIL_NOT_ALLOWLISTED',
+      }.contains(serverCode)) {
+        return PermissionFailure(
+          message: serverMessage ?? 'Sem permissão para esta ação.',
+          code: serverCode ?? 'INSUFFICIENT_PERMISSION',
+        );
+      }
       return AuthFailure(
         message:
             serverMessage ?? 'Conta não autorizada na allowlist do servidor.',
@@ -152,7 +164,9 @@ class AuthBearerInterceptor extends Interceptor {
     '/api/health',
     '/.well-known/oauth-authorization-server',
     '/api/oauth/authorize',
-    '/api/oauth/authorize/issue',
+    '/api/v1/health',
+    '/api/v1/oauth/authorize',
+    '/api/v1/oauth/token',
     '/api/oauth/token',
   };
 
@@ -161,82 +175,88 @@ class AuthBearerInterceptor extends Interceptor {
     return _publicPaths.contains(normalized);
   }
 
-  Future<String?> _getToken({required bool forceRefresh}) async {
-    if (tokenProvider != null) {
-      return tokenProvider!(forceRefresh: forceRefresh);
+  late final SessionAccess _session = firebaseAuth == null
+      ? SessionAccess()
+      : SessionAccess.forAuth(firebaseAuth!);
+
+  Future<String?> _getToken({required bool forceRefresh, int? after}) async {
+    Future<String?> load() async {
+      try {
+        if (tokenProvider != null) {
+          return await tokenProvider!(forceRefresh: forceRefresh);
+        }
+        return await firebaseAuth?.currentUser?.getIdToken(forceRefresh);
+      } catch (_) {
+        return null;
+      }
     }
-    final user = firebaseAuth?.currentUser;
-    if (user == null) return null;
-    try {
-      return await user.getIdToken(forceRefresh);
-    } catch (_) {
-      return null;
-    }
+
+    return forceRefresh ? _session.refreshAfter(after!, load) : load();
   }
 
-  // A private request queued under one identity must never acquire or refresh
-  // credentials belonging to a different identity. The metadata is local to Dio.
   bool _matchesIdentity(RequestOptions options) {
-    final expected = options.extra['expectedOwnerId'];
-    return expected == null ||
-        firebaseAuth == null ||
-        firebaseAuth!.currentUser?.uid == expected;
+    final generation = options.extra['sessionGeneration'];
+    if (generation != _session.generation) return false;
+    if (firebaseAuth == null) return true;
+    final uid = firebaseAuth!.currentUser?.uid;
+    return options.extra['expectedOwnerId'] == uid &&
+        _session.allows(uid, _session.generation);
   }
+
+  DioException _stale(RequestOptions request) => DioException(
+    requestOptions: request,
+    type: DioExceptionType.cancel,
+    message: 'Sessão alterada.',
+  );
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (_isPublicPath(options.path)) {
-      return handler.next(options);
+    if (options.uri.origin != Uri.parse(dio.options.baseUrl).origin) {
+      return handler.reject(_stale(options));
     }
-
+    if (_isPublicPath(options.uri.path)) return handler.next(options);
+    options.followRedirects = false;
+    options.extra.putIfAbsent('sessionGeneration', () => _session.generation);
     if (firebaseAuth != null) {
       options.extra.putIfAbsent(
         'expectedOwnerId',
         () => firebaseAuth!.currentUser?.uid,
       );
     }
-    if (!_matchesIdentity(options)) {
-      return handler.reject(
-        DioException(
-          requestOptions: options,
-          type: DioExceptionType.cancel,
-          message: 'Contexto de autenticação alterado.',
-        ),
-      );
-    }
-    final existingAuth = options.headers['Authorization']?.toString();
-    if (existingAuth == null || existingAuth.isEmpty) {
+    if (!_matchesIdentity(options)) return handler.reject(_stale(options));
+    if (options.extra['auth_retried'] != true) {
+      options.extra['tokenVersion'] = _session.tokenVersion;
       final token = await _getToken(forceRefresh: false);
-      if (!_matchesIdentity(options)) {
+      if (!_matchesIdentity(options)) return handler.reject(_stale(options));
+      if (token == null || token.isEmpty) {
         return handler.reject(
           DioException(
             requestOptions: options,
-            type: DioExceptionType.cancel,
-            message: 'Contexto de autenticação alterado.',
+            error: const AuthFailure(
+              message: 'Sessão indisponível.',
+              code: 'UNAUTHENTICATED',
+            ),
           ),
         );
       }
-      if (token != null && token.isNotEmpty) {
-        options.headers['Authorization'] = 'Bearer $token';
-      }
+      options.headers['Authorization'] = 'Bearer $token';
     }
-    return handler.next(options);
+    _session.track(options);
+    handler.next(options);
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     final options = response.requestOptions;
-    if (options.path.contains('/ai/') && !_matchesIdentity(options)) {
-      return handler.reject(
-        DioException(
-          requestOptions: options,
-          type: DioExceptionType.cancel,
-          message: 'Sessão alterada durante a análise.',
-        ),
-      );
+    _session.complete(options);
+    if (!_isPublicPath(options.uri.path) && !_matchesIdentity(options)) {
+      return handler.reject(_stale(options));
     }
     handler.next(response);
   }
@@ -249,16 +269,25 @@ class AuthBearerInterceptor extends Interceptor {
     final requestOptions = err.requestOptions;
     final statusCode = err.response?.statusCode;
 
-    if (!_matchesIdentity(requestOptions)) return handler.next(err);
+    _session.complete(requestOptions);
+    if (_isPublicPath(requestOptions.uri.path)) return handler.next(err);
+    if (!_matchesIdentity(requestOptions)) {
+      return handler.next(_stale(requestOptions));
+    }
 
     if (statusCode == 401 &&
         !_isPublicPath(requestOptions.path) &&
         requestOptions.extra['auth_retried'] != true) {
       final previousHeader = requestOptions.headers['Authorization']
           ?.toString();
-      final refreshed = await _getToken(forceRefresh: true);
-      if (_matchesIdentity(requestOptions) &&
-          refreshed != null &&
+      final refreshed = await _getToken(
+        forceRefresh: true,
+        after: requestOptions.extra['tokenVersion'] as int,
+      );
+      if (!_matchesIdentity(requestOptions)) {
+        return handler.next(_stale(requestOptions));
+      }
+      if (refreshed != null &&
           refreshed.isNotEmpty &&
           'Bearer $refreshed' != previousHeader) {
         requestOptions.extra['auth_retried'] = true;
@@ -272,11 +301,18 @@ class AuthBearerInterceptor extends Interceptor {
       }
     }
 
+    if (statusCode == 401) {
+      _session.revoke();
+      onForbidden?.call(firebaseAuth?.currentUser?.email, 'Sessão expirada.');
+    }
     if (statusCode == 403) {
       final data = err.response?.data;
       if (data is Map<String, dynamic>) {
         final code = data['code']?.toString();
-        if (code == 'EMAIL_NOT_ALLOWLISTED' || code == 'EMAIL_NOT_VERIFIED') {
+        if (code == 'EMAIL_NOT_ALLOWLISTED' ||
+            code == 'EMAIL_NOT_VERIFIED' ||
+            code == 'ACCESS_REVOKED') {
+          _session.revoke();
           onForbidden?.call(
             data['email']?.toString() ?? firebaseAuth?.currentUser?.email,
             (data['error'] ?? 'Conta sem permissão de acesso.').toString(),

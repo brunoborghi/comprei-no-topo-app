@@ -39,6 +39,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SignInWithGoogleUseCase _signInWithGoogle;
   final ContinueAsGuestUseCase _continueAsGuest;
   final SignOutUseCase _signOut;
+  int _epoch = 0;
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     emit(state.copyWith(status: AuthStatus.loading, clearError: true));
@@ -64,6 +65,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
       },
       onError: (_, _) => state.copyWith(
+        session: AuthSessionEntity.guest(),
         status: AuthStatus.guest,
         errorMessage: 'Não foi possível sincronizar a sessão. Entre com uma conta Google autorizada.',
       ),
@@ -76,7 +78,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     emit(state.copyWith(status: AuthStatus.authenticating, clearError: true));
 
+    final epoch = _epoch;
     final result = await _signInWithGoogle();
+    if (epoch != _epoch || emit.isDone) return;
     result.fold(
       onSuccess: (session) {
         emit(
@@ -143,8 +147,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSignOutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(state.copyWith(status: AuthStatus.loading, clearError: true));
-
+    _epoch++;
+    emit(
+      AuthState(status: AuthStatus.loading, session: AuthSessionEntity.guest()),
+    );
     final result = await _signOut();
     result.fold(
       onSuccess: (_) {
@@ -191,6 +197,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     final owner = state.session.profile.ownerId;
+    final epoch = _epoch;
     if (event.ownerId != null && event.ownerId != owner) return;
     emit(state.copyWith(preferenceStatus: 'saving'));
     final result = await _authRepository.updatePreferences(
@@ -201,7 +208,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       highContrast: event.highContrast,
       reduceMotion: event.reduceMotion,
     );
-    if (emit.isDone || state.session.profile.ownerId != owner) return;
+    if (emit.isDone ||
+        epoch != _epoch ||
+        state.session.profile.ownerId != owner) {
+      return;
+    }
     result.fold(
       onSuccess: (profile) {
         emit(

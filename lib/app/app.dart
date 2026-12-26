@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
@@ -39,6 +40,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
   void initState() {
     super.initState();
     _router = AppRouter.createRouter();
+    getIt<AuthBloc>().add(const AuthStarted());
+    getIt<ApiHealthCubit>().checkHealth();
   }
 
   @override
@@ -57,13 +60,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<PageSizeCubit>(
           create: (_) => PageSizeCubit(getIt<SharedPreferences>()),
         ),
-        BlocProvider<AuthBloc>.value(
-          value: getIt<AuthBloc>()..add(const AuthStarted()),
-        ),
+        BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         BlocProvider<PortfolioBloc>.value(value: getIt<PortfolioBloc>()),
-        BlocProvider<ApiHealthCubit>.value(
-          value: getIt<ApiHealthCubit>()..checkHealth(),
-        ),
+        BlocProvider<ApiHealthCubit>.value(value: getIt<ApiHealthCubit>()),
         BlocProvider<PriceAlertsBloc>.value(value: getIt<PriceAlertsBloc>()),
       ],
       child: MultiBlocListener(
@@ -103,6 +102,13 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 previous.isAuthenticated && !current.isAuthenticated,
             listener: (context, state) {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
+              CntAssetLogo.clearCache();
+              context.read<PriceAlertsBloc>().add(
+                const PriceAlertsSubscriptionRequested(
+                  ownerId: 'guest',
+                  isAuthenticated: false,
+                ),
+              );
               context.read<PortfolioBloc>().add(
                 const PortfolioSubscriptionRequested(
                   ownerId: 'guest',

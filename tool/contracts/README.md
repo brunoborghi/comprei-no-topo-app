@@ -1,6 +1,6 @@
-# E01 · Contrato do Flutter
+# Contrato do Flutter · E02
 
-O arquivo `contracts.runtime.json` é a captura revisada da API candidata. `published.json` guarda versão, caminhos e schemas publicados em 26/12/2026, sem os endereços variáveis dos servidores. O aplicativo de referência é o Flutter `d22897c`, publicado no Render como `ab4f184`. O inventário distingue clientes Flutter, Node e o protótipo Web. Ver `openspec/changes/stage-2-01-contracts/contratos.csv` e `campos.csv`.
+O arquivo `contracts.runtime.json` é a captura revisada da API candidata. `published.json` guarda versão, caminhos e schemas publicados em 26/12/2026, sem os endereços variáveis dos servidores. O aplicativo de referência é o Flutter `d22897c`, publicado no Render como `ab4f184`. O inventário cobre a API .NET e os clientes Flutter Web, Android e iOS. Os agendamentos usam OIDC próprio e estão fora da sessão do investidor. Ver `openspec/changes/stage-2-01-contracts/contratos.csv` e `campos.csv`.
 
 ## Verificação local
 
@@ -23,4 +23,4 @@ O teste de integração usa os exemplos sintéticos revisados em `test/fixtures/
 
 Para uma mudança intencional, comparar a resposta real com a anterior antes de alterar o OpenSpec. Conferir as mesmas políticas nos aliases e não gerar cliente de investidor para o agendador. Manter a captura idêntica à da API e revisar o SHA-256 com finais LF em `tool/architecture/runtime.sha256`. O verificador de fronteiras rejeita novas dependências e exige que itens removidos saiam do inventário.
 
-O comando `node tool/contracts/check.cjs --candidate tool/contracts/published.json` requer a API irmã e a cópia revisada do protótipo em `../comprei-no-topo-web` ou em `CONTRACT_WEB_ROOT`. Grava a proposta em `build`. Comparar o JSON e os CSVs com as versões aceitas antes de promover qualquer arquivo. Referências capturadas em publicação posterior devem incluir a revisão e passar por nova análise de compatibilidade. O CI não regrava hashes nem inventários.
+O comando `node tool/contracts/check.cjs --candidate tool/contracts/published.json` requer somente a API irmã. Grava a proposta em `build`. Comparar o JSON e os CSVs com as versões aceitas antes de promover qualquer arquivo. Referências capturadas em publicação posterior devem incluir a revisão e passar por nova análise de compatibilidade. O CI não regrava hashes nem inventários.

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Contratos revisados da API, Flutter e Web
+      - name: Contratos revisados da API e Flutter
         run: |
           npm install --prefix "$RUNNER_TEMP/contracts" --ignore-scripts --no-audit --no-fund js-yaml@5.6.1
           export NODE_PATH="$RUNNER_TEMP/contracts/node_modules"

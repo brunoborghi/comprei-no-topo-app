@@ -1,11 +1,5 @@
 [
   {
-    "id": "aliases e cobertura parcial do Node",
-    "owner": "API + Web",
-    "until": "2027-03-31",
-    "exit": "Migrar consumidores identificados no CSV antes de remover aliases. Manter teste 401 nas duas rotas."
-  },
-  {
     "id": "descoberta OAuth e emissão sem YAML app",
     "owner": "Identidade",
     "until": "2027-03-31",

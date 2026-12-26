@@ -185,7 +185,9 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
           transactionIdToRemove: transactionIdToRemove,
         );
       }
-      await _localDataSource.saveSnapshot(previousSnapshot);
+      if (!isAuthenticated) {
+        await _localDataSource.saveSnapshot(previousSnapshot);
+      }
       return Success(previousSnapshot);
     } on FirebaseException catch (e) {
       return Err(
@@ -439,6 +441,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     try {
       if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
         await _apiDataSource.updateAssetValuation(
+          ownerId: ownerId,
           ticker: ticker,
           manualBalanceBrl: manualBalanceBrl,
           yieldCurve: yieldCurve,
@@ -446,7 +449,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
           clearManualBalance: clearManualBalance,
         );
         final snapshot = await _apiDataSource.fetchPortfolio(ownerId: ownerId);
-        await _localDataSource.saveSnapshot(snapshot);
         return Success(snapshot);
       }
       return const Err(

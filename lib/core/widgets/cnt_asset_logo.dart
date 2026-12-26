@@ -79,9 +79,10 @@ class CntAssetLogo extends StatefulWidget {
   /// When true, skips the logo proxy and renders the monogram immediately.
   static bool offlineMonogramOnly = false;
 
-  /// Clears caches (for unit tests).
-  @visibleForTesting
+  static int _generation = 0;
+
   static void clearCache() {
+    _generation++;
     _cache.clear();
     _failedTickers.clear();
     _inFlight.clear();
@@ -126,6 +127,18 @@ class CntAssetLogo extends StatefulWidget {
     String key,
     String baseUrl,
   ) async {
+    final generation = _generation;
+    if (tokenProviderOverride == null &&
+        Uri.tryParse(baseUrl)?.origin !=
+            Uri.parse(EnvConfig.apiBaseUrl).origin) {
+      return null;
+    }
+    final session = tokenProviderOverride == null
+        ? CntApiAuthClient.activeSession
+        : null;
+    final sessionGeneration = session?.generation;
+    bool current() =>
+        generation == _generation && session?.generation == sessionGeneration;
     final existing = _cache[key];
     if (existing != null) return existing;
     if (_failedTickers.contains(key)) return null;
@@ -136,7 +149,7 @@ class CntAssetLogo extends StatefulWidget {
     final future = () async {
       try {
         final token = await _resolveBearerToken(forceRefresh: false);
-        if (token == null || token.isEmpty) {
+        if (!current() || token == null || token.isEmpty) {
           // Wait for authenticated session without permanently poisoning cache.
           return null;
         }
@@ -147,19 +160,32 @@ class CntAssetLogo extends StatefulWidget {
         final url = '$cleanBase/api/market/logo/${Uri.encodeComponent(key)}';
         var res = await _dio.get<List<int>>(
           url,
-          options: Options(headers: {'Authorization': 'Bearer $token'}),
+          cancelToken: session?.cancel,
+          options: Options(
+            followRedirects: false,
+            headers: {'Authorization': 'Bearer $token'},
+          ),
         );
 
+        if (!current()) return null;
         if (res.statusCode == 401) {
           final refreshed = await _resolveBearerToken(forceRefresh: true);
-          if (refreshed != null && refreshed.isNotEmpty && refreshed != token) {
+          if (current() &&
+              refreshed != null &&
+              refreshed.isNotEmpty &&
+              refreshed != token) {
             res = await _dio.get<List<int>>(
               url,
-              options: Options(headers: {'Authorization': 'Bearer $refreshed'}),
+              cancelToken: session?.cancel,
+              options: Options(
+                followRedirects: false,
+                headers: {'Authorization': 'Bearer $refreshed'},
+              ),
             );
           }
         }
 
+        if (!current()) return null;
         final status = res.statusCode ?? 0;
         final data = res.data;
         if (status == 401 || status == 403) {
@@ -176,10 +202,10 @@ class CntAssetLogo extends StatefulWidget {
         _cache[key] = payload;
         return payload;
       } catch (_) {
-        _failedTickers.add(key);
+        if (current()) _failedTickers.add(key);
         return null;
       } finally {
-        _inFlight.remove(key);
+        if (_generation == generation) _inFlight.remove(key);
       }
     }();
 
@@ -234,7 +260,9 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
       return;
     }
 
+    final generation = CntAssetLogo._generation;
     CntAssetLogo._fetchLogo(key, _baseUrl).then((result) {
+      if (generation != CntAssetLogo._generation) return;
       if (!mounted || result == null || _lookupKey != key) return;
       setState(() => _payload = result);
     });

@@ -118,6 +118,7 @@ void main() {
       when(
         () => dio.put<Map<String, dynamic>>(
           '/api/v1/portfolio/assets/PREV-IFM-B3/valuation',
+          options: any(named: 'options'),
           data: any(named: 'data'),
         ),
       ).thenAnswer(
@@ -133,6 +134,7 @@ void main() {
       final ds = PortfolioApiDataSourceImpl(dio);
       await ds.reconcilePortfolio();
       await ds.updateAssetValuation(
+        ownerId: 'fixture',
         ticker: 'prev-ifm-b3',
         manualBalanceBrl: 82058.66,
       );
@@ -146,6 +148,14 @@ void main() {
       verify(
         () => dio.put<Map<String, dynamic>>(
           '/api/v1/portfolio/assets/PREV-IFM-B3/valuation',
+          options: any(
+            named: 'options',
+            that: isA<Options>().having(
+              (o) => o.extra?['expectedOwnerId'],
+              'titular',
+              'fixture',
+            ),
+          ),
           data: {'manualBalanceBrl': 82058.66},
         ),
       ).called(1);

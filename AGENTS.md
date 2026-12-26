@@ -7,15 +7,17 @@
 
 ## 1. Missão & Origem da Verdade (Spec-Driven Development)
 
-Este repositório Flutter (Repo B) é alimentado continuamente pelo protótipo web vivo no Google AI Studio (Repo A) através da pasta `openspec/`.
+O produto ativo usa a API .NET e o app Flutter em Web, Android e iOS. O protótipo React/Node foi retirado do escopo. As cópias do antigo protótipo e os procedimentos de sincronização são históricos. Não use esses arquivos como fonte, não execute sincronização reversa e não importe alterações de UI a partir deles.
+
+Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. Enquanto durar o plano até E10, preserve o congelamento de novas funcionalidades.
 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
-2. `openspec/contracts/openapi.yaml` (contratos HTTP 1:1 do backend **.NET 10 Cloud Run** e Node.js Preview)
+2. `openspec/contracts/openapi.yaml` (contratos HTTP 1:1 do backend **.NET 10 Cloud Run**)
 3. `openspec/contracts/design-tokens.json` (identidade grafite sóbrio / papel quente publicada pelo Flutter, tipografia, chrome e breakpoints)
 4. `openspec/specs/<capability>/spec.md` (requisitos e cenários Given/When/Then, incluindo `auth-and-security`)
 5. `openspec/flutter-baseline.md` e `openspec/flutter-overrides.md` (baseline real do Flutter e customizações Categoria A protegidas)
-6. `openspec/changes/<change-id>/` (deltas ainda não arquivados vindos do protótipo)
+6. `openspec/changes/<change-id>/` (mudanças ativas do app e da API)
 
 ---
 
@@ -54,7 +56,7 @@ lib/
 │   ├── utils/                   # Formatters BRL/USD/%, Calculadoras financeiras puras, Debouncer
 │   └── widgets/                 # CntBrandMark, CntMaskedValue, CntSectionCard, CntSegmentedTabs, showCntRightDrawer, CntShell
 └── features/
-    ├── auth/                    # Google Sign-In, Guest fallback, Firestore sync bootstrap
+    ├── auth/                    # Google Sign-In, verificação /api/auth/me, sessão privada por titular
     ├── portfolio/               # Visão Geral, KPIs, Heatmap, Alocação, Performance
     ├── assets/                  # Lista, Detalhes, Modais CRUD, Curvas Customizadas (CDI/IPCA/Selic)
     ├── dividends/               # Proventos, Agenda, Extrato (Ledger), Progresso Renda Passiva
@@ -96,9 +98,8 @@ features/<feature>/
 2. **Backend `.NET 10` Cloud Run + IA 100% Server-Side:** Nunca colocar `GEMINI_API_KEY` ou `BRAPI_TOKEN` no código Flutter. Toda chamada `/api/*` (mercado, catálogo, proventos, logos e IA) passa pelo backend `.NET 10` no Cloud Run (`https://comprei-no-topo-api-dotnet10-213953763714.us-west2.run.app`, configurável via `--dart-define=API_BASE_URL`) autenticada com `Authorization: Bearer <Firebase ID Token>`.
 3. **Login Gate Obrigatório (Zero Modo Visitante):** Toda sessão deve autenticar via Google/Firebase Auth e validar `GET /api/auth/me` (`200 OK`) na allowlist do servidor antes de disparar chamadas `/api/*` ou leituras Firestore. Contas fora da allowlist (`403`) devem permanecer bloqueadas na tela de Acesso Restrito.
 4. **Preservação de Overrides Manuais do Flutter (Categoria A):** Melhorias manuais de UI/UX, responsividade mobile/tablet/desktop, gestos e animações registradas em `openspec/flutter-overrides.md` (`lib/features/**/presentation/pages/`, `lib/features/**/presentation/widgets/`, `lib/core/widgets/app_shell.dart`, `lib/core/theme/`) **DEVEM** ser preservadas durante reconciliações de contrato/rede.
-5. **Identidade visual Flutter, Tipografia & leitura funcional de `openspec/_web_ref/src/`:**
-   - O Flutter lidera a identidade visual. `openspec/contracts/design-tokens.json` é publicado a partir do app; o protótipo web não dita mais paleta nem escala tipográfica.
-   - **ANTES** de criar uma tela nova, leia o componente React equivalente em `openspec/_web_ref/src/views/*.tsx` e `components/*.tsx` para não omitir função. A paridade 1:1 de pixels com o protótipo web não é obrigatória.
+5. **Identidade visual Flutter e tipografia**
+   - Consulte `openspec/contracts/design-tokens.json`, o tema, a especificação da área e o catálogo Widgetbook. Verifique no Flutter o comportamento existente e preserve os overrides aprovados.
    - **Tipografia Unificada:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em 100% dos KPIs, tabelas, moedas, porcentagens e legendas (via `context.cntText` pré-computado). **`IBM Plex Mono` é PROIBIDA** em KPIs, tabelas e legendas — usada APENAS no atalho `⌘K` e no eixo interno do TradingView.
    - Paleta **Grafite Sóbrio** (`#101114`, `#16171C`, `#1C1D24`, CTA `#7C3AED` + texto `#FFFFFF`, acento `#A78BFA`) e **Papel Quente** (`#F4F1EA`, `#FFFCF7`, CTA `#5B2BB8`), com chrome grafite `#16141A` no tema claro.
    - Superfícies flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`), ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
@@ -123,7 +124,7 @@ Consulte as regras detalhadas em `.agents/rules/`:
 - `03-responsive-design-tokens.md` — Identidade Flutter (Grafite Sóbrio / Papel Quente), `design-tokens.json` publicado pelo Flutter, política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
 - `04-firebase-and-cloudrun-api.md` — Contratos Firestore, `databaseId` nomeado, `Dio` e resiliência IA.
 - `05-testing-and-quality.md` — Pirâmide de testes (`domain`, `bloc_test`, widget) e critérios de aceite.
-- `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, Syncfusion Charts e mapa tela-a-tela `openspec/_web_ref/src/`.
+- `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, Syncfusion Charts e catálogo de telas do Flutter.
 - `07-performance-and-functional-parity.md` — 6 Leis de Performance 60 FPS (Web + Mobile), tabelas full-width alinhadas à esquerda e matriz funcional completa sem botões mortos.
 - `08-ux-motion-logos-and-deeplinks.md` — `CntPressable` isolado (sem vazamento de clique), `CntHaptics`, formulários editoriais (`CntFieldWell`), logos via `/api/market/logo/:ticker`, favicon, gráficos magnéticos, tempo da vela no candlestick, Heatmap & Comparador full-width, links cruzados `GoRouter` e abertura de notícias (`url_launcher`).
 - `09-universal-search-and-corporate-events.md` — Busca universal B3/EUA/Cripto (`/api/market/catalog`, `/api/market/search`, `/api/market/profile/:ticker`), motor determinístico de proventos + splits/bonificações (`/api/market/events`), ajustes manuais (`corporateEventOverrides`) e importação apenas por transações.
@@ -138,11 +139,8 @@ Referências prontas em `openspec/antigravity/`:
 - `reference/cnt_corporate_events_engine.dart` — Motor puro Dart (`CntCorporateEventsEngine.consolidate`) espelhando 1:1 `src/utils/corporateEventsEngine.ts` (replay cronológico de compras/vendas, splits/bonificações preservando custo, proventos/JCP e overrides manuais).
 
 Workflows executáveis em `.agents/workflows/`:
-- `/reconcile-flutter-changes` — Reconciliação segura em 3 vias entre melhorias manuais em `lib/` (Categoria A) e novos contratos/auth (Categoria B), compatível com Windows PowerShell (`sync-openspec-to-flutter.ps1` e `export-flutter-snapshot.ps1`).
-- `/sync-openspec` — Sincroniza specs, contratos, TradingView assets, favicon e espelho visual `_web_ref` do Repo A.
 - `/polish-ux-and-ds` — **Workflow em 3 ondas (`onda-1` a `onda-3`)** para `CntPressable` isolado, Haptic Touch, formulários editoriais, logos reais, favicon, gráficos magnéticos, tempo da vela, Heatmap & Comparador full-width, links cruzados e abertura de notícias.
 - `/fix-parity-and-perf` — **Workflow cirúrgico em 5 ondas (`onda-1` a `onda-5`)** para corrigir tipografia, performance 60 FPS, `Mercado ao Vivo`, tabelas full-width, modais/drawers e paridade funcional 1:1.
-- `/align-visual-parity` — Audita e refatora tema, Shell, TradingView v5, Syncfusion Charts e telas contra `openspec/_web_ref/src/`.
 - `/implement-wave` — Implementa uma onda completa da migração verticalmente (Domain -> Data -> UI -> Tests).
 - `/apply-openspec-change` — Aplica uma proposta `openspec/changes/<id>/` no app Flutter e valida cenários.
 - `/verify-architecture` — Audita fronteiras Clean Architecture, contratos, `flutter analyze` e `flutter test`.

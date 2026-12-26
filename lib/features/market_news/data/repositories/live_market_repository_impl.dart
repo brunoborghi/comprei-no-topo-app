@@ -304,15 +304,21 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       );
 
       if (isAuthenticated && ownerId != 'guest') {
-        await _firestore
+        final ref = _firestore
             .collection('users')
             .doc(ownerId)
             .collection('priceAlerts')
-            .doc(docId)
-            .set(
-              PriceAlertModel(entity: normalized).toFirestore(isCreate: true),
-              SetOptions(merge: true),
-            );
+            .doc(docId);
+        await _firestore.runTransaction((tx) async {
+          final current = await tx.get(ref);
+          tx.set(
+            ref,
+            PriceAlertModel(entity: normalized)
+                .toFirestore(isCreate: !current.exists),
+            SetOptions(merge: true),
+          );
+        });
+        return Success(normalized);
       }
 
       final current = _readLocalAlerts();
@@ -348,6 +354,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
             .collection('priceAlerts')
             .doc(docId)
             .delete();
+        return const Success(null);
       }
       final current = _readLocalAlerts();
       await _saveLocalAlerts(

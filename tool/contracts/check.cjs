@@ -3,9 +3,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const root = path.resolve(__dirname,'../..');
-const web = process.env.CONTRACT_WEB_ROOT || '../comprei-no-topo-web';
 const api = '../comprei-no-topo-api';
-const yaml = require(require.resolve('js-yaml',{paths:[root,path.resolve(root,web)]}));
+const yaml = require(require.resolve('js-yaml',{paths:[root]}));
 const read = f => fs.readFileSync(path.resolve(root,f),'utf8').replaceAll('\r\n','\n');
 const json = f => JSON.parse(read(f));
 const dir = 'openspec/changes/stage-2-01-contracts/';
@@ -80,11 +79,6 @@ function capture(file){
   const published=json(file);
   verifyRuntime(runtime,published);
   assert.deepEqual(runtime,json('tool/contracts/contracts.runtime.json'),'revisar primeiro a captura .NET');
-  const server=require(path.resolve(root,web,'tools/contract-surface.cjs'))();
-  assert.deepStrictEqual(server,json(web+'/tools/surface.json'));
-  const webSpec=yaml.load(read(web+'/openspec/contracts/openapi.yaml'));
-  const webStore=json(web+'/openspec/contracts/firestore-contract.json');
-  assert.equal(server.database,webStore.firebase.firestoreDatabaseId);
   const source=read(api+'/src/CompreiNoTopo.Infrastructure/Persistence/Firestore/FirestoreSharedMarketRepository.cs');
   const physical=[...source.matchAll(/Collection\("market"\).Document\("shared"\).Collection\("(\w+)"\)/g)]
     .map(m=>'/market/shared/'+m[1]);
@@ -108,14 +102,13 @@ function capture(file){
   assert.ok(repo.includes('Collection("consolidated").Document("revision")'));
   assert.deepStrictEqual(limits,db.apiReadLimits);
   assert.ok(repo.includes('Collection("consolidated").Document("summary")'));
-  const csv=fields({publicado:published.components.schemas,runtime:runtime.schemas,app:app.components.schemas,web:webSpec.components.schemas,
-    firestoreApp:db.collections,firestoreWeb:webStore.collections});
+  const csv=fields({publicado:published.components.schemas,runtime:runtime.schemas,app:app.components.schemas,
+    firestoreApp:db.collections});
   fs.mkdirSync(path.resolve(root,'build'),{recursive:true});
   if(process.argv[2]==='--candidate') fs.writeFileSync(path.resolve(root,'build/campos.csv'),csv);
   else assert.equal(csv,read(dir+'campos.csv'));
   return {limits,fieldsDigest:digest(csv),routes:runtime.routes,physical:[...new Set(physical)],version:published.info.version,publicDigest:digest([published.paths,published.components.schemas]),runtimeDigest:digest([runtime.paths,runtime.schemas]),
-    published:Object.keys(operations(published.paths)).sort(),server,web:signatures(webSpec),
-    webFields:Object.fromEntries(Object.entries(webStore.collections).map(([k,c])=>[k,Object.keys(c.fields).sort()]))};
+    published:Object.keys(operations(published.paths)).sort(),database:db.firebase.firestoreDatabaseId};
 }
 function dart(){
   const files={};
@@ -135,27 +128,28 @@ function actor(key,policy){
   if(policy==='AllowlistedInvestor') return 'investidor autorizado';
   if(policy==='AdminInvestor') return 'administrador';
   if(/^POST \/api\/v1\/admin\/market\/sync-(official|fundamentals|investor-flow)$/.test(key))
-    return 'AdminInvestor ou agendador X-Sync-Secret (handler)';
+    {
+      assert.equal(policy,'MarketJob');
+      return 'MarketJob OIDC por workflow';
+    }
   if(key.endsWith('/health')) return 'saúde pública';
   if(key.includes('/oauth/') || key.includes('/.well-known/')) return 'protocolo OAuth';
-  if(!policy) return 'somente Web ou especificação';
+  if(!policy) return 'somente especificação';
   throw Error('Operação sem ator classificado: '+key);
 }
 function inventory(ref,spec,clients){
   const ops=operations(spec.paths);
-  return [...new Set([...Object.keys(ref.routes),...Object.keys(ops),...ref.server.node,
-    ...Object.keys(ref.web).filter(k=>k.includes(' /'))])].sort().map(key=>{
+  return [...new Set([...Object.keys(ref.routes),...Object.keys(ops)])].sort().map(key=>{
     const v1=target(key), policy=ref.routes[key];
     if(key!==v1) {
       assert.ok(ref.routes[v1],v1);
       assert.equal(policy,ref.routes[v1],key);
     }
     if(ops[key]?.['x-policy']) assert.equal(ops[key]['x-policy'],policy,key);
-    const flutter=callers(clients,key), browser=callers(ref.server.clients,key);
+    const flutter=callers(clients,key);
     const status=[key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
-      !flutter&&!browser?'sem literal cliente':''].filter(Boolean).join('|') || 'direta';
-    return [key,v1,policy,ref.published.includes(key)?ref.version:'',!!ops[key],ref.server.node.includes(key),
-      !!ref.web[key],flutter,browser,status,actor(v1,policy)];
+      !flutter?'sem literal cliente':''].filter(Boolean).join('|') || 'direta';
+    return [key,v1,policy,ref.published.includes(key)?ref.version:'',!!ops[key],flutter,status,actor(v1,policy)];
   });
 }
 function dbPhysicalDaily(db){
@@ -164,8 +158,8 @@ function dbPhysicalDaily(db){
 }
 function storage(ref,db){
   assert.equal(ref.physical.includes('/market/shared/dailyCloses'),dbPhysicalDaily(db));
-  assert.equal(db.firebase.firestoreDatabaseId,ref.server.database);
-  assert.ok(read('lib/core/config/env_config.dart').includes(ref.server.database));
+  assert.equal(db.firebase.firestoreDatabaseId,ref.database);
+  assert.ok(read('lib/core/config/env_config.dart').includes(ref.database));
   for(const c of Object.values(db.collections)){
     if(c.path.startsWith('/market/') && c.physicalPath!==null)
       assert.ok(ref.physical.includes(c.path.split('/').slice(0,-1).join('/')),c.path);
@@ -173,7 +167,7 @@ function storage(ref,db){
   assert.deepStrictEqual(db.apiReadLimits,ref.limits);
   assert.equal(db.collections.consolidatedSummary.path,'/users/{userId}/consolidated/summary');
   for(const k of ['classTargets','cerradoNotes']){
-    assert.ok(db.collections.users.fields[k] && ref.webFields.users.includes(k));
+    assert.ok(db.collections.users.fields[k]);
   }
   return Object.fromEntries(Object.entries(db.collections).map(([k,c])=>[k,digest(c)]));
 }
@@ -189,7 +183,7 @@ function render(ref){
   const rows=inventory(ref,spec,clients);
   const ledger=json('tool/contracts/exceptions.json');
   exceptions(ledger,new Date().toISOString().slice(0,10));
-  const csv=[['operação','destino','política .NET','OpenAPI público','YAML app','Node','YAML web','Dart','Web','classificação','ator'],...rows]
+  const csv=[['operação','destino','política .NET','OpenAPI público','YAML app','Dart','classificação','ator'],...rows]
     .map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n')+'\n';
   const lock={ref,clients,app:signatures(spec),collections:storage(ref,db),store:digest(db),exceptions:digest(ledger)};
   return [lock,csv];
@@ -215,5 +209,5 @@ if(require.main===module){
     assert.deepStrictEqual(actual,json(lock));
     assert.equal(csv,read(dir+'contratos.csv'));
   }
-  console.log(Object.keys(ref.routes).length+' rotas .NET, '+ref.published.length+' operações públicas, '+ref.server.node.length+' rotas Node');
+  console.log(Object.keys(ref.routes).length+' rotas .NET, '+ref.published.length+' operações públicas');
 }

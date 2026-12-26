@@ -38,7 +38,9 @@ class AuthLoginGate extends StatelessWidget {
         final Widget activeView;
         if (state.isAuthenticated && !state.isForbidden && !state.isGuest) {
           activeView = KeyedSubtree(
-            key: const ValueKey<String>('auth_authenticated'),
+            key: ValueKey<String>(
+              'auth_authenticated_${state.session.profile.ownerId}',
+            ),
             child: child,
           );
         } else if (state.status == AuthStatus.initial ||

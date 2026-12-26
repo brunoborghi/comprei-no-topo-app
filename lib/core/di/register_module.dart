@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
@@ -32,8 +35,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract class RegisterModule {
   @preResolve
   @lazySingleton
-  Future<SharedPreferences> provideSharedPreferences() =>
-      SharedPreferences.getInstance();
+  Future<SharedPreferences> provideSharedPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    await clearLegacyPrivateData(prefs);
+    return prefs;
+  }
 
   @lazySingleton
   FirebaseAuth provideFirebaseAuth() => FirebaseAuth.instance;
@@ -51,8 +57,13 @@ abstract class RegisterModule {
   }
 
   @lazySingleton
-  Dio provideDio(FirebaseAuth firebaseAuth) =>
-      DioClientFactory.create(firebaseAuth: firebaseAuth);
+  Dio provideDio(FirebaseAuth firebaseAuth) => DioClientFactory.create(
+    firebaseAuth: firebaseAuth,
+    onForbidden: (_, _) {
+      // O escopo privado já foi encerrado de forma síncrona.
+      unawaited(firebaseAuth.signOut().catchError((Object _) {}));
+    },
+  );
 
   @lazySingleton
   SignInWithGoogleUseCase provideSignInWithGoogleUseCase(
