@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -293,6 +294,8 @@ void main() {
             const PortfolioValuationService(),
             const CustomCurveEngine(),
           ),
+          portfolioRepo,
+          PortfolioCommandCoordinator(),
         );
       },
       act: (bloc) async {

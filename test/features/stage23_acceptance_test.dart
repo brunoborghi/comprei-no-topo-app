@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/models/ledger_page_model.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/ledger_csv.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final restore in [false, true]) {
     for (final mismatch in [false, true]) {
       test(

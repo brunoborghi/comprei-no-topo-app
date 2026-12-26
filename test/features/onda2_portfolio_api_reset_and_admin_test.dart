@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockDio extends Mock implements Dio {}
@@ -19,6 +20,7 @@ class _MockPortfolioBloc extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   const preview =
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   setUpAll(() {

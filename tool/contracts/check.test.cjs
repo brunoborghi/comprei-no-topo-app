@@ -117,3 +117,24 @@ test('recibos preservados sem consumidor e leituras de diagnóstico protegidas',
   }
   assert.throws(()=>storage({...ref,physical:[...ref.physical,'/market/shared/corporateEvents/{ticker}/confirmations']},db));
 });
+
+test('E05 exige titular, intenção e revisão e recusa campos de autoridade vindos do app',()=>{
+  const {verifyRuntime}=require('./check.cjs');
+  const runtime=require('./contracts.runtime.json'), published=require('./published.json');
+  const path='/api/v1/portfolio/custom-products';
+  const [spec,store]=current();
+  assert.ok(spec.paths[path].post.parameters.every(p=>p.required));
+  assert.equal(spec.components.schemas.CreateCustomProduct.additionalProperties,false);
+  for(const mutate of [
+    x=>{delete x.paths[path];}, x=>{x.routes['POST '+path]='no-policy';},
+    x=>{x.paths[path].post.parameters[0].required=false;},
+    x=>{x.schemas.CreateCustomProduct.properties.ownerId={type:'string'};},
+    x=>{x.schemas.OperationReceipt.properties.signature={type:'string'};}
+  ]){
+    const changed=structuredClone(runtime);
+    mutate(changed);
+    assert.throws(()=>verifyRuntime(changed,published));
+  }
+  for(const name of ['assets','customProducts','transactions','corporateEventOverrides'])
+    assert.equal(store.collections[name].sdkAccess,'denied');
+});

@@ -54,7 +54,19 @@ const expanded = new Set([
 ]);
 function verifyRuntime(runtime,published,ref){
   const old=operations(published.paths), next=operations(runtime.paths);
-  assert.deepEqual(Object.keys(next).sort(),Object.keys(old).sort(),'operações publicadas');
+  const catalog = 'POST /api/v1/portfolio/custom-products';
+  assert.deepEqual(Object.keys(next).sort(),[...Object.keys(old),catalog].sort(),'operações publicadas e cadastro E05');
+  assert.equal(runtime.routes[catalog],'AllowlistedInvestor');
+  const op=next[catalog];
+  assert.deepEqual(op.parameters.map(p=>[p.name,p.in,p.required]),[
+    ['Idempotency-Key','header',true],['X-Expected-Revision','header',true]
+  ]);
+  assert.equal(op.requestBody.content['application/json'].schema.$ref,'#/components/schemas/CreateCustomProduct');
+  assert.deepEqual(Object.keys(op.responses).sort(),['200','400','401','403','409','410','503']);
+  assert.equal(op.responses['200'].content['application/json'].schema.$ref,'#/components/schemas/CreatedProductReceipt');
+  assert.deepEqual(Object.keys(runtime.schemas.CreateCustomProduct.properties).sort(),
+    ['id','code','name','category','institution','curveType','rateValue','taxRegime','notes'].sort());
+  assert.ok(!Object.hasOwn(runtime.schemas.OperationReceipt.properties,'signature'));
   for(const [key,prior] of Object.entries(old)){
     const candidate=structuredClone(next[key]);
     if(retired.has(key)){
@@ -167,7 +179,7 @@ function inventory(ref,spec,clients){
       assert.equal(ops[key]?.deprecated,true,key);
       assert.ok(ops[key]?.responses['410'] && !ops[key].responses['200'] && !ops[key].requestBody,key);
     }
-    const status=[retired.has(v1)?'desativada E03 (410)':'',key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
+    const status=[v1==='POST /api/v1/portfolio/custom-products'?'cadastro E05':'',retired.has(v1)?'desativada E03 (410)':'',key!==v1?'alias':'',!ops[key]?(Object.keys(ops).some(o=>target(o)===key)?'via alias':'lacuna YAML app'):'',!policy?'ausente .NET':'',
       !flutter?'sem literal cliente':''].filter(Boolean).join('|') || 'direta';
     return [key,v1,policy,ref.published.includes(key)?ref.version:'',!!ops[key],flutter,status,actor(v1,policy)];
   });

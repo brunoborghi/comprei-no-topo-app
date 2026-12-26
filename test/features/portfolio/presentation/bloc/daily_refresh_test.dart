@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_daily_attempts.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -88,6 +91,7 @@ void main() {
       valuation,
       RecordTransactionUseCase(repo, valuation, const CustomCurveEngine()),
       SaveClassTargetsUseCase(repo),
+      PortfolioCommandCoordinator(const DevicePortfolioDailyAttempts()),
     );
     addTearDown(instance.close);
     return instance;

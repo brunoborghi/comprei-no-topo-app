@@ -44,7 +44,6 @@ final class UserProfileEntity extends Equatable {
     this.reduceMotion = false,
     required this.createdAt,
     required this.updatedAt,
-    this.classTargets = const {},
     this.cerradoNotes = const {},
     this.watchlistIds = const [],
     this.compareTickers = const [],
@@ -88,7 +87,6 @@ final class UserProfileEntity extends Equatable {
   final int textScale;
   final bool highContrast;
   final bool reduceMotion;
-  final Map<String, double> classTargets;
   final Map<String, int> cerradoNotes;
   final List<String> watchlistIds;
   final List<String> compareTickers;
@@ -108,7 +106,6 @@ final class UserProfileEntity extends Equatable {
     int? textScale,
     bool? highContrast,
     bool? reduceMotion,
-    Map<String, double>? classTargets,
     Map<String, int>? cerradoNotes,
     List<String>? watchlistIds,
     List<String>? compareTickers,
@@ -128,7 +125,6 @@ final class UserProfileEntity extends Equatable {
       textScale: textScale ?? this.textScale,
       highContrast: highContrast ?? this.highContrast,
       reduceMotion: reduceMotion ?? this.reduceMotion,
-      classTargets: classTargets ?? this.classTargets,
       cerradoNotes: cerradoNotes ?? this.cerradoNotes,
       watchlistIds: watchlistIds ?? this.watchlistIds,
       compareTickers: compareTickers ?? this.compareTickers,
@@ -151,7 +147,6 @@ final class UserProfileEntity extends Equatable {
     textScale,
     highContrast,
     reduceMotion,
-    classTargets,
     cerradoNotes,
     watchlistIds,
     compareTickers,

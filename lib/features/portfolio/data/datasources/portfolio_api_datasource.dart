@@ -51,7 +51,11 @@ abstract interface class PortfolioApiDataSource {
   Future<PortfolioTransactionEntity> addTransaction(
     PortfolioTransactionEntity transaction,
   );
-  Future<void> deleteTransaction(String transactionId, {String? ownerId});
+  Future<void> deleteTransaction(
+    String transactionId, {
+    required String ownerId,
+  });
+  Future<void> saveCustomProduct(String ownerId, CustomProductEntity product);
   Future<Map<AssetClass, double>> updateClassTargets(
     Map<AssetClass, double> targets,
     String owner,
@@ -70,7 +74,7 @@ abstract interface class PortfolioApiDataSource {
     required String preview,
     required int revision,
   });
-  Future<void> reconcilePortfolio({String? ownerId});
+  Future<void> reconcilePortfolio({required String ownerId});
   Future<void> updateAssetValuation({
     required String ownerId,
     required String ticker,
@@ -107,6 +111,15 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       );
     }
     final snapshot = _parseSnapshot(data);
+    if (ownerId != null &&
+        (snapshot.assets.any((a) => a.ownerId != ownerId) ||
+            snapshot.transactions.any((t) => t.ownerId != ownerId) ||
+            snapshot.customProducts.any((p) => p.ownerId != ownerId) ||
+            snapshot.corporateEventOverrides.any(
+              (item) => item['ownerId'] != ownerId,
+            ))) {
+      throw const FormatException('Dados de outra conta na carteira.');
+    }
     final report = snapshot.returnReport;
     if (report != null && data['coverage']?['revision'] != null) {
       try {
@@ -137,10 +150,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       ownerId,
       pending,
       data['coverage']?['revision'] as int?,
-      snapshot.transactions
-          .where((t) => t.ownerId == ownerId)
-          .map((t) => t.id)
-          .toSet(),
+      snapshot.transactions.map((t) => t.id).toSet(),
+      products: snapshot.customProducts.map((p) => p.id).toSet(),
+      tickers: snapshot.assets.map((a) => a.ticker).toSet(),
+      targetRevision: snapshot.targetRevision,
     );
     return snapshot.copyWith(recoveredOperation: recovered);
   }
@@ -175,7 +188,9 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       throw const FormatException('Resposta sem identidade da transação.');
     }
     final recorded = _parseTransaction(raw, tx.ownerId);
-    if (recorded.id.isEmpty || recorded.ownerId != tx.ownerId) {
+    if (recorded.id.isEmpty ||
+        recorded.ownerId != tx.ownerId ||
+        receipt['transactionId'] != recorded.id) {
       throw const FormatException('Identidade da transação não confirmada.');
     }
     return recorded;
@@ -184,18 +199,45 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   @override
   Future<void> deleteTransaction(
     String transactionId, {
-    String? ownerId,
+    required String ownerId,
   }) async {
     final path =
         '/api/v1/portfolio/transactions/${Uri.encodeComponent(transactionId)}';
-    if (ownerId == null) {
-      await _dio.delete<Map<String, dynamic>>(path);
-      return;
-    }
     await _operations.write(
       ownerId,
       'delete',
       (options) => _dio.delete<Map<String, dynamic>>(path, options: options),
+      subject: transactionId,
+    );
+  }
+
+  @override
+  Future<void> saveCustomProduct(
+    String ownerId,
+    CustomProductEntity product,
+  ) async {
+    if (product.ownerId != ownerId) {
+      throw const FormatException('Produto de outra conta.');
+    }
+    await _operations.write(
+      ownerId,
+      'custom-product',
+      (options) => _dio.post<Map<String, dynamic>>(
+        '/api/v1/portfolio/custom-products',
+        options: options,
+        data: {
+          'id': product.id,
+          'code': product.code,
+          'name': product.name,
+          'category': product.category,
+          'institution': product.institution,
+          if (product.taxRegime.isNotEmpty) 'taxRegime': product.taxRegime,
+          'curveType': product.curveType.contractValue,
+          'rateValue': product.rateValue,
+          if (product.notes.isNotEmpty) 'notes': product.notes,
+        },
+      ),
+      subject: product.id,
     );
   }
 
@@ -231,6 +273,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
             10000) {
       throw const FormatException();
     }
+    _operations.targetSaved(owner, revision + 1);
     return result;
   }
 
@@ -285,6 +328,10 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     String ownerId,
     ImportWindow window,
   ) async {
+    if (transactions.any((tx) => tx.ownerId != ownerId)) {
+      throw const FormatException('Lote de outra conta.');
+    }
+    await _operations.checkPending(ownerId, expectedRevision: window.revision);
     final id = window.id;
     final start = window.index * 400;
     final decisions = window.decisions;
@@ -317,6 +364,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
           data['ignored'] != ignored) {
         throw const FormatException('Recibo de importação divergente.');
       }
+      _operations.requireRead(ownerId, window.revision + 1);
       return PortfolioImportApiResponse(
         importedCount: transactions.length - ignored,
         skippedDuplicatesCount: ignored,
@@ -341,6 +389,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
           batch['revision'] != window.revision + 1) {
         rethrow;
       }
+      _operations.requireRead(ownerId, window.revision + 1);
       return PortfolioImportApiResponse(
         importedCount: batch['imported'] as int,
         skippedDuplicatesCount: batch['ignored'] as int,
@@ -367,6 +416,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     required String preview,
     required int revision,
   }) async {
+    await _operations.checkPending(ownerId);
     final restore = confirmPhrase == 'RESTAURAR';
     if (!RegExp(r'^[A-F0-9]{64}$').hasMatch(preview) ||
         ownerId.isEmpty ||
@@ -397,8 +447,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       data = await submit();
     } on DioException catch (error) {
       if (error.type == DioExceptionType.cancel ||
-          (error.response?.statusCode ?? 500) < 500 ||
-          error.response?.statusCode == 503) {
+          (error.response?.statusCode ?? 500) < 500) {
         rethrow;
       }
       final status = await _dio.get<Map<String, dynamic>>(
@@ -423,6 +472,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
           data['revision'] != revision - (restore ? 1 : 0)) {
         throw const FormatException();
       }
+      _operations.requireRead(ownerId, revision + 1);
       return PortfolioResetApiResponse(
         cleared: !restore,
         deletedCounts: const {},
@@ -448,6 +498,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         ? const JsonEncoder.withIndent('  ').convert(backupRaw)
         : '{}';
 
+    _operations.requireRead(ownerId, revision + 1);
     return PortfolioResetApiResponse(
       cleared: data['cleared'] == true,
       deletedCounts: counts,
@@ -457,13 +508,15 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   }
 
   @override
-  Future<void> reconcilePortfolio({String? ownerId}) async {
-    await _dio.post<Map<String, dynamic>>(
-      '/api/v1/portfolio/reconcile',
-      options: Options(
-        receiveTimeout: const Duration(seconds: 45),
-        extra: ownerId == null ? null : {'expectedOwnerId': ownerId},
+  Future<void> reconcilePortfolio({required String ownerId}) async {
+    await _operations.write(
+      ownerId,
+      'reconcile',
+      (options) => _dio.post<Map<String, dynamic>>(
+        '/api/v1/portfolio/reconcile',
+        options: options.copyWith(receiveTimeout: const Duration(seconds: 45)),
       ),
+      subject: 'reconcile',
     );
   }
 
@@ -476,19 +529,25 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     String? name,
     bool clearManualBalance = false,
   }) async {
-    await _dio.put<Map<String, dynamic>>(
-      '/api/v1/portfolio/assets/${Uri.encodeComponent(ticker.trim().toUpperCase())}/valuation',
-      options: Options(extra: {'expectedOwnerId': ownerId}),
-      data: {
-        'manualBalanceBrl': ?manualBalanceBrl,
-        if (clearManualBalance) 'clearManualBalance': true,
-        if (yieldCurve != null)
-          'yieldCurve': {
-            'curveType': yieldCurve.curveType.contractValue,
-            'rateValue': yieldCurve.rateValue,
-          },
-        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
-      },
+    final symbol = ticker.trim().toUpperCase();
+    await _operations.write(
+      ownerId,
+      'valuation',
+      (options) => _dio.put<Map<String, dynamic>>(
+        '/api/v1/portfolio/assets/${Uri.encodeComponent(symbol)}/valuation',
+        options: options,
+        data: {
+          'manualBalanceBrl': ?manualBalanceBrl,
+          if (clearManualBalance) 'clearManualBalance': true,
+          if (yieldCurve != null)
+            'yieldCurve': {
+              'curveType': yieldCurve.curveType.contractValue,
+              'rateValue': yieldCurve.rateValue,
+            },
+          if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        },
+      ),
+      subject: symbol,
     );
   }
 
@@ -604,6 +663,14 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       }
     }
 
+    final rawOverrides = data['corporateEventOverrides'] ?? const [];
+    if (rawOverrides is! List ||
+        rawOverrides.any((o) => o is! Map<String, dynamic>) ||
+        rawProducts != null &&
+            (rawProducts is! List ||
+                rawProducts.length != customProducts.length)) {
+      throw const FormatException('Produtos ou ajustes inválidos.');
+    }
     if (coverage is Map &&
         (coverage['assetCount'] != assets.length ||
             coverage['transactionCount'] != transactions.length)) {
@@ -805,6 +872,9 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       assets: assets,
       transactions: transactions,
       customProducts: customProducts,
+      corporateEventOverrides: List.unmodifiable(
+        rawOverrides.map((e) => Map<String, Object?>.unmodifiable(e as Map)),
+      ),
       classTargets: classTargets,
       // Preserve the complete report, including its optional management
       // branches. The partial managementComparison at the root is unrelated.
@@ -963,6 +1033,14 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       status: (m['status'] ?? 'Confirmado').toString(),
       notes: (m['notes'] ?? '').toString(),
       customProductId: m['customProductId']?.toString(),
+      yieldCurve: m['yieldCurve'] is Map
+          ? YieldCurveConfig(
+              curveType: YieldCurveType.fromContract(
+                m['yieldCurve']['curveType'] as String?,
+              ),
+              rateValue: _toDouble(m['yieldCurve']['rateValue']),
+            )
+          : null,
       currency: CurrencyCode.fromContract((m['currency'] ?? 'BRL').toString()),
       externalId: m['externalId']?.toString(),
       eventFactor: m['eventFactor'] != null

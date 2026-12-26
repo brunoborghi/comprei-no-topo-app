@@ -44,7 +44,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart'
     as _i618;
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield_curve_usecase.dart'
-    as _i472;
+    as _i473;
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart'
     as _i300;
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart'
@@ -109,14 +109,16 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price
     as _i996;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
     as _i941;
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_daily_attempts.dart'
+    as _i325;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart'
     as _i312;
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_remote_datasource.dart'
-    as _i715;
 import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart'
     as _i227;
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
     as _i15;
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart'
+    as _i472;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart'
     as _i1057;
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart'
@@ -197,6 +199,9 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i233.LocalFileParserAndExporter(gh<_i694.PortfolioExportService>()),
     );
+    gh.lazySingleton<_i472.PortfolioDailyAttempts>(
+      () => const _i325.DevicePortfolioDailyAttempts(),
+    );
     gh.lazySingleton<_i300.ComputeValuationUseCase>(
       () => registerModule.provideComputeValuationUseCase(
         gh<_i618.SecurityValuationService>(),
@@ -208,7 +213,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i706.MarketQuotesRepository>(),
       ),
     );
-    gh.lazySingleton<_i472.AccrueYieldCurveUseCase>(
+    gh.lazySingleton<_i473.AccrueYieldCurveUseCase>(
       () => registerModule.provideAccrueYieldCurveUseCase(
         gh<_i701.CustomCurveEngine>(),
       ),
@@ -218,9 +223,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i59.FirebaseAuth>(),
         gh<_i974.FirebaseFirestore>(),
       ),
-    );
-    gh.lazySingleton<_i715.PortfolioRemoteDataSource>(
-      () => _i715.PortfolioRemoteDataSourceImpl(gh<_i974.FirebaseFirestore>()),
     );
     gh.lazySingleton<_i1022.A11yCubit>(
       () => _i1022.A11yCubit(gh<_i460.SharedPreferences>()),
@@ -239,6 +241,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i566.FireSimulatorCubit>(
       () => _i566.FireSimulatorCubit(gh<_i211.FireProjectionService>()),
+    );
+    gh.lazySingleton<_i472.PortfolioCommandCoordinator>(
+      () => registerModule.providePortfolioCommandCoordinator(
+        gh<_i472.PortfolioDailyAttempts>(),
+      ),
     );
     gh.lazySingleton<_i595.AiImportExportRepository>(
       () => _i80.AiImportExportRepositoryImpl(
@@ -297,13 +304,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i242.MarketRemoteDataSource>(),
       ),
     );
-    gh.lazySingleton<_i15.PortfolioRepository>(
-      () => _i227.PortfolioRepositoryImpl(
-        gh<_i312.PortfolioLocalDataSource>(),
-        gh<_i715.PortfolioRemoteDataSource>(),
-        gh<_i941.PortfolioApiDataSource>(),
-      ),
-    );
     gh.lazySingleton<_i706.MarketQuotesRepository>(
       () =>
           _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
@@ -320,6 +320,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i412.ApiHealthService>()),
+    );
+    gh.lazySingleton<_i15.PortfolioRepository>(
+      () => _i227.PortfolioRepositoryImpl(
+        gh<_i312.PortfolioLocalDataSource>(),
+        gh<_i941.PortfolioApiDataSource>(),
+      ),
     );
     gh.lazySingleton<_i816.RecordTransactionUseCase>(
       () => registerModule.provideRecordTransactionUseCase(
@@ -375,15 +381,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i344.MarketIntelligenceRepository>(),
       ),
     );
-    gh.factory<_i969.SmartImportBloc>(
-      () => _i969.SmartImportBloc(
-        gh<_i595.AiImportExportRepository>(),
-        gh<_i579.ImportDeduplicationService>(),
-        gh<_i816.RecordTransactionUseCase>(),
-        gh<_i15.PortfolioRepository>(),
-        gh<_i633.ImportPresetRegistry>(),
-      ),
-    );
     gh.lazySingleton<_i22.PortfolioBloc>(
       () => _i22.PortfolioBloc(
         gh<_i15.PortfolioRepository>(),
@@ -391,6 +388,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1057.PortfolioValuationService>(),
         gh<_i816.RecordTransactionUseCase>(),
         gh<_i990.SaveClassTargetsUseCase>(),
+        gh<_i472.PortfolioCommandCoordinator>(),
+      ),
+    );
+    gh.factory<_i969.SmartImportBloc>(
+      () => _i969.SmartImportBloc(
+        gh<_i595.AiImportExportRepository>(),
+        gh<_i579.ImportDeduplicationService>(),
+        gh<_i816.RecordTransactionUseCase>(),
+        gh<_i15.PortfolioRepository>(),
+        gh<_i472.PortfolioCommandCoordinator>(),
+        gh<_i633.ImportPresetRegistry>(),
       ),
     );
     gh.lazySingleton<_i669.AuthBloc>(

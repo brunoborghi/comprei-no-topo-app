@@ -15,10 +15,12 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Dio extends Mock implements Dio {}
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   const exportService = PortfolioExportService();
   const dedupService = ImportDeduplicationService();
   final fileService = LocalFileParserAndExporter(exportService);

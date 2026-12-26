@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/im
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -221,8 +222,9 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   SmartImportBloc(
     this._repository,
     this._deduplicationService,
-    this._recordTransactionUseCase, [
+    this._recordTransactionUseCase,
     this._portfolioRepository,
+    this._commands, [
     this._presetRegistry = const ImportPresetRegistry(),
   ]) : super(const SmartImportIdle()) {
     on<SmartImportFileSelected>(_onFileSelected, transformer: restartable());
@@ -247,8 +249,9 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   final AiImportExportRepository _repository;
   final ImportDeduplicationService _deduplicationService;
   final RecordTransactionUseCase _recordTransactionUseCase;
-  final PortfolioRepository? _portfolioRepository;
+  final PortfolioRepository _portfolioRepository;
   final ImportPresetRegistry _presetRegistry;
+  final PortfolioCommandCoordinator _commands;
 
   bool _stopping = false;
   String _fileId = '';
@@ -306,7 +309,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     _owner = event.ownerId;
     _revision = event.existingSnapshot.revision;
     _checkpoint = null;
-    if (event.ownerId != null && _portfolioRepository != null) {
+    if (event.ownerId != null) {
       try {
         final progress = await _portfolioRepository.importProgress(
           event.ownerId!,
@@ -497,9 +500,25 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     SmartImportCommitRequested event,
     Emitter<SmartImportState> emit,
   ) async {
-    final current = state;
-    if (current is! SmartImportReviewingProposal) return;
+    final version = _generation;
+    final proposal = state;
+    if (proposal is! SmartImportReviewingProposal) return;
+    await _commands.run(event.ownerId, () async {
+      if (isClosed ||
+          emit.isDone ||
+          version != _generation ||
+          !identical(proposal, state)) {
+        return;
+      }
+      await _apply(event, emit, proposal);
+    });
+  }
 
+  Future<void> _apply(
+    SmartImportCommitRequested event,
+    Emitter<SmartImportState> emit,
+    SmartImportReviewingProposal current,
+  ) async {
     if (current.unresolved > 0) {
       return;
     }
@@ -536,9 +555,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     }
     final ignoredCount = current.rows.length - toApply.length;
 
-    if (event.isAuthenticated &&
-        event.ownerId != 'guest' &&
-        _portfolioRepository != null) {
+    if (event.isAuthenticated && event.ownerId != 'guest') {
       final prior = current.checkpoint;
       final offset = prior?.processed ?? 0;
       final total = offset + current.rows.length;

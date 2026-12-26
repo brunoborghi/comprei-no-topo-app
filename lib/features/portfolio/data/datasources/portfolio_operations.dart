@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,26 +12,53 @@ final class PortfolioOperations {
   final Dio _dio;
   final _active = <String>{};
   final _revisions = <String, int>{};
+  final _awaitingRead = <String, int>{};
+  final _targetRevisions = <String, int>{};
+
+  /// Transfers and batches have their own receipts and revisions. They must
+  /// still fence new commands until a fresh full book is available.
+  void requireRead(String owner, int minimumRevision) {
+    _awaitingRead[owner] = max(minimumRevision, _awaitingRead[owner] ?? 0);
+  }
+
+  void targetSaved(String owner, int revision) {
+    _targetRevisions[owner] = max(revision, _targetRevisions[owner] ?? 0);
+  }
+
+  Future<void> checkPending(String owner, {int? expectedRevision}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final minimum = _awaitingRead[owner];
+    if (_active.contains(owner) ||
+        prefs.containsKey(_slot(owner)) ||
+        (minimum != null && expectedRevision != minimum)) {
+      throw StateError('Atualize a carteira e confira a operação anterior.');
+    }
+  }
+
   final _random = Random.secure();
 
   String _slot(String owner) => 'portfolio.operation.v1.$owner';
 
-  Options _options(String owner, [String? id]) => Options(
+  String _subjectDigest(String subject) =>
+      sha256.convert(utf8.encode(subject)).toString();
+
+  Options _options(String owner, [String? id, int? base]) => Options(
     extra: {'expectedOwnerId': owner, 'skipAutomaticRetry': true},
     headers: id == null
         ? null
-        : {
-            'Idempotency-Key': id,
-            if (_revisions[owner] != null)
-              'X-Expected-Revision': _revisions[owner].toString(),
-          },
+        : {'Idempotency-Key': id, 'X-Expected-Revision': base!.toString()},
   );
 
   Future<Map<String, dynamic>> write(
     String owner,
     String action,
-    Future<Response<Map<String, dynamic>>> Function(Options) send,
-  ) async {
+    Future<Response<Map<String, dynamic>>> Function(Options) send, {
+    String? subject,
+  }) async {
+    final base = _revisions[owner];
+    if (base == null || _awaitingRead.containsKey(owner)) {
+      throw StateError('Atualize a carteira antes de gravar.');
+    }
     if (!_active.add(owner)) throw StateError('Operação em andamento.');
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -42,24 +70,20 @@ final class PortfolioOperations {
         16,
         (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
       ).join();
-      final pending = jsonEncode({'operationId': id, 'action': action});
+      final pending = jsonEncode({
+        'operationId': id,
+        'action': action,
+        'baseRevision': base,
+        if (subject != null) 'subjectDigest': _subjectDigest(subject),
+      });
       if (!await prefs.setString(slot, pending)) {
         throw StateError('Falha ao preparar a operação.');
       }
       try {
-        final data = (await send(_options(owner, id))).data!;
+        final data = (await send(_options(owner, id, base))).data!;
         final receipt = data['receipt'];
-        if (receipt == null) {
-          // A legacy server has no operation lookup. Only a positive response is conclusive.
-          if (action == 'add' && data['transaction']?['id'] == null ||
-              action == 'delete' && data['deletedTransactionId'] == null) {
-            throw const FormatException('Recibo ausente.');
-          }
-          await prefs.remove(slot);
-        } else {
-          _validate(receipt, id, action);
-          await _remember(prefs, slot, receipt);
-        }
+        _validate(receipt, id, action, base: base, subject: subject);
+        await _remember(prefs, slot, receipt);
         return data;
       } on DioException catch (error) {
         final status = error.response?.statusCode;
@@ -76,14 +100,22 @@ final class PortfolioOperations {
     }
   }
 
-  void _validate(dynamic r, String id, String action) {
+  void _validate(
+    Object? r,
+    String id,
+    String action, {
+    int? base,
+    String? subject,
+  }) {
     if (r is! Map ||
         r['operationId'] != id ||
         r['action'] != action ||
         r['status'] != 'confirmed' ||
         r['transactionId'] is! String ||
         (r['transactionId'] as String).isEmpty ||
-        r['revision'] is! int) {
+        (subject != null && r['transactionId'] != subject) ||
+        r['revision'] is! int ||
+        (base != null && r['revision'] != base + 1)) {
       throw const FormatException('Recibo incompatível.');
     }
   }
@@ -147,7 +179,17 @@ final class PortfolioOperations {
         receipt['status'] == 'cancelled') {
       return {...pending, 'cancelled': true};
     }
-    _validate(receipt, id, pending['action'] as String);
+    _validate(
+      receipt,
+      id,
+      pending['action'] as String,
+      base: pending['baseRevision'] as int?,
+    );
+    final digest = pending['subjectDigest'];
+    if (digest != null &&
+        digest != _subjectDigest(receipt['transactionId'] as String)) {
+      throw const FormatException('O recibo pertence a outro ajuste.');
+    }
     if (prefs.getString(slot) != value) throw StateError('Tentativa alterada.');
     await _remember(prefs, slot, receipt);
     return Map<String, dynamic>.from(receipt as Map);
@@ -157,20 +199,33 @@ final class PortfolioOperations {
     String owner,
     Map<String, dynamic>? pending,
     int? revision,
-    Set<String> ids,
-  ) async {
-    if (revision != null && revision < (_revisions[owner] ?? 0)) {
+    Set<String> ids, {
+    required Set<String> products,
+    required Set<String> tickers,
+    required int targetRevision,
+  }) async {
+    final minimum = max(_revisions[owner] ?? 0, _awaitingRead[owner] ?? 0);
+    if (revision == null ||
+        revision < minimum ||
+        targetRevision < (_targetRevisions[owner] ?? 0)) {
       throw StateError('Leitura anterior à última revisão.');
     }
-    if (revision != null) _revisions[owner] = revision;
+    _revisions[owner] = revision;
+    _targetRevisions[owner] = targetRevision;
+    _awaitingRead.remove(owner);
     if (pending == null) return null;
     final expected = pending['revision'] as int?;
-    final matches =
-        ids.contains(pending['transactionId']) == (pending['action'] == 'add');
+    final subject = pending['transactionId'];
+    final matches = switch (pending['action']) {
+      'add' => ids.contains(subject),
+      'delete' => !ids.contains(subject),
+      'custom-product' => products.contains(subject),
+      'valuation' => tickers.contains(subject),
+      'reconcile' => subject == 'reconcile',
+      _ => false,
+    };
     if (expected != null &&
-        (revision == null ||
-            revision < expected ||
-            revision == expected && !matches)) {
+        (revision < expected || revision == expected && !matches)) {
       throw StateError(
         'Operação confirmada. Aguardando atualização da carteira.',
       );

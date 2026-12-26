@@ -2,7 +2,7 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_remote_datasource.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -11,20 +11,14 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:dio/dio.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:injectable/injectable.dart';
 
 @LazySingleton(as: PortfolioRepository)
 class PortfolioRepositoryImpl implements PortfolioRepository {
-  PortfolioRepositoryImpl(
-    this._localDataSource,
-    this._remoteDataSource, [
-    this._apiDataSource,
-  ]);
+  PortfolioRepositoryImpl(this._localDataSource, this._apiDataSource);
 
   final PortfolioLocalDataSource _localDataSource;
-  final PortfolioRemoteDataSource _remoteDataSource;
-  final PortfolioApiDataSource? _apiDataSource;
+  final PortfolioApiDataSource _apiDataSource;
 
   @override
   Stream<PortfolioSnapshot> watchPortfolio({
@@ -35,16 +29,10 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       yield* _localDataSource.watchLocalSnapshot();
       return;
     }
-    if (_apiDataSource != null) {
-      final snapshot = await _apiDataSource.fetchPortfolio(ownerId: ownerId);
-      if (snapshot.assets.any((a) => a.ownerId != ownerId) ||
-          snapshot.transactions.any((t) => t.ownerId != ownerId)) {
-        throw StateError('Carteira pertence a outra conta.');
-      }
-      yield snapshot;
-      return;
-    }
-    yield* _remoteDataSource.watchCloudPortfolio(ownerId);
+    yield await withPortfolioLock(
+      ownerId,
+      () => _apiDataSource.fetchPortfolio(ownerId: ownerId),
+    );
   }
 
   @override
@@ -57,38 +45,30 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        if (_apiDataSource != null) {
-          final recorded = await _apiDataSource.addTransaction(transaction);
-          // Do not use a shared local cache for authenticated writes. A later
-          // GET can fail or even belong to a newly authenticated account.
-          PortfolioSnapshot? confirmedSnapshot;
-          try {
-            final refreshed = await _apiDataSource.fetchPortfolio(
-              ownerId: ownerId,
-            );
-            if (refreshed.transactions.any(
-              (tx) => tx.id == recorded.id && tx.ownerId == ownerId,
-            )) {
-              confirmedSnapshot = refreshed;
-            }
-          } catch (_) {
-            // POST was acknowledged. Never repeat it to recover a read.
-          }
-          return Success(
-            PortfolioTransactionWriteResult(
-              transaction: recorded,
-              snapshot: confirmedSnapshot,
-            ),
-          );
+        if (transaction.ownerId != ownerId) {
+          return const Err(ValidationFailure(message: 'Conta incompatível.'));
         }
-        await _remoteDataSource.saveTransactionAndAssets(
-          uid: ownerId,
-          transaction: transaction,
-          updatedAssets: updatedAssets,
-          deletedAssetId: deletedAssetId,
-        );
+        final recorded = await _apiDataSource.addTransaction(transaction);
+        // Do not use a shared local cache for authenticated writes. A later
+        // GET can fail or even belong to a newly authenticated account.
+        PortfolioSnapshot? confirmedSnapshot;
+        try {
+          final refreshed = await _apiDataSource.fetchPortfolio(
+            ownerId: ownerId,
+          );
+          if (refreshed.transactions.any(
+            (tx) => tx.id == recorded.id && tx.ownerId == ownerId,
+          )) {
+            confirmedSnapshot = refreshed;
+          }
+        } catch (_) {
+          // POST was acknowledged. Never repeat it to recover a read.
+        }
         return Success(
-          PortfolioTransactionWriteResult(transaction: transaction),
+          PortfolioTransactionWriteResult(
+            transaction: recorded,
+            snapshot: confirmedSnapshot,
+          ),
         );
       }
       final current = _localDataSource.readSnapshot();
@@ -127,21 +107,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
           message: 'Resultado inconclusivo. Confira o extrato antes de registrar novamente.',
         ),
       );
-    } on FirebaseException catch (error) {
-      if (error.code == 'permission-denied') {
-        return const Err(
-          FirestoreFailure(
-            message: 'Permissão negada ao gravar.',
-            code: 'permission-denied',
-          ),
-        );
-      }
-      return const Err(
-        NetworkFailure(
-          code: 'transaction_uncertain',
-          message: 'Resultado inconclusivo. Confira o extrato antes de registrar novamente.',
-        ),
-      );
     } catch (_) {
       return const Err(
         NetworkFailure(
@@ -161,44 +126,26 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        if (_apiDataSource != null) {
-          await _apiDataSource.deleteTransaction(
-            transactionIdToRemove,
-            ownerId: ownerId,
-          );
-          try {
-            return Success(
-              await _apiDataSource.fetchPortfolio(ownerId: ownerId),
-            );
-          } catch (_) {
-            return const Err(
-              ServerFailure(
-                code: 'undo_confirmed_refresh_failed',
-                message: 'Lançamento removido. Atualize o extrato para conferir a carteira.',
-              ),
-            );
-          }
-        }
-        await _remoteDataSource.restoreSnapshot(
-          uid: ownerId,
-          previousSnapshot: previousSnapshot,
-          transactionIdToRemove: transactionIdToRemove,
+        await _apiDataSource.deleteTransaction(
+          transactionIdToRemove,
+          ownerId: ownerId,
         );
+        try {
+          return Success(await _apiDataSource.fetchPortfolio(ownerId: ownerId));
+        } catch (_) {
+          return const Err(
+            ServerFailure(
+              code: 'undo_confirmed_refresh_failed',
+              message: 'Lançamento removido. Atualize o extrato para conferir a carteira.',
+            ),
+          );
+        }
       }
-      if (!isAuthenticated) {
-        await _localDataSource.saveSnapshot(previousSnapshot);
-      }
+      await _localDataSource.saveSnapshot(previousSnapshot);
       return Success(previousSnapshot);
-    } on FirebaseException catch (e) {
-      return Err(
-        FirestoreFailure(
-          message: e.message ?? 'Erro ao desfazer movimentação na nuvem.',
-          code: e.code,
-        ),
-      );
     } catch (_) {
       return const Err(
-        FirestoreFailure(message: 'Não foi possível desfazer a movimentação.'),
+        ServerFailure(message: 'Não foi possível desfazer a movimentação.'),
       );
     }
   }
@@ -212,11 +159,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        if (_apiDataSource == null) {
-          return const Err(
-            ServerFailure(message: 'API indisponível. Metas mantidas.'),
-          );
-        }
         final confirmed = await _apiDataSource.updateClassTargets(
           targets,
           ownerId,
@@ -237,53 +179,60 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
               : 'Sem confirmação da API. Atualize a carteira para conferir as metas.',
         ),
       );
-    } on FirebaseException catch (e) {
-      return Err(
-        FirestoreFailure(
-          message: e.message ?? 'Erro ao salvar metas de alocação.',
-          code: e.code,
-        ),
-      );
     } catch (_) {
       return const Err(
-        FirestoreFailure(message: 'Não foi possível salvar as metas.'),
+        ServerFailure(message: 'Não foi possível salvar as metas.'),
       );
     }
   }
 
   @override
-  Future<Result<CustomProductEntity>> upsertCustomProduct({
+  Future<Result<PortfolioSnapshot>> upsertCustomProduct({
     required String ownerId,
     required bool isAuthenticated,
     required CustomProductEntity product,
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
-        await _remoteDataSource.upsertCustomProduct(
-          uid: ownerId,
-          product: product,
-        );
-        return Success(product);
+        await _apiDataSource.saveCustomProduct(ownerId, product);
+        final book = await _apiDataSource.fetchPortfolio(ownerId: ownerId);
+        if (book.recoveredOperation != 'custom-product' ||
+            !book.customProducts.any(
+              (p) => p.id == product.id && p.ownerId == ownerId,
+            )) {
+          throw const FormatException('Produto ainda sem confirmação.');
+        }
+        return Success(book);
       }
       final current = _localDataSource.readSnapshot();
       final nextProducts = [
         ...current.customProducts.where((p) => p.id != product.id),
         product,
       ];
-      await _localDataSource.saveSnapshot(
-        current.copyWith(customProducts: nextProducts),
-      );
-      return Success(product);
-    } on FirebaseException catch (e) {
-      return Err(
-        FirestoreFailure(
-          message: e.message ?? 'Erro ao salvar produto customizado.',
-          code: e.code,
+      final next = current.copyWith(customProducts: nextProducts);
+      await _localDataSource.saveSnapshot(next);
+      return Success(next);
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (const [400, 401, 403, 409, 422].contains(status)) {
+        return Err(
+          ServerFailure(
+            statusCode: status,
+            message:
+                'Produto rejeitado. Confira os dados e atualize a carteira.',
+          ),
+        );
+      }
+      return const Err(
+        NetworkFailure(
+          message: 'Produto sem confirmação. Atualize a carteira antes de tentar novamente.',
         ),
       );
     } catch (_) {
       return const Err(
-        FirestoreFailure(message: 'Não foi possível salvar o produto.'),
+        NetworkFailure(
+          message: 'Produto sem confirmação. Atualize a carteira antes de tentar novamente.',
+        ),
       );
     }
   }
@@ -305,7 +254,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     }
 
     try {
-      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+      if (isAuthenticated && ownerId != 'guest') {
         final res = await _apiDataSource.resetPortfolio(
           confirmPhrase: confirmPhrase.trim(),
           ownerId: ownerId,
@@ -342,7 +291,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
 
   @override
   Future<ImportCheckpoint?> importProgress(String ownerId, String id) async {
-    if (_apiDataSource == null || ownerId == 'guest') {
+    if (ownerId == 'guest') {
       throw StateError('Conta não confirmada');
     }
     return _apiDataSource.importProgress(ownerId, id);
@@ -366,7 +315,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     }
 
     try {
-      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+      if (isAuthenticated && ownerId != 'guest') {
         final res = await _apiDataSource.importTransactions(
           transactions,
           ownerId,
@@ -407,7 +356,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required bool isAuthenticated,
   }) async {
     try {
-      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+      if (isAuthenticated && ownerId != 'guest') {
         await _apiDataSource.reconcilePortfolio(ownerId: ownerId);
         final snapshot = await _apiDataSource.fetchPortfolio(ownerId: ownerId);
         return Success(snapshot);
@@ -439,7 +388,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     bool clearManualBalance = false,
   }) async {
     try {
-      if (isAuthenticated && ownerId != 'guest' && _apiDataSource != null) {
+      if (isAuthenticated && ownerId != 'guest') {
         await _apiDataSource.updateAssetValuation(
           ownerId: ownerId,
           ticker: ticker,

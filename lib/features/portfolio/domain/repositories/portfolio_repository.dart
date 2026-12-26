@@ -7,8 +7,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
 abstract interface class PortfolioRepository {
-  /// Streams real-time portfolio data (Firestore named DB when authenticated,
-  /// or local SharedPreferences store in guest mode).
+  /// Verified API snapshot for the authenticated owner, local stream for guest.
   Stream<PortfolioSnapshot> watchPortfolio({
     required String ownerId,
     required bool isAuthenticated,
@@ -40,7 +39,7 @@ abstract interface class PortfolioRepository {
   });
 
   /// Creates or updates a CustomProduct (Previdência / Outros).
-  Future<Result<CustomProductEntity>> upsertCustomProduct({
+  Future<Result<PortfolioSnapshot>> upsertCustomProduct({
     required String ownerId,
     required bool isAuthenticated,
     required CustomProductEntity product,

@@ -75,12 +75,16 @@ assert.equal(digest,fs.readFileSync(path.join(__dirname,'runtime.sha256'),'utf8'
 function checkUi(file, contents) {
   const code = contents.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
   assert.doesNotMatch(code,/\bFirebaseFirestore\s*\.\s*instance\b/,file+' usa banco padrão');
+  assert.doesNotMatch(code,/\.collection\s*\(\s*['"](?:transactions|assets|customProducts|corporateEventOverrides|consolidated|operations|imports|portfolioBackups|taxInputs)['"]/,
+    file+' deve acessar o livro pela API');
+  if (file.startsWith('lib/features/portfolio/'))
+    assert.doesNotMatch(code,/\bFirebaseFirestore\b/,file+' usa o SDK no livro financeiro');
   if (!/^lib\/features\/[^/]+\/presentation\//.test(file)) return;
   assert.doesNotMatch(code,/\bGoogleFonts\s*\./,file+' deve usar a tipografia do tema');
   assert.doesNotMatch(code,/\bColor\s*\(\s*0x[0-9a-f]+/i,file+' deve usar a paleta do tema');
 }
 const view='lib/features/example/presentation/view.dart';
-for (const expression of ['GoogleFonts.ibmPlexSans()', 'Color(0xff123456)', 'FirebaseFirestore.instance']) {
+for (const expression of ['GoogleFonts.ibmPlexSans()', 'Color(0xff123456)', 'FirebaseFirestore.instance', `ref.collection('transactions')`]) {
   assert.throws(()=>checkUi(view,expression));
 }
 for (const [file,source] of files) checkUi(file,source);

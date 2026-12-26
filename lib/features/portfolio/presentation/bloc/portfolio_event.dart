@@ -10,6 +10,10 @@ sealed class PortfolioEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+sealed class PortfolioCommand extends PortfolioEvent {
+  const PortfolioCommand();
+}
+
 final class PortfolioSubscriptionRequested extends PortfolioEvent {
   const PortfolioSubscriptionRequested({
     required this.ownerId,
@@ -29,7 +33,7 @@ final class PortfolioLiveQuotesRequested extends PortfolioEvent {
   const PortfolioLiveQuotesRequested();
 }
 
-final class PortfolioTransactionRecorded extends PortfolioEvent {
+final class PortfolioTransactionRecorded extends PortfolioCommand {
   const PortfolioTransactionRecorded({
     required this.date,
     required this.type,
@@ -96,7 +100,7 @@ final class PortfolioTransactionRecorded extends PortfolioEvent {
   ];
 }
 
-final class PortfolioUndoLastTransactionRequested extends PortfolioEvent {
+final class PortfolioUndoLastTransactionRequested extends PortfolioCommand {
   const PortfolioUndoLastTransactionRequested({this.transactionId});
 
   final String? transactionId;
@@ -105,7 +109,7 @@ final class PortfolioUndoLastTransactionRequested extends PortfolioEvent {
   List<Object?> get props => [transactionId];
 }
 
-final class PortfolioClassTargetsSaved extends PortfolioEvent {
+final class PortfolioClassTargetsSaved extends PortfolioCommand {
   const PortfolioClassTargetsSaved(this.targets);
 
   final Map<AssetClass, double> targets;
@@ -114,7 +118,7 @@ final class PortfolioClassTargetsSaved extends PortfolioEvent {
   List<Object?> get props => [targets];
 }
 
-final class PortfolioCustomProductSaved extends PortfolioEvent {
+final class PortfolioCustomProductSaved extends PortfolioCommand {
   const PortfolioCustomProductSaved(this.product);
 
   final CustomProductEntity product;
@@ -127,7 +131,7 @@ final class PortfolioFeedbackCleared extends PortfolioEvent {
   const PortfolioFeedbackCleared();
 }
 
-final class PortfolioResetRequested extends PortfolioEvent {
+final class PortfolioResetRequested extends PortfolioCommand {
   const PortfolioResetRequested({required this.confirmPhrase, this.preview});
 
   final String? preview;
@@ -138,7 +142,7 @@ final class PortfolioResetRequested extends PortfolioEvent {
   List<Object?> get props => [confirmPhrase, preview];
 }
 
-final class PortfolioReconcileRequested extends PortfolioEvent {
+final class PortfolioReconcileRequested extends PortfolioCommand {
   const PortfolioReconcileRequested({this.silent = false});
 
   final bool silent;
@@ -156,7 +160,7 @@ final class PortfolioListedAssetsHydrationRequested extends PortfolioEvent {
   List<Object?> get props => [tickers];
 }
 
-final class PortfolioAssetValuationUpdated extends PortfolioEvent {
+final class PortfolioAssetValuationUpdated extends PortfolioCommand {
   const PortfolioAssetValuationUpdated({
     required this.ticker,
     this.manualBalanceBrl,
@@ -182,7 +186,7 @@ final class PortfolioAssetValuationUpdated extends PortfolioEvent {
 }
 
 /// Scheduled after the initial authenticated read. Never requested by a widget.
-final class PortfolioDailyRefreshRequested extends PortfolioEvent {
+final class PortfolioDailyRefreshRequested extends PortfolioCommand {
   const PortfolioDailyRefreshRequested(this.epoch);
 
   final int epoch;

@@ -1440,7 +1440,9 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           code: ticker,
           name: _nameCtrl.text.trim().isEmpty ? ticker : _nameCtrl.text.trim(),
           category: _customCategory,
-          institution: _institutionCtrl.text.trim(),
+          institution: _institutionCtrl.text.trim().isEmpty
+              ? 'Instituição financeira'
+              : _institutionCtrl.text.trim(),
           curveType: _curveType,
           rateValue: rate,
           notes: _notesCtrl.text.trim(),

@@ -1,13 +1,11 @@
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
-/// Firestore + JSON DTO for `/users/{userId}/assets/{assetId}` aligned 1:1 with
-/// `openspec/contracts/firestore-contract.json`.
+/// JSON da demonstração local e dos arquivos importados.
 final class PortfolioAssetModel {
   const PortfolioAssetModel({
     required this.id,
@@ -161,13 +159,6 @@ final class PortfolioAssetModel {
     );
   }
 
-  factory PortfolioAssetModel.fromFirestore(
-    Map<String, dynamic> map, {
-    required String documentId,
-  }) {
-    return PortfolioAssetModel._fromMap(map, id: documentId);
-  }
-
   factory PortfolioAssetModel.fromJson(Map<String, dynamic> map) {
     return PortfolioAssetModel._fromMap(
       map,
@@ -264,42 +255,6 @@ final class PortfolioAssetModel {
       createdAt: _parseDate(map['createdAt']),
       updatedAt: _parseDate(map['updatedAt']),
     );
-  }
-
-  Map<String, dynamic> toFirestore({required bool isCreate}) {
-    return <String, dynamic>{
-      'ownerId': _clamp(ownerId, 128),
-      'ticker': _clamp(ticker, 24),
-      'name': _clamp(name, 120),
-      'assetClass': assetClass,
-      'sector': _clamp(sector, 80),
-      'currency': currency,
-      'quantity': quantity,
-      'avgPrice': avgPrice,
-      'currentPrice': currentPrice,
-      'fxRate': fxRate,
-      'fxCoverage': fxCoverage,
-      'balanceBrl': balanceBrl,
-      'investedBrl': investedBrl,
-      'priceChangePct': priceChangePct,
-      'personalReturnPct': ?personalReturnPct,
-      'personalReturnStatus': _clamp(personalReturnStatus, 24),
-      'weightPct': weightPct,
-      'targetPct': targetPct,
-      'dy12m': ?dy12m,
-      'yoc12m': ?yoc12m,
-      'lastQuoteLabel': _clamp(lastQuoteLabel, 80),
-      'brandBg': _clamp(brandBg, 20),
-      'brandFg': _clamp(brandFg, 20),
-      'brandCode': _clamp(brandCode, 6),
-      if (sparkline.isNotEmpty)
-        'sparkline': sparkline.take(30).toList(growable: false),
-      if (customProductId != null && customProductId!.isNotEmpty)
-        'customProductId': _clamp(customProductId!, 64),
-      if (yieldCurve != null) 'yieldCurve': yieldCurveToMap(yieldCurve!),
-      if (isCreate) 'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -458,7 +413,6 @@ final class PortfolioAssetModel {
   }
 
   static DateTime _parseDate(Object? raw) {
-    if (raw is Timestamp) return raw.toDate().toUtc();
     if (raw is DateTime) return raw.toUtc();
     if (raw is String) {
       return DateTime.tryParse(raw)?.toUtc() ?? DateTime.now().toUtc();

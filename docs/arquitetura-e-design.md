@@ -29,7 +29,7 @@ Exemplo de uma consulta de extrato. A página emite a troca de período. O BLoC 
 
 Exija Firebase e confirmação positiva de `/api/auth/me` com o mesmo UID antes de liberar dados privados. Use o cliente Dio compartilhado e `expectedOwnerId` nas ações privadas. Na troca de conta, invalide a geração e descarte respostas, imagens, arquivos e confirmações atrasadas. Uma negativa local de permissão mantém a sessão. Revogação global encerra o escopo privado.
 
-O SDK usa `FirebaseFirestore.instanceFor` no banco nomeado. Proíba escrita paralela do livro. Não salve snapshots ou alertas em chaves globais. Recibo pendente usa o titular e sobrevive ao logout para recuperação exclusiva pelo autor. Falha de rede após envio exige consulta do recibo antes de repetir o comando.
+O SDK usa `FirebaseFirestore.instanceFor` no banco nomeado. Produtos, lançamentos, posições, ajustes e metas autenticadas usam exclusivamente a API. A fila de comandos é compartilhada pela carteira e pelo importador. A confirmação exige revisão e recibo ou manifesto da mesma intenção e sessão. Preserve a versão independente de metas. Consulte [a validação da E05](e05-autoridade.md). Não salve snapshots ou alertas em chaves globais. Recibo pendente usa o titular e sobrevive ao logout para recuperação exclusiva pelo autor. Falha de rede após envio exige consulta do recibo antes de repetir o comando.
 
 Todo timer ou stream novo deve identificar o dono, a frequência, o custo em chamadas, a condição de pausa e o descarte. Mantenha no máximo uma consulta equivalente em voo. Ao retomar, verifique a validade dos dados antes de atualizar. Diferencie relógio visual de consulta remota. Meça também com aba oculta, duas sessões e reconexão.
 
