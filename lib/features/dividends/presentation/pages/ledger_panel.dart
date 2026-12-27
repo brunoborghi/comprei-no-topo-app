@@ -221,7 +221,6 @@ class _LedgerPanelState extends State<_History> {
       spacing: 12,
       children: [
         CntUnderlineTabs<String>(
-          wrap: true,
           selected: view,
           items: const [
             (id: 'transactions', label: 'Movimentos', count: null),

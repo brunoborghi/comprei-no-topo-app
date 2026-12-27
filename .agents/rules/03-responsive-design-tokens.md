@@ -1,6 +1,6 @@
 ---
 name: responsive-design-tokens
-description: Identidade visual Flutter do Comprei no Topo (Grafite Sóbrio & Papel Quente, design-tokens.json publicado pelo Flutter, IBM Plex Sans + tabularFigures, contraste AA, zero Material 3 genérico, ícones Lucide e responsividade Android/iOS/Web).
+description: Identidade visual Flutter do Comprei no Topo (Grafite Sóbrio & Claro, design-tokens.json publicado pelo Flutter, IBM Plex Sans + tabularFigures, contraste AA, zero Material 3 genérico, ícones Lucide e responsividade Android/iOS/Web).
 ---
 
 # Regra 03 — Identidade Visual Flutter, Tipografia, Contraste e Responsividade
@@ -22,19 +22,19 @@ description: Identidade visual Flutter do Comprei no Topo (Grafite Sóbrio & Pap
 
 ### Grafite Sóbrio (`dark` — Padrão)
 - `canvas` / `bg`: `#101114`
-- `surface`: `#16171C` | `card`: `#1C1D24` | `elevated`: `#262830`
+- `surface`: `#16171C` | `card`: `#1C1D24` | `elevated`: `#20212A`
 - chrome dark: `#0C0D10` com `chromeText` `#F4F4F5`
 - `primary`: `#A78BFA` | `primaryButtonBg`: `#7C3AED` + `primaryButtonFg`: `#FFFFFF`
 - `accent`: `#C4B5FD` | `textPrimary`: `#F4F4F5` | `textSecondary`: `#B4B4BE`
 - `info`: `#38BDF8` | `positive`: `#34D399` | `negative`: `#FB7185` | `warning`: `#FBBF24`
 
-### Papel Quente (`light`)
-- `canvas` / `bg`: `#F4F1EA` | `surface`: `#FBF8F2` | `card`: `#FFFCF7` | `elevated`: `#EBE6DC`
-- chrome claro (sidebar, header e bottom bar): `#16141A`, texto `#F4F4F5`, CTA `Lançar` `#7C3AED`
-- conteúdo permanece em papel: `textPrimary` `#1C1915` | `textSecondary` `#5C564E`
+### Claro (`light`)
+- `canvas` / `bg` / `surface` / `card`: `#FFFFFF` | `elevated`: `#F8F8FB` | `fieldWell`: `#FAFAFC`
+- chrome claro (sidebar, header e bottom bar): `#16141A`, texto `#F4F4F5`, CTA `Registrar` `#7C3AED`
+- texto do conteúdo: `textPrimary` `#1C1915` | `textSecondary` `#5C564E`
 - `primary` / CTA de conteúdo: `#5B2BB8` | `primaryButtonFg`: `#FFFFFF`
 - `positive`: `#047857` | `negative`: `#BE123C` | `warning`: `#B45309` | `info`: `#0369A1`
-- `borderSubtle`: `rgba(20, 16, 36, 0.08)` | `borderStrong`: `rgba(20, 16, 36, 0.18)`
+- `borderSubtle`: `rgba(28, 25, 21, 0.12)` | `borderStrong`: `rgba(28, 25, 21, 0.24)`
 
 ### Cores de Classes de Ativos & Gráficos
 - `Ações BR`: `#9D7BFF` | `FIIs`: `#38BDF8` | `Stocks EUA`: `#34D399`

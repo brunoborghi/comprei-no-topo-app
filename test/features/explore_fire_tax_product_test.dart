@@ -43,6 +43,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/tap_tab.dart';
+
 class _MockFinancials extends Mock implements MarketIntelligenceRepository {}
 
 class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
@@ -725,7 +727,7 @@ void main() {
         expect(find.text('Baixar modelo JSON'), findsOneWidget);
         Navigator.of(tester.element(find.text('Baixar modelo JSON'))).pop();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Bens e Direitos'));
+        await tapTab(tester, find.text('Bens e Direitos'));
         await tester.pumpAndSettle();
         expect(find.text('CDB A'), findsOneWidget);
         expect(find.text('Conferir informe'), findsOneWidget);

@@ -93,7 +93,6 @@ class _ManagementReturnsState extends State<ManagementReturns> {
       children: [
         if (report.daily != null && report.dietz != null)
           CntUnderlineTabs<bool>(
-            wrap: true,
             selected: daily,
             items: [
               (id: true, label: report.daily!.label, count: null),

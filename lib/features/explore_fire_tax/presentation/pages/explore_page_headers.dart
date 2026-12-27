@@ -84,7 +84,6 @@ class _ExploreTabs extends StatelessWidget {
 
     return CntUnderlineTabs<_ExploreSubTab>(
       expand: false,
-      wrap: false,
       selected: selected,
       onChanged: (t) {
         onChanged(t);

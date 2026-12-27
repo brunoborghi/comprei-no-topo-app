@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/tap_tab.dart';
+
 class _Dio extends Mock implements Dio {}
 
 Map<String, dynamic> _month(int i, num? rate, num? linked) => {
@@ -278,11 +280,11 @@ void main() {
         expect(find.textContaining('instituição pendente'), findsNothing);
         expect(find.textContaining('Revisão r1'), findsNothing);
         expect(find.textContaining('Estimado · Até'), findsOneWidget);
-        await tester.tap(find.text('Método mensal, sem RDB'));
+        await tapTab(tester, find.text('Método mensal, sem RDB'));
         await tester.pumpAndSettle();
         expect(chart().data.last.personalPct, -1.02);
         expect(find.textContaining('instituição pendente'), findsNothing);
-        await tester.tap(find.text('Cálculo diário'));
+        await tapTab(tester, find.text('Cálculo diário'));
         await tester.pumpAndSettle();
         await pump(
           _report(

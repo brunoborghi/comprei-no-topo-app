@@ -57,7 +57,6 @@ class _CatalogControlsPreviewState extends State<CatalogControlsPreview> {
               ],
               selected: tab,
               onChanged: (value) => setState(() => tab = value),
-              wrap: true,
             ),
             const SizedBox(height: 12),
             Align(

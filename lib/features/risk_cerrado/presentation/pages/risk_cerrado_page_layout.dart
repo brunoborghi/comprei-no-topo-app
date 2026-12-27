@@ -96,7 +96,6 @@ extension _Layout on _RiskCerradoViewState {
                 spacing: 16,
                 children: [
                   CntUnderlineTabs<_Tab>(
-                    wrap: true,
                     expand: false,
                     selected: _tab,
                     onChanged: _chooseTab,

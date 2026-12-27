@@ -477,7 +477,6 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                 ],
                 selected: destination,
                 onChanged: goTo,
-                wrap: true,
               ),
             ]),
           group('Localização', [
