@@ -1,5 +1,6 @@
 import '../tax_response.dart';
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -73,8 +74,12 @@ void main() {
   }
 
   Future<PrivacyCubit> maskedPrivacy() async {
-    SharedPreferences.setMockInitialValues({PrivacyCubit.storageKey: true});
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({
+      'comprei_no_topo_privacy_masked': true,
+    });
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     return PrivacyCubit(prefs);
   }
 

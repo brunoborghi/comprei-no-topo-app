@@ -1,0 +1,28 @@
+import 'app_density_preference.dart';
+
+/// Public display choices on this device. No credentials or portfolio data.
+abstract interface class DevicePreferences {
+  static const textScales = [100, 115, 130, 150, 200];
+  static const pageSizes = [10, 20, 50];
+
+  static int validScale(int? value) =>
+      textScales.contains(value) ? value! : 100;
+  static int validPageSize(int? value) =>
+      pageSizes.contains(value) ? value! : 10;
+
+  bool get lightTheme;
+  bool get masked;
+  int get pageSize;
+  int get textScale;
+  bool get highContrast;
+  bool get reduceMotion;
+  AppDensityPreference get density;
+
+  Future<void> setLightTheme(bool light);
+  Future<void> setMasked(bool masked);
+  Future<void> setPageSize(int size);
+  Future<void> setTextScale(int scale);
+  Future<void> setHighContrast(bool enabled);
+  Future<void> setReduceMotion(bool enabled);
+  Future<void> setDensity(AppDensityPreference density);
+}

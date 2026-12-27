@@ -1,5 +1,6 @@
 import 'inv14_web.dart' if (dart.library.io) 'inv14_io.dart';
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
@@ -52,7 +53,9 @@ void main() {
         expect(snapshot.returnReport?['qualityVersion'], 1);
         expect(snapshot.totalProfitabilityPct, isNull);
         SharedPreferences.setMockInitialValues({});
-        final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+        final privacy = PrivacyCubit(
+          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        );
         addTearDown(privacy.close);
         final portfolio = _Portfolio();
         when(() => portfolio.state).thenReturn(

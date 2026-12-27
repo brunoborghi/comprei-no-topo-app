@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -57,7 +58,9 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     privacyCubit = PrivacyCubit(prefs);
     portfolioBloc = _MockPortfolioBloc();
     when(() => portfolioBloc.state)

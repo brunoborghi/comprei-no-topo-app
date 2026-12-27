@@ -1,5 +1,6 @@
 import '../tax_response.dart';
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -107,7 +108,9 @@ void main() {
     when(() => portfolio.close()).thenAnswer((_) async {});
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 

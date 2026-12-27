@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -302,8 +303,12 @@ void main() {
   testWidgets('Privacidade não monta a carteira nem expõe detalhes', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({PrivacyCubit.storageKey: true});
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({
+      'comprei_no_topo_privacy_masked': true,
+    });
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.dark(),

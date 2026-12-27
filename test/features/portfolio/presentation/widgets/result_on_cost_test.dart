@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -40,7 +41,9 @@ void main() {
         tester.view.physicalSize = Size(width, 900);
         addTearDown(tester.view.reset);
         SharedPreferences.setMockInitialValues({});
-        final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+        final privacy = PrivacyCubit(
+          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        );
         addTearDown(privacy.close);
         Future<void> render(List<PortfolioAssetEntity> assets) async {
           final summary = const PortfolioValuationService().computeSummary(

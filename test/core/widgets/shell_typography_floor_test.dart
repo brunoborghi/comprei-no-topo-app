@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -31,8 +32,12 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider(create: (_) => ThemeCubit(prefs)),
-            BlocProvider(create: (_) => PrivacyCubit(prefs)),
+            BlocProvider(
+              create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+            ),
+            BlocProvider(
+              create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+            ),
           ],
           child: MediaQuery(
             data: const MediaQueryData(size: Size(390, 844)),

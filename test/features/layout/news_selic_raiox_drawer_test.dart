@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -218,7 +219,9 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 
@@ -267,7 +270,9 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 

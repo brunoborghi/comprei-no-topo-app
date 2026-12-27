@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -76,7 +77,9 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PortfolioBloc>.value(value: portfolio),
-          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
+          BlocProvider<PrivacyCubit>.value(
+            value: PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -151,8 +154,12 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PortfolioBloc>.value(value: portfolio),
-          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
-          BlocProvider<ThemeCubit>.value(value: ThemeCubit(prefs)),
+          BlocProvider<PrivacyCubit>.value(
+            value: PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<ThemeCubit>.value(
+            value: ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),

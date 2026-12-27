@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
@@ -100,9 +101,15 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-          BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<PrivacyCubit>(
+            create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<A11yCubit>(
+            create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
           BlocProvider<AuthBloc>.value(value: authBloc),
           BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
@@ -234,15 +241,15 @@ void main() {
 
     await tester.tap(find.text('200%'));
     await tester.pumpAndSettle();
-    expect(prefs.getInt(A11yCubit.textScaleKey), 200);
+    expect(prefs.getInt('comprei_no_topo_text_scale'), 200);
 
     await tester.tap(find.text('Alto contraste'));
     await tester.pumpAndSettle();
-    expect(prefs.getBool(A11yCubit.highContrastKey), isTrue);
+    expect(prefs.getBool('comprei_no_topo_high_contrast'), isTrue);
 
     await tester.tap(find.text('Compacta'));
     await tester.pumpAndSettle();
-    expect(prefs.getString(A11yCubit.densityKey), 'compacta');
+    expect(prefs.getString('comprei_no_topo_density_mode'), 'compacta');
   });
 
   testWidgets('mobile account menu exposes the four accessibility options', (
@@ -258,7 +265,7 @@ void main() {
     await tester.ensureVisible(find.text('Reduzir movimento'));
     await tester.tap(find.text('Reduzir movimento'));
     await tester.pumpAndSettle();
-    expect(prefs.getBool(A11yCubit.reduceMotionKey), isTrue);
+    expect(prefs.getBool('comprei_no_topo_reduce_motion'), isTrue);
   });
 
   for (final size in [
@@ -318,7 +325,7 @@ void main() {
       final avatar = tester.widget<CntUserAvatar>(find.byType(CntUserAvatar));
       expect(avatar.photoUrl, isNull);
       expect(avatar.initials, isEmpty);
-      expect(prefs.getBool(PrivacyCubit.storageKey), isTrue);
+      expect(prefs.getBool('comprei_no_topo_privacy_masked'), isTrue);
       await tapText('Carteira');
       expect(find.text('Online'), findsOneWidget);
       expect(find.text('Dados carregados'), findsOneWidget);

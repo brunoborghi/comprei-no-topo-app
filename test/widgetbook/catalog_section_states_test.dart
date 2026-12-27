@@ -1,8 +1,6 @@
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
-import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,10 +28,9 @@ Future<void> _pumpSection(
 }
 
 void main() {
-  setUpAll(() async {
+  setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
-    await CatalogScope.ensureReady();
   });
 
   testWidgets('Meus Ativos populado não reutiliza a faixa da Visão Geral', (
@@ -113,7 +110,9 @@ void main() {
   testWidgets('populado ignora privacidade persistida do catálogo', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({PrivacyCubit.storageKey: true});
+    SharedPreferences.setMockInitialValues({
+      'comprei_no_topo_privacy_masked': true,
+    });
     await _pumpSection(
       tester,
       section: CatalogSection.meusAtivos,

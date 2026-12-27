@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -25,8 +26,10 @@ void main() {
   Widget wrapWithProviders(Widget child, {required Size size}) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => ThemeCubit(prefs)),
-        BlocProvider(create: (_) => PrivacyCubit(prefs)),
+        BlocProvider(create: (_) => ThemeCubit(SharedDevicePreferences(prefs))),
+        BlocProvider(
+          create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+        ),
       ],
       child: MediaQuery(
         data: MediaQueryData(size: size),
@@ -44,7 +47,7 @@ void main() {
     testWidgets(
       'masks personal monetary values while keeping public market metrics visible',
       (tester) async {
-        final privacyCubit = PrivacyCubit(prefs);
+        final privacyCubit = PrivacyCubit(SharedDevicePreferences(prefs));
         addTearDown(privacyCubit.close);
 
         await tester.pumpWidget(

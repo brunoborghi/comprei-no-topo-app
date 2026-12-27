@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 
@@ -259,7 +260,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     tester.view.physicalSize = Size(width, width == 390 ? 844 : 900);
     tester.view.devicePixelRatio = 1;

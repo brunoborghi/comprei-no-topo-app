@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
@@ -270,7 +271,9 @@ void main() {
         await tester.pumpWidget(
           MultiBlocProvider(
             providers: [
-              BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
+              BlocProvider<PrivacyCubit>(
+                create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+              ),
               BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
               BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
             ],
@@ -354,9 +357,15 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-          BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<PrivacyCubit>(
+            create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<A11yCubit>(
+            create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
           BlocProvider<AuthBloc>.value(value: authBloc),
           BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
@@ -414,9 +423,15 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-          BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<PrivacyCubit>(
+            create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<A11yCubit>(
+            create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
           BlocProvider<AuthBloc>.value(value: authBloc),
           BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),

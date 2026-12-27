@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -192,7 +193,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       SharedPreferences.setMockInitialValues({});
-      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
       final portfolio = _Portfolio();
       when(() => portfolio.state).thenReturn(const PortfolioState());
       when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());

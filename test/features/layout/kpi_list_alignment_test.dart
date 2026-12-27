@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -51,7 +52,9 @@ void main() {
     'KPI mobile sem ellipsis, sparkline à direita, manchete na borda e pager compacto',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      );
       final privacy = PrivacyCubit(prefs);
       addTearDown(privacy.close);
 

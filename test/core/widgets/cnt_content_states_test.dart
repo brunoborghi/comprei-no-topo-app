@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
@@ -9,6 +13,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _Logos extends Mock implements AssetLogos {}
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -182,29 +189,27 @@ void main() {
   testWidgets(
     'Monograma com contraste mesmo em tamanho pequeno, sem pedir logo para iniciais',
     (tester) async {
-      final previous = CntAssetLogo.tokenProviderOverride;
-      addTearDown(() => CntAssetLogo.tokenProviderOverride = previous);
-      var requests = 0;
-      CntAssetLogo.tokenProviderOverride = ({bool forceRefresh = false}) async {
-        requests++;
-        return null;
-      };
+      final logos = _Logos();
       await tester.pumpWidget(
         page(
-          const Row(
-            children: [
-              CntAssetLogo(
-                ticker: '',
-                brandCode: 'BW',
-                size: 24,
-                accentColor: Colors.white,
-              ),
-              CntAssetLogo(ticker: 'CDB-01', size: 24),
-            ],
+          AssetLogoScope(
+            logos: logos,
+            sessionKey: 'A',
+            child: const Row(
+              children: [
+                CntAssetLogo(
+                  ticker: '',
+                  brandCode: 'BW',
+                  size: 24,
+                  accentColor: Colors.white,
+                ),
+                CntAssetLogo(ticker: 'CDB-01', size: 24),
+              ],
+            ),
           ),
         ),
       );
-      expect(requests, 0);
+      verifyZeroInteractions(logos);
       expect(
         tester.widget<Text>(find.text('BW')).style!.color,
         CntColors.light.textPrimary,
@@ -213,4 +218,49 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('late logo cannot replace another ticker or session', (
+    tester,
+  ) async {
+    final logos = _Logos();
+    final cache = <String, AssetLogoImage>{};
+    final pending = <String, Completer<AssetLogoImage?>>{};
+    when(() => logos.cached(any()))
+        .thenAnswer((call) => cache[call.positionalArguments.single]);
+    when(() => logos.load(any())).thenAnswer((call) {
+      final key = call.positionalArguments.single as String;
+      return (pending[key] = Completer<AssetLogoImage?>()).future;
+    });
+    final svg = AssetLogoImage(
+      isSvg: true,
+      bytes: utf8.encode(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="4"/></svg>',
+      ),
+    );
+    Future<void> show(String ticker, String session) => tester.pumpWidget(
+      page(
+        AssetLogoScope(
+          logos: logos,
+          sessionKey: session,
+          child: CntAssetLogo(ticker: ticker),
+        ),
+      ),
+    );
+    await show('vale3.SA', 'A');
+    await show('ITUB4', 'A');
+    pending['VALE3']!.complete(cache['VALE3'] = svg);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('monogram')), findsOneWidget);
+    pending['ITUB4']!.complete(cache['ITUB4'] = svg);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('logo_ITUB4')), findsOneWidget);
+    cache.clear();
+    await show('ITUB4', 'B');
+    expect(find.byKey(const ValueKey('monogram')), findsOneWidget);
+    verify(() => logos.load('ITUB4')).called(2);
+    await tester.pumpWidget(const SizedBox.shrink());
+    pending['ITUB4']!.complete(svg);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 }

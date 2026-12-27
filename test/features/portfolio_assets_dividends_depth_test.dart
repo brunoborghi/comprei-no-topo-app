@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
@@ -131,7 +132,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
 
     await tester.pumpWidget(
@@ -188,7 +191,9 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           SharedPreferences.setMockInitialValues({});
-          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          final privacy = PrivacyCubit(
+            SharedDevicePreferences(await SharedPreferences.getInstance()),
+          );
           addTearDown(privacy.close);
           final bloc = _MockPortfolioBloc();
           final events = StreamController<PortfolioState>.broadcast();
@@ -318,7 +323,9 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           SharedPreferences.setMockInitialValues({});
-          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          final privacy = PrivacyCubit(
+            SharedDevicePreferences(await SharedPreferences.getInstance()),
+          );
           addTearDown(privacy.close);
           final bloc = _MockPortfolioBloc();
           when(() => bloc.state).thenReturn(
@@ -454,7 +461,9 @@ void main() {
             );
             when(() => bloc.add(request)).thenReturn(null);
             SharedPreferences.setMockInitialValues({});
-            final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+            final privacy = PrivacyCubit(
+              SharedDevicePreferences(await SharedPreferences.getInstance()),
+            );
             addTearDown(privacy.close);
             if (getIt.isRegistered<DividendsLedgerCubit>()) {
               await getIt.unregister<DividendsLedgerCubit>();
@@ -586,7 +595,9 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
 
     await tester.pumpWidget(
@@ -691,7 +702,9 @@ void main() {
     );
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     SharedPreferences.setMockInitialValues({});
-    final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+    final privacy = PrivacyCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
     addTearDown(privacy.close);
     var reloads = 0;
     await tester.pumpWidget(
@@ -797,7 +810,9 @@ void main() {
       when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
       when(() => bloc.close()).thenAnswer((_) async {});
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      );
       final privacy = PrivacyCubit(prefs);
 
       await tester.pumpWidget(
@@ -854,7 +869,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     final bloc = _MockPortfolioBloc();
     final txs = [
@@ -943,7 +960,9 @@ void main() {
     GoRouter? router,
   }) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     if (getIt.isRegistered<DividendsLedgerCubit>()) {
       await getIt.unregister<DividendsLedgerCubit>();

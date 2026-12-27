@@ -1,7 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
-import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/main.dart' as catalog;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,14 +8,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUpAll(() async {
+  setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
-    await CatalogScope.ensureReady();
   });
 
-  test('catalog logos stay on monogram without a bearer token', () {
-    expect(CntAssetLogo.offlineMonogramOnly, isTrue);
+  testWidgets('without a logo scope the catalog stays offline', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: const CntAssetLogo(ticker: 'WEGE3'),
+      ),
+    );
+    expect(find.byKey(const ValueKey('monogram')), findsOneWidget);
+    expect(find.byType(AssetLogoScope), findsNothing);
   });
 
   testWidgets('catalog boots without login, Firebase or Cloud Run', (

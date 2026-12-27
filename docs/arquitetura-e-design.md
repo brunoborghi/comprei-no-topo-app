@@ -50,7 +50,7 @@ A [densidade](../lib/core/preferences/app_density_preference.dart) é um valor c
 
 O [verificador](../tool/architecture/check.cjs) trata como erro dependências de controles em `core` para funcionalidades, app ou DI. A composição existente tem três arquivos identificados em `core/di`. Eles podem registrar serviços e blocos. Importar páginas ou widgets de apresentação ou reexportar funcionalidades por esses arquivos falha no CI. O código gerado é conferido junto das demais fontes. Funcionalidades não podem importar `app` para alcançar a barra. A verificação lê diretivas e não substitui análise semântica do Dart.
 
-Na [primeira parte da E07](../openspec/changes/e07-composicao/proposal.md), 12 dependências saíram da referência. Restaram 63 acessos entre apresentações, sete ciclos diretos e dois acessos a SDK em apresentação de funcionalidades. Esses 72 registros não cobrem todos os problemas de arquitetura. O diagnóstico de SDK nos controles e Cubits de `core` continua separado. Preservar as restrições mesmo que uma nova ocorrência seja incluída no inventário.
+Na [primeira parte da E07](../openspec/changes/e07-composicao/proposal.md), 12 dependências saíram da referência. Restaram 63 acessos entre apresentações, sete ciclos diretos e dois acessos a SDK em apresentação de funcionalidades. Esses 72 registros não cobrem todos os problemas de arquitetura. Naquele recorte o diagnóstico de SDK nos controles e Cubits de `core` era separado. Preservar as restrições mesmo que uma nova ocorrência seja incluída no inventário.
 
 Os [testes de ações](../test/core/widgets/portfolio_entry_actions_test.dart) exercitam página e guia, ambos os temas e larguras de 390, 768, 1.200 e 1.440 px. Em mudanças dessa composição, repetir também os testes de teclado, navegação, conta, privacidade, carteira vazia e Widgetbook.
 
@@ -71,7 +71,17 @@ O [LiveMarketBloc](../lib/features/market_news/presentation/bloc/live_market_blo
 
 A lista é copiada ao receber o evento. A normalização remove espaços externos e entradas vazias, preserva a ordem e usa os cinco símbolos padrão quando a lista fica vazia. As gravações são sequenciais. Se a tela já fechou, a conclusão de uma gravação não inicia outra consulta. A frequência de atualização e as fontes de preços não mudaram.
 
-A [verificação da E07](../openspec/changes/e07-live-market/proposal.md) inclui persistência, reabertura, concorrência, fechamento e resolução da DI gerada. O verificador rejeita imports diretos dos SDKs de rede, Firebase e preferências rastreados na apresentação das funcionalidades, mesmo se adicionados ao inventário. Restam 70 ocorrências monitoradas, 63 entre apresentações e sete pares com ciclos diretos. A revisão adicional dos controles compartilhados de `core` continua separada.
+A [verificação da E07](../openspec/changes/e07-live-market/proposal.md) inclui persistência, reabertura, concorrência, fechamento e resolução da DI gerada. O verificador rejeita imports diretos dos SDKs de rede, Firebase e preferências rastreados na apresentação das funcionalidades, mesmo se adicionados ao inventário. Restam 70 ocorrências monitoradas, 63 entre apresentações e sete pares com ciclos diretos.
+
+## Controles compartilhados
+
+As regras do [quarto recorte da E07](../openspec/changes/e07-core/proposal.md) valem para `core/widgets`, `core/presentation`, `core/contracts` e `core/preferences`. Esses arquivos não devem importar nem reexportar Dio, SharedPreferences, Cloud Firestore, pacotes `firebase_*` ou implementações de `core/network` e `core/data`. A restrição inclui diretivas condicionais e vale mesmo se o inventário mudar. Ligue contratos e implementações na composição. Não use o localizador de serviços em controles.
+
+- [DevicePreferences](../lib/core/preferences/device_preferences.dart) atende tema, máscara, acessibilidade, tamanho de página e o perfil local. Mantenha chaves e serialização no [adaptador](../lib/core/data/shared_device_preferences.dart). A ausência da chave de privacidade preserva o padrão desmascarado. Se existir com tipo inválido, mantenha a máscara. O `BlocProvider` do app cria o `PageSizeCubit` por fábrica e controla seu ciclo de vida.
+- [ApiHealthProbe](../lib/core/contracts/api_health.dart) devolve o resultado e uma função de cancelamento. O [Cubit](../lib/core/presentation/cubit/api_health_cubit.dart) só publica a resposta mais recente enquanto estiver aberto. O [serviço](../lib/core/network/api_health_service.dart) traduz a resposta HTTP e as falhas.
+- [AssetLogos](../lib/core/contracts/asset_logos.dart) chega ao widget por `AssetLogoScope` na [composição do app](../lib/app/app.dart). Sem o escopo, o Widgetbook exibe monogramas. O [adaptador](../lib/core/network/asset_logo_service.dart) restringe o destino à API configurada, exige sessão aprovada, desabilita redirecionamentos e permite uma repetição em 401 com token renovado. Resultados, falhas e requisições compartilhadas pertencem à geração da sessão. Não guardar 401, 403 ou ausência de token como logo inexistente.
+
+Ao alterar os contratos, regenere a injeção e teste os registros, a reabertura das preferências, as respostas tardias e a troca de titular. Execute `node tool/architecture/check.cjs` sem atualizar a referência para esses controles.
 
 ## Aceite
 

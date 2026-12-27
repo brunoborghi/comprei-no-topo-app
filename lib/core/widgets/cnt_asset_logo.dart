@@ -1,28 +1,26 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:comprei_no_topo_app/core/config/env_config.dart';
-import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
+import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _CachedLogoPayload {
-  const _CachedLogoPayload({required this.bytes, required this.isSvg});
+/// Without an authorized scope (e.g. Widgetbook), only monograms are shown.
+class AssetLogoScope extends InheritedWidget {
+  const AssetLogoScope({
+    super.key,
+    required this.logos,
+    required this.sessionKey,
+    required super.child,
+  });
 
-  final Uint8List bytes;
-  final bool isSvg;
+  final AssetLogos? logos;
+  final String? sessionKey;
+
+  @override
+  bool updateShouldNotify(AssetLogoScope oldWidget) =>
+      logos != oldWidget.logos || sessionKey != oldWidget.sessionKey;
 }
 
-/// Real Company / Asset Logo fetched via the cached Cloud Run proxy
-/// (`/api/market/logo/:ticker`), supporting both SVG (B3 via brapi) and
-/// PNG/WebP (US/Crypto) with:
-/// - In-memory positive & negative session caches (zero duplicate calls)
-/// - Automatic skip for non-exchange prefixes (`TD-`, `LFT`, `CDB`, `VGBL`, etc.)
-/// - Clean white high-contrast medallion once loaded
-/// - Immediate styled monogram fallback with zero broken-image flash
 class CntAssetLogo extends StatefulWidget {
   const CntAssetLogo({
     super.key,
@@ -30,27 +28,12 @@ class CntAssetLogo extends StatefulWidget {
     this.brandCode = '',
     this.accentColor,
     this.size = 34,
-    this.apiBaseUrl,
   });
 
   final String ticker;
   final String brandCode;
   final Color? accentColor;
   final double size;
-  final String? apiBaseUrl;
-
-  static final Map<String, _CachedLogoPayload> _cache = {};
-  static final Set<String> _failedTickers = <String>{};
-  static final Map<String, Future<_CachedLogoPayload?>> _inFlight = {};
-
-  static final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 6),
-      responseType: ResponseType.bytes,
-      validateStatus: (status) => status != null && status < 500,
-    ),
-  );
 
   static const List<String> _nonLogoPrefixes = [
     'TD-',
@@ -72,22 +55,6 @@ class CntAssetLogo extends StatefulWidget {
     'LC-',
   ];
 
-  /// Optional bearer token provider override (for testing).
-  @visibleForTesting
-  static Future<String?> Function({bool forceRefresh})? tokenProviderOverride;
-
-  /// When true, skips the logo proxy and renders the monogram immediately.
-  static bool offlineMonogramOnly = false;
-
-  static int _generation = 0;
-
-  static void clearCache() {
-    _generation++;
-    _cache.clear();
-    _failedTickers.clear();
-    _inFlight.clear();
-  }
-
   static String normalizeTicker(String ticker, String brandCode) {
     final raw = (ticker.isNotEmpty ? ticker : brandCode).trim().toUpperCase();
     return raw.replaceAll('.SA', '');
@@ -99,171 +66,59 @@ class CntAssetLogo extends StatefulWidget {
     return !_nonLogoPrefixes.any(key.startsWith);
   }
 
-  static bool _looksLikeSvg(Uint8List bytes, String contentType) {
-    if (contentType.toLowerCase().contains('svg')) return true;
-    final sampleLen = bytes.length < 160 ? bytes.length : 160;
-    if (sampleLen == 0) return false;
-    final head = utf8
-        .decode(bytes.sublist(0, sampleLen), allowMalformed: true)
-        .trimLeft()
-        .toLowerCase();
-    return head.startsWith('<svg') ||
-        head.startsWith('<?xml') && head.contains('<svg');
-  }
-
-  static Future<String?> _resolveBearerToken({
-    bool forceRefresh = false,
-  }) async {
-    final override = tokenProviderOverride;
-    if (override != null) {
-      return override(forceRefresh: forceRefresh);
-    }
-    return CntApiAuthClient.tryGetCurrentBearerToken(
-      forceRefresh: forceRefresh,
-    );
-  }
-
-  static Future<_CachedLogoPayload?> _fetchLogo(
-    String key,
-    String baseUrl,
-  ) async {
-    final generation = _generation;
-    if (tokenProviderOverride == null &&
-        Uri.tryParse(baseUrl)?.origin !=
-            Uri.parse(EnvConfig.apiBaseUrl).origin) {
-      return null;
-    }
-    final session = tokenProviderOverride == null
-        ? CntApiAuthClient.activeSession
-        : null;
-    final sessionGeneration = session?.generation;
-    bool current() =>
-        generation == _generation && session?.generation == sessionGeneration;
-    final existing = _cache[key];
-    if (existing != null) return existing;
-    if (_failedTickers.contains(key)) return null;
-
-    final pending = _inFlight[key];
-    if (pending != null) return pending;
-
-    final future = () async {
-      try {
-        final token = await _resolveBearerToken(forceRefresh: false);
-        if (!current() || token == null || token.isEmpty) {
-          // Wait for authenticated session without permanently poisoning cache.
-          return null;
-        }
-
-        final cleanBase = baseUrl.endsWith('/')
-            ? baseUrl.substring(0, baseUrl.length - 1)
-            : baseUrl;
-        final url = '$cleanBase/api/market/logo/${Uri.encodeComponent(key)}';
-        var res = await _dio.get<List<int>>(
-          url,
-          cancelToken: session?.cancel,
-          options: Options(
-            followRedirects: false,
-            headers: {'Authorization': 'Bearer $token'},
-          ),
-        );
-
-        if (!current()) return null;
-        if (res.statusCode == 401) {
-          final refreshed = await _resolveBearerToken(forceRefresh: true);
-          if (current() &&
-              refreshed != null &&
-              refreshed.isNotEmpty &&
-              refreshed != token) {
-            res = await _dio.get<List<int>>(
-              url,
-              cancelToken: session?.cancel,
-              options: Options(
-                followRedirects: false,
-                headers: {'Authorization': 'Bearer $refreshed'},
-              ),
-            );
-          }
-        }
-
-        if (!current()) return null;
-        final status = res.statusCode ?? 0;
-        final data = res.data;
-        if (status == 401 || status == 403) {
-          return null;
-        }
-        if (status != 200 || data == null || data.isEmpty) {
-          _failedTickers.add(key);
-          return null;
-        }
-        final bytes = Uint8List.fromList(data);
-        final contentType = res.headers.value(Headers.contentTypeHeader) ?? '';
-        final isSvg = _looksLikeSvg(bytes, contentType);
-        final payload = _CachedLogoPayload(bytes: bytes, isSvg: isSvg);
-        _cache[key] = payload;
-        return payload;
-      } catch (_) {
-        if (current()) _failedTickers.add(key);
-        return null;
-      } finally {
-        if (_generation == generation) _inFlight.remove(key);
-      }
-    }();
-
-    _inFlight[key] = future;
-    return future;
-  }
-
   @override
   State<CntAssetLogo> createState() => _CntAssetLogoState();
 }
 
 class _CntAssetLogoState extends State<CntAssetLogo> {
-  _CachedLogoPayload? _payload;
+  AssetLogos? _logos;
+  AssetLogoImage? _payload;
+  int _request = 0;
+  String? _sessionKey;
 
   String get _lookupKey =>
       CntAssetLogo.normalizeTicker(widget.ticker, widget.brandCode);
 
-  String get _baseUrl => widget.apiBaseUrl ?? EnvConfig.apiBaseUrl;
-
   @override
-  void initState() {
-    super.initState();
-    _loadIfEligible();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = context.dependOnInheritedWidgetOfExactType<AssetLogoScope>();
+    if (_logos != scope?.logos || _sessionKey != scope?.sessionKey) {
+      _logos = scope?.logos;
+      _sessionKey = scope?.sessionKey;
+      _loadIfEligible();
+    }
   }
 
   @override
   void didUpdateWidget(covariant CntAssetLogo oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.ticker != widget.ticker ||
-        oldWidget.brandCode != widget.brandCode ||
-        oldWidget.apiBaseUrl != widget.apiBaseUrl) {
+        oldWidget.brandCode != widget.brandCode) {
       _loadIfEligible();
     }
   }
 
   void _loadIfEligible() {
-    // A brand abbreviation can coincide with an unrelated exchange symbol.
-    if (CntAssetLogo.offlineMonogramOnly || widget.ticker.trim().isEmpty) {
-      _payload = null;
-      return;
-    }
-    final key = _lookupKey;
-    final cached = CntAssetLogo._cache[key];
-    if (cached != null) {
-      _payload = cached;
-      return;
-    }
+    final request = ++_request;
     _payload = null;
-    if (_baseUrl.isEmpty ||
-        !CntAssetLogo.isEligibleTicker(key) ||
-        CntAssetLogo._failedTickers.contains(key)) {
+    final logos = _logos;
+    final key = _lookupKey;
+    // Brand initials may coincide with an unrelated exchange symbol.
+    if (logos == null ||
+        widget.ticker.trim().isEmpty ||
+        !CntAssetLogo.isEligibleTicker(key)) {
       return;
     }
-
-    final generation = CntAssetLogo._generation;
-    CntAssetLogo._fetchLogo(key, _baseUrl).then((result) {
-      if (generation != CntAssetLogo._generation) return;
-      if (!mounted || result == null || _lookupKey != key) return;
+    _payload = logos.cached(key);
+    if (_payload != null) return;
+    logos.load(key).then((result) {
+      if (!mounted ||
+          request != _request ||
+          result == null ||
+          !identical(logos.cached(key), result)) {
+        return;
+      }
       setState(() => _payload = result);
     });
   }
@@ -333,10 +188,7 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
       Object error,
       StackTrace? stack,
     ) {
-      if (identical(CntAssetLogo._cache[key], payload)) {
-        CntAssetLogo._cache.remove(key);
-        CntAssetLogo._failedTickers.add(key);
-      }
+      _logos?.reject(key, payload);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && identical(_payload, payload)) {
           setState(() => _payload = null);

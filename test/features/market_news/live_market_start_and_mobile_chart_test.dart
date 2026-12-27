@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -156,8 +157,12 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PortfolioBloc>.value(value: portfolio),
-          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
-          BlocProvider<ThemeCubit>.value(value: ThemeCubit(prefs)),
+          BlocProvider<PrivacyCubit>.value(
+            value: PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<ThemeCubit>.value(
+            value: ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),

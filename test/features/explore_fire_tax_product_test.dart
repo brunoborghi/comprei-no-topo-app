@@ -1,4 +1,6 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:dio/dio.dart' show DioException;
+
 import 'dart:async';
 
 import 'tax_response.dart';
@@ -189,7 +191,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -252,7 +256,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -304,7 +310,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -405,7 +413,9 @@ void main() {
     List<PortfolioTransactionEntity> transactions = const [],
   }) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     if (getIt.isRegistered<FireProjectionService>()) {
       await getIt.unregister<FireProjectionService>();
     }
@@ -631,7 +641,9 @@ void main() {
     when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
     when(() => portfolio.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(

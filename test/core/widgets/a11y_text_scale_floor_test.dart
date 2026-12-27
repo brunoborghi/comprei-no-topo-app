@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -23,14 +24,8 @@ void main() {
   });
 
   test('effective text scale uses the max of system and user preference', () {
-    expect(
-      effectiveTextScale(systemScale: 1.0, userTextScale: 200),
-      2.0,
-    );
-    expect(
-      effectiveTextScale(systemScale: 1.5, userTextScale: 115),
-      1.5,
-    );
+    expect(effectiveTextScale(systemScale: 1.0, userTextScale: 200), 2.0);
+    expect(effectiveTextScale(systemScale: 1.5, userTextScale: 115), 1.5);
   });
 
   testWidgets(
@@ -44,9 +39,15 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider(create: (_) => ThemeCubit(prefs)),
-            BlocProvider(create: (_) => PrivacyCubit(prefs)),
-            BlocProvider(create: (_) => A11yCubit(prefs)),
+            BlocProvider(
+              create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+            ),
+            BlocProvider(
+              create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+            ),
+            BlocProvider(
+              create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+            ),
           ],
           child: MediaQuery(
             data: const MediaQueryData(

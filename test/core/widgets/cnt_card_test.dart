@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -111,7 +112,9 @@ void main() {
       'Em alto contraste, valor e sinal têm contraste e máscara juntos · escuro=$dark',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
-        final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+        final privacy = PrivacyCubit(
+          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        );
         addTearDown(privacy.close);
         tester.view.physicalSize = const Size(320, 844);
         tester.view.devicePixelRatio = 1;

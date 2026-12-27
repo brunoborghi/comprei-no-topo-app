@@ -1,5 +1,4 @@
-import 'package:comprei_no_topo_app/core/network/api_health_service.dart';
-import 'package:dio/dio.dart';
+import 'package:comprei_no_topo_app/core/contracts/api_health.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -38,16 +37,18 @@ final class ApiHealthState extends Equatable {
 class ApiHealthCubit extends Cubit<ApiHealthState> {
   ApiHealthCubit(this._healthService) : super(const ApiHealthState());
 
-  final ApiHealthService _healthService;
-  CancelToken? _cancelToken;
+  final ApiHealthProbe _healthService;
+  HealthCheck? _pending;
 
   Future<void> checkHealth() async {
-    _cancelToken?.cancel('new_health_check');
-    final token = _cancelToken = CancelToken();
+    if (isClosed) return;
+    _pending?.cancel();
+    final check = _pending = _healthService.start();
 
     emit(state.copyWith(status: HealthLoadStatus.loading, clearError: true));
-    final result = await _healthService.checkHealth(cancelToken: token);
-    if (isClosed || token != _cancelToken) return;
+    final result = await check.result;
+    if (isClosed || !identical(check, _pending)) return;
+    _pending = null;
 
     result.fold(
       onSuccess: (health) {
@@ -74,7 +75,8 @@ class ApiHealthCubit extends Cubit<ApiHealthState> {
 
   @override
   Future<void> close() {
-    _cancelToken?.cancel('cubit_closed');
+    _pending?.cancel();
+    _pending = null;
     return super.close();
   }
 }

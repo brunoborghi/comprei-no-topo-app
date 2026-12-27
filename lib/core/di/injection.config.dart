@@ -11,14 +11,24 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
+import 'package:comprei_no_topo_app/core/contracts/api_health.dart' as _i1065;
+import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart' as _i337;
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart'
+    as _i532;
 import 'package:comprei_no_topo_app/core/di/register_module.dart' as _i919;
 import 'package:comprei_no_topo_app/core/network/api_health_service.dart'
     as _i412;
+import 'package:comprei_no_topo_app/core/network/asset_logo_service.dart'
+    as _i156;
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart' as _i722;
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart'
+    as _i510;
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
     as _i149;
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart'
+    as _i951;
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart'
     as _i989;
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart'
@@ -197,6 +207,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i694.PortfolioExportService>(
       () => registerModule.providePortfolioExportService(),
     );
+    gh.lazySingleton<_i510.DevicePreferences>(
+      () => _i532.SharedDevicePreferences(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i494.MacroStripPreferences>(
       () => _i1036.MacroStripStore(gh<_i460.SharedPreferences>()),
     );
@@ -230,13 +243,16 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.lazySingleton<_i1022.A11yCubit>(
-      () => _i1022.A11yCubit(gh<_i460.SharedPreferences>()),
+      () => _i1022.A11yCubit(gh<_i510.DevicePreferences>()),
     );
     gh.lazySingleton<_i989.PrivacyCubit>(
-      () => _i989.PrivacyCubit(gh<_i460.SharedPreferences>()),
+      () => _i989.PrivacyCubit(gh<_i510.DevicePreferences>()),
     );
     gh.lazySingleton<_i690.ThemeCubit>(
-      () => _i690.ThemeCubit(gh<_i460.SharedPreferences>()),
+      () => _i690.ThemeCubit(gh<_i510.DevicePreferences>()),
+    );
+    gh.factory<_i951.PageSizeCubit>(
+      () => _i951.PageSizeCubit(gh<_i510.DevicePreferences>()),
     );
     gh.lazySingleton<_i361.Dio>(
       () => registerModule.provideDio(gh<_i59.FirebaseAuth>()),
@@ -264,9 +280,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i974.FirebaseFirestore>(),
       ),
     );
-    gh.lazySingleton<_i327.AuthLocalDataSource>(
-      () => _i327.AuthLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
-    );
     gh.lazySingleton<_i277.LiveMarketRepository>(
       () => _i313.LiveMarketRepositoryImpl(
         gh<_i361.Dio>(),
@@ -276,6 +289,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i722.CntApiAuthClient>(
       () => _i722.CntApiAuthClient(gh<_i59.FirebaseAuth>()),
+    );
+    gh.lazySingleton<_i327.AuthLocalDataSource>(
+      () => _i327.AuthLocalDataSourceImpl(gh<_i510.DevicePreferences>()),
     );
     gh.factory<_i1023.NewsFocusBloc>(
       () => _i1023.NewsFocusBloc(gh<_i277.LiveMarketRepository>()),
@@ -298,7 +314,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i23.CerradoNotesRepository>(),
       ),
     );
-    gh.lazySingleton<_i412.ApiHealthService>(
+    gh.lazySingleton<_i1065.ApiHealthProbe>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
     );
     gh.lazySingleton<_i344.MarketIntelligenceRepository>(
@@ -317,6 +333,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i722.CntApiAuthClient>(),
       ),
     );
+    gh.lazySingleton<_i337.AssetLogos>(
+      () => _i156.AssetLogoService(gh<_i722.CntApiAuthClient>()),
+    );
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
     );
@@ -328,7 +347,7 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.lazySingleton<_i149.ApiHealthCubit>(
-      () => _i149.ApiHealthCubit(gh<_i412.ApiHealthService>()),
+      () => _i149.ApiHealthCubit(gh<_i1065.ApiHealthProbe>()),
     );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(

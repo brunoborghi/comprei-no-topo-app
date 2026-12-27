@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -141,7 +142,9 @@ void main() {
           when(() => bloc.stream).thenAnswer((_) => changes.stream);
           when(() => bloc.close()).thenAnswer((_) async {});
           SharedPreferences.setMockInitialValues({});
-          final prefs = await SharedPreferences.getInstance();
+          final prefs = SharedDevicePreferences(
+            await SharedPreferences.getInstance(),
+          );
 
           await tester.pumpWidget(
             MultiBlocProvider(

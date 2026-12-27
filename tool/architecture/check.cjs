@@ -26,6 +26,8 @@ function scan(files) {
   }
   for (const [file,source] of files) {
     const from = info(file);
+    const sharedControl = /^lib\/core\/(presentation|widgets)\//.test(file);
+    const sharedPort = /^lib\/core\/(contracts|preferences)\//.test(file);
     for(const directive of source.matchAll(/(?:^|(?<=;))\s*(?:import|export|part(?:\s+of)?)\s+([^;]+);/gm)) {
       for (const [,uri] of directive[1].matchAll(/['"]([^'"]+)['"]/g)) {
         const self = 'package:comprei_no_topo_app/';
@@ -34,13 +36,15 @@ function scan(files) {
         const note = name => findings.add(name+' | '+file+' -> '+(dest||uri));
         if (!dest) {
           if (from.layer==='domain' && /^package:(flutter|material_ui|firebase_[^/]+|cloud_firestore|dio|shared_preferences)\//.test(uri)) note('domain-sdk');
-          if (from.layer==='presentation' && /^package:(dio|shared_preferences|cloud_firestore|firebase_[^/]+)\//.test(uri)) note('ui-sdk');
+          if ((from.layer==='presentation' || sharedControl || sharedPort) &&
+              /^package:(dio|shared_preferences|cloud_firestore|firebase_[^/]+)\//.test(uri)) note('ui-sdk');
           continue;
         }
         if (!names.has(dest)) note('unresolved');
         const to = info(dest);
         if (from.layer==='core' && !composition.has(file) &&
             (!dest.startsWith('lib/core/') || dest.startsWith('lib/core/di/'))) note('core');
+        if ((sharedControl || sharedPort) && /^lib\/core\/(network|data)\//.test(dest)) note('core-adapter');
         if (from.feature && dest.startsWith('lib/app/')) note('feature-app');
         if (composition.has(file) && (dest.startsWith('lib/app/') ||
             /\/presentation\/(?:widgets|pages)\//.test(dest) ||
@@ -69,6 +73,22 @@ for (const [directive, target] of [
 ]) {
   assert.deepEqual(scan([[control, directive], [target, '']]), ['core | '+control+' -> '+target]);
 }
+const sharedCubit = 'lib/core/presentation/cubit/example.dart';
+const port = 'lib/core/contracts/port.dart';
+for (const file of [control, sharedCubit, port, 'lib/core/preferences/choices.dart']) {
+  for (const uri of ['package:dio/dio.dart', 'package:shared_preferences/shared_preferences.dart',
+                     'package:cloud_firestore/cloud_firestore.dart', 'package:firebase_auth/firebase_auth.dart']) {
+    const finding = 'ui-sdk | '+file+' -> '+uri;
+    assert.deepEqual(scan([[file, "import '"+uri+"';"]]), [finding]);
+    assert.deepEqual(scan([[file, "export 'dart:async' if (dart.library.io) '"+uri+"';"]]), [finding]);
+  }
+  for (const adapter of ['lib/core/network/service.dart','lib/core/data/store.dart']) {
+    const target = path.posix.relative(path.posix.dirname(file),adapter);
+    assert.deepEqual(scan([[file, "import '"+target+"';"], [adapter, '']]),
+      ['core-adapter | '+file+' -> '+adapter]);
+  }
+}
+assert.deepEqual(scan([[control, "import '../contracts/port.dart';"], [port, "import 'dart:typed_data';"]]), []);
 const generated = 'lib/core/di/injection.config.dart';
 const page = 'lib/features/auth/presentation/pages/profile.dart';
 const bloc = 'lib/features/auth/presentation/bloc/auth_bloc.dart';
@@ -84,9 +104,9 @@ assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 
 const current = scan(files);
 assert.deepEqual(current.filter(x=>x.startsWith('ui-sdk | ')), [],
-  'A apresentação de funcionalidades deve obter rede e preferências por portas');
+  'Apresentação, controles e contratos compartilhados não podem acessar os SDKs diretamente');
 
-assert.deepEqual(current.filter(x=>/^(core|di-ui|feature-app) \| /.test(x)), [],
+assert.deepEqual(current.filter(x=>/^(core|core-adapter|di-ui|feature-app) \| /.test(x)), [],
   'Violação de fronteira entre controles compartilhados, composição e funcionalidades');
 if(process.argv[2]==='--candidate'){
   console.log(JSON.stringify(current,null,2));

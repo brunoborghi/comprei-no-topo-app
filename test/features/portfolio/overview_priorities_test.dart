@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -32,7 +33,9 @@ Future<PrivacyCubit> _open(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
-  final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+  final privacy = PrivacyCubit(
+    SharedDevicePreferences(await SharedPreferences.getInstance()),
+  );
   addTearDown(privacy.close);
   final now = DateTime.utc(2026, 12, 1);
   final snapshot = PortfolioSnapshot(

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
@@ -7,7 +8,6 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/utils/reload_page.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -58,9 +58,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
         BlocProvider<PrivacyCubit>.value(value: getIt<PrivacyCubit>()),
         BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
-        BlocProvider<PageSizeCubit>(
-          create: (_) => PageSizeCubit(getIt<SharedPreferences>()),
-        ),
+        BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
         BlocProvider<PortfolioBloc>.value(value: getIt<PortfolioBloc>()),
         BlocProvider<ApiHealthCubit>.value(value: getIt<ApiHealthCubit>()),
@@ -103,7 +101,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 previous.isAuthenticated && !current.isAuthenticated,
             listener: (context, state) {
               _scaffoldMessengerKey.currentState?.clearSnackBars();
-              CntAssetLogo.clearCache();
+              getIt<AssetLogos>().clear();
               context.read<PriceAlertsBloc>().add(
                 const PriceAlertsSubscriptionRequested(
                   ownerId: 'guest',
@@ -269,7 +267,18 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                         disableAnimations: reduceMotion,
                         highContrast: highContrast,
                       ),
-                      child: AuthLoginGate(child: AppPortfolioEntry(child: themed)),
+                      child: AuthLoginGate(
+                        child: BlocSelector<AuthBloc, AuthState, String?>(
+                          selector: (state) => state.isAuthenticated
+                              ? state.session.profile.ownerId
+                              : null,
+                          builder: (_, owner) => AssetLogoScope(
+                            logos: owner == null ? null : getIt<AssetLogos>(),
+                            sessionKey: owner,
+                            child: AppPortfolioEntry(child: themed),
+                          ),
+                        ),
+                      ),
                     );
                   },
                 );
