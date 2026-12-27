@@ -7,8 +7,8 @@ List<PortfolioTransactionEntity> consolidatedTransactions(
   DividendsConsolidatedSummaryEntity bffDivs,
   List<PortfolioTransactionEntity> transactions,
   String ownerId,
+  DateTime asOf,
 ) {
-  final nowUtc = DateTime.now().toUtc();
   final nonIncomeTxs = transactions.where((tx) => !tx.type.isIncome).toList();
   final bffEntries = bffDivs.entries.map((e) {
     final txType = switch (e.type.toUpperCase()) {
@@ -31,15 +31,15 @@ List<PortfolioTransactionEntity> consolidatedTransactions(
       feesBrl: 0.0,
       status: e.status.trim().isEmpty ? 'Pago' : e.status,
       notes: e.label.isNotEmpty ? e.label : 'Provento consolidado',
-      createdAt: nowUtc,
-      updatedAt: nowUtc,
+      createdAt: asOf,
+      updatedAt: asOf,
     );
   });
   final seen = bffDivs.entries.map((e) => e.id).toSet();
   return [
     ...nonIncomeTxs,
     ...bffEntries,
-    if (bffDivs.incomeBook?['complete'] == false)
+    if (bffDivs.incomeBook?.complete == false)
       ...transactions.where(
         (tx) =>
             tx.type.isIncome &&

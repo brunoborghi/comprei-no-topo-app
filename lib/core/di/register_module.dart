@@ -1,27 +1,37 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/core/network/session_access.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield_curve_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_preferences_usecase.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
@@ -106,6 +116,41 @@ abstract class RegisterModule {
   @lazySingleton
   DividendsAnalyticsService provideDividendsAnalyticsService() =>
       const DividendsAnalyticsService();
+
+  @lazySingleton
+  DividendLedgerService provideDividendLedgerService(
+    DividendsAnalyticsService analytics,
+  ) => DividendLedgerService(analytics);
+
+  @lazySingleton
+  LoadMarketCandles provideMarketCandles(LiveMarketRepository repository) =>
+      LoadMarketCandles(repository);
+
+  @lazySingleton
+  QueryExploreCatalog provideExploreCatalog(
+    MarketQuotesRepository repository,
+  ) => QueryExploreCatalog(repository);
+
+  @lazySingleton
+  LoadExploreProfiles provideExploreProfiles(
+    MarketQuotesRepository repository,
+  ) => LoadExploreProfiles(repository);
+
+  @lazySingleton
+  CompareSecurities provideComparison(
+    LoadExploreProfiles profiles,
+    MarketIntelligenceRepository intelligence,
+  ) => CompareSecurities(profiles, intelligence);
+
+  @lazySingleton
+  LoadDividendEvents provideLoadDividendEvents(
+    MarketQuotesRepository repository,
+  ) => LoadDividendEvents(repository);
+
+  @lazySingleton
+  LoadSecurityProfile provideLoadSecurityProfile(
+    MarketQuotesRepository repository,
+  ) => LoadSecurityProfile(repository);
 
   @lazySingleton
   ComputeValuationUseCase provideComputeValuationUseCase(

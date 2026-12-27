@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:equatable/equatable.dart';
 
 final class CerradoAssetAllocation extends Equatable {
@@ -58,45 +60,21 @@ final class RiskMetricsSummary extends Equatable {
   });
 
   final double? weightedVolatilityPct;
-  final Map? report;
+  final RiskReport? report;
   String caption(String key) => portfolioCaption(report, key);
 
-  static String portfolioCaption(Map? report, String key) {
-    final metric = report?['portfolio']?[key];
-    if (key == 'beta' &&
-        metric?['value'] == null &&
-        (metric?['n'] ?? 0) == 0 &&
-        report?['benchmarkSource'] == null) {
-      return 'Sem histórico do IBOV';
-    }
-    final prefix = key == 'sharpe' ? 'Excesso sobre CDI · ' : '';
-    final source = metric?['estimate'] == 'daily_twr_with_rdb'
-        ? 'Estimado · TWR com RDB · '
-        : '';
-    final sample = metric?['value'] == null
-        ? sampleCaption(metric)
-        : "${metric['n']} meses";
-    return '$prefix$source$sample';
-  }
+  static String portfolioCaption(RiskReport? report, String key) =>
+      PortfolioRiskMetrics.portfolioCaption(report, key);
 
-  static String sampleCaption(dynamic metric) {
-    final n = metric?['n'] ?? 0;
-    final reason = switch (metric?['reason']) {
-      'constant_benchmark' => 'IBOV sem variância',
-      'constant_series' => 'Série constante',
-      'constant_excess' => 'Excesso constante',
-      _ => metric?['value'] == null ? 'Mínimo de 12 meses' : 'Meses comuns',
-    };
-    return '$reason · n=$n';
-  }
+  static String sampleCaption(RiskMetric? metric) =>
+      PortfolioRiskMetrics.sampleCaption(metric);
 
-  Map? pair(int x, int y) {
+  RiskMetric? pair(int x, int y) {
     final a = correlationClasses[x].label, b = correlationClasses[y].label;
-    for (final p in (report?['pairs'] as List? ?? const []).whereType<Map>()) {
-      if (p['scope'] == 'class' &&
-          ((p['left'] == a && p['right'] == b) ||
-              (p['left'] == b && p['right'] == a))) {
-        return p['correlation'] as Map?;
+    for (final p in report?.pairs ?? const <RiskPair>[]) {
+      if (p.scope == 'class' &&
+          ((p.left == a && p.right == b) || (p.left == b && p.right == a))) {
+        return p.correlation;
       }
     }
     return null;
@@ -105,11 +83,8 @@ final class RiskMetricsSummary extends Equatable {
   final double? weightedBeta;
   final double? estimatedSharpe;
   final double top3ConcentrationPct;
-  double get hhi => cerradoAllocations.fold<double>(
-    0,
-    (sum, row) => row.currentWeightPct > 0
-        ? sum + row.currentWeightPct * row.currentWeightPct
-        : sum,
+  double get hhi => PortfolioRiskMetrics.hhi(
+    cerradoAllocations.map((row) => row.currentWeightPct),
   );
   final List<AssetClass> correlationClasses;
   final List<List<double?>> correlationMatrix;
@@ -145,7 +120,7 @@ final class RiskCerradoService {
     required double total,
     required double equityShock,
     double? duration,
-    List rates = const [],
+    List<RateExposure> rates = const [],
   }) {
     final fixed = duration != null;
     final exposed = rows
@@ -170,12 +145,12 @@ final class RiskCerradoService {
         );
     double covered = 0, observedImpact = 0;
     if (fixed) {
-      for (final r in rates.whereType<Map>()) {
-        if (r['impact200Bp'] is! num || r['balance'] is! num) continue;
-        final amount = (r['balance'] as num).toDouble();
+      for (final r in rates) {
+        final amount = r.balance, impact = r.impact200Bp;
+        if (impact == null || amount == null) continue;
         if (amount <= 0 || covered + amount > exposed + 0.001) continue;
         covered += amount;
-        observedImpact += (r['impact200Bp'] as num).toDouble();
+        observedImpact += impact;
       }
     }
     final impact = duration == null
@@ -194,29 +169,11 @@ final class RiskCerradoService {
     required List<PortfolioAssetEntity> assets,
     required Map<String, int> cerradoNotes,
     double newContributionBrl = 0.0,
-    Map? report,
+    RiskReport? report,
     double? selicRefPct,
   }) {
-    final totalBalance = assets.fold<double>(
-      0.0,
-      (sum, a) => sum + (a.balanceBrl > 0 ? a.balanceBrl : 0.0),
-    );
-    double? read(dynamic metric) {
-      if (metric is! Map ||
-          metric['n'] is! num ||
-          metric['n'] < 12 ||
-          metric['value'] is! num) {
-        return null;
-      }
-      final v = (metric['value'] as num).toDouble();
-      return v.isFinite ? v : null;
-    }
-
-    final stats = report?['portfolio'];
-    final weightedVol = read(stats?['volatility']);
-    final weightedBeta = read(stats?['beta']);
-    final sharpe = read(stats?['sharpe']);
-
+    final totalBalance = PortfolioRiskMetrics.positiveBalance(assets);
+    final metrics = PortfolioRiskMetrics(report);
     final sortedByBalance = assets.where((a) => a.balanceBrl > 0).toList()
       ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
     final top3Conc = totalBalance > 0
@@ -239,24 +196,40 @@ final class RiskCerradoService {
       classes.length,
       (_) => List<double?>.filled(classes.length, null),
     );
-    for (final p in (report?['pairs'] as List? ?? const []).whereType<Map>()) {
-      if (p['scope'] != 'class') continue;
-      final i = classes.indexWhere((c) => c.label == p['left']),
-          j = classes.indexWhere((c) => c.label == p['right']);
+    for (final p in report?.pairs ?? const <RiskPair>[]) {
+      if (p.scope != 'class') continue;
+      final i = classes.indexWhere((c) => c.label == p.left),
+          j = classes.indexWhere((c) => c.label == p.right);
       if (i >= 0 && j >= 0) {
-        matrix[i][j] = matrix[j][i] = read(p['correlation']);
+        matrix[i][j] = matrix[j][i] = PortfolioRiskMetrics.read(p.correlation);
       }
     }
     return RiskMetricsSummary(
       report: report,
-      weightedVolatilityPct: weightedVol,
-      weightedBeta: weightedBeta,
-      estimatedSharpe: sharpe,
+      weightedVolatilityPct: metrics.weightedVolatilityPct,
+      weightedBeta: metrics.weightedBeta,
+      estimatedSharpe: metrics.estimatedSharpe,
       top3ConcentrationPct: top3Conc,
       correlationClasses: classes,
       correlationMatrix: matrix,
       cerradoAllocations: cerradoAllocations,
     );
+  }
+
+  /// Preserve the confirmed row order during editing, even when gaps change.
+  List<CerradoAssetAllocation> preview({
+    required List<PortfolioAssetEntity> assets,
+    required Map<String, int> notes,
+    required double contribution,
+    required List<CerradoAssetAllocation> original,
+  }) {
+    final rows = computeCerradoContribution(
+      assets: assets,
+      cerradoNotes: notes,
+      newContributionBrl: contribution,
+    );
+    final byTicker = {for (final row in rows) row.ticker: row};
+    return [for (final row in original) byTicker[row.ticker] ?? row];
   }
 
   /// Computes Diagrama do Cerrado ideal weights (`score / sum(scores)`) and
@@ -273,10 +246,7 @@ final class RiskCerradoService {
         newContributionBrl.isFinite && newContributionBrl > 0
         ? newContributionBrl
         : 0.0;
-    final totalBalance = assets.fold<double>(
-      0.0,
-      (sum, a) => sum + (a.balanceBrl > 0 ? a.balanceBrl : 0.0),
-    );
+    final totalBalance = PortfolioRiskMetrics.positiveBalance(assets);
     final futureTotal = totalBalance + safeContribution;
 
     final scores = <String, int>{
@@ -324,9 +294,10 @@ final class RiskCerradoService {
     final result = assets.map((asset) {
       final key = asset.ticker.toUpperCase();
       final score = scores[key]!;
-      final currentWeight = totalBalance > 0
-          ? (asset.balanceBrl / totalBalance) * 100.0
-          : 0.0;
+      final currentWeight = PortfolioRiskMetrics.weightPct(
+        asset.balanceBrl,
+        totalBalance,
+      );
       final idealWeight = totalScore > 0 ? (score / totalScore) * 100.0 : 0.0;
       final gap = currentWeight - idealWeight;
 

@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
 /// Client-side fallback matching the BFF cash-event identity:

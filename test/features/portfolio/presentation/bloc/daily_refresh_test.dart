@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_daily_attempts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 
@@ -7,8 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
@@ -65,7 +66,7 @@ void main() {
     revision: revision,
     returnReport: day == null
         ? null
-        : {
+        : decodeReturnReport({
             'revision': 'r1',
             'through': day,
             'dailyTwr': {
@@ -82,7 +83,7 @@ void main() {
                 },
               ],
             },
-          },
+          }),
   );
   PortfolioBloc create() {
     final instance = PortfolioBloc(

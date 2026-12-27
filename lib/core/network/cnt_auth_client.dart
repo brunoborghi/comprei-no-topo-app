@@ -3,7 +3,6 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:injectable/injectable.dart';
 
 /// Auth gate status aligned 1:1 with `openspec/antigravity/reference/cnt_auth_client.dart`.
@@ -129,39 +128,14 @@ class CntApiAuthClient {
 
   final FirebaseAuth _firebaseAuth;
   SessionAccess get session => SessionAccess.forAuth(_firebaseAuth);
-  static SessionAccess? get activeSession => Firebase.apps.isEmpty
-      ? null
-      : SessionAccess.forAuth(FirebaseAuth.instance);
+  bool get hasApprovedSession =>
+      session.allows(_firebaseAuth.currentUser?.uid, session.generation);
 
   Future<CntAuthVerificationResult>? _pending;
   int? _pendingGeneration;
   final Dio _dio;
   final String baseUrl;
   void Function(String? email, String message)? onForbidden;
-
-  /// Safe helper for static callers (e.g., [CntAssetLogo]) that may run in tests
-  /// without an initialized Firebase app.
-  static Future<String?> tryGetCurrentBearerToken({
-    bool forceRefresh = false,
-  }) async {
-    if (Firebase.apps.isEmpty) return null;
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) return null;
-      final session = activeSession!;
-      final generation = session.generation;
-      if (!session.allows(user.uid, generation)) return null;
-      final value = forceRefresh
-          ? await session.refresh(() => user.getIdToken(true))
-          : await user.getIdToken();
-      return session.allows(user.uid, generation) &&
-              FirebaseAuth.instance.currentUser?.uid == user.uid
-          ? value
-          : null;
-    } catch (_) {
-      return null;
-    }
-  }
 
   Future<String?> getBearerToken({bool forceRefresh = false}) async {
     final user = _firebaseAuth.currentUser;

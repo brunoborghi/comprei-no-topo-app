@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
@@ -15,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../support/transfer_fixture.dart';
 
 class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
@@ -47,12 +50,14 @@ void main() {
         await tester.pumpWidget(
           MultiBlocProvider(
             providers: [
-              BlocProvider<PortfolioBloc>.value(value: portfolio),
+              AppPortfolioScope.value(value: portfolio),
               BlocProvider<SmartImportBloc>.value(value: importer),
             ],
             child: MaterialApp(
               theme: CntTheme.light(),
-              home: const Scaffold(body: SmartImportExportSheet()),
+              home: const Scaffold(
+                body: SmartImportExportSheet(exportFactory: testFileExportBloc),
+              ),
             ),
           ),
         );

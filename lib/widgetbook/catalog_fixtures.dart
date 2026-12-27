@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -178,7 +180,7 @@ class _CatalogSectionBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state == CatalogSectionState.empty) {
-      return _emptyFor(section);
+      return AppPortfolioEntry(child: _emptyFor(section));
     }
     return switch (section) {
       CatalogSection.visaoGeral => const _OverviewFixture(),
@@ -294,7 +296,7 @@ class CatalogKpiPreview extends StatelessWidget {
           const SizedBox(height: 24),
           title('Risco da carteira'),
           const SizedBox(height: 12),
-          const RiskKpiStrip(
+          RiskKpiStrip(
             summary: RiskMetricsSummary(
               weightedVolatilityPct: 14.2,
               weightedBeta: .92,
@@ -303,14 +305,14 @@ class CatalogKpiPreview extends StatelessWidget {
               correlationClasses: [],
               correlationMatrix: [],
               cerradoAllocations: [],
-              report: {
-                'benchmarkSource': 'IBOV',
-                'portfolio': {
-                  'sharpe': {'n': 36, 'value': 1.18},
-                  'beta': {'n': 36, 'value': .92},
-                  'volatility': {'n': 36, 'value': 14.2},
-                },
-              },
+              report: RiskReport(
+                benchmarkSource: 'IBOV',
+                portfolio: const RiskRow(
+                  sharpe: RiskMetric(n: 36, value: 1.18),
+                  beta: RiskMetric(n: 36, value: .92),
+                  volatility: RiskMetric(n: 36, value: 14.2),
+                ),
+              ),
             ),
           ),
         ],

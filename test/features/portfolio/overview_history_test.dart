@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +34,11 @@ void main() {
           ],
         },
       };
-      final points = OverviewHistory.balances([balance(3)], report, 2);
+      final points = OverviewHistory.balances(
+        [balance(3)],
+        decodeReturnReport(report),
+        2,
+      );
       expect(points.map((p) => p.invested), [20, 0]);
       expect(points.map((p) => p.wealth), [null, 300]);
     },

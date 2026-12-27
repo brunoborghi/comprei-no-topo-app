@@ -1,13 +1,16 @@
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -15,7 +18,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +45,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 
@@ -85,11 +90,13 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
 
-    if (getIt.isRegistered<DividendsLedgerCubit>()) {
-      await getIt.unregister<DividendsLedgerCubit>();
+    if (getIt.isRegistered<DividendsLedgerBloc>()) {
+      await getIt.unregister<DividendsLedgerBloc>();
     }
-    getIt.registerFactory<DividendsLedgerCubit>(
-      () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+    getIt.registerFactory<DividendsLedgerBloc>(
+      () => DividendsLedgerBloc.withoutMarket(
+        const DividendLedgerService(DividendsAnalyticsService()),
+      ),
     );
     if (getIt.isRegistered<FireProjectionService>()) {
       await getIt.unregister<FireProjectionService>();
@@ -108,7 +115,7 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            AppPortfolioScope.value(value: portfolio),
             BlocProvider<PrivacyCubit>.value(value: privacy),
             BlocProvider<PriceAlertsBloc>.value(value: alerts),
           ],
@@ -122,7 +129,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
     }
 
-    await pump(const PortfolioOverviewPage());
+    await pump(const AppPortfolioOverview());
     expect(find.text('Progresso FIRE'), findsOneWidget);
     expect(find.text('35,5%'), findsOneWidget);
 

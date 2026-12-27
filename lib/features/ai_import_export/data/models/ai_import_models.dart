@@ -15,11 +15,38 @@ final class AiStatusModel {
             (json['fallbackModel'] as String?) ?? 'gemini-3.5-flash-lite',
         primaryInCooldown: (json['primaryInCooldown'] as bool?) ?? false,
         tier: (json['tier'] as String?) ?? 'free',
-        cacheEntries:
-            (json['cacheEntries'] is num) ? (json['cacheEntries'] as num).toInt() : 0,
+        cacheEntries: (json['cacheEntries'] is num)
+            ? (json['cacheEntries'] as num).toInt()
+            : 0,
       ),
     );
   }
+}
+
+// Older clients received a flat result. A present envelope must be valid
+// on its own, even if other fields exist at the top level.
+Map<String, dynamic> _content(Map<String, dynamic> json, String key) {
+  if (!json.containsKey(key)) return json;
+  final body = json[key];
+  if (body is Map<String, dynamic>) return body;
+  throw FormatException(key);
+}
+
+String _text(Object? raw) {
+  if (raw is String && raw.trim().isNotEmpty) return raw;
+  throw const FormatException('Texto de IA inválido');
+}
+
+List<String> _items(Object? raw) {
+  if (raw is! List) throw const FormatException('Lista de IA inválida');
+  return List<String>.unmodifiable(raw.map((item) => _text(item).trim()));
+}
+
+bool _flag(Map<String, dynamic> json, String key) {
+  if (!json.containsKey(key)) return false;
+  final value = json[key];
+  if (value is bool) return value;
+  throw FormatException(key);
 }
 
 final class AiAssetAnalysisModel {
@@ -28,24 +55,26 @@ final class AiAssetAnalysisModel {
   final AiAssetAnalysisEntity entity;
 
   factory AiAssetAnalysisModel.fromJson(Map<String, dynamic> json) {
-    final body = (json['analysis'] is Map<String, dynamic>)
-        ? json['analysis'] as Map<String, dynamic>
-        : json;
-
+    final body = _content(json, 'analysis');
+    final summary = _text(body['summary']);
     return AiAssetAnalysisModel(
       entity: AiAssetAnalysisEntity(
-        summary: json['insufficientData'] == true
-            ? 'DRE insuficiente para análise histórica. ${body['summary'] ?? ''}'
-            : (body['summary'] as String?) ?? '',
-        strengths: _strList(body['strengths']),
-        risks: _strList(body['risks']),
-        valuationRead: (body['valuationRead'] as String?) ?? '',
-        dividendRead: (body['dividendRead'] as String?) ?? '',
-        verdictLabel: (body['verdictLabel'] as String?) ?? 'Análise concluída',
-        generatedAt: _parseDate(json['generatedAt']),
-        model: (json['model'] as String?) ?? 'gemini-4-hydrogen',
-        usedFallback: (json['usedFallback'] as bool?) ?? false,
-        cached: (json['cached'] as bool?) ?? false,
+        summary: _flag(json, 'insufficientData')
+            ? 'DRE insuficiente para análise histórica. $summary'
+            : summary,
+        strengths: _items(body['strengths']),
+        risks: _items(body['risks']),
+        valuationRead: _text(body['valuationRead']),
+        dividendRead: _text(body['dividendRead']),
+        verdictLabel: _text(body['verdictLabel']),
+        generatedAt: json.containsKey('generatedAt')
+            ? DateTime.parse(_text(json['generatedAt'])).toUtc()
+            : _parseDate(null),
+        model: json.containsKey('model')
+            ? _text(json['model'])
+            : 'gemini-4-hydrogen',
+        usedFallback: _flag(json, 'usedFallback'),
+        cached: _flag(json, 'cached'),
       ),
     );
   }
@@ -57,25 +86,29 @@ final class AiMarketBriefingModel {
   final AiMarketBriefingEntity entity;
 
   factory AiMarketBriefingModel.fromJson(Map<String, dynamic> json) {
-    final body = (json['briefing'] is Map<String, dynamic>)
-        ? json['briefing'] as Map<String, dynamic>
-        : json;
-
+    final body = _content(json, 'briefing');
+    final sentiment = _text(body['sentiment']);
+    if (!const {
+      'Construtivo',
+      'Neutro',
+      'Cauteloso',
+      'Volátil',
+    }.contains(sentiment)) {
+      throw const FormatException('Sentimento de mercado inválido');
+    }
+    final metadata = identical(body, json) ? body : {...json, ...body};
     return AiMarketBriefingModel(
       entity: AiMarketBriefingEntity(
-        headline: (body['headline'] as String?) ?? 'Resumo de Mercado',
-        summary: (body['summary'] as String?) ?? '',
-        sentiment: (body['sentiment'] as String?) ?? 'Neutro',
-        macroHighlights: _strList(body['macroHighlights']),
-        portfolioImpact: (body['portfolioImpact'] as String?) ?? '',
-        watchToday: _strList(body['watchToday']),
-        generatedAt: _parseDate(body['generatedAt'] ?? json['generatedAt']),
-        model: (body['model'] as String?) ??
-            (json['model'] as String?) ??
-            'gemini-4-hydrogen',
-        usedFallback:
-            (body['usedFallback'] as bool?) ?? (json['usedFallback'] as bool?) ?? false,
-        cached: (body['cached'] as bool?) ?? (json['cached'] as bool?) ?? false,
+        headline: _text(body['headline']),
+        summary: _text(body['summary']),
+        sentiment: sentiment,
+        macroHighlights: _items(body['macroHighlights']),
+        portfolioImpact: _text(body['portfolioImpact']),
+        watchToday: _items(body['watchToday']),
+        generatedAt: DateTime.parse(_text(metadata['generatedAt'])).toUtc(),
+        model: _text(metadata['model']),
+        usedFallback: _flag(metadata, 'usedFallback'),
+        cached: _flag(metadata, 'cached'),
       ),
     );
   }
@@ -92,28 +125,34 @@ final class ImportProposalModel {
         : json;
 
     final rawSheets = prop['sheets'] as List<dynamic>? ?? const [];
-    final sheets = rawSheets.whereType<Map<String, dynamic>>().map((s) {
-      final rawColMap = s['columnMap'] as Map<String, dynamic>? ?? const {};
-      final colMap = <String, String>{
-        for (final e in rawColMap.entries)
-          if (e.value != null && e.value.toString().trim().isNotEmpty)
-            e.key: e.value.toString().trim(),
-      };
-      return ImportSheetMappingEntity(
-        sheetName: (s['sheetName'] as String?) ?? 'Planilha',
-        category: (s['category'] as String?) ?? 'transactions',
-        confidence: (s['confidence'] as String?) ?? 'media',
-        notes: (s['notes'] as String?) ?? '',
-        currency: (s['currency'] as String?) ?? 'BRL',
-        defaultAssetClass: (s['defaultAssetClass'] as String?) ?? 'Ações BR',
-        defaultTransactionType: (s['defaultTransactionType'] as String?) ?? 'Compra',
-        columnMap: colMap,
-      );
-    }).toList(growable: false);
+    final sheets = rawSheets
+        .whereType<Map<String, dynamic>>()
+        .map((s) {
+          final rawColMap = s['columnMap'] as Map<String, dynamic>? ?? const {};
+          final colMap = <String, String>{
+            for (final e in rawColMap.entries)
+              if (e.value != null && e.value.toString().trim().isNotEmpty)
+                e.key: e.value.toString().trim(),
+          };
+          return ImportSheetMappingEntity(
+            sheetName: (s['sheetName'] as String?) ?? 'Planilha',
+            category: (s['category'] as String?) ?? 'transactions',
+            confidence: (s['confidence'] as String?) ?? 'media',
+            notes: (s['notes'] as String?) ?? '',
+            currency: (s['currency'] as String?) ?? 'BRL',
+            defaultAssetClass:
+                (s['defaultAssetClass'] as String?) ?? 'Ações BR',
+            defaultTransactionType:
+                (s['defaultTransactionType'] as String?) ?? 'Compra',
+            columnMap: colMap,
+          );
+        })
+        .toList(growable: false);
 
     return ImportProposalModel(
       entity: ImportProposalEntity(
-        detectedSource: (prop['detectedSource'] as String?) ?? 'Arquivo Externo',
+        detectedSource:
+            (prop['detectedSource'] as String?) ?? 'Arquivo Externo',
         summary: (prop['summary'] as String?) ?? '',
         sheets: sheets,
         model: (json['model'] as String?) ?? 'gemini-4-hydrogen',
@@ -122,14 +161,6 @@ final class ImportProposalModel {
       ),
     );
   }
-}
-
-List<String> _strList(Object? raw) {
-  if (raw is! List) return const [];
-  return raw
-      .map((e) => e.toString().trim())
-      .where((e) => e.isNotEmpty)
-      .toList(growable: false);
 }
 
 DateTime _parseDate(Object? raw) {

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -7,7 +8,7 @@ import 'package:intl/intl.dart';
 
 import 'management_returns.dart';
 
-String returnQualityLabel(dynamic quality) => switch (quality) {
+String returnQualityLabel(String? quality) => switch (quality) {
   'verified' => 'Comprovada',
   'estimated' => 'Estimada',
   'unavailable' => 'Indisponível',
@@ -27,7 +28,7 @@ String fxDescription(String entry) {
 
 class ReturnsAudit extends StatelessWidget {
   const ReturnsAudit({super.key, required this.report, required this.masked});
-  final Map<String, dynamic> report;
+  final ReturnReport report;
   final bool masked;
   @override
   Widget build(BuildContext context) => TextButton.icon(
@@ -45,7 +46,7 @@ class ReturnsAudit extends StatelessWidget {
 
 class _AuditBody extends StatefulWidget {
   const _AuditBody({required this.report, required this.masked});
-  final Map<String, dynamic> report;
+  final ReturnReport report;
   final bool masked;
   @override
   State<_AuditBody> createState() => _ReturnsAuditState();
@@ -54,14 +55,14 @@ class _AuditBody extends StatefulWidget {
 class _ReturnsAuditState extends State<_AuditBody> {
   int selected = 0;
   final money = NumberFormat.simpleCurrency(locale: 'pt_BR');
-  String brl(dynamic value) => value is! num
+  String brl(double? value) => value == null
       ? '—'
       : widget.masked
       ? '••••'
       : money.format(value);
-  String pct(dynamic value) =>
-      value is num ? '${value.toStringAsFixed(2).replaceAll(".", ",")}%' : '—';
-  String gap(dynamic reason) => switch (reason) {
+  String pct(double? value) =>
+      value != null ? '${value.toStringAsFixed(2).replaceAll(".", ",")}%' : '—';
+  String gap(String? reason) => switch (reason) {
     'missing_close' => 'Sem saldo de fechamento',
     'missing_open' => 'Sem saldo inicial',
     'nonpositive_base' => 'Base nula ou negativa',
@@ -79,28 +80,23 @@ class _ReturnsAuditState extends State<_AuditBody> {
   @override
   Widget build(BuildContext context) {
     final r = widget.report;
-    final management = r['dailyTwr'] != null || r['managementScope'] != null
-        ? ManagementReturns(report: r, masked: widget.masked, auditOnly: true)
+    final management = !r.legacy
+        ? ManagementReturns(
+            report: r.management,
+            masked: widget.masked,
+            auditOnly: true,
+          )
         : null;
-    final series = [
-      r['portfolio'],
-      ...?r['classes'] as List?,
-      ...?r['instruments'] as List?,
-    ].whereType<Map>().toList();
+    final series = [?r.portfolio, ...r.classes, ...r.instruments];
     if (series.isEmpty) return management ?? const Text('Série indisponível.');
     final id = selected < series.length ? selected : 0;
     final current = series[id];
-    final points = (current['points'] as List? ?? [])
-        .whereType<Map>()
-        .toList()
-        .reversed;
-    final windows = (current['windows'] as List? ?? []).whereType<Map>();
-    final gaps = points.where((p) => p['returnPct'] == null).length;
+    final points = current.points.reversed;
+    final windows = current.windows;
+    final gaps = points.where((p) => p.returnPct == null).length;
     final estimated = points
         .where(
-          (p) =>
-              p['quality'] == 'estimated' &&
-              p['input']?['estimate'] == 'distribution',
+          (p) => p.quality == 'estimated' && p.input.estimate == 'distribution',
         )
         .length;
     return Column(
@@ -119,7 +115,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
             for (var i = 0; i < series.length; i++)
               i: i == 0
                   ? 'Carteira'
-                  : '${series[i]["scope"] == "class" ? "Classe" : "Ativo"} · ${series[i]["key"]}',
+                  : '${series[i].scope == "class" ? "Classe" : "Ativo"} · ${series[i].key}',
           },
           onChanged: (v) => setState(() => selected = v),
         ),
@@ -130,26 +126,26 @@ class _ReturnsAuditState extends State<_AuditBody> {
         Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            'Acumulada · ${returnQualityLabel(points.isEmpty ? "unavailable" : points.first["linkedQuality"])}',
+            'Acumulada · ${returnQualityLabel(points.isEmpty ? "unavailable" : points.first.linkedQuality)}',
             style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
         const Text(
           'Estimativas são gerenciais e não entram no IRPF. Em feriados e fins de semana, usamos a última PTAX anterior.',
         ),
-        if (r['incomeEvidenceUnavailable'] == true)
+        if (r.incomeEvidenceUnavailable == true)
           const CntNotice(
             type: CntNoticeType.warning,
             message: 'Evidências de proventos indisponíveis.',
           ),
-        if (r['incomeEvidence'] case final Map data)
+        if (r.incomeEvidence case final data?)
           _Evidence(data: data, masked: widget.masked),
-        if (r['through'] case final String through)
+        if (r.through case final String through)
           Text('Até ${through.split("T").first.split("-").reversed.join("/")}'),
         Text(
           windows.isEmpty
               ? 'Sem janela comum com o CDI.'
-              : 'Janelas com CDI · ${windows.map((w) => "${w["from"]} a ${w["through"]}").join(" · ")}',
+              : 'Janelas com CDI · ${windows.map((w) => "${w.from} a ${w.through}").join(" · ")}',
         ),
         const Text(
           'O fluxo representa entradas e saídas das posições. O resultado inclui rendimentos pagos. O traço indica dado indisponível.',
@@ -166,38 +162,38 @@ class _ReturnsAuditState extends State<_AuditBody> {
               itemCount: points.length,
               itemBuilder: (context, index) {
                 final p = points.elementAt(index);
-                final input = p['input'] as Map? ?? const {};
+                final input = p.input;
                 return CntDataRow(
                   child: CntRecord(
                     title: Text(
-                      '${input["month"]} · ${pct(p["returnPct"])} · CDI ${pct(input["cdiPct"])}',
+                      '${input.month} · ${pct(p.returnPct)} · CDI ${pct(input.cdiPct)}',
                     ),
                     subtitle: Text(
                       [
                         returnQualityLabel(
-                          p['quality'] ??
-                              (p['returnPct'] == null ? 'unavailable' : null),
+                          p.quality ??
+                              (p.returnPct == null ? 'unavailable' : null),
                         ),
-                        if (input['estimate'] == 'ptax')
+                        if (input.estimate == 'ptax')
                           'Custo estimado pela PTAX de venda',
-                        if (input['estimate'] == 'distribution' &&
-                            p['returnPct'] != null)
+                        if (input.estimate == 'distribution' &&
+                            p.returnPct != null)
                           'Renda estimada por eventos conferidos',
-                        if (input['estimate'] == 'equity_income' &&
-                            p['returnPct'] != null)
+                        if (input.estimate == 'equity_income' &&
+                            p.returnPct != null)
                           'Proventos estimados · comunicado, calendário e fechamento B3',
-                        if (input['estimate'] == 'market')
+                        if (input.estimate == 'market')
                           'Fechamento complementar estimado',
-                        if (input['estimate'] == 'tax') 'Retenção estimada',
-                        if (input['estimate'] == 'curve')
+                        if (input.estimate == 'tax') 'Retenção estimada',
+                        if (input.estimate == 'curve')
                           'Saldo estimado pela curva',
-                        if (input['fxEvidence'] case final String evidence)
+                        if (input.fxEvidence case final String evidence)
                           ...evidence.split(';').map(fxDescription),
-                        if (p['gap'] != null) gap(p['gap']),
-                        if (input['cdiPct'] == null) 'CDI incompleto',
-                        'Saldo ${brl(input["balance"])} · Capital ${brl(input["capital"])}',
-                        'Fluxo ${brl(input["flow"])} · Renda ${brl(input["income"])}',
-                        'Variação ${brl(p["changeBrl"])} · Resultado ${brl(p["resultBrl"])}',
+                        if (p.gap != null) gap(p.gap),
+                        if (input.cdiPct == null) 'CDI incompleto',
+                        'Saldo ${brl(input.balance)} · Capital ${brl(input.capital)}',
+                        'Fluxo ${brl(input.flow)} · Renda ${brl(input.income)}',
+                        'Variação ${brl(p.changeBrl)} · Resultado ${brl(p.resultBrl)}',
                       ].join('\n'),
                     ),
                   ),
@@ -212,15 +208,15 @@ class _ReturnsAuditState extends State<_AuditBody> {
 
 class _Evidence extends StatelessWidget {
   const _Evidence({required this.data, required this.masked});
-  final Map data;
+  final IncomeEvidence data;
   final bool masked;
   @override
   Widget build(BuildContext context) {
-    final rows = (data['evidence'] as List).whereType<Map>().toList()
-      ..sort((a, b) => b['pay'].toString().compareTo(a['pay'].toString()));
-    final contributions = (data['contributions'] as List).whereType<Map>();
+    final rows = data.evidence.toList()
+      ..sort((a, b) => b.pay.toString().compareTo(a.pay.toString()));
+    final contributions = data.contributions;
     final number = NumberFormat('#,##0.00####', 'pt_BR');
-    String value(dynamic n) => n is num ? number.format(n) : '—';
+    String value(double? n) => n != null ? number.format(n) : '—';
     if (masked) {
       return const CntNotice(
         type: CntNoticeType.info,
@@ -236,8 +232,7 @@ class _Evidence extends StatelessWidget {
         const Text(
           'Contribuição bruta em pontos percentuais sobre a base mensal do ativo. Não é o retorno total nem um crédito líquido. Não entra no IRPF.',
         ),
-        if (data['estimatedGrossMonths'] case final List gross
-            when gross.isNotEmpty)
+        if (data.estimatedGrossMonths case final gross? when gross.isNotEmpty)
           _DetailAction(
             title: 'Rentabilidade bruta internacional',
             subtitle: '${gross.length} estimativas mensais por ativo',
@@ -245,27 +240,24 @@ class _Evidence extends StatelessWidget {
               const Text(
                 'Inclui variação do ativo e proventos brutos convertidos pela PTAX. Não desconta retenções sobre os proventos e não integra o retorno líquido da carteira.',
               ),
-              for (final item in gross.whereType<Map>())
+              for (final item in gross)
                 CntDataRow(
                   child: CntRecord(
-                    title: Text('${item["ticker"]} · ${item["month"]}'),
+                    title: Text('${item.ticker} · ${item.month}'),
                     subtitle: Text(
-                      'Retorno bruto estimado · ${value(item["returnPct"])}%\nProventos brutos · R\$ ${value(item["grossBrl"])}',
+                      'Retorno bruto estimado · ${value(item.returnPct)}%\nProventos brutos · R\$ ${value(item.grossBrl)}',
                     ),
                   ),
                 ),
             ],
           ),
-        for (final item
-            in (data['liquidations'] as List? ?? []).whereType<Map>())
-          if (item['estimatedFractionBrl'] is num &&
-              item['fraction'] is num &&
-              item['fraction'] > 0)
+        for (final item in data.liquidations)
+          if (item.estimatedFractionBrl != null && (item.fraction ?? 0) > 0)
             CntDataRow(
               child: CntRecord(
                 title: const Text('IRDM11 · Leilão de frações'),
                 subtitle: Text(
-                  'Reembolso estimado · R\$ ${value(item["estimatedFractionBrl"])}\nPagamento previsto · ${item["fractionPaymentDay"]}\nCrédito individual não confirmado · Fundos.NET ${item["fractionDocument"]}',
+                  'Reembolso estimado · R\$ ${value(item.estimatedFractionBrl)}\nPagamento previsto · ${item.fractionPaymentDay}\nCrédito individual não confirmado · Fundos.NET ${item.fractionDocument}',
                 ),
               ),
             ),
@@ -274,40 +266,37 @@ class _Evidence extends StatelessWidget {
           Builder(
             builder: (context) {
               final c = contributions
-                  .where(
-                    (e) =>
-                        e['ticker'] == row['ticker'] && e['pay'] == row['pay'],
-                  )
+                  .where((e) => e.ticker == row.ticker && e.pay == row.pay)
                   .firstOrNull;
-              final hosts = (row['sources'] as List? ?? [])
+              final hosts = row.sources
                   .map((s) => Uri.tryParse(s.toString())?.host ?? "")
                   .where((h) => h.isNotEmpty)
                   .toSet();
-              final reason = switch (row['status']) {
+              final reason = switch (row.status) {
                 'principal_review' => 'Amortização · principal em revisão',
                 'identity_review' => 'Identidade em revisão',
                 'estimated' =>
-                  'Bruto estimado · ${row["currency"]} ${value(row["estimatedGross"])}',
+                  'Bruto estimado · ${row.currency} ${value(row.estimatedGross)}',
                 _ => 'Posição em revisão',
               };
               return CntDataRow(
                 child: CntRecord(
-                  title: Text('${row["ticker"]} · ${row["pay"]}'),
+                  title: Text('${row.ticker} · ${row.pay}'),
                   subtitle: Text(
                     [
                       reason,
-                      if (row['quantity'] != null)
-                        'Quantidade · ${value(row["quantity"])}',
-                      if (row['eligibilityDay'] != null)
-                        '${row["currency"] == "USD" ? "Data ex" : "Data-base"} · ${row["eligibilityDay"]}',
-                      if (row['isin'] != null) 'ISIN ${row["isin"]}',
-                      if (c != null) 'Em reais · R\$ ${value(c["grossBrl"])}',
-                      if (c?['fxDay'] != null)
-                        'PTAX ${c!["fxDay"]} · ${value(c["fxRate"])}',
+                      if (row.quantity != null)
+                        'Quantidade · ${value(row.quantity)}',
+                      if (row.eligibilityDay != null)
+                        '${row.currency == "USD" ? "Data ex" : "Data-base"} · ${row.eligibilityDay}',
+                      if (row.isin != null) 'ISIN ${row.isin}',
+                      if (c != null) 'Em reais · R\$ ${value(c.grossBrl)}',
+                      if (c?.fxDay != null)
+                        'PTAX ${c!.fxDay} · ${value(c.fxRate)}',
                       if (c != null)
-                        c['percentagePoints'] is num
-                            ? 'Contribuição · ${value(c["percentagePoints"])} p.p.'
-                            : switch (c['basisGap']) {
+                        c.percentagePoints != null
+                            ? 'Contribuição · ${value(c.percentagePoints)} p.p.'
+                            : switch (c.basisGap) {
                                 'conversion_basis' =>
                                   'Custo da conversão não confirmado',
                                 'no_monthly_position' =>
@@ -316,7 +305,7 @@ class _Evidence extends StatelessWidget {
                                 'missing_fx' => 'Sem câmbio confirmado',
                                 _ => 'Contribuição indisponível',
                               },
-                      if (row['sources'] is List)
+                      if (row.sources.isNotEmpty)
                         'Fonte · ${hosts.isEmpty ? "Fundos.NET" : hosts.join(", ")}',
                     ].join('\n'),
                   ),

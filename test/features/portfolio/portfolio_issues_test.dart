@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -10,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const snapshot = PortfolioSnapshot(
-  returnReport: {
+final snapshot = PortfolioSnapshot(
+  returnReport: decodeReturnReport({
     'revision': 'demo',
     'through': '2026-12-24',
     'dailyTwr': {
@@ -40,7 +42,7 @@ const snapshot = PortfolioSnapshot(
         },
       ],
     },
-  },
+  }),
   dividendsSummary: DividendsConsolidatedSummaryEntity(
     totalAllTimeBrl: 0,
     total12mBrl: 0,
@@ -50,7 +52,7 @@ const snapshot = PortfolioSnapshot(
     monthlySeries: [],
     byTicker: [],
     entries: [],
-    incomeBook: {
+    incomeBook: decodeIncomeBook({
       'complete': false,
       'rights': [
         {'ticker': 'X', 'status': 'paid'},
@@ -62,7 +64,7 @@ const snapshot = PortfolioSnapshot(
         },
         {'ticker': 'TEST3', 'status': 'review', 'paymentDate': '2026-12-09'},
       ],
-    },
+    }),
   ),
 );
 void main() {
@@ -93,7 +95,7 @@ void main() {
                 size: Size(width, 940),
                 textScaler: TextScaler.linear(width == 320 ? 2 : 1),
               ),
-              child: const IssuesView(data: snapshot),
+              child: IssuesView(data: snapshot),
             ),
           ),
         ),
@@ -130,7 +132,7 @@ void main() {
         routes: [
           GoRoute(
             path: '/pendencias',
-            builder: (_, _) => const Scaffold(body: IssuesView(data: snapshot)),
+            builder: (_, _) => Scaffold(body: IssuesView(data: snapshot)),
           ),
           for (final path in ['/extrato', '/proventos'])
             GoRoute(path: path, builder: (_, _) => const SizedBox()),
@@ -168,8 +170,8 @@ void main() {
   testWidgets('Resgate de RDB abre todas as operações do produto no mês', (
     tester,
   ) async {
-    const data = PortfolioSnapshot(
-      returnReport: {
+    final data = PortfolioSnapshot(
+      returnReport: decodeReturnReport({
         'revision': 'demo',
         'through': '2022-10-31',
         'dailyTwr': {
@@ -186,14 +188,14 @@ void main() {
             },
           ],
         },
-      },
+      }),
     );
     final router = GoRouter(
       initialLocation: '/pendencias',
       routes: [
         GoRoute(
           path: '/pendencias',
-          builder: (_, _) => const Scaffold(body: IssuesView(data: data)),
+          builder: (_, _) => Scaffold(body: IssuesView(data: data)),
         ),
         GoRoute(path: '/extrato', builder: (_, _) => const SizedBox()),
       ],
@@ -302,8 +304,12 @@ void main() {
   testWidgets('Privacidade não monta a carteira nem expõe detalhes', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({PrivacyCubit.storageKey: true});
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({
+      'comprei_no_topo_privacy_masked': true,
+    });
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.dark(),

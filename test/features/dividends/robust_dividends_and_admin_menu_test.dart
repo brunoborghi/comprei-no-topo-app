@@ -1,9 +1,12 @@
+import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
@@ -70,40 +73,74 @@ void main() {
   group('DividendsAnalyticsService.quantityHeldOnDate', () {
     test('computes exact historical quantity on exDate across buys, splits and sells', () {
       final txs = [
-        _tx(id: '1', date: '2025-03-01', ticker: 'ITUB4', type: TransactionType.compra, quantity: 100),
-        _tx(id: '2', date: '2025-06-01', ticker: 'ITUB4', type: TransactionType.desdobramento, quantity: 100, totalBrl: 0, eventFactor: 2.0),
-        _tx(id: '3', date: '2025-08-01', ticker: 'ITUB4', type: TransactionType.venda, quantity: 50),
+        _tx(
+          id: '1',
+          date: '2025-03-01',
+          ticker: 'ITUB4',
+          type: TransactionType.compra,
+          quantity: 100,
+        ),
+        _tx(
+          id: '2',
+          date: '2025-06-01',
+          ticker: 'ITUB4',
+          type: TransactionType.desdobramento,
+          quantity: 100,
+          totalBrl: 0,
+          eventFactor: 2.0,
+        ),
+        _tx(
+          id: '3',
+          date: '2025-08-01',
+          ticker: 'ITUB4',
+          type: TransactionType.venda,
+          quantity: 50,
+        ),
       ];
 
       expect(
-        analytics.quantityHeldOnDate(transactions: txs, ticker: 'ITUB4', exDate: '2025-02-01'),
+        analytics.quantityHeldOnDate(
+          transactions: txs,
+          ticker: 'ITUB4',
+          exDate: '2025-02-01',
+        ),
         0.0,
       );
       expect(
-        analytics.quantityHeldOnDate(transactions: txs, ticker: 'ITUB4', exDate: '2025-05-01'),
+        analytics.quantityHeldOnDate(
+          transactions: txs,
+          ticker: 'ITUB4',
+          exDate: '2025-05-01',
+        ),
         100.0,
       );
       expect(
-        analytics.quantityHeldOnDate(transactions: txs, ticker: 'ITUB4', exDate: '2025-07-01'),
+        analytics.quantityHeldOnDate(
+          transactions: txs,
+          ticker: 'ITUB4',
+          exDate: '2025-07-01',
+        ),
         200.0,
       );
       expect(
-        analytics.quantityHeldOnDate(transactions: txs, ticker: 'ITUB4', exDate: '2025-10-01'),
+        analytics.quantityHeldOnDate(
+          transactions: txs,
+          ticker: 'ITUB4',
+          exDate: '2025-10-01',
+        ),
         150.0,
       );
     });
   });
 
-  group('DividendsLedgerCubit chunked fetch & data-com valuation', () {
+  group('DividendsLedgerBloc chunked fetch & data-com valuation', () {
     test('filters non-listed assets, chunks 15 listed tickers into 12+3 and uses data-com qty', () async {
       final quotesRepo = _MockMarketQuotesRepository();
       final fetchedChunks = <List<String>>[];
 
       when(
-        () => quotesRepo.fetchCorporateEvents(
-          any(),
-          range: any(named: 'range'),
-        ),
+        () =>
+            quotesRepo.fetchCorporateEvents(any(), range: any(named: 'range')),
       ).thenAnswer((inv) async {
         final chunk = List<String>.from(inv.positionalArguments[0] as List);
         fetchedChunks.add(chunk);
@@ -147,7 +184,8 @@ void main() {
 
       final listed = List.generate(
         14,
-        (i) => _asset('STK${i.toString().padLeft(2, '0')}3', AssetClass.acoesBr),
+        (i) =>
+            _asset('STK${i.toString().padLeft(2, '0')}3', AssetClass.acoesBr),
       );
       final assets = [
         _asset('ITUB4', AssetClass.acoesBr),
@@ -157,13 +195,34 @@ void main() {
         _asset('TESOURO-IPCA45', AssetClass.tesouro),
       ];
       final txs = [
-        _tx(id: 't1', date: '2025-03-01', ticker: 'ITUB4', type: TransactionType.compra, quantity: 100),
-        _tx(id: 't2', date: '2025-08-01', ticker: 'ITUB4', type: TransactionType.compra, quantity: 50),
+        _tx(
+          id: 't1',
+          date: '2025-03-01',
+          ticker: 'ITUB4',
+          type: TransactionType.compra,
+          quantity: 100,
+        ),
+        _tx(
+          id: 't2',
+          date: '2025-08-01',
+          ticker: 'ITUB4',
+          type: TransactionType.compra,
+          quantity: 50,
+        ),
       ];
 
-      final cubit = DividendsLedgerCubit(analytics, quotesRepo);
-      cubit.syncPortfolioData(assets: assets, transactions: txs);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final bloc = DividendsLedgerBloc(
+        DividendLedgerService(analytics),
+        LoadDividendEvents(quotesRepo),
+      );
+      bloc.add(
+        DividendPortfolioChanged(
+          PortfolioSnapshot(assets: assets, transactions: txs),
+          ownerId: 'uid-1',
+          authenticated: true,
+        ),
+      );
+      await pumpEventQueue();
 
       expect(fetchedChunks, hasLength(2));
       expect(fetchedChunks[0], hasLength(12));
@@ -174,14 +233,14 @@ void main() {
       expect(allFetched, isNot(contains('TESOURO-IPCA45')));
 
       // Only the 2025-05-01 dividend is eligible, with qty = 100 (not 150) => R$ 50,00
-      final incomeTxs = cubit.state.filteredTransactions
+      final incomeTxs = bloc.state.filteredTransactions
           .where((t) => t.type.isIncome)
           .toList();
       expect(incomeTxs, hasLength(1));
       expect(incomeTxs.first.quantity, 100.0);
       expect(incomeTxs.first.totalBrl, closeTo(50.0, 0.01));
 
-      await cubit.close();
+      await bloc.close();
     });
   });
 

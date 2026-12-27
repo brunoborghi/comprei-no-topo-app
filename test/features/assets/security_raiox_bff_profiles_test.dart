@@ -1,5 +1,9 @@
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -8,10 +12,10 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/security_val
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_display_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -33,7 +37,7 @@ class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
 class _MockMarketQuotesRepository extends Mock
     implements MarketQuotesRepository {}
 
-class _MockCvmFinancialsCubit extends Mock implements CvmFinancialsCubit {}
+class _MockCvmFinancialsBloc extends Mock implements CvmFinancialsBloc {}
 
 void main() {
   late _MockPortfolioBloc portfolioBloc;
@@ -57,7 +61,9 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     privacyCubit = PrivacyCubit(prefs);
     portfolioBloc = _MockPortfolioBloc();
     when(() => portfolioBloc.state)
@@ -69,7 +75,7 @@ void main() {
   Widget wrap(Widget child, {bool dark = false}) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+        AppPortfolioScope.value(value: portfolioBloc),
         BlocProvider<PrivacyCubit>.value(value: privacyCubit),
       ],
       child: MaterialApp(
@@ -360,30 +366,24 @@ void main() {
       final pending = Completer<Result<DynamicAssetProfileEntity>>();
       when(() => market.fetchAssetProfile('BBAS3'))
           .thenAnswer((_) => pending.future);
-      if (getIt.isRegistered<MarketQuotesRepository>()) {
-        getIt.unregister<MarketQuotesRepository>();
-      }
-      getIt.registerSingleton<MarketQuotesRepository>(market);
+      getIt.registerSingleton<LoadSecurityProfile>(LoadSecurityProfile(market));
+      addTearDown(() => getIt.unregister<LoadSecurityProfile>());
 
-      final cvm = _MockCvmFinancialsCubit();
+      final cvm = _MockCvmFinancialsBloc();
       when(
         () => cvm.state,
       ).thenReturn(const CvmFinancialsState(notFound: true, ticker: 'BBAS3'));
       when(() => cvm.stream)
           .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
-      when(() => cvm.loadForTicker(any())).thenAnswer((_) async {});
       when(() => cvm.close()).thenAnswer((_) async {});
-      if (getIt.isRegistered<CvmFinancialsCubit>()) {
-        getIt.unregister<CvmFinancialsCubit>();
+      if (getIt.isRegistered<CvmFinancialsBloc>()) {
+        getIt.unregister<CvmFinancialsBloc>();
       }
-      getIt.registerFactory<CvmFinancialsCubit>(() => cvm);
+      getIt.registerFactory<CvmFinancialsBloc>(() => cvm);
 
       addTearDown(() {
-        if (getIt.isRegistered<MarketQuotesRepository>()) {
-          getIt.unregister<MarketQuotesRepository>();
-        }
-        if (getIt.isRegistered<CvmFinancialsCubit>()) {
-          getIt.unregister<CvmFinancialsCubit>();
+        if (getIt.isRegistered<CvmFinancialsBloc>()) {
+          getIt.unregister<CvmFinancialsBloc>();
         }
       });
 

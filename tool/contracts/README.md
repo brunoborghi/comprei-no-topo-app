@@ -1,4 +1,10 @@
-# Contrato do Flutter · E05
+# Contrato do Flutter · E06
+
+Na [leitura conjunta da carteira](../../docs/e06-leituras.md) a API pode entregar a evidência gerencial na própria resposta. A captura da E06 classifica 86 rotas e inclui as consultas de resumo e posições com o mesmo escopo de investidor da carteira. A abertura aceita os parâmetros opcionais `includeIncomeEvidence`, `returnsRevision` e `useProjection`. As duas respostas adicionais possíveis são `incomeEvidence` e `incomeEvidenceUnavailable`, mutuamente exclusivas.
+
+O [extrato da E06](../../docs/e06-leituras.md#extrato-paginado) preserva o contrato HTTP. O índice diário `ledgerDaysV1` e a [conversão reversível](../../docs/e06-leituras.md#adoção-e-reversão-por-titular) são internos à API. A coleção `transactions` mantém os mesmos campos lógicos para o aplicativo. Para conferir respostas novas, copiar o `ledger-pages.json` sintético da suíte Operations para `build/` e acrescentar `--dart-define=ACCEPTANCE_LEDGER=true` ao comando de integração. O CI do app usa a amostra revisada em `test/fixtures/e06`.
+
+## Base da E05
 
 A E05 tem 84 combinações de verbo, caminho e política, com 59 operações v1 candidatas. As 58 da referência publicada continuam protegidas. A rota adicional `POST /api/v1/portfolio/custom-products` exige `Idempotency-Key` e `X-Expected-Revision`. A resposta contém o recibo sem assinatura. O titular é definido pelo servidor. Os cabeçalhos também passam a ser obrigatórios nas escritas versionadas após a ativação explícita da API. Uma prévia de avaliação não grava.
 
@@ -27,7 +33,9 @@ flutter test --tags integration --file-reporter json:build/integration.json test
 node tool/contracts/check-reports.cjs build/unit.json build/integration.json
 ```
 
-O teste de integração usa os exemplos sintéticos revisados em `test/fixtures/e01`. Para testar uma nova captura, copiar `23-http.json`, `23-restore-2.json` e `23-restore-4.json` gerados pela suíte Recovery para `build` e acrescentar `--dart-define=ACCEPTANCE_23=true --dart-define=ACCEPTANCE_BACKUP=true`. O arquivo `financial.json` é produzido por FinancialContractTests da API. Usar somente exemplos sintéticos.
+O teste de integração usa os exemplos sintéticos revisados em `test/fixtures/e01`. Para testar uma nova captura, copiar `financial.json` da suíte unitária e `23-http.json`, `23-restore-2.json` e `23-restore-4.json` gerados pela suíte Recovery para `build` e acrescentar `--dart-define=ACCEPTANCE_23=true --dart-define=ACCEPTANCE_BACKUP=true`. O arquivo `financial.json` é produzido por FinancialContractTests da API. A suíte de integração exige oito testes aprovados. Usar somente exemplos sintéticos.
+
+O [teste fiscal da E07](../../test/features/e01_contract_test.dart) usa o campo `tax` de `financial.json`. Confere o ano de 2026, exercício 2027, revisão 19, corte em 12 de março, três meses e o vínculo do modelo. O relatório percorre o adaptador Dio e o BLoC com transporte simulado. O inventário de clientes das quatro operações fiscais aponta para o [repositório](../../lib/features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart). Métodos, políticas, caminhos e esquemas HTTP permanecem os mesmos.
 
 ## Revisão conjunta
 

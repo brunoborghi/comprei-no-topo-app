@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
@@ -6,9 +8,6 @@ import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_s
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,13 +47,13 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<PortfolioBloc>().add(const PortfolioLiveQuotesRequested());
+      context.read<PortfolioRefresh>().requestQuotes();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<PortfolioBloc, PortfolioState>(
+    return BlocBuilder<PortfolioFeed, PortfolioView>(
       buildWhen: (prev, next) =>
           prev.snapshot.assets != next.snapshot.assets ||
           prev.liveQuotes != next.liveQuotes,

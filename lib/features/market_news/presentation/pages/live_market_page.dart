@@ -1,29 +1,35 @@
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
-import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:clock/clock.dart' as time_source;
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -81,7 +87,7 @@ class LiveMarketPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final startSymbol = resolveLiveMarketStartSymbol(
       routeSymbol: initialSymbol,
-      assets: context.read<PortfolioBloc>().state.snapshot.assets,
+      assets: context.read<PortfolioFeed>().state.snapshot.assets,
     );
     return PortfolioQuotePulse(
       child: MultiBlocProvider(
@@ -89,7 +95,11 @@ class LiveMarketPage extends StatelessWidget {
           BlocProvider<LiveMarketBloc>(
             create: (_) =>
                 getIt<LiveMarketBloc>()
-                  ..add(LiveMarketStarted(initialSymbol: startSymbol)),
+                  ..add(LiveMarketSymbolRequested(symbol: startSymbol)),
+          ),
+          BlocProvider<MarketIndicesBloc>(
+            create: (_) =>
+                getIt<MarketIndicesBloc>()..add(const MarketIndicesStarted()),
           ),
           BlocProvider<MarketSearchBloc>(
             create: (_) => getIt<MarketSearchBloc>(),
@@ -151,7 +161,14 @@ class _LiveMarketView extends StatefulWidget {
   State<_LiveMarketView> createState() => _LiveMarketViewState();
 }
 
-class _LiveMarketViewState extends State<_LiveMarketView> {
+class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
+  @override
+  void visibilityChanged() {
+    context.read<MarketSearchBloc?>()?.add(
+      MarketSearchVisibilityChanged(screenVisible),
+    );
+  }
+
   final _marketScroll = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
   final ValueNotifier<CandleBarEntity?> _hoveredBarNotifier =
@@ -210,7 +227,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
   Future<void> _openComposerGuarded(BuildContext context, String ticker) async {
     setState(() => _modalOverlayOpen = true);
     try {
-      await QuickComposerSheet.show(context, initialTicker: ticker);
+      await MarketActions.of(context).compose(context, initialTicker: ticker);
     } finally {
       if (mounted) setState(() => _modalOverlayOpen = false);
     }
@@ -511,6 +528,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             );
             final search = _buildSearch(context);
             final references = LiveMarketMacroStrip(
+              selectedSymbol: state.symbol,
               search: isMobile
                   ? null
                   : LayoutBuilder(
@@ -518,10 +536,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                         final refresh = Wrap(
                           spacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _cadenceSelector(),
-                            _countdown(context, state),
-                          ],
+                          children: [_cadenceSelector(), _countdown(context)],
                         );
                         if (box.maxWidth <
                             MediaQuery.textScalerOf(context).scale(560)) {
@@ -548,6 +563,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
               },
             );
             final abroad = BrazilMarketStrip(
+              createReference: () => getIt<MarketReferenceBloc>(),
               selected: state.symbol,
               onSelect: (symbol) {
                 _selectSymbol(context, symbol);
@@ -723,41 +739,68 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     BuildContext context,
     LiveMarketState state,
     bool isMobile,
+  ) => Builder(builder: (context) => _quoteHeader(context, state, isMobile));
+
+  Widget _quoteHeader(
+    BuildContext context,
+    LiveMarketState state,
+    bool isMobile,
   ) {
     final t = context.cntText;
     final series = _visibleSeries(state);
-    final live = context.read<PortfolioBloc>().state.liveQuotes;
-    final isIfix =
-        state.symbol.toUpperCase().contains('IFIX') ||
-        state.displayTicker.toUpperCase().contains('IFIX');
-    final liveQuote =
-        live[state.symbol] ??
-        live[state.displayTicker] ??
-        live['${state.displayTicker}.SA'] ??
-        (isIfix ? (live['IFIX.SA'] ?? live['IFIX']) : null);
+    final liveQuote = context.select<PortfolioFeed, LiveQuoteEntity?>((feed) {
+      final quotes = feed.state.liveQuotes;
+      final quote =
+          quotes[state.symbol] ??
+          quotes[state.displayTicker] ??
+          quotes['${state.displayTicker}.SA'];
+      if (quote == null ||
+          quote.ticker.toUpperCase().replaceFirst(RegExp(r'\.SA$'), '') !=
+              state.displayTicker.toUpperCase()) {
+        return null;
+      }
+      return quote;
+    });
     final livePrice = liveQuote?.price;
     final seriesPrice = series?.regularMarketPrice;
+    final liveTime = QuoteValidity.fromClock(
+      liveQuote?.clock,
+      received: liveQuote?.updatedAt,
+    );
+    final seriesTime = QuoteValidity.fromClock(
+      series?.clock,
+      received: series?.fetchedAt,
+    );
+    final now = time_source.clock.now();
+    final hasSeries =
+        seriesPrice != null &&
+        seriesPrice.isFinite &&
+        CntFormat.isPlausibleMarketPrice(state.symbol, seriesPrice);
     final useLive =
         livePrice != null &&
-        CntFormat.isPlausibleMarketPrice(state.symbol, livePrice);
-    final price = useLive
-        ? livePrice
-        : (seriesPrice != null &&
-                  CntFormat.isPlausibleMarketPrice(state.symbol, seriesPrice)
-              ? seriesPrice
-              : null);
+        livePrice.isFinite &&
+        CntFormat.isPlausibleMarketPrice(state.symbol, livePrice) &&
+        !(hasSeries &&
+            seriesTime.at(now) == QuoteCondition.current &&
+            liveTime.at(now) != QuoteCondition.current);
+    final price = useLive ? livePrice : (hasSeries ? seriesPrice : null);
+    final validity = useLive ? liveTime : seriesTime;
     void openDetails() {
       final ticker = state.displayTicker;
       final position = context
-          .read<PortfolioBloc>()
+          .read<PortfolioFeed>()
           .state
           .snapshot
           .assets
           .where((a) => a.ticker.toUpperCase() == ticker.toUpperCase())
           .firstOrNull;
-      openPortfolioPosition(
+      MarketActions.of(context).openDetails(
         context,
-        position ?? marketReferenceAsset(ticker, price: price),
+        ticker: ticker,
+        position: position,
+        price: validity.at(time_source.clock.now()) == QuoteCondition.expired
+            ? null
+            : price,
       );
     }
 
@@ -850,9 +893,13 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                       child: Text(AppFormatters.percent(change)),
                     ),
                   ],
+                  QuoteStatusText(
+                    validity,
+                    key: const Key('live-quote-validity'),
+                  ),
                   Text(
                     useLive
-                        ? "Cotação atualizada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
+                        ? "Cotação consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
                         : "Série consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(series!.fetchedAt.toLocal())} local",
                     style: t.label,
                   ),
@@ -929,10 +976,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (_isFullscreen) ...[
-                _cadenceSelector(),
-                _countdown(context, state),
-              ],
+              if (_isFullscreen) ...[_cadenceSelector(), _countdown(context)],
               TextButton.icon(
                 onPressed: isLoading
                     ? null
@@ -979,18 +1023,18 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
     onChanged: (sec) => setState(() => _refreshIntervalSec = sec),
   );
 
-  Widget _countdown(BuildContext context, LiveMarketState state) {
-    final visible =
-        TickerMode.valuesOf(context).enabled &&
-        (ModalRoute.isCurrentOf(context) ?? true);
+  Widget _countdown(BuildContext context) {
     return CntIsolatedLiveCountdown(
       intervalSeconds: _refreshIntervalSec,
-      isPaused: _isAutoRefreshPaused || !visible,
+      isPaused: _isAutoRefreshPaused || _modalOverlayOpen,
       onTogglePause: () =>
           setState(() => _isAutoRefreshPaused = !_isAutoRefreshPaused),
       onRefreshTick: () {
-        if (!mounted || state.status == LiveMarketStatus.loading) return;
-        context.read<LiveMarketBloc>().add(
+        if (!mounted) return;
+        final bloc = context.read<LiveMarketBloc>();
+        final state = bloc.state;
+        if (bloc.isClosed || state.status == LiveMarketStatus.loading) return;
+        bloc.add(
           LiveMarketSymbolRequested(
             symbol: state.symbol,
             timeframe: state.timeframe,
@@ -1182,7 +1226,7 @@ class _LiveMarketViewState extends State<_LiveMarketView> {
                 selected: state.indicators.activeCount > 0,
                 onTap: () => _openMobileIndicatorsSheet(context, bloc),
               ),
-              _countdown(context, state),
+              _countdown(context),
             ],
           ),
         ],

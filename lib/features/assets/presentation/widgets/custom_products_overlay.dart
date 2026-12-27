@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -5,9 +8,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -98,7 +98,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
         .replaceAll(RegExp(r'[^A-Z0-9]'), 'X');
     final finalCode = (rawCode.isNotEmpty ? rawCode : 'PREV-$fallbackPrefix');
     final code = finalCode.length > 18 ? finalCode.substring(0, 18) : finalCode;
-    if (context.read<PortfolioBloc>().state.snapshot.customProducts.any(
+    if (context.read<PortfolioFeed>().state.snapshot.customProducts.any(
       (p) => p.code.trim().toUpperCase() == code,
     )) {
       setState(() => _duplicate = true);
@@ -124,7 +124,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
     );
 
     setState(() => _savingId = prod.id);
-    context.read<PortfolioBloc>().add(PortfolioCustomProductSaved(prod));
+    context.read<PortfolioProducts>().saveCustomProduct(prod);
   }
 
   @override
@@ -182,7 +182,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
           ),
           Divider(height: 1, color: c.borderSubtle),
           Expanded(
-            child: BlocConsumer<PortfolioBloc, PortfolioState>(
+            child: BlocConsumer<PortfolioFeed, PortfolioView>(
               listener: (context, state) {
                 if (_savingId == null) return;
                 if (state.snapshot.customProducts.any(

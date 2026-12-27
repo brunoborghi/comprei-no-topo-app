@@ -1,9 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:equatable/equatable.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -408,7 +408,7 @@ final class CntLiveMarketHelpers {
 }
 
 /// Isolated 1s countdown badge for LiveMarketView ("Ao vivo (15s)" / "Pausado · Retomar").
-/// Owns its own Timer.periodic + ValueNotifier so 1s ticks NEVER rebuild the page or TradingView!
+/// Updates only the counter on local ticks while the chart is visible.
 class CntIsolatedLiveCountdown extends StatefulWidget {
   const CntIsolatedLiveCountdown({
     super.key,
@@ -428,47 +428,24 @@ class CntIsolatedLiveCountdown extends StatefulWidget {
       _CntIsolatedLiveCountdownState();
 }
 
-class _CntIsolatedLiveCountdownState extends State<CntIsolatedLiveCountdown> {
-  late final ValueNotifier<int> _remaining;
-  Timer? _timer;
+class _CntIsolatedLiveCountdownState
+    extends VisibleRefreshState<CntIsolatedLiveCountdown> {
+  late final _remaining = ValueNotifier<int>(widget.intervalSeconds);
 
   @override
-  void initState() {
-    super.initState();
-    _remaining = ValueNotifier<int>(widget.intervalSeconds);
-    _startOrStopTimer();
-  }
+  Duration get refreshInterval => Duration(seconds: widget.intervalSeconds);
 
   @override
-  void didUpdateWidget(covariant CntIsolatedLiveCountdown oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.intervalSeconds != widget.intervalSeconds) {
-      _remaining.value = widget.intervalSeconds;
-    }
-    if (oldWidget.isPaused != widget.isPaused ||
-        oldWidget.intervalSeconds != widget.intervalSeconds) {
-      _startOrStopTimer();
-    }
-  }
+  bool get refreshPaused => widget.isPaused;
 
-  void _startOrStopTimer() {
-    _timer?.cancel();
-    if (widget.isPaused) return;
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final next = _remaining.value - 1;
-      if (next <= 0) {
-        _remaining.value = widget.intervalSeconds;
-        widget.onRefreshTick();
-      } else {
-        _remaining.value = next;
-      }
-    });
-  }
+  @override
+  ValueNotifier<int> get countdown => _remaining;
+
+  @override
+  void requestRefresh() => widget.onRefreshTick();
 
   @override
   void dispose() {
-    _timer?.cancel();
     _remaining.dispose();
     super.dispose();
   }

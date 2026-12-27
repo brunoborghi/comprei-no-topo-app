@@ -1,28 +1,33 @@
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
-
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../support/transfer_fixture.dart';
 
 class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
@@ -73,7 +78,7 @@ void main() {
     double scale = 1,
   }) async {
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: bloc,
         child: MaterialApp(
           theme: dark ? CntTheme.dark() : CntTheme.light(),
@@ -95,6 +100,105 @@ void main() {
         .first,
     matching: find.byType(TextField),
   );
+
+  for (final scenario in ['cotação', 'confirmação', 'revisão']) {
+    testWidgets('Ordem E07 · $scenario', (tester) async {
+      size(tester, 900, 1250);
+      final bloc = portfolio();
+      final stream = StreamController<PortfolioState>();
+      addTearDown(stream.close);
+      final asset = PortfolioAssetEntity(
+        id: 'stock',
+        ownerId: 'fixture',
+        ticker: 'SYN3',
+        name: 'Sintético',
+        assetClass: AssetClass.acoesBr,
+        sector: 'Geral',
+        currency: CurrencyCode.brl,
+        quantity: 10,
+        avgPrice: 10.2,
+        currentPrice: 12.346,
+        fxRate: 1,
+        balanceBrl: 123.46,
+        investedBrl: 102,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      );
+      PortfolioState book(int revision) => initial.copyWith(
+        snapshot: PortfolioSnapshot(revision: revision, assets: [asset]),
+      );
+      whenListen(bloc, stream.stream, initialState: book(18));
+      final search = _Search();
+      when(() => search.state).thenReturn(const MarketSearchState());
+      when(() => search.stream).thenAnswer((_) => const Stream.empty());
+      await host(
+        tester,
+        bloc,
+        BlocProvider<MarketSearchBloc>.value(
+          value: search,
+          child: const QuickComposerSheet(
+            initialTicker: 'SYN3',
+            initialTxType: TransactionType.venda,
+          ),
+        ),
+      );
+      Future<void> tap(String caption) async {
+        final button = find.text(caption);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(field('Quantidade'), '2,5');
+      if (scenario == 'cotação') {
+        await tap('Usar');
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('composer_unit_price')))
+              .controller!
+              .text
+              .replaceAll(',', '.'),
+          '12.346',
+        );
+        return;
+      }
+      await tester.enterText(
+        find.byKey(const Key('composer_unit_price')),
+        '12,346',
+      );
+      await tester.enterText(field('Taxas / Emolumentos'), '0,125');
+      await tap('Revisar venda');
+      if (scenario == 'revisão') {
+        stream.add(book(19));
+        await tester.pumpAndSettle();
+      }
+      expect(find.textContaining('30,86'), findsWidgets);
+      expect(find.textContaining('0,12'), findsWidgets);
+      final confirm = find.text('Registrar venda no extrato');
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      if (scenario == 'revisão') {
+        verifyNever(() => bloc.add(any()));
+        expect(find.text('Revisar venda'), findsOneWidget);
+        return;
+      }
+      final command =
+          verify(
+                () => bloc.add(
+                  captureAny(that: isA<PortfolioTransactionRecorded>()),
+                ),
+              ).captured.single
+              as PortfolioTransactionRecorded;
+      expect(command.draft.expectedRevision, 18);
+      expect(command.draft.unitPrice, 12.346);
+      expect(command.draft.quantity, 2.5);
+      expect(command.draft.totalBrl, 30.86);
+      expect(command.draft.feesBrl, 0.12);
+    });
+  }
 
   testWidgets(
     'Uma venda inválida revela o primeiro campo e revalida o total ao corrigir',
@@ -260,6 +364,8 @@ void main() {
           when(() => import.stream).thenAnswer((_) => const Stream.empty());
           when(() => import.close()).thenAnswer((_) async {});
           var tries = 0;
+          getIt.registerFactory<FileExportBloc>(testFileExportBloc);
+          addTearDown(() => getIt.unregister<FileExportBloc>());
           getIt.registerFactory<SmartImportBloc>(() {
             if (++tries == 1) throw StateError('synthetic startup failure');
             return import;
@@ -319,7 +425,7 @@ void main() {
       size(tester, 390, 844);
       final bloc = portfolio();
       when(() => bloc.recoverableDraft).thenReturn(
-        const PortfolioTransactionRecorded(
+        const TransactionDraft(
           date: '2026-01-01',
           type: TransactionType.compra,
           ticker: 'TESTE3',

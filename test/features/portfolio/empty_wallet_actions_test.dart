@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -7,12 +9,12 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,7 +43,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
-      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
       addTearDown(privacy.close);
       PortfolioAssetEntity asset(String ticker, double change) =>
           PortfolioAssetEntity(
@@ -133,7 +137,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
-    final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+    final privacy = PrivacyCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
     addTearDown(privacy.close);
     await tester.pumpWidget(
       BlocProvider<PrivacyCubit>.value(
@@ -180,7 +186,9 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       SharedPreferences.setMockInitialValues({});
-      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
       addTearDown(privacy.close);
       final portfolio = _MockPortfolioBloc();
       when(() => portfolio.state).thenReturn(
@@ -199,12 +207,12 @@ void main() {
         MultiBlocProvider(
           providers: [
             BlocProvider<PrivacyCubit>.value(value: privacy),
-            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            AppPortfolioScope.value(value: portfolio),
             BlocProvider<PriceAlertsBloc>.value(value: alerts),
           ],
           child: MaterialApp(
             theme: CntTheme.dark(),
-            home: const Scaffold(body: PortfolioOverviewPage()),
+            home: const Scaffold(body: AppPortfolioOverview()),
           ),
         ),
       );
@@ -234,7 +242,9 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           SharedPreferences.setMockInitialValues({});
-          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          final privacy = PrivacyCubit(
+            SharedDevicePreferences(await SharedPreferences.getInstance()),
+          );
           addTearDown(privacy.close);
           final portfolio = _MockPortfolioBloc();
           when(() => portfolio.state).thenReturn(
@@ -254,7 +264,7 @@ void main() {
                 MultiBlocProvider(
                   providers: [
                     BlocProvider<PrivacyCubit>.value(value: privacy),
-                    BlocProvider<PortfolioBloc>.value(value: portfolio),
+                    AppPortfolioScope.value(value: portfolio),
                     BlocProvider<PriceAlertsBloc>.value(value: alerts),
                   ],
                   child: MaterialApp(
@@ -263,7 +273,7 @@ void main() {
                     home: Scaffold(
                       body: assets
                           ? const AssetsPage()
-                          : const PortfolioOverviewPage(),
+                          : const AppPortfolioOverview(),
                     ),
                   ),
                 ),
@@ -378,7 +388,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 
@@ -417,12 +429,12 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PrivacyCubit>.value(value: privacy),
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PriceAlertsBloc>.value(value: alerts),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: PortfolioOverviewPage()),
+          home: const Scaffold(body: AppPortfolioOverview()),
         ),
       ),
     );
@@ -437,7 +449,7 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PrivacyCubit>.value(value: privacy),
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),

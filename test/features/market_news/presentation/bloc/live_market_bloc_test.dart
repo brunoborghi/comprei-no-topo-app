@@ -1,16 +1,24 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/di/injection.config.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _Strip extends Mock implements MacroStripPreferences {}
 
 class _MockLiveMarketRepo extends Mock implements LiveMarketRepository {}
 
@@ -85,28 +93,30 @@ void main() {
       liveRepo = _MockLiveMarketRepo();
       quotesRepo = _MockMarketQuotesRepo();
 
-      when(() => quotesRepo.fetchQuotes(any())).thenAnswer(
-        (_) async => Success(
-          MarketQuotesBatchEntity(
-            quotes: {
-              '^BVSP': LiveQuoteEntity(
-                ticker: '^BVSP',
-                price: 132000,
-                changePct: 1.1,
-                currency: 'BRL',
-                source: 'yahoo',
-                updatedAt: now,
+      when(() => quotesRepo.fetchQuotes(any(), read: any(named: 'read')))
+          .thenAnswer(
+            (_) async => Success(
+              MarketQuotesBatchEntity(
+                quotes: {
+                  '^BVSP': LiveQuoteEntity(
+                    ticker: '^BVSP',
+                    price: 132000,
+                    changePct: 1.1,
+                    currency: 'BRL',
+                    source: 'yahoo',
+                    updatedAt: now,
+                  ),
+                },
+                liveCount: 1,
+                requestedCount: 5,
+                fetchedAt: now,
               ),
-            },
-            liveCount: 1,
-            requestedCount: 5,
-            fetchedAt: now,
-          ),
-        ),
-      );
+            ),
+          );
 
       when(
         () => liveRepo.fetchCandles(
+          read: any(named: 'read'),
           symbol: any(named: 'symbol'),
           range: any(named: 'range'),
           interval: any(named: 'interval'),
@@ -140,12 +150,25 @@ void main() {
       );
     });
 
+    test('E07 · gráfico recusa a série de outro ativo', () async {
+      final bloc = LiveMarketBloc(LoadMarketCandles(liveRepo));
+      addTearDown(bloc.close);
+      bloc.add(const LiveMarketSymbolRequested(symbol: 'VALE3'));
+      await pumpEventQueue();
+      expect(bloc.state.series, isNull);
+      expect(bloc.state.status, LiveMarketStatus.failure);
+    });
+
     test('late interval cannot replace newest series', () async {
       final pending = Completer<void>();
       final started = Completer<void>();
       when(
-        () =>
-            liveRepo.fetchCandles(symbol: 'PETR4', range: '1d', interval: '5m'),
+        () => liveRepo.fetchCandles(
+          read: any(named: 'read'),
+          symbol: 'PETR4',
+          range: '1d',
+          interval: '5m',
+        ),
       ).thenAnswer((_) async {
         started.complete();
         await pending.future;
@@ -166,7 +189,7 @@ void main() {
           ),
         );
       });
-      final bloc = LiveMarketBloc(liveRepo, quotesRepo, prefs);
+      final bloc = LiveMarketBloc(LoadMarketCandles(liveRepo));
       addTearDown(bloc.close);
       bloc.add(
         const LiveMarketSymbolRequested(
@@ -187,9 +210,110 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(bloc.state.series?.range, '6mo');
     });
+    test(
+      'Lê a chave anterior, preserva a ordem e trata valores vazios',
+      () async {
+        const key = 'live_market_macro_strip_v1';
+        await prefs.setStringList(key, [' ^IXIC ', '  ', '^BVSP']);
+        final store = MacroStripStore(prefs);
+        final selected = store.read();
+        expect(selected, ['^IXIC', '^BVSP']);
+        expect(() => selected.clear(), throwsUnsupportedError);
+        await prefs.setStringList(key, [' ']);
+        expect(store.read(), MacroStripPreferences.defaultSymbols);
+        await store.write([]);
+        expect(prefs.getStringList(key), MacroStripPreferences.defaultSymbols);
+      },
+    );
+
+    test(
+      'Duas escolhas persistem em ordem, sem alterar o evento anterior',
+      () async {
+        final strip = _Strip();
+        final first = Completer<void>();
+        final started = Completer<void>();
+        final written = <List<String>>[];
+        when(() => strip.write(any())).thenAnswer((call) async {
+          written.add(call.positionalArguments.single as List<String>);
+          if (written.length == 1) {
+            started.complete();
+            await first.future;
+          }
+        });
+        final bloc = MarketIndicesBloc(quotesRepo, strip);
+        addTearDown(bloc.close);
+        final choices = [' ^IXIC '];
+        final done = bloc.stream.firstWhere(
+          (s) => s.macroStripSymbols.first == 'BTC-USD' && !s.indicesLoading,
+        );
+        bloc.add(LiveMarketMacroStripChanged(choices));
+        choices.clear();
+        bloc.add(LiveMarketMacroStripChanged(['BTC-USD']));
+        await started.future;
+        await Future<void>.delayed(Duration.zero);
+        expect(written, [
+          ['^IXIC'],
+        ]);
+        first.complete();
+        await done.timeout(const Duration(seconds: 4));
+        expect(written, [
+          ['^IXIC'],
+          ['BTC-USD'],
+        ]);
+        expect(bloc.state.macroStripSymbols, ['BTC-USD']);
+      },
+    );
+
+    test('Fechar durante uma gravação evita nova consulta', () async {
+      final strip = _Strip();
+      final started = Completer<void>();
+      final pending = Completer<void>();
+      when(() => strip.write(any())).thenAnswer((_) {
+        started.complete();
+        return pending.future;
+      });
+      final bloc = MarketIndicesBloc(quotesRepo, strip);
+      bloc.add(LiveMarketMacroStripChanged(['^IXIC']));
+      await started.future;
+      final closing = bloc.close();
+      await Future<void>.delayed(Duration.zero);
+      pending.complete();
+      await closing;
+      verifyNever(
+        () => quotesRepo.fetchQuotes(any(), read: any(named: 'read')),
+      );
+    });
+
+    test('DI resolve o BLoC com a preferência do dispositivo', () async {
+      final services = GetIt.asNewInstance();
+      addTearDown(services.reset);
+      await services.init();
+      // Replace network and Firestore only. Resolve the generated factory and real local adapter.
+      services.pushNewScope(
+        init: (scope) {
+          scope.registerSingleton<LiveMarketRepository>(liveRepo);
+          scope.registerSingleton<MarketQuotesRepository>(quotesRepo);
+        },
+      );
+      await services<MacroStripPreferences>().write(['^IXIC']);
+      final bloc = services<MarketIndicesBloc>();
+      addTearDown(bloc.close);
+      final chosen = bloc.stream.firstWhere(
+        (state) =>
+            state.macroStripSymbols.first == '^IXIC' && !state.indicesLoading,
+      );
+      bloc.add(const MarketIndicesStarted());
+      expect(
+        (await chosen.timeout(const Duration(seconds: 4))).macroStripSymbols,
+        ['^IXIC'],
+      );
+      verify(() => quotesRepo.fetchQuotes(['^IXIC'], read: any(named: 'read')))
+          .called(1);
+    });
+
     blocTest<LiveMarketBloc, LiveMarketState>(
       'toggles styles, indicators, and adds/clears horizontal support drawing',
-      build: () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+      build: () => LiveMarketBloc(LoadMarketCandles(liveRepo)),
       act: (bloc) {
         bloc
           ..add(const LiveMarketStyleChanged(CntTvChartStyle.line))

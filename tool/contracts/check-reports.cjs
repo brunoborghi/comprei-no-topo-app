@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const [unit,integration] = process.argv.slice(2);
-for(const [file,minimum] of [[unit,1],[integration,5]]){
+for(const [file,minimum] of [[unit,1],[integration,8]]){
   const events = fs.readFileSync(file,'utf8').trim().split(/\r?\n/).map(line=>JSON.parse(line));
   const done = events.at(-1);
   assert.ok(done.type==='done' && done.success, file+' não terminou com sucesso');

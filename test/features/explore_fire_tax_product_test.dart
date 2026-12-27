@@ -1,5 +1,12 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+
+import 'package:dio/dio.dart' show DioException;
+
 import 'tax_response.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -11,15 +18,19 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -31,6 +42,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockFinancials extends Mock implements MarketIntelligenceRepository {}
 
 class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
 
@@ -97,20 +110,38 @@ void main() {
   }
 
   Future<void> registerExplore(MarketQuotesRepository repo) async {
-    if (getIt.isRegistered<ExploreCubit>()) {
-      await getIt.unregister<ExploreCubit>();
+    if (getIt.isRegistered<ExploreCatalogBloc>()) {
+      await getIt.unregister<ExploreCatalogBloc>();
     }
-    getIt.registerFactory<ExploreCubit>(() => ExploreCubit(repo));
-    when(() => repo.fetchAssetProfile(any())).thenAnswer(
-      (_) async =>
-          const Err(ServerFailure(message: 'perfil indisponível no teste')),
+    if (getIt.isRegistered<ExploreComparisonBloc>()) {
+      await getIt.unregister<ExploreComparisonBloc>();
+    }
+    final metrics = _MockFinancials();
+    when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
+        .thenAnswer((_) async => null);
+    getIt.registerFactory<ExploreComparisonBloc>(
+      () => ExploreComparisonBloc(
+        CompareSecurities(LoadExploreProfiles(repo), metrics),
+      ),
     );
+    getIt.registerFactory<ExploreCatalogBloc>(
+      () => ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
+      ),
+    );
+    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+        .thenAnswer(
+          (_) async =>
+              const Err(ServerFailure(message: 'perfil indisponível no teste')),
+        );
   }
 
   test('screener e FIIs leem o catálogo autenticado', () async {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -135,19 +166,28 @@ void main() {
       );
     });
 
-    final cubit = ExploreCubit(repo);
-    addTearDown(cubit.close);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(cubit.state.filteredItems.map((e) => e.ticker), contains('WEGE3'));
-    expect(cubit.state.compareTickers, isEmpty);
+    final catalog = ExploreCatalogBloc(
+      QueryExploreCatalog(repo),
+      LoadExploreProfiles(repo),
+    );
+    addTearDown(catalog.close);
+    await pumpEventQueue();
+    expect(catalog.state.filteredItems.map((e) => e.ticker), contains('WEGE3'));
+    final comparison = ExploreComparisonBloc(
+      CompareSecurities(LoadExploreProfiles(repo), _MockFinancials()),
+    );
+    addTearDown(comparison.close);
+    expect(comparison.state.compareTickers, isEmpty);
 
-    await cubit.loadFiis();
+    catalog.add(const FundsRequested());
+    await pumpEventQueue();
     expect(
-      cubit.state.fiiItems.map((e) => e.ticker),
+      catalog.state.fiiItems.map((e) => e.ticker),
       containsAll(['MXRF11', 'HGLG11']),
     );
     verify(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: 'fiis',
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -167,6 +207,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -188,7 +229,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -237,6 +280,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -251,7 +295,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -281,6 +327,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -303,7 +350,9 @@ void main() {
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -404,7 +453,9 @@ void main() {
     List<PortfolioTransactionEntity> transactions = const [],
   }) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     if (getIt.isRegistered<FireProjectionService>()) {
       await getIt.unregister<FireProjectionService>();
     }
@@ -423,7 +474,7 @@ void main() {
       PortfolioState(
         status: load,
         snapshot: PortfolioSnapshot(
-          fire: fire,
+          fire: decodeFireReference(fire),
           assets: assets,
           transactions: transactions,
         ),
@@ -435,7 +486,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(
@@ -615,10 +666,10 @@ void main() {
     PortfolioLoadStatus load = PortfolioLoadStatus.ready,
     required List<PortfolioTransactionEntity> transactions,
   }) async {
-    if (getIt.isRegistered<TaxReportCubit>()) {
-      await getIt.unregister<TaxReportCubit>();
+    if (getIt.isRegistered<TaxReportBloc>()) {
+      await getIt.unregister<TaxReportBloc>();
     }
-    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
+    getIt.registerFactory<TaxReportBloc>(() => taxResponse());
 
     final portfolio = _MockPortfolioBloc();
     when(() => portfolio.state).thenReturn(
@@ -630,12 +681,14 @@ void main() {
     when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
     when(() => portfolio.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(
@@ -677,20 +730,26 @@ void main() {
     'IR descarta resposta anterior e não reutiliza dados após falha',
     () async {
       final lateResult = Completer<TaxData>();
-      final cubit = TaxReportCubit.withReader((year) async {
-        if (year == 2024) return lateResult.future;
-        if (year == 2023) throw Exception();
-        return {'year': year};
+      final started = Completer<void>();
+      final bloc = taxBloc((request) async {
+        final year = request.queryParameters['year'] as int;
+        if (year == 2024) {
+          started.complete();
+          return lateResult.future;
+        }
+        if (year == 2023) throw DioException(requestOptions: request);
+        return taxPayload(year);
       });
-      final pending = cubit.load(2024);
-      await cubit.load(2025);
-      lateResult.complete({'year': 2024});
-      await pending;
-      expect(cubit.state.report?['year'], 2025);
-      await cubit.load(2023);
-      expect(cubit.state.failed, isTrue);
-      expect(cubit.state.report, isNull);
-      await cubit.close();
+      addTearDown(bloc.close);
+      bloc.add(const TaxReportRequested(year: 2024));
+      await started.future;
+      await requestTax(bloc, const TaxReportRequested(year: 2025));
+      lateResult.complete(taxPayload(2024));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.report?.year, 2025);
+      await requestTax(bloc, const TaxReportRequested(year: 2023));
+      expect(bloc.state.failed, isTrue);
+      expect(bloc.state.report, isNull);
     },
   );
 }

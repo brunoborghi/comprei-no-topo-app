@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
@@ -25,7 +25,7 @@ class AiAssetAnalysisCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<AiAnalystBloc>(
       key: ValueKey((
-        context.select((PortfolioBloc bloc) => bloc.state.ownerId),
+        context.select((PortfolioFeed bloc) => bloc.state.ownerId),
         asset,
         jsonEncode(valuation),
       )),
@@ -81,7 +81,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                 )
               else if (state.assetError != null) ...[
                 Text(
-                  state.assetError!,
+                  state.assetError!.message,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: semantic.negative),
                 ),

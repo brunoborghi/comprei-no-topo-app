@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_reads.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -66,7 +67,6 @@ abstract interface class MarketRemoteDataSource {
     String ticker, {
     CancelToken? cancelToken,
   });
-
 }
 
 @LazySingleton(as: MarketRemoteDataSource)
@@ -74,6 +74,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
   MarketRemoteDataSourceImpl(this._dio);
 
   final Dio _dio;
+  late final _reads = MarketReads(_dio);
 
   @override
   Future<MarketQuotesRemoteResponse> fetchQuotes(
@@ -87,9 +88,11 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
         .toList(growable: false);
 
     if (cleaned.length > 35) {
+      final generation = _reads.generation;
       final quotes = <String, LiveQuoteModel>{};
       DateTime? fetched;
       for (var i = 0; i < cleaned.length; i += 35) {
+        _reads.checkSession(generation, '/api/market/quotes');
         final batch = await fetchQuotes(
           cleaned.skip(i).take(35).toList(),
           cancelToken: cancelToken,
@@ -113,11 +116,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
       );
     }
 
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/quotes',
-      queryParameters: {'tickers': cleaned.join(',')},
-      cancelToken: cancelToken,
-    );
+    final response = await _reads.get('/api/market/quotes', {
+      'tickers': cleaned.join(','),
+    }, cancelToken: cancelToken);
 
     final data = response.data ?? const <String, dynamic>{};
     final rawQuotes = data['quotes'] as Map<String, dynamic>? ?? const {};
@@ -159,14 +160,10 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
 
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/search',
-      queryParameters: {
-        'q': trimmed,
-        if (market != null && market.trim().isNotEmpty) 'market': market.trim(),
-      },
-      cancelToken: cancelToken,
-    );
+    final response = await _reads.get('/api/market/search', {
+      'q': trimmed,
+      if (market != null && market.trim().isNotEmpty) 'market': market.trim(),
+    }, cancelToken: cancelToken);
 
     final data = response.data ?? const <String, dynamic>{};
     final items = data['items'] as List<dynamic>? ?? const [];
@@ -260,10 +257,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
   Future<MacroSnapshotEntity> getMacroSnapshot({
     CancelToken? cancelToken,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/macro',
-      cancelToken: cancelToken,
-    );
+    final response = await _reads.macro(cancelToken);
     return MacroSnapshotModel.fromJson(
       response.data ?? const <String, dynamic>{},
     );
@@ -273,8 +267,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
   Future<TreasurySnapshotEntity> getTreasurySnapshot({
     CancelToken? cancelToken,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
+    final response = await _reads.get(
       '/api/market/treasury',
+      const {},
       cancelToken: cancelToken,
     );
     return TreasurySnapshotModel.fromJson(
@@ -290,11 +285,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     final normalizedRange = (range == '30d' || range == '12m' || range == '5y')
         ? range
         : '30d';
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/investor-flow',
-      queryParameters: {'range': normalizedRange},
-      cancelToken: cancelToken,
-    );
+    final response = await _reads.get('/api/market/investor-flow', {
+      'range': normalizedRange,
+    }, cancelToken: cancelToken);
     return InvestorFlowModel.fromJson(
       response.data ?? const <String, dynamic>{},
     );

@@ -1,7 +1,7 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/dividend_payers_card.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -72,13 +72,13 @@ void main() {
   late PrivacyCubit privacy;
   DividendPayerRank? opened;
   setUp(() async {
-    CntAssetLogo.offlineMonogramOnly = true;
     SharedPreferences.setMockInitialValues({});
-    privacy = PrivacyCubit(await SharedPreferences.getInstance());
+    privacy = PrivacyCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
     opened = null;
   });
   tearDown(() async {
-    CntAssetLogo.offlineMonogramOnly = false;
     await privacy.close();
   });
 

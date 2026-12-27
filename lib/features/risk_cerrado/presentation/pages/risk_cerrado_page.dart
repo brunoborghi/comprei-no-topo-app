@@ -1,19 +1,23 @@
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/allocation_goals_card.dart';
+import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
-
-import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../domain/services/management_volatility.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_volatility.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -24,12 +28,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -174,51 +175,64 @@ class RiskKpiStrip extends StatelessWidget {
   }
 }
 
+/// Portfolio-owned panels supplied by the app. Risk retains its tabs,
+/// focus and privacy controls without taking ownership of target writes.
+typedef RiskAllocationPanels = ({
+  Widget Function({
+    required PortfolioSummaryEntity summary,
+    required Map<AssetClass, double> targets,
+    required VoidCallback onOpen,
+  })
+  gaps,
+  Widget Function({
+    required Key key,
+    required PortfolioSummaryEntity summary,
+    required Map<AssetClass, double> serverTargets,
+    required bool embedded,
+    required bool isDesktop,
+    required bool isWideCards,
+  })
+  goals,
+});
+
 class RiskCerradoPage extends StatelessWidget {
-  const RiskCerradoPage({super.key});
+  const RiskCerradoPage({super.key, required this.allocation});
+
+  final RiskAllocationPanels allocation;
 
   @override
   Widget build(BuildContext context) {
-    final riskBody = BlocListener<PortfolioBloc, PortfolioState>(
-      listenWhen: (prev, curr) =>
-          prev.snapshot.returnReport != curr.snapshot.returnReport ||
-          prev.snapshot.assets != curr.snapshot.assets ||
-          prev.ownerId != curr.ownerId ||
-          prev.isAuthenticated != curr.isAuthenticated,
-      listener: (context, pState) {
-        context.read<RiskCerradoCubit>().syncPortfolio(
-          assets: pState.snapshot.assets,
-          report: pState.snapshot.returnReport?['risk'] as Map?,
-          ownerId: pState.ownerId,
-          isAuthenticated: pState.isAuthenticated,
-        );
-      },
-      child: const _RiskCerradoView(),
+    final session = context.select<PortfolioFeed, (String, bool)>(
+      (feed) => (feed.state.ownerId, feed.state.isAuthenticated),
     );
-
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<RiskCerradoCubit>(
-          create: (context) {
-            final cubit = getIt<RiskCerradoCubit>();
-            final pState = context.read<PortfolioBloc>().state;
-            cubit.syncPortfolio(
-              assets: pState.snapshot.assets,
-              report: pState.snapshot.returnReport?['risk'] as Map?,
-              ownerId: pState.ownerId,
-              isAuthenticated: pState.isAuthenticated,
-            );
-            return cubit;
-          },
+    return BlocProvider<RiskCerradoBloc>(
+      key: ValueKey(session),
+      create: (context) => getIt<RiskCerradoBloc>()
+        ..add(RiskPortfolioChanged.from(context.read<PortfolioFeed>().state)),
+      child: BlocListener<PortfolioFeed, PortfolioView>(
+        listenWhen: (prev, curr) =>
+            (curr.ownerId, curr.isAuthenticated) == session &&
+            (prev.snapshot.returnReport != curr.snapshot.returnReport ||
+                prev.snapshot.assets != curr.snapshot.assets ||
+                prev.status != curr.status ||
+                prev.readInProgress != curr.readInProgress ||
+                prev.readFailed != curr.readFailed),
+        listener: (context, portfolio) => context.read<RiskCerradoBloc>().add(
+          RiskPortfolioChanged.from(portfolio),
         ),
-      ],
-      child: ColoredBox(color: context.cnt.card, child: riskBody),
+        child: ColoredBox(
+          color: context.cnt.card,
+          child: _RiskCerradoView(allocation),
+        ),
+      ),
     );
   }
 }
 
 class _RiskCerradoView extends StatefulWidget {
-  const _RiskCerradoView();
+  const _RiskCerradoView(this.allocation);
+
+  final RiskAllocationPanels allocation;
 
   @override
   State<_RiskCerradoView> createState() => _RiskCerradoViewState();
@@ -229,12 +243,8 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     text: '5.000,00',
   );
 
-  Map<String, int>? _draftNotes;
-  Map<String, int>? _syncedNotes;
-  bool _savedToast = false, _saving = false, _saveFailed = false;
   _Tab _tab = _Tab.risk;
   bool _goalsOpened = false;
-  String? _owner;
   (int, int)? _pair;
   bool? _matrixOpen;
   bool _samplesOpen = false;
@@ -257,64 +267,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     super.dispose();
   }
 
-  void _ensureNotesSynced(Map<String, int> persisted) {
-    if (_draftNotes == null || _syncedNotes != persisted) {
-      _syncedNotes = persisted;
-      _draftNotes = Map<String, int>.from(persisted);
-    }
-  }
-
-  bool _isDirty(List<CerradoAssetAllocation> rows, Map<String, int> persisted) {
-    final draft = _draftNotes;
-    if (draft == null) return false;
-    for (final r in rows) {
-      final key = r.ticker.toUpperCase();
-      if ((draft[key] ?? r.score) != (persisted[key] ?? r.score)) return true;
-    }
-    return false;
-  }
-
-  Future<void> _saveAllNotes(
-    RiskCerradoCubit cubit,
-    List<CerradoAssetAllocation> rows,
-  ) async {
-    if (_saving) return;
-    final owner = _owner;
-    setState(() {
-      _saving = true;
-      _saveFailed = false;
-      _savedToast = false;
-    });
-    final ok = await cubit.saveDraft(Map.of(_draftNotes!));
-    if (!mounted || owner != _owner) return;
-    setState(() {
-      _saving = false;
-      _saveFailed = !ok;
-      _savedToast = ok;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final portfolio = context.watch<PortfolioBloc>().state;
-    final owner = '${portfolio.ownerId}:${portfolio.isAuthenticated}';
-    if (_owner != owner) {
-      _owner = owner;
-      _draftNotes = null;
-      _syncedNotes = null;
-      _saving = false;
-      _savedToast = false;
-      _saveFailed = false;
-      _contributionCtrl.text = '5.000,00';
-      _tickerFilter.clear();
-      _matrixOpen = null;
-      _samplesOpen = false;
-      _pair = null;
-      _tab = _Tab.risk;
-      _goalsOpened = false;
-    }
+    final portfolio = context.watch<PortfolioFeed>().state;
     final failed =
         portfolio.readFailed || portfolio.status == PortfolioLoadStatus.failure;
     final loading =
@@ -325,14 +282,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     Widget recovery(bool stale) => CntLoadFailure(
       subject: 'a carteira',
       stale: stale,
-      onRetry: () => context.read<PortfolioBloc>().add(
-        PortfolioSubscriptionRequested(
-          ownerId: portfolio.ownerId,
-          isAuthenticated: portfolio.isAuthenticated,
-        ),
-      ),
+      onRetry: () => context.read<PortfolioRefresh>().retry(portfolio),
     );
-    return BlocBuilder<RiskCerradoCubit, RiskCerradoState>(
+    return BlocBuilder<RiskCerradoBloc, RiskCerradoState>(
       builder: (context, state) {
         final summary = portfolio.snapshot.assets.isEmpty && (loading || failed)
             ? null
@@ -350,18 +302,10 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
               (a, b) => a + b.currentBalanceBrl,
             ) ??
             0.0;
-        _ensureNotesSynced(state.cerradoNotes);
         final masked = context.select<PrivacyCubit, bool>((c) => c.state);
-        final cubit = context.read<RiskCerradoCubit>();
-        final original =
-            summary?.cerradoAllocations ?? const <CerradoAssetAllocation>[];
-        final dirty = summary != null && _isDirty(original, state.cerradoNotes);
-        final draftRows = dirty
-            ? {for (final row in cubit.preview(_draftNotes!)) row.ticker: row}
-            : null;
-        final rows = [
-          for (final row in original) draftRows?[row.ticker] ?? row,
-        ];
+        final bloc = context.read<RiskCerradoBloc>();
+        final dirty = state.dirty;
+        final rows = state.rows;
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
@@ -382,7 +326,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                 _exposure(context, rows),
                 if (portfolio.summary != null &&
                     portfolio.snapshot.classTargets.isNotEmpty)
-                  AllocationGaps(
+                  widget.allocation.gaps(
                     summary: portfolio.summary!,
                     targets: portfolio.snapshot.classTargets,
                     onOpen: () => _selectTab(_Tab.targets),
@@ -447,8 +391,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       excluding: masked || _tab != _Tab.targets,
                       child: Offstage(
                         offstage: masked || _tab != _Tab.targets,
-                        child: AllocationGoalsCard(
-                          key: ValueKey(owner),
+                        child: widget.allocation.goals(
+                          key: ValueKey((
+                            portfolio.ownerId,
+                            portfolio.isAuthenticated,
+                          )),
                           summary: portfolio.summary!,
                           serverTargets: portfolio.snapshot.classTargets,
                           embedded: true,
@@ -525,296 +472,278 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       totalBalanceBrl: totalBalanceBrl,
                     )
                   else if (!masked && _tab == _Tab.notes)
-                    AbsorbPointer(
-                      absorbing: _saving,
-                      child: CntSectionCard(
-                        embedded: true,
-                        title: 'Diagrama do Cerrado',
-                        subtitle: switch (state.notesStatus) {
-                          'offline' => 'Notas sem confirmação. Recarregue antes de editar.',
-                          'loading' => 'Consultando notas da conta…',
-                          'legacy' => 'Notas locais encontradas. Confirme a importação para enviá-las.',
-                          'confirmed' => 'Notas de 1 a 10 definem os pesos ideais. As metas por classe são independentes.',
-                          _ => 'Notas de 1 a 10 definem pesos proporcionais por ativo. A prévia não altera as metas por classe.',
-                        },
-                        action: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (state.notesStatus == 'offline')
-                              TextButton(
-                                onPressed: cubit.refreshNotes,
-                                child: const Text('Recarregar notas'),
+                    CntSectionCard(
+                      embedded: true,
+                      title: 'Diagrama do Cerrado',
+                      subtitle: switch (state.notesStatus) {
+                        CerradoNotesStatus.unavailable =>
+                          'Notas sem confirmação. Recarregue antes de salvar.',
+                        CerradoNotesStatus.loading =>
+                          'Consultando notas da conta…',
+                        CerradoNotesStatus.legacy => 'Notas locais encontradas. Confirme a importação para enviá-las.',
+                        CerradoNotesStatus.confirmed when dirty => 'Revise a prévia. As notas só serão alteradas após a confirmação.',
+                        CerradoNotesStatus.confirmed => 'Notas de 1 a 10 definem os pesos ideais. As metas por classe são independentes.',
+                        CerradoNotesStatus.local => 'Notas de 1 a 10 definem pesos proporcionais por ativo. A prévia não altera as metas por classe.',
+                      },
+                      action: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (state.notesStatus ==
+                              CerradoNotesStatus.unavailable)
+                            TextButton(
+                              onPressed: () =>
+                                  bloc.add(const CerradoReloadRequested()),
+                              child: const Text('Recarregar notas'),
+                            ),
+                          if (state.notesStatus == CerradoNotesStatus.legacy)
+                            TextButton(
+                              onPressed: state.canImport && !failed && !loading
+                                  ? () => bloc.add(
+                                      const CerradoSaveRequested.importLocal(),
+                                    )
+                                  : null,
+                              child: const Text('Importar notas locais'),
+                            ),
+                          if (rows.any((row) => row.score != 5))
+                            TextButton(
+                              onPressed: () =>
+                                  bloc.add(const CerradoNotesReset()),
+                              child: const Text('Redefinir notas para 5'),
+                            ),
+                          if (dirty)
+                            CntCancelButton(
+                              onPressed: () =>
+                                  bloc.add(const CerradoEditCancelled()),
+                              label: 'Cancelar edição',
+                            ),
+                          if (dirty || state.saving)
+                            FilledButton.icon(
+                              icon: Icon(
+                                state.saving
+                                    ? LucideIcons.clock
+                                    : LucideIcons.check,
                               ),
-                            if (state.notesStatus == 'legacy')
-                              TextButton(
-                                onPressed: () =>
-                                    cubit.saveDraft(state.cerradoNotes),
-                                child: const Text('Importar notas locais'),
+                              onPressed: state.canSave && !failed && !loading
+                                  ? () => bloc.add(const CerradoSaveRequested())
+                                  : null,
+                              label: Text(
+                                state.saving ? 'Salvando…' : 'Salvar notas',
                               ),
-                            if (rows.any((row) => row.score != 5))
-                              TextButton(
-                                onPressed: () => setState(() {
-                                  _savedToast = false;
-                                  _saveFailed = false;
-                                  _draftNotes = {
-                                    for (final row in rows)
-                                      row.ticker.toUpperCase(): 5,
-                                  };
-                                }),
-                                child: const Text('Redefinir notas para 5'),
-                              ),
-                            if (dirty) ...[
-                              CntCancelButton(
-                                onPressed: () => setState(() {
-                                  _saveFailed = false;
-                                  _draftNotes = Map<String, int>.from(
-                                    state.cerradoNotes,
-                                  );
-                                }),
-                                label: 'Cancelar edição',
-                              ),
-                              FilledButton.icon(
-                                icon: Icon(
-                                  _saving
-                                      ? LucideIcons.clock
-                                      : LucideIcons.check,
+                            ),
+                          if (state.failure case final failure?)
+                            Text(
+                              failure.message,
+                              style: t.label.copyWith(color: c.negative),
+                            ),
+                          if (state.writeStatus == CerradoWriteStatus.saved &&
+                              !dirty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  LucideIcons.check,
+                                  size: 14,
+                                  color: c.positive,
                                 ),
-                                onPressed:
-                                    failed ||
-                                        loading ||
-                                        _saving ||
-                                        state.notesStatus == 'legacy'
-                                    ? null
-                                    : () => _saveAllNotes(
-                                        cubit,
-                                        summary.cerradoAllocations,
-                                      ),
-                                label: Text(
-                                  _saving ? 'Salvando…' : 'Salvar notas',
-                                ),
-                              ),
-                            ],
-                            if (_saveFailed && dirty)
-                              Text(
-                                'Falha ao salvar. Revise e tente novamente.',
-                                style: t.label.copyWith(color: c.negative),
-                              ),
-                            if (_savedToast && !dirty)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    LucideIcons.check,
-                                    size: 14,
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Salvo',
+                                  style: t.labelSemiBold.copyWith(
                                     color: c.positive,
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Salvo',
-                                    style: t.labelSemiBold.copyWith(
-                                      color: c.positive,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Wrap(
-                              spacing: 16,
-                              runSpacing: 12,
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 230,
-                                  child: CntFieldWell(
-                                    label: 'Aporte simulado',
-                                    prefixText: r'R$',
-                                    errorText:
-                                        parseContribution(
-                                              _contributionCtrl.text,
-                                            ) ==
-                                            null
-                                        ? 'Use 1.000,00 ou 0.'
-                                        : null,
-                                    child: TextField(
-                                      controller: _contributionCtrl,
-                                      keyboardType:
-                                          const TextInputType.numberWithOptions(
-                                            decimal: true,
-                                          ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.allow(
-                                          RegExp(r'[0-9.,]'),
-                                        ),
-                                      ],
-                                      onChanged: (raw) {
-                                        cubit.setContribution(
-                                          parseContribution(raw) ?? 0,
-                                        );
-                                        setState(() {});
-                                      },
-                                      style: t.tableValue,
-                                      decoration: CntFieldWell.innerDecoration(
-                                        context,
-                                        hintText: "0,00",
-                                      ),
-                                    ),
-                                  ),
                                 ),
-                                if (rows.length > 1)
-                                  SizedBox(
-                                    width: available < 550
-                                        ? double.infinity
-                                        : 290,
-                                    child: TextField(
-                                      controller: _tickerFilter,
-                                      onChanged: (_) => setState(() {}),
-                                      style: t.body,
-                                      decoration: cntSearchDecoration(
-                                        context,
-                                        hintText: 'Buscar ativo ou empresa',
-                                        suffixIcon: _tickerFilter.text.isEmpty
-                                            ? null
-                                            : IconButton(
-                                                tooltip: 'Limpar busca',
-                                                icon: const Icon(
-                                                  LucideIcons.x,
-                                                  size: 16,
-                                                ),
-                                                onPressed: () => setState(
-                                                  _tickerFilter.clear,
-                                                ),
-                                              ),
-                                      ),
-                                    ),
-                                  ),
                               ],
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista.',
-                              style: t.label,
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Wrap(
+                            spacing: 16,
+                            runSpacing: 12,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 230,
+                                child: CntFieldWell(
+                                  label: 'Aporte simulado',
+                                  prefixText: r'R$',
+                                  errorText:
+                                      parseContribution(
+                                            _contributionCtrl.text,
+                                          ) ==
+                                          null
+                                      ? 'Use 1.000,00 ou 0.'
+                                      : null,
+                                  child: TextField(
+                                    controller: _contributionCtrl,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.allow(
+                                        RegExp(r'[0-9.,]'),
+                                      ),
+                                    ],
+                                    onChanged: (raw) {
+                                      bloc.add(
+                                        CerradoContributionChanged(
+                                          parseContribution(raw) ?? 0,
+                                        ),
+                                      );
+                                      setState(() {});
+                                    },
+                                    style: t.tableValue,
+                                    decoration: CntFieldWell.innerDecoration(
+                                      context,
+                                      hintText: "0,00",
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (rows.length > 1)
+                                SizedBox(
+                                  width: available < 550
+                                      ? double.infinity
+                                      : 290,
+                                  child: TextField(
+                                    controller: _tickerFilter,
+                                    onChanged: (_) => setState(() {}),
+                                    style: t.body,
+                                    decoration: cntSearchDecoration(
+                                      context,
+                                      hintText: 'Buscar ativo ou empresa',
+                                      suffixIcon: _tickerFilter.text.isEmpty
+                                          ? null
+                                          : IconButton(
+                                              tooltip: 'Limpar busca',
+                                              icon: const Icon(
+                                                LucideIcons.x,
+                                                size: 16,
+                                              ),
+                                              onPressed: () =>
+                                                  setState(_tickerFilter.clear),
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista.',
+                            style: t.label,
+                          ),
+                          const SizedBox(height: 16),
+                          if (summary.cerradoAllocations.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 24),
+                              child: Text(
+                                'Adicione ativos à carteira para calcular o Diagrama do Cerrado.',
+                                textAlign: TextAlign.center,
+                                style: t.label,
+                              ),
+                            )
+                          else if (filtered.isEmpty)
+                            const Text('Nenhum ativo encontrado.')
+                          else if (isDesktopTable) ...[
+                            CntTableHeader(
+                              inset: 12,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: Text(
+                                      'ATIVO',
+                                      style: CntTableHeader.style(context),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Text(
+                                      'NOTA (1–10)',
+                                      style: CntTableHeader.style(context),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      'PESO ATUAL',
+                                      textAlign: TextAlign.right,
+                                      style: CntTableHeader.style(context),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      'PESO IDEAL',
+                                      textAlign: TextAlign.right,
+                                      style: CntTableHeader.style(context),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      'DESVIO',
+                                      textAlign: TextAlign.right,
+                                      style: CntTableHeader.style(context),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      'APORTE SUGERIDO',
+                                      textAlign: TextAlign.right,
+                                      style: CntTableHeader.style(context),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 56),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 16),
-                            if (summary.cerradoAllocations.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 24,
-                                ),
-                                child: Text(
-                                  'Adicione ativos à carteira para calcular o Diagrama do Cerrado.',
-                                  textAlign: TextAlign.center,
-                                  style: t.label,
-                                ),
-                              )
-                            else if (filtered.isEmpty)
-                              const Text('Nenhum ativo encontrado.')
-                            else if (isDesktopTable) ...[
-                              CntTableHeader(
-                                inset: 12,
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                        'ATIVO',
-                                        style: CntTableHeader.style(context),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 3,
-                                      child: Text(
-                                        'NOTA (1–10)',
-                                        style: CntTableHeader.style(context),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'PESO ATUAL',
-                                        textAlign: TextAlign.right,
-                                        style: CntTableHeader.style(context),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'PESO IDEAL',
-                                        textAlign: TextAlign.right,
-                                        style: CntTableHeader.style(context),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'DESVIO',
-                                        textAlign: TextAlign.right,
-                                        style: CntTableHeader.style(context),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
-                                      child: Text(
-                                        'APORTE SUGERIDO',
-                                        textAlign: TextAlign.right,
-                                        style: CntTableHeader.style(context),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 56),
-                                  ],
-                                ),
-                              ),
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, _) =>
-                                    Divider(height: 1, color: c.borderSubtle),
-                                itemBuilder: (_, idx) {
-                                  final row = filtered[idx];
-                                  final key = row.ticker.toUpperCase();
-                                  final note = _draftNotes?[key] ?? row.score;
-                                  return _CerradoDesktopRow(
-                                    item: row,
-                                    note: note,
-                                    onNoteChanged: (n) => setState(() {
-                                      _savedToast = false;
-                                      _saveFailed = false;
-                                      _draftNotes = {...?_draftNotes, key: n};
-                                    }),
-                                  );
-                                },
-                              ),
-                            ] else
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, _) =>
-                                    Divider(height: 16, color: c.borderSubtle),
-                                itemBuilder: (_, idx) {
-                                  final row = filtered[idx];
-                                  final key = row.ticker.toUpperCase();
-                                  final note = _draftNotes?[key] ?? row.score;
-                                  return _CerradoMobileCard(
-                                    item: row,
-                                    note: note,
-                                    onNoteChanged: (n) => setState(() {
-                                      _savedToast = false;
-                                      _saveFailed = false;
-                                      _draftNotes = {...?_draftNotes, key: n};
-                                    }),
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) =>
+                                  Divider(height: 1, color: c.borderSubtle),
+                              itemBuilder: (_, idx) {
+                                final row = filtered[idx];
+                                final key = row.ticker.toUpperCase();
+                                final note = row.score;
+                                return _CerradoDesktopRow(
+                                  item: row,
+                                  note: note,
+                                  onNoteChanged: (n) =>
+                                      bloc.add(CerradoNoteEdited(key, n)),
+                                );
+                              },
+                            ),
+                          ] else
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) =>
+                                  Divider(height: 16, color: c.borderSubtle),
+                              itemBuilder: (_, idx) {
+                                final row = filtered[idx];
+                                final key = row.ticker.toUpperCase();
+                                final note = row.score;
+                                return _CerradoMobileCard(
+                                  item: row,
+                                  note: note,
+                                  onNoteChanged: (n) =>
+                                      bloc.add(CerradoNoteEdited(key, n)),
+                                );
+                              },
+                            ),
+                        ],
                       ),
                     ),
                   const SizedBox(height: 24),
@@ -1110,22 +1039,22 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
 
   Widget _observations(RiskMetricsSummary summary) {
     final report = summary.report;
-    final rows = (report?['rows'] as List? ?? const []).whereType<Map>();
-    String period(dynamic value) {
+    final rows = report?.rows ?? const <RiskRow>[];
+    String period(String? value) {
       final month = RegExp(r'^(\d{4})-(\d{2})$').firstMatch('$value');
       return month == null
           ? value?.toString() ?? '—'
           : '${month[2]}/${month[1]}';
     }
 
-    String metric(dynamic m, {bool percent = false}) {
-      final value = m?['value'];
-      final text = value is! num
+    String metric(RiskMetric? m, {bool percent = false}) {
+      final value = PortfolioRiskMetrics.read(m);
+      final text = value == null
           ? '—'
           : percent
           ? CntFormat.percent(value.toDouble(), decimals: 2)
           : CntFormat.decimal(value.toDouble(), decimals: 2);
-      final n = m?['n'] ?? 0;
+      final n = m?.n ?? 0;
       return '$text · $n ${n == 1 ? 'mês' : 'meses'}';
     }
 
@@ -1134,7 +1063,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       label: 'amostras',
       subtitle: report == null
           ? 'Sem série mensal verificada.'
-          : '${period(report['from'])} a ${period(report['through'])} · ${rows.length} ${rows.length == 1 ? 'série' : 'séries'}',
+          : '${period(report.from)} a ${period(report.through)} · ${rows.length} ${rows.length == 1 ? 'série' : 'séries'}',
       onToggle: report == null
           ? null
           : () => setState(() => _samplesOpen = !_samplesOpen),
@@ -1151,9 +1080,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                   CntDataRow(
                     onTap: () => showCntRightDrawer<void>(
                       context: context,
-                      title: row['key'].toString(),
+                      title: row.key.toString(),
                       subtitle:
-                          'Volatilidade · ${metric(row['volatility'], percent: true)}',
+                          'Volatilidade · ${metric(row.volatility, percent: true)}',
                       body: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -1161,30 +1090,27 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                             ListTile(
                               title: Text(
                                 (k == 'beta' ? 'Beta · ' : 'Sharpe · ') +
-                                    metric(row[k]),
+                                    metric(row.metric(k)),
                               ),
                               subtitle: Text(
-                                RiskMetricsSummary.sampleCaption(row[k]),
+                                RiskMetricsSummary.sampleCaption(row.metric(k)),
                               ),
                             ),
-                          if (row['scope'] == 'instrument')
+                          if (row.scope == 'instrument')
                             for (final p
-                                in (report?['pairs'] as List? ?? const [])
-                                    .whereType<Map>()
-                                    .where(
-                                      (p) =>
-                                          p['scope'] == 'instrument' &&
-                                          p['left'] != p['right'] &&
-                                          (p['left'] == row['key'] ||
-                                              p['right'] == row['key']),
-                                    ))
+                                in (report?.pairs ?? const <RiskPair>[]).where(
+                                  (p) =>
+                                      p.scope == 'instrument' &&
+                                      p.left != p.right &&
+                                      (p.left == row.key || p.right == row.key),
+                                ))
                               ListTile(
                                 title: Text(
-                                  'Correlação com ${p['left'] == row['key'] ? p['right'] : p['left']} · ${metric(p['correlation'])}',
+                                  'Correlação com ${p.left == row.key ? p.right : p.left} · ${metric(p.correlation)}',
                                 ),
                                 subtitle: Text(
                                   RiskMetricsSummary.sampleCaption(
-                                    p['correlation'],
+                                    p.correlation,
                                   ),
                                 ),
                               ),
@@ -1198,11 +1124,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                row['key'].toString(),
+                                row.key.toString(),
                                 style: context.cntText.labelSemiBold,
                               ),
                               Text(
-                                'Volatilidade · ${metric(row['volatility'], percent: true)}',
+                                'Volatilidade · ${metric(row.volatility, percent: true)}',
                                 style: context.cntText.label,
                               ),
                             ],
@@ -1216,17 +1142,17 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       ],
                     ),
                   ),
-                if (report?['revision'] != null)
+                if (report?.revision != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: SelectableText(
-                      'Revisão · ${report!['revision']}',
+                      'Revisão · ${report!.revision}',
                       style: context.cntText.micro,
                     ),
                   ),
-                if ((report?['omittedInstruments'] ?? 0) > 0)
+                if ((report?.omittedInstruments ?? 0) > 0)
                   Text(
-                    'Limite de 20 ativos. Fora da matriz · ${report!['omittedInstruments']}',
+                    'Limite de 20 ativos. Fora da matriz · ${report!.omittedInstruments}',
                   ),
               ],
             ),
@@ -1246,7 +1172,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       total: totalBalanceBrl,
       equityShock: _stressScenario.equityShock,
       duration: fixed ? _duration : null,
-      rates: summary.report?['rates'] as List? ?? const [],
+      rates: summary.report?.rates ?? const [],
     );
     final fraction = totalBalanceBrl > 0
         ? simulation.projected / totalBalanceBrl
@@ -1359,9 +1285,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                 'Impacto na parcela coberta · ${AppFormatters.brl(simulation.observedImpact)}',
                 style: t.labelSemiBold,
               ),
-            for (final r
-                in (summary.report?['rates'] as List? ?? const [])
-                    .whereType<Map>())
+            for (final r in summary.report?.rates ?? const <RateExposure>[])
               _RateExposure(rate: r),
           ],
           if (simulation.exposed == 0)
@@ -1374,30 +1298,28 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
 
 class _RateExposure extends StatelessWidget {
   const _RateExposure({required this.rate});
-  final Map rate;
+  final RateExposure rate;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final indexer = rate['indexer'];
+    final indexer = rate.indexer;
     final curve = YieldCurveType.values
         .where((type) => type.contractValue == indexer)
         .firstOrNull;
-    final duration = rate['duration'];
+    final duration = rate.duration;
     final details = [
       curve?.label ?? indexer ?? 'Indexador não informado',
-      if (rate['maturity'] != null)
-        'Vencimento em ${CntFormat.dateBr(rate['maturity'])}'
+      if (rate.maturity != null)
+        'Vencimento em ${CntFormat.dateBr(rate.maturity!)}'
       else
         'Vencimento não informado',
-      if (duration is num)
-        'Duração de ${CntFormat.decimal(duration.toDouble(), decimals: 2)} anos'
-      else if (duration != null)
-        '$duration anos'
+      if (duration != null)
+        'Duração de ${CntFormat.decimal(duration, decimals: 2)} anos'
       else
         'Sem duração observada',
-      if (rate['vertex'] != null) rate['vertex'],
-      if (rate['source'] != null) rate['source'],
+      if (rate.vertex != null) rate.vertex,
+      if (rate.source != null) rate.source,
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -1407,10 +1329,10 @@ class _RateExposure extends StatelessWidget {
           Wrap(
             spacing: 12,
             children: [
-              Text(rate['key'].toString(), style: t.bodySemiBold),
-              if (duration is num && rate['impact200Bp'] != null)
+              Text(rate.key.toString(), style: t.bodySemiBold),
+              if (duration != null && rate.impact200Bp != null)
                 Text(
-                  'Choque de +2 p.p. · ${CntFormat.percent(-2 * duration.toDouble(), decimals: 2)}',
+                  'Choque de +2 p.p. · ${CntFormat.percent(-2 * duration, decimals: 2)}',
                   style: t.labelSemiBold,
                 ),
             ],
@@ -1483,6 +1405,39 @@ class _RiskDetails extends StatelessWidget {
   }
 }
 
+/// Drag locally. Publish just the final score, never a write on every frame.
+class _CerradoSlider extends StatefulWidget {
+  const _CerradoSlider({
+    required super.key,
+    required this.value,
+    required this.onEnd,
+    this.padding,
+  });
+  final int value;
+  final ValueChanged<int> onEnd;
+  final EdgeInsetsGeometry? padding;
+  @override
+  State<_CerradoSlider> createState() => _CerradoSliderState();
+}
+
+class _CerradoSliderState extends State<_CerradoSlider> {
+  double? _drag;
+  @override
+  Widget build(BuildContext context) => CntSlider(
+    padding: widget.padding,
+    min: 1,
+    max: 10,
+    divisions: 9,
+    semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
+    value: _drag ?? widget.value.toDouble(),
+    onChanged: (v) => setState(() => _drag = v),
+    onChangeEnd: (v) {
+      setState(() => _drag = null);
+      widget.onEnd(v.round());
+    },
+  );
+}
+
 class _CerradoDesktopRow extends StatelessWidget {
   const _CerradoDesktopRow({
     required this.item,
@@ -1544,13 +1499,10 @@ class _CerradoDesktopRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: CntSlider(
-                    min: 1,
-                    max: 10,
-                    divisions: 9,
-                    semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
-                    value: note.toDouble().clamp(1, 10),
-                    onChanged: (v) => onNoteChanged(v.round()),
+                  child: _CerradoSlider(
+                    key: ValueKey(item.ticker),
+                    value: note,
+                    onEnd: onNoteChanged,
                   ),
                 ),
                 SizedBox(
@@ -1619,7 +1571,7 @@ class _ContributeButton extends StatelessWidget {
     child: IconButton(
       tooltip: 'Aportar em ${item.ticker}',
       icon: Icon(LucideIcons.plus, size: 18, color: context.cnt.primary),
-      onPressed: () => QuickComposerSheet.show(
+      onPressed: () => context.read<AssetDestinations>().compose(
         context,
         initialTicker: item.ticker,
         initialAssetClass: item.assetClass,
@@ -1687,14 +1639,11 @@ class _CerradoMobileCard extends StatelessWidget {
             Text('Nota', style: t.micro),
             const SizedBox(width: 10),
             Expanded(
-              child: CntSlider(
+              child: _CerradoSlider(
+                key: ValueKey(item.ticker),
+                value: note,
+                onEnd: onNoteChanged,
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                min: 1,
-                max: 10,
-                divisions: 9,
-                semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
-                value: note.toDouble().clamp(1, 10),
-                onChanged: (v) => onNoteChanged(v.round()),
               ),
             ),
             const SizedBox(width: 10),

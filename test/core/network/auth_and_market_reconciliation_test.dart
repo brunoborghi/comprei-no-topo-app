@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 
 import 'dart:convert';
@@ -13,11 +16,11 @@ import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/usecases/continue_as_guest_usecase.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -509,7 +512,7 @@ void main() {
       expect(result.failureOrNull?.code, 'GUEST_DISABLED');
     });
 
-    test('DividendsLedgerCubit fetches /api/market/events without inferring past ownership from current position', () async {
+    test('DividendsLedgerBloc fetches /api/market/events without inferring past ownership from current position', () async {
       final mockRepo = _MockMarketQuotesRepository();
       final now = DateTime.utc(2026, 12, 19);
 
@@ -542,45 +545,50 @@ void main() {
         ),
       );
 
-      final cubit = DividendsLedgerCubit(
-        const DividendsAnalyticsService(),
-        mockRepo,
+      final bloc = DividendsLedgerBloc(
+        const DividendLedgerService(DividendsAnalyticsService()),
+        LoadDividendEvents(mockRepo),
       );
 
-      cubit.syncPortfolioData(
-        assets: [
-          PortfolioAssetEntity(
-            id: 'asset_itub4',
-            ownerId: 'uid_1',
-            ticker: 'ITUB4',
-            name: 'Itaú Unibanco',
-            assetClass: AssetClass.acoesBr,
-            sector: 'Bancos',
-            quantity: 100,
-            avgPrice: 30,
-            currentPrice: 36,
-            currency: CurrencyCode.brl,
-            fxRate: 1.0,
-            investedBrl: 3000,
-            balanceBrl: 3600,
-            createdAt: now,
-            updatedAt: now,
+      bloc.add(
+        DividendPortfolioChanged(
+          PortfolioSnapshot(
+            assets: [
+              PortfolioAssetEntity(
+                id: 'asset_itub4',
+                ownerId: 'uid_1',
+                ticker: 'ITUB4',
+                name: 'Itaú Unibanco',
+                assetClass: AssetClass.acoesBr,
+                sector: 'Bancos',
+                quantity: 100,
+                avgPrice: 30,
+                currentPrice: 36,
+                currency: CurrencyCode.brl,
+                fxRate: 1.0,
+                investedBrl: 3000,
+                balanceBrl: 3600,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            ],
+            transactions: const [],
           ),
-        ],
-        transactions: const [],
-        now: now,
+          ownerId: 'uid_1',
+          authenticated: true,
+          asOf: now,
+        ),
       );
-
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
 
       verify(() => mockRepo.fetchCorporateEvents(['ITUB4'], range: '5y'))
           .called(1);
-      expect(cubit.state.corporateEventsByTicker['ITUB4']?.length, 1);
+      expect(bloc.state.corporateEventsByTicker['ITUB4']?.length, 1);
       expect(
-        cubit.state.filteredTransactions.any((t) => t.id == 'api_ev_ev_div_1'),
+        bloc.state.filteredTransactions.any((t) => t.id == 'api_ev_ev_div_1'),
         isFalse,
       );
-      await cubit.close();
+      await bloc.close();
     });
   });
 }

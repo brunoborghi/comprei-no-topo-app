@@ -1,9 +1,11 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/services.dart';
@@ -54,7 +56,7 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: portfolio,
         child: MaterialApp.router(
           theme: compact ? CntTheme.light(highContrast: true) : CntTheme.dark(),
@@ -162,7 +164,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      );
       int? selected;
       await tester.pumpWidget(
         MultiBlocProvider(

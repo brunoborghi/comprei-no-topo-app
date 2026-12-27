@@ -1,4 +1,4 @@
-import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:equatable/equatable.dart';
@@ -19,6 +19,15 @@ final class NewsFocusLoaded extends NewsFocusEvent {
 
   @override
   List<Object?> get props => [portfolioTickers];
+}
+
+enum NewsSection { feed, focus, calendar }
+
+final class NewsSectionRequested extends NewsFocusEvent {
+  const NewsSectionRequested(this.section);
+  final NewsSection section;
+  @override
+  List<Object?> get props => [section];
 }
 
 final class NewsPortfolioOnlyToggled extends NewsFocusEvent {
@@ -112,187 +121,167 @@ final class NewsFocusState extends Equatable {
 @injectable
 class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
   NewsFocusBloc(this._repository) : super(const NewsFocusState()) {
-    on<NewsFocusLoaded>(_onLoaded, transformer: restartable());
-    on<NewsPortfolioOnlyToggled>(_onPortfolioOnlyToggled);
-    on<NewsCalendarCategoryChanged>(_onCalendarCategoryChanged);
-    on<NewsCalendarPortfolioOnlyToggled>(_onCalendarPortfolioOnlyToggled);
+    on<NewsFocusLoaded>(_load);
+    on<NewsSectionRequested>((event, emit) => _request(event.section, emit));
+    on<NewsPortfolioOnlyToggled>(
+      (event, emit) => emit(_state(onlyPortfolio: event.onlyPortfolio)),
+    );
+    on<NewsCalendarCategoryChanged>(
+      (event, emit) => emit(_state(category: event)),
+    );
+    on<NewsCalendarPortfolioOnlyToggled>(
+      (event, emit) => emit(_state(calendarOnlyPortfolio: event.onlyPortfolio)),
+    );
   }
 
   final LiveMarketRepository _repository;
+  final _reads = {
+    for (final section in NewsSection.values) section: LatestMarketRead(),
+  };
+  bool _started = false;
 
-  Future<void> _onLoaded(
+  NewsFocusState _state({
+    List<String>? portfolio,
+    List<NewsItemEntity>? news,
+    List<MarketEventEntity>? events,
+    FocusBulletinEntity? bulletin,
+    NewsFocusStatus? status,
+    String? error,
+    bool? onlyPortfolio,
+    bool? calendarOnlyPortfolio,
+    NewsCalendarCategoryChanged? category,
+    bool? focusPending,
+    bool? calendarPending,
+    bool? focusFailed,
+    bool? calendarFailed,
+  }) {
+    final tickers = portfolio ?? state.portfolioTickers;
+    final articles = news ?? state.allNews;
+    final calendar = events ?? state.allEvents;
+    final mine = onlyPortfolio ?? state.onlyPortfolio;
+    final owned = calendarOnlyPortfolio ?? state.calendarOnlyPortfolio;
+    final selected = category == null
+        ? state.selectedEventCategory
+        : category.category;
+    return NewsFocusState(
+      portfolioTickers: tickers,
+      status: status ?? state.status,
+      errorMessage: status == null ? state.errorMessage : error,
+      allNews: articles,
+      onlyPortfolio: mine,
+      visibleNews: _filterNews(articles, tickers, mine),
+      allEvents: calendar,
+      calendarOnlyPortfolio: owned,
+      selectedEventCategory: selected,
+      visibleEvents: _filterEvents(calendar, selected, tickers, owned),
+      focusPending: focusPending ?? state.focusPending,
+      focusFailed: focusFailed ?? state.focusFailed,
+      calendarPending: calendarPending ?? state.calendarPending,
+      calendarFailed: calendarFailed ?? state.calendarFailed,
+      focusIndicators: bulletin?.indicators ?? state.focusIndicators,
+      focusSource: bulletin?.source ?? state.focusSource,
+      focusUpdatedAt: bulletin?.updatedAt ?? state.focusUpdatedAt,
+    );
+  }
+
+  Future<void> _load(
     NewsFocusLoaded event,
     Emitter<NewsFocusState> emit,
   ) async {
-    final tickers = event.portfolioTickers
-        .map((t) => t.trim().toUpperCase())
-        .where((t) => t.isNotEmpty)
-        .toSet()
-        .toList();
-    final same = tickers.join(',') == state.portfolioTickers.join(',');
-    var news = same ? state.allNews : const <NewsItemEntity>[];
-    var events = same ? state.allEvents : const <MarketEventEntity>[];
-    var focus = state.focusIndicators;
-    var source = state.focusSource, updated = state.focusUpdatedAt;
-    var status = NewsFocusStatus.loading;
-    var calendarPending = true,
-        focusPending = true,
-        calendarFailed = false,
-        focusFailed = false;
-    String? error;
-    void publish() {
-      if (emit.isDone) return;
+    if (isClosed) return;
+    final symbols = List<String>.unmodifiable(
+      event.portfolioTickers
+          .map((t) => t.trim().toUpperCase())
+          .where((t) => t.isNotEmpty)
+          .toSet(),
+    );
+    final first = !_started;
+    _started = true;
+    final changed = symbols.join(',') != state.portfolioTickers.join(',');
+    if (changed || first) {
       emit(
-        NewsFocusState(
-          status: status,
-          portfolioTickers: tickers,
-          allNews: news,
-          visibleNews: _filterNews(news, tickers, state.onlyPortfolio),
-          onlyPortfolio: state.onlyPortfolio,
-          focusIndicators: focus,
-          focusPending: focusPending,
-          focusFailed: focusFailed,
-          focusSource: source,
-          focusUpdatedAt: updated,
-          allEvents: events,
-          visibleEvents: _filterEvents(
-            events,
-            state.selectedEventCategory,
-            tickers,
-            state.calendarOnlyPortfolio,
-          ),
-          selectedEventCategory: state.selectedEventCategory,
-          calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-          calendarPending: calendarPending,
-          calendarFailed: calendarFailed,
-          errorMessage: error,
+        _state(
+          portfolio: symbols,
+          news: const [],
+          events: const [],
+          status: NewsFocusStatus.loading,
+          calendarFailed: false,
+          calendarPending: true,
+          focusPending: first ? true : null,
+          focusFailed: first ? false : null,
         ),
       );
     }
-
-    publish();
+    // Focus is independent of the investor's holdings.
     await Future.wait([
-      _repository.fetchFocusIndicators().then((res) {
-        focusPending = false;
-        focusFailed = res.failureOrNull != null;
-        final bulletin = res.dataOrNull;
-        if (bulletin != null) {
-          focus = bulletin.indicators;
-          source = bulletin.source;
-          updated = bulletin.updatedAt;
-        }
-        publish();
-      }),
-      _repository.fetchMarketCalendar(tickers: tickers).then((res) {
-        calendarPending = false;
-        calendarFailed = res.failureOrNull != null;
-        events = res.dataOrNull ?? events;
-        publish();
-      }),
-      _repository.fetchNews(portfolioTickers: tickers).then((res) {
-        news = res.dataOrNull ?? news;
-        error = res.failureOrNull?.message;
-        status = error == null
-            ? NewsFocusStatus.ready
-            : NewsFocusStatus.failure;
-        publish();
-      }),
+      if (first) _request(NewsSection.focus, emit),
+      _request(NewsSection.calendar, emit),
+      _request(NewsSection.feed, emit),
     ]);
   }
 
-  void _onPortfolioOnlyToggled(
-    NewsPortfolioOnlyToggled event,
+  Future<void> _request(
+    NewsSection section,
     Emitter<NewsFocusState> emit,
-  ) {
-    emit(
-      NewsFocusState(
-        status: state.status,
-        focusPending: state.focusPending,
-        focusFailed: state.focusFailed,
-        calendarFailed: state.calendarFailed,
-        calendarPending: state.calendarPending,
-        errorMessage: state.errorMessage,
-        portfolioTickers: state.portfolioTickers,
-        allNews: state.allNews,
-        visibleNews: _filterNews(
-          state.allNews,
-          state.portfolioTickers,
-          event.onlyPortfolio,
-        ),
-        onlyPortfolio: event.onlyPortfolio,
-        focusIndicators: state.focusIndicators,
-        focusSource: state.focusSource,
-        focusUpdatedAt: state.focusUpdatedAt,
-        allEvents: state.allEvents,
-        visibleEvents: state.visibleEvents,
-        selectedEventCategory: state.selectedEventCategory,
-        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-      ),
-    );
+  ) async {
+    if (isClosed) return;
+    final read = _reads[section]!.start();
+    final tickers = state.portfolioTickers;
+    bool active() => !isClosed && !emit.isDone && !read.cancelled;
+    switch (section) {
+      case NewsSection.focus:
+        emit(_state(focusPending: true, focusFailed: false));
+        final result = await _repository.fetchFocusIndicators(read: read);
+        if (active()) {
+          emit(
+            _state(
+              focusPending: false,
+              focusFailed: result.failureOrNull != null,
+              bulletin: result.dataOrNull,
+            ),
+          );
+        }
+      case NewsSection.calendar:
+        emit(_state(calendarPending: true, calendarFailed: false));
+        final result = await _repository.fetchMarketCalendar(
+          tickers: tickers,
+          read: read,
+        );
+        if (active()) {
+          emit(
+            _state(
+              calendarPending: false,
+              calendarFailed: result.failureOrNull != null,
+              events: result.dataOrNull,
+            ),
+          );
+        }
+      case NewsSection.feed:
+        emit(_state(status: NewsFocusStatus.loading));
+        final result = await _repository.fetchNews(
+          portfolioTickers: tickers,
+          read: read,
+        );
+        if (!active()) return;
+        final error = result.failureOrNull;
+        emit(
+          _state(
+            news: result.dataOrNull,
+            status: error == null
+                ? NewsFocusStatus.ready
+                : NewsFocusStatus.failure,
+            error: error?.message,
+          ),
+        );
+    }
   }
 
-  void _onCalendarCategoryChanged(
-    NewsCalendarCategoryChanged event,
-    Emitter<NewsFocusState> emit,
-  ) {
-    emit(
-      NewsFocusState(
-        status: state.status,
-        focusPending: state.focusPending,
-        focusFailed: state.focusFailed,
-        calendarFailed: state.calendarFailed,
-        calendarPending: state.calendarPending,
-        errorMessage: state.errorMessage,
-        portfolioTickers: state.portfolioTickers,
-        allNews: state.allNews,
-        visibleNews: state.visibleNews,
-        onlyPortfolio: state.onlyPortfolio,
-        focusIndicators: state.focusIndicators,
-        focusSource: state.focusSource,
-        focusUpdatedAt: state.focusUpdatedAt,
-        allEvents: state.allEvents,
-        visibleEvents: _filterEvents(
-          state.allEvents,
-          event.category,
-          state.portfolioTickers,
-          state.calendarOnlyPortfolio,
-        ),
-        selectedEventCategory: event.category,
-        calendarOnlyPortfolio: state.calendarOnlyPortfolio,
-      ),
-    );
-  }
-
-  void _onCalendarPortfolioOnlyToggled(
-    NewsCalendarPortfolioOnlyToggled event,
-    Emitter<NewsFocusState> emit,
-  ) {
-    emit(
-      NewsFocusState(
-        status: state.status,
-        focusPending: state.focusPending,
-        focusFailed: state.focusFailed,
-        calendarFailed: state.calendarFailed,
-        calendarPending: state.calendarPending,
-        errorMessage: state.errorMessage,
-        portfolioTickers: state.portfolioTickers,
-        allNews: state.allNews,
-        visibleNews: state.visibleNews,
-        onlyPortfolio: state.onlyPortfolio,
-        focusIndicators: state.focusIndicators,
-        focusSource: state.focusSource,
-        focusUpdatedAt: state.focusUpdatedAt,
-        allEvents: state.allEvents,
-        visibleEvents: _filterEvents(
-          state.allEvents,
-          state.selectedEventCategory,
-          state.portfolioTickers,
-          event.onlyPortfolio,
-        ),
-        selectedEventCategory: state.selectedEventCategory,
-        calendarOnlyPortfolio: event.onlyPortfolio,
-      ),
-    );
+  @override
+  Future<void> close() {
+    for (final read in _reads.values) {
+      read.cancel();
+    }
+    return super.close();
   }
 
   List<NewsItemEntity> _filterNews(

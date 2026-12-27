@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -136,7 +137,9 @@ void main() {
     'Alocação ignora classe vazia e mantém a seleção ao sair do anel',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      );
       int? selected;
       await tester.pumpWidget(
         _canvas(
@@ -460,7 +463,9 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.light(),

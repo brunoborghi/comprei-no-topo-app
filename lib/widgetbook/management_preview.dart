@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/management_returns.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,7 @@ class ManagementPreview extends StatelessWidget {
   const ManagementPreview(this.example, {super.key});
   final ManagementExample example;
 
-  List<Map<String, dynamic>> _months({required bool daily}) {
+  List<ManagementMonth> _months({required bool daily}) {
     const periods = [
       '2025-10',
       '2025-11',
@@ -26,28 +27,36 @@ class ManagementPreview extends StatelessWidget {
       final gap = daily && example == ManagementExample.gap && i == 2;
       final rate = daily ? rates[i] : withoutRdb[i];
       quota = gap || quota == null ? null : quota! * (1 + rate / 100);
-      return <String, dynamic>{
-        'month': periods[i],
-        'returnPct': gap ? null : rate,
-        'linkedPct': quota == null ? null : (quota! - 1) * 100,
-        if (daily) 'dietzPct': gap ? null : dietz[i],
-        'quality': gap ? 'unavailable' : 'estimated',
-        'provisional': i == periods.length - 1,
-        'estimates': <String, int>{
+      return ManagementMonth(
+        month: periods[i],
+        returnPct: gap ? null : rate,
+        linkedPct: quota == null ? null : (quota! - 1) * 100,
+        dietzPct: daily && !gap ? dietz[i] : null,
+        quality: gap ? 'unavailable' : 'estimated',
+        provisional: i == periods.length - 1,
+        estimates: <String, int>{
           if (!gap) 'known_payments_only': 2,
           if (i == 1) 'ledger_cost': 1,
           if (daily && i == 3) 'carried_price': 3,
         },
-        'blockers': <String, int>{if (gap) 'missing_price': 2},
-        if (!daily) ...{
-          'linkedQuality': 'estimated',
-          'instruments': 8,
-          'deferredRdb': 2,
-        },
-      };
+        blockers: <String, int>{if (gap) 'missing_price': 2},
+        linkedQuality: daily ? null : 'estimated',
+      );
     });
   }
 
+  ManagementWindow _window(bool daily) => ManagementWindow(
+    revision: 'exemplo-${example.name}',
+    through: '2026-03-17',
+    daily: daily,
+    rdbSource: daily ? 'investidor10' : null,
+    lastQuoteDate: null,
+    lastCdiDate: null,
+    lastPtaxDate: null,
+    referencePaymentsThrough: null,
+    months: _months(daily: daily),
+    fromOrigin: true,
+  );
   @override
   Widget build(BuildContext context) => Material(
     color: context.cnt.canvas,
@@ -62,23 +71,11 @@ class ManagementPreview extends StatelessWidget {
         ManagementReturns(
           masked: false,
           initiallyExpanded: true,
-          report: {
-            'revision': 'exemplo-${example.name}',
-            'through': '2026-03-17',
-            'managementScope': {
-              'scope': 'portfolio_ex_rdb',
-              'managementOnly': true,
-              'months': _months(daily: false),
-            },
-            if (example != ManagementExample.legacy)
-              'dailyTwr': {
-                'method': 'daily_twr',
-                'scope': 'portfolio_including_rdb',
-                'managementOnly': true,
-                'rdbSource': 'investidor10',
-                'months': _months(daily: true),
-              },
-          },
+          report: ManagementReport(
+            example == ManagementExample.legacy ? null : _window(true),
+            _window(false),
+            example != ManagementExample.legacy,
+          ),
         ),
       ],
     ),

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/income_by_position.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -183,7 +185,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
-      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
       addTearDown(privacy.close);
       final bloc = _MockPortfolioBloc();
       when(() => bloc.state).thenReturn(
@@ -202,7 +206,7 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: bloc),
+            AppPortfolioScope.value(value: bloc),
             BlocProvider<PrivacyCubit>.value(value: privacy),
           ],
           child: MaterialApp(

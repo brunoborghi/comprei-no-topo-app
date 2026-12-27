@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -27,6 +28,7 @@ abstract interface class AiImportExportRepository {
   Future<Result<AiAssetAnalysisEntity>> analyzeAsset({
     required PortfolioAssetEntity asset,
     Map<String, dynamic>? valuation,
+    CancellationSignal? cancellation,
     bool forceRefresh = false,
   });
 
@@ -35,6 +37,7 @@ abstract interface class AiImportExportRepository {
     required Map<String, double> allocationSummary,
     required List<String> headlines,
     required List<Map<String, dynamic>> focus,
+    CancellationSignal? cancellation,
     bool forceRefresh = false,
   });
 
@@ -46,11 +49,7 @@ abstract interface class AiImportExportRepository {
   Future<Result<ImportProposalEntity>> analyzeImportWithAi({
     required String fileName,
     required String fileType,
+    CancellationSignal? cancellation,
     required List<ParsedSheetData> sheets,
-  });
-
-  Future<Result<String>> exportPortfolio({
-    required PortfolioSnapshot snapshot,
-    required ExportFormat format,
   });
 }

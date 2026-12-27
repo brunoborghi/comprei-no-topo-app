@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/app/admin_panel.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
@@ -13,15 +19,15 @@ import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_e
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -87,6 +93,43 @@ void main() {
     ]);
   });
 
+  testWidgets(
+    'admin follows verification and revocation without reopening the route',
+    (tester) async {
+      final auth = _MockAuthBloc();
+      final health = _MockApiHealthCubit();
+      final changes = StreamController<AuthState>();
+      addTearDown(changes.close);
+      whenListen(auth, changes.stream, initialState: AuthState.initial());
+      when(() => health.state)
+          .thenReturn(const ApiHealthState(status: HealthLoadStatus.offline));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(
+            body: MultiBlocProvider(
+              providers: [
+                BlocProvider<AuthBloc>.value(value: auth),
+                BlocProvider<ApiHealthCubit>.value(value: health),
+              ],
+              child: const AppAdminPanelPage(),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Verificando acesso à administração'), findsOneWidget);
+      final allowed = _auth(isAdmin: true);
+      changes.add(allowed);
+      await tester.pumpAndSettle();
+      expect(find.text('Verificar conexão'), findsOneWidget);
+      changes.add(allowed.copyWith(status: AuthStatus.forbidden));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('admin_page_restricted')), findsOneWidget);
+      expect(find.byType(AdminStatusCard), findsNothing);
+      verifyNever(() => health.checkHealth());
+    },
+  );
+
   for (final width in [390.0, 768.0, 1200.0, 1440.0]) {
     for (final dark in [false, true]) {
       testWidgets('Administração mostra saúde sem ações manuais $width $dark', (
@@ -111,7 +154,7 @@ void main() {
                   BlocProvider<AuthBloc>.value(value: auth),
                   BlocProvider<ApiHealthCubit>.value(value: health),
                 ],
-                child: const AdminPanelPage(),
+                child: const AppAdminPanelPage(),
               ),
             ),
           ),
@@ -143,7 +186,7 @@ void main() {
         theme: CntTheme.dark(),
         home: BlocProvider<AuthBloc>.value(
           value: authBloc,
-          child: const AdminPanelPage(),
+          child: const AppAdminPanelPage(),
         ),
       ),
     );
@@ -176,7 +219,7 @@ void main() {
             status: PortfolioLoadStatus.ready,
             snapshot: PortfolioSnapshot(
               returnReport: withManagement
-                  ? {
+                  ? decodeReturnReport({
                       'revision': 'demo',
                       'portfolio': {
                         'points': [
@@ -204,7 +247,7 @@ void main() {
                           },
                         ],
                       },
-                    }
+                    })
                   : null,
               assets: [
                 PortfolioAssetEntity(
@@ -270,15 +313,17 @@ void main() {
         await tester.pumpWidget(
           MultiBlocProvider(
             providers: [
-              BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-              BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+              BlocProvider<PrivacyCubit>(
+                create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+              ),
+              AppPortfolioScope.value(value: portfolioBloc),
               BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
             ],
             child: MediaQuery(
               data: MediaQueryData(size: size),
               child: MaterialApp(
                 theme: CntTheme.dark(),
-                home: const Scaffold(body: PortfolioOverviewPage()),
+                home: const Scaffold(body: AppPortfolioOverview()),
               ),
             ),
           ),
@@ -327,7 +372,7 @@ void main() {
           expect(find.textContaining(text), findsNothing);
         }
         final privacy = tester
-            .element(find.byType(PortfolioOverviewPage))
+            .element(find.byType(AppPortfolioOverview))
             .read<PrivacyCubit>();
         await privacy.setMasked(true);
         await tester.pumpAndSettle();
@@ -354,11 +399,17 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-          BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<PrivacyCubit>(
+            create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<A11yCubit>(
+            create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MaterialApp(
@@ -366,7 +417,7 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => AuthControlSheet.show(context),
+                onPressed: () => showAccountTools(context),
                 child: const Text('Abrir conta'),
               ),
             ),
@@ -414,11 +465,17 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-          BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<PrivacyCubit>(
+            create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<A11yCubit>(
+            create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MaterialApp(
@@ -428,7 +485,7 @@ void main() {
               currentIndex: AppDestination.visaoGeral.index,
               onSelectDestination: (_) {},
               body: const SizedBox.shrink(),
-              onOpenAccountSheet: () => AuthControlSheet.show(context),
+              onOpenAccountSheet: () => showAccountTools(context),
             ),
           ),
         ),

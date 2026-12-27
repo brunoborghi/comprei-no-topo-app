@@ -5,16 +5,17 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/data/models/ai_import_models.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/data/services/device_transfer_files.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -106,6 +107,7 @@ void main() {
       final pending = Completer<void>();
       when(
         () => aiRepo.generateMarketBriefing(
+          cancellation: any(named: 'cancellation'),
           portfolioTickers: any(named: 'portfolioTickers'),
           allocationSummary: any(named: 'allocationSummary'),
           headlines: any(named: 'headlines'),
@@ -157,6 +159,7 @@ void main() {
       build: () {
         when(
           () => aiRepo.generateMarketBriefing(
+            cancellation: any(named: 'cancellation'),
             portfolioTickers: any(named: 'portfolioTickers'),
             allocationSummary: any(named: 'allocationSummary'),
             headlines: any(named: 'headlines'),
@@ -206,6 +209,7 @@ void main() {
       build: () {
         when(
           () => aiRepo.generateMarketBriefing(
+            cancellation: any(named: 'cancellation'),
             portfolioTickers: any(named: 'portfolioTickers'),
             allocationSummary: any(named: 'allocationSummary'),
             headlines: any(named: 'headlines'),
@@ -231,7 +235,11 @@ void main() {
         ),
         isA<AiAnalystState>()
             .having((s) => s.briefingStatus, 'status', AiLoadStatus.failure)
-            .having((s) => s.briefingError, 'error', isNotNull),
+            .having(
+              (s) => s.briefingError,
+              'error',
+              isA<AiQuotaOrTimeoutFailure>(),
+            ),
       ],
     );
   });
@@ -280,6 +288,7 @@ void main() {
 
         when(
           () => aiRepo.analyzeImportWithAi(
+            cancellation: any(named: 'cancellation'),
             fileName: 'extrato.csv',
             fileType: 'csv',
             sheets: sheets,
@@ -296,6 +305,7 @@ void main() {
           ),
           portfolioRepo,
           PortfolioCommandCoordinator(),
+          DeviceTransferFiles(),
         );
       },
       act: (bloc) async {

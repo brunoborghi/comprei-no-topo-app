@@ -1,11 +1,14 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+
+import 'market_transport.dart';
 
 @LazySingleton(as: MarketQuotesRepository)
 class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
@@ -15,10 +18,14 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
 
   @override
   Future<Result<MarketQuotesBatchEntity>> fetchQuotes(
-    List<String> tickers,
-  ) async {
+    List<String> tickers, {
+    MarketRead? read,
+  }) async {
     try {
-      final response = await _remoteDataSource.fetchQuotes(tickers);
+      final response = await withMarketRead(
+        read,
+        (token) => _remoteDataSource.fetchQuotes(tickers, cancelToken: token),
+      );
       return Success(
         MarketQuotesBatchEntity(
           quotes: {
@@ -43,11 +50,16 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
   Future<Result<List<MarketSearchItemEntity>>> searchSymbols(
     String query, {
     String? market,
+    MarketRead? read,
   }) async {
     try {
-      final items = await _remoteDataSource.searchSymbols(
-        query,
-        market: market,
+      final items = await withMarketRead(
+        read,
+        (token) => _remoteDataSource.searchSymbols(
+          query,
+          market: market,
+          cancelToken: token,
+        ),
       );
       return Success(items.map((m) => m.toEntity()).toList(growable: false));
     } on DioException catch (e) {
@@ -67,15 +79,20 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
     int limit = 40,
     int page = 1,
     String? cursor,
+    MarketRead? read,
   }) async {
     try {
-      final catalog = await _remoteDataSource.fetchCatalog(
-        market: market,
-        search: search,
-        sector: sector,
-        limit: limit,
-        page: page,
-        cursor: cursor,
+      final catalog = await withMarketRead(
+        read,
+        (token) => _remoteDataSource.fetchCatalog(
+          market: market,
+          search: search,
+          sector: sector,
+          limit: limit,
+          page: page,
+          cursor: cursor,
+          cancelToken: token,
+        ),
       );
       return Success(catalog.toEntity());
     } on DioException catch (e) {
@@ -91,10 +108,15 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
 
   @override
   Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
-    String ticker,
-  ) async {
+    String ticker, {
+    MarketRead? read,
+  }) async {
     try {
-      final profile = await _remoteDataSource.fetchAssetProfile(ticker);
+      final profile = await withMarketRead(
+        read,
+        (token) =>
+            _remoteDataSource.fetchAssetProfile(ticker, cancelToken: token),
+      );
       return Success(profile.entity);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));

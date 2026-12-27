@@ -1,26 +1,21 @@
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:injectable/injectable.dart';
 
 /// Persisted page size for lists that still paginate. Default is 10.
+@injectable
 class PageSizeCubit extends Cubit<int> {
-  PageSizeCubit(this._prefs) : super(read(_prefs));
+  PageSizeCubit(this._prefs) : super(_prefs.pageSize);
 
-  static const String prefsKey = 'comprei_no_topo_page_size';
-  static const List<int> options = [10, 20, 50];
-
-  final SharedPreferences _prefs;
-
-  static int read(SharedPreferences prefs) {
-    final stored = prefs.getInt(prefsKey);
-    return options.contains(stored) ? stored! : 10;
-  }
+  static const options = DevicePreferences.pageSizes;
+  final DevicePreferences _prefs;
 
   Future<void> setPageSize(int size) async {
-    final next = options.contains(size) ? size : 10;
+    final next = DevicePreferences.validPageSize(size);
     if (state == next) return;
     emit(next);
-    await _prefs.setInt(prefsKey, next);
+    await _prefs.setPageSize(next);
   }
 }
 

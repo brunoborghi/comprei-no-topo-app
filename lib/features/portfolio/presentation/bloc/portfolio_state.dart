@@ -1,18 +1,12 @@
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:equatable/equatable.dart';
 
-enum PortfolioLoadStatus { initial, loading, ready, refreshing, failure }
+export 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart'
+    show PortfolioLoadStatus, PortfolioTransactionStatus;
 
-enum PortfolioTransactionStatus {
-  idle,
-  pending,
-  confirmed,
-  rejected,
-  uncertain,
-}
-
-final class PortfolioState extends Equatable {
+final class PortfolioState extends Equatable implements PortfolioView {
   const PortfolioState({
     this.status = PortfolioLoadStatus.initial,
     this.ownerId = 'guest',
@@ -37,26 +31,42 @@ final class PortfolioState extends Equatable {
     this.readInProgress = false,
   });
 
+  @override
   final PortfolioLoadStatus status;
+  @override
   final String ownerId;
+  @override
   final bool isAuthenticated;
+  @override
   final PortfolioSnapshot snapshot;
+  @override
   final PortfolioSummaryEntity? summary;
+  @override
   final Map<String, LiveQuoteEntity> liveQuotes;
   final bool isLiveMarketConnected;
+  @override
   final DateTime? lastQuotesUpdatedAt;
   final PortfolioSnapshot? undoSnapshot;
   final String? undoTransactionId;
   final String? feedbackMessage;
+  @override
   final String? errorMessage;
   final String? lastResetBackupJson;
+  @override
   final Set<String> hydratingTickers;
+  @override
   final PortfolioTransactionStatus transactionStatus;
+  @override
   final String? transactionAttemptId;
+  @override
   final String? transactionError;
+  @override
   final bool savingTargets;
+  @override
   final String? targetsError;
+  @override
   final bool readFailed;
+  @override
   final bool readInProgress;
 
   bool get canUndo => undoSnapshot != null && undoTransactionId != null;

@@ -1,18 +1,28 @@
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
+import 'package:clock/clock.dart' as time_source;
+import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -26,7 +36,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _MarketMock extends Mock implements LiveMarketBloc {}
+class _MarketMock extends Mock implements MarketIndicesBloc {}
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
@@ -67,13 +77,14 @@ void main() {
     );
   }
 
-  Future<void> registerMarket() async {
+  Future<void> registerMarket({Map<String, dynamic> clock = const {}}) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final liveRepo = _MockLiveRepo();
     final quotesRepo = _MockQuotesRepo();
     when(
       () => liveRepo.fetchCandles(
+        read: any(named: 'read'),
         symbol: any(named: 'symbol'),
         range: any(named: 'range'),
         interval: any(named: 'interval'),
@@ -87,9 +98,11 @@ void main() {
           resolvedSymbol: symbol,
           name: symbol,
           exchange: 'B3',
+          clock: clock,
+          regularMarketPrice: clock.isEmpty ? null : 29.75,
           currency: 'BRL',
-          range: '6mo',
-          interval: '1d',
+          range: invocation.namedArguments[#range] as String,
+          interval: invocation.namedArguments[#interval] as String,
           isIntraday: false,
           fetchedAt: now,
           bars: [
@@ -105,16 +118,17 @@ void main() {
         ),
       );
     });
-    when(() => quotesRepo.fetchQuotes(any())).thenAnswer(
-      (_) async => Success(
-        MarketQuotesBatchEntity(
-          quotes: const {},
-          liveCount: 0,
-          requestedCount: 0,
-          fetchedAt: now,
-        ),
-      ),
-    );
+    when(() => quotesRepo.fetchQuotes(any(), read: any(named: 'read')))
+        .thenAnswer(
+          (_) async => Success(
+            MarketQuotesBatchEntity(
+              quotes: const {},
+              liveCount: 0,
+              requestedCount: 0,
+              fetchedAt: now,
+            ),
+          ),
+        );
 
     if (getIt.isRegistered<LiveMarketBloc>()) {
       await getIt.unregister<LiveMarketBloc>();
@@ -122,8 +136,20 @@ void main() {
     if (getIt.isRegistered<MarketSearchBloc>()) {
       await getIt.unregister<MarketSearchBloc>();
     }
+    if (getIt.isRegistered<MarketReferenceBloc>()) {
+      await getIt.unregister<MarketReferenceBloc>();
+    }
+    getIt.registerFactory<MarketReferenceBloc>(
+      () => MarketReferenceBloc(LoadMarketCandles(liveRepo)),
+    );
+    if (getIt.isRegistered<MarketIndicesBloc>()) {
+      await getIt.unregister<MarketIndicesBloc>();
+    }
+    getIt.registerFactory<MarketIndicesBloc>(
+      () => MarketIndicesBloc(quotesRepo, MacroStripStore(prefs)),
+    );
     getIt.registerFactory<LiveMarketBloc>(
-      () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+      () => LiveMarketBloc(LoadMarketCandles(liveRepo)),
     );
     getIt.registerFactory<MarketSearchBloc>(() => MarketSearchBloc(quotesRepo));
   }
@@ -132,7 +158,9 @@ void main() {
     WidgetTester tester, {
     required List<PortfolioAssetEntity> assets,
     required Size size,
+    Map<String, LiveQuoteEntity> liveQuotes = const {},
     Key? pageKey,
+    Widget Function(Widget)? wrap,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -145,6 +173,7 @@ void main() {
       PortfolioState(
         status: PortfolioLoadStatus.ready,
         snapshot: PortfolioSnapshot(assets: assets),
+        liveQuotes: liveQuotes,
       ),
     );
     when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
@@ -154,13 +183,21 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
-          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
-          BlocProvider<ThemeCubit>.value(value: ThemeCubit(prefs)),
+          AppPortfolioScope.value(value: portfolio),
+          BlocProvider<PrivacyCubit>.value(
+            value: PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<ThemeCubit>.value(
+            value: ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: Scaffold(body: LiveMarketPage(key: pageKey)),
+          home: Scaffold(
+            body:
+                wrap?.call(LiveMarketPage(key: pageKey)) ??
+                AppMarketActions(child: LiveMarketPage(key: pageKey)),
+          ),
         ),
       ),
     );
@@ -170,6 +207,139 @@ void main() {
       tester.element(find.byType(LiveMarketMacroStrip)),
     );
   }
+
+  testWidgets('E07 · preço vencido fica identificado no cabeçalho real', (
+    tester,
+  ) async {
+    await registerMarket(
+      clock: const {
+        'session': 'REGULAR',
+        'operational': false,
+        'source': 'yahoo',
+        'tradedAt': '2026-12-14T16:00:00Z',
+        'collectedAt': '2026-12-18T16:00:00Z',
+      },
+    );
+    await pumpMarket(tester, assets: [], size: const Size(390, 844));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('live-quote-validity')),
+        matching: find.text('Cotação vencida'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BrazilMarketStrip),
+        matching: find.text('Cotação vencida'),
+      ),
+      findsWidgets,
+    );
+    expect(find.textContaining('Cotação atualizada'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('E07 · desmontar Mercado encerra os três BLoCs da página', (
+    tester,
+  ) async {
+    await registerMarket();
+    final market = await pumpMarket(
+      tester,
+      assets: [],
+      size: const Size(1200, 900),
+    );
+    final context = tester.element(find.byType(LiveMarketMacroStrip));
+    final indices = context.read<MarketIndicesBloc>();
+    final lookup = context.read<MarketSearchBloc>();
+    lookup.add(const MarketSearchQueryChanged('PETR'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+    expect(market.isClosed, isTrue);
+    expect(indices.isClosed, isTrue);
+    expect(lookup.isClosed, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('E07 · preço antigo da carteira não encobre a série confirmada', (
+    tester,
+  ) async {
+    final now = time_source.clock.now().toUtc();
+    await registerMarket(
+      clock: {
+        'session': 'REGULAR',
+        'operational': true,
+        'source': 'yahoo',
+        'tradedAt': now.toIso8601String(),
+        'collectedAt': now.toIso8601String(),
+      },
+    );
+    await pumpMarket(
+      tester,
+      assets: [listed(ticker: 'VALE3', weightPct: 100)],
+      size: const Size(1200, 900),
+      liveQuotes: {
+        'VALE3': LiveQuoteEntity(
+          ticker: 'VALE3',
+          price: 91.23,
+          currency: 'BRL',
+          source: 'yahoo',
+          updatedAt: now,
+          clock: {
+            'session': 'REGULAR',
+            'operational': false,
+            'tradedAt': now.subtract(const Duration(days: 2)).toIso8601String(),
+            'collectedAt': now.toIso8601String(),
+          },
+        ),
+      },
+    );
+    expect(find.textContaining('29,75'), findsWidgets);
+    expect(find.textContaining('91,23'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('live-quote-validity')),
+        matching: find.text('Cotação vencida'),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('actions preserve the owned position and the active ticker', (
+    tester,
+  ) async {
+    await registerMarket();
+    final asset = listed(ticker: 'VALE3', weightPct: 80);
+    String? composed;
+    PortfolioAssetEntity? opened;
+    String? symbol;
+    await pumpMarket(
+      tester,
+      assets: [asset],
+      size: const Size(1200, 900),
+      wrap: (child) => MarketActions(
+        compose: (_, {required initialTicker, initialAssetClass}) async {
+          composed = initialTicker;
+        },
+        openDetails: (_, {required ticker, position, price}) async {
+          symbol = ticker;
+          opened = position;
+        },
+        briefing: ({required headlines, required focusIndicators}) =>
+            const SizedBox.shrink(),
+        child: child,
+      ),
+    );
+    await tester.tap(find.text('Raio-X'));
+    await tester.pump();
+    await tester.tap(find.text('Lançar'));
+    await tester.pump();
+    expect(symbol, 'VALE3');
+    expect(opened, same(asset));
+    expect(composed, 'VALE3');
+    expect(tester.takeException(), isNull);
+  });
 
   test('símbolo inicial usa o maior peso listado ou o índice', () {
     expect(
@@ -206,7 +376,7 @@ void main() {
         for (final step in [-1, 0, 1, 2, 3]) {
           final bloc = _MarketMock();
           when(() => bloc.state).thenReturn(
-            LiveMarketState(
+            MarketIndicesState(
               indicesLoading: step == -1 || step == 3,
               macroStripSymbols: const ['^BVSP'],
               indexQuotes: {
@@ -217,6 +387,12 @@ void main() {
                     currency: 'BRL',
                     source: 'test',
                     updatedAt: DateTime(2025),
+                    clock: const {
+                      'session': 'REGULAR',
+                      'tradedAt': '2025-01-01T00:00:00Z',
+                      'collectedAt': '2025-01-03T00:00:00Z',
+                      'operational': false,
+                    },
                     changePct: step >= 2 ? 0 : null,
                   ),
               },
@@ -228,7 +404,7 @@ void main() {
               key: ValueKey(step),
               theme: dark ? CntTheme.dark() : CntTheme.light(),
               home: Scaffold(
-                body: BlocProvider<LiveMarketBloc>.value(
+                body: BlocProvider<MarketIndicesBloc>.value(
                   value: bloc,
                   child: LiveMarketMacroStrip(
                     isMobile: width < 600,
@@ -260,6 +436,7 @@ void main() {
             find.text('Atualizar índices'),
             step == 0 ? findsOneWidget : findsNothing,
           );
+          if (step > 0) expect(find.text('Cotação vencida'), findsOneWidget);
           if (step == 0) {
             await tester.tap(find.text('Atualizar índices'));
             verify(() => bloc.add(const LiveMarketIndicesRequested()))

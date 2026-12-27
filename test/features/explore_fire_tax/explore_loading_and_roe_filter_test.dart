@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
-
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -10,16 +10,38 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _Alerts extends Fake implements LiveMarketRepository {
+  final pending = <Completer<Result<PriceAlertEntity>>>[];
+  final sent = <PriceAlertEntity>[];
+  @override
+  Future<Result<PriceAlertEntity>> upsertPriceAlert({
+    required String ownerId,
+    required bool isAuthenticated,
+    required PriceAlertEntity alert,
+  }) {
+    sent.add(alert);
+    final result = Completer<Result<PriceAlertEntity>>();
+    pending.add(result);
+    return result.future;
+  }
+}
 
 class _MockFinancials extends Mock implements MarketIntelligenceRepository {}
 
@@ -89,6 +111,7 @@ void main() {
       final calls = <int>[];
       when(
         () => repo.fetchCatalog(
+          read: any(named: 'read'),
           market: any(named: 'market'),
           limit: any(named: 'limit'),
           page: any(named: 'page'),
@@ -114,16 +137,21 @@ void main() {
           ),
         );
       });
-      final cubit = ExploreCubit(repo);
-      await cubit.loadFiis();
+      final catalog = ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
+      );
+      catalog.add(const FundsRequested());
+      await pumpEventQueue();
       expect(calls, [1]);
       for (var p = 2; p <= 26; p++) {
-        await cubit.loadFiis(append: true);
+        catalog.add(const FundsRequested(append: true));
+        await pumpEventQueue();
       }
       expect(calls, List.generate(26, (i) => i + 1));
-      expect(cubit.state.fiiStatus, 'end');
-      expect(cubit.state.fiiItems.map((i) => i.ticker), ['ABCD11', 'LAST11']);
-      await cubit.close();
+      expect(catalog.state.fiiStatus, 'end');
+      expect(catalog.state.fiiItems.map((i) => i.ticker), ['ABCD11', 'LAST11']);
+      await catalog.close();
     },
   );
 
@@ -134,6 +162,7 @@ void main() {
       final old = Completer<Result<MarketCatalogPageEntity>>();
       when(
         () => repo.fetchCatalog(
+          read: any(named: 'read'),
           market: any(named: 'market'),
           page: any(named: 'page'),
           limit: any(named: 'limit'),
@@ -149,19 +178,26 @@ void main() {
         if (search == 'fail') return const Err(NetworkFailure());
         return Success(pageOf([item('LAST11')]));
       });
-      final cubit = ExploreCubit(repo);
-      final delayed = cubit.loadFiis(search: 'old');
-      await cubit.loadFiis(search: 'new');
+      final catalog = ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
+      );
+      catalog.add(const FundsRequested(search: 'old'));
+      await pumpEventQueue();
+      catalog.add(const FundsRequested(search: 'new'));
+      await pumpEventQueue();
       old.complete(Success(pageOf([item('OLD11')])));
-      await delayed;
-      expect(cubit.state.fiiItems.single.ticker, 'LAST11');
-      await cubit.loadFiis(search: 'fail');
-      expect(cubit.state.failedFiis, isTrue);
-      expect(cubit.state.fiiItems, isEmpty);
-      await cubit.loadFiis(search: '');
-      expect(cubit.state.failedFiis, isFalse);
-      expect(cubit.state.fiiItems.single.ticker, 'LAST11');
-      await cubit.close();
+      await pumpEventQueue();
+      expect(catalog.state.fiiItems.single.ticker, 'LAST11');
+      catalog.add(const FundsRequested(search: 'fail'));
+      await pumpEventQueue();
+      expect(catalog.state.failedFiis, isTrue);
+      expect(catalog.state.fiiItems, isEmpty);
+      catalog.add(const FundsRequested(search: ''));
+      await pumpEventQueue();
+      expect(catalog.state.failedFiis, isFalse);
+      expect(catalog.state.fiiItems.single.ticker, 'LAST11');
+      await catalog.close();
     },
   );
 
@@ -170,6 +206,7 @@ void main() {
     final calls = <int>[];
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         limit: any(named: 'limit'),
         page: any(named: 'page'),
@@ -191,11 +228,15 @@ void main() {
         ),
       );
     });
-    final cubit = ExploreCubit(repo);
-    await cubit.loadFiis();
+    final catalog = ExploreCatalogBloc(
+      QueryExploreCatalog(repo),
+      LoadExploreProfiles(repo),
+    );
+    catalog.add(const FundsRequested());
+    await pumpEventQueue();
     expect(calls, List.generate(12, (i) => i + 1));
-    expect(cubit.state.fiiItems.map((i) => i.ticker), ['ABCD11', 'LAST11']);
-    await cubit.close();
+    expect(catalog.state.fiiItems.map((i) => i.ticker), ['ABCD11', 'LAST11']);
+    await catalog.close();
   });
 
   for (final source in ['dump', 'reference', 'dadosdemercado_api']) {
@@ -204,42 +245,53 @@ void main() {
       final financials = _MockFinancials();
       when(
         () => repo.fetchCatalog(
+          read: any(named: 'read'),
           market: any(named: 'market'),
           limit: any(named: 'limit'),
           page: any(named: 'page'),
         ),
       ).thenAnswer((_) async => Success(pageOf([item('PETR4')])));
-      when(() => repo.fetchAssetProfile('PETR4'))
+      when(() => repo.fetchAssetProfile('PETR4', read: any(named: 'read')))
           .thenAnswer((_) async => const Err(NetworkFailure()));
-      when(() => financials.getCvmFinancials('PETR4')).thenAnswer(
-        (_) async => CvmFinancialsEntity(
-          ticker: 'PETR4',
-          companyName: 'Teste',
-          source: source,
-          updatedAt: '',
-          ratios: const CvmRatiosEntity(
-            roePct: 12,
-            roicPct: 10,
-            netMarginPct: 0,
-            cagrRevenue5yPct: 5,
-          ),
-          incomes: const [],
-          balances: const [],
-          cashFlows: const [],
-          documents: const [],
-        ),
+      when(() => financials.getCvmFinancials('PETR4', read: any(named: 'read')))
+          .thenAnswer(
+            (_) async => CvmFinancialsEntity(
+              ticker: 'PETR4',
+              companyName: 'Teste',
+              source: source,
+              updatedAt: '',
+              ratios: const CvmRatiosEntity(
+                roePct: 12,
+                roicPct: 10,
+                netMarginPct: 0,
+                cagrRevenue5yPct: 5,
+              ),
+              incomes: const [],
+              balances: const [],
+              cashFlows: const [],
+              documents: const [],
+            ),
+          );
+      final catalog = ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
       );
-      final cubit = ExploreCubit(repo, financials);
-      await Future<void>.delayed(Duration.zero);
-      cubit.toggleCompareTicker('PETR4');
-      await Future<void>.delayed(Duration.zero);
-      final r = cubit.state.ratios['PETR4'];
-      expect(cubit.state.comparing, isFalse);
+      await pumpEventQueue();
+      final comparison =
+          ExploreComparisonBloc(
+              CompareSecurities(LoadExploreProfiles(repo), financials),
+            )
+            ..add(ComparisonCatalogChanged(catalog.state.allCatalogItems))
+            ..add(const ComparisonToggled('PETR4'));
+      addTearDown(comparison.close);
+      await pumpEventQueue();
+      final r = comparison.state.ratios['PETR4'];
+      expect(comparison.state.comparing, isFalse);
       expect(r?.roePct, source == 'reference' ? null : 12);
       expect(r?.netMarginPct, source == 'reference' ? null : 0);
       expect(r?.roicPct, source == 'dadosdemercado_api' ? 10 : null);
       expect(r?.cagrRevenue5yPct, isNull);
-      await cubit.close();
+      await catalog.close();
     });
   }
 
@@ -248,18 +300,39 @@ void main() {
     MarketQuotesRepository repo, {
     bool dark = false,
     double width = 1200,
+    String? tab,
+    String? ticker,
+    PriceAlertsBloc? liveAlerts,
   }) async {
-    if (getIt.isRegistered<ExploreCubit>()) {
-      await getIt.unregister<ExploreCubit>();
+    if (getIt.isRegistered<ExploreCatalogBloc>()) {
+      await getIt.unregister<ExploreCatalogBloc>();
     }
-    getIt.registerFactory<ExploreCubit>(() => ExploreCubit(repo));
+    if (getIt.isRegistered<ExploreComparisonBloc>()) {
+      await getIt.unregister<ExploreComparisonBloc>();
+    }
+    final metrics = _MockFinancials();
+    when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
+        .thenAnswer((_) async => null);
+    getIt.registerFactory<ExploreComparisonBloc>(
+      () => ExploreComparisonBloc(
+        CompareSecurities(LoadExploreProfiles(repo), metrics),
+      ),
+    );
+    getIt.registerFactory<ExploreCatalogBloc>(
+      () => ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
+      ),
+    );
 
     final alerts = _MockPriceAlertsBloc();
     when(() => alerts.state).thenReturn(const PriceAlertsState());
     when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
     when(() => alerts.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     tester.view.physicalSize = Size(width, width == 390 ? 844 : 900);
     tester.view.devicePixelRatio = 1;
@@ -269,16 +342,114 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PriceAlertsBloc>.value(value: alerts),
+          BlocProvider<PriceAlertsBloc>(create: (_) => liveAlerts ?? alerts),
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(
           theme: dark ? CntTheme.dark() : CntTheme.light(),
-          home: const Scaffold(body: ExplorePage()),
+          home: Scaffold(
+            body: ExplorePage(initialTab: tab, initialTicker: ticker),
+          ),
         ),
       ),
     );
   }
+
+  testWidgets(
+    'atalho do Comparador aguarda o catálogo e permite remover o ativo',
+    (tester) async {
+      final repo = _MockQuotesRepo();
+      final pending = Completer<Result<MarketCatalogPageEntity>>();
+      when(
+        () => repo.fetchCatalog(
+          read: any(named: 'read'),
+          market: any(named: 'market'),
+          limit: any(named: 'limit'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) => pending.future);
+      when(() => repo.fetchAssetProfile('PETR4', read: any(named: 'read')))
+          .thenAnswer((_) async => Success(profile('PETR4', 22)));
+      await pumpExplore(tester, repo, tab: 'comparador', ticker: ' petr4 ');
+      await tester.pump();
+      expect(find.text('PETR4'), findsWidgets);
+      final bloc = tester
+          .element(find.text('PETR4').first)
+          .read<ExploreComparisonBloc>();
+      expect(bloc.state.compareTickers, ['PETR4']);
+      expect(bloc.state.compareSecurities, isEmpty);
+      pending.complete(Success(pageOf([item('PETR4')])));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      final remove = find.bySemanticsLabel('Remover PETR4 da comparação');
+      expect(remove, findsOneWidget);
+      final selection = tester.element(remove).read<ExploreComparisonBloc>();
+      expect(selection.state.compareSecurities.single.roePct, 22);
+      await tester.tap(remove);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      expect(selection.state.compareTickers, isEmpty);
+      expect(find.textContaining('Adicione de 1 a 4 ativos'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'alerta mantém a edição na falha e só limpa com confirmação do próprio pedido',
+    (tester) async {
+      final repo = _MockQuotesRepo();
+      when(
+        () => repo.fetchCatalog(
+          read: any(named: 'read'),
+          market: any(named: 'market'),
+          limit: any(named: 'limit'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => Success(pageOf([])));
+      final remote = _Alerts();
+      final alerts = PriceAlertsBloc(
+        remote,
+        const PriceAlertEvaluatorService(),
+      );
+      await pumpExplore(
+        tester,
+        repo,
+        tab: 'alertas',
+        ticker: ' petr4 ',
+        liveAlerts: alerts,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      final price = find.byType(TextField).last;
+      await tester.enterText(price, '30,50');
+      Future<void> save() async {
+        await tester.tap(find.text('Criar alerta'));
+        await tester.pump();
+        expect(alerts.state.saving, isTrue);
+        expect(remote.sent.last.ticker, 'PETR4');
+        expect(remote.sent.last.targetValue, 30.5);
+        expect(find.text('Alerta salvo.'), findsNothing);
+      }
+
+      await save();
+      remote.pending.single.complete(const Err(NetworkFailure()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      expect(find.text('30,50'), findsOneWidget);
+      expect(find.text('PETR4'), findsOneWidget);
+      await save();
+      expect(remote.sent.length, 2);
+      remote.pending.last.complete(Success(remote.sent.last));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Alerta salvo.'), findsOneWidget);
+      expect(find.text('30,50'), findsNothing);
+      expect(find.text('PETR4'), findsNothing);
+    },
+  );
 
   for (final dark in [false, true]) {
     for (final width in [390.0, 1200.0]) {
@@ -290,6 +461,7 @@ void main() {
           final repo = _MockQuotesRepo();
           when(
             () => repo.fetchCatalog(
+              read: any(named: 'read'),
               market: any(named: 'market'),
               search: any(named: 'search'),
               sector: any(named: 'sector'),
@@ -301,7 +473,7 @@ void main() {
                 ? funds.future
                 : catalog.future,
           );
-          when(() => repo.fetchAssetProfile(any()))
+          when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
               .thenAnswer((_) async => const Err(NetworkFailure()));
           await pumpExplore(tester, repo, dark: dark, width: width);
           Future<void> tap(String label) async {
@@ -345,6 +517,7 @@ void main() {
         final repo = _MockQuotesRepo();
         when(
           () => repo.fetchCatalog(
+            read: any(named: 'read'),
             market: any(named: 'market'),
             search: any(named: 'search'),
             sector: any(named: 'sector'),
@@ -352,9 +525,10 @@ void main() {
             page: any(named: 'page'),
           ),
         ).thenAnswer((_) => pending.future);
-        when(() => repo.fetchAssetProfile(any())).thenAnswer(
-          (_) async => const Err(ServerFailure(message: 'sem perfil')),
-        );
+        when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+            .thenAnswer(
+              (_) async => const Err(ServerFailure(message: 'sem perfil')),
+            );
 
         await pumpExplore(tester, repo, dark: dark, width: width);
         final skeleton = find.byKey(const Key('cnt-list-skeleton'));
@@ -385,8 +559,10 @@ void main() {
         await resolve(Success(pageOf([item('WEGE3')])));
         expect(itemText, findsWidgets);
         pending = Completer();
-        final cubit = tester.element(itemText.first).read<ExploreCubit>();
-        unawaited(cubit.loadCatalog());
+        final catalog = tester
+            .element(itemText.first)
+            .read<ExploreCatalogBloc>();
+        catalog.add(const CatalogRequested());
         await tester.pump(const Duration(seconds: 6));
         expect(itemText, findsWidgets);
         expect(skeleton, findsNothing);
@@ -408,6 +584,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -416,7 +593,7 @@ void main() {
       ),
     ).thenAnswer((_) => pending.future);
     when(
-      () => repo.fetchAssetProfile(any()),
+      () => repo.fetchAssetProfile(any(), read: any(named: 'read')),
     ).thenAnswer((_) async => const Err(ServerFailure(message: 'sem perfil')));
 
     await pumpExplore(tester, repo);
@@ -437,6 +614,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -444,10 +622,11 @@ void main() {
         page: any(named: 'page'),
       ),
     ).thenAnswer((_) async => Success(pageOf([item('LOWW3'), item('HIGH3')])));
-    when(() => repo.fetchAssetProfile(any())).thenAnswer((invocation) async {
-      final ticker = invocation.positionalArguments.first as String;
-      return Success(profile(ticker, ticker == 'HIGH3' ? 22 : 8));
-    });
+    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+        .thenAnswer((invocation) async {
+          final ticker = invocation.positionalArguments.first as String;
+          return Success(profile(ticker, ticker == 'HIGH3' ? 22 : 8));
+        });
 
     await pumpExplore(tester, repo);
     await tester.pump();
@@ -462,15 +641,15 @@ void main() {
     expect(find.byType(CntSlider), findsWidgets);
     expect(find.byType(Slider), findsWidgets);
 
-    final cubit = tester
+    final catalog = tester
         .element(find.byType(CntSlider).first)
-        .read<ExploreCubit>();
-    cubit.setFilters(minRoe: 15);
+        .read<ExploreCatalogBloc>();
+    catalog.add(const CatalogRequested(minRoe: 15));
     await tester.pump();
 
     expect(find.text('HIGH3'), findsWidgets);
     expect(find.text('LOWW3'), findsNothing);
-    expect(cubit.state.minRoe, 15);
+    expect(catalog.state.minRoe, 15);
   });
 
   test(
@@ -480,6 +659,7 @@ void main() {
       var fail = false;
       when(
         () => repo.fetchCatalog(
+          read: any(named: 'read'),
           market: any(named: 'market'),
           search: any(named: 'search'),
           sector: any(named: 'sector'),
@@ -490,17 +670,21 @@ void main() {
         if (fail) return const Err(ServerFailure(message: 'indisponível'));
         return Success(pageOf([item('TEST3')]));
       });
-      when(() => repo.fetchAssetProfile(any()))
+      when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
           .thenAnswer((_) async => Success(profile('TEST3', 0)));
-      final cubit = ExploreCubit(repo);
-      addTearDown(cubit.close);
-      await cubit.stream.firstWhere((state) => !state.isLoading);
+      final catalog = ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
+      );
+      addTearDown(catalog.close);
+      await catalog.stream.firstWhere((state) => !state.isLoading);
       expect(
-        cubit.state.filteredItems.single.metric(ScreenerMetric.roe),
+        catalog.state.filteredItems.single.metric(ScreenerMetric.roe),
         isNull,
       );
-      await cubit.hydrateProfiles(['TEST3']);
-      final hydrated = cubit.state.filteredItems.single;
+      catalog.add(VisibleProfilesRequested(catalog.state.filteredItems));
+      await pumpEventQueue();
+      final hydrated = catalog.state.filteredItems.single;
       expect(
         [
           hydrated.change,
@@ -512,17 +696,19 @@ void main() {
         ],
         [-1.2, 12, 26, 2.5, 16.67, 80],
       );
-      expect(cubit.state.filteredItems.single.metric(ScreenerMetric.roe), 0);
+      expect(catalog.state.filteredItems.single.metric(ScreenerMetric.roe), 0);
       expect(
-        cubit.state.filteredItems.single.metric(ScreenerMetric.dy),
+        catalog.state.filteredItems.single.metric(ScreenerMetric.dy),
         isNull,
       );
       fail = true;
-      await cubit.loadCatalog();
-      expect(cubit.state.errorMessage, isNotNull);
-      expect(cubit.state.filteredItems.single.metric(ScreenerMetric.roe), 0);
-      await cubit.loadCatalog(query: 'OUTR3');
-      expect(cubit.state.filteredItems, isEmpty);
+      catalog.add(const CatalogRequested());
+      await pumpEventQueue();
+      expect(catalog.state.errorMessage, isNotNull);
+      expect(catalog.state.filteredItems.single.metric(ScreenerMetric.roe), 0);
+      catalog.add(const CatalogRequested(query: 'OUTR3'));
+      await pumpEventQueue();
+      expect(catalog.state.filteredItems, isEmpty);
     },
   );
 }

@@ -1,16 +1,23 @@
+import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -74,8 +81,10 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
-          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
+          AppPortfolioScope.value(value: portfolio),
+          BlocProvider<PrivacyCubit>.value(
+            value: PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -95,6 +104,7 @@ void main() {
     final quotesRepo = _MockQuotesRepo();
     when(
       () => liveRepo.fetchCandles(
+        read: any(named: 'read'),
         symbol: any(named: 'symbol'),
         range: any(named: 'range'),
         interval: any(named: 'interval'),
@@ -102,9 +112,9 @@ void main() {
     ).thenAnswer(
       (_) async => Success(
         CandleSeriesEntity(
-          symbol: 'PETR4',
-          resolvedSymbol: 'PETR4.SA',
-          name: 'Petrobras',
+          symbol: 'ITUB4',
+          resolvedSymbol: 'ITUB4.SA',
+          name: 'Itaú',
           exchange: 'B3',
           currency: 'BRL',
           range: '6mo',
@@ -124,16 +134,17 @@ void main() {
         ),
       ),
     );
-    when(() => quotesRepo.fetchQuotes(any())).thenAnswer(
-      (_) async => Success(
-        MarketQuotesBatchEntity(
-          quotes: const {},
-          liveCount: 0,
-          requestedCount: 0,
-          fetchedAt: now,
-        ),
-      ),
-    );
+    when(() => quotesRepo.fetchQuotes(any(), read: any(named: 'read')))
+        .thenAnswer(
+          (_) async => Success(
+            MarketQuotesBatchEntity(
+              quotes: const {},
+              liveCount: 0,
+              requestedCount: 0,
+              fetchedAt: now,
+            ),
+          ),
+        );
 
     if (getIt.isRegistered<LiveMarketBloc>()) {
       await getIt.unregister<LiveMarketBloc>();
@@ -141,23 +152,37 @@ void main() {
     if (getIt.isRegistered<MarketSearchBloc>()) {
       await getIt.unregister<MarketSearchBloc>();
     }
+    if (getIt.isRegistered<MarketReferenceBloc>()) {
+      await getIt.unregister<MarketReferenceBloc>();
+    }
+    getIt.registerFactory<MarketReferenceBloc>(
+      () => MarketReferenceBloc(LoadMarketCandles(liveRepo)),
+    );
+    if (getIt.isRegistered<MarketIndicesBloc>()) {
+      await getIt.unregister<MarketIndicesBloc>();
+    }
+    getIt.registerFactory<MarketIndicesBloc>(
+      () => MarketIndicesBloc(quotesRepo, MacroStripStore(prefs)),
+    );
     getIt.registerFactory<LiveMarketBloc>(
-      () => LiveMarketBloc(liveRepo, quotesRepo, prefs),
+      () => LiveMarketBloc(LoadMarketCandles(liveRepo)),
     );
-    getIt.registerFactory<MarketSearchBloc>(
-      () => MarketSearchBloc(quotesRepo),
-    );
+    getIt.registerFactory<MarketSearchBloc>(() => MarketSearchBloc(quotesRepo));
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
-          BlocProvider<PrivacyCubit>.value(value: PrivacyCubit(prefs)),
-          BlocProvider<ThemeCubit>.value(value: ThemeCubit(prefs)),
+          AppPortfolioScope.value(value: portfolio),
+          BlocProvider<PrivacyCubit>.value(
+            value: PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<ThemeCubit>.value(
+            value: ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: LiveMarketPage()),
+          home: const Scaffold(body: AppMarketActions(child: LiveMarketPage())),
         ),
       ),
     );

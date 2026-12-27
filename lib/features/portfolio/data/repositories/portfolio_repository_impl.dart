@@ -1,8 +1,9 @@
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -29,9 +30,9 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       yield* _localDataSource.watchLocalSnapshot();
       return;
     }
-    yield await withPortfolioLock(
-      ownerId,
-      () => _apiDataSource.fetchPortfolio(ownerId: ownerId),
+    yield await _apiDataSource.fetchPortfolio(
+      ownerId: ownerId,
+      forSubscription: true,
     );
   }
 
@@ -42,13 +43,17 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required PortfolioTransactionEntity transaction,
     required List<PortfolioAssetEntity> updatedAssets,
     String? deletedAssetId,
+    int? expectedRevision,
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
         if (transaction.ownerId != ownerId) {
           return const Err(ValidationFailure(message: 'Conta incompatível.'));
         }
-        final recorded = await _apiDataSource.addTransaction(transaction);
+        final recorded = await _apiDataSource.addTransaction(
+          transaction,
+          expectedRevision: expectedRevision,
+        );
         // Do not use a shared local cache for authenticated writes. A later
         // GET can fail or even belong to a newly authenticated account.
         PortfolioSnapshot? confirmedSnapshot;
@@ -81,6 +86,13 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
         PortfolioTransactionWriteResult(
           transaction: transaction,
           snapshot: next,
+        ),
+      );
+    } on StaleOrderRevision {
+      return const Err(
+        ServerFailure(
+          message: 'Carteira alterada. Atualize o extrato antes de registrar.',
+          statusCode: 409,
         ),
       );
     } on DioException catch (error) {
@@ -123,12 +135,14 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required bool isAuthenticated,
     required PortfolioSnapshot previousSnapshot,
     required String transactionIdToRemove,
+    int? expectedRevision,
   }) async {
     try {
       if (isAuthenticated && ownerId != 'guest') {
         await _apiDataSource.deleteTransaction(
           transactionIdToRemove,
           ownerId: ownerId,
+          expectedRevision: expectedRevision,
         );
         try {
           return Success(await _apiDataSource.fetchPortfolio(ownerId: ownerId));
@@ -290,11 +304,19 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }
 
   @override
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id) async {
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  }) async {
     if (ownerId == 'guest') {
       throw StateError('Conta não confirmada');
     }
-    return _apiDataSource.importProgress(ownerId, id);
+    return _apiDataSource.importProgress(
+      ownerId,
+      id,
+      cancellation: cancellation,
+    );
   }
 
   @override

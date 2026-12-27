@@ -1,14 +1,16 @@
 import 'inv14_web.dart' if (dart.library.io) 'inv14_io.dart';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,12 +49,14 @@ void main() {
               localRead(() => PortfolioApiDataSourceImpl(dio).fetchPortfolio()),
         ))!;
         expect(snapshot.transactions.length, 1682);
-        expect(snapshot.returnReport?['version'], 'returns.v1');
-        expect(snapshot.returnReport?['quality'], 'unavailable');
-        expect(snapshot.returnReport?['qualityVersion'], 1);
+        expect(snapshot.returnReport?.version, 'returns.v1');
+        expect(snapshot.returnReport?.quality, 'unavailable');
+        expect(snapshot.returnReport?.qualityVersion, 1);
         expect(snapshot.totalProfitabilityPct, isNull);
         SharedPreferences.setMockInitialValues({});
-        final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+        final privacy = PrivacyCubit(
+          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        );
         addTearDown(privacy.close);
         final portfolio = _Portfolio();
         when(() => portfolio.state).thenReturn(
@@ -71,13 +75,13 @@ void main() {
         await tester.pumpWidget(
           MultiBlocProvider(
             providers: [
-              BlocProvider<PortfolioBloc>.value(value: portfolio),
+              AppPortfolioScope.value(value: portfolio),
               BlocProvider<PrivacyCubit>.value(value: privacy),
               BlocProvider<PriceAlertsBloc>.value(value: alerts),
             ],
             child: MaterialApp(
               theme: dark ? CntTheme.dark() : CntTheme.light(),
-              home: const Scaffold(body: PortfolioOverviewPage()),
+              home: const Scaffold(body: AppPortfolioOverview()),
             ),
           ),
         );
@@ -101,16 +105,15 @@ void main() {
         expect(find.textContaining('2026-12 · —'), findsOneWidget);
         if (const bool.fromEnvironment('INV14_J')) {
           final report = snapshot.returnReport!;
-          for (final key in ['classes', 'instruments']) {
-            final rows = (report[key] as List)
-                .expand((s) => s['points'] as List)
+          for (final series in [report.classes, report.instruments]) {
+            final rows = series
+                .expand((s) => s.points)
                 .where(
                   (p) =>
-                      p['input']['estimate'] == 'distribution' &&
-                      p['returnPct'] != null,
+                      p.input.estimate == 'distribution' && p.returnPct != null,
                 );
             expect(rows, isNotEmpty);
-            expect(rows.every((p) => p['quality'] == 'estimated'), isTrue);
+            expect(rows.every((p) => p.quality == 'estimated'), isTrue);
           }
         }
         if (const bool.fromEnvironment('INV14_H')) {
@@ -131,14 +134,14 @@ void main() {
             await tester.tap(international);
             await tester.pumpAndSettle();
             expect(find.textContaining('Retorno bruto estimado'), findsWidgets);
-            final series = snapshot.returnReport!['instruments'] as List;
+            final series = snapshot.returnReport!.instruments;
             expect(
               series
-                  .expand((s) => s['points'] as List)
+                  .expand((s) => s.points)
                   .any(
                     (p) =>
-                        p['input']['estimate'] == 'equity_income' &&
-                        p['quality'] == 'estimated',
+                        p.input.estimate == 'equity_income' &&
+                        p.quality == 'estimated',
                   ),
               isTrue,
             );

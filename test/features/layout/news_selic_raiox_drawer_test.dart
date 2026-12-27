@@ -1,3 +1,7 @@
+import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -7,7 +11,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valu
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -15,11 +19,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
-import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -27,26 +28,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_cerrado_notes_repository.dart';
+
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _MockNewsFocusBloc extends Mock implements NewsFocusBloc {}
 
-class _MockMarketIntelligenceCubit extends Mock
-    implements MarketIntelligenceCubit {}
+class _MockMarketSeriesBloc extends Mock implements MarketSeriesBloc {}
 
 class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
-
-class _FakeNotesRepository implements CerradoNotesRepository {
-  @override
-  Map<String, int> readLocalNotes({required String ownerId}) => {};
-
-  @override
-  Future<Result<Map<String, int>>> saveNotes({
-    required String ownerId,
-    required bool isAuthenticated,
-    required Map<String, int> notes,
-  }) async => Success(notes);
-}
 
 void main() {
   final now = DateTime.utc(2026, 12, 18);
@@ -125,21 +115,20 @@ void main() {
     when(() => newsBloc.close()).thenAnswer((_) async {});
     when(() => newsBloc.add(any())).thenReturn(null);
 
-    final intelligence = _MockMarketIntelligenceCubit();
-    when(() => intelligence.state).thenReturn(const MarketIntelligenceState());
+    final intelligence = _MockMarketSeriesBloc();
+    when(() => intelligence.state).thenReturn(const MarketSeriesState());
     when(() => intelligence.stream).thenAnswer((_) => const Stream.empty());
     when(() => intelligence.close()).thenAnswer((_) async {});
-    when(() => intelligence.loadAll()).thenAnswer((_) async {});
 
     await registerAi();
     if (getIt.isRegistered<NewsFocusBloc>()) {
       await getIt.unregister<NewsFocusBloc>();
     }
-    if (getIt.isRegistered<MarketIntelligenceCubit>()) {
-      await getIt.unregister<MarketIntelligenceCubit>();
+    if (getIt.isRegistered<MarketSeriesBloc>()) {
+      await getIt.unregister<MarketSeriesBloc>();
     }
     getIt.registerFactory<NewsFocusBloc>(() => newsBloc);
-    getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
+    getIt.registerFactory<MarketSeriesBloc>(() => intelligence);
 
     final portfolio = _MockPortfolioBloc();
     when(() => portfolio.state)
@@ -148,11 +137,11 @@ void main() {
     when(() => portfolio.close()).thenAnswer((_) async {});
 
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: portfolio,
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: NewsFocusPage()),
+          home: const Scaffold(body: AppMarketActions(child: NewsFocusPage())),
         ),
       ),
     );
@@ -173,12 +162,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    if (getIt.isRegistered<RiskCerradoCubit>()) {
-      await getIt.unregister<RiskCerradoCubit>();
+    if (getIt.isRegistered<RiskCerradoBloc>()) {
+      await getIt.unregister<RiskCerradoBloc>();
     }
-    getIt.registerFactory<RiskCerradoCubit>(
-      () =>
-          RiskCerradoCubit(const RiskCerradoService(), _FakeNotesRepository()),
+    getIt.registerFactory<RiskCerradoBloc>(
+      () => RiskCerradoBloc(
+        const RiskCerradoService(),
+        FakeCerradoNotesRepository(),
+      ),
     );
 
     const macro = MacroSnapshotEntity(
@@ -195,18 +186,17 @@ void main() {
       yieldCurves: [],
       history8w: [],
     );
-    final intelligence = _MockMarketIntelligenceCubit();
+    final intelligence = _MockMarketSeriesBloc();
     when(() => intelligence.state)
-        .thenReturn(const MarketIntelligenceState(macro: macro));
-    when(() => intelligence.stream).thenAnswer(
-      (_) => Stream.value(const MarketIntelligenceState(macro: macro)),
-    );
+        .thenReturn(const MarketSeriesState(macro: macro));
+    when(() => intelligence.stream)
+        .thenAnswer((_) => Stream.value(const MarketSeriesState(macro: macro)));
     when(() => intelligence.close()).thenAnswer((_) async {});
-    when(() => intelligence.loadAll()).thenAnswer((_) async {});
-    if (getIt.isRegistered<MarketIntelligenceCubit>()) {
-      await getIt.unregister<MarketIntelligenceCubit>();
+
+    if (getIt.isRegistered<MarketSeriesBloc>()) {
+      await getIt.unregister<MarketSeriesBloc>();
     }
-    getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
+    getIt.registerFactory<MarketSeriesBloc>(() => intelligence);
 
     final bloc = _MockPortfolioBloc();
     when(() => bloc.state).thenReturn(
@@ -218,19 +208,21 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: RiskCerradoPage()),
+          home: const Scaffold(body: AppRiskCerradoPage()),
         ),
       ),
     );
@@ -267,14 +259,16 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     addTearDown(privacy.close);
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(

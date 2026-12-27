@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -156,22 +155,16 @@ class CntFilterBar<T extends Object> extends StatefulWidget {
   State<CntFilterBar<T>> createState() => _CntFilterBarState<T>();
 }
 
-class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
-  Timer? timer;
+class _CntFilterBarState<T extends Object>
+    extends VisibleFilterState<CntFilterBar<T>> {
   late T? draft = widget.initiallyOpen ? widget.applied : null;
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
-
   void submit(String q) {
-    timer?.cancel();
+    cancelFilter();
     if (q.trim() != widget.query) widget.onSearch(q.trim());
   }
 
   void apply(T next) {
-    timer?.cancel();
+    cancelFilter();
     setState(() => draft = null);
     widget.onApply(next, widget.controller.text.trim());
   }
@@ -194,11 +187,11 @@ class _CntFilterBarState<T extends Object> extends State<CntFilterBar<T>> {
           textInputAction: TextInputAction.search,
           onSubmitted: submit,
           onChanged: (q) {
-            timer?.cancel();
+            cancelFilter();
             if (q.trim().isEmpty) {
               submit('');
             } else {
-              timer = Timer(
+              debounceFilter(
                 const Duration(milliseconds: 300),
                 () => submit(widget.controller.text),
               );

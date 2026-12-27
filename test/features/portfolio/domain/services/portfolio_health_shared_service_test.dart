@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -10,7 +11,7 @@ void main() {
     final summary = const RiskCerradoService().compute(
       assets: const [],
       cerradoNotes: const {},
-      report: const {
+      report: decodeRiskReport({
         'benchmarkSource': 'IBOV',
         'portfolio': {
           'volatility': {
@@ -21,7 +22,7 @@ void main() {
           'sharpe': {'value': -0.4, 'n': 34, 'estimate': 'daily_twr_with_rdb'},
           'beta': {'value': 0.0, 'n': 12, 'estimate': 'daily_twr_with_rdb'},
         },
-      },
+      }),
     );
     expect(summary.weightedVolatilityPct, 6.6);
     expect(summary.estimatedSharpe, -0.4);
@@ -81,16 +82,20 @@ void main() {
     ];
 
     const verified = {
+      'revision': 'r1',
       'portfolio': {
         'volatility': {'n': 12, 'value': 5.2},
         'sharpe': {'n': 12, 'value': 1.3},
       },
     };
     final overview = const PortfolioValuationService().computeSummary(
-      PortfolioSnapshot(assets: assets, returnReport: const {'risk': verified}),
+      PortfolioSnapshot(
+        assets: assets,
+        returnReport: decodeReturnReport({'revision': 'r1'}, risk: verified),
+      ),
     );
     final risk = const RiskCerradoService().compute(
-      report: verified,
+      report: decodeRiskReport(verified),
       assets: assets,
       cerradoNotes: const {},
     );

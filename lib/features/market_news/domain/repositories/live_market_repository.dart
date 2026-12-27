@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 
@@ -6,14 +7,17 @@ abstract interface class LiveMarketRepository {
     required String symbol,
     String range = '6mo',
     String interval = '1d',
+    MarketRead? read,
   });
 
   Future<Result<List<NewsItemEntity>>> fetchNews({
+    MarketRead? read,
     List<String> portfolioTickers = const [],
   });
 
-  Future<Result<FocusBulletinEntity>> fetchFocusIndicators();
+  Future<Result<FocusBulletinEntity>> fetchFocusIndicators({MarketRead? read});
   Future<Result<List<MarketEventEntity>>> fetchMarketCalendar({
+    MarketRead? read,
     List<String> tickers = const [],
     String? from,
     String? to,

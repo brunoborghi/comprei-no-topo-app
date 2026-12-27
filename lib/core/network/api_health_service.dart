@@ -1,39 +1,22 @@
+import 'package:comprei_no_topo_app/core/contracts/api_health.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:dio/dio.dart';
-import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
-/// Health response mapped 1:1 from `GET /api/health` in `openspec/contracts/openapi.yaml`.
-final class ApiHealthStatus extends Equatable {
-  const ApiHealthStatus({
-    required this.status,
-    required this.service,
-    required this.version,
-    required this.aiConfigured,
-    required this.timestamp,
-    this.authMode = 'oauth2-pkce+firebase-oidc-allowlist',
-    this.scalarUrl = '/scalar',
-    this.brapiTokenConfigured = false,
-  });
+@LazySingleton(as: ApiHealthProbe)
+class ApiHealthService implements ApiHealthProbe {
+  ApiHealthService(this._dio);
 
-  final String status;
-  final String service;
-  final String version;
-  final bool aiConfigured;
-  final DateTime timestamp;
-  final String authMode;
-  final String scalarUrl;
-  final bool brapiTokenConfigured;
+  final Dio _dio;
 
-  bool get isOperational => status.toLowerCase() == 'ok';
-
-  factory ApiHealthStatus.fromJson(Map<String, dynamic> json) {
+  static ApiHealthStatus parse(Map<String, dynamic> json) {
     final rawTimestamp = json['timestamp'];
     DateTime parsedTimestamp;
     if (rawTimestamp is String) {
-      parsedTimestamp = DateTime.tryParse(rawTimestamp) ?? DateTime.now().toUtc();
+      parsedTimestamp =
+          DateTime.tryParse(rawTimestamp) ?? DateTime.now().toUtc();
     } else {
       parsedTimestamp = DateTime.now().toUtc();
     }
@@ -44,46 +27,21 @@ final class ApiHealthStatus extends Equatable {
       version: (json['version'] as String?) ?? '0.0.0',
       aiConfigured: (json['aiConfigured'] as bool?) ?? false,
       timestamp: parsedTimestamp,
-      authMode: (json['authMode'] as String?) ??
+      authMode:
+          (json['authMode'] as String?) ??
           'oauth2-pkce+firebase-oidc-allowlist',
       scalarUrl: (json['scalarUrl'] as String?) ?? '/scalar',
       brapiTokenConfigured: (json['brapiTokenConfigured'] as bool?) ?? false,
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'status': status,
-        'service': service,
-        'version': version,
-        'aiConfigured': aiConfigured,
-        'timestamp': timestamp.toIso8601String(),
-        'authMode': authMode,
-        'scalarUrl': scalarUrl,
-        'brapiTokenConfigured': brapiTokenConfigured,
-      };
-
   @override
-  List<Object?> get props => [
-        status,
-        service,
-        version,
-        aiConfigured,
-        timestamp,
-        authMode,
-        scalarUrl,
-        brapiTokenConfigured,
-      ];
-}
+  HealthCheck start() {
+    final token = CancelToken();
+    return HealthCheck(_checkHealth(token), () => token.cancel());
+  }
 
-@lazySingleton
-class ApiHealthService {
-  ApiHealthService(this._dio);
-
-  final Dio _dio;
-
-  Future<Result<ApiHealthStatus>> checkHealth({
-    CancelToken? cancelToken,
-  }) async {
+  Future<Result<ApiHealthStatus>> _checkHealth(CancelToken cancelToken) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/api/health',
@@ -98,16 +56,20 @@ class ApiHealthService {
           ),
         );
       }
-      return Success(ApiHealthStatus.fromJson(data));
+      return Success(parse(data));
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
+    } on TypeError {
+      return _invalidFormat;
     } on FormatException {
-      return const Err(
-        ServerFailure(
-          message: 'Formato inválido na resposta de saúde da API.',
-          code: 'invalid_format',
-        ),
-      );
+      return _invalidFormat;
     }
   }
+
+  static const _invalidFormat = Err<ApiHealthStatus>(
+    ServerFailure(
+      message: 'Formato inválido na resposta de saúde da API.',
+      code: 'invalid_format',
+    ),
+  );
 }

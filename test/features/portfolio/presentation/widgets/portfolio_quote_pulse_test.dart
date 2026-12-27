@@ -1,10 +1,11 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -16,8 +17,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_clas
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -103,6 +103,75 @@ void main() {
       );
     });
   });
+
+  final large = PortfolioSnapshot(
+    assets: [
+      for (var i = 0; i < 30; i++)
+        sampleAsset.copyWith(id: 'asset_$i', ticker: 'AAA$i'),
+    ],
+  );
+  final slow = Completer<void>();
+  final batches = <List<String>>[];
+  blocTest<PortfolioBloc, PortfolioState>(
+    'logout durante o primeiro lote cancela os demais e libera a sessão B',
+    build: () {
+      when(() => marketRepo.fetchQuotes(any())).thenAnswer((call) async {
+        final batch = call.positionalArguments.first as List<String>;
+        batches.add(batch);
+        if (batches.length == 1) await slow.future;
+        return Success(
+          MarketQuotesBatchEntity(
+            quotes: const {},
+            liveCount: 0,
+            requestedCount: batch.length,
+            fetchedAt: now,
+          ),
+        );
+      });
+      when(
+        () => portfolioRepo.watchPortfolio(ownerId: 'B', isAuthenticated: true),
+      ).thenAnswer((_) => Stream.value(sampleSnapshot));
+      return buildBloc();
+    },
+    seed: () => PortfolioState(
+      ownerId: 'A',
+      isAuthenticated: true,
+      status: PortfolioLoadStatus.ready,
+      snapshot: large,
+      summary: valuationService.computeSummary(large),
+    ),
+    act: (bloc) async {
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const PortfolioLiveQuotesRequested());
+      await Future<void>.delayed(Duration.zero);
+      expect(batches, hasLength(1));
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'guest',
+          isAuthenticated: false,
+          clearOnly: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        const PortfolioSubscriptionRequested(
+          ownerId: 'B',
+          isAuthenticated: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      slow.complete();
+      await Future<void>.delayed(Duration.zero);
+    },
+    verify: (bloc) {
+      expect(bloc.state.ownerId, 'B');
+      expect(batches, hasLength(2));
+      expect(batches.first, hasLength(25));
+      expect(batches.last, contains('ITUB4'));
+      expect(batches.last.where((e) => e.startsWith('AAA')), isEmpty);
+    },
+  );
 
   blocTest<PortfolioBloc, PortfolioState>(
     'segundo tick de cotação reaplica preço e variação diária',
@@ -232,7 +301,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: BlocProvider<PortfolioBloc>.value(
+        home: AppPortfolioScope.value(
           value: bloc,
           child: const PortfolioQuotePulse(
             interval: Duration(milliseconds: 40),

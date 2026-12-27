@@ -1,14 +1,11 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:comprei_no_topo_app/core/preferences/macro_strip_store.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Exact timeframe specs matching `TIMEFRAMES` in `LiveMarketView.tsx`.
 enum CntTvTimeframe {
@@ -27,145 +24,11 @@ enum CntTvTimeframe {
   final String detail;
 }
 
-/// Exact 5 global index tiles matching `GLOBAL_INDICES` in `LiveMarketView.tsx`.
-final class GlobalIndexSpec {
-  const GlobalIndexSpec({
-    required this.symbol,
-    required this.shortLabel,
-    required this.sublabel,
-    required this.currency,
-    required this.fallbackPrice,
-    required this.fallbackChangePct,
-  });
-
-  final String symbol;
-  final String shortLabel;
-  final String sublabel;
-  final String currency;
-  final double fallbackPrice;
-  final double fallbackChangePct;
-
-  static const List<GlobalIndexSpec> values = [
-    GlobalIndexSpec(
-      symbol: '^BVSP',
-      shortLabel: 'IBOV',
-      sublabel: 'B3 Brasil',
-      currency: 'BRL',
-      fallbackPrice: 131420.0,
-      fallbackChangePct: 0.84,
-    ),
-    GlobalIndexSpec(
-      symbol: '^GSPC',
-      shortLabel: 'S&P 500',
-      sublabel: 'EUA',
-      currency: 'USD',
-      fallbackPrice: 5982.40,
-      fallbackChangePct: 0.42,
-    ),
-    GlobalIndexSpec(
-      symbol: 'USDBRL=X',
-      shortLabel: 'Dólar',
-      sublabel: 'USD / BRL',
-      currency: 'BRL',
-      fallbackPrice: 5.72,
-      fallbackChangePct: -0.31,
-    ),
-    GlobalIndexSpec(
-      symbol: 'IFIX.SA',
-      shortLabel: 'IFIX',
-      sublabel: 'FIIs B3',
-      currency: 'BRL',
-      fallbackPrice: 3348.10,
-      fallbackChangePct: 0.19,
-    ),
-    GlobalIndexSpec(
-      symbol: 'BTC-USD',
-      shortLabel: 'BTC',
-      sublabel: 'BTC / USD',
-      currency: 'USD',
-      fallbackPrice: 96450.0,
-      fallbackChangePct: 2.15,
-    ),
-  ];
-
-  static const List<GlobalIndexSpec> catalog = [
-    ...values,
-    GlobalIndexSpec(
-      symbol: '^IXIC',
-      shortLabel: 'Nasdaq',
-      sublabel: 'EUA',
-      currency: 'USD',
-      fallbackPrice: 0,
-      fallbackChangePct: 0,
-    ),
-    GlobalIndexSpec(
-      symbol: '^DJI',
-      shortLabel: 'Dow Jones',
-      sublabel: 'EUA',
-      currency: 'USD',
-      fallbackPrice: 0,
-      fallbackChangePct: 0,
-    ),
-    GlobalIndexSpec(
-      symbol: 'EURBRL=X',
-      shortLabel: 'Euro',
-      sublabel: 'EUR / BRL',
-      currency: 'BRL',
-      fallbackPrice: 0,
-      fallbackChangePct: 0,
-    ),
-    GlobalIndexSpec(
-      symbol: 'GC=F',
-      shortLabel: 'Ouro',
-      sublabel: 'USD / oz',
-      currency: 'USD',
-      fallbackPrice: 0,
-      fallbackChangePct: 0,
-    ),
-    GlobalIndexSpec(
-      symbol: 'CL=F',
-      shortLabel: 'Petróleo',
-      sublabel: 'WTI',
-      currency: 'USD',
-      fallbackPrice: 0,
-      fallbackChangePct: 0,
-    ),
-    GlobalIndexSpec(
-      symbol: 'ETH-USD',
-      shortLabel: 'ETH',
-      sublabel: 'ETH / USD',
-      currency: 'USD',
-      fallbackPrice: 0,
-      fallbackChangePct: 0,
-    ),
-  ];
-
-  static GlobalIndexSpec? bySymbol(String symbol) {
-    for (final spec in catalog) {
-      if (spec.symbol.toUpperCase() == symbol.toUpperCase()) return spec;
-    }
-    return null;
-  }
-}
-
 sealed class LiveMarketEvent extends Equatable {
   const LiveMarketEvent();
 
   @override
   List<Object?> get props => [];
-}
-
-final class LiveMarketStarted extends LiveMarketEvent {
-  const LiveMarketStarted({this.initialSymbol = 'PETR4'});
-
-  final String initialSymbol;
-
-  @override
-  List<Object?> get props => [initialSymbol];
-}
-
-final class LiveMarketIndicesRequested extends LiveMarketEvent {
-  const LiveMarketIndicesRequested();
 }
 
 final class LiveMarketSymbolRequested extends LiveMarketEvent {
@@ -227,15 +90,6 @@ final class LiveMarketDrawingsCleared extends LiveMarketEvent {
   const LiveMarketDrawingsCleared();
 }
 
-final class LiveMarketMacroStripChanged extends LiveMarketEvent {
-  const LiveMarketMacroStripChanged(this.symbols);
-
-  final List<String> symbols;
-
-  @override
-  List<Object?> get props => [symbols];
-}
-
 enum LiveMarketStatus { initial, loading, ready, failure }
 
 final class LiveMarketState extends Equatable {
@@ -246,10 +100,6 @@ final class LiveMarketState extends Equatable {
     this.chartStyle = CntTvChartStyle.candlestick,
     this.indicators = const CntTvIndicatorFlags(),
     this.series,
-    this.indexQuotes = const {},
-    this.indicesLoading = false,
-    this.indicesFailed = false,
-    this.macroStripSymbols = MacroStripStore.defaultSymbols,
     this.hoveredBar,
     this.drawTool = CntTvDrawTool.cursor,
     this.pendingTrendStart,
@@ -263,9 +113,6 @@ final class LiveMarketState extends Equatable {
   final CntTvChartStyle chartStyle;
   final CntTvIndicatorFlags indicators;
   final CandleSeriesEntity? series;
-  final Map<String, LiveQuoteEntity> indexQuotes;
-  final bool indicesLoading, indicesFailed;
-  final List<String> macroStripSymbols;
   final CandleBarEntity? hoveredBar;
   final CntTvDrawTool drawTool;
   final CntTvClickPoint? pendingTrendStart;
@@ -291,10 +138,7 @@ final class LiveMarketState extends Equatable {
     CntTvChartStyle? chartStyle,
     CntTvIndicatorFlags? indicators,
     CandleSeriesEntity? series,
-    Map<String, LiveQuoteEntity>? indexQuotes,
-    bool? indicesLoading,
-    bool? indicesFailed,
-    List<String>? macroStripSymbols,
+    bool clearSeries = false,
     CandleBarEntity? hoveredBar,
     bool clearHoveredBar = false,
     CntTvDrawTool? drawTool,
@@ -310,11 +154,7 @@ final class LiveMarketState extends Equatable {
       timeframe: timeframe ?? this.timeframe,
       chartStyle: chartStyle ?? this.chartStyle,
       indicators: indicators ?? this.indicators,
-      series: series ?? this.series,
-      indexQuotes: indexQuotes ?? this.indexQuotes,
-      indicesLoading: indicesLoading ?? this.indicesLoading,
-      indicesFailed: indicesFailed ?? this.indicesFailed,
-      macroStripSymbols: macroStripSymbols ?? this.macroStripSymbols,
+      series: clearSeries ? null : series ?? this.series,
       hoveredBar: clearHoveredBar ? null : (hoveredBar ?? this.hoveredBar),
       drawTool: drawTool ?? this.drawTool,
       pendingTrendStart: clearPendingTrend
@@ -339,10 +179,6 @@ final class LiveMarketState extends Equatable {
     chartStyle,
     indicators,
     series,
-    indexQuotes,
-    indicesLoading,
-    indicesFailed,
-    macroStripSymbols,
     hoveredBar,
     drawTool,
     pendingTrendStart,
@@ -353,17 +189,7 @@ final class LiveMarketState extends Equatable {
 
 @injectable
 class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
-  LiveMarketBloc(
-    this._liveMarketRepository,
-    this._marketQuotesRepository,
-    this._prefs,
-  ) : super(const LiveMarketState()) {
-    on<LiveMarketStarted>(_onStarted);
-    on<LiveMarketIndicesRequested>(
-      _onIndicesRequested,
-      transformer: restartable(),
-    );
-    on<LiveMarketMacroStripChanged>(_onMacroStripChanged);
+  LiveMarketBloc(this._candles) : super(const LiveMarketState()) {
     on<LiveMarketSymbolRequested>(
       _onSymbolRequested,
       transformer: restartable(),
@@ -391,74 +217,21 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     on<LiveMarketDrawingsCleared>(_onDrawingsCleared);
   }
 
-  final LiveMarketRepository _liveMarketRepository;
-  final MarketQuotesRepository _marketQuotesRepository;
-  final SharedPreferences _prefs;
+  final LoadMarketCandles _candles;
+  final _reads = LatestMarketRead();
 
-  Future<void> _onStarted(
-    LiveMarketStarted event,
-    Emitter<LiveMarketState> emit,
-  ) async {
-    emit(
-      state.copyWith(
-        indicesLoading: true,
-        indicesFailed: false,
-        macroStripSymbols: MacroStripStore.read(_prefs),
-      ),
-    );
-    add(const LiveMarketIndicesRequested());
-    add(LiveMarketSymbolRequested(symbol: event.initialSymbol));
-  }
-
-  Future<void> _onMacroStripChanged(
-    LiveMarketMacroStripChanged event,
-    Emitter<LiveMarketState> emit,
-  ) async {
-    final symbols = event.symbols.isEmpty
-        ? MacroStripStore.defaultSymbols
-        : event.symbols;
-    await MacroStripStore.write(_prefs, symbols);
-    emit(
-      state.copyWith(
-        indicesLoading: true,
-        indicesFailed: false,
-        macroStripSymbols: symbols,
-      ),
-    );
-    add(const LiveMarketIndicesRequested());
-  }
-
-  // Five-day intraday bars cover indices with no daily archive.
-  Future<CandleSeriesEntity?> brazilSeries(String symbol) async {
-    final result = await _liveMarketRepository.fetchCandles(
-      symbol: symbol,
-      range: CntTvTimeframe.d5.range,
-      interval: CntTvTimeframe.d5.interval,
-    );
-    return result.dataOrNull;
-  }
-
-  Future<void> _onIndicesRequested(
-    LiveMarketIndicesRequested event,
-    Emitter<LiveMarketState> emit,
-  ) async {
-    final symbols = state.macroStripSymbols;
-    emit(state.copyWith(indicesLoading: true, indicesFailed: false));
-    final result = await _marketQuotesRepository.fetchQuotes(symbols);
-    if (emit.isDone) return;
-    result.fold(
-      onSuccess: (batch) => emit(
-        state.copyWith(indicesLoading: false, indexQuotes: batch.quotes),
-      ),
-      onFailure: (_) =>
-          emit(state.copyWith(indicesLoading: false, indicesFailed: true)),
-    );
+  @override
+  Future<void> close() {
+    _reads.cancel();
+    return super.close();
   }
 
   Future<void> _onSymbolRequested(
     LiveMarketSymbolRequested event,
     Emitter<LiveMarketState> emit,
   ) async {
+    if (isClosed) return;
+    final read = _reads.start();
     final targetSymbol = event.symbol.trim().toUpperCase();
     final targetTf = event.timeframe ?? state.timeframe;
 
@@ -466,6 +239,8 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       state.copyWith(
         status: LiveMarketStatus.loading,
         symbol: targetSymbol,
+        clearSeries:
+            state.symbol != targetSymbol || state.timeframe != targetTf,
         timeframe: targetTf,
         clearHoveredBar: true,
         clearPendingTrend: true,
@@ -473,11 +248,13 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
       ),
     );
 
-    final result = await _liveMarketRepository.fetchCandles(
+    final result = await _candles(
+      read,
       symbol: targetSymbol,
       range: targetTf.range,
       interval: targetTf.interval,
     );
+    if (emit.isDone || read.cancelled || isClosed) return;
 
     result.fold(
       onSuccess: (series) {

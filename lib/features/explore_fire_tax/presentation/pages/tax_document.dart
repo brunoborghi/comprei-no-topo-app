@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../cubit/tax_report_cubit.dart';
+import 'tax_data.dart';
 import 'tax_copy.dart';
 
 /// Selectable text, embedded fonts and repeated table headings. Never serialize

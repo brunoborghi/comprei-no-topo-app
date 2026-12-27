@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/composer_summary.dart';
@@ -67,13 +68,13 @@ class CatalogIncomePreview extends StatelessWidget {
               spacing: 16,
               runSpacing: 16,
               children: [
-                for (final (month, paid, count, expected, complete) in const [
-                  ('Jan', 1254.78, 1, 0.0, true),
-                  ('Fev', 0.0, 0, 0.0, true),
-                  ('Mar', 0.0, 2, 0.0, true),
-                  ('Abr', -27.50, 1, 0.0, true),
-                  ('Mai', 0.0, 0, 0.0, false),
-                  ('Jun', 0.0, 0, 85.0, null),
+                for (final (month, paid, count, expected, coverage) in const [
+                  ('Jan', 1254.78, 1, 0.0, DividendCoverage.complete),
+                  ('Fev', 0.0, 0, 0.0, DividendCoverage.complete),
+                  ('Mar', 0.0, 2, 0.0, DividendCoverage.complete),
+                  ('Abr', -27.50, 1, 0.0, DividendCoverage.complete),
+                  ('Mai', 0.0, 0, 0.0, DividendCoverage.partial),
+                  ('Jun', 0.0, 0, 85.0, DividendCoverage.unconfirmed),
                 ])
                   Container(
                     width: width,
@@ -90,7 +91,7 @@ class CatalogIncomePreview extends StatelessWidget {
                       receivedCount: count,
                       expectedBrl: expected,
                       expectedCount: expected > 0 ? 1 : 0,
-                      complete: complete,
+                      coverage: coverage,
                       onOpenLedger: () =>
                           _showDestination(context, 'Extrato · $month/2026'),
                     ),

@@ -1,7 +1,14 @@
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+
+import 'market_transport.dart';
 
 @LazySingleton(as: MarketIntelligenceRepository)
 class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
@@ -9,19 +16,96 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
 
   final MarketRemoteDataSource _remoteDataSource;
 
-  @override
-  Future<MacroSnapshotEntity> getMacroSnapshot() =>
-      _remoteDataSource.getMacroSnapshot();
+  Future<Result<T>> _series<T>(
+    MarketRead? read,
+    Future<T> Function(CancelToken?) fetch,
+  ) async {
+    try {
+      return Success(await withMarketRead(read, fetch));
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      // Malformed payloads can also produce a TypeError in a JSON adapter.
+      return const Err(
+        ServerFailure(
+          code: 'market_series_invalid',
+          message: 'Série de mercado indisponível.',
+        ),
+      );
+    }
+  }
 
   @override
-  Future<TreasurySnapshotEntity> getTreasurySnapshot() =>
-      _remoteDataSource.getTreasurySnapshot();
+  Future<Result<MacroSnapshotEntity>> getMacroSnapshot({MarketRead? read}) =>
+      _series(
+        read,
+        (token) => _remoteDataSource.getMacroSnapshot(cancelToken: token),
+      );
 
   @override
-  Future<InvestorFlowEntity> getInvestorFlow(String range) =>
-      _remoteDataSource.getInvestorFlow(range);
+  Future<Result<TreasurySnapshotEntity>> getTreasurySnapshot({
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getTreasurySnapshot(cancelToken: token),
+  );
 
   @override
-  Future<CvmFinancialsEntity?> getCvmFinancials(String ticker) =>
-      _remoteDataSource.getCvmFinancials(ticker);
+  Future<Result<InvestorFlowEntity>> getInvestorFlow(
+    String range, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getInvestorFlow(range, cancelToken: token),
+  );
+
+  @override
+  Future<CvmFinancialsEntity?> getCvmFinancials(
+    String ticker, {
+    MarketRead? read,
+  }) => withMarketRead(
+    read,
+    (token) => _remoteDataSource.getCvmFinancials(ticker, cancelToken: token),
+  );
+
+  @override
+  Stream<Result<CvmFinancialsEntity?>> watchCvmFinancials(
+    String ticker,
+  ) => Stream.multi((sink) async {
+    final token = CancelToken();
+    sink.onCancel = () => token.cancel();
+    try {
+      final data = await _remoteDataSource.getCvmFinancials(
+        ticker,
+        cancelToken: token,
+      );
+      if (token.isCancelled) return;
+      if (data != null && data.ticker != ticker) {
+        sink.add(
+          const Err(
+            ServerFailure(
+              code: 'CVM_TICKER_MISMATCH',
+              message: 'Demonstrativos incompatíveis com o ativo selecionado.',
+            ),
+          ),
+        );
+      } else {
+        sink.add(Success(data));
+      }
+    } catch (_) {
+      if (!token.isCancelled) {
+        sink.add(
+          Err(
+            ServerFailure(
+              code: 'CVM_UNAVAILABLE',
+              message:
+                  'Não foi possível carregar demonstrativos CVM de $ticker.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      sink.close();
+    }
+  });
 }

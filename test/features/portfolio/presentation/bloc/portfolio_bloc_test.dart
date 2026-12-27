@@ -1,18 +1,19 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -241,17 +242,18 @@ void main() {
     blocTest<MarketSearchBloc, MarketSearchState>(
       'debounces query by 350ms and emits search results',
       build: () {
-        when(() => marketRepo.searchSymbols('WEGE')).thenAnswer(
-          (_) async => const Success([
-            MarketSearchItemEntity(
-              symbol: 'WEGE3.SA',
-              displayTicker: 'WEGE3',
-              name: 'WEG S.A.',
-              exchange: 'B3',
-              quoteType: 'EQUITY',
-            ),
-          ]),
-        );
+        when(() => marketRepo.searchSymbols('WEGE', read: any(named: 'read')))
+            .thenAnswer(
+              (_) async => const Success([
+                MarketSearchItemEntity(
+                  symbol: 'WEGE3.SA',
+                  displayTicker: 'WEGE3',
+                  name: 'WEG S.A.',
+                  exchange: 'B3',
+                  quoteType: 'EQUITY',
+                ),
+              ]),
+            );
         return MarketSearchBloc(marketRepo);
       },
       act: (bloc) {
@@ -270,62 +272,76 @@ void main() {
             .having((s) => s.results.length, 'results.length', 1),
       ],
       verify: (_) {
-        verify(() => marketRepo.searchSymbols('WEGE')).called(1);
-        verifyNever(() => marketRepo.searchSymbols('WE'));
+        verify(() => marketRepo.searchSymbols('WEGE', read: any(named: 'read')))
+            .called(1);
+        verifyNever(
+          () => marketRepo.searchSymbols('WE', read: any(named: 'read')),
+        );
       },
     );
   });
 
-  group('DividendsLedgerCubit', () {
-    test('filters ledger synchronously by group and query', () {
-      final cubit = DividendsLedgerCubit(const DividendsAnalyticsService());
-      addTearDown(cubit.close);
-
-      cubit.syncPortfolioData(
-        assets: [sampleAsset],
-        transactions: [
-          PortfolioTransactionEntity(
-            id: 'tx_1',
-            ownerId: 'guest',
-            date: '2026-08-10',
-            group: TransactionGroup.renda,
-            type: TransactionType.jcp,
-            ticker: 'ITUB4',
-            assetClass: AssetClass.acoesBr,
-            totalBrl: 200.0,
-            feesBrl: 0.0,
-            status: 'Confirmado',
-            notes: 'JCP',
-            createdAt: now,
-            updatedAt: now,
-          ),
-          PortfolioTransactionEntity(
-            id: 'tx_2',
-            ownerId: 'guest',
-            date: '2026-08-11',
-            group: TransactionGroup.negociacao,
-            type: TransactionType.compra,
-            ticker: 'WEGE3',
-            assetClass: AssetClass.acoesBr,
-            totalBrl: 500.0,
-            feesBrl: 1.0,
-            status: 'Confirmado',
-            notes: 'Compra',
-            createdAt: now,
-            updatedAt: now,
-          ),
-        ],
-        now: now,
+  group('DividendsLedgerBloc', () {
+    test('filters ledger by group and query', () async {
+      final bloc = DividendsLedgerBloc.withoutMarket(
+        const DividendLedgerService(DividendsAnalyticsService()),
       );
+      addTearDown(bloc.close);
 
-      expect(cubit.state.filteredTransactions.length, 2);
+      bloc.add(
+        DividendPortfolioChanged(
+          PortfolioSnapshot(
+            assets: [sampleAsset],
+            transactions: [
+              PortfolioTransactionEntity(
+                id: 'tx_1',
+                ownerId: 'guest',
+                date: '2026-08-10',
+                group: TransactionGroup.renda,
+                type: TransactionType.jcp,
+                ticker: 'ITUB4',
+                assetClass: AssetClass.acoesBr,
+                totalBrl: 200.0,
+                feesBrl: 0.0,
+                status: 'Confirmado',
+                notes: 'JCP',
+                createdAt: now,
+                updatedAt: now,
+              ),
+              PortfolioTransactionEntity(
+                id: 'tx_2',
+                ownerId: 'guest',
+                date: '2026-08-11',
+                group: TransactionGroup.negociacao,
+                type: TransactionType.compra,
+                ticker: 'WEGE3',
+                assetClass: AssetClass.acoesBr,
+                totalBrl: 500.0,
+                feesBrl: 1.0,
+                status: 'Confirmado',
+                notes: 'Compra',
+                createdAt: now,
+                updatedAt: now,
+              ),
+            ],
+          ),
+          ownerId: 'guest',
+          authenticated: false,
+          asOf: now,
+        ),
+      );
+      await pumpEventQueue();
 
-      cubit.setGroupFilter(TransactionGroup.renda);
-      expect(cubit.state.filteredTransactions.length, 1);
-      expect(cubit.state.filteredTransactions.first.ticker, 'ITUB4');
+      expect(bloc.state.filteredTransactions.length, 2);
 
-      cubit.setSearchQuery('inexistente');
-      expect(cubit.state.filteredTransactions, isEmpty);
+      bloc.add(const DividendGroupChanged(TransactionGroup.renda));
+      await pumpEventQueue();
+      expect(bloc.state.filteredTransactions.length, 1);
+      expect(bloc.state.filteredTransactions.first.ticker, 'ITUB4');
+
+      bloc.add(const DividendSearchChanged('inexistente'));
+      await pumpEventQueue();
+      expect(bloc.state.filteredTransactions, isEmpty);
     });
   });
 }

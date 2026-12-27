@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -8,15 +11,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +26,7 @@ part 'account_portfolio.dart';
 
 enum _AccountTab { preferences, portfolio }
 
-enum _AccountPanel { files, products }
+enum AccountPanel { files, products }
 
 final class AuthControlSheet {
   const AuthControlSheet._();
@@ -47,22 +45,13 @@ final class AuthControlSheet {
     }
   }
 
-  static Future<void> show(BuildContext context) async {
-    final next = await showCntRightDrawer<_AccountPanel>(
-      context: context,
-      title: 'Minha conta',
-      maxWidth: 504,
-      body: const _ControlSheetBody(),
-    );
-    // Open follow-up tools from the caller, after the account route closes.
-    if (!context.mounted || next == null) return;
-    switch (next) {
-      case _AccountPanel.files:
-        await SmartImportExportSheet.show(context);
-      case _AccountPanel.products:
-        await CustomProductsOverlay.show(context);
-    }
-  }
+  static Future<AccountPanel?> show(BuildContext context) =>
+      showCntRightDrawer<AccountPanel>(
+        context: context,
+        title: 'Minha conta',
+        maxWidth: 504,
+        body: const _ControlSheetBody(),
+      );
 }
 
 class _ControlSheetBody extends StatefulWidget {

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/returns_audit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +47,10 @@ void main() {
             theme: dark ? CntTheme.dark() : CntTheme.light(),
             home: Scaffold(
               body: SingleChildScrollView(
-                child: ReturnsAudit(report: report, masked: true),
+                child: ReturnsAudit(
+                  report: decodeReturnReport(report)!,
+                  masked: true,
+                ),
               ),
             ),
           ),

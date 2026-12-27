@@ -74,6 +74,9 @@ final class IncomeMonth extends Equatable {
   List<Object?> get props => [received, expected];
 }
 
+typedef AnnualClassIncome = ({double acoes, double fiis, double stocks});
+typedef IncomeShare = ({AssetClass key, double value, double percentage});
+
 final class DividendsSummaryEntity extends Equatable {
   const DividendsSummaryEntity({
     required this.referenceYear,
@@ -88,11 +91,42 @@ final class DividendsSummaryEntity extends Equatable {
     required this.distributionByClass,
     required this.heatmapRows,
     this.incomeMonths = const {},
+    this.annualByClass = const {},
     this.announcedByMonth = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     this.announcedYearBrl = 0,
     this.compareYear,
     this.availableYears = const [],
   });
+
+  final Map<int, AnnualClassIncome> annualByClass;
+  double get receivedYearBrl =>
+      monthlyComparison.fold<double>(0, (n, m) => n + m.currentYearBrl);
+  double get averagePerMonthBrl => receivedYearBrl / 12;
+  double get averagePerDayBrl =>
+      receivedYearBrl /
+      DateTime.utc(referenceYear + 1)
+          .difference(DateTime.utc(referenceYear))
+          .inDays;
+  int? get bestMonthIndex => monthlyComparison.isEmpty
+      ? null
+      : monthlyComparison
+                .reduce((a, b) => a.currentYearBrl >= b.currentYearBrl ? a : b)
+                .month -
+            1;
+
+  ({double total, List<IncomeShare> entries}) get classShares {
+    final entries =
+        distributionByClass.entries.where((e) => e.value > 0).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+    final total = entries.fold<double>(0, (n, e) => n + e.value);
+    return (
+      total: total,
+      entries: [
+        for (final e in entries)
+          (key: e.key, value: e.value, percentage: 100 * e.value / total),
+      ],
+    );
+  }
 
   final int referenceYear;
   final double total12mBrl;
@@ -132,6 +166,7 @@ final class DividendsSummaryEntity extends Equatable {
   @override
   List<Object?> get props => [
     referenceYear,
+    annualByClass,
     total12mBrl,
     monthlyAverageBrl,
     yoyGrowthPct,
@@ -266,6 +301,7 @@ final class DividendsAnalyticsService {
     final byTicker = <String, double>{};
     final tickerClass = <String, AssetClass>{};
     final byClass = <AssetClass, double>{};
+    final annualByClass = <int, AnnualClassIncome>{};
     final incomeMonths = <(String, int), IncomeMonth>{};
     final heatmapByTicker = <String, List<double>>{};
     final today = DateTime(refNow.year, refNow.month, refNow.day);
@@ -275,7 +311,7 @@ final class DividendsAnalyticsService {
       if (parsed == null) continue;
       final value = tx.totalBrl;
       final txDay = DateTime(parsed.year, parsed.month, parsed.day);
-      final isUpcoming = _isUpcomingIncome(tx, txDay, today);
+      final upcoming = isUpcoming(tx, refNow);
 
       if (parsed.year == currentYear) {
         final key = ((tx.ticker ?? 'OUTROS').toUpperCase(), parsed.month);
@@ -283,15 +319,30 @@ final class DividendsAnalyticsService {
           key,
           () => IncomeMonth(received: [], expected: []),
         );
-        (isUpcoming ? month.expected : month.received).add(tx);
+        (upcoming ? month.expected : month.received).add(tx);
       }
-      if (isUpcoming) {
+      if (upcoming) {
         if (parsed.year == currentYear) {
           announcedByMonth[parsed.month - 1] += value;
         }
         continue;
       }
 
+      final cur =
+          annualByClass[parsed.year] ?? (acoes: 0.0, fiis: 0.0, stocks: 0.0);
+      annualByClass[parsed.year] = switch (tx.assetClass) {
+        AssetClass.acoesBr => (
+          acoes: cur.acoes + value,
+          fiis: cur.fiis,
+          stocks: cur.stocks,
+        ),
+        AssetClass.fiis => (
+          acoes: cur.acoes,
+          fiis: cur.fiis + value,
+          stocks: cur.stocks,
+        ),
+        _ => (acoes: cur.acoes, fiis: cur.fiis, stocks: cur.stocks + value),
+      };
       if (txDay.isAfter(twelveMonthsAgo) && !txDay.isAfter(today)) {
         total12m += value;
       }
@@ -400,8 +451,8 @@ final class DividendsAnalyticsService {
       final total = values.fold<double>(0.0, (s, v) => s + v);
       return DividendHeatmapRow(
         ticker: entry.key,
-        monthlyValues: values,
-        monthlyLevels: levels,
+        monthlyValues: List.unmodifiable(values),
+        monthlyLevels: List.unmodifiable(levels),
         annualTotalBrl: total,
       );
     }).toList()..sort((a, b) => b.annualTotalBrl.compareTo(a.annualTotalBrl));
@@ -414,25 +465,38 @@ final class DividendsAnalyticsService {
       averageDyPct: effectiveWeightedDy,
       averageYocPct: averageYoc,
       projectedAnnualBrl: effectiveProjectedAnnual,
-      monthlyComparison: monthlyComparison,
-      topPayers: payers,
-      distributionByClass: byClass,
-      heatmapRows: heatmapRows,
-      incomeMonths: incomeMonths,
-      announcedByMonth: announcedByMonth,
+      monthlyComparison: List.unmodifiable(monthlyComparison),
+      topPayers: List.unmodifiable(payers),
+      distributionByClass: Map.unmodifiable(byClass),
+      heatmapRows: List.unmodifiable(heatmapRows),
+      annualByClass: Map.unmodifiable(annualByClass),
+      incomeMonths: Map.unmodifiable(
+        incomeMonths.map(
+          (k, m) => MapEntry(
+            k,
+            IncomeMonth(
+              received: List.unmodifiable(m.received),
+              expected: List.unmodifiable(m.expected),
+            ),
+          ),
+        ),
+      ),
+      announcedByMonth: List.unmodifiable(announcedByMonth),
       announcedYearBrl: announcedYearTotal,
       compareYear: previousYear,
-      availableYears: availableYears,
+      availableYears: List.unmodifiable(availableYears),
     );
   }
 
-  static bool _isUpcomingIncome(
-    PortfolioTransactionEntity tx,
-    DateTime txDay,
-    DateTime today,
-  ) {
-    if (tx.status.trim().toLowerCase() == 'a receber') return true;
-    return txDay.isAfter(today);
+  static bool isUpcoming(PortfolioTransactionEntity tx, DateTime now) {
+    final parsed = tx.parsedDate;
+    return tx.status.trim().toLowerCase() == 'a receber' ||
+        (parsed != null &&
+            DateTime.utc(
+              parsed.year,
+              parsed.month,
+              parsed.day,
+            ).isAfter(DateTime.utc(now.year, now.month, now.day)));
   }
 
   /// Synchronously filters ledger transactions by [group] and free-text [query].

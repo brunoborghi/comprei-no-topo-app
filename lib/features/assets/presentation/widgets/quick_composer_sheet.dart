@@ -1,3 +1,9 @@
+import '../../application/prepare_asset_order.dart';
+import '../../domain/services/order_amounts.dart';
+
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
 
 import 'composer_summary.dart';
@@ -13,15 +19,12 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +51,7 @@ class QuickComposerSheet extends StatefulWidget {
     AssetClass? initialAssetClass,
     TransactionType? initialTxType,
   }) async {
-    final portfolio = context.read<PortfolioBloc>();
+    final portfolio = context.read<PortfolioFeed>();
     final owner = portfolio.state.ownerId;
     final authenticated = portfolio.state.isAuthenticated;
     final isMobile =
@@ -112,7 +115,14 @@ class QuickComposerSheet extends StatefulWidget {
   State<QuickComposerSheet> createState() => _QuickComposerSheetState();
 }
 
-class _QuickComposerSheetState extends State<QuickComposerSheet> {
+class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
+  @override
+  void visibilityChanged() {
+    context.read<MarketSearchBloc?>()?.add(
+      MarketSearchVisibilityChanged(screenVisible),
+    );
+  }
+
   bool _isCustomMode = false;
   String? _newPositionTicker;
   AssetClass? _newPositionClass;
@@ -120,21 +130,22 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   late final bool _originAuthenticated;
   String? _attemptId;
   bool _pending = false;
-  bool _reviewing = false;
+  PrepareAssetOrder? _review;
+  bool get _reviewing => _review != null;
   bool _lostContext = false;
   String? _formError;
   bool _showErrors = false;
+  late final _fields = {
+    _tickerCtrl: OrderField.ticker,
+    _qtyCtrl: OrderField.quantity,
+    _unitPriceCtrl: OrderField.price,
+    _institutionCtrl: OrderField.institution,
+    _rateCtrl: OrderField.rate,
+    _totalCtrl: OrderField.total,
+    _feesCtrl: OrderField.fees,
+  };
   late final _fieldFocus = {
-    for (final field in [
-      _tickerCtrl,
-      _qtyCtrl,
-      _unitPriceCtrl,
-      _institutionCtrl,
-      _rateCtrl,
-      _totalCtrl,
-      _feesCtrl,
-    ])
-      field: FocusNode(),
+    for (final field in _fields.keys) field: FocusNode(),
   };
 
   late final TextEditingController _tickerCtrl;
@@ -159,7 +170,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   @override
   void initState() {
     super.initState();
-    final portfolio = context.read<PortfolioBloc>();
+    final portfolio = context.read<PortfolioFeed>();
     _originOwner = portfolio.state.ownerId;
     _originAuthenticated = portfolio.state.isAuthenticated;
     final today = DateTime.now();
@@ -187,7 +198,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     _notesCtrl = TextEditingController();
     _rateCtrl = TextEditingController();
     _institutionCtrl = TextEditingController();
-    final draft = portfolio.recoverableDraft;
+    final draft = context.read<PortfolioEntries>().recoverableDraft;
     if (draft != null &&
         draft.originOwnerId == _originOwner &&
         draft.originAuthenticated == _originAuthenticated &&
@@ -200,10 +211,10 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       _currency = draft.currency;
       _tickerCtrl.text = draft.ticker;
       _nameCtrl.text = draft.assetName;
-      _qtyCtrl.text = draft.quantity.toString();
-      _unitPriceCtrl.text = draft.unitPrice.toString();
-      _totalCtrl.text = draft.totalBrl.toString();
-      _feesCtrl.text = draft.feesBrl.toString();
+      _qtyCtrl.text = OrderAmounts.plain(draft.quantity);
+      _unitPriceCtrl.text = OrderAmounts.plain(draft.unitPrice);
+      _totalCtrl.text = OrderAmounts.plain(draft.totalBrl);
+      _feesCtrl.text = OrderAmounts.plain(draft.feesBrl);
       _dateCtrl.text = draft.date;
       _notesCtrl.text = draft.notes;
       _attemptId = draft.attemptId;
@@ -222,7 +233,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       }
       if (draft.yieldCurve != null) {
         _curveType = draft.yieldCurve!.curveType;
-        _rateCtrl.text = draft.yieldCurve!.rateValue.toString();
+        _rateCtrl.text = OrderAmounts.plain(draft.yieldCurve!.rateValue);
       }
     }
   }
@@ -245,23 +256,35 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     super.dispose();
   }
 
-  static double? _number(String raw, {bool money = false}) {
-    var text = raw.trim();
-    if (RegExp(r'^\d{1,3}(\.\d{3})+,\d+$').hasMatch(text) ||
-        (money && RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(text))) {
-      text = text.replaceAll('.', '');
-    }
-    if (!RegExp(r'^\d+([.,]\d+)?$').hasMatch(text)) return null;
-    final result = double.tryParse(text.replaceAll(',', '.'));
-    return result != null && result.isFinite ? result : null;
-  }
+  PrepareAssetOrder _order({int? revision}) => PrepareAssetOrder(
+    owner: _originOwner,
+    authenticated: _originAuthenticated,
+    revision: revision,
+    date: _dateCtrl.text,
+    ticker: _tickerCtrl.text,
+    name: _nameCtrl.text,
+    type: _txType,
+    assetClass: _assetClass,
+    currency: _currency,
+    quantityText: _qtyCtrl.text,
+    priceText: _unitPriceCtrl.text,
+    totalText: _totalCtrl.text,
+    feesText: _feesCtrl.text,
+    notes: _notesCtrl.text,
+    productId: _selectedCustomProductId,
+    category: _customCategory,
+    institution: _institutionCtrl.text,
+    curveType: _curveType,
+    rateText: _rateCtrl.text,
+  );
 
   void _cancel() {
-    final bloc = context.read<PortfolioBloc>();
+    final feed = context.read<PortfolioFeed>();
+    final entries = context.read<PortfolioEntries>();
     if (_attemptId != null &&
-        bloc.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
-        bloc.recoverableDraft?.attemptId == _attemptId) {
-      bloc.discardDraft(_originOwner);
+        feed.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
+        entries.recoverableDraft?.attemptId == _attemptId) {
+      entries.discardDraft(_originOwner);
     }
     Navigator.of(context).pop();
   }
@@ -290,30 +313,29 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   }
 
   String get _totalLabel {
-    final total = _number(_totalCtrl.text, money: true);
+    final total = (_review ?? _order()).total;
     return total == null ? 'A informar' : CntFormat.brl(total);
   }
 
   Widget _summary() {
-    final usd = _currency == CurrencyCode.usd;
-    final fees = _feesCtrl.text.trim().isEmpty
-        ? 0.0
-        : _number(_feesCtrl.text, money: true);
+    final order = _review ?? _order();
+    final usd = order.currency == CurrencyCode.usd;
+    final fees = order.fees;
     String localized(String raw) {
       final value = raw.trim();
-      if (_number(value) == null) return '';
+      if (OrderAmounts.number(value) == null) return '';
       return value.contains(',') ? value : value.replaceAll('.', ',');
     }
 
-    final price = localized(_unitPriceCtrl.text);
+    final price = localized(order.priceText);
     return ComposerSummary(
-      ticker: _tickerCtrl.text.trim().toUpperCase(),
-      quantity: localized(_qtyCtrl.text),
+      ticker: order.symbol,
+      quantity: localized(order.quantityText),
       unitPrice: price.isEmpty ? '' : '${usd ? 'US\$' : 'R\$'} $price',
       fees: fees == null ? '' : CntFormat.brl(fees),
-      date: CntFormat.dateBr(_dateCtrl.text),
+      date: CntFormat.dateBr(order.date),
       total: _totalLabel,
-      sale: _txType == TransactionType.venda,
+      sale: order.sale,
       usd: usd,
     );
   }
@@ -375,16 +397,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
 
   void _recalcTotal() {
     if (_isCustomMode) return;
-    final qty = _number(_qtyCtrl.text) ?? 0;
-    final price = _number(_unitPriceCtrl.text) ?? 0;
-    if (_currency == CurrencyCode.usd) {
-      _totalCtrl.clear();
-      return;
-    }
-    final total = qty * price;
-    _totalCtrl.text = total > 0 && total.isFinite
-        ? total.toStringAsFixed(2).replaceAll('.', ',')
-        : '';
+    _totalCtrl.text = _order().automaticTotal;
   }
 
   PortfolioAssetEntity? _findMatchingAsset(List<PortfolioAssetEntity> assets) {
@@ -400,7 +413,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final portfolioState = context.watch<PortfolioBloc>().state;
+    final portfolioState = context.watch<PortfolioFeed>().state;
     final sameAccount =
         portfolioState.ownerId == _originOwner &&
         portfolioState.isAuthenticated == _originAuthenticated;
@@ -434,7 +447,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     final customProducts = snapshot.customProducts;
     final matchedAsset = _findMatchingAsset(snapshot.assets);
 
-    return BlocListener<PortfolioBloc, PortfolioState>(
+    return BlocListener<PortfolioFeed, PortfolioView>(
       listenWhen: (previous, current) =>
           _attemptId != null &&
           current.transactionAttemptId == _attemptId &&
@@ -461,7 +474,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
             state.transactionStatus == PortfolioTransactionStatus.uncertain) {
           setState(() {
             _pending = false;
-            _reviewing = false;
+            _review = null;
             _formError = state.transactionError;
           });
         }
@@ -661,11 +674,8 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       onPressed: busy || portfolioState.readInProgress
                           ? null
                           : () {
-                              context.read<PortfolioBloc>().add(
-                                PortfolioSubscriptionRequested(
-                                  ownerId: _originOwner,
-                                  isAuthenticated: _originAuthenticated,
-                                ),
+                              context.read<PortfolioRefresh>().retry(
+                                portfolioState,
                               );
                             },
                       child: const Text('Atualizar extrato para conferência'),
@@ -676,7 +686,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                         ? TextButton(
                             onPressed: busy
                                 ? null
-                                : () => setState(() => _reviewing = false),
+                                : () => setState(() => _review = null),
                             child: const Text('Editar venda'),
                           )
                         : null,
@@ -808,8 +818,9 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       haptic: CntHapticLevel.selection,
                       onTap: () {
                         setState(() {
-                          _unitPriceCtrl.text = matchedAsset.currentPrice
-                              .toStringAsFixed(2);
+                          _unitPriceCtrl.text = OrderAmounts.plain(
+                            matchedAsset.currentPrice,
+                          );
                           _assetClass = matchedAsset.assetClass;
                           _currency = matchedAsset.currency;
                           _recalcTotal();
@@ -1071,7 +1082,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
             for (final qty in const [10, 25, 50, 100])
               CntFilterChip(
                 label: '$qty un',
-                selected: _number(_qtyCtrl.text) == qty,
+                selected: OrderAmounts.number(_qtyCtrl.text) == qty,
                 onTap: () {
                   setState(() {
                     _qtyCtrl.text = '$qty';
@@ -1158,7 +1169,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     _customCategory = match.category;
                     _institutionCtrl.text = match.institution;
                     _curveType = match.curveType;
-                    _rateCtrl.text = match.rateValue.toString();
+                    _rateCtrl.text = OrderAmounts.plain(match.rateValue);
                   }
                 });
               },
@@ -1324,7 +1335,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                 CntFilterChip(
                   label:
                       'R\$ ${CntFormat.decimal(amt.toDouble(), decimals: 0)}',
-                  selected: _number(value.text, money: true) == amt,
+                  selected: OrderAmounts.brl(value.text) == amt,
                   onTap: () {
                     setState(() => _totalCtrl.text = amt.toStringAsFixed(2));
                   },
@@ -1336,74 +1347,54 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     );
   }
 
-  String? _validate(TextEditingController field) {
-    final value = field.text.trim();
-    if (field == _tickerCtrl && value.isEmpty) {
-      return _isCustomMode
-          ? 'Informe o código do produto.'
-          : 'Informe o ticker do ativo.';
-    }
-    if (!_isCustomMode && (field == _qtyCtrl || field == _unitPriceCtrl)) {
-      final trading =
-          _txType == TransactionType.venda || _txType == TransactionType.compra;
-      final number = _number(value);
-      if (trading && (number == null || number <= 0)) {
-        return field == _qtyCtrl
-            ? 'Informe uma quantidade maior que zero.'
-            : 'Informe um preço unitário maior que zero.';
-      }
-      if (field.text.isNotEmpty && number == null) {
-        return field == _qtyCtrl
-            ? 'Confira a quantidade.'
-            : 'Confira o preço unitário.';
-      }
-    }
-    if (field == _totalCtrl && (_number(value, money: true) ?? 0) <= 0) {
-      return 'Informe um total maior que zero. Exemplo: 1.250,50.';
-    }
-    if (field == _feesCtrl &&
-        value.isNotEmpty &&
-        _number(value, money: true) == null) {
-      return 'Confira as taxas. Use zero se não houver cobrança.';
-    }
-    if (_isCustomMode) {
-      if (field == _institutionCtrl &&
-          _selectedCustomProductId == null &&
-          value.isEmpty) {
-        return 'Informe a instituição do produto.';
-      }
-      if (field == _rateCtrl && _number(value) == null) {
-        return 'Informe uma taxa válida para o produto.';
-      }
-    }
-    return null;
-  }
+  String? _validate(TextEditingController field) =>
+      switch (_order().validate(_fields[field]!)) {
+        OrderIssue.missingTicker => 'Informe o ticker do ativo.',
+        OrderIssue.missingProduct => 'Informe o código do produto.',
+        OrderIssue.positiveQuantity => 'Informe uma quantidade maior que zero.',
+        OrderIssue.positivePrice => 'Informe um preço unitário maior que zero.',
+        OrderIssue.invalidQuantity => 'Confira a quantidade.',
+        OrderIssue.invalidPrice => 'Confira o preço unitário.',
+        OrderIssue.invalidTotal =>
+          'Informe um total maior que zero. Exemplo: 1.250,50.',
+        OrderIssue.invalidFees =>
+          'Confira as taxas. Use zero se não houver cobrança.',
+        OrderIssue.missingInstitution => 'Informe a instituição do produto.',
+        OrderIssue.invalidRate => 'Informe uma taxa válida para o produto.',
+        null => null,
+      };
 
   void _reviewSale() {
     if (!_reviewing) _submit(reviewOnly: true);
   }
 
   void _submit({bool reviewOnly = false}) {
-    final bloc = context.read<PortfolioBloc>();
+    final feed = context.read<PortfolioFeed>();
     if (_pending ||
-        bloc.state.ownerId != _originOwner ||
-        bloc.state.transactionStatus == PortfolioTransactionStatus.pending ||
-        bloc.state.transactionStatus == PortfolioTransactionStatus.uncertain ||
-        bloc.state.readFailed ||
-        bloc.state.readInProgress ||
-        bloc.state.isAuthenticated != _originAuthenticated) {
+        feed.state.ownerId != _originOwner ||
+        feed.state.transactionStatus == PortfolioTransactionStatus.pending ||
+        feed.state.transactionStatus == PortfolioTransactionStatus.uncertain ||
+        feed.state.readFailed ||
+        feed.state.readInProgress ||
+        feed.state.isAuthenticated != _originAuthenticated) {
       return;
     }
-    final ticker = _tickerCtrl.text.trim().toUpperCase();
-    final qty = _number(_qtyCtrl.text) ?? 0;
-    final unitPrice = _number(_unitPriceCtrl.text) ?? 0;
-    final total = _number(_totalCtrl.text, money: true) ?? 0;
-    final fees = _feesCtrl.text.trim().isEmpty
-        ? 0.0
-        : _number(_feesCtrl.text, money: true);
-    final rate = _number(_rateCtrl.text) ?? double.nan;
-    final invalid = _fieldFocus.keys
-        .where((field) => _validate(field) != null)
+    final revision = feed.state.snapshot.revision;
+    // The previous confirmation button may still receive a second tap
+    // before the editor has been rebuilt after a revision change.
+    if (!reviewOnly && _txType == TransactionType.venda && _review == null) {
+      return;
+    }
+    final order = _review ?? _order(revision: revision);
+    if (order.revision != revision) {
+      setState(() {
+        _review = null;
+        _formError = 'A carteira mudou. Revise a venda novamente.';
+      });
+      return;
+    }
+    final invalid = _fields.keys
+        .where((field) => order.validate(_fields[field]!) != null)
         .firstOrNull;
     if (invalid != null) {
       CntHaptics.heavy();
@@ -1414,91 +1405,31 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       focusInvalidField(_fieldFocus[invalid]!);
       return;
     }
+    FocusScope.of(context).unfocus();
     if (reviewOnly) {
-      FocusScope.of(context).unfocus();
       setState(() {
         _formError = null;
-        _reviewing = true;
+        _review = order;
       });
       return;
     }
     CntHaptics.medium();
-
-    YieldCurveConfig? yieldCurve;
-    String? customProductId = _selectedCustomProductId;
-    CustomProductEntity? newProduct;
-
-    if (_isCustomMode) {
-      yieldCurve = YieldCurveConfig(curveType: _curveType, rateValue: rate);
-      if (customProductId == null) {
-        final now = DateTime.now().toUtc();
-        customProductId = _newProductId ??=
-            'prod_${now.microsecondsSinceEpoch}';
-        newProduct = CustomProductEntity(
-          id: customProductId,
-          ownerId: bloc.state.ownerId,
-          code: ticker,
-          name: _nameCtrl.text.trim().isEmpty ? ticker : _nameCtrl.text.trim(),
-          category: _customCategory,
-          institution: _institutionCtrl.text.trim().isEmpty
-              ? 'Instituição financeira'
-              : _institutionCtrl.text.trim(),
-          curveType: _curveType,
-          rateValue: rate,
-          notes: _notesCtrl.text.trim(),
-          createdAt: now,
-          updatedAt: now,
-        );
-      }
-    }
-
-    FocusScope.of(context).unfocus();
-    final targetClass = _isCustomMode
-        ? AssetClass.previdenciaOutros
-        : _assetClass;
-    final opensPosition =
-        _isCustomMode ||
-        _txType == TransactionType.compra ||
-        _txType == TransactionType.aporte;
-    final existed = bloc.state.snapshot.assets.any(
-      (asset) =>
-          asset.ticker.toUpperCase() == ticker.toUpperCase() &&
-          asset.assetClass == targetClass &&
-          asset.quantity > 0,
+    final entries = context.read<PortfolioEntries>();
+    final draft = order.confirm(
+      attemptId: entries.newAttemptId(),
+      now: DateTime.now().toUtc(),
+      pendingProductId: _newProductId,
     );
-    _newPositionTicker = opensPosition && !existed
-        ? ticker.toUpperCase()
+    _newProductId = draft.newCustomProduct?.id;
+    _newPositionTicker = order.opensPosition(feed.state.snapshot.assets)
+        ? draft.ticker
         : null;
-    _newPositionClass = targetClass;
-    final attemptId = bloc.newAttemptId();
+    _newPositionClass = draft.assetClass;
     setState(() {
-      _attemptId = attemptId;
+      _attemptId = draft.attemptId;
       _pending = true;
       _formError = null;
     });
-    bloc.add(
-      PortfolioTransactionRecorded(
-        attemptId: attemptId,
-        originOwnerId: _originOwner,
-        originAuthenticated: _originAuthenticated,
-        newCustomProduct: newProduct,
-        date: _dateCtrl.text.trim(),
-        type: _isCustomMode ? TransactionType.aporte : _txType,
-        ticker: ticker,
-        assetName: _nameCtrl.text.trim().isEmpty
-            ? ticker
-            : _nameCtrl.text.trim(),
-        assetClass: _isCustomMode ? AssetClass.previdenciaOutros : _assetClass,
-        sector: _isCustomMode ? 'Previdência Privada' : 'Geral',
-        currency: _isCustomMode ? CurrencyCode.brl : _currency,
-        quantity: _isCustomMode ? 1.0 : qty,
-        unitPrice: _isCustomMode ? total : unitPrice,
-        totalBrl: total,
-        feesBrl: fees!,
-        notes: _notesCtrl.text.trim(),
-        customProductId: customProductId,
-        yieldCurve: yieldCurve,
-      ),
-    );
+    entries.record(draft);
   }
 }

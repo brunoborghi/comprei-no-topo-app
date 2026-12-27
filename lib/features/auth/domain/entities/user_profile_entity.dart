@@ -1,4 +1,7 @@
+import 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
 import 'package:equatable/equatable.dart';
+
+export 'package:comprei_no_topo_app/core/preferences/app_density_preference.dart';
 
 /// Theme preference enum matching `openspec/contracts/firestore-contract.json`.
 enum AppThemePreference {
@@ -10,21 +13,6 @@ enum AppThemePreference {
 
   static AppThemePreference fromContract(String? raw) {
     return raw == 'light' ? AppThemePreference.light : AppThemePreference.dark;
-  }
-}
-
-/// Density preference enum matching `openspec/contracts/firestore-contract.json`.
-enum AppDensityPreference {
-  confortavel('confortavel'),
-  compacta('compacta');
-
-  const AppDensityPreference(this.value);
-  final String value;
-
-  static AppDensityPreference fromContract(String? raw) {
-    return raw == 'compacta'
-        ? AppDensityPreference.compacta
-        : AppDensityPreference.confortavel;
   }
 }
 

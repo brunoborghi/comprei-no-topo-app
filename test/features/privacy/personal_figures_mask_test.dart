@@ -1,17 +1,18 @@
-import '../tax_response.dart';
-
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -22,29 +23,18 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_cerrado_notes_repository.dart';
+import '../tax_response.dart';
+
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
-
-class _FakeNotesRepository implements CerradoNotesRepository {
-  @override
-  Map<String, int> readLocalNotes({required String ownerId}) => {};
-
-  @override
-  Future<Result<Map<String, int>>> saveNotes({
-    required String ownerId,
-    required bool isAuthenticated,
-    required Map<String, int> notes,
-  }) async => Success(notes);
-}
 
 void main() {
   final now = DateTime.utc(2026, 12, 18);
@@ -73,8 +63,12 @@ void main() {
   }
 
   Future<PrivacyCubit> maskedPrivacy() async {
-    SharedPreferences.setMockInitialValues({PrivacyCubit.storageKey: true});
-    final prefs = await SharedPreferences.getInstance();
+    SharedPreferences.setMockInitialValues({
+      'comprei_no_topo_privacy_masked': true,
+    });
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     return PrivacyCubit(prefs);
   }
 
@@ -108,7 +102,7 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: bloc),
+            AppPortfolioScope.value(value: bloc),
             BlocProvider<PrivacyCubit>.value(value: privacy),
           ],
           child: MaterialApp(
@@ -125,7 +119,7 @@ void main() {
                   ),
                   OperationalTriad(
                     summary: summary,
-                    alerts: const [],
+                    activeAlertTickers: const [],
                     isWide: true,
                   ),
                   const SizedBox(height: 800, child: AssetsPage()),
@@ -199,11 +193,13 @@ void main() {
     );
     final bloc = portfolioBloc(snapshot);
 
-    if (getIt.isRegistered<DividendsLedgerCubit>()) {
-      await getIt.unregister<DividendsLedgerCubit>();
+    if (getIt.isRegistered<DividendsLedgerBloc>()) {
+      await getIt.unregister<DividendsLedgerBloc>();
     }
-    getIt.registerFactory<DividendsLedgerCubit>(
-      () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+    getIt.registerFactory<DividendsLedgerBloc>(
+      () => DividendsLedgerBloc.withoutMarket(
+        const DividendLedgerService(DividendsAnalyticsService()),
+      ),
     );
     if (getIt.isRegistered<FireProjectionService>()) {
       await getIt.unregister<FireProjectionService>();
@@ -217,22 +213,24 @@ void main() {
     getIt.registerFactory<FireSimulatorCubit>(
       () => FireSimulatorCubit(getIt<FireProjectionService>()),
     );
-    if (getIt.isRegistered<TaxReportCubit>()) {
-      await getIt.unregister<TaxReportCubit>();
+    if (getIt.isRegistered<TaxReportBloc>()) {
+      await getIt.unregister<TaxReportBloc>();
     }
-    getIt.registerFactory<TaxReportCubit>(() => taxResponse());
-    if (getIt.isRegistered<RiskCerradoCubit>()) {
-      await getIt.unregister<RiskCerradoCubit>();
+    getIt.registerFactory<TaxReportBloc>(() => taxResponse());
+    if (getIt.isRegistered<RiskCerradoBloc>()) {
+      await getIt.unregister<RiskCerradoBloc>();
     }
-    getIt.registerFactory<RiskCerradoCubit>(
-      () =>
-          RiskCerradoCubit(const RiskCerradoService(), _FakeNotesRepository()),
+    getIt.registerFactory<RiskCerradoBloc>(
+      () => RiskCerradoBloc(
+        const RiskCerradoService(),
+        FakeCerradoNotesRepository(),
+      ),
     );
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -255,7 +253,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -274,7 +272,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -283,7 +281,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bens e Direitos'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Dados ocultos'), findsOneWidget);
@@ -295,12 +293,12 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: RiskCerradoPage()),
+          home: const Scaffold(body: AppRiskCerradoPage()),
         ),
       ),
     );

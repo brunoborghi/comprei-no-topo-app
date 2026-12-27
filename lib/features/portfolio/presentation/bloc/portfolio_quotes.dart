@@ -1,5 +1,5 @@
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -87,12 +87,16 @@ final class PortfolioQuotes {
       knownListedTickers.addAll(listedSet);
       if (fresh.isNotEmpty) {
         hydrating = {...hydrating, ...fresh};
-        session.add(PortfolioListedAssetsHydrationRequested(fresh));
+        session.add(
+          PortfolioListedAssetsHydrationRequested(fresh, epoch: session.epoch),
+        );
       }
     }
 
     return hydrating;
   }
+
+  int? _refreshingEpoch;
 
   Future<void> refresh(
     PortfolioLiveQuotesRequested event,
@@ -105,6 +109,16 @@ final class PortfolioQuotes {
       return;
     }
     final epoch = session.epoch;
+    if (_refreshingEpoch == epoch || session.isClosed()) return;
+    _refreshingEpoch = epoch;
+    try {
+      await _refresh(epoch, emit);
+    } finally {
+      if (_refreshingEpoch == epoch) _refreshingEpoch = null;
+    }
+  }
+
+  Future<void> _refresh(int epoch, Emitter<PortfolioState> emit) async {
     emit(
       session.state.copyWith(
         status: session.state.summary != null
@@ -139,6 +153,7 @@ final class PortfolioQuotes {
       final end = (i + _quoteChunkSize).clamp(0, requestTickers.length);
       final chunk = requestTickers.sublist(i, end);
       final result = await _marketQuotesRepository.fetchQuotes(chunk);
+      if (epoch != session.epoch || session.isClosed() || emit.isDone) return;
       result.fold(
         onSuccess: (batch) {
           anySuccess = true;
@@ -178,6 +193,11 @@ final class PortfolioQuotes {
     Emitter<PortfolioState> emit,
   ) async {
     final epoch = session.epoch;
+    if (session.isClosed() ||
+        emit.isDone ||
+        (event.epoch != null && event.epoch != epoch)) {
+      return;
+    }
     final tickers = event.tickers
         .map((t) => t.trim().toUpperCase())
         .where((t) => t.isNotEmpty)
@@ -255,7 +275,7 @@ final class PortfolioQuotes {
         onFailure: (_) {},
       );
     }
-    await _marketQuotesRepository.fetchCorporateEvents(tickers);
+    final events = await _marketQuotesRepository.fetchCorporateEvents(tickers);
 
     if (epoch != session.epoch || emit.isDone) return;
     final remaining = {...session.state.hydratingTickers}
@@ -263,6 +283,21 @@ final class PortfolioQuotes {
         (ticker) => tickers.contains(ticker) && (quotesLanded || profileLanded),
       );
     emit(session.state.copyWith(hydratingTickers: remaining));
+    final snapshot = session.state.snapshot;
+    final batch = events.dataOrNull;
+    final current =
+        session.state.isAuthenticated &&
+        snapshot.revision != null &&
+        snapshot.projectionRevision == snapshot.revision;
+    // A confirmed projection and a complete, empty event response need no
+    // financial command or second full read. Keep the legacy recovery path.
+    if (current &&
+        batch != null &&
+        batch.tickersCount == tickers.length &&
+        batch.totalEvents == 0 &&
+        batch.eventsByTicker.values.every((events) => events.isEmpty)) {
+      return;
+    }
     session.add(const PortfolioReconcileRequested(silent: true));
   }
 

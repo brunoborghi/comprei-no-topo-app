@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/stock_income_card.dart';
@@ -34,7 +35,7 @@ void main() {
     'status': 'estimated',
     'estimatedGross': 2,
   };
-  final data = {
+  final raw = {
     'managementOnly': true,
     'stockPayments': [
       p,
@@ -48,6 +49,7 @@ void main() {
       {...e, 'status': 'position_review'},
     ],
   };
+  final data = decodeIncomeEvidence(raw);
   test('reference stays unique and feeds the year of payment', () {
     final rows = withStockPayments([trade], data, null, now);
     expect(rows, hasLength(2));
@@ -64,11 +66,11 @@ void main() {
       withStockPayments(
         [trade],
         data,
-        {
+        decodeIncomeBook({
           'rights': [
             {'ticker': 'XYZ', 'paymentDate': day, 'status': 'ignored'},
           ],
-        },
+        }),
         now,
       ),
       [trade],
@@ -79,14 +81,16 @@ void main() {
     expect(stockGross(data, 2026, now).single.usd, 2);
     expect(stockGross(data, 2026, now).single.brl, isNull);
     final gross = {
-      ...data,
+      ...raw,
       'stockPayments': [],
       'contributions': [
         {'ticker': 'XYZ', 'pay': day, 'fxRate': 5},
       ],
     };
-    expect(stockGross(gross, 2026, now).single.brl, 10);
-    expect(withStockPayments([trade], gross, null, now), [trade]);
+    expect(stockGross(decodeIncomeEvidence(gross), 2026, now).single.brl, 10);
+    expect(withStockPayments([trade], decodeIncomeEvidence(gross), null, now), [
+      trade,
+    ]);
   });
 
   testWidgets('annual card separates receipts and gross and honors privacy', (
@@ -100,9 +104,7 @@ void main() {
           child: SizedBox(
             width: 320,
             child: StockIncomeCard(
-              ledger: rows,
-              year: 2026,
-              data: data,
+              summary: StockIncomeSummary.calculate(rows, data, 2026, now),
               masked: masked,
             ),
           ),

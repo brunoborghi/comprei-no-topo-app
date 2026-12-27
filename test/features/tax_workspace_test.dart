@@ -1,13 +1,17 @@
+import 'tax_response.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/tax_report_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_document.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_draft.dart';
@@ -72,6 +76,8 @@ TaxData sample() {
     'asOf': '2025-12-31',
     'notice': 'Revisão necessária. Use os informes oficiais.',
     'reconciliationTemplate': jsonEncode({
+      'year': 2025,
+      'revision': 7,
       'entries': [
         {
           'ticker': 'ABCD3',
@@ -188,15 +194,17 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       SharedPreferences.setMockInitialValues({});
-      final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
       final portfolio = _Portfolio();
       when(() => portfolio.state).thenReturn(const PortfolioState());
       when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
-      getIt.registerFactory<TaxReportCubit>(
-        () => TaxReportCubit.withReader(
-          (_) async => sample(),
-          null,
-          (input) async {
+      getIt.registerFactory<TaxReportBloc>(
+        () => taxBloc((request) async {
+          if (request.method == 'GET') return sample();
+          final input = request.data as TaxData;
+          if (request.path.endsWith('/scenario')) {
             expect(input['month'], 1);
             expect(input['category'], 'stock');
             return {
@@ -208,16 +216,14 @@ void main() {
               'ratePercent': 15,
               'estimatedBeforeCredits': 0,
             };
-          },
-          (input) async {
-            expect(input['revision'], 7);
-            expect(input['inputs']['receipts'].single['common'], 0.57);
-            expect(input['inputs']['openings'].single['loss'], 123.45);
-            return sample();
-          },
-        ),
+          }
+          expect(input['revision'], 7);
+          expect(input['inputs']['receipts'].single['common'], 0.57);
+          expect(input['inputs']['openings'].single['loss'], 123.45);
+          return sample();
+        }),
       );
-      addTearDown(() => getIt.unregister<TaxReportCubit>());
+      addTearDown(() => getIt.unregister<TaxReportBloc>());
       const save = String.fromEnvironment('TAX_PREVIEW');
       if (save.isNotEmpty) {
         await tester.runAsync(() async {
@@ -246,7 +252,7 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            AppPortfolioScope.value(value: portfolio),
             BlocProvider<PrivacyCubit>.value(value: privacy),
           ],
           child: RepaintBoundary(

@@ -1,5 +1,5 @@
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -159,6 +159,7 @@ void main() {
       when(
         () => dio.get<Map<String, dynamic>>(
           '/api/v1/portfolio',
+          queryParameters: const {'includeIncomeEvidence': true},
           options: any(named: 'options'),
         ),
       ).thenAnswer(

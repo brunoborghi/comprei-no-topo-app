@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+
 import '../widgets/quick_composer_sheet.dart';
 
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
@@ -8,9 +11,9 @@ import '../widgets/asset_class_row.dart';
 import '../widgets/asset_perspectives.dart';
 import '../../domain/services/position_insights.dart';
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_read_status.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -25,8 +28,6 @@ import '../widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -155,7 +156,7 @@ class _AssetsPageState extends State<AssetsPage> {
   String _query = "";
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<PortfolioBloc, PortfolioState>(
+    return BlocBuilder<PortfolioFeed, PortfolioView>(
       builder: (context, state) {
         final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
         final allAssets = state.snapshot.assets;
@@ -268,7 +269,7 @@ class _AssetsPageState extends State<AssetsPage> {
     required bool isMasked,
     required Set<String> hydratingTickers,
     required bool walletEmpty,
-    required PortfolioState readState,
+    required PortfolioView readState,
   }) {
     final c = context.cnt;
     final loading = walletEmpty && readState.pending && !readState.unavailable;
@@ -614,7 +615,7 @@ class _AssetsPageState extends State<AssetsPage> {
 
   Widget _classHeader({
     required AssetClassGroupSummary group,
-    required PortfolioState readState,
+    required PortfolioView readState,
     required VoidCallback onToggle,
     required bool expanded,
     required bool isMasked,
@@ -623,17 +624,10 @@ class _AssetsPageState extends State<AssetsPage> {
     double? classReturn = group.profitabilityPct;
     if (report != null) {
       classReturn = null;
-      for (final series
-          in (report['classes'] as List? ?? []).whereType<Map>()) {
-        if (series['key'] != group.assetClass.label) continue;
-        final points = series['points'] as List;
-        if (points.isEmpty) continue;
-        final last = points.last as Map;
-        if (report['through'].toString().startsWith(
-          last['input']['month'].toString(),
-        )) {
-          classReturn = (last['linkedPct'] as num?)?.toDouble();
-        }
+      for (final series in report.classes) {
+        if (series.key != group.assetClass.label) continue;
+        final last = series.latestAt(report.through);
+        if (last != null) classReturn = last.linkedPct;
       }
     }
     return AssetClassRow(

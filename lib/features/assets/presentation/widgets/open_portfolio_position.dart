@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/entities/reference_securities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -44,7 +44,7 @@ Future<void> openPortfolioPosition(
 }
 
 PortfolioAssetEntity marketReferenceAsset(String ticker, {double? price}) {
-  final catalogMatch = ExploreCatalogService.catalog
+  final catalogMatch = referenceSecurities
       .where((s) => s.ticker.toUpperCase() == ticker.toUpperCase())
       .firstOrNull;
   final now = DateTime.now().toUtc();

@@ -1,4 +1,4 @@
-import 'dart:async';
+import '../../domain/services/dividend_ledger_service.dart';
 
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -14,6 +14,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,37 +29,24 @@ String statementCount(int count, String singular, String plural) =>
 class StatementSummary extends StatelessWidget {
   const StatementSummary({
     super.key,
-    required this.items,
+    required this.summary,
     required this.payerOnly,
-    required this.isUpcoming,
     required this.loading,
   });
-
-  final List<PortfolioTransactionEntity> items;
+  final StatementTotals summary;
   final bool payerOnly, loading;
-  final bool Function(PortfolioTransactionEntity) isUpcoming;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final totals = <TransactionType, double>{};
-    final counts = <TransactionType, int>{};
-    var received = 0.0, expected = 0.0;
-    var payments = 0, forecasts = 0;
-    for (final tx in items) {
-      totals[tx.type] = (totals[tx.type] ?? 0) + tx.totalBrl;
-      counts[tx.type] = (counts[tx.type] ?? 0) + 1;
-      if (tx.type.isIncome || tx.group == TransactionGroup.renda) {
-        if (isUpcoming(tx)) {
-          expected += tx.totalBrl;
-          forecasts++;
-        } else {
-          received += tx.totalBrl;
-          payments++;
-        }
-      }
-    }
-
+    final StatementTotals(
+      :totals,
+      :counts,
+      :received,
+      :expected,
+      :payments,
+      :forecasts,
+    ) = summary;
     String count(TransactionType type, String one, String many) =>
         statementCount(counts[type] ?? 0, one, many);
     Widget metric(
@@ -176,18 +164,10 @@ class StatementFilters extends StatefulWidget {
   State<StatementFilters> createState() => _StatementFiltersState();
 }
 
-class _StatementFiltersState extends State<StatementFilters> {
-  Timer? _pending;
-
+class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
   void _submit() {
-    _pending?.cancel();
+    cancelFilter();
     widget.onSearch(widget.controller.text.trim());
-  }
-
-  @override
-  void dispose() {
-    _pending?.cancel();
-    super.dispose();
   }
 
   @override
@@ -204,11 +184,11 @@ class _StatementFiltersState extends State<StatementFilters> {
           style: context.cntText.body,
           onSubmitted: (_) => _submit(),
           onChanged: (text) {
-            _pending?.cancel();
+            cancelFilter();
             if (text.trim().isEmpty) {
               _submit();
             } else {
-              _pending = Timer(const Duration(milliseconds: 300), _submit);
+              debounceFilter(const Duration(milliseconds: 300), _submit);
             }
           },
           decoration: cntSearchDecoration(
@@ -242,7 +222,7 @@ class _StatementFiltersState extends State<StatementFilters> {
             for (final item in TransactionGroup.values) item: item.label,
           },
           onSelected: (group) {
-            if (_pending?.isActive == true) _submit();
+            if (filterPending) _submit();
             widget.onGroup(group);
           },
         ),

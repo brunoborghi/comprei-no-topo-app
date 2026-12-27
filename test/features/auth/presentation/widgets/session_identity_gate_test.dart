@@ -1,16 +1,18 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
@@ -77,7 +79,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
 
     final profile = UserProfileEntity(
       ownerId: 'uid_42',
@@ -115,7 +119,7 @@ void main() {
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
           BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MaterialApp(
@@ -125,7 +129,7 @@ void main() {
               body: Column(
                 children: [
                   TextButton(
-                    onPressed: () => AuthControlSheet.show(context),
+                    onPressed: () => showAccountTools(context),
                     child: const Text('Abrir conta'),
                   ),
                   TextButton(

@@ -1,4 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -45,12 +47,12 @@ final class AiMarketBriefingRequested extends AiAnalystEvent {
 
   @override
   List<Object?> get props => [
-        portfolioTickers,
-        allocationSummary,
-        headlines,
-        focus,
-        forceRefresh,
-      ];
+    portfolioTickers,
+    allocationSummary,
+    headlines,
+    focus,
+    forceRefresh,
+  ];
 }
 
 enum AiLoadStatus { idle, loading, ready, failure }
@@ -67,19 +69,19 @@ final class AiAnalystState extends Equatable {
 
   final AiLoadStatus assetStatus;
   final AiAssetAnalysisEntity? assetAnalysis;
-  final String? assetError;
+  final Failure? assetError;
   final AiLoadStatus briefingStatus;
   final AiMarketBriefingEntity? briefing;
-  final String? briefingError;
+  final Failure? briefingError;
 
   AiAnalystState copyWith({
     AiLoadStatus? assetStatus,
     AiAssetAnalysisEntity? assetAnalysis,
-    String? assetError,
+    Failure? assetError,
     bool clearAssetError = false,
     AiLoadStatus? briefingStatus,
     AiMarketBriefingEntity? briefing,
-    String? briefingError,
+    Failure? briefingError,
     bool clearBriefingError = false,
   }) {
     return AiAnalystState(
@@ -92,20 +94,21 @@ final class AiAnalystState extends Equatable {
       briefing: briefingStatus == AiLoadStatus.loading
           ? null
           : briefing ?? this.briefing,
-      briefingError:
-          clearBriefingError ? null : (briefingError ?? this.briefingError),
+      briefingError: clearBriefingError
+          ? null
+          : (briefingError ?? this.briefingError),
     );
   }
 
   @override
   List<Object?> get props => [
-        assetStatus,
-        assetAnalysis,
-        assetError,
-        briefingStatus,
-        briefing,
-        briefingError,
-      ];
+    assetStatus,
+    assetAnalysis,
+    assetError,
+    briefingStatus,
+    briefing,
+    briefingError,
+  ];
 }
 
 @injectable
@@ -122,25 +125,34 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
   }
 
   final AiImportExportRepository _repository;
+  CancellationSignal? _asset, _briefing;
+
+  @override
+  Future<void> close() {
+    _asset?.cancel();
+    _briefing?.cancel();
+    return super.close();
+  }
 
   Future<void> _onAssetAnalysisRequested(
     AiAssetAnalysisRequested event,
     Emitter<AiAnalystState> emit,
   ) async {
     emit(
-      state.copyWith(
-        assetStatus: AiLoadStatus.loading,
-        clearAssetError: true,
-      ),
+      state.copyWith(assetStatus: AiLoadStatus.loading, clearAssetError: true),
     );
 
+    if (isClosed) return;
+    _asset?.cancel();
+    final signal = _asset = CancellationSignal();
     final result = await _repository.analyzeAsset(
+      cancellation: signal,
       asset: event.asset,
       valuation: event.valuation,
       forceRefresh: event.forceRefresh,
     );
 
-    if (isClosed || emit.isDone) return;
+    if (signal.cancelled || isClosed || emit.isDone) return;
     result.fold(
       onSuccess: (analysis) => emit(
         state.copyWith(
@@ -150,10 +162,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
         ),
       ),
       onFailure: (failure) => emit(
-        state.copyWith(
-          assetStatus: AiLoadStatus.failure,
-          assetError: failure.message,
-        ),
+        state.copyWith(assetStatus: AiLoadStatus.failure, assetError: failure),
       ),
     );
   }
@@ -169,7 +178,11 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       ),
     );
 
+    if (isClosed) return;
+    _briefing?.cancel();
+    final signal = _briefing = CancellationSignal();
     final result = await _repository.generateMarketBriefing(
+      cancellation: signal,
       portfolioTickers: event.portfolioTickers,
       allocationSummary: event.allocationSummary,
       headlines: event.headlines,
@@ -177,7 +190,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       forceRefresh: event.forceRefresh,
     );
 
-    if (isClosed || emit.isDone) return;
+    if (signal.cancelled || isClosed || emit.isDone) return;
     result.fold(
       onSuccess: (briefing) => emit(
         state.copyWith(
@@ -189,7 +202,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
       onFailure: (failure) => emit(
         state.copyWith(
           briefingStatus: AiLoadStatus.failure,
-          briefingError: failure.message,
+          briefingError: failure,
         ),
       ),
     );

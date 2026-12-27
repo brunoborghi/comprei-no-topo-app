@@ -1,6 +1,6 @@
 part of 'auth_account_button.dart';
 
-extension on PortfolioState {
+extension on PortfolioView {
   bool get _waiting =>
       readInProgress ||
       status == PortfolioLoadStatus.loading ||
@@ -33,7 +33,7 @@ class _ConnectionStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final health = context.select((ApiHealthCubit cubit) => cubit.state.status);
     final offline = health == HealthLoadStatus.offline;
-    final portfolio = context.select((PortfolioBloc bloc) {
+    final portfolio = context.select((PortfolioFeed bloc) {
       final state = bloc.state;
       final matches = state._belongsTo(ownerId);
       return (
@@ -118,12 +118,12 @@ class _ConnectionStatus extends StatelessWidget {
                 ),
                 if (portfolio.failed)
                   TextButton(
-                    onPressed: () => context.read<PortfolioBloc>().add(
-                      PortfolioSubscriptionRequested(
-                        ownerId: ownerId!,
-                        isAuthenticated: true,
-                      ),
-                    ),
+                    onPressed: () {
+                      final origin = context.read<PortfolioFeed>().state;
+                      if (origin._belongsTo(ownerId)) {
+                        context.read<PortfolioRefresh>().retry(origin);
+                      }
+                    },
                     child: const Text('Tentar carregar novamente'),
                   ),
               ],
@@ -162,7 +162,7 @@ class _PortfolioTools extends StatelessWidget {
     final c = context.cnt;
     final profile = auth.session.profile;
     final connected = auth.isAuthenticated && !auth.isForbidden;
-    final (blocked, quotes) = context.select((PortfolioBloc bloc) {
+    final (blocked, quotes) = context.select((PortfolioFeed bloc) {
       final state = bloc.state;
       final matches = connected && state._belongsTo(profile.ownerId);
       return (
@@ -173,7 +173,7 @@ class _PortfolioTools extends StatelessWidget {
         matches ? state.lastQuotesUpdatedAt : null,
       );
     });
-    final bloc = context.read<PortfolioBloc>();
+    final origin = context.read<PortfolioFeed>().state;
     final navigator = Navigator.of(context);
     final divider = Divider(
       height: 1,
@@ -188,7 +188,7 @@ class _PortfolioTools extends StatelessWidget {
           icon: LucideIcons.fileSpreadsheet,
           label: 'Importar e exportar',
           hint: 'Planilhas, CSV e backups em JSON',
-          onTap: blocked ? null : () => navigator.pop(_AccountPanel.files),
+          onTap: blocked ? null : () => navigator.pop(AccountPanel.files),
           opensPanel: true,
         ),
         divider,
@@ -196,7 +196,7 @@ class _PortfolioTools extends StatelessWidget {
           icon: LucideIcons.landmark,
           label: 'Outros ativos',
           hint: 'Previdência, renda fixa e produtos personalizados',
-          onTap: blocked ? null : () => navigator.pop(_AccountPanel.products),
+          onTap: blocked ? null : () => navigator.pop(AccountPanel.products),
           opensPanel: true,
         ),
         divider,
@@ -209,7 +209,7 @@ class _PortfolioTools extends StatelessWidget {
           onTap: blocked
               ? null
               : () {
-                  bloc.add(const PortfolioLiveQuotesRequested());
+                  context.read<PortfolioRefresh>().requestQuotes();
                   navigator.pop();
                 },
         ),
@@ -222,7 +222,7 @@ class _PortfolioTools extends StatelessWidget {
           onTap: blocked
               ? null
               : () {
-                  bloc.add(const PortfolioReconcileRequested());
+                  context.read<PortfolioMaintenance>().reconcile(origin);
                   navigator.pop();
                 },
         ),
@@ -369,7 +369,7 @@ class _SyncReadings extends StatelessWidget {
   final AuthState auth;
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PortfolioBloc>().state;
+    final state = context.watch<PortfolioFeed>().state;
     final data = state.snapshot;
     final t = context.cntText;
     Widget line(String label, String value) => _StatusLine(

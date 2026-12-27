@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -50,7 +51,7 @@ void main() {
       if (equity) tx('buy', trade: true, asset: AssetClass.acoesBr) else buy,
       ...entries,
     ],
-    {
+    decodeIncomeEvidence({
       'managementOnly': true,
       'paymentHistory': {
         'symbols': ['XYZ11'],
@@ -58,7 +59,7 @@ void main() {
         'through': '2026-06-30',
         'days': days,
       },
-    },
+    }),
     null,
     now,
     truncatedAt: cutoff,

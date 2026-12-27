@@ -1,5 +1,5 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -5,6 +5,11 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A later read must never rebase a previously reviewed transaction.
+final class StaleOrderRevision implements Exception {
+  const StaleOrderRevision();
+}
+
 /// One outstanding financial write per account. Never store the request body.
 final class PortfolioOperations {
   PortfolioOperations(this._dio);
@@ -14,6 +19,17 @@ final class PortfolioOperations {
   final _revisions = <String, int>{};
   final _awaitingRead = <String, int>{};
   final _targetRevisions = <String, int>{};
+  final _writeEpochs = <String, int>{};
+
+  (int?, int?, int?, int) readStamp(String owner) => (
+    _revisions[owner],
+    _targetRevisions[owner],
+    _awaitingRead[owner],
+    _writeEpochs[owner] ?? 0,
+  );
+
+  void _advance(String owner) =>
+      _writeEpochs[owner] = (_writeEpochs[owner] ?? 0) + 1;
 
   /// Transfers and batches have their own receipts and revisions. They must
   /// still fence new commands until a fresh full book is available.
@@ -54,12 +70,17 @@ final class PortfolioOperations {
     String action,
     Future<Response<Map<String, dynamic>>> Function(Options) send, {
     String? subject,
+    int? expectedRevision,
   }) async {
     final base = _revisions[owner];
+    if (expectedRevision != null && base != expectedRevision) {
+      throw const StaleOrderRevision();
+    }
     if (base == null || _awaitingRead.containsKey(owner)) {
       throw StateError('Atualize a carteira antes de gravar.');
     }
     if (!_active.add(owner)) throw StateError('Operação em andamento.');
+    _advance(owner);
     try {
       final prefs = await SharedPreferences.getInstance();
       final slot = _slot(owner);
@@ -97,6 +118,7 @@ final class PortfolioOperations {
       }
     } finally {
       _active.remove(owner);
+      _advance(owner);
     }
   }
 
@@ -141,7 +163,7 @@ final class PortfolioOperations {
 
   /// Resolve a lost response before reading the portfolio. A plain 404 from
   /// an old deployment is not proof that a financial write failed.
-  Future<Map<String, dynamic>?> resolve(String owner) async {
+  Future<Map<String, dynamic>?> resolve(String owner, {int? generation}) async {
     if (_active.contains(owner)) throw StateError('Operação em andamento.');
     final prefs = await SharedPreferences.getInstance();
     final slot = _slot(owner);
@@ -155,6 +177,7 @@ final class PortfolioOperations {
     if (pending['transactionId'] != null) return pending;
     final path = '/api/v1/portfolio/operations/$id';
     final options = _options(owner);
+    if (generation != null) options.extra!['sessionGeneration'] = generation;
     Response<Map<String, dynamic>> result;
     try {
       result = await _dio.get<Map<String, dynamic>>(path, options: options);

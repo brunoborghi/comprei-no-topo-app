@@ -1,3 +1,5 @@
+import '../../domain/services/dividend_ledger_service.dart';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -17,14 +19,14 @@ class MonthlyIncomeSummary extends StatelessWidget {
     required this.receivedCount,
     required this.expectedBrl,
     required this.expectedCount,
-    required this.complete,
+    required this.coverage,
     required this.onOpenLedger,
   });
 
   final String ticker, period;
   final double receivedBrl, expectedBrl;
   final int receivedCount, expectedCount;
-  final bool? complete;
+  final DividendCoverage coverage;
   final VoidCallback onOpenLedger;
 
   @override
@@ -44,7 +46,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('$ticker · $period', style: t.sectionTitle),
-        if (complete != true)
+        if (!coverage.canConfirmAbsence)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Row(
@@ -54,7 +56,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    complete == false
+                    coverage == DividendCoverage.partial
                         ? 'Cobertura parcial. Alguns pagamentos podem faltar.'
                         : 'Cobertura não confirmada. Confira os lançamentos disponíveis.',
                     style: t.label.copyWith(color: c.textPrimary),
@@ -66,7 +68,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
         const SizedBox(height: 12),
         if (receivedCount == 0 && expectedCount == 0)
           Text(
-            complete == true
+            coverage.canConfirmAbsence
                 ? 'Sem lançamentos neste mês.'
                 : 'Nenhum lançamento disponível para conferir.',
             style: t.body,

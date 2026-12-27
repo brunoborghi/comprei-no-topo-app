@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+
 import '../../../portfolio/domain/entities/portfolio_enums.dart';
 import '../../../portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'stock_income.dart';
@@ -46,26 +48,21 @@ bool _valid(String day) =>
 
 PaymentReport reconcileIncome(
   List<PortfolioTransactionEntity> ledger,
-  Map? data,
-  Map? book,
+  IncomeEvidence? data,
+  IncomeBook? book,
   DateTime now, {
   String? truncatedAt,
   Set<String> automaticIds = const {},
 }) {
-  final history = data?['paymentHistory'];
-  if (data?['managementOnly'] != true ||
-      history is! Map ||
-      history['days'] is! List ||
-      history['symbols'] is! List ||
-      ledger.isEmpty) {
+  final history = data?.paymentHistory;
+  if (data?.managementOnly != true || history == null || ledger.isEmpty) {
     return (
       ledger: withStockPayments(ledger, data, book, now),
       lines: <PaymentLine>[],
       through: '',
     );
   }
-  final from = history['from'].toString(),
-      through = history['through'].toString();
+  final from = history.from.toString(), through = history.through.toString();
   if (!_valid(from) || !_valid(through) || from.compareTo(through) > 0) {
     return (ledger: ledger, lines: <PaymentLine>[], through: '');
   }
@@ -75,7 +72,7 @@ PaymentReport reconcileIncome(
       d.compareTo(from) >= 0 &&
       d.compareTo(through) <= 0 &&
       d.compareTo(today) <= 0;
-  final scope = (history['symbols'] as List).whereType<String>().toSet();
+  final scope = history.symbols.toSet();
   final classes = <String, AssetClass>{};
   final ambiguous = <String>{};
   final wallet = <_Key, int>{};
@@ -112,32 +109,32 @@ PaymentReport reconcileIncome(
       );
     }
   }
-  if (book?['rights'] case final List rights) {
-    for (final r in rights.whereType<Map>()) {
+  if (book?.rights case final rights?) {
+    for (final r in rights) {
       if ([
         'ignored',
         'review',
         'upcoming',
         'linked',
         if (truncatedAt == null ||
-            r['paymentDate'].toString().compareTo(truncatedAt) > 0)
+            r.paymentDate.toString().compareTo(truncatedAt) > 0)
           'paid',
-      ].contains(r['status'])) {
-        final key = (r['ticker'].toString(), r['paymentDate'].toString());
+      ].contains(r.status)) {
+        final key = (r.ticker.toString(), r.paymentDate.toString());
         blocked.add(key);
-        if (r['status'] != 'paid' || r['overrideId'] != null) {
+        if (r.status != 'paid' || r.overrideId != null) {
           protected.add(key);
         }
       }
     }
   }
-  final refs = <_Key, Map>{};
-  for (final p in (history['days'] as List).whereType<Map>()) {
-    final k = (p['ticker'].toString(), p['date'].toString());
-    if (!scope.contains(k.$1) || !covered(k.$2) || p['netBrl'] is! num) {
+  final refs = <_Key, PaymentDay>{};
+  for (final p in history.days) {
+    final k = (p.ticker.toString(), p.date.toString());
+    if (!scope.contains(k.$1) || !covered(k.$2) || p.netBrl == null) {
       continue;
     }
-    final n = p['netBrl'] as num;
+    final n = p.netBrl!;
     if (!n.isFinite || n <= 0) continue;
     if (refs.containsKey(k)) {
       blocked.add(k);
@@ -152,15 +149,15 @@ PaymentReport reconcileIncome(
   final parts = <_Key, List<int>>{};
   for (final e in refs.entries) {
     final p = e.value;
-    if (p['installments'] case final List raw) {
+    final raw = p.installments;
+    if (raw.isNotEmpty) {
       final cents = [
-        for (final n in raw.whereType<num>())
+        for (final n in raw.whereType<double>())
           if (n.isFinite && n > 0) (n * 100).round(),
       ];
-      if (cents.length == p['count'] &&
+      if (cents.length == p.count &&
           cents.length == raw.length &&
-          cents.fold<int>(0, (a, b) => a + b) ==
-              ((p['netBrl'] as num) * 100).round()) {
+          cents.fold<int>(0, (a, b) => a + b) == ((p.netBrl!) * 100).round()) {
         parts[e.key] = cents;
       }
     }
@@ -171,11 +168,11 @@ PaymentReport reconcileIncome(
       classes.containsKey(k.$1);
   final candidates = <_Key, List<_Key>>{};
   for (final k in parts.keys) {
-    if (!safe(k) || refs[k]!['blocked'] != false) continue;
+    if (!safe(k) || refs[k]!.blocked != false) continue;
     final multi = parts[k]!.length > 1;
     if (multi &&
         (classes[k.$1] != AssetClass.acoesBr ||
-            refs[k]!['dated'] != true ||
+            refs[k]!.dated != true ||
             !generated.containsKey(k) ||
             (wallet[k]! - parts[k]!.fold<int>(0, (a, b) => a + b)).abs() <= 1 ||
             unmatched
@@ -219,7 +216,7 @@ PaymentReport reconcileIncome(
   for (final k in {...refs.keys, ...wallet.keys.where((k) => covered(k.$2))}) {
     final (ticker, day) = k;
     final w = wallet[k], p = refs[k], asset = classes[ticker];
-    final ref = p == null ? null : ((p['netBrl'] as num) * 100).round();
+    final ref = p == null ? null : ((p.netBrl!) * 100).round();
     final date = DateTime.parse(day);
     final PaymentResult status;
     final partner = links[k];
@@ -228,14 +225,14 @@ PaymentReport reconcileIncome(
     if (partner != null && (ref == null || installments.length == 1)) {
       status = PaymentResult.paired;
     } else if (ref != null &&
-        p?['principal'] == true &&
+        p?.principal == true &&
         w == null &&
         safe(k) &&
         installments.length == 1) {
       status = PaymentResult.principal;
     } else if (ref == null) {
       status = PaymentResult.wallet;
-    } else if (p?['blocked'] != false || ambiguous.contains(ticker)) {
+    } else if (p?.blocked != false || ambiguous.contains(ticker)) {
       status = PaymentResult.review;
     } else if (w != null &&
         (w - ref).abs() > 1 &&
@@ -243,7 +240,7 @@ PaymentReport reconcileIncome(
         safe(k) &&
         generated.containsKey(k) &&
         installments.length > 1 &&
-        p?['dated'] == true &&
+        p?.dated == true &&
         (candidates[k] == null || partner != null) &&
         !unmatched.any(
           (o) =>
@@ -320,8 +317,8 @@ PaymentReport reconcileIncome(
       parts: installments,
       linkedDay: partner?.$2,
       appliedCents: applied,
-      dated: p?['dated'] == true,
-      count: p?['count'] is int ? p!['count'] as int : 0,
+      dated: p?.dated == true,
+      count: p?.count ?? 0,
     ));
   }
   rows.sort((a, b) => b.day.compareTo(a.day));

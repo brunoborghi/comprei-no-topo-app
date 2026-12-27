@@ -1,13 +1,21 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/income_report.dart';
+
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-
-import 'dart:async';
 
 import '../widgetbook/rapid_search_checks.dart';
 
@@ -18,18 +26,18 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_perspectives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/statement_widgets.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -53,7 +61,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FlowAlerts extends MockBloc<PriceAlertsEvent, PriceAlertsState>
     implements PriceAlertsBloc {}
 
-class _FlowCatalog extends MockCubit<ExploreState> implements ExploreCubit {}
+class _FlowCatalog extends MockBloc<ExploreCatalogEvent, ExploreState>
+    implements ExploreCatalogBloc {}
+
+class _FlowComparison extends MockBloc<ComparisonEvent, ComparisonState>
+    implements ExploreComparisonBloc {}
 
 class _FlowSearch extends MockBloc<MarketSearchEvent, MarketSearchState>
     implements MarketSearchBloc {}
@@ -113,6 +125,48 @@ void main() {
     }
   });
 
+  testWidgets(
+    'a composição mantém posição, referência e ações de cada Raio-X',
+    (tester) async {
+      final bloc = _MockPortfolioBloc();
+      late AssetDestinations actions;
+      late AssetAnalysisBuilder analysis;
+      await tester.pumpWidget(
+        AppPortfolioScope.value(
+          value: bloc,
+          child: Builder(
+            builder: (context) {
+              actions = context.read<AssetDestinations>();
+              analysis = context.read<AssetAnalysisBuilder>();
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final position = asset(ticker: 'TEST3');
+      final card = analysis(asset: position) as AiAssetAnalysisCard;
+      expect(card.asset, same(position));
+      final calls = <String>[];
+      for (final marketOnly in [true, false]) {
+        final pane = actions.details(
+          asset: position,
+          marketOnly: marketOnly,
+          embedInDrawer: !marketOnly,
+          showBackHeader: marketOnly,
+          onAlert: () => calls.add('alert'),
+          onChart: () => calls.add('chart'),
+        ) as SecurityRaioXPane;
+        expect(pane.asset, same(position));
+        expect(pane.marketOnly, marketOnly);
+        expect(pane.embedInDrawer, !marketOnly);
+        expect(pane.showBackHeader, marketOnly);
+        pane.onChart!();
+        pane.onAlert!();
+      }
+      expect(calls, ['chart', 'alert', 'chart', 'alert']);
+    },
+  );
+
   testWidgets('pulse de cotação reordena o top 5 sem refresh manual', (
     tester,
   ) async {
@@ -131,7 +185,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
 
     await tester.pumpWidget(
@@ -188,7 +244,9 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           SharedPreferences.setMockInitialValues({});
-          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          final privacy = PrivacyCubit(
+            SharedDevicePreferences(await SharedPreferences.getInstance()),
+          );
           addTearDown(privacy.close);
           final bloc = _MockPortfolioBloc();
           final events = StreamController<PortfolioState>.broadcast();
@@ -207,8 +265,13 @@ void main() {
           final catalog = _FlowCatalog();
           when(() => catalog.state)
               .thenReturn(const ExploreState(isLoading: false));
-          getIt.registerFactory<ExploreCubit>(() => catalog);
-          addTearDown(() => getIt.unregister<ExploreCubit>());
+          registerFallbackValue(const CatalogRequested());
+          final comparison = _FlowComparison();
+          when(() => comparison.state).thenReturn(const ComparisonState());
+          getIt.registerFactory<ExploreComparisonBloc>(() => comparison);
+          addTearDown(() => getIt.unregister<ExploreComparisonBloc>());
+          getIt.registerFactory<ExploreCatalogBloc>(() => catalog);
+          addTearDown(() => getIt.unregister<ExploreCatalogBloc>());
           final search = _FlowSearch();
           when(() => search.state).thenReturn(const MarketSearchState());
           getIt.registerFactory<MarketSearchBloc>(() => search);
@@ -217,7 +280,7 @@ void main() {
             MultiBlocProvider(
               providers: [
                 BlocProvider<PriceAlertsBloc>.value(value: alerts),
-                BlocProvider<PortfolioBloc>.value(value: bloc),
+                AppPortfolioScope.value(value: bloc),
                 BlocProvider<PrivacyCubit>.value(value: privacy),
               ],
               child: MaterialApp(
@@ -305,7 +368,17 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Buscar ITUB4 no mercado'));
           await tester.pumpAndSettle();
-          verify(() => catalog.setFilters(query: 'ITUB4')).called(1);
+          verify(
+            () => catalog.add(
+              any(
+                that: isA<CatalogRequested>().having(
+                  (e) => e.query,
+                  'query',
+                  'ITUB4',
+                ),
+              ),
+            ),
+          ).called(1);
           await tester.tap(find.byTooltip('Voltar à origem'));
           await tester.pumpAndSettle();
           expect(find.text('Buscar'), findsOneWidget);
@@ -318,7 +391,9 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           SharedPreferences.setMockInitialValues({});
-          final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+          final privacy = PrivacyCubit(
+            SharedDevicePreferences(await SharedPreferences.getInstance()),
+          );
           addTearDown(privacy.close);
           final bloc = _MockPortfolioBloc();
           when(() => bloc.state).thenReturn(
@@ -337,7 +412,7 @@ void main() {
           await tester.pumpWidget(
             MultiBlocProvider(
               providers: [
-                BlocProvider<PortfolioBloc>.value(value: bloc),
+                AppPortfolioScope.value(value: bloc),
                 BlocProvider<PrivacyCubit>.value(value: privacy),
               ],
               child: MaterialApp(
@@ -454,19 +529,23 @@ void main() {
             );
             when(() => bloc.add(request)).thenReturn(null);
             SharedPreferences.setMockInitialValues({});
-            final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+            final privacy = PrivacyCubit(
+              SharedDevicePreferences(await SharedPreferences.getInstance()),
+            );
             addTearDown(privacy.close);
-            if (getIt.isRegistered<DividendsLedgerCubit>()) {
-              await getIt.unregister<DividendsLedgerCubit>();
+            if (getIt.isRegistered<DividendsLedgerBloc>()) {
+              await getIt.unregister<DividendsLedgerBloc>();
             }
-            getIt.registerFactory<DividendsLedgerCubit>(
-              () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+            getIt.registerFactory<DividendsLedgerBloc>(
+              () => DividendsLedgerBloc.withoutMarket(
+                const DividendLedgerService(DividendsAnalyticsService()),
+              ),
             );
             await tester.pumpWidget(
               MultiBlocProvider(
                 providers: [
                   BlocProvider<PrivacyCubit>.value(value: privacy),
-                  BlocProvider<PortfolioBloc>.value(value: bloc),
+                  AppPortfolioScope.value(value: bloc),
                 ],
                 child: MaterialApp(
                   theme: dark ? CntTheme.dark() : CntTheme.light(),
@@ -586,13 +665,15 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -691,13 +772,15 @@ void main() {
     );
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     SharedPreferences.setMockInitialValues({});
-    final privacy = PrivacyCubit(await SharedPreferences.getInstance());
+    final privacy = PrivacyCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
     addTearDown(privacy.close);
     var reloads = 0;
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -797,13 +880,15 @@ void main() {
       when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
       when(() => bloc.close()).thenAnswer((_) async {});
       SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = SharedDevicePreferences(
+        await SharedPreferences.getInstance(),
+      );
       final privacy = PrivacyCubit(prefs);
 
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: bloc),
+            AppPortfolioScope.value(value: bloc),
             BlocProvider<PrivacyCubit>.value(value: privacy),
           ],
           child: MaterialApp(
@@ -854,7 +939,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
     final bloc = _MockPortfolioBloc();
     final txs = [
@@ -909,7 +996,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -943,13 +1030,17 @@ void main() {
     GoRouter? router,
   }) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
     final privacy = PrivacyCubit(prefs);
-    if (getIt.isRegistered<DividendsLedgerCubit>()) {
-      await getIt.unregister<DividendsLedgerCubit>();
+    if (getIt.isRegistered<DividendsLedgerBloc>()) {
+      await getIt.unregister<DividendsLedgerBloc>();
     }
-    getIt.registerFactory<DividendsLedgerCubit>(
-      () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+    getIt.registerFactory<DividendsLedgerBloc>(
+      () => DividendsLedgerBloc.withoutMarket(
+        const DividendLedgerService(DividendsAnalyticsService()),
+      ),
     );
 
     final income = <PortfolioTransactionEntity>[
@@ -1020,7 +1111,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: router != null
@@ -1185,6 +1276,96 @@ void main() {
     expect(find.textContaining('47 movimentações'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Proventos vincula a cobertura à revisão e reinicia a tela ao trocar de conta',
+    (tester) async {
+      final portfolio = _MockPortfolioBloc();
+      final changes = StreamController<PortfolioState>.broadcast();
+      addTearDown(changes.close);
+      PortfolioState phase(
+        String owner,
+        int revision,
+        bool? complete, {
+        bool failed = false,
+      }) => PortfolioState(
+        ownerId: owner,
+        isAuthenticated: true,
+        status: PortfolioLoadStatus.ready,
+        readFailed: failed,
+        snapshot: PortfolioSnapshot(
+          revision: revision,
+          dividendsSummary: DividendsConsolidatedSummaryEntity(
+            totalAllTimeBrl: 0,
+            total12mBrl: 0,
+            monthlyAverage12mBrl: 0,
+            yoyGrowthPct: 0,
+            projectedAnnualBrl: 0,
+            monthlySeries: const [],
+            byTicker: const [],
+            entries: const [],
+            incomeBook: IncomeBook(complete: complete),
+          ),
+        ),
+      );
+      whenListen(portfolio, changes.stream, initialState: phase('A', 7, false));
+      SharedPreferences.setMockInitialValues({});
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
+      addTearDown(privacy.close);
+      if (getIt.isRegistered<DividendsLedgerBloc>()) {
+        await getIt.unregister<DividendsLedgerBloc>();
+      }
+      final created = <DividendsLedgerBloc>[];
+      getIt.registerFactory<DividendsLedgerBloc>(() {
+        final instance = DividendsLedgerBloc.withoutMarket(
+          const DividendLedgerService(DividendsAnalyticsService()),
+        );
+        created.add(instance);
+        return instance;
+      });
+      addTearDown(() => getIt.unregister<DividendsLedgerBloc>());
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            AppPortfolioScope.value(value: portfolio),
+            BlocProvider<PrivacyCubit>.value(value: privacy),
+          ],
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: const Scaffold(body: DividendsLedgerPage(openLedger: true)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Cobertura parcial de proventos'),
+        findsOneWidget,
+      );
+      final original = created.single;
+      original.add(const DividendSearchChanged('ABC3'));
+      changes.add(phase('A', 8, true));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Cobertura parcial de proventos'),
+        findsNothing,
+      );
+      expect(original.state.coverage, DividendCoverage.complete);
+      expect(original.state.report!.revision, 8);
+      expect(original.state.searchQuery, 'ABC3');
+      changes.add(phase('A', 8, true, failed: true));
+      await tester.pumpAndSettle();
+      expect(original.state.coverage, DividendCoverage.partial);
+      changes.add(phase('B', 8, null));
+      await tester.pumpAndSettle();
+      expect(original.isClosed, isTrue);
+      expect(created, hasLength(2));
+      expect(created.last.state.searchQuery, isEmpty);
+      expect(created.last.state.coverage, DividendCoverage.unconfirmed);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Extrato sincroniza remoção de pagador e mês com o endereço', (
     tester,
@@ -1399,96 +1580,120 @@ void main() {
     expect(find.text('Página 1 de 5'), findsOneWidget);
   });
 
-  blocTest<PortfolioBloc, PortfolioState>(
-    'hidrata ticker novo com cotação, perfil, eventos e reconcile',
-    build: () {
-      final portfolioRepo = _MockPortfolioRepository();
-      final marketRepo = _MockMarketQuotesRepository();
-      when(() => marketRepo.fetchQuotes(any())).thenAnswer(
-        (_) async => Success(
-          MarketQuotesBatchEntity(
-            quotes: {
-              'TAEE11': LiveQuoteEntity(
-                ticker: 'TAEE11',
-                price: 35,
-                changePct: 1.1,
-                currency: 'BRL',
-                source: 'brapi',
-                updatedAt: now,
-              ),
-            },
-            liveCount: 1,
-            requestedCount: 1,
-            fetchedAt: now,
+  for (final current in [false, true]) {
+    final portfolioRepo = _MockPortfolioRepository();
+    blocTest<PortfolioBloc, PortfolioState>(
+      current
+          ? 'hidrata ticker novo sem recarregar uma projeção atual sem eventos'
+          : 'hidrata ticker novo com cotação, perfil, eventos e reconcile',
+      build: () {
+        final marketRepo = _MockMarketQuotesRepository();
+        when(() => marketRepo.fetchQuotes(any())).thenAnswer(
+          (_) async => Success(
+            MarketQuotesBatchEntity(
+              quotes: {
+                'TAEE11': LiveQuoteEntity(
+                  ticker: 'TAEE11',
+                  price: 35,
+                  changePct: 1.1,
+                  currency: 'BRL',
+                  source: 'brapi',
+                  updatedAt: now,
+                ),
+              },
+              liveCount: 1,
+              requestedCount: 1,
+              fetchedAt: now,
+            ),
           ),
-        ),
-      );
-      when(() => marketRepo.fetchAssetProfile('TAEE11')).thenAnswer(
-        (_) async => Success(
-          DynamicAssetProfileEntity(
-            ticker: 'TAEE11',
-            name: 'Taesa',
-            assetClass: 'Ações BR',
-            sector: 'Energia',
-            exchange: 'B3',
-            currency: 'BRL',
-            price: 35,
-            sparkline: const [],
-            annualDps5y: const [],
-            fundamentals: const AssetFundamentalsEntity(),
-            events: const [],
-            source: 'brapi',
-            brapiEnhanced: false,
-            fetchedAt: now,
-            dy12m: 8.2,
+        );
+        when(() => marketRepo.fetchAssetProfile('TAEE11')).thenAnswer(
+          (_) async => Success(
+            DynamicAssetProfileEntity(
+              ticker: 'TAEE11',
+              name: 'Taesa',
+              assetClass: 'Ações BR',
+              sector: 'Energia',
+              exchange: 'B3',
+              currency: 'BRL',
+              price: 35,
+              sparkline: const [],
+              annualDps5y: const [],
+              fundamentals: const AssetFundamentalsEntity(),
+              events: const [],
+              source: 'brapi',
+              brapiEnhanced: false,
+              fetchedAt: now,
+              dy12m: 8.2,
+            ),
           ),
-        ),
-      );
-      when(() => marketRepo.fetchCorporateEvents(any())).thenAnswer(
-        (_) async => Success(
-          CorporateEventsBatchEntity(
-            eventsByTicker: const {},
-            tickersCount: 1,
-            totalEvents: 0,
-            range: '5y',
-            brapiTokenConfigured: true,
-            fetchedAt: now,
+        );
+        when(() => marketRepo.fetchCorporateEvents(any())).thenAnswer(
+          (_) async => Success(
+            CorporateEventsBatchEntity(
+              eventsByTicker: const {},
+              tickersCount: 1,
+              totalEvents: 0,
+              range: '5y',
+              brapiTokenConfigured: true,
+              fetchedAt: now,
+            ),
           ),
-        ),
-      );
-      when(
-        () => portfolioRepo.reconcilePortfolio(
-          ownerId: any(named: 'ownerId'),
-          isAuthenticated: any(named: 'isAuthenticated'),
-        ),
-      ).thenAnswer(
-        (_) async => Success(
-          PortfolioSnapshot(assets: [asset(ticker: 'TAEE11', dy12m: 8.2)]),
-        ),
-      );
-      return PortfolioBloc(
-        portfolioRepo,
-        marketRepo,
-        const PortfolioValuationService(),
-        RecordTransactionUseCase(
+        );
+        when(
+          () => portfolioRepo.reconcilePortfolio(
+            ownerId: any(named: 'ownerId'),
+            isAuthenticated: any(named: 'isAuthenticated'),
+          ),
+        ).thenAnswer(
+          (_) async => Success(
+            PortfolioSnapshot(assets: [asset(ticker: 'TAEE11', dy12m: 8.2)]),
+          ),
+        );
+        return PortfolioBloc(
           portfolioRepo,
+          marketRepo,
           const PortfolioValuationService(),
-          const CustomCurveEngine(),
+          RecordTransactionUseCase(
+            portfolioRepo,
+            const PortfolioValuationService(),
+            const CustomCurveEngine(),
+          ),
+          SaveClassTargetsUseCase(portfolioRepo),
+          PortfolioCommandCoordinator(),
+        );
+      },
+      seed: () => PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        ownerId: current ? 'owner' : 'guest',
+        isAuthenticated: current,
+        snapshot: PortfolioSnapshot(
+          revision: current ? 8 : null,
+          projectionRevision: current ? 8 : null,
+          assets: [asset(ticker: 'TAEE11')],
         ),
-        SaveClassTargetsUseCase(portfolioRepo),
-        PortfolioCommandCoordinator(),
-      );
-    },
-    seed: () => PortfolioState(
-      status: PortfolioLoadStatus.ready,
-      ownerId: 'guest',
-      snapshot: PortfolioSnapshot(assets: [asset(ticker: 'TAEE11')]),
-    ),
-    act: (bloc) =>
-        bloc.add(const PortfolioListedAssetsHydrationRequested(['TAEE11'])),
-    wait: const Duration(milliseconds: 50),
-    verify: (bloc) {
-      expect(bloc.state.hydratingTickers.contains('TAEE11'), isFalse);
-    },
-  );
+      ),
+      act: (bloc) =>
+          bloc.add(const PortfolioListedAssetsHydrationRequested(['TAEE11'])),
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) {
+        expect(bloc.state.hydratingTickers.contains('TAEE11'), isFalse);
+        if (current) {
+          verifyNever(
+            () => portfolioRepo.reconcilePortfolio(
+              ownerId: 'owner',
+              isAuthenticated: true,
+            ),
+          );
+        } else {
+          verify(
+            () => portfolioRepo.reconcilePortfolio(
+              ownerId: 'guest',
+              isAuthenticated: false,
+            ),
+          ).called(1);
+        }
+      },
+    );
+  }
 }

@@ -1,13 +1,15 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -22,8 +24,10 @@ class LiveMarketMacroStrip extends StatelessWidget {
     required this.onSelectSymbol,
     this.onPickerVisibilityChanged,
     this.search,
+    this.selectedSymbol = '',
   });
 
+  final String selectedSymbol;
   final bool isMobile;
   final ValueChanged<String> onSelectSymbol;
   final Widget? search;
@@ -32,12 +36,11 @@ class LiveMarketMacroStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocSelector<
-      LiveMarketBloc,
-      LiveMarketState,
+      MarketIndicesBloc,
+      MarketIndicesState,
       ({
         List<String> symbols,
         Map<String, LiveQuoteEntity> quotes,
-        String selected,
         bool loading,
         bool failed,
       })
@@ -45,7 +48,7 @@ class LiveMarketMacroStrip extends StatelessWidget {
       selector: (state) => (
         symbols: state.macroStripSymbols,
         quotes: state.indexQuotes,
-        selected: state.symbol,
+
         loading: state.indicesLoading,
         failed: state.indicesFailed,
       ),
@@ -74,7 +77,7 @@ class LiveMarketMacroStrip extends StatelessWidget {
                       : 'Índices com dados indisponíveis',
                   action: TextButton.icon(
                     icon: const Icon(LucideIcons.refreshCw, size: 14),
-                    onPressed: () => context.read<LiveMarketBloc>().add(
+                    onPressed: () => context.read<MarketIndicesBloc>().add(
                       const LiveMarketIndicesRequested(),
                     ),
                     label: const Text('Atualizar índices'),
@@ -85,7 +88,7 @@ class LiveMarketMacroStrip extends StatelessWidget {
               loading: data.loading,
               symbols: data.symbols,
               quotes: data.quotes,
-              selectedSymbol: data.selected,
+              selectedSymbol: selectedSymbol,
               isMobile: isMobile,
               onSelectSymbol: onSelectSymbol,
               onPickerVisibilityChanged: onPickerVisibilityChanged,
@@ -284,7 +287,7 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                     for (final spec in GlobalIndexSpec.catalog)
                       if (selected.contains(spec.symbol)) spec.symbol,
                   ];
-                  context.read<LiveMarketBloc>().add(
+                  context.read<MarketIndicesBloc>().add(
                     LiveMarketMacroStripChanged(next),
                   );
                   Navigator.of(sheetCtx).pop();
@@ -414,6 +417,13 @@ class _MacroStripTile extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (price != null)
+                        QuoteStatusText(
+                          QuoteValidity.fromClock(
+                            quote?.clock,
+                            received: quote?.updatedAt,
+                          ),
+                        ),
                       if (change == null)
                         const Text('—')
                       else

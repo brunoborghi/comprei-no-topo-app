@@ -1,10 +1,9 @@
 import 'dart:async';
-
-import 'package:comprei_no_topo_app/core/error/failure.dart';
-
 import 'dart:typed_data';
 
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/data/services/device_transfer_files.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
@@ -370,6 +369,7 @@ void main() {
         _MockRecordTransactionUseCase(),
         _MockPortfolioRepository(),
         PortfolioCommandCoordinator(),
+        DeviceTransferFiles(),
       );
       bloc.add(
         SmartImportFileSelected(
@@ -469,7 +469,13 @@ void main() {
           final history = <String>[];
           Future<void>? waiting;
           late final SmartImportBloc bloc;
-          when(() => portfolioRepo.importProgress('uid-1', any())).thenAnswer(
+          when(
+            () => portfolioRepo.importProgress(
+              'uid-1',
+              any(),
+              cancellation: any(named: 'cancellation'),
+            ),
+          ).thenAnswer(
             (_) async => resume ? const ImportCheckpoint(850, 800, 0, 2) : null,
           );
           when(
@@ -517,6 +523,7 @@ void main() {
             recordUc,
             portfolioRepo,
             queue,
+            DeviceTransferFiles(),
           );
 
           bloc.add(
@@ -579,6 +586,7 @@ void main() {
           );
           verifyNever(
             () => aiRepo.analyzeImportWithAi(
+              cancellation: any(named: 'cancellation'),
               fileName: any(named: 'fileName'),
               fileType: any(named: 'fileType'),
               sheets: any(named: 'sheets'),

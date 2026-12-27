@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/models/management_report_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -64,20 +66,32 @@ void main() {
           },
       ],
     };
-    final window = ManagementReport.read(data).daily!;
+    final window = decodeManagementReport(data).daily!;
     final selected = {BenchmarkSeriesKey.cdi, BenchmarkSeriesKey.ipca};
-    final values = OverviewHistory.compare(window, data, selected).points;
+    final values = OverviewHistory.compare(
+      window,
+      decodeReturnReport(data),
+      selected,
+    ).points;
     expect(values.map((v) => v.label), ['2026-02', '2026-03']);
     expect(values.last.personalPct, closeTo(14, 1e-8));
     expect(values.last.ipcaPct, closeTo(0.495, 1e-8));
     expect(values.last.cdiPct, closeTo(4.04, 1e-8));
     expect(
-      OverviewHistory.compare(window, data, {}).points.last.personalPct,
+      OverviewHistory.compare(
+        window,
+        decodeReturnReport(data),
+        {},
+      ).points.last.personalPct,
       closeTo(25.4, 1e-8),
     );
     data['portfolio']['points'][1]['input'].remove('cdiPct');
     expect(
-      OverviewHistory.compare(window, data, selected).points.single.label,
+      OverviewHistory.compare(
+        window,
+        decodeReturnReport(data),
+        selected,
+      ).points.single.label,
       '2026-03',
     );
   });
@@ -95,17 +109,17 @@ void main() {
         _month(3, 10.25, 12.7361375)..['dietzLinkedPct'] = 11.925,
       ],
     )..['primaryManagement'] = selector;
-    final primary = ManagementReport.read(data).primary!;
+    final primary = decodeManagementReport(data).primary!;
     expect(primary.dietzAccumulated.last, 11.925);
     expect(primary.select(2).dietzAccumulated.last, closeTo(10, 1e-9));
     expect(primary.statusLabel, 'Estimado');
     selector['month'] = '2026-02';
-    expect(ManagementReport.read(data).primary, isNull);
+    expect(decodeManagementReport(data).primary, isNull);
     expect(
-      ManagementReport.read(_report(daily: false)).primary!.daily,
+      decodeManagementReport(_report(daily: false)).primary!.daily,
       isFalse,
     );
-    final gap = ManagementReport.read(_report(months: [_month(3, null, null)]))
+    final gap = decodeManagementReport(_report(months: [_month(3, null, null)]))
         .primary!;
     expect(gap.statusLabel, 'Indisponível');
     expect(gap.dietzAccumulated.last, isNull);
@@ -127,7 +141,12 @@ void main() {
                 {'month': '2026-03', 'subsetReturnPct': 99},
               ],
             },
-            'risk': {'revision': 'r1', 'sharpe': 8},
+            'risk': {
+              'revision': 'r1',
+              'portfolio': {
+                'sharpe': {'n': 12, 'value': 8},
+              },
+            },
             'consolidatedSummary': {
               'returns': report,
               'totalProfitabilityPct': 4.75,
@@ -151,22 +170,22 @@ void main() {
       );
       expect(snapshot.totalProfitabilityPct, 4.75);
       expect(snapshot.monthlyProfitability.single.cdiTwrPct, 0.6);
-      expect(snapshot.returnReport!['risk']['sharpe'], 8);
+      expect(snapshot.returnReport!.risk!.portfolio!.sharpe!.value, 8);
       report = _report(daily: false, revision: 'r2');
       final next = await client.fetchPortfolio();
       expect(next.managementReturns.daily, isNull);
       expect(next.managementReturns.dietz!.accumulated.last, -1.02);
-      expect(next.returnReport!['risk'], isNull);
+      expect(next.returnReport!.risk, isNull);
       expect(snapshot.managementReturns.daily!.accumulated.last, 25.4);
     },
   );
   test('Linked from quota 1, compounded for a shorter date range', () {
-    final window = ManagementReport.read(_report()).daily!;
+    final window = decodeManagementReport(_report()).daily!;
     expect(window.accumulated, [10, 4.5, 25.4]);
     expect(window.select(2).accumulated.first, closeTo(-5, 1e-9));
     expect(window.select(2).accumulated.last, closeTo(14, 1e-9));
     expect(ManagementWindow.compound(window.months), closeTo(25.4, 1e-9));
-    expect(ManagementReport.read(_report()).dietz!.months[1].returnPct, 0);
+    expect(decodeManagementReport(_report()).dietz!.months[1].returnPct, 0);
   });
   test('Missing month, missing quote and null linked never become zero or interpolated', () {
     for (final explicit in [true, false]) {
@@ -177,7 +196,7 @@ void main() {
           if (explicit) _month(2, null, null),
         ],
       );
-      final window = ManagementReport.read(data).daily!;
+      final window = decodeManagementReport(data).daily!;
       expect(
         window.months[1].blockers[explicit ? 'missing_close' : 'missing_month'],
         1,
@@ -192,7 +211,7 @@ void main() {
       );
     }
     expect(
-      ManagementReport.read(_report(months: [_month(3, 1, null)]))
+      decodeManagementReport(_report(months: [_month(3, 1, null)]))
           .daily!
           .accumulated
           .single,
@@ -211,10 +230,10 @@ void main() {
     ]) {
       final data = _report();
       (data['dailyTwr'] as Map).addAll(change);
-      expect(ManagementReport.read(data).daily, isNull);
-      expect(ManagementReport.read(data).dietz, isNotNull);
+      expect(decodeManagementReport(data).daily, isNull);
+      expect(decodeManagementReport(data).dietz, isNotNull);
     }
-    expect(ManagementReport.read(null).daily, isNull);
+    expect(decodeManagementReport(null).daily, isNull);
   });
   for (final width in [320.0, 390.0, 1200.0]) {
     for (final dark in [false, true]) {
@@ -234,7 +253,10 @@ void main() {
               home: Scaffold(
                 body: SingleChildScrollView(
                   padding: const EdgeInsets.all(12),
-                  child: ManagementReturns(report: report, masked: masked),
+                  child: ManagementReturns(
+                    report: decodeManagementReport(report),
+                    masked: masked,
+                  ),
                 ),
               ),
             ),
@@ -307,7 +329,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: CntTheme.dark(),
-          home: Scaffold(body: ReturnsAudit(report: _report(), masked: false)),
+          home: Scaffold(
+            body: ReturnsAudit(
+              report: decodeReturnReport(_report())!,
+              masked: false,
+            ),
+          ),
         ),
       );
       await tester.tap(find.text('Memória da rentabilidade'));

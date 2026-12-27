@@ -1,6 +1,6 @@
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -211,6 +211,7 @@ class RecordTransactionUseCase {
       transaction: transaction,
       updatedAssets: reweightedAssets,
       deletedAssetId: deletedAssetId,
+      expectedRevision: params.currentSnapshot.revision,
     );
 
     return saveResult.fold(

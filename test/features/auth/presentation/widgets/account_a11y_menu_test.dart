@@ -1,3 +1,7 @@
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
@@ -12,7 +16,9 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.da
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/account_preference_status.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -22,6 +28,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../support/transfer_fixture.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -100,11 +108,17 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(prefs)),
-          BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<A11yCubit>(create: (_) => A11yCubit(prefs)),
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<PrivacyCubit>(
+            create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+          ),
+          BlocProvider<A11yCubit>(
+            create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
+          ),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MediaQuery(
@@ -119,7 +133,7 @@ void main() {
             home: Builder(
               builder: (context) => Scaffold(
                 body: TextButton(
-                  onPressed: () => AuthControlSheet.show(context),
+                  onPressed: () => showAccountTools(context),
                   child: const Text('Abrir conta'),
                 ),
               ),
@@ -131,6 +145,57 @@ void main() {
 
     await tester.tap(find.text('Abrir conta'));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('Conta não transfere uma abertura pendente para outro titular', (
+    tester,
+  ) async {
+    AuthState account(String id) => AuthState(
+      status: AuthStatus.authenticated,
+      session: AuthSessionEntity(
+        mode: AuthSessionMode.authenticated,
+        profile: AuthSessionEntity.guest().profile.copyWith(ownerId: id),
+      ),
+    );
+    when(() => authBloc.state).thenReturn(account('A'));
+    when(() => portfolioBloc.state).thenReturn(
+      const PortfolioState(
+        ownerId: 'A',
+        isAuthenticated: true,
+        status: PortfolioLoadStatus.ready,
+      ),
+    );
+    await openMenu(tester, const Size(1200, 900));
+    await tester.tap(find.text('Carteira'));
+    await tester.pumpAndSettle();
+    // The session has changed but the previous frame is still interactive.
+    when(() => authBloc.state).thenReturn(account('B'));
+    await tester.tap(find.text('Outros ativos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Minha conta'), findsNothing);
+    expect(find.byType(CustomProductsOverlay), findsNothing);
+  });
+
+  for (final (label, panel) in [
+    ('Importar e exportar', SmartImportExportSheet),
+    ('Outros ativos', CustomProductsOverlay),
+  ]) {
+    testWidgets('Conta fecha antes de abrir $label', (tester) async {
+      if (panel == SmartImportExportSheet) {
+        getIt.registerFactory<FileExportBloc>(testFileExportBloc);
+        addTearDown(() => getIt.unregister<FileExportBloc>());
+      }
+      when(() => portfolioBloc.state)
+          .thenReturn(const PortfolioState(status: PortfolioLoadStatus.ready));
+      await openMenu(tester, const Size(1200, 900));
+      await tester.tap(find.text('Carteira'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text('Minha conta'), findsNothing);
+      expect(find.byType(panel), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final dark in [false, true]) {
@@ -234,15 +299,15 @@ void main() {
 
     await tester.tap(find.text('200%'));
     await tester.pumpAndSettle();
-    expect(prefs.getInt(A11yCubit.textScaleKey), 200);
+    expect(prefs.getInt('comprei_no_topo_text_scale'), 200);
 
     await tester.tap(find.text('Alto contraste'));
     await tester.pumpAndSettle();
-    expect(prefs.getBool(A11yCubit.highContrastKey), isTrue);
+    expect(prefs.getBool('comprei_no_topo_high_contrast'), isTrue);
 
     await tester.tap(find.text('Compacta'));
     await tester.pumpAndSettle();
-    expect(prefs.getString(A11yCubit.densityKey), 'compacta');
+    expect(prefs.getString('comprei_no_topo_density_mode'), 'compacta');
   });
 
   testWidgets('mobile account menu exposes the four accessibility options', (
@@ -258,7 +323,7 @@ void main() {
     await tester.ensureVisible(find.text('Reduzir movimento'));
     await tester.tap(find.text('Reduzir movimento'));
     await tester.pumpAndSettle();
-    expect(prefs.getBool(A11yCubit.reduceMotionKey), isTrue);
+    expect(prefs.getBool('comprei_no_topo_reduce_motion'), isTrue);
   });
 
   for (final size in [
@@ -318,7 +383,7 @@ void main() {
       final avatar = tester.widget<CntUserAvatar>(find.byType(CntUserAvatar));
       expect(avatar.photoUrl, isNull);
       expect(avatar.initials, isEmpty);
-      expect(prefs.getBool(PrivacyCubit.storageKey), isTrue);
+      expect(prefs.getBool('comprei_no_topo_privacy_masked'), isTrue);
       await tapText('Carteira');
       expect(find.text('Online'), findsOneWidget);
       expect(find.text('Dados carregados'), findsOneWidget);

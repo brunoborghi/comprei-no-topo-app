@@ -164,6 +164,16 @@
       "authority": "financialAuthority",
       "path": "/users/{userId}/transactions/{transactionId}",
       "dartEntity": "PortfolioTransactionEntity",
+      "physicalLayouts": {
+        "individual": "Sem ledgerLayout, cada documento contém os campos lógicos de um lançamento.",
+        "dailyV1": {
+          "when": "portfolioRevision.ledgerLayout == 1",
+          "fields": ["ownerId", "date", "rows"],
+          "rows": "Mapa do ID original para os mesmos campos lógicos, todos do mesmo titular e dia. O ID do documento é o limite superior do intervalo em ordem ordinal e pode sobreviver à exclusão dessa linha.",
+          "maxRows": 16,
+          "budgetBytes": 65536
+        }
+      },
       "fields": {
         "ownerId": { "dart": "String", "required": true, "maxLength": 128 },
         "date": { "dart": "String", "format": "YYYY-MM-DD", "required": true, "maxLength": 10 },
@@ -242,8 +252,9 @@
     "portfolioBackups": {
       "path": "/users/{userId}/portfolioBackups/{id}",
       "scope": "user",
-      "notes": "Server only. No client access. Excluded from portfolio reset.",
+      "notes": "Somente servidor. A versão 1 preserva documentos individuais e a versão 2 preserva blocos físicos. counts e progress sempre contam lançamentos lógicos.",
       "fields": {
+        "physicalProgress": { "firestore": "integer", "required": false, "notes": "Na versão 2, posição verificada entre os documentos físicos copiados." },
         "ownerId": {
           "firestore": "String",
           "required": true
@@ -342,6 +353,10 @@
         "transactions": { "firestore": "integer", "required": true },
         "assets": { "firestore": "integer", "required": true },
         "importEpoch": { "firestore": "integer", "required": false },
+        "ledgerLayout": { "firestore": "integer", "required": false, "notes": "Ausente para documentos individuais. Valor 1 para blocos diários. Outro valor impede acesso." },
+        "layoutRun": { "firestore": "String", "required": false, "notes": "Durante transfer=ledger-layout-v1, identifica a única execução autorizada a avançar o cursor." },
+        "layoutTarget": { "firestore": "boolean", "required": false, "notes": "Durante a conversão, true para blocos, false para individual." },
+        "ledgerDaysV1": { "firestore": "string", "required": false, "notes": "Projeção privada da API por revisão. Totais diários decimais, contagens e verificação da consulta. Ausência usa o livro integral." },
         "transfer": { "firestore": "String", "required": false },
         "phase": { "firestore": "String", "required": false },
         "cursor": { "firestore": "integer", "required": false },
@@ -380,6 +395,7 @@
           "firestore": "number",
           "required": true
         },
+        "storagePublishedAt": { "firestore": "Timestamp", "required": false, "notes": "Publicação conjunta da revisão, do resumo e do histórico separado, quando presente, ao converter ou reverter." },
         "returnsV1": { "firestore": "string", "required": false },
         "previousReturnsV1": { "firestore": "string", "required": false },
         "monthlyHistory": {

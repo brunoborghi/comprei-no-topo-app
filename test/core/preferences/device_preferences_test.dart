@@ -1,0 +1,136 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/di/injection.config.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
+import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void expectPreferences(UserProfileEntity actual, UserProfileEntity expected) {
+  expect(actual.theme, expected.theme);
+  expect(actual.startMasked, expected.startMasked);
+  expect(actual.textScale, expected.textScale);
+  expect(actual.highContrast, expected.highContrast);
+  expect(actual.reduceMotion, expected.reduceMotion);
+  expect(actual.density, expected.density);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'legacy keys survive startup and guest edits across instances',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'comprei_no_topo_theme_mode': 'light',
+        'comprei_no_topo_privacy_masked': true,
+        'comprei_no_topo_page_size': 20,
+        'comprei_no_topo_text_scale': 130,
+        'comprei_no_topo_high_contrast': true,
+        'comprei_no_topo_reduce_motion': true,
+        'comprei_no_topo_density_mode': 'compacta',
+      });
+      final services = await GetIt.asNewInstance().init();
+      addTearDown(services.reset);
+      final theme = services<ThemeCubit>();
+      final privacy = services<PrivacyCubit>();
+      final page = services<PageSizeCubit>();
+      final a11y = services<A11yCubit>();
+      final guest = services<AuthLocalDataSource>();
+      final otherPage = services<PageSizeCubit>();
+      for (final cubit in [theme, privacy, page, a11y, otherPage]) {
+        addTearDown(cubit.close);
+      }
+      expect(otherPage, isNot(same(page)));
+      expect(page.state, 20);
+      expect(theme.isDark, isFalse);
+      expect(privacy.isMasked, isTrue);
+      expect(
+        a11y.state,
+        const A11yState(
+          textScale: 130,
+          highContrast: true,
+          reduceMotion: true,
+          density: AppDensityPreference.compacta,
+        ),
+      );
+      expectPreferences(
+        guest.readGuestProfile(),
+        UserProfileEntity.guest(
+          theme: AppThemePreference.light,
+          startMasked: true,
+          textScale: 130,
+          highContrast: true,
+          reduceMotion: true,
+          density: AppDensityPreference.compacta,
+        ),
+      );
+      await theme.toggleTheme();
+      await privacy.toggle();
+      await page.setPageSize(50);
+      await a11y.syncFromProfile(
+        textScale: 100,
+        highContrast: false,
+        reduceMotion: false,
+        density: AppDensityPreference.confortavel,
+      );
+      expectPreferences(guest.readGuestProfile(), UserProfileEntity.guest());
+      final edited = await guest.savePreferences(
+        theme: AppThemePreference.light,
+        startMasked: true,
+        textScale: 115,
+        highContrast: true,
+        reduceMotion: true,
+        density: AppDensityPreference.compacta,
+      );
+      final store = services<SharedPreferences>();
+      await store.reload();
+      final next = SharedDevicePreferences(store);
+      expect(next.pageSize, 50);
+      expectPreferences(
+        AuthLocalDataSourceImpl(next).readGuestProfile(),
+        edited,
+      );
+      expect(edited.textScale, 115);
+      expect(edited.startMasked, isTrue);
+      expect(edited.theme, AppThemePreference.light);
+      expect(edited.highContrast && edited.reduceMotion, isTrue);
+      expect(edited.density, AppDensityPreference.compacta);
+      await page.setPageSize(13);
+      await guest.savePreferences(textScale: 500);
+      expect(services<DevicePreferences>().pageSize, 10);
+      expect(next.textScale, 100);
+      expect(next.masked, isTrue);
+    },
+  );
+
+  test('absent privacy uses default, malformed privacy stays masked', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(
+      SharedDevicePreferences(await SharedPreferences.getInstance()).masked,
+      isFalse,
+    );
+    SharedPreferences.setMockInitialValues({
+      'comprei_no_topo_privacy_masked': 'false',
+      'comprei_no_topo_theme_mode': true,
+      'comprei_no_topo_text_scale': -1,
+      'comprei_no_topo_page_size': '20',
+      'comprei_no_topo_density_mode': 'unknown',
+      'comprei_no_topo_high_contrast': 1,
+      'comprei_no_topo_reduce_motion': 1,
+    });
+    final prefs = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
+    expect(prefs.pageSize, 10);
+    expectPreferences(
+      AuthLocalDataSourceImpl(prefs).readGuestProfile(),
+      UserProfileEntity.guest(startMasked: true),
+    );
+  });
+}

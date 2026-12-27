@@ -1,6 +1,13 @@
+import 'package:comprei_no_topo_app/core/network/cancellable_request.dart';
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 
 import 'dart:convert';
+
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
+
+import 'portfolio_lock.dart';
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
     show ImportCheckpoint, ImportWindow;
@@ -47,13 +54,18 @@ final class PortfolioResetApiResponse {
 }
 
 abstract interface class PortfolioApiDataSource {
-  Future<PortfolioSnapshot> fetchPortfolio({String? ownerId});
+  Future<PortfolioSnapshot> fetchPortfolio({
+    String? ownerId,
+    bool forSubscription = false,
+  });
   Future<PortfolioTransactionEntity> addTransaction(
-    PortfolioTransactionEntity transaction,
-  );
+    PortfolioTransactionEntity transaction, {
+    int? expectedRevision,
+  });
   Future<void> deleteTransaction(
     String transactionId, {
     required String ownerId,
+    int? expectedRevision,
   });
   Future<void> saveCustomProduct(String ownerId, CustomProductEntity product);
   Future<Map<AssetClass, double>> updateClassTargets(
@@ -61,7 +73,11 @@ abstract interface class PortfolioApiDataSource {
     String owner,
     int revision,
   );
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id);
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  });
   Future<PortfolioImportApiResponse> importTransactions(
     List<PortfolioTransactionEntity> transactions,
     String ownerId,
@@ -85,6 +101,13 @@ abstract interface class PortfolioApiDataSource {
   });
 }
 
+typedef _ReadKey = ({
+  String owner,
+  int? generation,
+  (int?, int?, int?, int) stamp,
+  bool subscription,
+});
+
 @LazySingleton(as: PortfolioApiDataSource)
 class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   PortfolioApiDataSourceImpl(this._dio);
@@ -92,15 +115,66 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   final Dio _dio;
   late final _operations = PortfolioOperations(_dio);
 
+  final _reads = <_ReadKey, Future<PortfolioSnapshot>>{};
+
   @override
-  Future<PortfolioSnapshot> fetchPortfolio({String? ownerId}) async {
-    final pending = ownerId == null ? null : await _operations.resolve(ownerId);
+  Future<PortfolioSnapshot> fetchPortfolio({
+    String? ownerId,
+    bool forSubscription = false,
+  }) {
+    if (ownerId == null) return _fetch(null);
+    final key = (
+      owner: ownerId,
+      generation: SessionAccess.generationOf(_dio),
+      stamp: _operations.readStamp(ownerId),
+      subscription: forSubscription,
+    );
+    // Coalesce before entering the Web Lock. Confirmations already own it.
+    return _reads.putIfAbsent(key, () {
+      final result = forSubscription
+          ? withPortfolioLock(ownerId, () => _fetch(key))
+          : _fetch(key);
+      return result.whenComplete(() {
+        _reads.remove(key);
+      });
+    });
+  }
+
+  void _checkRead(_ReadKey? key, {bool settled = false}) {
+    if (key == null) return;
+    if (SessionAccess.generationOf(_dio) != key.generation ||
+        (!settled && _operations.readStamp(key.owner) != key.stamp)) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/api/v1/portfolio'),
+        type: DioExceptionType.cancel,
+        message: 'Sessão ou revisão alterada.',
+      );
+    }
+  }
+
+  Future<PortfolioSnapshot> _fetch(_ReadKey? key) async {
+    _checkRead(key);
+    final ownerId = key?.owner;
+    final pending = ownerId == null
+        ? null
+        : await _operations.resolve(ownerId, generation: key?.generation);
+    _checkRead(key);
+    final extra = <String, dynamic>{
+      'expectedOwnerId': ?ownerId,
+      'sessionGeneration': ?key?.generation,
+      'skipAutomaticRetry': true,
+    };
     final res = ownerId == null
         ? await _dio.get<Map<String, dynamic>>('/api/v1/portfolio')
         : await _dio.get<Map<String, dynamic>>(
             '/api/v1/portfolio',
-            options: Options(extra: {'expectedOwnerId': ownerId}),
+            queryParameters: {
+              'includeIncomeEvidence': true,
+              if (key!.subscription) 'useProjection': true,
+            },
+            options: Options(extra: extra),
           );
+    _checkRead(key);
     final data = res.data;
     if (data == null ||
         data['assets'] is! List ||
@@ -110,7 +184,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         'Carteira não confirmada para a conta solicitada.',
       );
     }
-    final snapshot = _parseSnapshot(data);
+    var snapshot = _parseSnapshot(data);
     if (ownerId != null &&
         (snapshot.assets.any((a) => a.ownerId != ownerId) ||
             snapshot.transactions.any((t) => t.ownerId != ownerId) ||
@@ -121,29 +195,42 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       throw const FormatException('Dados de outra conta na carteira.');
     }
     final report = snapshot.returnReport;
-    if (report != null && data['coverage']?['revision'] != null) {
-      try {
-        final response = await _dio.get<Map<String, dynamic>>(
-          '/api/v1/portfolio/income-evidence',
-          options: Options(
-            extra: {'expectedOwnerId': ?ownerId},
-            receiveTimeout: const Duration(seconds: 5),
-          ),
-        );
-        final body = response.data;
-        if (body != null &&
-            body['managementOnly'] == true &&
-            body['revision'] == data['coverage']['revision'] &&
-            body['evidence'] is List &&
-            body['contributions'] is List) {
-          report['incomeEvidence'] = body;
-        } else {
-          report['incomeEvidenceUnavailable'] = true;
+    if (report != null && snapshot.revision != null) {
+      Object? body = data['incomeEvidence'];
+      // Older hosts ignore the opt-in. Only absence of both keys means legacy.
+      if (!data.containsKey('incomeEvidence') &&
+          !data.containsKey('incomeEvidenceUnavailable')) {
+        try {
+          final response = await _dio.get<Map<String, dynamic>>(
+            '/api/v1/portfolio/income-evidence',
+            options: Options(
+              extra: extra,
+              receiveTimeout: const Duration(seconds: 5),
+            ),
+          );
+          body = response.data;
+        } on DioException catch (error) {
+          if (error.type == DioExceptionType.cancel ||
+              error.response?.statusCode == 401 ||
+              error.response?.statusCode == 403) {
+            rethrow;
+          }
         }
-      } on DioException catch (error) {
-        if (error.type == DioExceptionType.cancel) rethrow;
-        report['incomeEvidenceUnavailable'] = true;
       }
+      _checkRead(key);
+      final valid =
+          data['incomeEvidenceUnavailable'] != true &&
+          body is Map<String, dynamic> &&
+          body['managementOnly'] == true &&
+          body['revision'] is int &&
+          body['revision'] == snapshot.revision &&
+          body['evidence'] is List &&
+          body['contributions'] is List;
+      snapshot = snapshot.copyWith(
+        returnReport: report.withIncomeEvidence(
+          valid ? decodeIncomeEvidence(body) : null,
+        ),
+      );
     }
     if (ownerId == null) return snapshot;
     final recovered = await _operations.settle(
@@ -155,13 +242,15 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       tickers: snapshot.assets.map((a) => a.ticker).toSet(),
       targetRevision: snapshot.targetRevision,
     );
+    _checkRead(key, settled: true);
     return snapshot.copyWith(recoveredOperation: recovered);
   }
 
   @override
   Future<PortfolioTransactionEntity> addTransaction(
-    PortfolioTransactionEntity tx,
-  ) async {
+    PortfolioTransactionEntity tx, {
+    int? expectedRevision,
+  }) async {
     final payload = transactionPayload(tx);
     final data = await _operations.write(
       tx.ownerId,
@@ -171,6 +260,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         data: payload,
         options: options,
       ),
+      expectedRevision: expectedRevision,
     );
     final receipt = data['receipt'];
     final raw =
@@ -200,6 +290,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   Future<void> deleteTransaction(
     String transactionId, {
     required String ownerId,
+    int? expectedRevision,
   }) async {
     final path =
         '/api/v1/portfolio/transactions/${Uri.encodeComponent(transactionId)}';
@@ -208,6 +299,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       'delete',
       (options) => _dio.delete<Map<String, dynamic>>(path, options: options),
       subject: transactionId,
+      expectedRevision: expectedRevision,
     );
   }
 
@@ -281,16 +373,23 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       Options(extra: {'expectedOwnerId': owner, 'skipAutomaticRetry': true});
 
   @override
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id) async =>
-      (await _readManifest(ownerId, id))?.progress;
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  }) async =>
+      (await _readManifest(ownerId, id, cancellation: cancellation))?.progress;
 
   Future<({ImportCheckpoint progress, List<dynamic> batches})?> _readManifest(
     String ownerId,
-    String id,
-  ) async {
+    String id, {
+    CancellationSignal? cancellation,
+  }) async {
+    final request = CancellableRequest(cancellation);
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/api/v1/portfolio/imports/$id',
+        cancelToken: request.token,
         options: _importOptions(ownerId),
       );
       final data = response.data!;
@@ -319,6 +418,8 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         return null;
       }
       rethrow;
+    } finally {
+      request.dispose();
     }
   }
 
@@ -596,30 +697,19 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     }
     final rawAssets = data['assets'];
     final summaryData = data['consolidatedSummary'];
-    final report = summaryData is Map ? summaryData['returns'] : null;
+    final report = decodeReturnReport(
+      summaryData is Map ? summaryData['returns'] : null,
+      risk: data['risk'],
+    );
     final costs = managementCosts(
-      coverage is Map && coverage['status'] == 'current' && report is Map
-          ? report
-          : null,
+      coverage is Map && coverage['status'] == 'current' ? report : null,
     );
     final perSymbol = <String, double?>{};
-    if (report is Map && report['instruments'] is List) {
-      for (final instrument
-          in (report['instruments'] as List).whereType<Map>()) {
-        final points = instrument['points'];
-        if (points is List && points.isNotEmpty && points.last is Map) {
-          final point = points.last as Map;
-          final input = point['input'];
-          if (input is Map &&
-              input['month'] is String &&
-              report['through'].toString().startsWith(
-                input['month'] as String,
-              )) {
-            perSymbol[instrument['key'].toString()] = _toNullableDouble(
-              point['linkedPct'],
-            );
-          }
-        }
+    if (report != null) {
+      for (final instrument in report.instruments) {
+        final key = instrument.key;
+        final point = instrument.latestAt(report.through);
+        if (key != null && point != null) perSymbol[key] = point.linkedPct;
       }
     }
     final assets = <PortfolioAssetEntity>[];
@@ -628,7 +718,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         if (item is Map<String, dynamic>) {
           assets.add(
             _parseAsset(
-              report is Map
+              report != null
                   ? {
                       ...item,
                       'profitabilityMethod': 'modified_dietz_monthly',
@@ -785,7 +875,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
               ConsolidatedMonthlyDividendEntity(
                 month: month,
                 totalBrl: _toDouble(item['totalBrl']),
-                byClass: byClass,
+                byClass: Map.unmodifiable(byClass),
               ),
             );
           }
@@ -850,17 +940,17 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         monthlyAverage12mBrl: _toDouble(rawDiv['monthlyAverage12mBrl']),
         yoyGrowthPct: _toDouble(rawDiv['yoyGrowthPct']),
         projectedAnnualBrl: _toDouble(rawDiv['projectedAnnualBrl']),
-        monthlySeries: monthlySeries,
-        byTicker: byTicker,
-        entries: entries,
+        monthlySeries: List.unmodifiable(monthlySeries),
+        byTicker: List.unmodifiable(byTicker),
+        entries: List.unmodifiable(entries),
         upcomingTotalBrl: _toDouble(rawDiv['upcomingTotalBrl']),
-        incomeBook: rawDiv['incomeBook'] as Map<String, dynamic>?,
+        incomeBook: decodeIncomeBook(rawDiv['incomeBook']),
       );
     }
 
     return PortfolioSnapshot(
       revision: coverage?['revision'] as int?,
-      fire: (data['fire'] as Map?)?.cast<String, dynamic>(),
+      fire: decodeFireReference(data['fire']),
       targetRevision: coverage?['targetRevision'] as int? ?? 0,
       projectionRevision: coverage?['projectionRevision'] as int?,
       lastProjectionAt: coverage?['lastProjectionAt'] as String?,
@@ -876,21 +966,12 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         rawOverrides.map((e) => Map<String, Object?>.unmodifiable(e as Map)),
       ),
       classTargets: classTargets,
-      // Preserve the complete report, including its optional management
-      // branches. The partial managementComparison at the root is unrelated.
-      returnReport: report is Map
-          ? {
-              ...Map<String, dynamic>.from(report),
-              if (data['risk'] is Map &&
-                  data['risk']['revision'] == report['revision'])
-                'risk': data['risk'],
-            }
-          : null,
-      consolidatedHistory: consolidatedHistory,
+      returnReport: report,
+      consolidatedHistory: List.unmodifiable(consolidatedHistory),
       totalVariationPct: totalVariationPct,
       totalProfitabilityPct: totalProfitabilityPct,
-      classSummaries: classSummaries,
-      monthlyProfitability: monthlyProfitability,
+      classSummaries: List.unmodifiable(classSummaries),
+      monthlyProfitability: List.unmodifiable(monthlyProfitability),
       dividendsSummary: dividendsSummary,
     );
   }
