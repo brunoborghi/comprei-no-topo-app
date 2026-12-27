@@ -105,6 +105,7 @@ List<PaletteIssue> _theme(String name, CntColors c) {
         'primaryButtonPressed': c.primaryButtonPressed,
         'dangerButtonBg': c.dangerButtonBg,
         'dangerButtonHover': c.dangerButtonHover,
+        'dangerButtonPressed': c.dangerButtonPressed,
       }),
       minimum: textContrast,
     ),

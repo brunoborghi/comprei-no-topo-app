@@ -82,7 +82,11 @@ abstract final class CntActionStyles {
               : c.primaryButtonBg;
         }
         if (danger) {
-          return pressed || hovered ? c.dangerButtonHover : c.dangerButtonBg;
+          return pressed
+              ? c.dangerButtonPressed
+              : hovered
+              ? c.dangerButtonHover
+              : c.dangerButtonBg;
         }
         if (shortcut || states.contains(WidgetState.selected)) {
           return c.primarySoft;

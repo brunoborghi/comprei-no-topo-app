@@ -110,6 +110,7 @@ Contraste medido (texto sobre `card`): primário 15,5 e 17,3. Secundário 9,1 e 
 | `negativeSoft` | 14% | 9% | |
 | `dangerButtonBg` **N** | `#CB304F` | `#C01242` | rose 7 |
 | `dangerButtonHover` **N** | `#D14059` | `#AF0039` | rose 8 |
+| `dangerButtonPressed` **N** | `#BF2E4B` | `#970030` | — no escuro, rose 10 no claro. Um passo de 0,05 em luminosidade abaixo do hover. Vale também em alto contraste |
 | `warning` | `#F7C243` | `#795A00` | amber 9 |
 | `warningSoft` | 14% | 10% | |
 | `info` | `#55C4FE` | `#00668E` | sky 9 |
@@ -241,6 +242,8 @@ Todo estilo de texto e dados leva `FontFeature.tabularFigures()` e `FontFeature.
 
 "Celular" vale abaixo de 768 px. O corpo cresce no celular porque a leitura é mais distante e o piso de 16 px evita o zoom automático em campos no iOS.
 
+Sobre `elevated`, `caption` e qualquer outro texto em `textTertiary` (`overline`, `axis`, data, unidade) usam `textSecondary`: no tema claro `textTertiary` dá só 4,45:1 nessa superfície. A regra vale nos quatro temas, para o mesmo componente não mudar de papel entre eles.
+
 Densidade compacta: `body`, `bodyStrong` e `label` perdem 1 px. Os demais não mudam.
 
 Escala de texto do sistema: aplicada pelo Flutter até 200%. `hero` e `display` têm teto de 130%, para o valor principal não quebrar em três linhas. O teste `a11y_text_scale_floor_test.dart` continua valendo.
@@ -285,8 +288,8 @@ Migração dos valores fora da escala encontrados no código: 3 → 2 ou 4, 5 �
 | Nome | Valor | Antes | Uso |
 |---|---|---|---|
 | `tag` | 4 | 6 | Selo, barra de gráfico, tecla, célula de mapa |
-| `control` | 10 | 8 e 10 | Botão, campo, aba, chip, item de menu, logo de ativo |
-| `panel` | 12 | 10 | Card interno, tooltip, menu, aviso |
+| `control` | 10 | 8 e 10 | Botão, campo, aba, chip, item de menu, tooltip, logo de ativo |
+| `panel` | 12 | 10 | Card interno, menu, aviso |
 | `card` | 16 | 14 | Card e seção |
 | `overlay` | 24 | 18 | Diálogo, folha inferior, painel lateral, barra de comandos |
 | `pill` | 999 | — | Barra de progresso, avatar, ponto |

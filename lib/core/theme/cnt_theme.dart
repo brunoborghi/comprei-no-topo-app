@@ -65,6 +65,7 @@ class CntColors extends ThemeExtension<CntColors> {
     required this.negativeSoft,
     required this.dangerButtonBg,
     required this.dangerButtonHover,
+    required this.dangerButtonPressed,
     required this.warning,
     required this.warningSoft,
     required this.info,
@@ -173,6 +174,7 @@ class CntColors extends ThemeExtension<CntColors> {
   final Color negativeSoft;
   final Color dangerButtonBg;
   final Color dangerButtonHover;
+  final Color dangerButtonPressed;
   final Color warning;
   final Color warningSoft;
   final Color info;
@@ -305,6 +307,7 @@ class CntColors extends ThemeExtension<CntColors> {
       negativeSoft: negative.withValues(alpha: .14),
       dangerButtonBg: CntPalette.rose.dark[6],
       dangerButtonHover: CntPalette.rose.dark[7],
+      dangerButtonPressed: const Color(0xFFBF2E4B),
       warning: warning,
       warningSoft: warning.withValues(alpha: .14),
       info: info,
@@ -409,6 +412,7 @@ class CntColors extends ThemeExtension<CntColors> {
       negativeSoft: negative.withValues(alpha: .09),
       dangerButtonBg: CntPalette.rose.light[6],
       dangerButtonHover: CntPalette.rose.light[7],
+      dangerButtonPressed: CntPalette.rose.light[9],
       warning: warning,
       warningSoft: warning.withValues(alpha: .10),
       info: info,
@@ -556,6 +560,7 @@ class CntColors extends ThemeExtension<CntColors> {
     Color? negativeSoft,
     Color? dangerButtonBg,
     Color? dangerButtonHover,
+    Color? dangerButtonPressed,
     Color? warning,
     Color? warningSoft,
     Color? info,
@@ -615,6 +620,7 @@ class CntColors extends ThemeExtension<CntColors> {
       negativeSoft: negativeSoft ?? this.negativeSoft,
       dangerButtonBg: dangerButtonBg ?? this.dangerButtonBg,
       dangerButtonHover: dangerButtonHover ?? this.dangerButtonHover,
+      dangerButtonPressed: dangerButtonPressed ?? this.dangerButtonPressed,
       warning: warning ?? this.warning,
       warningSoft: warningSoft ?? this.warningSoft,
       info: info ?? this.info,
@@ -687,6 +693,7 @@ class CntColors extends ThemeExtension<CntColors> {
       negativeSoft: mix(negativeSoft, other.negativeSoft),
       dangerButtonBg: mix(dangerButtonBg, other.dangerButtonBg),
       dangerButtonHover: mix(dangerButtonHover, other.dangerButtonHover),
+      dangerButtonPressed: mix(dangerButtonPressed, other.dangerButtonPressed),
       warning: mix(warning, other.warning),
       warningSoft: mix(warningSoft, other.warningSoft),
       info: mix(info, other.info),

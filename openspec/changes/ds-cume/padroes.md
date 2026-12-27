@@ -160,7 +160,7 @@ Mantém tudo o que `ux-phase-5-accessibility-quality` entregou. Esta mudança ac
 
 | Item | Requisito |
 |---|---|
-| Contraste de texto | 4,5:1 em todo par, conferido pelo verificador de paleta |
+| Contraste de texto | 4,5:1 em todo par, conferido pelo verificador de paleta. Sobre `elevated`, `caption` e textos em `textTertiary` usam `textSecondary` ([tokens.md](tokens.md) 5) |
 | Contraste de marca | 3:1 para borda de controle, ícone com função, marca de gráfico e anel de foco |
 | Cor nunca sozinha | Variação com seta e sinal. Estado com texto. Série com traço. Estimado com hachura |
 | Daltonismo | Cores de dados conferidas em simulação de protanopia e deuteranopia |

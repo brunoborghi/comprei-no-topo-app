@@ -29,6 +29,13 @@ void main() {
             expect(secondary.side!.resolve({})!.width, 1);
             expect(danger.backgroundColor!.resolve({}), c.dangerButtonBg);
             expect(
+              danger.backgroundColor!.resolve({
+                WidgetState.hovered,
+                WidgetState.pressed,
+              }),
+              c.dangerButtonPressed,
+            );
+            expect(
               primary.backgroundColor!.resolve({WidgetState.hovered}),
               c.primaryButtonHover,
             );

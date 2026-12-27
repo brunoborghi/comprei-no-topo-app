@@ -350,15 +350,15 @@ Conferência visual parcial: só a moldura e a entrada, por captura de teste em 
 |---|---|---|
 | 1.7 | `google_fonts` só era usado em testes e em `widgetbook/main.dart`. Saiu do projeto | Nenhum |
 | 1.8 | `monoNum` e `AppTypography.mono` tinham 49 usos, e não 2. Foram trocados pelo tamanho: 12 → `caption`, 13 → `labelStrong`, 14 a 16 → `bodyStrong`, 18 e 22 → `kpiSm`. Por isso o PR toca importação, Raio-X, produtos próprios, metas, mercado e IR | Nenhum |
-| 1.8 | `caption` passou a `textTertiary`, que tem 4,45:1 sobre `elevated` no claro. Nos textos auxiliares sobre `elevated` do detalhe do ativo, da busca do registro, do comparador e do FIRE, a cor é `textSecondary` | Usar `textSecondary` em todo `caption` sobre `elevated`. Vale incluir a regra em tokens.md |
+| 1.8 | `caption` passou a `textTertiary`, que tem 4,45:1 sobre `elevated` no claro. Nos textos auxiliares sobre `elevated` do detalhe do ativo, da busca do registro, do comparador e do FIRE, a cor é `textSecondary` | **Resolvido pelo planejador em 27/12/2026:** `textSecondary` em todo `caption` e texto em `textTertiary` sobre `elevated`. Regra em tokens.md 5 e padroes.md 6 |
 | 1.8 | A entrada mantém os tamanhos 32, 38 e 54, e as boas-vindas 30 e 42, por `display.atSize` | 4.5 |
 | 1.8 | Textos que leem `Theme.of(context).textTheme` (importação, análise por IA, auditoria de retornos, velas) continuam nos tamanhos do Material, em Plex. Já era assim | Migrar com cada tela, ondas 6 a 8 |
 | 1.8 | O título do cabeçalho no celular usa altura de linha 1,08: duas linhas de 22 px não cabem em 56 px com a altura do token | 4.2 |
 | 1.9 | `CntRadius.compact`, `smallCorners` e `fields` ficaram como apelidos. Os métodos de `CntElevation` recebem `CntColors` | Remover os apelidos na onda 9 |
 | 1.9 | `layout.radii` de `design-tokens.json` já foi atualizado, porque `design_tokens_identity_test.dart` compara os raios. O restante continua antigo | 1.13 |
 | 1.10 | `CntMetric` e a altura dos botões ainda não leem a densidade nova. O texto dos botões continua em 14 e a altura em 44 | 3.1 e 3.11 |
-| 1.11 | O tooltip usa raio `control`, de componentes.md. A seção 7 de tokens.md diz `panel` | Escolher um dos dois |
-| 1.11 | Não há token de pressão para o botão de perigo. Hover e pressão usam `dangerButtonHover` | Decidir se o token é necessário, antes da 3.1 |
+| 1.11 | O tooltip usa raio `control`, de componentes.md. A seção 7 de tokens.md diz `panel` | **Resolvido pelo planejador em 27/12/2026:** vale `control`; a seção 7 de tokens.md foi corrigida |
+| 1.11 | Não há token de pressão para o botão de perigo. Hover e pressão usam `dangerButtonHover` | **Resolvido pelo planejador em 27/12/2026:** criado `dangerButtonPressed`, 0,05 em luminosidade abaixo do hover. Com branco: 5,66 no escuro e 8,90 no claro. No claro o croma caiu de 0,192 para 0,172, para caber no sRGB |
 | 1.11 | Caixa, opção e interruptor mantêm a borda de foco de 2 px no próprio desenho, sem afastamento | 3.7 |
 | 1.11 | O brilho no topo das camadas flutuantes no escuro não foi feito. O seletor de data recorta a própria sombra. Diálogos e painéis montados à mão ainda usam `card` | 10.13 e onda 3 |
 | 1.12 | O anel fica fora do controle e é cortado por listas e áreas com recorte. `CntPressable` tem `focusInset`, que o desenha por dentro; já vale para cantos retos, abas e linhas de tabela. Botões do Material dentro de áreas recortadas ainda podem perder parte do anel | Onda 3 |
