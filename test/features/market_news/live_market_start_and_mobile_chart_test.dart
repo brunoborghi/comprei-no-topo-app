@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
@@ -159,7 +160,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PrivacyCubit>.value(
             value: PrivacyCubit(SharedDevicePreferences(prefs)),
           ),

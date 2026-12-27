@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
@@ -61,7 +62,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
         BlocProvider<A11yCubit>.value(value: getIt<A11yCubit>()),
         BlocProvider<PageSizeCubit>(create: (_) => getIt<PageSizeCubit>()),
         BlocProvider<AuthBloc>.value(value: getIt<AuthBloc>()),
-        BlocProvider<PortfolioBloc>.value(value: getIt<PortfolioBloc>()),
+        AppPortfolioScope.value(value: getIt<PortfolioBloc>()),
         BlocProvider<ApiHealthCubit>.value(value: getIt<ApiHealthCubit>()),
         BlocProvider<PriceAlertsBloc>.value(value: getIt<PriceAlertsBloc>()),
       ],

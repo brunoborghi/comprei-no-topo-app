@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -206,7 +207,7 @@ void main() {
         MultiBlocProvider(
           providers: [
             BlocProvider<PrivacyCubit>.value(value: privacy),
-            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            AppPortfolioScope.value(value: portfolio),
             BlocProvider<PriceAlertsBloc>.value(value: alerts),
           ],
           child: MaterialApp(
@@ -263,7 +264,7 @@ void main() {
                 MultiBlocProvider(
                   providers: [
                     BlocProvider<PrivacyCubit>.value(value: privacy),
-                    BlocProvider<PortfolioBloc>.value(value: portfolio),
+                    AppPortfolioScope.value(value: portfolio),
                     BlocProvider<PriceAlertsBloc>.value(value: alerts),
                   ],
                   child: MaterialApp(
@@ -428,7 +429,7 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PrivacyCubit>.value(value: privacy),
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PriceAlertsBloc>.value(value: alerts),
         ],
         child: MaterialApp(
@@ -448,7 +449,7 @@ void main() {
       MultiBlocProvider(
         providers: [
           BlocProvider<PrivacyCubit>.value(value: privacy),
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),

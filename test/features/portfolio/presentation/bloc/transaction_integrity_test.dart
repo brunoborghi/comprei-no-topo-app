@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -47,21 +49,23 @@ PortfolioTransactionEntity tx(String id, {String owner = 'account-a'}) =>
 
 PortfolioTransactionRecorded attempt(String id, {String owner = 'account-a'}) =>
     PortfolioTransactionRecorded(
-      attemptId: id,
-      originOwnerId: owner,
-      originAuthenticated: true,
-      date: '2026-12-23',
-      type: TransactionType.compra,
-      ticker: 'TESTE3',
-      assetName: 'Ativo de teste',
-      assetClass: AssetClass.acoesBr,
-      sector: 'Teste',
-      currency: CurrencyCode.brl,
-      quantity: 1,
-      unitPrice: 10,
-      totalBrl: 10,
-      feesBrl: 0,
-      notes: '',
+      TransactionDraft(
+        attemptId: id,
+        originOwnerId: owner,
+        originAuthenticated: true,
+        date: '2026-12-23',
+        type: TransactionType.compra,
+        ticker: 'TESTE3',
+        assetName: 'Ativo de teste',
+        assetClass: AssetClass.acoesBr,
+        sector: 'Teste',
+        currency: CurrencyCode.brl,
+        quantity: 1,
+        unitPrice: 10,
+        totalBrl: 10,
+        feesBrl: 0,
+        notes: '',
+      ),
     );
 
 const valuation = PortfolioValuationService();

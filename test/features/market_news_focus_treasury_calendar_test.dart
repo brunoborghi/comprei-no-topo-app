@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
@@ -30,8 +33,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-
-import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -452,7 +453,7 @@ void main() {
     when(() => bloc.add(any())).thenReturn(null);
 
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: bloc,
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -501,7 +502,7 @@ void main() {
     when(() => bloc.add(any())).thenReturn(null);
 
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: bloc,
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -1442,7 +1443,7 @@ Future<void> _pumpNewsPage(
   getIt.registerLazySingleton<AiAnalystBloc>(() => ai);
 
   await tester.pumpWidget(
-    BlocProvider<PortfolioBloc>.value(
+    AppPortfolioScope.value(
       value: portfolio,
       child: MaterialApp(
         theme: dark ? CntTheme.dark() : CntTheme.light(),

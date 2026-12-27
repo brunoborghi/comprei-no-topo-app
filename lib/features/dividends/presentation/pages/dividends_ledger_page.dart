@@ -1,10 +1,12 @@
+import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_read_status.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-
-import 'dart:math' as math;
 
 import '../../domain/entities/ledger.dart';
 import '../bloc/ledger_bloc.dart';
@@ -37,8 +39,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -74,7 +74,7 @@ class DividendsLedgerPage extends StatelessWidget {
     return BlocProvider<DividendsLedgerCubit>(
       create: (context) {
         final cubit = getIt<DividendsLedgerCubit>();
-        final snap = context.read<PortfolioBloc>().state.snapshot;
+        final snap = context.read<PortfolioFeed>().state.snapshot;
         cubit.syncPortfolioData(
           assets: snap.assets,
           transactions: snap.transactions,
@@ -83,7 +83,7 @@ class DividendsLedgerPage extends StatelessWidget {
         );
         return cubit;
       },
-      child: BlocListener<PortfolioBloc, PortfolioState>(
+      child: BlocListener<PortfolioFeed, PortfolioView>(
         listenWhen: (prev, curr) => prev.snapshot != curr.snapshot,
         listener: (context, state) {
           context.read<DividendsLedgerCubit>().syncPortfolioData(
@@ -340,7 +340,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   @override
   Widget build(BuildContext context) {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
-    final portfolioState = context.watch<PortfolioBloc>().state;
+    final portfolioState = context.watch<PortfolioFeed>().state;
     final assets = portfolioState.snapshot.assets;
 
     return BlocBuilder<DividendsLedgerCubit, DividendsLedgerState>(
@@ -400,7 +400,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           (sum, asset) => sum + asset.balanceBrl,
         );
         final goal = FireGoal.read(
-          context.watch<PortfolioBloc>().state.snapshot.fire,
+          context.watch<PortfolioFeed>().state.snapshot.fire,
         );
         final fireCoveragePct = goal.progress(walletBalanceBrl);
 
@@ -1199,7 +1199,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     final masked = context.read<PrivacyCubit>().state;
     final ticker = tx.ticker;
     final book = context
-        .read<PortfolioBloc>()
+        .read<PortfolioFeed>()
         .state
         .snapshot
         .dividendsSummary
@@ -1235,7 +1235,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
     final entry = tx.type.isIncome
         ? context
-              .read<PortfolioBloc>()
+              .read<PortfolioFeed>()
               .state
               .snapshot
               .dividendsSummary
@@ -1250,7 +1250,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               .firstOrNull
         : null;
     final asset = context
-        .read<PortfolioBloc>()
+        .read<PortfolioFeed>()
         .state
         .snapshot
         .assets

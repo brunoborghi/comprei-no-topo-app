@@ -13,7 +13,7 @@ import 'component_library.dart';
 import 'skeleton_preview.dart';
 import 'design_system_preview.dart';
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
 import 'portfolio_filter_preview.dart';
 import 'portfolio_journey_preview.dart';

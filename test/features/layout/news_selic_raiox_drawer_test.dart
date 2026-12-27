@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -20,7 +21,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,7 +151,7 @@ void main() {
     when(() => portfolio.close()).thenAnswer((_) async {});
 
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: portfolio,
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -229,12 +230,12 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: RiskCerradoPage()),
+          home: const Scaffold(body: AppRiskCerradoPage()),
         ),
       ),
     );
@@ -280,7 +281,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(

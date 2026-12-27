@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,8 +21,6 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/
 
 import 'tax_data.dart';
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -128,17 +128,17 @@ class TaxReportPage extends StatelessWidget {
   const TaxReportPage({super.key});
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<PortfolioBloc, PortfolioState, String>(
+      BlocSelector<PortfolioFeed, PortfolioView, String>(
         selector: (state) => state.ownerId,
         builder: (context, owner) => BlocProvider<TaxReportBloc>(
           key: ValueKey(owner),
           create: (_) => getIt<TaxReportBloc>()
             ..add(
               TaxReportRequested(
-                revision: context.read<PortfolioBloc>().state.snapshot.revision,
+                revision: context.read<PortfolioFeed>().state.snapshot.revision,
               ),
             ),
-          child: BlocConsumer<PortfolioBloc, PortfolioState>(
+          child: BlocConsumer<PortfolioFeed, PortfolioView>(
             listenWhen: (before, after) =>
                 before.ownerId == after.ownerId &&
                 _ledgerChanged(before, after),
@@ -152,7 +152,7 @@ class TaxReportPage extends StatelessWidget {
       );
 
   // Market ticks update prices but do not change the fiscal ledger.
-  static bool _ledgerChanged(PortfolioState a, PortfolioState b) =>
+  static bool _ledgerChanged(PortfolioView a, PortfolioView b) =>
       a.ownerId != b.ownerId ||
       a.snapshot.revision != b.snapshot.revision ||
       a.snapshot.importEpoch != b.snapshot.importEpoch ||
@@ -312,7 +312,7 @@ class _ReportState extends State<_Report> {
     final bloc = context.watch<TaxReportBloc>();
     final masked = context.watch<PrivacyCubit>().state;
     final data = bloc.state.report?.fields;
-    final revision = context.read<PortfolioBloc>().state.snapshot.revision;
+    final revision = context.read<PortfolioFeed>().state.snapshot.revision;
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
     if (bloc.state.failed) {

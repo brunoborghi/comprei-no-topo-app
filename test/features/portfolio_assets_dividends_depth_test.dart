@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
@@ -7,8 +10,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-
-import 'dart:async';
 
 import '../widgetbook/rapid_search_checks.dart';
 
@@ -222,7 +223,7 @@ void main() {
             MultiBlocProvider(
               providers: [
                 BlocProvider<PriceAlertsBloc>.value(value: alerts),
-                BlocProvider<PortfolioBloc>.value(value: bloc),
+                AppPortfolioScope.value(value: bloc),
                 BlocProvider<PrivacyCubit>.value(value: privacy),
               ],
               child: MaterialApp(
@@ -344,7 +345,7 @@ void main() {
           await tester.pumpWidget(
             MultiBlocProvider(
               providers: [
-                BlocProvider<PortfolioBloc>.value(value: bloc),
+                AppPortfolioScope.value(value: bloc),
                 BlocProvider<PrivacyCubit>.value(value: privacy),
               ],
               child: MaterialApp(
@@ -475,7 +476,7 @@ void main() {
               MultiBlocProvider(
                 providers: [
                   BlocProvider<PrivacyCubit>.value(value: privacy),
-                  BlocProvider<PortfolioBloc>.value(value: bloc),
+                  AppPortfolioScope.value(value: bloc),
                 ],
                 child: MaterialApp(
                   theme: dark ? CntTheme.dark() : CntTheme.light(),
@@ -603,7 +604,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -710,7 +711,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -818,7 +819,7 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: bloc),
+            AppPortfolioScope.value(value: bloc),
             BlocProvider<PrivacyCubit>.value(value: privacy),
           ],
           child: MaterialApp(
@@ -926,7 +927,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: MaterialApp(
@@ -1039,7 +1040,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: bloc),
+          AppPortfolioScope.value(value: bloc),
           BlocProvider<PrivacyCubit>.value(value: privacy),
         ],
         child: router != null

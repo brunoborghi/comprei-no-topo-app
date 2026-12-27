@@ -1,6 +1,6 @@
 import 'rapid_search_checks.dart';
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
 import 'package:flutter_test/flutter_test.dart';

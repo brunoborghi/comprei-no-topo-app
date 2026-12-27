@@ -1,8 +1,10 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -16,8 +18,6 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -177,7 +177,7 @@ class NewsFocusPage extends StatelessWidget {
         BlocProvider<NewsFocusBloc>(
           create: (context) {
             final tickers = context
-                .read<PortfolioBloc>()
+                .read<PortfolioFeed>()
                 .state
                 .snapshot
                 .assets
@@ -267,7 +267,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
-    return BlocListener<PortfolioBloc, PortfolioState>(
+    return BlocListener<PortfolioFeed, PortfolioView>(
       listenWhen: (prev, next) =>
           prev.snapshot.assets.map((a) => a.ticker).join(',') !=
           next.snapshot.assets.map((a) => a.ticker).join(','),
@@ -445,7 +445,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   context.read<NewsFocusBloc>().add(
                     NewsFocusLoaded(
                       portfolioTickers: context
-                          .read<PortfolioBloc>()
+                          .read<PortfolioFeed>()
                           .state
                           .snapshot
                           .assets
@@ -584,7 +584,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     ? null
                     : () {
                         final tickers = context
-                            .read<PortfolioBloc>()
+                            .read<PortfolioFeed>()
                             .state
                             .snapshot
                             .assets

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -24,8 +26,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -176,7 +176,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         : c.warning;
 
     final transactions = context
-        .select<PortfolioBloc, List<PortfolioTransactionEntity>>(
+        .select<PortfolioFeed, List<PortfolioTransactionEntity>>(
           (b) => b.state.snapshot.transactions
               .where(
                 (tx) =>
@@ -575,7 +575,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   ) async {
     final c = context.cnt;
     final t = context.cntText;
-    final bloc = context.read<PortfolioBloc>();
+    final origin = context.read<PortfolioFeed>().state;
+    final products = context.read<PortfolioProducts>();
 
     var selectedCurve = asset.yieldCurve?.curveType ?? YieldCurveType.pctCdi;
     final rateFocus = FocusNode();
@@ -720,21 +721,20 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                   final parsedRate = parse(rateCtrl.text);
                   final parsedBal = parse(balanceCtrl.text);
                   final hasManualBal = parsedBal != null;
-                  bloc.add(
-                    PortfolioAssetValuationUpdated(
-                      ticker: asset.ticker,
-                      manualBalanceBrl: hasManualBal ? parsedBal : null,
-                      clearManualBalance: !hasManualBal,
-                      yieldCurve:
-                          parsedRate != null &&
-                              parsedRate >= 0 &&
-                              !asset.effectiveDisplayProfile.isTreasury
-                          ? YieldCurveConfig(
-                              curveType: selectedCurve,
-                              rateValue: parsedRate,
-                            )
-                          : null,
-                    ),
+                  products.updateValuation(
+                    origin,
+                    ticker: asset.ticker,
+                    manualBalanceBrl: hasManualBal ? parsedBal : null,
+                    clearManualBalance: !hasManualBal,
+                    yieldCurve:
+                        parsedRate != null &&
+                            parsedRate >= 0 &&
+                            !asset.effectiveDisplayProfile.isTreasury
+                        ? YieldCurveConfig(
+                            curveType: selectedCurve,
+                            rateValue: parsedRate,
+                          )
+                        : null,
                   );
                   Navigator.of(sheetCtx).pop();
                 },

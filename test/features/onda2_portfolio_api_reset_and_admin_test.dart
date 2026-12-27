@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
@@ -9,7 +10,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mocktail/mocktail.dart';
@@ -182,7 +182,7 @@ void main() {
             MaterialApp(
               theme: dark ? CntTheme.dark() : CntTheme.light(),
               home: Scaffold(
-                body: BlocProvider<PortfolioBloc>.value(
+                body: AppPortfolioScope.value(
                   value: bloc,
                   child: const PortfolioResetDangerCard(),
                 ),
@@ -229,7 +229,7 @@ void main() {
               MaterialApp(
                 theme: dark ? CntTheme.dark() : CntTheme.light(),
                 home: Scaffold(
-                  body: BlocProvider<PortfolioBloc>.value(
+                  body: AppPortfolioScope.value(
                     value: bloc,
                     child: const PortfolioResetDangerCard(),
                   ),
@@ -273,7 +273,7 @@ void main() {
           MaterialApp(
             theme: CntTheme.dark(),
             home: Scaffold(
-              body: BlocProvider<PortfolioBloc>.value(
+              body: AppPortfolioScope.value(
                 value: bloc,
                 child: const PortfolioResetDangerCard(),
               ),

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
@@ -274,7 +275,7 @@ void main() {
               BlocProvider<PrivacyCubit>(
                 create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
               ),
-              BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+              AppPortfolioScope.value(value: portfolioBloc),
               BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
             ],
             child: MediaQuery(
@@ -367,7 +368,7 @@ void main() {
             create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
           ),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MaterialApp(
@@ -433,7 +434,7 @@ void main() {
             create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
           ),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MaterialApp(

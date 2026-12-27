@@ -1,11 +1,11 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/position_sparkline.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -46,7 +46,7 @@ void main() {
         'balanceBrl': 50,
       }).toEntity();
       await tester.pumpWidget(
-        BlocProvider<PortfolioBloc>.value(
+        AppPortfolioScope.value(
           value: bloc,
           child: MaterialApp(
             theme: CntTheme.light(),

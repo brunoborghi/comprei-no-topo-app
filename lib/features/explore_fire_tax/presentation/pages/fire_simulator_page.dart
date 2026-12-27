@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -18,16 +20,13 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart'
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart'
     show parseContribution;
 
 class _FireDraft {
@@ -74,7 +73,7 @@ class FireSimulatorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PortfolioBloc>().state;
+    final state = context.watch<PortfolioFeed>().state;
     final busy =
         state.readInProgress ||
         {
@@ -88,12 +87,7 @@ class FireSimulatorPage extends StatelessWidget {
     final failure = CntLoadFailure(
       subject: 'a carteira',
       stale: !empty,
-      onRetry: () => context.read<PortfolioBloc>().add(
-        PortfolioSubscriptionRequested(
-          ownerId: state.ownerId,
-          isAuthenticated: state.isAuthenticated,
-        ),
-      ),
+      onRetry: () => context.read<PortfolioRefresh>().retry(state),
     );
     if (empty && failed) {
       return SingleChildScrollView(
@@ -280,7 +274,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   Widget build(BuildContext context) {
     final t = context.cntText;
     final isMasked = context.select<PrivacyCubit, bool>((p) => p.state);
-    final snapshot = context.select<PortfolioBloc, PortfolioSnapshot>(
+    final snapshot = context.select<PortfolioFeed, PortfolioSnapshot>(
       (b) => b.state.snapshot,
     );
     final goal = FireGoal.read(snapshot.fire);
@@ -994,11 +988,11 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                         currentBalanceBrl: widget.balance,
                         monthlyContributionBrl: 3000,
                         targetMonthlyIncomeBrl: FireGoal.read(
-                          context.read<PortfolioBloc>().state.snapshot.fire,
+                          context.read<PortfolioFeed>().state.snapshot.fire,
                         ).income,
                         expectedRealReturnPct: 6.5,
                         swrPct: FireGoal.read(
-                          context.read<PortfolioBloc>().state.snapshot.fire,
+                          context.read<PortfolioFeed>().state.snapshot.fire,
                         ).swr,
                       ),
                     );

@@ -1,7 +1,8 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:dio/dio.dart' show DioException;
-
-import 'dart:async';
 
 import 'tax_response.dart';
 
@@ -446,7 +447,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(
@@ -648,7 +649,7 @@ void main() {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
           BlocProvider<PrivacyCubit>(create: (_) => PrivacyCubit(prefs)),
         ],
         child: MaterialApp(

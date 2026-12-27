@@ -1,3 +1,7 @@
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
 
 import 'composer_summary.dart';
@@ -20,9 +24,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,7 @@ class QuickComposerSheet extends StatefulWidget {
     AssetClass? initialAssetClass,
     TransactionType? initialTxType,
   }) async {
-    final portfolio = context.read<PortfolioBloc>();
+    final portfolio = context.read<PortfolioFeed>();
     final owner = portfolio.state.ownerId;
     final authenticated = portfolio.state.isAuthenticated;
     final isMobile =
@@ -167,7 +168,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   @override
   void initState() {
     super.initState();
-    final portfolio = context.read<PortfolioBloc>();
+    final portfolio = context.read<PortfolioFeed>();
     _originOwner = portfolio.state.ownerId;
     _originAuthenticated = portfolio.state.isAuthenticated;
     final today = DateTime.now();
@@ -195,7 +196,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     _notesCtrl = TextEditingController();
     _rateCtrl = TextEditingController();
     _institutionCtrl = TextEditingController();
-    final draft = portfolio.recoverableDraft;
+    final draft = context.read<PortfolioEntries>().recoverableDraft;
     if (draft != null &&
         draft.originOwnerId == _originOwner &&
         draft.originAuthenticated == _originAuthenticated &&
@@ -265,11 +266,12 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   }
 
   void _cancel() {
-    final bloc = context.read<PortfolioBloc>();
+    final feed = context.read<PortfolioFeed>();
+    final entries = context.read<PortfolioEntries>();
     if (_attemptId != null &&
-        bloc.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
-        bloc.recoverableDraft?.attemptId == _attemptId) {
-      bloc.discardDraft(_originOwner);
+        feed.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
+        entries.recoverableDraft?.attemptId == _attemptId) {
+      entries.discardDraft(_originOwner);
     }
     Navigator.of(context).pop();
   }
@@ -408,7 +410,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final portfolioState = context.watch<PortfolioBloc>().state;
+    final portfolioState = context.watch<PortfolioFeed>().state;
     final sameAccount =
         portfolioState.ownerId == _originOwner &&
         portfolioState.isAuthenticated == _originAuthenticated;
@@ -442,7 +444,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     final customProducts = snapshot.customProducts;
     final matchedAsset = _findMatchingAsset(snapshot.assets);
 
-    return BlocListener<PortfolioBloc, PortfolioState>(
+    return BlocListener<PortfolioFeed, PortfolioView>(
       listenWhen: (previous, current) =>
           _attemptId != null &&
           current.transactionAttemptId == _attemptId &&
@@ -669,11 +671,8 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
                       onPressed: busy || portfolioState.readInProgress
                           ? null
                           : () {
-                              context.read<PortfolioBloc>().add(
-                                PortfolioSubscriptionRequested(
-                                  ownerId: _originOwner,
-                                  isAuthenticated: _originAuthenticated,
-                                ),
+                              context.read<PortfolioRefresh>().retry(
+                                portfolioState,
                               );
                             },
                       child: const Text('Atualizar extrato para conferência'),
@@ -1392,14 +1391,14 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
   }
 
   void _submit({bool reviewOnly = false}) {
-    final bloc = context.read<PortfolioBloc>();
+    final feed = context.read<PortfolioFeed>();
     if (_pending ||
-        bloc.state.ownerId != _originOwner ||
-        bloc.state.transactionStatus == PortfolioTransactionStatus.pending ||
-        bloc.state.transactionStatus == PortfolioTransactionStatus.uncertain ||
-        bloc.state.readFailed ||
-        bloc.state.readInProgress ||
-        bloc.state.isAuthenticated != _originAuthenticated) {
+        feed.state.ownerId != _originOwner ||
+        feed.state.transactionStatus == PortfolioTransactionStatus.pending ||
+        feed.state.transactionStatus == PortfolioTransactionStatus.uncertain ||
+        feed.state.readFailed ||
+        feed.state.readInProgress ||
+        feed.state.isAuthenticated != _originAuthenticated) {
       return;
     }
     final ticker = _tickerCtrl.text.trim().toUpperCase();
@@ -1444,7 +1443,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
             'prod_${now.microsecondsSinceEpoch}';
         newProduct = CustomProductEntity(
           id: customProductId,
-          ownerId: bloc.state.ownerId,
+          ownerId: feed.state.ownerId,
           code: ticker,
           name: _nameCtrl.text.trim().isEmpty ? ticker : _nameCtrl.text.trim(),
           category: _customCategory,
@@ -1468,7 +1467,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
         _isCustomMode ||
         _txType == TransactionType.compra ||
         _txType == TransactionType.aporte;
-    final existed = bloc.state.snapshot.assets.any(
+    final existed = feed.state.snapshot.assets.any(
       (asset) =>
           asset.ticker.toUpperCase() == ticker.toUpperCase() &&
           asset.assetClass == targetClass &&
@@ -1478,14 +1477,15 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
         ? ticker.toUpperCase()
         : null;
     _newPositionClass = targetClass;
-    final attemptId = bloc.newAttemptId();
+    final entries = context.read<PortfolioEntries>();
+    final attemptId = entries.newAttemptId();
     setState(() {
       _attemptId = attemptId;
       _pending = true;
       _formError = null;
     });
-    bloc.add(
-      PortfolioTransactionRecorded(
+    entries.record(
+      TransactionDraft(
         attemptId: attemptId,
         originOwnerId: _originOwner,
         originAuthenticated: _originAuthenticated,

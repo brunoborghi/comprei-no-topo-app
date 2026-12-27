@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -10,7 +11,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +42,7 @@ void main() {
         .thenReturn(const PortfolioState(ownerId: 'fixture'));
     when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
     await tester.pumpWidget(
-      BlocProvider<PortfolioBloc>.value(
+      AppPortfolioScope.value(
         value: portfolio,
         child: MaterialApp(
           theme: dark ? CntTheme.dark() : CntTheme.light(),

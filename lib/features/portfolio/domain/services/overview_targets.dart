@@ -1,4 +1,4 @@
-import '../../domain/entities/portfolio_enums.dart';
+import '../entities/portfolio_enums.dart';
 
 double? parseContribution(String text) {
   final grouped = RegExp(r'^\d{1,3}(\.\d{3})+(,\d{1,2})?$');

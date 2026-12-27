@@ -22,10 +22,15 @@ function scan(files) {
   const findings = new Set(), graph = new Map();
   function info(file) {
     const [,area,name,layer] = file.split('/');
+    // These widgets consume the portfolio contract even if their caller
+    // never names the feature directly. Keep that edge in cycle checks.
+    if (area==='shared' && name==='portfolio') return {feature:'portfolio',layer:'shared'};
     return area==='features' ? {feature:name,layer} : {layer:area};
   }
   for (const [file,source] of files) {
     const from = info(file);
+    const portfolioContract = from.feature==='portfolio' && from.layer==='application';
+    const portfolioControl = file.startsWith('lib/shared/portfolio/');
     const sharedControl = /^lib\/core\/(presentation|widgets)\//.test(file);
     const sharedPort = /^lib\/core\/(contracts|preferences)\//.test(file);
     for(const directive of source.matchAll(/(?:^|(?<=;))\s*(?:import|export|part(?:\s+of)?)\s+([^;]+);/gm)) {
@@ -35,13 +40,32 @@ function scan(files) {
           uri.includes(':') ? null : path.posix.join(path.posix.dirname(file),uri);
         const note = name => findings.add(name+' | '+file+' -> '+(dest||uri));
         if (!dest) {
+          if (portfolioContract && !/^(dart:(async|collection|core|math|typed_data)$|package:equatable\/)/.test(uri))
+            note('portfolio-contract');
           if (from.layer==='domain' && /^package:(flutter|material_ui|firebase_[^/]+|cloud_firestore|dio|shared_preferences)\//.test(uri)) note('domain-sdk');
-          if ((from.layer==='presentation' || sharedControl || sharedPort) &&
+          if ((from.layer==='presentation' || sharedControl || sharedPort || portfolioControl) &&
               /^package:(dio|shared_preferences|cloud_firestore|firebase_[^/]+)\//.test(uri)) note('ui-sdk');
           continue;
         }
         if (!names.has(dest)) note('unresolved');
         const to = info(dest);
+        // No barrels outside this presentation. Only app, previews and the
+        // existing DI entry points may compose concrete portfolio widgets/BLoCs.
+        if (to.feature==='portfolio' && to.layer==='presentation' &&
+            !(from.feature==='portfolio' && from.layer==='presentation') &&
+            !((from.layer==='app' || from.layer==='widgetbook' || composition.has(file)) &&
+              directive[0].trimStart().startsWith('import')))
+          note('portfolio-ui');
+        const portfolioApi = to.feature==='portfolio' && ['domain','application'].includes(to.layer);
+        if (portfolioContract && !portfolioApi && !/^lib\/core\/(contracts|error)\//.test(dest))
+          note('portfolio-contract');
+        if (portfolioControl && !portfolioApi && !dest.startsWith('lib/shared/portfolio/') &&
+            !/^lib\/core\/(contracts|theme|widgets|presentation)\//.test(dest))
+          note('portfolio-shared');
+        if (from.feature==='portfolio' && from.layer==='domain' && to.layer==='application')
+          note('portfolio-domain');
+        if (from.feature && !portfolioControl && from.layer!=='presentation' &&
+            dest.startsWith('lib/shared/portfolio/')) note('portfolio-shared');
         if (from.layer==='core' && !composition.has(file) &&
             (!dest.startsWith('lib/core/') || dest.startsWith('lib/core/di/'))) note('core');
         if ((sharedControl || sharedPort) && /^lib\/core\/(network|data)\//.test(dest)) note('core-adapter');
@@ -131,11 +155,41 @@ assert.deepEqual(scan([[generated, wiring(bloc)], [bloc, '']]), []);
 assert.deepEqual(scan([[generated, wiring(page)], [page, '']]), ['di-ui | '+generated+' -> '+page]);
 assert.deepEqual(scan([[generated, wiring(bloc, 'export')], [bloc, '']]), ['di-ui | '+generated+' -> '+bloc]);
 assert.deepEqual(scan([[page, wiring(bar)], [bar, '']]), ['feature-app | '+page+' -> '+bar]);
+const portfolioView = 'lib/features/portfolio/application/view.dart';
+const portfolioWidget = 'lib/features/portfolio/presentation/widgets/card.dart';
+const portfolioFeed = 'lib/shared/portfolio/feed.dart';
+assert.deepEqual(scan([[page, wiring(portfolioFeed)], [portfolioFeed, wiring(portfolioView)],
+  [portfolioView, wiring(port)], [port, '']]), []);
+assert.deepEqual(scan([[page, wiring(portfolioFeed)], [portfolioFeed, wiring(portfolioView)],
+  [portfolioView, wiring(featureFile('portfolio'))], [featureFile('portfolio'), wiring(featureFile('auth'))],
+  [featureFile('auth'), '']]), ['cycle | auth <-> portfolio']);
+assert.deepEqual(scan([[bar, wiring(portfolioWidget)], [portfolioWidget, '']]), []);
+assert.deepEqual(scan([[bar, wiring(portfolioWidget, 'export')], [portfolioWidget, '']]),
+  ['portfolio-ui | '+bar+' -> '+portfolioWidget]);
+for (const source of [wiring(portfolioWidget), wiring(portfolioWidget, 'part'),
+  "export 'dart:async' if (dart.library.io) '../../../portfolio/presentation/widgets/card.dart';"]) {
+  assert.ok(scan([[page, source], [portfolioWidget, '']]).includes('portfolio-ui | '+page+' -> '+portfolioWidget));
+}
+for (const [file, target, rule] of [
+  [portfolioView, portfolioWidget, 'portfolio-contract'],
+  [portfolioFeed, portfolioWidget, 'portfolio-shared'],
+  [portfolioFeed, generated, 'portfolio-shared'],
+  [portfolioView, 'lib/core/network/api.dart', 'portfolio-contract'],
+  [featureFile('portfolio'), portfolioView, 'portfolio-domain'],
+]) {
+  assert.ok(scan([[file, wiring(target, 'export')], [target, '']]).includes(rule+' | '+file+' -> '+target));
+}
+assert.deepEqual(scan([[portfolioView, "import 'package:flutter/widgets.dart';"]]),
+  ['portfolio-contract | '+portfolioView+' -> package:flutter/widgets.dart']);
+assert.deepEqual(scan([[portfolioFeed, "import 'package:dio/dio.dart';"]]),
+  ['ui-sdk | '+portfolioFeed+' -> package:dio/dio.dart']);
 const files = sources('lib','.dart');
 assert.ok(files.some(([p])=>p===generated), 'Verifique a DI gerada');
 assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 
 const current = scan(files);
+assert.deepEqual(current.filter(x=>x.startsWith('portfolio-')), [],
+  'Apenas a composição e a própria apresentação podem conhecer a UI de Carteira. Use os contratos públicos.');
 assert.deepEqual(current.filter(x=>x.startsWith('cycle | ')), [],
   'Ciclo entre funcionalidades. Separe o contrato ou componha a integração no app.');
 assert.deepEqual(current.filter(x=>x.startsWith('ui-sdk | ')), [],
@@ -170,7 +224,7 @@ function checkUi(file, contents) {
     file+' deve acessar o livro pela API');
   if (file.startsWith('lib/features/portfolio/'))
     assert.doesNotMatch(code,/\bFirebaseFirestore\b/,file+' usa o SDK no livro financeiro');
-  if (!/^lib\/features\/[^/]+\/presentation\//.test(file)) return;
+  if (!/^lib\/features\/[^/]+\/presentation\//.test(file) && !file.startsWith('lib/shared/portfolio/')) return;
   assert.doesNotMatch(code,/\bGoogleFonts\s*\./,file+' deve usar a tipografia do tema');
   assert.doesNotMatch(code,/\bColor\s*\(\s*0x[0-9a-f]+/i,file+' deve usar a paleta do tema');
 }

@@ -1,5 +1,6 @@
 import 'inv14_web.dart' if (dart.library.io) 'inv14_io.dart';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -74,7 +75,7 @@ void main() {
         await tester.pumpWidget(
           MultiBlocProvider(
             providers: [
-              BlocProvider<PortfolioBloc>.value(value: portfolio),
+              AppPortfolioScope.value(value: portfolio),
               BlocProvider<PrivacyCubit>.value(value: privacy),
               BlocProvider<PriceAlertsBloc>.value(value: alerts),
             ],

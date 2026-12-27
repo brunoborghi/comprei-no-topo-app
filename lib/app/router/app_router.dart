@@ -18,7 +18,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -186,7 +186,7 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.risco.path,
                   name: AppDestination.risco.id,
-                  builder: (context, state) => const RiskCerradoPage(),
+                  builder: (context, state) => const AppRiskCerradoPage(),
                 ),
               ],
             ),

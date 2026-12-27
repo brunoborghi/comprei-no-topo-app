@@ -1,5 +1,6 @@
 import '../tax_response.dart';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -19,7 +20,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -120,7 +121,7 @@ void main() {
         routes: [
           GoRoute(
             path: AppDestination.risco.path,
-            builder: (_, _) => const Scaffold(body: RiskCerradoPage()),
+            builder: (_, _) => const Scaffold(body: AppRiskCerradoPage()),
           ),
           GoRoute(
             path: AppDestination.fire.path,
@@ -149,7 +150,7 @@ void main() {
       await tester.pumpWidget(
         MultiBlocProvider(
           providers: [
-            BlocProvider<PortfolioBloc>.value(value: portfolio),
+            AppPortfolioScope.value(value: portfolio),
             BlocProvider<PrivacyCubit>.value(value: privacy),
           ],
           child: MaterialApp.router(
@@ -163,7 +164,7 @@ void main() {
       expect(page, isNotNull);
     }
 
-    await pumpFrom(AppDestination.risco.path, const RiskCerradoPage());
+    await pumpFrom(AppDestination.risco.path, const AppRiskCerradoPage());
     expect(find.text('Voltar para'), findsOneWidget);
     await tester.tap(find.text('Visão Geral'));
     await tester.pumpAndSettle();

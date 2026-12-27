@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -47,7 +48,7 @@ void main() {
         await tester.pumpWidget(
           MultiBlocProvider(
             providers: [
-              BlocProvider<PortfolioBloc>.value(value: portfolio),
+              AppPortfolioScope.value(value: portfolio),
               BlocProvider<SmartImportBloc>.value(value: importer),
             ],
             child: MaterialApp(

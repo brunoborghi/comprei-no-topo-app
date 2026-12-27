@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -44,7 +45,7 @@ void main() {
         providers: [
           BlocProvider(create: (_) => ThemeCubit(prefs)),
           BlocProvider(create: (_) => PrivacyCubit(prefs)),
-          BlocProvider<PortfolioBloc>.value(value: portfolio),
+          AppPortfolioScope.value(value: portfolio),
         ],
         child: MaterialApp(
           theme: (dark ? CntTheme.dark() : CntTheme.light()).copyWith(

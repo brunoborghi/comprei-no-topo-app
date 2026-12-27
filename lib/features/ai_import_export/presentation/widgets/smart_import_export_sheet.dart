@@ -1,9 +1,12 @@
+import 'dart:convert';
+
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -22,9 +25,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -86,7 +86,7 @@ class SmartImportExportSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final account = context.select<PortfolioBloc, (String, bool)>(
+    final account = context.select<PortfolioFeed, (String, bool)>(
       (b) => (b.state.ownerId, b.state.isAuthenticated),
     );
     return DefaultTabController(
@@ -231,7 +231,7 @@ class _TransferProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = DefaultTabController.of(context);
-    final reading = context.select<PortfolioBloc, bool>(
+    final reading = context.select<PortfolioFeed, bool>(
       (b) => b.state.readInProgress,
     );
     Widget indicator(SmartImportState? state) => ListenableBuilder(
@@ -290,7 +290,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
   Future<void> _pickFile(BuildContext context) async {
     if (_picking) return;
     widget.onPicking(true);
-    final portfolio = context.read<PortfolioBloc>();
+    final portfolio = context.read<PortfolioFeed>();
     final origin = portfolio.state.ownerId;
     final authenticated = portfolio.state.isAuthenticated;
     setState(() {
@@ -320,10 +320,10 @@ class _SmartImportTabState extends State<_SmartImportTab>
         return;
       }
 
-      final snapshot = context.read<PortfolioBloc>().state.snapshot;
+      final snapshot = context.read<PortfolioFeed>().state.snapshot;
       context.read<SmartImportBloc>().add(
         SmartImportFileSelected(
-          ownerId: context.read<PortfolioBloc>().state.ownerId,
+          ownerId: context.read<PortfolioFeed>().state.ownerId,
           fileName: file.name,
           bytes: bytes,
           existingSnapshot: snapshot,
@@ -349,18 +349,12 @@ class _SmartImportTabState extends State<_SmartImportTab>
     super.build(context);
     final semantic = context.semanticColors;
 
+    final origin = context.read<PortfolioFeed>().state;
     return BlocConsumer<SmartImportBloc, SmartImportState>(
       listener: (ctx, state) {
         if (state is SmartImportCompleted ||
             (state is SmartImportError && state.refresh)) {
-          final bloc = ctx.read<PortfolioBloc>();
-          final current = bloc.state;
-          bloc.add(
-            PortfolioSubscriptionRequested(
-              ownerId: current.ownerId,
-              isAuthenticated: current.isAuthenticated,
-            ),
-          );
+          ctx.read<PortfolioRefresh>().reloadAfterImport(origin);
         }
       },
       builder: (context, state) {
@@ -492,7 +486,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                       OutlinedButton.icon(
                         onPressed: () {
                           final snap = context
-                              .read<PortfolioBloc>()
+                              .read<PortfolioFeed>()
                               .state
                               .snapshot;
                           context.read<SmartImportBloc>().add(
@@ -505,7 +499,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                       FilledButton.icon(
                         onPressed: () {
                           final snap = context
-                              .read<PortfolioBloc>()
+                              .read<PortfolioFeed>()
                               .state
                               .snapshot;
                           context.read<SmartImportBloc>().add(
@@ -621,7 +615,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
   ) {
     final semantic = context.semanticColors;
 
-    final portfolio = context.watch<PortfolioBloc>().state;
+    final portfolio = context.watch<PortfolioFeed>().state;
     final blocked =
         portfolio.readInProgress ||
         portfolio.readFailed ||
@@ -715,7 +709,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                               state.checkpoint == null)
                       ? null
                       : () {
-                          final pState = context.read<PortfolioBloc>().state;
+                          final pState = context.read<PortfolioFeed>().state;
                           context.read<SmartImportBloc>().add(
                             SmartImportCommitRequested(
                               ownerId: pState.ownerId,
@@ -758,7 +752,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
   String? _statusMessage;
   Future<void> _export(ExportFormat format) async {
     if (_exporting != null) return;
-    final portfolio = context.read<PortfolioBloc>().state;
+    final portfolio = context.read<PortfolioFeed>().state;
     if (portfolio.readInProgress || portfolio.readFailed) return;
     setState(() {
       _exporting = format;
@@ -805,7 +799,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
     super.build(context);
     final semantic = context.semanticColors;
 
-    final portfolio = context.watch<PortfolioBloc>().state;
+    final portfolio = context.watch<PortfolioFeed>().state;
     final disabled =
         _exporting != null || portfolio.readInProgress || portfolio.readFailed;
 
@@ -880,7 +874,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
         const SizedBox(height: 16),
         if (!TransferExamples.enabled && _exporting == null)
           PortfolioResetDangerCard(
-            key: ValueKey(context.watch<PortfolioBloc>().state.ownerId),
+            key: ValueKey(context.watch<PortfolioFeed>().state.ownerId),
           ),
       ],
     );
@@ -911,7 +905,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
     final c = context.cnt;
     final t = context.cntText;
 
-    return BlocBuilder<PortfolioBloc, PortfolioState>(
+    return BlocBuilder<PortfolioFeed, PortfolioView>(
       builder: (context, state) {
         final busy =
             state.status == PortfolioLoadStatus.refreshing ||
@@ -919,6 +913,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
             state.readInProgress ||
             state.transactionStatus == PortfolioTransactionStatus.pending ||
             state.savingTargets;
+        final recovery = context.read<PortfolioRecovery>();
         final restore = state.snapshot.restoreId != null;
         final phrase = restore ? 'RESTAURAR' : 'ZERAR';
         final preview = state.snapshot.restoreId ?? state.snapshot.resetPreview;
@@ -1033,12 +1028,10 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                                   !busy &&
                                   !unavailable)
                               ? () {
-                                  context.read<PortfolioBloc>().add(
-                                    PortfolioResetRequested(
-                                      confirmPhrase: _confirmController.text
-                                          .trim(),
-                                      preview: preview,
-                                    ),
+                                  recovery.reset(
+                                    state,
+                                    confirmPhrase: _confirmController.text.trim(),
+                                    preview: preview,
                                   );
                                   _confirmController.clear();
                                   setState(() => _confirmedPreview = null);
@@ -1063,7 +1056,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                       ? 'Sem prévia válida. Atualize a carteira. O reset exige uma cópia recuperável e retenção autorizada.'
                       : 'Aguarde a confirmação dos dados antes de zerar a carteira.',
                 ),
-              if (state.lastResetBackupJson?.isNotEmpty == true) ...[
+              if (recovery.backupFor(state)?.isNotEmpty == true) ...[
                 const SizedBox(height: 10),
                 const Text(
                   'Backup da última exclusão disponível nesta sessão. Salve antes de sair.',
@@ -1071,10 +1064,12 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                 OutlinedButton.icon(
                   onPressed: () async {
                     try {
+                      final backup = recovery.backupFor(state);
+                      if (backup == null || backup.isEmpty) return;
                       final uri = await FilePicker.saveFile(
                         fileName:
                             'backup-carteira-${DateTime.now().millisecondsSinceEpoch}.json',
-                        bytes: utf8.encode(state.lastResetBackupJson!),
+                        bytes: utf8.encode(backup),
                         mimeType: 'application/json',
                       );
                       if (context.mounted) {

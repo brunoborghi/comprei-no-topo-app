@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
@@ -6,7 +7,6 @@ import 'ai_report_loading.dart';
 
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -25,7 +25,7 @@ class AiMarketBriefingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final portfolio = context.watch<PortfolioBloc>().state;
+    final portfolio = context.watch<PortfolioFeed>().state;
     return BlocProvider<AiAnalystBloc>(
       key: ValueKey((
         portfolio.ownerId,
@@ -54,7 +54,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
   final List<FocusIndicatorEntity> focusIndicators;
 
   void _trigger(BuildContext context, {bool forceRefresh = false}) {
-    final pState = context.read<PortfolioBloc>().state;
+    final pState = context.read<PortfolioFeed>().state;
     final tickers = pState.snapshot.assets
         .map((a) => a.ticker)
         .take(12)

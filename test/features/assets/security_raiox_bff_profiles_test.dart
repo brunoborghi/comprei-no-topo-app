@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -72,7 +73,7 @@ void main() {
   Widget wrap(Widget child, {bool dark = false}) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+        AppPortfolioScope.value(value: portfolioBloc),
         BlocProvider<PrivacyCubit>.value(value: privacyCubit),
       ],
       child: MaterialApp(

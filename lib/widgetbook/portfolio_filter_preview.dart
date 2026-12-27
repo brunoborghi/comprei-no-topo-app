@@ -1,5 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';

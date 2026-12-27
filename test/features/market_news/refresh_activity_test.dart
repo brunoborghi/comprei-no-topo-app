@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
@@ -12,7 +13,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tr
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -207,7 +208,7 @@ void runMarketActivity({bool? visibleTab}) {
         home: Scaffold(
           body: MultiBlocProvider(
             providers: [
-              BlocProvider<PortfolioBloc>.value(value: portfolio),
+              AppPortfolioScope.value(value: portfolio),
               BlocProvider<LiveMarketBloc>.value(value: market),
             ],
             child: TickerMode(

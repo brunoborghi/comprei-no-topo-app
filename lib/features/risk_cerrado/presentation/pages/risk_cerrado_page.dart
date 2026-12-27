@@ -1,14 +1,15 @@
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/allocation_goals_card.dart';
+import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
-
-import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:go_router/go_router.dart';
@@ -26,8 +27,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
 import 'package:flutter/services.dart';
@@ -174,12 +173,32 @@ class RiskKpiStrip extends StatelessWidget {
   }
 }
 
+/// Portfolio-owned panels supplied by the app. Risk retains its tabs,
+/// focus and privacy controls without taking ownership of target writes.
+typedef RiskAllocationPanels = ({
+  Widget Function({
+    required PortfolioSummaryEntity summary,
+    required Map<AssetClass, double> targets,
+    required VoidCallback onOpen,
+  }) gaps,
+  Widget Function({
+    required Key key,
+    required PortfolioSummaryEntity summary,
+    required Map<AssetClass, double> serverTargets,
+    required bool embedded,
+    required bool isDesktop,
+    required bool isWideCards,
+  }) goals,
+});
+
 class RiskCerradoPage extends StatelessWidget {
-  const RiskCerradoPage({super.key});
+  const RiskCerradoPage({super.key, required this.allocation});
+
+  final RiskAllocationPanels allocation;
 
   @override
   Widget build(BuildContext context) {
-    final riskBody = BlocListener<PortfolioBloc, PortfolioState>(
+    final riskBody = BlocListener<PortfolioFeed, PortfolioView>(
       listenWhen: (prev, curr) =>
           prev.snapshot.returnReport != curr.snapshot.returnReport ||
           prev.snapshot.assets != curr.snapshot.assets ||
@@ -193,7 +212,7 @@ class RiskCerradoPage extends StatelessWidget {
           isAuthenticated: pState.isAuthenticated,
         );
       },
-      child: const _RiskCerradoView(),
+      child: _RiskCerradoView(allocation),
     );
 
     return MultiBlocProvider(
@@ -201,7 +220,7 @@ class RiskCerradoPage extends StatelessWidget {
         BlocProvider<RiskCerradoCubit>(
           create: (context) {
             final cubit = getIt<RiskCerradoCubit>();
-            final pState = context.read<PortfolioBloc>().state;
+            final pState = context.read<PortfolioFeed>().state;
             cubit.syncPortfolio(
               assets: pState.snapshot.assets,
               report: pState.snapshot.returnReport?['risk'] as Map?,
@@ -218,7 +237,9 @@ class RiskCerradoPage extends StatelessWidget {
 }
 
 class _RiskCerradoView extends StatefulWidget {
-  const _RiskCerradoView();
+  const _RiskCerradoView(this.allocation);
+
+  final RiskAllocationPanels allocation;
 
   @override
   State<_RiskCerradoView> createState() => _RiskCerradoViewState();
@@ -298,7 +319,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final portfolio = context.watch<PortfolioBloc>().state;
+    final portfolio = context.watch<PortfolioFeed>().state;
     final owner = '${portfolio.ownerId}:${portfolio.isAuthenticated}';
     if (_owner != owner) {
       _owner = owner;
@@ -325,12 +346,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     Widget recovery(bool stale) => CntLoadFailure(
       subject: 'a carteira',
       stale: stale,
-      onRetry: () => context.read<PortfolioBloc>().add(
-        PortfolioSubscriptionRequested(
-          ownerId: portfolio.ownerId,
-          isAuthenticated: portfolio.isAuthenticated,
-        ),
-      ),
+      onRetry: () => context.read<PortfolioRefresh>().retry(portfolio),
     );
     return BlocBuilder<RiskCerradoCubit, RiskCerradoState>(
       builder: (context, state) {
@@ -382,7 +398,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                 _exposure(context, rows),
                 if (portfolio.summary != null &&
                     portfolio.snapshot.classTargets.isNotEmpty)
-                  AllocationGaps(
+                  widget.allocation.gaps(
                     summary: portfolio.summary!,
                     targets: portfolio.snapshot.classTargets,
                     onOpen: () => _selectTab(_Tab.targets),
@@ -447,7 +463,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       excluding: masked || _tab != _Tab.targets,
                       child: Offstage(
                         offstage: masked || _tab != _Tab.targets,
-                        child: AllocationGoalsCard(
+                        child: widget.allocation.goals(
                           key: ValueKey(owner),
                           summary: portfolio.summary!,
                           serverTargets: portfolio.snapshot.classTargets,

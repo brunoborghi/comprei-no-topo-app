@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
@@ -73,7 +74,7 @@ final class PortfolioCommands {
         return;
       }
       await switch (event) {
-        PortfolioTransactionRecorded() => _onTransactionRecorded(event, emit),
+        PortfolioTransactionRecorded() => _onTransactionRecorded(event.draft, emit),
         PortfolioUndoLastTransactionRequested() => _onUndoLastTransaction(
           event,
           emit,
@@ -92,7 +93,7 @@ final class PortfolioCommands {
   }
 
   Future<void> _onTransactionRecorded(
-    PortfolioTransactionRecorded event,
+    TransactionDraft event,
     Emitter<PortfolioState> emit,
   ) async {
     final owner = session.state.ownerId;

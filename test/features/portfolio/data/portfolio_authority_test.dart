@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
+
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
@@ -241,26 +243,28 @@ void main() {
         if (!inline) bloc.add(PortfolioCustomProductSaved(product));
         bloc.add(
           PortfolioTransactionRecorded(
-            date: '2026-12-26',
-            type: TransactionType.aporte,
-            ticker: product.code,
-            assetName: product.name,
-            assetClass: AssetClass.previdenciaOutros,
-            sector: 'Previdência',
-            currency: CurrencyCode.brl,
-            quantity: 1,
-            unitPrice: 100,
-            totalBrl: 100,
-            feesBrl: 0,
-            notes: '',
-            customProductId: product.id,
-            newCustomProduct: inline ? product : null,
-            yieldCurve: YieldCurveConfig(
-              curveType: product.curveType,
-              rateValue: product.rateValue,
+            TransactionDraft(
+              date: '2026-12-26',
+              type: TransactionType.aporte,
+              ticker: product.code,
+              assetName: product.name,
+              assetClass: AssetClass.previdenciaOutros,
+              sector: 'Previdência',
+              currency: CurrencyCode.brl,
+              quantity: 1,
+              unitPrice: 100,
+              totalBrl: 100,
+              feesBrl: 0,
+              notes: '',
+              customProductId: product.id,
+              newCustomProduct: inline ? product : null,
+              yieldCurve: YieldCurveConfig(
+                curveType: product.curveType,
+                rateValue: product.rateValue,
+              ),
+              originOwnerId: 'a',
+              originAuthenticated: true,
             ),
-            originOwnerId: 'a',
-            originAuthenticated: true,
           ),
         );
         final finished = await bloc.stream.firstWhere(

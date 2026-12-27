@@ -1,11 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 
-import '../widgets/overview_targets.dart';
-
-import 'dart:math' as math;
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';

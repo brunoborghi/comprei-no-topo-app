@@ -3,7 +3,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:go_router/go_router.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/position_sparkline.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 
 import '../position_reference.dart';
 

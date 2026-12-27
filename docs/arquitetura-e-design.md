@@ -92,7 +92,23 @@ O [quinto recorte da E07](../openspec/changes/e07-ciclos/proposal.md) eliminou o
 - A [composição de ações de Mercado](../lib/app/market_actions.dart) liga o Raio-X, o lançamento e o resumo de IA aos respectivos destinos. A [composição da Visão Geral](../lib/app/portfolio_overview.dart) fornece somente os tickers de alertas ativos do titular e monta o painel de Mercado com a chave da conta. Mantenha essa composição também quando a entrada ocorrer pela barra de comandos.
 - O [BLoC do painel](../lib/features/market_news/presentation/bloc/market_overview_bloc.dart) inicia Focus independentemente da carteira. Notícias aguardam a carteira ficar pronta. Não repetir o pedido enquanto houver uma consulta em andamento ou um resultado no painel. A troca de titular encerra o BLoC anterior. Repetir o [teste de concorrência](../test/features/market_news/market_overview_test.dart) ao alterar esse fluxo.
 
-Execute `node tool/architecture/check.cjs` após mudar dependências. Imports, reexportações e alternativas condicionais entre funcionalidades entram no grafo. A checagem é estática e cobre as diretivas reconhecidas pelo verificador. Um ciclo falha antes da comparação do inventário. Restam 57 referências entre apresentações. O próximo recorte deve removê-las por fluxo, sem criar uma direção inversa ou permitir que controles compartilhados passem a importar funcionalidades.
+Execute `node tool/architecture/check.cjs` após mudar dependências. Imports, reexportações e alternativas condicionais entre funcionalidades entram no grafo. A checagem é estática e cobre as diretivas reconhecidas pelo verificador. Um ciclo falha antes da comparação do inventário. Ao concluir o quinto recorte havia 57 referências entre apresentações.
+
+## Consumidores da Carteira
+
+O [sexto recorte da E07](../openspec/changes/e07-carteira/proposal.md) eliminou as 45 referências de outras funcionalidades a `features/portfolio/presentation`. Para manter esse limite, escolha a forma de integração conforme a necessidade.
+
+| Necessidade | Integração |
+|---|---|
+| Observar a carteira | Use [PortfolioFeed](../lib/shared/portfolio/portfolio_feed.dart) e selecione somente os campos de [PortfolioView](../lib/features/portfolio/application/portfolio_view.dart) usados pela tela. O fluxo é o do BLoC original. O consumidor não o fecha. |
+| Atualizar | Use `PortfolioRefresh`. Uma nova tentativa manual aguarda o fim da leitura atual. Ao concluir a importação ou receber uma falha que exija atualização, use `reloadAfterImport` para substituir uma leitura iniciada antes da escrita. |
+| Recalcular, recuperar ou editar | Peça o [contrato de ação](../lib/features/portfolio/application/portfolio_actions.dart) correspondente. Preserve o titular e o estado de autenticação de origem. A confirmação usa a revisão e a prévia atuais. O backup fica fora do contrato de leitura geral. |
+| Lançar | Passe um [TransactionDraft](../lib/features/portfolio/application/transaction_draft.dart) pelo contrato de lançamentos. Mantenha a identificação da tentativa, a fila, o tratamento de resultado incerto e a recuperação no fluxo original. |
+| Incorporar componentes | Use [filtros](../lib/shared/portfolio/portfolio_filters.dart), [gráfico](../lib/shared/portfolio/position_sparkline.dart), [estado de leitura](../lib/shared/portfolio/portfolio_read_status.dart) e [pulso visível](../lib/shared/portfolio/portfolio_quote_pulse.dart) compartilhados. Para uma UI privativa, componha na raiz, como nos [painéis de metas de Risco](../lib/app/risk_cerrado.dart). |
+
+O [AppPortfolioScope](../lib/app/portfolio_scope.dart) usa o BLoC da DI e expõe as ações tipadas. Use o mesmo escopo nos testes. O `provider` já utilizado pelo Flutter BLoC é dependência direta para ligar seletores ao fluxo. Não crie outro BLoC, consulta, timer ou cache para replicar o estado.
+
+O verificador bloqueia o acesso à apresentação da Carteira fora da própria camada, exceto nos imports de composição do app, DI e prévias. Também protege os contratos Dart e os controles de `shared/portfolio`. Estes só podem conhecer a API pública da Carteira, os próprios controles e os componentes autorizados de `core`. O grafo atribui ao consumidor desses controles a dependência da Carteira. Mantenha o [teste de escopo e troca de sessão](../test/app/portfolio_scope_test.dart) e execute a verificação antes de atualizar o inventário. As 12 referências restantes têm outros destinos.
 
 ## Aceite
 

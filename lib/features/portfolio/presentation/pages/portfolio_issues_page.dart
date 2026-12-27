@@ -16,7 +16,7 @@ import '../bloc/portfolio_bloc.dart';
 import '../bloc/portfolio_state.dart';
 import '../widgets/management_returns_table.dart';
 import '../widgets/portfolio_issue_details.dart';
-import '../widgets/portfolio_read_status.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 
 class IssuesLoading extends StatelessWidget {
   const IssuesLoading({super.key});

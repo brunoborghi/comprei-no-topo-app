@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
@@ -22,8 +23,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/li
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -81,7 +81,7 @@ class LiveMarketPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final startSymbol = resolveLiveMarketStartSymbol(
       routeSymbol: initialSymbol,
-      assets: context.read<PortfolioBloc>().state.snapshot.assets,
+      assets: context.read<PortfolioFeed>().state.snapshot.assets,
     );
     return PortfolioQuotePulse(
       child: MultiBlocProvider(
@@ -730,7 +730,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   ) {
     final t = context.cntText;
     final series = _visibleSeries(state);
-    final live = context.read<PortfolioBloc>().state.liveQuotes;
+    final live = context.read<PortfolioFeed>().state.liveQuotes;
     final isIfix =
         state.symbol.toUpperCase().contains('IFIX') ||
         state.displayTicker.toUpperCase().contains('IFIX');
@@ -753,7 +753,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     void openDetails() {
       final ticker = state.displayTicker;
       final position = context
-          .read<PortfolioBloc>()
+          .read<PortfolioFeed>()
           .state
           .snapshot
           .assets

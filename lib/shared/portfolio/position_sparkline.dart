@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +21,7 @@ class PositionSparkline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ticker = asset.ticker.trim().toUpperCase();
-    final history = context.select<PortfolioBloc?, List<double>>((bloc) {
+    final history = context.select<PortfolioFeed?, List<double>>((bloc) {
       if (asset.isCustomCurveAsset ||
           asset.assetClass == AssetClass.rendaFixa ||
           asset.assetClass == AssetClass.tesouro) {

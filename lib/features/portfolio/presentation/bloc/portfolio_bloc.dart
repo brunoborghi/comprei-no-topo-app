@@ -1,5 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -63,7 +64,7 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
   late final PortfolioCommands _commands;
 
   String newAttemptId() => _commands.newAttemptId();
-  PortfolioTransactionRecorded? get recoverableDraft =>
+  TransactionDraft? get recoverableDraft =>
       _session.drafts[state.ownerId];
   void discardDraft(String ownerId) => _session.drafts.remove(ownerId);
 

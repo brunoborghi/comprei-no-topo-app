@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
@@ -111,7 +112,7 @@ void main() {
             create: (_) => A11yCubit(SharedDevicePreferences(prefs)),
           ),
           BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<PortfolioBloc>.value(value: portfolioBloc),
+          AppPortfolioScope.value(value: portfolioBloc),
           BlocProvider<ApiHealthCubit>.value(value: healthCubit),
         ],
         child: MediaQuery(

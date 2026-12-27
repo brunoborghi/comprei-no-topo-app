@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -9,8 +10,7 @@ import '../widgets/asset_comparison.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart'
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart'
     show parseContribution;
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
@@ -127,7 +127,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
 
   void _detail(Security s) {
     final owned = context
-        .read<PortfolioBloc>()
+        .read<PortfolioFeed>()
         .state
         .snapshot
         .assets
