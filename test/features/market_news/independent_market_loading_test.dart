@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 
 import 'dart:async';
@@ -47,6 +48,12 @@ void main() {
     // Resolve the real graph with a local transport. No Firebase credentials are needed.
     services.pushNewScope(init: (scope) => scope.registerSingleton<Dio>(dio));
     expect(services<LoadSecurityProfile>(), isA<LoadSecurityProfile>());
+    final income = services<DividendsLedgerBloc>();
+    final other = services<DividendsLedgerBloc>();
+    addTearDown(income.close);
+    addTearDown(other.close);
+    expect(identical(income, other), isFalse);
+    expect(requests, isEmpty);
     final cubit = services<MarketIntelligenceCubit>();
     addTearDown(cubit.close);
     await cubit.loadAll();

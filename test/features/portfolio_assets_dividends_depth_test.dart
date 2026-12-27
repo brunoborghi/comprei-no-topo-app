@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/income_report.dart';
+
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
@@ -29,7 +32,7 @@ import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_pa
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_perspectives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/statement_widgets.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
@@ -123,14 +126,18 @@ void main() {
       final bloc = _MockPortfolioBloc();
       late AssetDestinations actions;
       late AssetAnalysisBuilder analysis;
-      await tester.pumpWidget(AppPortfolioScope.value(
-        value: bloc,
-        child: Builder(builder: (context) {
-          actions = context.read<AssetDestinations>();
-          analysis = context.read<AssetAnalysisBuilder>();
-          return const SizedBox();
-        }),
-      ));
+      await tester.pumpWidget(
+        AppPortfolioScope.value(
+          value: bloc,
+          child: Builder(
+            builder: (context) {
+              actions = context.read<AssetDestinations>();
+              analysis = context.read<AssetAnalysisBuilder>();
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
       final position = asset(ticker: 'TEST3');
       final card = analysis(asset: position) as AiAssetAnalysisCard;
       expect(card.asset, same(position));
@@ -506,11 +513,13 @@ void main() {
               SharedDevicePreferences(await SharedPreferences.getInstance()),
             );
             addTearDown(privacy.close);
-            if (getIt.isRegistered<DividendsLedgerCubit>()) {
-              await getIt.unregister<DividendsLedgerCubit>();
+            if (getIt.isRegistered<DividendsLedgerBloc>()) {
+              await getIt.unregister<DividendsLedgerBloc>();
             }
-            getIt.registerFactory<DividendsLedgerCubit>(
-              () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+            getIt.registerFactory<DividendsLedgerBloc>(
+              () => DividendsLedgerBloc.withoutMarket(
+                const DividendLedgerService(DividendsAnalyticsService()),
+              ),
             );
             await tester.pumpWidget(
               MultiBlocProvider(
@@ -1005,11 +1014,13 @@ void main() {
       await SharedPreferences.getInstance(),
     );
     final privacy = PrivacyCubit(prefs);
-    if (getIt.isRegistered<DividendsLedgerCubit>()) {
-      await getIt.unregister<DividendsLedgerCubit>();
+    if (getIt.isRegistered<DividendsLedgerBloc>()) {
+      await getIt.unregister<DividendsLedgerBloc>();
     }
-    getIt.registerFactory<DividendsLedgerCubit>(
-      () => DividendsLedgerCubit(const DividendsAnalyticsService()),
+    getIt.registerFactory<DividendsLedgerBloc>(
+      () => DividendsLedgerBloc.withoutMarket(
+        const DividendLedgerService(DividendsAnalyticsService()),
+      ),
     );
 
     final income = <PortfolioTransactionEntity>[
@@ -1245,6 +1256,96 @@ void main() {
     expect(find.textContaining('47 movimentações'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Proventos vincula a cobertura à revisão e reinicia a tela ao trocar de conta',
+    (tester) async {
+      final portfolio = _MockPortfolioBloc();
+      final changes = StreamController<PortfolioState>.broadcast();
+      addTearDown(changes.close);
+      PortfolioState phase(
+        String owner,
+        int revision,
+        bool? complete, {
+        bool failed = false,
+      }) => PortfolioState(
+        ownerId: owner,
+        isAuthenticated: true,
+        status: PortfolioLoadStatus.ready,
+        readFailed: failed,
+        snapshot: PortfolioSnapshot(
+          revision: revision,
+          dividendsSummary: DividendsConsolidatedSummaryEntity(
+            totalAllTimeBrl: 0,
+            total12mBrl: 0,
+            monthlyAverage12mBrl: 0,
+            yoyGrowthPct: 0,
+            projectedAnnualBrl: 0,
+            monthlySeries: const [],
+            byTicker: const [],
+            entries: const [],
+            incomeBook: IncomeBook(complete: complete),
+          ),
+        ),
+      );
+      whenListen(portfolio, changes.stream, initialState: phase('A', 7, false));
+      SharedPreferences.setMockInitialValues({});
+      final privacy = PrivacyCubit(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
+      addTearDown(privacy.close);
+      if (getIt.isRegistered<DividendsLedgerBloc>()) {
+        await getIt.unregister<DividendsLedgerBloc>();
+      }
+      final created = <DividendsLedgerBloc>[];
+      getIt.registerFactory<DividendsLedgerBloc>(() {
+        final instance = DividendsLedgerBloc.withoutMarket(
+          const DividendLedgerService(DividendsAnalyticsService()),
+        );
+        created.add(instance);
+        return instance;
+      });
+      addTearDown(() => getIt.unregister<DividendsLedgerBloc>());
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            AppPortfolioScope.value(value: portfolio),
+            BlocProvider<PrivacyCubit>.value(value: privacy),
+          ],
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: const Scaffold(body: DividendsLedgerPage(openLedger: true)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Cobertura parcial de proventos'),
+        findsOneWidget,
+      );
+      final original = created.single;
+      original.add(const DividendSearchChanged('ABC3'));
+      changes.add(phase('A', 8, true));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Cobertura parcial de proventos'),
+        findsNothing,
+      );
+      expect(original.state.coverage, DividendCoverage.complete);
+      expect(original.state.report!.revision, 8);
+      expect(original.state.searchQuery, 'ABC3');
+      changes.add(phase('A', 8, true, failed: true));
+      await tester.pumpAndSettle();
+      expect(original.state.coverage, DividendCoverage.partial);
+      changes.add(phase('B', 8, null));
+      await tester.pumpAndSettle();
+      expect(original.isClosed, isTrue);
+      expect(created, hasLength(2));
+      expect(created.last.state.searchQuery, isEmpty);
+      expect(created.last.state.coverage, DividendCoverage.unconfirmed);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Extrato sincroniza remoção de pagador e mês com o endereço', (
     tester,

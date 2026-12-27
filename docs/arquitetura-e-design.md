@@ -94,6 +94,18 @@ O [quinto recorte da E07](../openspec/changes/e07-ciclos/proposal.md) eliminou o
 
 Execute `node tool/architecture/check.cjs` após mudar dependências. Imports, reexportações e alternativas condicionais entre funcionalidades entram no grafo. A checagem é estática e cobre as diretivas reconhecidas pelo verificador. Um ciclo falha antes da comparação do inventário. Ao concluir o quinto recorte havia 57 referências entre apresentações.
 
+## Proventos e extrato
+
+O [BLoC de Proventos](../lib/features/dividends/presentation/bloc/dividends_ledger_bloc.dart) recebe uma leitura da carteira por evento. A [página](../lib/features/dividends/presentation/pages/dividends_ledger_page.dart) apresenta o resultado, envia filtros e controla a navegação. A troca de titular ou do estado de autenticação reinicia o escopo da tela. A criação do BLoC pela DI exige a consulta de mercado e não dispara tráfego.
+
+- **Apuração.** Usar [DividendLedgerService](../lib/features/dividends/domain/services/dividend_ledger_service.dart) com o titular, o snapshot e o instante da leitura. Um livro presente, mesmo parcial ou vazio, ou entradas consolidadas dispensam a consulta de eventos. Na ausência deles, apurar a quantidade elegível na data de direito com o histórico, preservar a data de pagamento e evitar duplicações. A posição atual sozinha não prova direito histórico.
+- **Revisão.** Somente a evidência gerencial válida da mesma revisão inteira do livro pode participar da conciliação. Não combinar evidências de leituras diferentes. O relatório reúne os lançamentos, direitos, parcelas, referências, totais e datas usados pelos detalhes. O saldo líquido inclui estornos. Previsões e bruto estimado em USD permanecem separados do recebido.
+- **Cobertura.** Usar `DividendCoverage` do estado. Só a cobertura completa autoriza dizer que não houve lançamentos. Uma falha na carteira ou nos lotes reduz a cobertura. A ausência da informação deixa a cobertura não confirmada. O aviso de livro parcial e a opção de tentar novamente têm causas próprias.
+- **Concorrência.** [LoadDividendEvents](../lib/features/dividends/domain/usecases/load_dividend_events.dart) recebe até 12 símbolos por chamada, com limite de 60 por leitura. Validar o ticker do lote e o do evento. Dentro da mesma sessão, reaproveitar eventos públicos da mesma lista e aplicar a posição e o corte mais recentes. Ao mudar o escopo, descartar respostas tardias e interromper os lotes restantes. Não iniciar uma segunda tentativa enquanto a primeira estiver pendente.
+- **Histórico.** Manter o [BLoC do extrato paginado](../lib/features/dividends/presentation/bloc/ledger_bloc.dart) separado. Ele exige a mesma revisão e o mesmo identificador de consulta entre páginas. Cobertura parcial, troca de sessão, privacidade ativa ou divergência de contagem impedem a exportação.
+
+O [verificador de arquitetura](../tool/architecture/check.cjs) rejeita consultas diretas de eventos, apuração e acesso ao livro e à evidência pela apresentação de Proventos. Repetir as [provas da E07](../openspec/changes/e07-proventos/proposal.md) ao alterar este fluxo.
+
 ## Ativos e ordens
 
 - O [Raio-X](../lib/features/assets/presentation/bloc/security_profile_bloc.dart) coordena a consulta de perfil por evento. Aceitar apenas a solicitação em curso e o ticker exibido, inclusive em A → B → A. Atualizar a cotação e o DY alvo reaproveitando o perfil. O [caso de uso de valuation](../lib/features/assets/domain/usecases/compute_valuation_usecase.dart) calcula a média dos DPA positivos finitos, P/VP, Graham, Bazin, margens e critérios de pontuação. Manter a precisão do indicador até a exibição e distinguir dado ausente de zero.

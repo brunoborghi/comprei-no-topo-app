@@ -242,9 +242,18 @@ function checkUi(file, contents) {
   if (file.startsWith('lib/features/portfolio/'))
     assert.doesNotMatch(code,/\bFirebaseFirestore\b/,file+' usa o SDK no livro financeiro');
   if (!/^lib\/features\/[^/]+\/presentation\//.test(file) && !file.startsWith('lib/shared/portfolio/')) return;
+  if (file.startsWith('lib/features/dividends/presentation/')) {
+    assert.doesNotMatch(code,/\b(?:DividendsLedgerCubit|fetchCorporateEvents|quantityHeldOnDate|reconcileIncome|consolidatedTransactions|incomeBook|incomeEvidence)\b/,
+      file+' deve consumir o relatório de Proventos pelo BLoC');
+  }
   assert.doesNotMatch(code,/\bGoogleFonts\s*\./,file+' deve usar a tipografia do tema');
   assert.doesNotMatch(code,/\bColor\s*\(\s*0x[0-9a-f]+/i,file+' deve usar a paleta do tema');
 }
+const incomeView='lib/features/dividends/presentation/pages/dividends_ledger_page.dart';
+for (const sample of ['repo.fetchCorporateEvents([])', 'service.quantityHeldOnDate()', 'reconcileIncome()', 'consolidatedTransactions()', 'summary?.incomeBook?.complete', 'returnReport.incomeEvidence', 'class DividendsLedgerCubit {}']) {
+  assert.throws(()=>checkUi(incomeView,sample));
+}
+checkUi(incomeView,'final coverage = state.coverage;');
 const view='lib/features/example/presentation/view.dart';
 for (const expression of ['GoogleFonts.ibmPlexSans()', 'Color(0xff123456)', 'FirebaseFirestore.instance', `ref.collection('transactions')`]) {
   assert.throws(()=>checkUi(view,expression));

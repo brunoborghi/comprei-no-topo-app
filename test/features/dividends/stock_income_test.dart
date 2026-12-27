@@ -104,9 +104,7 @@ void main() {
           child: SizedBox(
             width: 320,
             child: StockIncomeCard(
-              ledger: rows,
-              year: 2026,
-              data: data,
+              summary: StockIncomeSummary.calculate(rows, data, 2026, now),
               masked: masked,
             ),
           ),

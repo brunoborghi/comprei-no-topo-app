@@ -109,3 +109,49 @@ List<StockGross> stockGross(IncomeEvidence? data, int year, DateTime now) {
   }
   return rows..sort((a, b) => b.day.compareTo(a.day));
 }
+
+final class StockIncomeSummary {
+  const StockIncomeSummary._(
+    this.year,
+    this.paid,
+    this.gross,
+    this.net,
+    this.usd,
+  );
+  final int year;
+  final List<PortfolioTransactionEntity> paid;
+  final List<StockGross> gross;
+  final double net, usd;
+
+  static StockIncomeSummary? calculate(
+    List<PortfolioTransactionEntity> ledger,
+    IncomeEvidence? data,
+    int year,
+    DateTime now,
+  ) {
+    if (!ledger.any((t) => t.assetClass == AssetClass.stocksEua)) return null;
+    final gross = stockGross(data, year, now);
+    final paid =
+        ledger
+            .where(
+              (t) =>
+                  t.assetClass == AssetClass.stocksEua &&
+                  t.type.isIncome &&
+                  t.parsedDate?.year == year &&
+                  t.date.compareTo(now.toIso8601String().substring(0, 10)) <=
+                      0 &&
+                  ['Pago', 'Confirmado'].contains(t.status),
+            )
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+    final net = paid.fold<double>(0, (v, t) => v + t.totalBrl);
+    final usd = gross.fold<double>(0, (v, t) => v + t.usd);
+    return StockIncomeSummary._(
+      year,
+      List.unmodifiable(paid),
+      List.unmodifiable(gross),
+      net,
+      usd,
+    );
+  }
+}

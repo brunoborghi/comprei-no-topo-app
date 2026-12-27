@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 
 import '../../domain/entities/ledger.dart';
+import '../../domain/services/dividend_ledger_service.dart';
 import '../bloc/ledger_bloc.dart';
 
 import 'ledger_panel.dart';
@@ -35,7 +36,7 @@ import '../widgets/statement_widgets.dart';
 
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/income_by_position.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 
@@ -71,27 +72,29 @@ class DividendsLedgerPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<DividendsLedgerCubit>(
-      create: (context) {
-        final cubit = getIt<DividendsLedgerCubit>();
-        final snap = context.read<PortfolioFeed>().state.snapshot;
-        cubit.syncPortfolioData(
-          assets: snap.assets,
-          transactions: snap.transactions,
-          bffDividendsSummary: snap.dividendsSummary,
-          incomeEvidence: snap.returnReport?.incomeEvidence,
+    final session = context.select<PortfolioFeed, (String, bool)>(
+      (feed) => (feed.state.ownerId, feed.state.isAuthenticated),
+    );
+    DividendPortfolioChanged changed(PortfolioView state) =>
+        DividendPortfolioChanged(
+          state.snapshot,
+          ownerId: state.ownerId,
+          authenticated: state.isAuthenticated,
+          unavailable: state.unavailable,
         );
-        return cubit;
-      },
+    return BlocProvider<DividendsLedgerBloc>(
+      key: ValueKey(session),
+      create: (context) =>
+          getIt<DividendsLedgerBloc>()
+            ..add(changed(context.read<PortfolioFeed>().state)),
       child: BlocListener<PortfolioFeed, PortfolioView>(
-        listenWhen: (prev, curr) => prev.snapshot != curr.snapshot,
+        listenWhen: (prev, curr) =>
+            prev.snapshot != curr.snapshot ||
+            prev.unavailable != curr.unavailable,
         listener: (context, state) {
-          context.read<DividendsLedgerCubit>().syncPortfolioData(
-            assets: state.snapshot.assets,
-            transactions: state.snapshot.transactions,
-            bffDividendsSummary: state.snapshot.dividendsSummary,
-            incomeEvidence: state.snapshot.returnReport?.incomeEvidence,
-          );
+          if ((state.ownerId, state.isAuthenticated) == session) {
+            context.read<DividendsLedgerBloc>().add(changed(state));
+          }
         },
         child: _DividendsLedgerView(
           initialTicker: initialTicker,
@@ -148,9 +151,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     }
     // Standalone embedding without the app shell.
     _searchCtrl.clear();
-    context.read<DividendsLedgerCubit>()
-      ..setGroupFilter(null)
-      ..setSearchQuery('');
+    context.read<DividendsLedgerBloc>()
+      ..add(const DividendGroupChanged(null))
+      ..add(const DividendSearchChanged(''));
     setState(() {
       _selectedMonthIdx = monthIndex;
       _incomeTicker = ticker;
@@ -199,15 +202,18 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         ? _DividendsSubTab.mapa
         : _DividendsSubTab.analise;
     _applyInitialMonth(widget.initialMonth);
+    context.read<DividendsLedgerBloc>().add(
+      DividendYearsChanged(_year, _compareYear),
+    );
     if (widget.openLedger && _selectedMonthIdx != null) {
       _incomeTicker = widget.initialTicker?.toUpperCase();
     }
     // Search includes purchases and sales. A payer filter only covers income.
     if (widget.openLedger && widget.initialSearch != null) {
       _searchCtrl.text = widget.initialSearch!.trim();
-      context.read<DividendsLedgerCubit>()
-        ..setGroupFilter(null)
-        ..setSearchQuery(_searchCtrl.text);
+      context.read<DividendsLedgerBloc>()
+        ..add(const DividendGroupChanged(null))
+        ..add(DividendSearchChanged(_searchCtrl.text));
     }
   }
 
@@ -228,10 +234,10 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     bool comparison = false,
     bool compact = false,
   }) {
-    final cubit = context.read<DividendsLedgerCubit>();
+    final bloc = context.read<DividendsLedgerBloc>();
     final years =
         <int>{
-            ...?cubit.state.summary?.availableYears,
+            ...?bloc.state.summary?.availableYears,
             _year,
             if (comparison) _compareYear,
           }.where((year) => !comparison || year != _year).toList()
@@ -249,7 +255,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           _resetMapPage();
         }
       });
-      cubit.setAnalysisYears(year: _year, compareYear: _compareYear);
+      bloc.add(DividendYearsChanged(_year, _compareYear));
     }
 
     if (compact || comparison || years.length > 6) {
@@ -302,9 +308,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           widget.initialSearch == null &&
           (oldWidget.initialSearch != null || focusMonth)) {
         _searchCtrl.clear();
-        final cubit = context.read<DividendsLedgerCubit>();
-        if (newPeriod || focusMonth) cubit.setGroupFilter(null);
-        cubit.setSearchQuery('');
+        final bloc = context.read<DividendsLedgerBloc>();
+        if (newPeriod || focusMonth) bloc.add(const DividendGroupChanged(null));
+        bloc.add(const DividendSearchChanged(''));
       }
       _applyDestination();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -340,17 +346,16 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   Widget build(BuildContext context) {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
     final portfolioState = context.watch<PortfolioFeed>().state;
-    final assets = portfolioState.snapshot.assets;
 
-    return BlocBuilder<DividendsLedgerCubit, DividendsLedgerState>(
+    return BlocBuilder<DividendsLedgerBloc, DividendsLedgerState>(
       builder: (context, state) {
         final source = state.summary;
-        final cubit = context.read<DividendsLedgerCubit>();
-        final allTransactions = cubit.ledger;
-        final noData =
-            assets.isEmpty &&
-            allTransactions.isEmpty &&
-            portfolioState.snapshot.dividendsSummary == null;
+        final bloc = context.read<DividendsLedgerBloc>();
+        final report = state.report;
+        final allTransactions =
+            report?.ledger ?? const <PortfolioTransactionEntity>[];
+        final assets = report?.assets ?? const <PortfolioAssetEntity>[];
+        final noData = report?.hasData != true;
         final statement = _subTab == _DividendsSubTab.extrato;
         final refreshing =
             portfolioState.status == PortfolioLoadStatus.refreshing;
@@ -365,47 +370,13 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             ? null
             : source;
         final loading = summary == null;
-        if (state.selectedYear != _year || state.compareYear != _compareYear) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            context.read<DividendsLedgerCubit>().setAnalysisYears(
-              year: _year,
-              compareYear: _compareYear,
-            );
-          });
-        }
-
         final monthlyBars = loading
             ? const <MonthlyDividendBarPoint>[]
             : _buildMonthlyBars(summary);
-        final receivedTotal = monthlyBars.fold<double>(
-          0,
-          (s, p) => s + p.received,
-        );
-        final announcedTotal = monthlyBars.fold<double>(
-          0,
-          (s, p) => s + p.announced,
-        );
-
-        final monthlyAvg = receivedTotal / 12;
-        final dailyAvg =
-            receivedTotal /
-            DateTime.utc(_year + 1).difference(DateTime.utc(_year)).inDays;
-        final bestMonth = monthlyBars.isEmpty
+        final bestMonthIndex = summary?.bestMonthIndex;
+        final bestMonth = bestMonthIndex == null
             ? null
-            : monthlyBars.reduce((a, b) => a.received >= b.received ? a : b);
-        final walletBalanceBrl = assets.fold<double>(
-          0,
-          (sum, asset) => sum + asset.balanceBrl,
-        );
-        final goal = context
-            .watch<PortfolioFeed>()
-            .state
-            .snapshot
-            .fire
-            .effectiveGoal;
-        final fireCoveragePct = goal.progress(walletBalanceBrl);
-
+            : monthlyBars[bestMonthIndex];
         final monthFilteredTx = _selectedMonthIdx == null
             ? state.filteredTransactions
             : state.filteredTransactions.where((tx) {
@@ -440,11 +411,10 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   if (unavailable) const PortfolioReadFailure(stale: true),
                   if (state.isLoadingEvents)
                     const CntRefreshMark(label: 'Atualizando proventos'),
-                  if (state.eventsErrorMessage != null &&
-                      !state.isLoadingEvents)
+                  if (state.eventsFailure != null && !state.isLoadingEvents)
                     CntLoadFailure(
                       subject: 'todos os eventos de proventos',
-                      onRetry: cubit.retryEvents,
+                      onRetry: () => bloc.add(const DividendEventsRetried()),
                       stale: true,
                     ),
                   if (statement)
@@ -454,12 +424,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                     )
                   else
                     _navigation(context),
-                  if (portfolioState
-                          .snapshot
-                          .dividendsSummary
-                          ?.incomeBook
-                          ?.complete ==
-                      false)
+                  if (report?.partialBook == true)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: Row(
@@ -484,32 +449,26 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   const SizedBox(height: 16),
 
                   if (_subTab == _DividendsSubTab.analise) ...[
-                    if (!isMasked && cubit.paymentLines.isNotEmpty)
+                    if (!isMasked && report != null && report.lines.isNotEmpty)
                       PaymentReconciliationCard(
                         key: ValueKey(_year),
-                        lines: cubit.paymentLines,
+                        lines: report.lines,
                         year: _year,
-                        through: cubit.referenceThrough,
+                        through: report.through,
                       ),
-                    StockIncomeCard(
-                      ledger: allTransactions,
-                      year: _year,
-                      data:
-                          portfolioState.snapshot.returnReport?.incomeEvidence,
-                      masked: isMasked,
-                    ),
+                    StockIncomeCard(summary: report?.stock, masked: isMasked),
                     _buildFiveKpiCards(
                       context,
                       masked: isMasked,
                       summary: summary,
-                      receivedTotal: receivedTotal,
-                      announcedTotal: announcedTotal,
+                      receivedTotal: summary?.receivedYearBrl ?? 0,
+                      announcedTotal: summary?.announcedYearBrl ?? 0,
 
-                      monthlyAvg: monthlyAvg,
-                      dailyAvg: dailyAvg,
+                      monthlyAvg: summary?.averagePerMonthBrl ?? 0,
+                      dailyAvg: summary?.averagePerDayBrl ?? 0,
                       bestMonth: bestMonth,
-                      fireCoveragePct: fireCoveragePct,
-                      goal: goal,
+                      fireCoveragePct: report?.fireCoveragePct ?? 0,
+                      goal: report?.goal ?? FireGoal.defaults,
                       width: width,
                     ),
                     _sectionBreak(context),
@@ -534,7 +493,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   else if (_subTab == _DividendsSubTab.extrato)
                     _buildExtratoTab(
                       context,
-                      cubitState: state,
+                      ledgerState: state,
                       allTransactions: allTransactions,
                       filteredTransactions: monthFilteredTx,
                       loading: loading,
@@ -544,18 +503,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       context,
                       summary: summary,
                       assets: assets,
-                      complete:
-                          portfolioState.unavailable ||
-                              state.eventsErrorMessage != null
-                          ? false
-                          : switch (portfolioState
-                                .snapshot
-                                .dividendsSummary
-                                ?.incomeBook
-                                ?.complete) {
-                              bool flag => flag,
-                              _ => null,
-                            },
+                      coverage: state.coverage,
                       isMasked: isMasked,
                     ),
                   ],
@@ -892,10 +840,16 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     required bool isMasked,
     required bool isDesktop,
   }) {
-    final annualSeries = _buildAnnualYoySeries()
-        .where((p) => p.yearLabel == '$_year' || p.yearLabel == '$_compareYear')
-        .toList(growable: false);
-
+    final annualSeries = [
+      for (final y in ([_year, _compareYear]..sort()))
+        if (summary?.annualByClass[y] case final entry?)
+          AnnualDividendBarPoint(
+            yearLabel: '$y',
+            acoesBr: entry.acoes,
+            fiis: entry.fiis,
+            stocksEua: entry.stocks,
+          ),
+    ];
     final yoyCard = CntSectionCard(
       embedded: true,
       loadingPlaceholder: summary == null ? const CntBone(1, 250) : null,
@@ -988,19 +942,15 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
   ) {
     final c = context.cnt, t = context.cntText;
     final masked = context.watch<PrivacyCubit>().state;
-    final entries =
-        (summary?.distributionByClass.entries
-                  .where((e) => e.value > 0)
-                  .toList() ??
-              <MapEntry<AssetClass, double>>[])
-          ..sort((a, b) => b.value.compareTo(a.value));
-    final total = entries.fold<double>(0, (sum, entry) => sum + entry.value);
+    final shares = summary?.classShares;
+    final entries = shares?.entries ?? const <IncomeShare>[];
+    final total = shares?.total ?? 0.0;
     final slices = [
       for (final e in entries)
         AllocationSlice(
           label: e.key.label,
           valueBrl: e.value,
-          percentage: 100 * e.value / total,
+          percentage: e.percentage,
           color: c.assetClassColor(e.key.label),
         ),
     ];
@@ -1197,20 +1147,8 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     final t = context.cntText;
     final masked = context.read<PrivacyCubit>().state;
     final ticker = tx.ticker;
-    final book = context
-        .read<PortfolioFeed>()
-        .state
-        .snapshot
-        .dividendsSummary
-        ?.incomeBook;
-    final right = book?.rights
-        .where(
-          (r) =>
-              r.ticker == ticker &&
-              (r.transactionId == tx.id ||
-                  "${r.eventId}#${r.installment}" == tx.id),
-        )
-        .firstOrNull;
+    final report = context.read<DividendsLedgerBloc>().state.report;
+    final right = report?.rightFor(tx);
     String native(double? n) {
       if (masked) return '•••';
       if (n == null) return 'N/D';
@@ -1229,29 +1167,8 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                 .replaceFirst(RegExp(r',$'), '');
     }
 
-    final entry = tx.type.isIncome
-        ? context
-              .read<PortfolioFeed>()
-              .state
-              .snapshot
-              .dividendsSummary
-              ?.entries
-              .where(
-                (e) =>
-                    e.id.isNotEmpty &&
-                    e.id == tx.id &&
-                    e.ticker == ticker &&
-                    e.date == tx.date,
-              )
-              .firstOrNull
-        : null;
-    final asset = context
-        .read<PortfolioFeed>()
-        .state
-        .snapshot
-        .assets
-        .where((a) => a.ticker == ticker)
-        .firstOrNull;
+    final entry = report?.entryFor(tx);
+    final asset = report?.assetFor(ticker);
     showCntRightDrawer<void>(
       context: context,
       title: tx.type.label,
@@ -1336,36 +1253,37 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   Widget _buildExtratoTab(
     BuildContext context, {
-    required DividendsLedgerState cubitState,
+    required DividendsLedgerState ledgerState,
     required List<PortfolioTransactionEntity> allTransactions,
     required List<PortfolioTransactionEntity> filteredTransactions,
     bool loading = false,
   }) {
-    final cubit = context.read<DividendsLedgerCubit>();
+    final bloc = context.read<DividendsLedgerBloc>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         StatementSummary(
-          items: filteredTransactions,
+          summary:
+              ledgerState.report?.statement(filteredTransactions) ??
+              const StatementTotals(),
           payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
-          isUpcoming: _upcoming,
           loading: loading,
         ),
         _sectionBreak(context),
         CntSearchRegion(
-          query: cubitState.searchQuery,
+          query: ledgerState.searchQuery,
           children: [
             StatementFilters(
               controller: _searchCtrl,
-              group: cubitState.selectedGroup,
+              group: ledgerState.selectedGroup,
               onSearch: (query) {
-                cubit.setSearchQuery(query);
+                bloc.add(DividendSearchChanged(query));
                 if (query.isEmpty && widget.initialSearch != null) {
                   GoRouter.maybeOf(context)
                       ?.go(_ledgerPath(_selectedMonthIdx, _incomeTicker));
                 }
               },
-              onGroup: cubit.setGroupFilter,
+              onGroup: (group) => bloc.add(DividendGroupChanged(group)),
             ),
             if (_selectedMonthIdx != null)
               Padding(
@@ -1381,7 +1299,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                         removeTooltip: 'Remover filtro de pagador',
                         onTap: () => _removeLedgerFilter(clearMonth: false),
                       ),
-                    if (cubitState.selectedGroup != null)
+                    if (ledgerState.selectedGroup != null)
                       CntFilterChip(
                         label: '${_months[_selectedMonthIdx!]}/$_year',
                         selected: true,
@@ -1390,7 +1308,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       ),
                     TextButton.icon(
                       onPressed: () {
-                        cubit.setGroupFilter(null);
+                        bloc.add(const DividendGroupChanged(null));
                         _removeLedgerFilter(clearMonth: true);
                       },
                       icon: const Icon(LucideIcons.x, size: 15),
@@ -1429,7 +1347,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               StatementList(
                 items: filteredTransactions,
                 filterKey:
-                    '${cubitState.selectedGroup?.name}|${cubitState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker',
+                    '${ledgerState.selectedGroup?.name}|${ledgerState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker',
                 onOpen: (tx) => _transactionDetail(context, tx),
               ),
           ],
@@ -1542,7 +1460,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     BuildContext context, {
     required DividendsSummaryEntity? summary,
     required List<PortfolioAssetEntity> assets,
-    required bool? complete,
+    required DividendCoverage coverage,
     required bool isMasked,
   }) {
     final c = context.cnt;
@@ -1576,7 +1494,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           PositionIncomeSummary(
             report: report,
             year: _year,
-            complete: complete == true,
+            complete: coverage.canConfirmAbsence,
             filtered: _onlyHeld || _mapSearch.text.trim().isNotEmpty,
           ),
           _sectionBreak(context),
@@ -1614,7 +1532,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             },
             byAsset: _heatmapScale == _HeatmapScale.row,
             masked: isMasked,
-            complete: complete == true,
+            complete: coverage.canConfirmAbsence,
             onOpen: (row, i, income) => _openHeatmapCellAudit(
               context,
               ticker: row.ticker,
@@ -1623,7 +1541,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
               amountBrl: row.monthlyValues[i],
               annualTotalBrl: row.annualTotalBrl,
               income: income,
-              complete: complete,
+              coverage: coverage,
             ),
           ),
           const SizedBox(height: 12),
@@ -1692,18 +1610,6 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     );
   }
 
-  bool _upcoming(PortfolioTransactionEntity tx) {
-    final now = DateTime.now().toUtc();
-    final day = tx.parsedDate;
-    return tx.status.trim().toLowerCase() == 'a receber' ||
-        (day != null &&
-            DateTime.utc(
-              day.year,
-              day.month,
-              day.day,
-            ).isAfter(DateTime.utc(now.year, now.month, now.day)));
-  }
-
   void _openHeatmapCellAudit(
     BuildContext context, {
     required String ticker,
@@ -1713,7 +1619,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     required double annualTotalBrl,
 
     required IncomeMonth income,
-    required bool? complete,
+    required DividendCoverage coverage,
   }) {
     final t = context.cntText;
     final period = '${_months[monthIdx]}/$_year';
@@ -1731,7 +1637,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             receivedCount: income.received.length,
             expectedBrl: income.expectedBrl,
             expectedCount: income.expected.length,
-            complete: complete,
+            coverage: coverage,
             onOpenLedger: () {
               Navigator.of(context, rootNavigator: true).pop();
               _openLedger(monthIndex: monthIdx, ticker: ticker);
@@ -1809,50 +1715,6 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         estimated: 0,
       ),
   ];
-
-  List<AnnualDividendBarPoint> _buildAnnualYoySeries() {
-    final txs = context.read<DividendsLedgerCubit>().ledger;
-    final byYear = <int, ({double acoes, double fiis, double stocks})>{};
-    for (final tx in txs) {
-      if (!(tx.group == TransactionGroup.renda || tx.type.isIncome)) continue;
-      if (_upcoming(tx)) continue;
-      final parsed = tx.parsedDate;
-      if (parsed == null) continue;
-      final cur = byYear[parsed.year] ?? (acoes: 0.0, fiis: 0.0, stocks: 0.0);
-      final v = tx.totalBrl;
-      switch (tx.assetClass) {
-        case AssetClass.fiis:
-          byYear[parsed.year] = (
-            acoes: cur.acoes,
-            fiis: cur.fiis + v,
-            stocks: cur.stocks,
-          );
-        case AssetClass.acoesBr:
-          byYear[parsed.year] = (
-            acoes: cur.acoes + v,
-            fiis: cur.fiis,
-            stocks: cur.stocks,
-          );
-        default:
-          byYear[parsed.year] = (
-            acoes: cur.acoes,
-            fiis: cur.fiis,
-            stocks: cur.stocks + v,
-          );
-      }
-    }
-    if (byYear.isEmpty) return const [];
-    final years = byYear.keys.toList()..sort();
-    return [
-      for (final y in years)
-        AnnualDividendBarPoint(
-          yearLabel: '$y',
-          acoesBr: byYear[y]!.acoes,
-          fiis: byYear[y]!.fiis,
-          stocksEua: byYear[y]!.stocks,
-        ),
-    ];
-  }
 }
 
 class DividendKpiCard extends StatelessWidget {

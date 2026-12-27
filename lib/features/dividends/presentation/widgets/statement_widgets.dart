@@ -1,3 +1,5 @@
+import '../../domain/services/dividend_ledger_service.dart';
+
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -27,37 +29,24 @@ String statementCount(int count, String singular, String plural) =>
 class StatementSummary extends StatelessWidget {
   const StatementSummary({
     super.key,
-    required this.items,
+    required this.summary,
     required this.payerOnly,
-    required this.isUpcoming,
     required this.loading,
   });
-
-  final List<PortfolioTransactionEntity> items;
+  final StatementTotals summary;
   final bool payerOnly, loading;
-  final bool Function(PortfolioTransactionEntity) isUpcoming;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final totals = <TransactionType, double>{};
-    final counts = <TransactionType, int>{};
-    var received = 0.0, expected = 0.0;
-    var payments = 0, forecasts = 0;
-    for (final tx in items) {
-      totals[tx.type] = (totals[tx.type] ?? 0) + tx.totalBrl;
-      counts[tx.type] = (counts[tx.type] ?? 0) + 1;
-      if (tx.type.isIncome || tx.group == TransactionGroup.renda) {
-        if (isUpcoming(tx)) {
-          expected += tx.totalBrl;
-          forecasts++;
-        } else {
-          received += tx.totalBrl;
-          payments++;
-        }
-      }
-    }
-
+    final StatementTotals(
+      :totals,
+      :counts,
+      :received,
+      :expected,
+      :payments,
+      :forecasts,
+    ) = summary;
     String count(TransactionType type, String one, String many) =>
         statementCount(counts[type] ?? 0, one, many);
     Widget metric(

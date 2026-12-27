@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
@@ -109,6 +112,16 @@ abstract class RegisterModule {
   @lazySingleton
   DividendsAnalyticsService provideDividendsAnalyticsService() =>
       const DividendsAnalyticsService();
+
+  @lazySingleton
+  DividendLedgerService provideDividendLedgerService(
+    DividendsAnalyticsService analytics,
+  ) => DividendLedgerService(analytics);
+
+  @lazySingleton
+  LoadDividendEvents provideLoadDividendEvents(
+    MarketQuotesRepository repository,
+  ) => LoadDividendEvents(repository);
 
   @lazySingleton
   LoadSecurityProfile provideLoadSecurityProfile(

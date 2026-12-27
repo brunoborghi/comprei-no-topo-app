@@ -81,10 +81,14 @@ import 'package:comprei_no_topo_app/features/auth/domain/usecases/update_user_pr
     as _i107;
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart'
     as _i669;
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart'
+    as _i1064;
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart'
     as _i58;
-import 'package:comprei_no_topo_app/features/dividends/presentation/cubit/dividends_ledger_cubit.dart'
-    as _i185;
+import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart'
+    as _i512;
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart'
+    as _i104;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart'
     as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
@@ -238,10 +242,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i771.CustomCurveEngine>(),
       ),
     );
-    gh.factory<_i185.DividendsLedgerCubit>(
-      () => _i185.DividendsLedgerCubit(
+    gh.lazySingleton<_i1064.DividendLedgerService>(
+      () => registerModule.provideDividendLedgerService(
         gh<_i58.DividendsAnalyticsService>(),
-        gh<_i18.MarketQuotesRepository>(),
       ),
     );
     gh.lazySingleton<_i1022.A11yCubit>(
@@ -366,6 +369,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i941.PortfolioApiDataSource>(),
       ),
     );
+    gh.lazySingleton<_i512.LoadDividendEvents>(
+      () => registerModule.provideLoadDividendEvents(
+        gh<_i18.MarketQuotesRepository>(),
+      ),
+    );
     gh.lazySingleton<_i1051.LoadSecurityProfile>(
       () => registerModule.provideLoadSecurityProfile(
         gh<_i18.MarketQuotesRepository>(),
@@ -407,6 +415,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i15.PortfolioRepository>(),
         gh<_i1057.PortfolioValuationService>(),
         gh<_i771.CustomCurveEngine>(),
+      ),
+    );
+    gh.factory<_i104.DividendsLedgerBloc>(
+      () => _i104.DividendsLedgerBloc(
+        gh<_i1064.DividendLedgerService>(),
+        gh<_i512.LoadDividendEvents>(),
       ),
     );
     gh.factory<_i969.SmartImportBloc>(
