@@ -127,3 +127,11 @@ Use `app` para ligar implementações a contratos tipados. A DI registra os BLoC
 ## Aceite
 
 Execute os [comandos de validação](../tool/contracts/README.md). Inclua pelo menos o cenário esperado e a falha que motivou a mudança. Para operações privadas, teste conta A → logout durante operação → conta B, inclusive retornos tardios. Para números financeiros, teste moeda, escala, precisão, período e valores ausentes. Uma nova ocorrência monitorada bloqueia a entrega. Corrija a dependência na origem e inclua um teste de regressão.
+
+## Concorrência e validação das respostas
+
+A [correção da auditoria funcional da E07](../openspec/changes/e07-auditoria-funcional/proposal.md) cobre três invariantes para as próximas entregas.
+
+- **Consulta substituível.** A seleção atual é dona da assinatura. Ao trocar o ativo ou sair da tela, encerrar a assinatura e propagar o cancelamento até o transporte. Uma resposta antiga deve ser descartada mesmo que o ticker volte a ser o mesmo. Conferir também o primeiro quadro após a troca. Ver os [testes da CVM](../test/features/assets/cvm_financials_race_test.dart).
+- **Resposta de IA.** Validar o conteúdo antes de publicar sucesso. Preservar a distinção entre resposta inválida, dados históricos insuficientes, cota e indisponibilidade. Ver os [testes de análise e boletim](../test/features/ai_import_export/ai_response_validation_test.dart).
+- **Sessão privada.** Compartilhar somente o trabalho pendente de uma mesma conta e geração. Conferir a identidade também após a leitura. Uma conclusão antiga não pode liberar a requisição vigente. Testar as duas ordens de chegada e o novo login do mesmo titular. Ver os [testes de autorização e perfil](../test/features/auth/authorized_profile_test.dart).

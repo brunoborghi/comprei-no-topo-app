@@ -22,12 +22,22 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthLocalDataSource _localDataSource;
   final CntApiAuthClient _authClient;
 
+  // The Firebase event and the sign-in result can overlap at either I/O step.
+  // Share only the pending operation, never a completed profile or authorization.
+  ({String uid, int generation, Future<Result<AuthSessionEntity>> result})? _pending;
+
+  void _invalidateSession() {
+    _pending = null;
+    _authClient.session.invalidate();
+  }
+
   @override
   Stream<AuthSessionEntity> watchAuthSession() {
     return Stream.multi((controller) {
       var revision = 0;
       String? previousUid;
       void revoked() {
+        _pending = null;
         revision++;
         previousUid = null;
         controller.add(
@@ -41,7 +51,7 @@ class AuthRepositoryImpl implements AuthRepository {
           final request = ++revision;
           if (user == null) {
             previousUid = null;
-            _authClient.session.invalidate();
+            _invalidateSession();
             controller.add(
               AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
             );
@@ -82,7 +92,7 @@ class AuthRepositoryImpl implements AuthRepository {
         },
         onError: (Object error, StackTrace stack) {
           revision++;
-          _authClient.session.invalidate();
+          _invalidateSession();
           controller.addError(error, stack);
         },
         onDone: controller.close,
@@ -102,58 +112,28 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final user = _remoteDataSource.currentUser;
       if (user == null) {
+        _invalidateSession();
         return Success(
           AuthSessionEntity.guest(_localDataSource.readGuestProfile()),
         );
       }
 
-      final access = _authClient.session;
-      final generation = access.begin(user.uid);
-      final verification = await _authClient.verifyBackendAccess();
-      bool current() =>
-          access.allows(user.uid, generation) &&
-          user.uid == verification.profile?.uid &&
-          _remoteDataSource.currentUser?.uid == user.uid;
-      if (verification.status == CntAuthGateStatus.forbidden) {
-        return Err(
-          AuthFailure(
-            message:
-                verification.errorMessage ??
-                'Conta não autorizada na allowlist do servidor.',
-            isForbidden: true,
-            email: verification.email ?? user.email,
-            code: verification.code ?? 'EMAIL_NOT_ALLOWLISTED',
-          ),
-        );
-      }
-      if (verification.status != CntAuthGateStatus.authorized) {
-        return Err(
-          AuthFailure(
-            message:
-                verification.errorMessage ?? 'Sessão expirada ou inválida.',
-            code: verification.code ?? 'UNAUTHENTICATED',
-          ),
-        );
+      final generation = _authClient.session.begin(user.uid);
+      final pending = _pending;
+      if (pending != null &&
+          pending.uid == user.uid &&
+          pending.generation == generation) {
+        return await pending.result;
       }
 
-      if (!current()) return _changed();
-      final resolution = await _remoteDataSource.fetchOrCreateUserProfile(
-        user: user,
-        localFallback: _localDataSource.readGuestProfile(),
-      );
-      if (!current() || resolution.profile.ownerId != user.uid) {
-        return _changed();
+      final result = _loadAuthorizedProfile(user, generation);
+      _pending = (uid: user.uid, generation: generation, result: result);
+      try {
+        return await result;
+      } finally {
+        // A late completion must not clear a newer login, even for the same UID.
+        if (identical(_pending?.result, result)) _pending = null;
       }
-      return Success(
-        AuthSessionEntity(
-          mode: AuthSessionMode.authenticated,
-          profile: resolution.profile.toEntity().copyWith(
-            photoUrl: user.photoURL,
-          ),
-          hasExistingCloudProfile: resolution.existedBefore,
-          backendAuth: verification.profile,
-        ),
-      );
     } on FirebaseException catch (e) {
       return Err(_mapFirebaseException(e));
     } catch (_) {
@@ -161,6 +141,64 @@ class AuthRepositoryImpl implements AuthRepository {
         AuthFailure(message: 'Não foi possível carregar sua sessão atual.'),
       );
     }
+  }
+
+  Future<Result<AuthSessionEntity>> _loadAuthorizedProfile(
+    User user,
+    int generation,
+  ) async {
+    final access = _authClient.session;
+    final verification = await _authClient.verifyBackendAccess();
+    bool current() =>
+        access.allows(user.uid, generation) &&
+        user.uid == verification.profile?.uid &&
+        _remoteDataSource.currentUser?.uid == user.uid;
+    if (verification.status == CntAuthGateStatus.forbidden) {
+      return Err(
+        AuthFailure(
+          message:
+              verification.errorMessage ??
+              'Conta não autorizada na allowlist do servidor.',
+          isForbidden: true,
+          email: verification.email ?? user.email,
+          code: verification.code ?? 'EMAIL_NOT_ALLOWLISTED',
+        ),
+      );
+    }
+    if (verification.status != CntAuthGateStatus.authorized) {
+      return Err(
+        AuthFailure(
+          message:
+              verification.errorMessage ?? 'Sessão expirada ou inválida.',
+          code: verification.code ?? 'UNAUTHENTICATED',
+        ),
+      );
+    }
+
+    if (!current()) return _changed();
+    final CloudProfileResolution resolution;
+    try {
+      resolution = await _remoteDataSource.fetchOrCreateUserProfile(
+        user: user,
+        localFallback: _localDataSource.readGuestProfile(),
+      );
+    } catch (_) {
+      if (!current()) return _changed();
+      rethrow;
+    }
+    if (!current() || resolution.profile.ownerId != user.uid) {
+      return _changed();
+    }
+    return Success(
+      AuthSessionEntity(
+        mode: AuthSessionMode.authenticated,
+        profile: resolution.profile.toEntity().copyWith(
+          photoUrl: user.photoURL,
+        ),
+        hasExistingCloudProfile: resolution.existedBefore,
+        backendAuth: verification.profile,
+      ),
+    );
   }
 
   @override
@@ -224,7 +262,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Result<void>> signOut() async {
-    _authClient.session.invalidate();
+    _invalidateSession();
     try {
       await _remoteDataSource.signOut();
       return const Success(null);
