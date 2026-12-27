@@ -96,6 +96,16 @@ Cada repositório do ecossistema (`comprei-no-topo-api`, `comprei-no-topo-app` e
 - **WHEN** o workflow `ci-pr.yml` conclui com erro
 - **THEN** o status check obrigatório falha e o GitHub bloqueia o merge na branch `main`
 
+#### Scenario: Deploy de código já verificado no Pull Request
+- **GIVEN** um merge em `main` com conteúdo idêntico ao do Pull Request, cuja última CI terminou com sucesso
+- **WHEN** a esteira de deploy é executada
+- **THEN** a verificação não é repetida e o deploy prossegue
+
+#### Scenario: Deploy sem verificação comprovada
+- **GIVEN** um commit com conteúdo diferente do Pull Request, sem CI aprovada ou cuja consulta falhou
+- **WHEN** a esteira de deploy é executada
+- **THEN** a verificação completa é executada e o deploy só prossegue se ela for aprovada
+
 ### Requirement: Proteção da branch main via GitHub Rulesets
 A branch `main` dos repositórios `comprei-no-topo-api`, `comprei-no-topo-app` e `comprei-no-topo-web` MUST ser protegida por um GitHub Ruleset que bloqueia `force-push`, bloqueia exclusão da branch e exige integração via Pull Request com status check de CI aprovado.
 
