@@ -159,14 +159,16 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_clas
     as _i990;
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart'
     as _i22;
+import 'package:comprei_no_topo_app/features/risk_cerrado/data/datasources/cerrado_notes_store.dart'
+    as _i415;
 import 'package:comprei_no_topo_app/features/risk_cerrado/data/repositories/cerrado_notes_repository_impl.dart'
     as _i184;
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart'
     as _i23;
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart'
     as _i410;
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart'
-    as _i963;
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart'
+    as _i5;
 import 'package:dio/dio.dart' as _i361;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
@@ -293,11 +295,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i233.LocalFileParserAndExporter>(),
       ),
     );
-    gh.lazySingleton<_i23.CerradoNotesRepository>(
-      () => _i184.CerradoNotesRepositoryImpl(
-        gh<_i460.SharedPreferences>(),
-        gh<_i974.FirebaseFirestore>(),
-      ),
+    gh.lazySingleton<_i415.CerradoNotesStore>(
+      () => _i415.CerradoNotesStore(gh<_i974.FirebaseFirestore>()),
     );
     gh.lazySingleton<_i277.LiveMarketRepository>(
       () => _i313.LiveMarketRepositoryImpl(
@@ -327,12 +326,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i242.MarketRemoteDataSource>(
       () => _i242.MarketRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
-    gh.factory<_i963.RiskCerradoCubit>(
-      () => _i963.RiskCerradoCubit(
-        gh<_i410.RiskCerradoService>(),
-        gh<_i23.CerradoNotesRepository>(),
-      ),
-    );
     gh.lazySingleton<_i428.LoadMarketCandles>(
       () =>
           registerModule.provideMarketCandles(gh<_i277.LiveMarketRepository>()),
@@ -357,6 +350,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i711.AuthRemoteDataSource>(),
         gh<_i327.AuthLocalDataSource>(),
         gh<_i722.CntApiAuthClient>(),
+      ),
+    );
+    gh.lazySingleton<_i23.CerradoNotesRepository>(
+      () => _i184.CerradoNotesRepositoryImpl(
+        gh<_i460.SharedPreferences>(),
+        gh<_i415.CerradoNotesStore>(),
+        gh<_i59.FirebaseAuth>(),
       ),
     );
     gh.factory<_i562.MarketIndicesBloc>(
@@ -404,6 +404,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1051.LoadSecurityProfile>(
       () => registerModule.provideLoadSecurityProfile(
         gh<_i18.MarketQuotesRepository>(),
+      ),
+    );
+    gh.factory<_i5.RiskCerradoBloc>(
+      () => _i5.RiskCerradoBloc(
+        gh<_i410.RiskCerradoService>(),
+        gh<_i23.CerradoNotesRepository>(),
       ),
     );
     gh.factory<_i120.CvmFinancialsBloc>(

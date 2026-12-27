@@ -67,3 +67,7 @@ final class ImportParseFailure extends Failure {
 final class PermissionFailure extends Failure {
   const PermissionFailure({required super.message, super.code});
 }
+
+final class ConflictFailure extends Failure {
+  const ConflictFailure({required super.message, super.code});
+}

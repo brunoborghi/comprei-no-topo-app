@@ -216,6 +216,22 @@ final class RiskCerradoService {
     );
   }
 
+  /// Preserve the confirmed row order during editing, even when gaps change.
+  List<CerradoAssetAllocation> preview({
+    required List<PortfolioAssetEntity> assets,
+    required Map<String, int> notes,
+    required double contribution,
+    required List<CerradoAssetAllocation> original,
+  }) {
+    final rows = computeCerradoContribution(
+      assets: assets,
+      cerradoNotes: notes,
+      newContributionBrl: contribution,
+    );
+    final byTicker = {for (final row in rows) row.ticker: row};
+    return [for (final row in original) byTicker[row.ticker] ?? row];
+  }
+
   /// Computes Diagrama do Cerrado ideal weights (`score / sum(scores)`) and
   /// allocates [newContributionBrl] to underweight assets (largest negative gap first,
   /// never recommending negative buys).

@@ -3,7 +3,6 @@ import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
@@ -20,15 +19,16 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/fake_cerrado_notes_repository.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
@@ -37,18 +37,6 @@ class _MockNewsFocusBloc extends Mock implements NewsFocusBloc {}
 class _MockMarketSeriesBloc extends Mock implements MarketSeriesBloc {}
 
 class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
-
-class _FakeNotesRepository implements CerradoNotesRepository {
-  @override
-  Map<String, int> readLocalNotes({required String ownerId}) => {};
-
-  @override
-  Future<Result<Map<String, int>>> saveNotes({
-    required String ownerId,
-    required bool isAuthenticated,
-    required Map<String, int> notes,
-  }) async => Success(notes);
-}
 
 void main() {
   final now = DateTime.utc(2026, 12, 18);
@@ -174,12 +162,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    if (getIt.isRegistered<RiskCerradoCubit>()) {
-      await getIt.unregister<RiskCerradoCubit>();
+    if (getIt.isRegistered<RiskCerradoBloc>()) {
+      await getIt.unregister<RiskCerradoBloc>();
     }
-    getIt.registerFactory<RiskCerradoCubit>(
-      () =>
-          RiskCerradoCubit(const RiskCerradoService(), _FakeNotesRepository()),
+    getIt.registerFactory<RiskCerradoBloc>(
+      () => RiskCerradoBloc(
+        const RiskCerradoService(),
+        FakeCerradoNotesRepository(),
+      ),
     );
 
     const macro = MacroSnapshotEntity(

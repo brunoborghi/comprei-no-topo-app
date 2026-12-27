@@ -73,6 +73,16 @@ A lista é copiada ao receber o evento. A normalização remove espaços externo
 
 A [verificação da E07](../openspec/changes/e07-live-market/proposal.md) inclui persistência, reabertura, concorrência, fechamento e resolução da DI gerada. O verificador rejeita imports diretos dos SDKs de rede, Firebase e preferências rastreados na apresentação das funcionalidades, mesmo se adicionados ao inventário. Ao final desse recorte havia 70 ocorrências monitoradas, 63 entre apresentações e sete pares com ciclos diretos.
 
+## Risco e Cerrado
+
+O [BLoC de Risco](../lib/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart) recebe eventos de carteira, aporte, edição, cancelamento, leitura e confirmação. Cada instância da página pertence a uma sessão. O estado separa origem e disponibilidade das notas (`CerradoNotesStatus`), progresso da gravação (`CerradoWriteStatus`) e `Failure`. Manter as seguintes regras.
+
+- O [rascunho](../lib/features/risk_cerrado/domain/entities/cerrado_draft.dart) registra a base, o lote enviado e as alterações posteriores. Ao carregar ou confirmar, reaplicar só as alterações ainda pendentes. Se houver falha, reconstituir o rascunho. Voltar à nota anterior durante a confirmação também é editar.
+- O [controle de nota](../lib/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart) acompanha o arraste localmente e publica o valor ao terminar. Cancelar descarta apenas o que ainda não foi enviado. Uma edição não deve recalcular o relatório de risco nem trocar a linha que está sendo editada. As métricas continuam usando o relatório da Carteira e a [prévia](../lib/features/risk_cerrado/domain/services/risk_cerrado_service.dart) mantém a ordem do resumo.
+- Durante a leitura, permitir a prévia e bloquear a gravação. Durante o envio, ignorar outra confirmação e a recarga. Permitir novas edições separadas. Após falha remota, exigir releitura e confirmação explícita. Importar as notas antigas do dispositivo somente pelo comando de importação.
+- O [repositório](../lib/features/risk_cerrado/data/repositories/cerrado_notes_repository_impl.dart) verifica titular e geração da sessão. O [adaptador](../lib/features/risk_cerrado/data/datasources/cerrado_notes_store.dart) lê do servidor e executa a transação no Firestore nomeado. Em cada tentativa, comparar os ativos enviados com a base daquela edição. Preservar outros ativos, inclusive os alterados em outro dispositivo. Uma cópia local não autoriza escrita.
+- A [verificação de arquitetura](../tool/architecture/check.cjs) impede o antigo Cubit, o estado textual e acesso direto às notas pela tela. Repetir as [provas de Risco e Cerrado](../openspec/changes/e07-risco/proposal.md) a cada mudança nesses limites.
+
 ## Mercado e notícias
 
 - **Gráfico e referências.** O [LiveMarketBloc](../lib/features/market_news/presentation/bloc/live_market_bloc.dart) controla o gráfico e seus gestos. O [caso de uso de velas](../lib/features/market_news/domain/usecases/load_market_candles.dart) rejeita uma série cujo ativo, período ou intervalo difere do pedido. Trocar a seleção cancela a consulta anterior. Cada referência brasileira visível tem [seu BLoC](../lib/features/market_news/presentation/bloc/market_reference_bloc.dart). Descartar um cartão encerra só a sua leitura. Preservar a ponte e os testes de contrato do TradingView.

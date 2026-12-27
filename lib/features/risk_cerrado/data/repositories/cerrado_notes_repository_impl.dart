@@ -1,23 +1,26 @@
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/session_access.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/data/datasources/cerrado_notes_store.dart';
+import 'package:comprei_no_topo_app/features/risk_cerrado/domain/entities/cerrado_draft.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 @LazySingleton(as: CerradoNotesRepository)
-class CerradoNotesRepositoryImpl
-    implements CerradoNotesRepository, RemoteCerradoNotes {
-  CerradoNotesRepositoryImpl(this._prefs, this._firestore);
+class CerradoNotesRepositoryImpl implements CerradoNotesRepository {
+  CerradoNotesRepositoryImpl(this._prefs, this._store, this._auth);
 
   static const String _storageKey = 'comprei_no_topo_cerrado_notes_v1';
 
   final SharedPreferences _prefs;
-  final FirebaseFirestore _firestore;
+  final CerradoNotesStore _store;
 
-  final _confirmed = <String, Map<String, int>>{};
+  final FirebaseAuth _auth;
+  int _latest = 0;
   static Map<String, int> decodeRemote(
     Map<String, dynamic>? data,
     String owner,
@@ -43,35 +46,97 @@ class CerradoNotesRepositoryImpl
     return notes;
   }
 
-  @override
-  Future<Map<String, int>> readConfirmed(String owner) async {
-    final doc = await _firestore
-        .collection('users')
-        .doc(owner)
-        .get(const GetOptions(source: Source.server));
-    final notes = decodeRemote(doc.data(), owner);
-    _confirmed[owner] = notes;
-    if (notes.isNotEmpty) {
-      await _prefs.setString('cnt_notes_confirmed_$owner', jsonEncode(notes));
+  SessionAccess get _access => SessionAccess.forAuth(_auth);
+  bool _active(String owner, int generation) =>
+      owner.isNotEmpty &&
+      owner != 'guest' &&
+      _auth.currentUser?.uid == owner &&
+      _access.allows(owner, generation);
+
+  static const _denied = PermissionFailure(
+    message: 'A sessão não permite acessar estas notas.',
+  );
+  Failure _failure(Object error) {
+    if (error is Failure) return error;
+    if (error is FormatException) {
+      return const ValidationFailure(
+        message: 'Os dados das notas são inválidos.',
+      );
     }
-    return notes;
+    if (error is FirebaseException) {
+      switch (error.code) {
+        case 'permission-denied':
+        case 'unauthenticated':
+          return _denied;
+        case 'unavailable':
+        case 'deadline-exceeded':
+          return NetworkFailure(code: error.code);
+        case 'aborted':
+          return const ConflictFailure(
+            message: 'Não foi possível confirmar a versão das notas. Recarregue e revise.',
+          );
+      }
+      return FirestoreFailure(
+        message: 'Não foi possível confirmar as notas da conta.',
+        code: error.code,
+      );
+    }
+    return const FirestoreFailure(
+      message: 'Não foi possível confirmar as notas da conta.',
+    );
+  }
+
+  // Cache writes never turn a successful transaction into a failed command.
+  Future<void> _cache(String owner, Map<String, int> notes, int request) async {
+    if (request != _latest) return;
+    final key = 'cnt_notes_confirmed_$owner';
+    try {
+      // An empty account may still have a legacy import awaiting consent.
+      if (notes.isNotEmpty || _prefs.containsKey(key)) {
+        await _prefs.setString(key, jsonEncode(notes));
+      }
+    } on Exception {
+      // This copy is optional. Only the server can confirm a note.
+    }
   }
 
   @override
-  Map<String, int> readLocalNotes({required String ownerId}) {
-    final raw =
-        _prefs.getString('cnt_notes_confirmed_$ownerId') ??
-        _prefs.getString('${_storageKey}_$ownerId');
-    if (raw == null || raw.isEmpty) return const {};
+  Future<Result<Map<String, int>>> readConfirmed(String owner) async {
+    final generation = _access.generation;
+    if (!_active(owner, generation)) return const Err(_denied);
+    final request = ++_latest;
     try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return {
-        for (final entry in decoded.entries)
-          if (entry.value is num)
-            entry.key.toUpperCase(): (entry.value as num).toInt().clamp(1, 10),
-      };
+      final doc = await _store.read(owner);
+      if (!_active(owner, generation)) return const Err(_denied);
+      final notes = decodeRemote(doc, owner);
+      await _cache(owner, notes, request);
+      if (!_active(owner, generation)) return const Err(_denied);
+      return Success(Map.unmodifiable(notes));
+    } catch (error) {
+      return Err(_failure(error));
+    }
+  }
+
+  @override
+  LocalCerradoNotes readLocalNotes({required String ownerId}) {
+    const empty = (notes: <String, int>{}, legacy: false);
+    if (ownerId != 'guest' && !_active(ownerId, _access.generation)) {
+      return empty;
+    }
+    try {
+      final confirmed = _prefs.getString('cnt_notes_confirmed_$ownerId');
+      final raw = confirmed ?? _prefs.getString('${_storageKey}_$ownerId');
+      if (raw == null || raw.isEmpty) return empty;
+      final notes = decodeRemote({
+        'ownerId': ownerId,
+        'cerradoNotes': jsonDecode(raw),
+      }, ownerId);
+      return (
+        notes: Map<String, int>.unmodifiable(notes),
+        legacy: confirmed == null && notes.isNotEmpty,
+      );
     } catch (_) {
-      return const {};
+      return empty;
     }
   }
 
@@ -79,65 +144,57 @@ class CerradoNotesRepositoryImpl
   Future<Result<Map<String, int>>> saveNotes({
     required String ownerId,
     required bool isAuthenticated,
-    required Map<String, int> notes,
+    required Map<String, int> baseline,
+    required Map<String, int> changes,
   }) async {
-    final sanitized = <String, int>{
-      for (final entry in notes.entries)
-        entry.key.toUpperCase(): entry.value.clamp(1, 10),
-    };
+    final generation = _access.generation;
+    final base = Map<String, int>.unmodifiable(baseline);
+    final patch = Map<String, int>.unmodifiable(changes);
     try {
-      if (isAuthenticated && ownerId != 'guest') {
-        final baseline = _confirmed[ownerId];
-        if (baseline == null) throw StateError('Notas sem leitura confirmada');
-        final ref = _firestore.collection('users').doc(ownerId);
-        final saved = await _firestore.runTransaction((tx) async {
-          final current = decodeRemote((await tx.get(ref)).data(), ownerId);
-          final changes = <String, int>{};
-          for (final e in sanitized.entries) {
-            if (e.value == baseline[e.key]) continue;
-            if (current[e.key] != baseline[e.key]) {
-              throw StateError('Atualize as notas');
-            }
-            changes[e.key] = e.value;
-          }
-          if (changes.isNotEmpty) {
-            tx.update(ref, {
-              'cerradoNotes': {...current, ...changes},
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
-          }
-          return {...current, ...changes};
-        });
-        _confirmed[ownerId] = saved;
-        await _prefs.setString(
-          'cnt_notes_confirmed_$ownerId',
-          jsonEncode(saved),
+      if (!isAuthenticated) {
+        if (ownerId != 'guest') return const Err(_denied);
+        final result = mergeCerradoNotes(
+          baseline: base,
+          current: base,
+          changes: patch,
         );
-        return Success(saved);
+        if (result.isErr) return result;
+        if (!await _prefs.setString(
+          '${_storageKey}_$ownerId',
+          jsonEncode(result.dataOrNull),
+        )) {
+          return const Err(
+            FirestoreFailure(message: 'Falha ao salvar notas locais.'),
+          );
+        }
+        return result;
       }
-      final cached = await _prefs.setString(
-        '${_storageKey}_$ownerId',
-        jsonEncode(sanitized),
-      );
-      if (!cached && !isAuthenticated) {
+      if (!_active(ownerId, generation)) return const Err(_denied);
+      final request = ++_latest;
+      if (patch.isEmpty) {
         return const Err(
-          FirestoreFailure(message: 'Falha ao salvar notas locais.'),
+          ValidationFailure(message: 'Nenhuma nota a confirmar.'),
         );
       }
-      return Success(sanitized);
-    } on FirebaseException catch (e) {
-      return Err(
-        FirestoreFailure(
-          message: e.message ?? 'Erro ao salvar notas do Cerrado no Firestore.',
-          code: e.code,
+      final result = await _store.transact(
+        ownerId,
+        verifySession: () {
+          if (!_active(ownerId, generation)) throw _denied;
+        },
+        decide: (data) => mergeCerradoNotes(
+          baseline: base,
+          current: decodeRemote(data, ownerId),
+          changes: patch,
         ),
       );
-    } catch (_) {
-      return const Err(
-        FirestoreFailure(
-          message: 'Não foi possível salvar as notas do Cerrado.',
-        ),
-      );
+      if (!_active(ownerId, generation)) return const Err(_denied);
+      if (result case Success(:final data)) {
+        await _cache(ownerId, data, request);
+      }
+      if (!_active(ownerId, generation)) return const Err(_denied);
+      return result;
+    } catch (error) {
+      return Err(_failure(error));
     }
   }
 }

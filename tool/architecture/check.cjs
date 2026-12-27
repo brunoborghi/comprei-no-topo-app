@@ -242,6 +242,14 @@ function checkUi(file, contents) {
   if (file.startsWith('lib/features/portfolio/'))
     assert.doesNotMatch(code,/\bFirebaseFirestore\b/,file+' usa o SDK no livro financeiro');
   if (!/^lib\/features\/[^/]+\/presentation\//.test(file) && !file.startsWith('lib/shared/portfolio/')) return;
+  if (file.startsWith('lib/features/risk_cerrado/presentation/')) {
+    assert.doesNotMatch(code,/\b(?:RiskCerradoCubit|RemoteCerradoNotes)\b|\bString\s+notesStatus\b/,
+      file+' deve usar estados tipados e o BLoC de Risco');
+    if (/\/(?:pages|widgets)\//.test(file)) {
+      assert.doesNotMatch(code,/\b(?:readLocalNotes|readConfirmed|saveNotes|saveDraft|computeCerradoContribution|mergeCerradoNotes)\b/,
+        file+' deve emitir eventos para editar e confirmar as notas');
+    }
+  }
   if (file.startsWith('lib/features/market_news/presentation/')) {
     assert.doesNotMatch(code,/\bMarketIntelligenceCubit\b/,file+' deve separar as séries de mercado');
     if (/\/(?:pages|widgets)\//.test(file)) {
@@ -264,6 +272,11 @@ function checkUi(file, contents) {
   assert.doesNotMatch(code,/\bGoogleFonts\s*\./,file+' deve usar a tipografia do tema');
   assert.doesNotMatch(code,/\bColor\s*\(\s*0x[0-9a-f]+/i,file+' deve usar a paleta do tema');
 }
+const riskView='lib/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
+for (const sample of ['class RiskCerradoCubit {}', 'final String notesStatus;', 'repo.readLocalNotes()', 'repo.readConfirmed(owner)', 'repo.saveNotes()', 'cubit.saveDraft(notes)', 'computeCerradoContribution()', 'mergeCerradoNotes()', 'class RemoteCerradoNotes {}']) {
+  assert.throws(()=>checkUi(riskView,sample));
+}
+checkUi(riskView,'bloc.add(const CerradoSaveRequested());');
 const marketUI='lib/features/market_news/presentation/';
 for (const sample of ['repo.fetchCandles()', 'repo.fetchNews()', 'repo.searchSymbols()', 'repo.getInvestorFlow()', 'repo.getTreasurySnapshot()', 'class MarketIntelligenceCubit {}']) {
   assert.throws(()=>checkUi(marketUI+'pages/live_market_page.dart',sample));
