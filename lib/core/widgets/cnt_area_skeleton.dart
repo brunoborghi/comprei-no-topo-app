@@ -34,7 +34,7 @@ enum SkeletonArea {
   final String title;
 }
 
-/// First load only. The short pulse stops even on a slow connection.
+/// First load only. It keeps pulsing until the response replaces it.
 class CntAreaSkeleton extends StatelessWidget {
   const CntAreaSkeleton({
     super.key,
@@ -91,39 +91,25 @@ class CntAreaSkeleton extends StatelessWidget {
         liveRegion: true,
         excludeSemantics: true,
         child: !animate
-            ? content
-            : TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 4),
-                duration: const Duration(milliseconds: 4800),
+            ? CntBonePulse(opacity: 1, child: content)
+            : CntLoadingLoop(
+                period: CntSkeleton.pulsePeriod,
                 child: RepaintBoundary(child: content),
-                builder: (context, value, frame) {
-                  final opacity =
-                      1 -
-                      (c.highContrast ? .15 : .34) *
-                          Curves.easeInOut.transform(
-                            1 - ((value % 2) - 1).abs(),
-                          );
+                builder: (context, phase, frame) {
+                  final opacity = CntSkeleton.pulse(c, phase);
                   // Structural skeletons also contain titles, tabs and card
                   // surfaces. Keep them still while only the values pulse.
                   return child == null
-                      ? Opacity(opacity: opacity, child: frame)
-                      : _BonePulse(opacity: opacity, child: frame!);
+                      ? CntBonePulse(
+                          opacity: 1,
+                          child: Opacity(opacity: opacity, child: frame),
+                        )
+                      : CntBonePulse(opacity: opacity, child: frame!);
                 },
               ),
       ),
     );
   }
-}
-
-class _BonePulse extends InheritedWidget {
-  const _BonePulse({required this.opacity, required super.child});
-  final double opacity;
-
-  static double of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_BonePulse>()?.opacity ?? 1;
-
-  @override
-  bool updateShouldNotify(_BonePulse oldWidget) => opacity != oldWidget.opacity;
 }
 
 class _PlaceholderRow extends StatelessWidget {
@@ -240,7 +226,10 @@ class CntBone extends StatelessWidget {
     child: Container(
       height: height,
       decoration: BoxDecoration(
-        color: CntSkeleton.fill(context.cnt, opacity: _BonePulse.of(context)),
+        color: CntSkeleton.fill(
+          context.cnt,
+          opacity: CntBonePulse.maybeOf(context) ?? 1,
+        ),
         borderRadius: CntRadius.smallCorners,
       ),
     ),

@@ -217,6 +217,7 @@ void main() {
         when(() => portfolioBloc.state).thenReturn(
           PortfolioState(
             status: PortfolioLoadStatus.ready,
+            quotesSettled: true,
             snapshot: PortfolioSnapshot(
               returnReport: withManagement
                   ? decodeReturnReport({

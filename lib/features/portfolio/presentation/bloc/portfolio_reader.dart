@@ -53,6 +53,9 @@ final class PortfolioReader {
               ? PortfolioLoadStatus.loading
               : PortfolioLoadStatus.refreshing,
           readInProgress: true,
+          // A new attempt is under way: the failure notice gives way to the
+          // loading state until this read answers.
+          readFailed: false,
           clearError: true,
         ),
       );

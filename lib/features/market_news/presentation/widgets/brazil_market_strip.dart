@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
@@ -175,11 +176,8 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
     final delta = values.length < 2
         ? null
         : (values.last / values.first - 1) * 100;
-    final price = values.isEmpty
-        ? failed
-              ? 'Indisponível'
-              : '…'
-        : item.format(values.last);
+    final pending = values.isEmpty && !failed;
+    final price = values.isEmpty ? 'Indisponível' : item.format(values.last);
     final stamp = values.isEmpty
         ? ''
         : DateTime.fromMillisecondsSinceEpoch(data!.bars.last.time * 1000)
@@ -219,41 +217,56 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
                     ),
                   ),
                 const SizedBox(height: 5),
-                Text(
-                  price,
-                  style: t.tableValue.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+                if (pending)
+                  Semantics(
+                    label: 'Carregando ${item.name}',
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 3),
+                      child: CntSkeleton(height: 14, width: 72),
+                    ),
+                  )
+                else
+                  Text(
+                    price,
+                    style: t.tableValue.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        failed && data != null
-                            ? 'Anterior'
-                            : delta == null
-                            ? '—'
-                            : AppFormatters.percent(delta),
-                        style: t.labelSemiBold.copyWith(
-                          color: failed || delta == null || delta == 0
-                              ? c.textSecondary
-                              : delta > 0
-                              ? c.positive
-                              : c.negative,
+                if (pending)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 3),
+                    child: CntSkeleton(height: 12, width: 44),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          failed && data != null
+                              ? 'Anterior'
+                              : delta == null
+                              ? '—'
+                              : AppFormatters.percent(delta),
+                          style: t.labelSemiBold.copyWith(
+                            color: failed || delta == null || delta == 0
+                                ? c.textSecondary
+                                : delta > 0
+                                ? c.positive
+                                : c.negative,
+                          ),
                         ),
                       ),
-                    ),
-                    if (delta != null)
-                      CntMicroSparkline(
-                        values: values,
-                        positive: delta >= 0,
-                        width: 44,
-                        height: 18,
-                      ),
-                  ],
-                ),
+                      if (delta != null)
+                        CntMicroSparkline(
+                          values: values,
+                          positive: delta >= 0,
+                          width: 44,
+                          height: 18,
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),

@@ -361,6 +361,10 @@ List<WidgetbookNode> get _legacyDirectories => [
         name: 'Gate Google',
         builder: (context) => _scoped(const CatalogLoginPreview()),
       ),
+      WidgetbookUseCase(
+        name: 'Boas-vindas após o login',
+        builder: (context) => _scoped(const CatalogWelcomePreview()),
+      ),
     ],
   ),
   WidgetbookFolder(

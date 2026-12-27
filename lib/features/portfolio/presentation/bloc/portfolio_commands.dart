@@ -679,7 +679,14 @@ final class PortfolioCommands {
     );
 
     if (epoch != session.epoch || emit.isDone) return;
-    if (revision != session.writeVersion) return;
+    if (revision != session.writeVersion) {
+      // A confirmed write landed meanwhile and owns the snapshot now. Release
+      // the rail this pass lit, or it stays on and holds back live quotes.
+      if (session.state.status == PortfolioLoadStatus.refreshing) {
+        emit(session.state.copyWith(status: PortfolioLoadStatus.ready));
+      }
+      return;
+    }
     result.fold(
       onSuccess: (rawSnapshot) {
         session.writeVersion++;

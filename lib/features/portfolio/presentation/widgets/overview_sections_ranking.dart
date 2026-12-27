@@ -7,10 +7,14 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
     super.key,
     required this.summary,
     required this.isWide,
+    this.quotesPending = false,
   });
 
   final PortfolioSummaryEntity? summary;
   final bool isWide;
+
+  /// No quote has answered yet: an empty column is unknown, not "none".
+  final bool quotesPending;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +62,7 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
             ],
           ),
         ),
-        if (items == null)
+        if (items == null || (quotesPending && items.isEmpty))
           CntAreaSkeleton.custom(
             label: 'Carregando $title',
             child: const _PositionRows(),
