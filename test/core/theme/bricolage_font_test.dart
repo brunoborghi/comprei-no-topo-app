@@ -63,7 +63,7 @@ void main() {
   test('os eixos wght, wdth e opsz respondem', () {
     for (final (axis, values) in [
       ('wght', [400.0, 650.0, 800.0]),
-      ('wdth', [75.0, 96.0, 100.0]),
+      ('wdth', [96.0, 98.0, 100.0]),
       ('opsz', [12.0, 48.0, 96.0]),
     ]) {
       final widths = {

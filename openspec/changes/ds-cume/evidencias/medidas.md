@@ -23,3 +23,13 @@ Geradas por teste, no Windows, com as fontes do pacote e dados fictícios. A lar
 | Claro, cores de classe atuais | [ver](direcao-1440-claro-classes-atuais.png) | [ver](direcao-390-claro-classes-atuais.png) |
 
 Para repetir: `flutter test --update-goldens test/widgetbook/direcao_cume_capture.dart`.
+
+## Fonte recortada (27/12/2026)
+
+| Arquivo | Bytes |
+|---|---|
+| Original (`google/fonts`) | 408.496 |
+| Recortado, três eixos reduzidos (embarcado) | 238.928 |
+| Recortado, sem o eixo `wdth` (não adotado) | 162.072 |
+
+Comando: `fonttools subset` com as faixas de latim e latim estendido e os recursos `kern,liga,tnum,lnum,pnum,ccmp,locl,mark,mkmk,calt,case`, seguido de `fonttools varLib.instancer wdth=96:100 wght=400:800`.
