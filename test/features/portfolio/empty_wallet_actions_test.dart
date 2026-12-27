@@ -111,20 +111,16 @@ void main() {
           expect(other.bottom, closeTo(reference.bottom, .5));
         }
       }
-      final y = tester.getTopLeft(find.text('Oscilação anual')).dy;
-      for (final label in [
-        'Retorno pelo risco',
-        'Reação à bolsa',
-        'Diversificação',
-        'Perda em mês ruim',
-        'Maior posição',
-      ]) {
+      final y = tester.getTopLeft(find.text('Diversificação')).dy;
+      for (final label in ['Oscilação anual', 'Perda em mês ruim']) {
         expect(tester.getTopLeft(find.text(label)).dy, closeTo(y, .5));
       }
+      // The other signals stay in Risco e metas.
+      expect(find.text('Retorno pelo risco'), findsNothing);
+      expect(find.text('Reação à bolsa'), findsNothing);
       await privacy.setMasked(true);
       await tester.pump();
       expect(find.text(r'R$ •••'), findsWidgets);
-      expect(find.text('•••%'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );

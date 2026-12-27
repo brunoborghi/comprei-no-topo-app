@@ -3,10 +3,16 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/ris
 import 'package:flutter/widgets.dart';
 
 class AppRiskCerradoPage extends StatelessWidget {
-  const AppRiskCerradoPage({super.key});
+  const AppRiskCerradoPage({super.key, this.openTargets = false});
+
+  final bool openTargets;
 
   @override
-  Widget build(BuildContext context) => const RiskCerradoPage(
-    allocation: (gaps: AllocationGaps.new, goals: AllocationGoalsCard.new),
+  Widget build(BuildContext context) => RiskCerradoPage(
+    openTargets: openTargets,
+    allocation: const (
+      gaps: AllocationGaps.new,
+      goals: AllocationGoalsCard.new,
+    ),
   );
 }

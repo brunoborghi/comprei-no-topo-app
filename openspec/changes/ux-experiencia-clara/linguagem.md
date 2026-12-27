@@ -68,7 +68,7 @@ Quem lê investe por conta própria e quer saber quanto tem, quanto ganhou e o q
 | Hoje | Passa a ser | Técnico na ajuda |
 |---|---|---|
 | Valuation, Checklist & IA | Análise | Valuation |
-| Múltiplos & DRE 5 Anos | Resultados | Múltiplos e DRE |
+| Múltiplos & DRE 5 Anos | Resultados, quando há demonstrativos da empresa. Indicadores, nos demais ativos | Múltiplos e DRE |
 | Proventos & Extrato | Movimentações | — |
 | P/L | Preço / lucro | P/L |
 | P/VP | Preço / patrimônio | P/VP |
@@ -110,7 +110,7 @@ Em tabelas de Explorar, as siglas P/L, P/VP e ROE podem ficar no cabeçalho, des
 | Lançar, Lançar operação, Novo lançamento (+ Lançar), Lançamento Rápido, Registrar Lançamento | Registrar (botão global), Registrar compra, Registrar venda, conforme o tipo |
 | Aportar, + Aportar | Registrar compra |
 | Lançamento | Movimentação |
-| Bolsa / Padrão · Outros / Previdência | Bolsa e cripto · Renda fixa e outros |
+| Bolsa / Padrão · Outros / Previdência | Bolsa e cripto · Previdência e outros. A primeira também aceita Tesouro e renda fixa |
 | Taxas / Emolumentos | Taxas |
 | Consultar histórico (no Extrato) | Escolher período |
 | Alternar modo de privacidade | Ocultar valores / Mostrar valores |

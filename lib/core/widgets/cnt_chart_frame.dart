@@ -56,6 +56,7 @@ class CntChartFrame extends StatefulWidget {
     this.selected,
     this.onBarTap,
     this.onSelectionChanged,
+    this.readOnExplore = false,
   }) : assert(series.length > 0),
        assert(primaryIndex >= 0 && primaryIndex < series.length);
 
@@ -69,6 +70,10 @@ class CntChartFrame extends StatefulWidget {
   final String axisPrefix, axisSuffix, missing;
   final int? selected;
   final ValueChanged<int>? onBarTap;
+
+  /// Names the series at rest and shows amounts only for a chosen point. Use
+  /// it when the latest value already leads the page.
+  final bool readOnExplore;
 
   /// Committed selections from the plot, keyboard, controls or data table.
   final ValueChanged<int>? onSelectionChanged;
@@ -320,8 +325,37 @@ class _CntChartFrameState extends State<CntChartFrame> {
             else ...[
               ValueListenableBuilder(
                 valueListenable: _preview,
-                builder: (_, hover, _) =>
-                    _readings(hover ?? index, width, scale),
+                builder: (context, hover, _) {
+                  final resting =
+                      widget.readOnExplore &&
+                      hover == null &&
+                      _pinned == null &&
+                      widget.selected == null;
+                  final values = _readings(
+                    hover ?? index,
+                    width,
+                    scale,
+                    resting: resting,
+                  );
+                  if (!resting) return values;
+                  // The space is reserved so the plot stays under the pointer.
+                  return Stack(
+                    children: [
+                      values,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: IgnorePointer(
+                          child: Text(
+                            'Escolha um ponto do gráfico para ver os valores.',
+                            style: t.label,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 20),
               graph(),
@@ -352,7 +386,13 @@ class _CntChartFrameState extends State<CntChartFrame> {
     icon: Icon(icon, size: 18),
   );
 
-  Widget _readings(int i, double width, double scale, {bool table = false}) {
+  Widget _readings(
+    int i,
+    double width,
+    double scale, {
+    bool table = false,
+    bool resting = false,
+  }) {
     final lines = widget.series;
     final wide = lines.any((l) => l.label.length > 13);
     final minWidth = wide
@@ -385,25 +425,33 @@ class _CntChartFrameState extends State<CntChartFrame> {
               left: j % columns == 0 || table ? 0 : gap * .8,
             ),
             decoration: BoxDecoration(
-              border: j % columns == 0 || table
+              border: j % columns == 0 || table || resting
                   ? null
                   : Border(left: BorderSide(color: context.cnt.borderSubtle)),
             ),
-            child: _entry(line, j, i, table, cell / scale),
+            child: _entry(line, j, i, table, cell / scale, resting: resting),
           ),
       ],
     );
   }
 
-  Widget _entry(CntSeries line, int j, int row, bool table, double space) {
+  Widget _entry(
+    CntSeries line,
+    int j,
+    int row,
+    bool table,
+    double space, {
+    bool resting = false,
+  }) {
     final t = context.cntText, c = context.cnt;
-    final text = widget.reading(line, row);
+    final text = resting ? '' : widget.reading(line, row);
     final interactive = !table && widget.series.length > 1;
     final active = interactive && j == _highlight;
     final primary = _highlight == null ? j == widget.primaryIndex : active;
     final hint = active ? 'Mostrar todas as séries' : 'Destacar ${line.label}';
     void toggle() => setState(() => _highlight = active ? null : j);
     final small = space < 140;
+    final leading = widget.readOnExplore ? 23.0 : 34.0;
     final secondarySize = switch (space) {
       < 140 => 17.0,
       < 200 when widget.axisPrefix.isNotEmpty => 16.0,
@@ -432,7 +480,8 @@ class _CntChartFrameState extends State<CntChartFrame> {
         SizedBox(
           height: table
               ? null
-              : MediaQuery.textScalerOf(context).scale(small ? 29 : 40),
+              : MediaQuery.textScalerOf(context)
+                    .scale(small || widget.readOnExplore ? 29 : 40),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -449,7 +498,9 @@ class _CntChartFrameState extends State<CntChartFrame> {
                           ? c.textPrimary
                           : c.textSecondary,
                       fontWeight: primary ? FontWeight.w600 : FontWeight.w500,
-                      fontSize: primary ? (small ? 23 : 34) : secondarySize,
+                      fontSize: primary
+                          ? (small ? 23 : leading)
+                          : secondarySize,
                       letterSpacing: primary ? -.9 : -.45,
                       fontFeatures: CntTheme.tabular,
                     ),
@@ -459,7 +510,7 @@ class _CntChartFrameState extends State<CntChartFrame> {
       ],
     );
     return Semantics(
-      label: '${line.label}, $text',
+      label: resting ? line.label : '${line.label}, $text',
       excludeSemantics: true,
       button: interactive,
       selected: interactive ? active : null,

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -47,6 +48,73 @@ Color _direction(CntColors c, double? n) => n == null || n == 0
     : c.negative;
 String _pct(double? n) => n == null ? '—' : AppFormatters.percent(n);
 
+/// The day shared by the list, with the time of the last reading.
+String? quotesLabel(PositionInsights data, DateTime? readAt) {
+  final read = readAt?.toLocal();
+  final readDay = read == null
+      ? null
+      : DateTime(read.year, read.month, read.day);
+  final day = data.quotesDay ?? readDay;
+  if (day == null) return null;
+  String two(int n) => n.toString().padLeft(2, '0');
+  final time = read != null && readDay == day
+      ? ' às ${two(read.hour)}h${two(read.minute)}'
+      : '';
+  return 'Cotações de ${CntFormat.dateBr(day)}$time';
+}
+
+/// Total, count and time in a single block above the list on phones.
+class PositionsTotal extends StatelessWidget {
+  const PositionsTotal({
+    super.key,
+    required this.data,
+    required this.count,
+    required this.all,
+    this.quotedAt,
+  });
+  final PositionInsights data;
+  final int count, all;
+  final String? quotedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    return Semantics(
+      container: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 2,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              CntMaskedValue(
+                AppFormatters.brl(data.visibleBalance),
+                style: t.kpiValueSm,
+                maxLines: null,
+              ),
+              Text(
+                count == all
+                    ? CntFormat.plural(count, 'ativo', 'ativos')
+                    : '$count de ${CntFormat.plural(all, 'ativo', 'ativos')}',
+                style: t.labelSemiBold,
+              ),
+            ],
+          ),
+          if (data.unpriced > 0)
+            Text(
+              '${data.unpriced} de $count sem preço, fora do saldo',
+              style: t.label,
+            ),
+          if (quotedAt != null) Text(quotedAt!, style: t.label),
+        ],
+      ),
+    );
+  }
+}
+
 class MarketSnapshotHeader extends StatelessWidget {
   const MarketSnapshotHeader({
     super.key,
@@ -56,7 +124,9 @@ class MarketSnapshotHeader extends StatelessWidget {
     required this.onOpen,
     required this.masked,
     this.orderMenu,
+    this.quotedAt,
   });
+  final String? quotedAt;
   final Widget? orderMenu;
   final PositionInsights data;
   final int count, all;
@@ -92,6 +162,8 @@ class MarketSnapshotHeader extends StatelessWidget {
                 : '$count de $all posições${d.partial ? ' · Parcial' : ''}',
             style: CntMetric.captionStyle(context),
           ),
+          if (quotedAt != null)
+            Text(quotedAt!, style: CntMetric.captionStyle(context)),
         ],
       ),
     );
@@ -373,10 +445,11 @@ class PositionDetails extends StatelessWidget {
         : data.classes[asset.assetClass];
     final compact = launch != null;
     final fields = [
-      if (compact && asset.observedReturn != null)
-        ('Rentabilidade', _pct(asset.observedReturn)),
       if (compact && asset.sessionMove != null)
         ('Pregão', CntFormat.percent(asset.sessionMove!, showPlusSign: true)),
+      // The compact line has it when known; its absence is told here.
+      if (compact && asset.observedReturn == null)
+        (CntTerm.rentabilidade.label, 'Indisponível'),
       if (asset.listed &&
           !asset.lacksValuation &&
           asset.currentPrice.isFinite &&
@@ -435,7 +508,6 @@ class PositionDetails extends StatelessWidget {
               ).toString(),
             ),
           );
-    final name = asset.name.trim();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -447,9 +519,6 @@ class PositionDetails extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 10,
               children: [
-                if (name.isNotEmpty &&
-                    name.toUpperCase() != asset.ticker.toUpperCase())
-                  Text(name, style: t.bodySemiBold),
                 if (asset.showPricingContext && !asset.hasPricingGap)
                   Text(
                     asset.pricingLabel
@@ -525,7 +594,8 @@ class MarketColumns extends StatelessWidget {
             (switch (field) {
               PositionOrder.session =>
                 'Ordenar pela variação sobre o fechamento anterior',
-              PositionOrder.variation => 'Variação sobre o custo da posição',
+              PositionOrder.variation =>
+                'Diferença entre o valor atual e o que você pagou',
               PositionOrder.profitability =>
                 'Rentabilidade acumulada da posição',
               PositionOrder.result => 'Resultado em aberto sobre o custo',
@@ -555,15 +625,6 @@ class MarketColumns extends StatelessWidget {
     );
     Widget value(PositionOrder field) {
       if (a == null) return title(field);
-      if (masked &&
-          (field == PositionOrder.variation ||
-              field == PositionOrder.profitability)) {
-        return Text(
-          field == PositionOrder.variation ? 'Var. •••' : 'Rent. •••',
-          style: t.label,
-          textAlign: TextAlign.end,
-        );
-      }
       return switch (field) {
         PositionOrder.ticker => heading!,
         PositionOrder.session =>

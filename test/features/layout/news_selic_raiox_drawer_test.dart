@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/cvm_stub.dart';
 import '../../support/fake_cerrado_notes_repository.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
@@ -246,6 +247,7 @@ void main() {
       );
     }
     await registerAi();
+    registerEmptyCvm();
 
     final bloc = _MockPortfolioBloc();
     when(() => bloc.state).thenReturn(

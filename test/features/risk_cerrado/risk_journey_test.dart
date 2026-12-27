@@ -429,7 +429,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Diversificação'), findsOneWidget);
           expect(find.text('Maiores exposições'), findsOneWidget);
-          expect(find.text('Desvios por classe'), findsOneWidget);
+          expect(find.text('Diferença da meta'), findsOneWidget);
           expect(find.text('+75,0 p.p.'), findsOneWidget);
           expect(find.textContaining('Selecione um par'), findsNothing);
           final matrix = find.text('Ver matriz');

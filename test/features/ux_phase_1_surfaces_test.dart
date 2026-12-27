@@ -175,7 +175,7 @@ void main() {
       }
       expect(find.textContaining('30,86'), findsWidgets);
       expect(find.textContaining('0,12'), findsWidgets);
-      final confirm = find.text('Registrar venda no extrato');
+      final confirm = find.text('Registrar venda').last;
       await tester.ensureVisible(confirm);
       await tester.tap(confirm);
       await tester.tap(confirm);
@@ -260,7 +260,7 @@ void main() {
         '71,00',
       );
       await review();
-      expect(find.text('Registrar venda no extrato'), findsOneWidget);
+      expect(find.text('Registrar venda'), findsNWidgets(2));
       verifyNever(() => bloc.add(any()));
     },
   );
@@ -689,7 +689,7 @@ void main() {
       await tester.pumpAndSettle();
       verifyNever(() => bloc.add(any()));
       expect(find.textContaining('Nenhuma ordem'), findsOneWidget);
-      final button = find.text('Registrar venda no extrato');
+      final button = find.text('Registrar venda').last;
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.tap(button);

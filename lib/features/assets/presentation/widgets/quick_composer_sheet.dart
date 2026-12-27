@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+
 import '../../application/prepare_asset_order.dart';
 import '../../domain/services/order_amounts.dart';
 
@@ -34,7 +36,7 @@ part 'quick_composer_sheet_standard.dart';
 part 'quick_composer_sheet_custom.dart';
 
 /// Quick Composer modal supporting both Exchange Assets (`Bolsa e cripto`) and
-/// `Outros / Previdência` with mandatory annualized `YieldCurveConfig`.
+/// `Previdência e outros` with mandatory annualized `YieldCurveConfig`.
 /// Built with editorial [CntFieldWell] inputs, real [CntAssetLogo] preview card,
 /// and tactile quick-quantity / quick-amount chips.
 class QuickComposerSheet extends StatefulWidget {
@@ -169,6 +171,12 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
 
   TransactionType _txType = TransactionType.compra;
   AssetClass _assetClass = AssetClass.acoesBr;
+
+  /// The person picked the class. Recognizing the ticker must not undo it.
+  bool _classChosen = false;
+
+  /// Came from the ticker, so another ticker clears it.
+  bool _classFilled = false;
   CurrencyCode _currency = CurrencyCode.brl;
   YieldCurveType _curveType = YieldCurveType.ipcaPlus;
   String _customCategory = 'VGBL';
@@ -202,6 +210,7 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     _unitPriceCtrl = TextEditingController();
     _totalCtrl = TextEditingController();
     _feesCtrl = TextEditingController(text: '0');
+    if (widget.initialAssetClass == null) _recognizeHeld();
     _dateCtrl = TextEditingController(text: isoDate);
     _notesCtrl = TextEditingController();
     _rateCtrl = TextEditingController();
@@ -348,17 +357,70 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
     );
   }
 
-  Widget _layout(BuildContext context, Widget form) {
-    if (_reviewing) return form;
+  String get _action => switch (_txType) {
+    TransactionType.jcp => 'Registrar JCP',
+    TransactionType.taxaCorretagem => 'Registrar taxa',
+    _ => 'Registrar ${_txType.label.toLowerCase()}',
+  };
+
+  String get _symbol => _tickerCtrl.text.trim().toUpperCase();
+
+  (AssetClass, CurrencyCode) _classOf(MarketSearchItemEntity item) {
+    final assetClass = item.assetClass.trim().isNotEmpty
+        ? AssetClass.fromContract(item.assetClass)
+        : item.currency == 'USD'
+        ? AssetClass.stocksEua
+        : AssetClass.acoesBr;
+    return (
+      assetClass,
+      item.currency == 'USD' || assetClass == AssetClass.stocksEua
+          ? CurrencyCode.usd
+          : CurrencyCode.brl,
+    );
+  }
+
+  /// Fills class and currency from a recognized ticker. Typed amounts stay
+  /// valid, so another currency only comes in while they are empty.
+  void _recognize(AssetClass assetClass, CurrencyCode currency) {
+    if (_classChosen || assetClass == AssetClass.previdenciaOutros) return;
+    if (currency != _currency &&
+        [_qtyCtrl, _unitPriceCtrl, _totalCtrl].any((c) => c.text.isNotEmpty)) {
+      return;
+    }
+    _assetClass = assetClass;
+    _currency = currency;
+    _classFilled = true;
+  }
+
+  void _recognizeHeld() {
+    if (_classFilled) {
+      _assetClass = AssetClass.acoesBr;
+      _currency = CurrencyCode.brl;
+      _classFilled = false;
+    }
+    final held = _findMatchingAsset(
+      context.read<PortfolioFeed>().state.snapshot.assets,
+    );
+    if (held != null) _recognize(held.assetClass, held.currency);
+  }
+
+  /// On wide dialogs the header spans the form and its summary, which keeps
+  /// the close button in the corner.
+  Widget _layout(
+    BuildContext context, {
+    required Widget header,
+    required Widget Function(Widget? header) form,
+  }) {
+    if (_reviewing) return form(header);
     return LayoutBuilder(
       builder: (context, box) {
         if (!_isCustomMode &&
             box.maxWidth >= 760 &&
             MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
-          return Row(
+          final fields = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: form),
+              Expanded(child: form(null)),
               const SizedBox(width: 20),
               SizedBox(
                 width: 260,
@@ -378,13 +440,21 @@ class _QuickComposerSheetState extends VisibleScreenState<QuickComposerSheet> {
               ),
             ],
           );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Flexible(child: fields),
+            ],
+          );
         }
         final showTotal =
             MediaQuery.viewInsetsOf(context).bottom > 0 && box.maxHeight >= 150;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Flexible(child: form),
+            Flexible(child: form(header)),
             if (showTotal) ...[
               const Divider(),
               ValueListenableBuilder(

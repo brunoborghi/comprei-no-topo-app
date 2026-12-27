@@ -56,6 +56,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../support/cvm_stub.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FlowAlerts extends MockBloc<PriceAlertsEvent, PriceAlertsState>
@@ -80,6 +83,7 @@ class _MockMarketQuotesRepository extends Mock
     implements MarketQuotesRepository {}
 
 void main() {
+  setUp(registerEmptyCvm);
   final now = DateTime.utc(2026, 12, 18);
 
   PortfolioAssetEntity asset({
@@ -821,12 +825,13 @@ void main() {
     expect(find.text('HGLG11').hitTestable(), findsOneWidget);
     expect(find.text('2,6% da carteira'), findsOneWidget);
     expect(find.text('Pregão'), findsNothing);
-    expect(find.text('Rentabilidade'), findsNothing);
+    // The line itself carries the return, so the details do not repeat it.
+    expect(find.text('Rentabilidade +4,50%'), findsNWidgets(2));
     expect(find.text('Registrar movimentação'), findsNothing);
     await tester.tap(find.byTooltip('Detalhes · HGLG11'));
     await tester.pumpAndSettle();
     expect(find.text('Pregão'), findsOneWidget);
-    expect(find.text('Rentabilidade'), findsOneWidget);
+    expect(find.text('Rentabilidade'), findsNothing);
     expect(find.text('Registrar movimentação').hitTestable(), findsOneWidget);
     await privacy.setMasked(true);
     await tester.pumpAndSettle();
@@ -1014,8 +1019,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Movimentações em ITUB4 (35)'), findsNothing);
 
-    // Movements live on the Proventos tab.
-    await tester.tap(find.text('Proventos e extrato'));
+    await tester.tap(find.text('Movimentações'));
     await tester.pumpAndSettle();
     expect(find.text('Movimentações em ITUB4 (35)'), findsOneWidget);
     expect(find.text('Página 1 de 4'), findsOneWidget);

@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Patrimônio total'), findsNothing);
     expect(find.text('Nota fundamentalista'), findsNothing);
     expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
-    expect(find.text('Rent. 22,40%'), findsOneWidget);
+    expect(find.text('Rentabilidade 22,40%'), findsOneWidget);
     expect(find.byType(CntAssetLogo), findsWidgets);
   });
 
@@ -123,18 +123,19 @@ void main() {
     expect(find.text('WEGE3 · •••%'), findsNothing);
   });
 
-  testWidgets('privacidade de Meus ativos mascara peso e Rent. e mantém DY', (
-    tester,
-  ) async {
-    await _pumpSection(
-      tester,
-      section: CatalogSection.meusAtivos,
-      state: CatalogSectionState.privacy,
-    );
+  testWidgets(
+    'privacidade de Meus ativos mascara peso e rentabilidade e mantém DY',
+    (tester) async {
+      await _pumpSection(
+        tester,
+        section: CatalogSection.meusAtivos,
+        state: CatalogSectionState.privacy,
+      );
 
-    expect(find.text('WEGE3 · •••%'), findsOneWidget);
-    expect(find.text('Rent. •••'), findsWidgets);
-    expect(find.textContaining('DY 2,4%'), findsOneWidget);
-    expect(find.text('WEGE3 · 31,3%'), findsNothing);
-  });
+      expect(find.text('WEGE3 · •••%'), findsOneWidget);
+      expect(find.text('Rentabilidade •••'), findsWidgets);
+      expect(find.textContaining('DY 2,4%'), findsOneWidget);
+      expect(find.text('WEGE3 · 31,3%'), findsNothing);
+    },
+  );
 }

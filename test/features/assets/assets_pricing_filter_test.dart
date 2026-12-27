@@ -233,7 +233,7 @@ void main() {
       expect(find.text('ITUB4'), findsNothing);
       expect(find.textContaining('Preço indisponível'), findsOneWidget);
       expect(find.textContaining('Custo R'), findsOneWidget);
-      expect(find.textContaining('Var. 0,00%'), findsNothing);
+      expect(find.textContaining('Sobre o custo 0,00%'), findsNothing);
       expect(find.text('Estratégia'), findsNothing);
       expect(find.text('Lista (1)'), findsOneWidget);
       if (width >= 1000) {

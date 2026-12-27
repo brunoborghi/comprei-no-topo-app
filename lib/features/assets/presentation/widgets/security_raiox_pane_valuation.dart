@@ -39,7 +39,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'DPA 5a (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : '—'}) ÷ rendimento desejado',
+                      'Provento médio de 5 anos (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : '—'}) ÷ rendimento desejado',
                       style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                   ],
@@ -118,7 +118,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                   )
                 else
                   Text(
-                    'Sem histórico DPA',
+                    'Sem histórico de proventos',
                     style: TextStyle(fontSize: 12, color: c.textSecondary),
                   ),
               ],
@@ -146,7 +146,7 @@ extension _Valuation on _SecurityRaioXPaneState {
           Text(
             isFii && vpa != null && _bloc.state.assessment.pvp != null
                 ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(_bloc.state.assessment.pvp!, decimals: 2)}'
-                : '√(22,5 × LPA × VPA)',
+                : '√(22,5 × lucro por ação × patrimônio por ação)',
             style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 12),

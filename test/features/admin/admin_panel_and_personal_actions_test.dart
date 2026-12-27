@@ -355,7 +355,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Comparar com'), findsNothing);
         expect(find.text('Saúde e risco da carteira'), findsOneWidget);
-        expect(find.text('Metas e rebalanceamento'), findsOneWidget);
+        expect(find.text('Metas por classe'), findsOneWidget);
         expect(find.text('-2,25%'), findsWidgets);
         expect(
           find.textContaining('Cálculo diário · Estimado'),

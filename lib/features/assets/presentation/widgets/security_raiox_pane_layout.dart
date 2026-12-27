@@ -1,5 +1,15 @@
 part of 'security_raiox_pane.dart';
 
+String _missingAnalysis(List<String> missing) {
+  const lead = 'Ainda não dá para analisar este ativo.';
+  if (missing.isEmpty) return lead;
+  final last = missing.last;
+  final list = missing.length == 1
+      ? last
+      : '${missing.take(missing.length - 1).join(', ')} e $last';
+  return '$lead ${missing.length == 1 ? 'Falta' : 'Faltam'}: $list.';
+}
+
 extension _Layout on _SecurityRaioXPaneState {
   Widget _buildPane(BuildContext context, SecurityAssessment analysis) {
     final c = context.cnt;
@@ -45,31 +55,46 @@ extension _Layout on _SecurityRaioXPaneState {
               .toList(),
         );
 
+    final hasStatements = profile.profileKind == 'equities_br';
     final availableTabs = <({_RaioXTab id, String label, int? count})>[
       if (profile.hasValuation)
-        (
-          id: _RaioXTab.valuation,
-          label: widget.marketOnly ? 'Valuation' : 'Valuation, Checklist & IA',
-          count: null,
-        ),
+        (id: _RaioXTab.valuation, label: 'Análise', count: null),
       if (profile.hasMultiples)
         (
           id: _RaioXTab.indicadores,
-          label: isFii ? 'Raio-X FII' : 'Múltiplos & DRE 5 Anos',
+          // Only Brazilian companies bring statements next to the multiples.
+          label: hasStatements ? 'Resultados' : 'Indicadores',
           count: null,
         ),
       (
         id: _RaioXTab.proventos,
-        label: profile.hasDividends
-            ? 'Proventos e extrato'
-            : 'Extrato de movimentações',
+        label: 'Movimentações',
         count: transactions.length,
       ),
     ];
 
-    final effectiveSubTab = availableTabs.any((t) => t.id == _subTab)
-        ? _subTab
-        : availableTabs.first.id;
+    final hasAnalysis =
+        _pending ||
+        valuation != null &&
+            (checklist != null ||
+                (widget.marketOnly || privatePosition) &&
+                    (avgDps5y != null || (lpa != null && vpa != null)));
+    final fundamentals = _marketProfile?.fundamentals;
+    bool hasContent(_RaioXTab tab) => switch (tab) {
+      _RaioXTab.valuation => hasAnalysis,
+      _RaioXTab.indicadores =>
+        hasStatements ||
+            dy != null ||
+            fundamentals?.pvp != null ||
+            fundamentals?.pl != null ||
+            fundamentals?.roePct != null,
+      _RaioXTab.proventos => !privatePosition && transactions.isNotEmpty,
+    };
+    // Until the person picks a tab, open the first one that has something.
+    final tabs = availableTabs.map((t) => t.id);
+    final effectiveSubTab = tabs.contains(_subTab)
+        ? _subTab!
+        : tabs.firstWhere(hasContent, orElse: () => tabs.first);
     final dailyChange = asset.dailyChangePct;
     final curveBadge = _formatCurveBadge(asset);
 
@@ -344,7 +369,7 @@ extension _Layout on _SecurityRaioXPaneState {
                 selected: effectiveSubTab,
                 onChanged: (tab) => _updateView(() => _subTab = tab),
                 items: availableTabs,
-                wrap: true,
+                expand: false,
               ),
               const SizedBox(height: 18),
 
@@ -361,13 +386,7 @@ extension _Layout on _SecurityRaioXPaneState {
                     ),
                   ],
                 ),
-              if (effectiveSubTab == _RaioXTab.valuation &&
-                  (_pending ||
-                      (valuation != null &&
-                          (checklist != null ||
-                              (widget.marketOnly || privatePosition) &&
-                                  (avgDps5y != null ||
-                                      (lpa != null && vpa != null))))))
+              if (effectiveSubTab == _RaioXTab.valuation && hasAnalysis)
                 _buildValuationTab(
                   context,
                   asset: asset,
@@ -380,9 +399,18 @@ extension _Layout on _SecurityRaioXPaneState {
                 )
               else if (effectiveSubTab == _RaioXTab.valuation &&
                   profile.hasValuation)
-                Text(
-                  'Valuation indisponível: faltam preço, LPA, VPA ou DPA reais.',
-                  style: TextStyle(fontSize: 13, color: c.textSecondary),
+                CntNotice(
+                  type: CntNoticeType.info,
+                  message: _missingAnalysis([
+                    if (price == null) 'preço atual',
+                    if (lpa == null && !isFii) 'lucro por ação',
+                    if (vpa == null)
+                      isFii
+                          ? 'valor patrimonial por cota'
+                          : 'patrimônio por ação',
+                    if (avgDps5y == null) 'proventos dos últimos 5 anos',
+                    if (dy == null) 'rendimento em 12 meses',
+                  ]),
                 )
               else if (effectiveSubTab == _RaioXTab.indicadores &&
                   profile.hasMultiples)

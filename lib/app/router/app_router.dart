@@ -199,7 +199,9 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.risco.path,
                   name: AppDestination.risco.id,
-                  builder: (context, state) => const AppRiskCerradoPage(),
+                  builder: (context, state) => AppRiskCerradoPage(
+                    openTargets: state.uri.queryParameters['tab'] == 'metas',
+                  ),
                 ),
               ],
             ),
