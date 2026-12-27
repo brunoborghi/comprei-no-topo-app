@@ -125,10 +125,16 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mar
     as _i344;
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart'
     as _i1067;
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart'
+    as _i428;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart'
     as _i114;
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart'
-    as _i577;
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart'
+    as _i562;
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart'
+    as _i569;
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart'
+    as _i189;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart'
     as _i1023;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
@@ -327,6 +333,10 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i23.CerradoNotesRepository>(),
       ),
     );
+    gh.lazySingleton<_i428.LoadMarketCandles>(
+      () =>
+          registerModule.provideMarketCandles(gh<_i277.LiveMarketRepository>()),
+    );
     gh.lazySingleton<_i1065.ApiHealthProbe>(
       () => _i412.ApiHealthService(gh<_i361.Dio>()),
     );
@@ -339,11 +349,20 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
     );
+    gh.factory<_i114.LiveMarketBloc>(
+      () => _i114.LiveMarketBloc(gh<_i428.LoadMarketCandles>()),
+    );
     gh.lazySingleton<_i186.AuthRepository>(
       () => _i1061.AuthRepositoryImpl(
         gh<_i711.AuthRemoteDataSource>(),
         gh<_i327.AuthLocalDataSource>(),
         gh<_i722.CntApiAuthClient>(),
+      ),
+    );
+    gh.factory<_i562.MarketIndicesBloc>(
+      () => _i562.MarketIndicesBloc(
+        gh<_i18.MarketQuotesRepository>(),
+        gh<_i494.MacroStripPreferences>(),
       ),
     );
     gh.lazySingleton<_i337.AssetLogos>(
@@ -352,18 +371,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i278.AiAnalystBloc>(
       () => _i278.AiAnalystBloc(gh<_i595.AiImportExportRepository>()),
     );
-    gh.factory<_i114.LiveMarketBloc>(
-      () => _i114.LiveMarketBloc(
-        gh<_i277.LiveMarketRepository>(),
-        gh<_i18.MarketQuotesRepository>(),
-        gh<_i494.MacroStripPreferences>(),
-      ),
-    );
     gh.factory<_i388.MarketSearchBloc>(
       () => _i388.MarketSearchBloc(gh<_i18.MarketQuotesRepository>()),
     );
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i1065.ApiHealthProbe>()),
+    );
+    gh.factory<_i569.MarketReferenceBloc>(
+      () => _i569.MarketReferenceBloc(gh<_i428.LoadMarketCandles>()),
     );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
@@ -394,10 +409,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i120.CvmFinancialsBloc>(
       () => _i120.CvmFinancialsBloc(gh<_i344.MarketIntelligenceRepository>()),
     );
-    gh.factory<_i577.MarketIntelligenceCubit>(
-      () => _i577.MarketIntelligenceCubit(
-        gh<_i344.MarketIntelligenceRepository>(),
-      ),
+    gh.factory<_i189.MarketSeriesBloc>(
+      () => _i189.MarketSeriesBloc(gh<_i344.MarketIntelligenceRepository>()),
     );
     gh.lazySingleton<_i990.SaveClassTargetsUseCase>(
       () => registerModule.provideSaveClassTargetsUseCase(

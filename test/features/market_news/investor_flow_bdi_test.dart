@@ -1,14 +1,14 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/dados_de_mercado_models.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MarketCubit extends Mock implements MarketIntelligenceCubit {}
+class _MarketCubit extends Mock implements MarketSeriesBloc {}
 
 void main() {
   for (final width in [390.0, 1200.0]) {
@@ -42,12 +42,11 @@ void main() {
           },
         ],
       });
-      when(() => cubit.state).thenReturn(
-        MarketIntelligenceState(investorFlow: flow, flowRange: '5y'),
-      );
+      when(() => cubit.state)
+          .thenReturn(MarketSeriesState(investorFlow: flow, flowRange: '5y'));
       when(() => cubit.stream).thenAnswer((_) => const Stream.empty());
       await tester.pumpWidget(
-        BlocProvider<MarketIntelligenceCubit>.value(
+        BlocProvider<MarketSeriesBloc>.value(
           value: cubit,
           child: MaterialApp(
             theme: CntTheme.light(),

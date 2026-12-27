@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
@@ -13,6 +14,8 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/liv
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'market_transport.dart';
 
 @LazySingleton(as: LiveMarketRepository)
 class LiveMarketRepositoryImpl implements LiveMarketRepository {
@@ -34,13 +37,17 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
     required String symbol,
     String range = '6mo',
     String interval = '1d',
+    MarketRead? read,
   }) async {
     try {
-      final response = await _reads.get('/api/market/candles', {
-        'symbol': symbol.trim(),
-        'range': range,
-        'interval': interval,
-      });
+      final response = await withMarketRead(
+        read,
+        (token) => _reads.get('/api/market/candles', {
+          'symbol': symbol.trim(),
+          'range': range,
+          'interval': interval,
+        }, cancelToken: token),
+      );
       if (response.data != null) {
         return Success(CandleSeriesModel.fromJson(response.data!).entity);
       }
@@ -58,6 +65,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
 
   @override
   Future<Result<List<NewsItemEntity>>> fetchNews({
+    MarketRead? read,
     List<String> portfolioTickers = const [],
   }) async {
     try {
@@ -72,18 +80,36 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       var received = 0;
       var page = 1;
       var total = 0;
+      final generation = _reads.generation;
       do {
-        final response = await _dio.get<Map<String, dynamic>>(
-          '/api/market/news',
-          queryParameters: {
-            if (tickersParam.isNotEmpty) 'tickers': tickersParam,
-            'page': page,
-            if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
-              'feedVersion': 2,
-            'limit': 50,
-          },
-          options: Options(receiveTimeout: const Duration(seconds: 25)),
+        _reads.checkSession(generation, '/api/market/news');
+        if (read?.cancelled == true) {
+          return const Err(
+            ServerFailure(code: 'cancelled', message: 'Consulta cancelada.'),
+          );
+        }
+        final response = await withMarketRead(
+          read,
+          (token) => _dio.get<Map<String, dynamic>>(
+            '/api/market/news',
+            cancelToken: token,
+            queryParameters: {
+              if (tickersParam.isNotEmpty) 'tickers': tickersParam,
+              'page': page,
+              if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
+                'feedVersion': 2,
+              'limit': 50,
+            },
+            options: Options(
+              receiveTimeout: const Duration(seconds: 25),
+              extra: {
+                'sessionGeneration': ?generation,
+                'skipAutomaticRetry': true,
+              },
+            ),
+          ),
         );
+        _reads.checkSession(generation, '/api/market/news');
         final batch = (response.data?['items'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
             .map((m) => NewsItemModel.fromJson(m).entity)
@@ -121,11 +147,11 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
   }
 
   @override
-  Future<Result<FocusBulletinEntity>> fetchFocusIndicators() async {
+  Future<Result<FocusBulletinEntity>> fetchFocusIndicators({
+    MarketRead? read,
+  }) async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/api/market/macro',
-      );
+      final response = await withMarketRead(read, _reads.macro);
       final rows = (response.data?['focus'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map((row) {
@@ -183,6 +209,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
 
   @override
   Future<Result<List<MarketEventEntity>>> fetchMarketCalendar({
+    MarketRead? read,
     List<String> tickers = const [],
     String? from,
     String? to,
@@ -199,21 +226,39 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
       var received = 0;
       var page = 1;
       var total = 0;
+      final generation = _reads.generation;
       do {
-        final response = await _dio.get<Map<String, dynamic>>(
-          '/api/market/calendar',
-          queryParameters: {
-            if (tickerParam.isNotEmpty) 'tickers': tickerParam,
-            'from': ?from,
-            'to': ?to,
-            if (category != null && category.isNotEmpty) 'category': category,
-            'page': page,
-            if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
-              'feedVersion': 2,
-            'limit': 100,
-          },
-          options: Options(receiveTimeout: const Duration(seconds: 25)),
+        _reads.checkSession(generation, '/api/market/calendar');
+        if (read?.cancelled == true) {
+          return const Err(
+            ServerFailure(code: 'cancelled', message: 'Consulta cancelada.'),
+          );
+        }
+        final response = await withMarketRead(
+          read,
+          (token) => _dio.get<Map<String, dynamic>>(
+            '/api/market/calendar',
+            cancelToken: token,
+            queryParameters: {
+              if (tickerParam.isNotEmpty) 'tickers': tickerParam,
+              'from': ?from,
+              'to': ?to,
+              if (category != null && category.isNotEmpty) 'category': category,
+              'page': page,
+              if (const bool.fromEnvironment('FEED_V2', defaultValue: true))
+                'feedVersion': 2,
+              'limit': 100,
+            },
+            options: Options(
+              receiveTimeout: const Duration(seconds: 25),
+              extra: {
+                'sessionGeneration': ?generation,
+                'skipAutomaticRetry': true,
+              },
+            ),
+          ),
         );
+        _reads.checkSession(generation, '/api/market/calendar');
         final batch = (response.data?['items'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
             .map(

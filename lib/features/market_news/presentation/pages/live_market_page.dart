@@ -1,28 +1,34 @@
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
-import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
-import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:clock/clock.dart' as time_source;
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
-import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -89,7 +95,11 @@ class LiveMarketPage extends StatelessWidget {
           BlocProvider<LiveMarketBloc>(
             create: (_) =>
                 getIt<LiveMarketBloc>()
-                  ..add(LiveMarketStarted(initialSymbol: startSymbol)),
+                  ..add(LiveMarketSymbolRequested(symbol: startSymbol)),
+          ),
+          BlocProvider<MarketIndicesBloc>(
+            create: (_) =>
+                getIt<MarketIndicesBloc>()..add(const MarketIndicesStarted()),
           ),
           BlocProvider<MarketSearchBloc>(
             create: (_) => getIt<MarketSearchBloc>(),
@@ -518,6 +528,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
             );
             final search = _buildSearch(context);
             final references = LiveMarketMacroStrip(
+              selectedSymbol: state.symbol,
               search: isMobile
                   ? null
                   : LayoutBuilder(
@@ -552,6 +563,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
               },
             );
             final abroad = BrazilMarketStrip(
+              createReference: () => getIt<MarketReferenceBloc>(),
               selected: state.symbol,
               onSelect: (symbol) {
                 _selectSymbol(context, symbol);
@@ -727,29 +739,52 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     BuildContext context,
     LiveMarketState state,
     bool isMobile,
+  ) => Builder(builder: (context) => _quoteHeader(context, state, isMobile));
+
+  Widget _quoteHeader(
+    BuildContext context,
+    LiveMarketState state,
+    bool isMobile,
   ) {
     final t = context.cntText;
     final series = _visibleSeries(state);
-    final live = context.read<PortfolioFeed>().state.liveQuotes;
-    final isIfix =
-        state.symbol.toUpperCase().contains('IFIX') ||
-        state.displayTicker.toUpperCase().contains('IFIX');
-    final liveQuote =
-        live[state.symbol] ??
-        live[state.displayTicker] ??
-        live['${state.displayTicker}.SA'] ??
-        (isIfix ? (live['IFIX.SA'] ?? live['IFIX']) : null);
+    final liveQuote = context.select<PortfolioFeed, LiveQuoteEntity?>((feed) {
+      final quotes = feed.state.liveQuotes;
+      final quote =
+          quotes[state.symbol] ??
+          quotes[state.displayTicker] ??
+          quotes['${state.displayTicker}.SA'];
+      if (quote == null ||
+          quote.ticker.toUpperCase().replaceFirst(RegExp(r'\.SA$'), '') !=
+              state.displayTicker.toUpperCase()) {
+        return null;
+      }
+      return quote;
+    });
     final livePrice = liveQuote?.price;
     final seriesPrice = series?.regularMarketPrice;
+    final liveTime = QuoteValidity.fromClock(
+      liveQuote?.clock,
+      received: liveQuote?.updatedAt,
+    );
+    final seriesTime = QuoteValidity.fromClock(
+      series?.clock,
+      received: series?.fetchedAt,
+    );
+    final now = time_source.clock.now();
+    final hasSeries =
+        seriesPrice != null &&
+        seriesPrice.isFinite &&
+        CntFormat.isPlausibleMarketPrice(state.symbol, seriesPrice);
     final useLive =
         livePrice != null &&
-        CntFormat.isPlausibleMarketPrice(state.symbol, livePrice);
-    final price = useLive
-        ? livePrice
-        : (seriesPrice != null &&
-                  CntFormat.isPlausibleMarketPrice(state.symbol, seriesPrice)
-              ? seriesPrice
-              : null);
+        livePrice.isFinite &&
+        CntFormat.isPlausibleMarketPrice(state.symbol, livePrice) &&
+        !(hasSeries &&
+            seriesTime.at(now) == QuoteCondition.current &&
+            liveTime.at(now) != QuoteCondition.current);
+    final price = useLive ? livePrice : (hasSeries ? seriesPrice : null);
+    final validity = useLive ? liveTime : seriesTime;
     void openDetails() {
       final ticker = state.displayTicker;
       final position = context
@@ -763,7 +798,9 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
         context,
         ticker: ticker,
         position: position,
-        price: price,
+        price: validity.at(time_source.clock.now()) == QuoteCondition.expired
+            ? null
+            : price,
       );
     }
 
@@ -856,9 +893,13 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
                       child: Text(AppFormatters.percent(change)),
                     ),
                   ],
+                  QuoteStatusText(
+                    validity,
+                    key: const Key('live-quote-validity'),
+                  ),
                   Text(
                     useLive
-                        ? "Cotação atualizada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
+                        ? "Cotação consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
                         : "Série consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(series!.fetchedAt.toLocal())} local",
                     style: t.label,
                   ),

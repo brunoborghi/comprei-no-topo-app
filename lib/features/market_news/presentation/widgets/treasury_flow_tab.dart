@@ -60,7 +60,7 @@ class _TreasuryAndInvestorFlowTabState
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
         final isWide = width >= 730;
         final useTable = width >= 960;
-        return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
+        return BlocBuilder<MarketSeriesBloc, MarketSeriesState>(
           builder: (context, state) {
             final treasury = state.treasury;
             final flow = state.investorFlow;
@@ -83,8 +83,11 @@ class _TreasuryAndInvestorFlowTabState
             final hasData = isTreasury
                 ? treasury != null
                 : flow?.range == state.flowRange;
-            Future<void> retry() =>
-                context.read<MarketIntelligenceCubit>().loadAll();
+            void retry() => context.read<MarketSeriesBloc>().add(
+              MarketSeriesRequested(
+                isTreasury ? MarketSection.treasury : MarketSection.flow,
+              ),
+            );
             if (isTreasury && !pending && failed && !hasData) {
               return CntLoadFailure(
                 subject: isTreasury ? 'os títulos do Tesouro' : 'o fluxo B3',
@@ -108,11 +111,7 @@ class _TreasuryAndInvestorFlowTabState
                   CntSectionCard(
                     embedded: true,
                     action: TextButton.icon(
-                      onPressed: pending
-                          ? null
-                          : () => context
-                                .read<MarketIntelligenceCubit>()
-                                .loadAll(),
+                      onPressed: pending ? null : retry,
                       icon: const Icon(LucideIcons.refreshCw, size: 14),
                       label: const Text('Atualizar'),
                     ),
@@ -237,8 +236,8 @@ class _TreasuryAndInvestorFlowTabState
                         CntSegmentedTabs<String>(
                           selected: state.flowRange,
                           onChanged: (r) => context
-                              .read<MarketIntelligenceCubit>()
-                              .changeFlowRange(r),
+                              .read<MarketSeriesBloc>()
+                              .add(MarketSeriesRequested.flow(r)),
                           items: const [
                             (id: '30d', label: '30D'),
                             (id: '12m', label: '12M'),
@@ -246,11 +245,7 @@ class _TreasuryAndInvestorFlowTabState
                           ],
                         ),
                         TextButton.icon(
-                          onPressed: pending
-                              ? null
-                              : () => context
-                                    .read<MarketIntelligenceCubit>()
-                                    .loadAll(),
+                          onPressed: pending ? null : retry,
                           icon: const Icon(LucideIcons.refreshCw, size: 14),
                           label: const Text('Atualizar'),
                         ),

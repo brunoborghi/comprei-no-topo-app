@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -67,15 +68,25 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
   MarketSearchBloc(this._repository) : super(const MarketSearchState()) {
     on<MarketSearchQueryChanged>((event, emit) {
       if (isClosed) return;
-      _deferred = null;
-      _pending?.cancel();
+      _stop();
+      if (state.query != event.query.trim() &&
+          (state.results.isNotEmpty ||
+              state.status == MarketSearchStatus.failure)) {
+        emit(MarketSearchState(query: event.query.trim()));
+      }
       final version = ++_version;
       _pending = Timer(const Duration(milliseconds: 350), () {
         if (!isClosed) add(_SearchDue(event.query, version));
       });
     });
     on<MarketSearchVisibilityChanged>((event, emit) {
+      if (isClosed || event.visible == _visible) return;
       _visible = event.visible;
+      if (!_visible && _active != null) {
+        _deferred = _active;
+        _active = null;
+        _reads.cancel();
+      }
       final waiting = _deferred;
       if (_visible && waiting != null && !isClosed) {
         _deferred = null;
@@ -83,8 +94,7 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
       }
     });
     on<MarketSearchCleared>((event, emit) {
-      _deferred = null;
-      _pending?.cancel();
+      _stop();
       _version++;
       emit(const MarketSearchState());
     });
@@ -97,9 +107,18 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
   bool _visible = true;
   _SearchDue? _deferred;
 
+  final _reads = LatestMarketRead();
+  _SearchDue? _active;
+  void _stop() {
+    _deferred = null;
+    _active = null;
+    _pending?.cancel();
+    _reads.cancel();
+  }
+
   @override
   Future<void> close() {
-    _pending?.cancel();
+    _stop();
     _version++;
     return super.close();
   }
@@ -123,11 +142,15 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
       MarketSearchState(
         status: MarketSearchStatus.searching,
         query: trimmed,
-        results: state.results,
+        results: state.query == trimmed ? state.results : const [],
       ),
     );
 
-    final result = await _repository.searchSymbols(trimmed);
+    final read = _reads.start();
+    _active = event;
+    final result = await _repository.searchSymbols(trimmed, read: read);
+    if (read.cancelled) return;
+    _active = null;
     if (event.version != _version || emit.isDone || isClosed) return;
     result.fold(
       onSuccess: (items) {

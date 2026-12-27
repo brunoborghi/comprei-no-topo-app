@@ -25,8 +25,10 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fi
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_lock.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
@@ -119,6 +121,10 @@ abstract class RegisterModule {
   DividendLedgerService provideDividendLedgerService(
     DividendsAnalyticsService analytics,
   ) => DividendLedgerService(analytics);
+
+  @lazySingleton
+  LoadMarketCandles provideMarketCandles(LiveMarketRepository repository) =>
+      LoadMarketCandles(repository);
 
   @lazySingleton
   QueryExploreCatalog provideExploreCatalog(

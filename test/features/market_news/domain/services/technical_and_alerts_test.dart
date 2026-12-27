@@ -116,19 +116,27 @@ void main() {
 
     setUp(() {
       repo = _MockLiveMarketRepository();
-      when(() => repo.fetchFocusIndicators()).thenAnswer(
-        (_) async => const Success(
-          FocusBulletinEntity(
-            indicators: [],
-            source: 'bcb_public',
-            updatedAt: '2026-12-18T12:00:00Z',
-          ),
-        ),
-      );
-      when(() => repo.fetchMarketCalendar(tickers: any(named: 'tickers')))
-          .thenAnswer((_) async => const Success([]));
+      when(() => repo.fetchFocusIndicators(read: any(named: "read")))
+          .thenAnswer(
+            (_) async => const Success(
+              FocusBulletinEntity(
+                indicators: [],
+                source: 'bcb_public',
+                updatedAt: '2026-12-18T12:00:00Z',
+              ),
+            ),
+          );
       when(
-        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+        () => repo.fetchMarketCalendar(
+          read: any(named: "read"),
+          tickers: any(named: 'tickers'),
+        ),
+      ).thenAnswer((_) async => const Success([]));
+      when(
+        () => repo.fetchNews(
+          read: any(named: "read"),
+          portfolioTickers: any(named: 'portfolioTickers'),
+        ),
       ).thenAnswer(
         (_) async => Success([
           NewsItemEntity(
@@ -191,31 +199,35 @@ void main() {
     blocTest<NewsFocusBloc, NewsFocusState>(
       'calendar portfolio filter keeps owned tickers and macro events',
       build: () {
-        when(() => repo.fetchMarketCalendar(tickers: any(named: 'tickers')))
-            .thenAnswer(
-              (_) async => const Success([
-                MarketEventEntity(
-                  id: 'copom',
-                  date: '2026-12-08',
-                  title: 'Reunião do Copom',
-                  category: 'Copom',
-                ),
-                MarketEventEntity(
-                  id: 'wege',
-                  date: '2026-12-15',
-                  title: 'Provento WEGE3',
-                  category: 'Datas-Com',
-                  ticker: 'WEGE3',
-                ),
-                MarketEventEntity(
-                  id: 'itub',
-                  date: '2026-12-16',
-                  title: 'Provento ITUB4',
-                  category: 'Datas-Com',
-                  ticker: 'ITUB4',
-                ),
-              ]),
-            );
+        when(
+          () => repo.fetchMarketCalendar(
+            read: any(named: "read"),
+            tickers: any(named: 'tickers'),
+          ),
+        ).thenAnswer(
+          (_) async => const Success([
+            MarketEventEntity(
+              id: 'copom',
+              date: '2026-12-08',
+              title: 'Reunião do Copom',
+              category: 'Copom',
+            ),
+            MarketEventEntity(
+              id: 'wege',
+              date: '2026-12-15',
+              title: 'Provento WEGE3',
+              category: 'Datas-Com',
+              ticker: 'WEGE3',
+            ),
+            MarketEventEntity(
+              id: 'itub',
+              date: '2026-12-16',
+              title: 'Provento ITUB4',
+              category: 'Datas-Com',
+              ticker: 'ITUB4',
+            ),
+          ]),
+        );
         return NewsFocusBloc(repo);
       },
       act: (bloc) async {

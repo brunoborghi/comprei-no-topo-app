@@ -1,7 +1,9 @@
-import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
@@ -10,7 +12,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valu
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -21,8 +23,6 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/cubit/risk_cerrado_cubit.dart';
-import 'package:comprei_no_topo_app/app/risk_cerrado.dart';
-import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -34,8 +34,7 @@ class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _MockNewsFocusBloc extends Mock implements NewsFocusBloc {}
 
-class _MockMarketIntelligenceCubit extends Mock
-    implements MarketIntelligenceCubit {}
+class _MockMarketSeriesBloc extends Mock implements MarketSeriesBloc {}
 
 class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
 
@@ -128,21 +127,20 @@ void main() {
     when(() => newsBloc.close()).thenAnswer((_) async {});
     when(() => newsBloc.add(any())).thenReturn(null);
 
-    final intelligence = _MockMarketIntelligenceCubit();
-    when(() => intelligence.state).thenReturn(const MarketIntelligenceState());
+    final intelligence = _MockMarketSeriesBloc();
+    when(() => intelligence.state).thenReturn(const MarketSeriesState());
     when(() => intelligence.stream).thenAnswer((_) => const Stream.empty());
     when(() => intelligence.close()).thenAnswer((_) async {});
-    when(() => intelligence.loadAll()).thenAnswer((_) async {});
 
     await registerAi();
     if (getIt.isRegistered<NewsFocusBloc>()) {
       await getIt.unregister<NewsFocusBloc>();
     }
-    if (getIt.isRegistered<MarketIntelligenceCubit>()) {
-      await getIt.unregister<MarketIntelligenceCubit>();
+    if (getIt.isRegistered<MarketSeriesBloc>()) {
+      await getIt.unregister<MarketSeriesBloc>();
     }
     getIt.registerFactory<NewsFocusBloc>(() => newsBloc);
-    getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
+    getIt.registerFactory<MarketSeriesBloc>(() => intelligence);
 
     final portfolio = _MockPortfolioBloc();
     when(() => portfolio.state)
@@ -198,18 +196,17 @@ void main() {
       yieldCurves: [],
       history8w: [],
     );
-    final intelligence = _MockMarketIntelligenceCubit();
+    final intelligence = _MockMarketSeriesBloc();
     when(() => intelligence.state)
-        .thenReturn(const MarketIntelligenceState(macro: macro));
-    when(() => intelligence.stream).thenAnswer(
-      (_) => Stream.value(const MarketIntelligenceState(macro: macro)),
-    );
+        .thenReturn(const MarketSeriesState(macro: macro));
+    when(() => intelligence.stream)
+        .thenAnswer((_) => Stream.value(const MarketSeriesState(macro: macro)));
     when(() => intelligence.close()).thenAnswer((_) async {});
-    when(() => intelligence.loadAll()).thenAnswer((_) async {});
-    if (getIt.isRegistered<MarketIntelligenceCubit>()) {
-      await getIt.unregister<MarketIntelligenceCubit>();
+
+    if (getIt.isRegistered<MarketSeriesBloc>()) {
+      await getIt.unregister<MarketSeriesBloc>();
     }
-    getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
+    getIt.registerFactory<MarketSeriesBloc>(() => intelligence);
 
     final bloc = _MockPortfolioBloc();
     when(() => bloc.state).thenReturn(

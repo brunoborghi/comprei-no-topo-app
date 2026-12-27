@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/repositories/live_market_repository_impl.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -25,8 +26,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Store extends Mock implements FirebaseFirestore {}
 
 class _Portfolio extends Mock implements PortfolioBloc {}
-
-class _Market extends Mock implements LiveMarketBloc {}
 
 class _LocalHttp extends HttpOverrides {}
 
@@ -88,6 +87,8 @@ void runMarketActivity({bool? visibleTab}) {
                 }
               : {
                   'symbol': symbol,
+                  'range': uri.queryParameters['range'],
+                  'interval': uri.queryParameters['interval'],
                   'bars': [
                     {'time': time, 'close': 42.25},
                   ],
@@ -158,19 +159,6 @@ void runMarketActivity({bool? visibleTab}) {
       );
       final remote = MarketRemoteDataSourceImpl(dio);
       final repo = LiveMarketRepositoryImpl(dio, _Store(), prefs);
-      final market = _Market();
-      when(() => market.state).thenReturn(const LiveMarketState());
-      when(() => market.stream).thenAnswer((_) => const Stream.empty());
-      when(() => market.brazilSeries(any())).thenAnswer((call) async {
-        pending++;
-        final series = await repo.fetchCandles(
-          symbol: call.positionalArguments.single as String,
-          range: '5d',
-          interval: '15m',
-        );
-        pending--;
-        return series.dataOrNull;
-      });
       Future<void> pulse() async {
         pending++;
         final batch = await remote.fetchQuotes([
@@ -207,10 +195,7 @@ void runMarketActivity({bool? visibleTab}) {
         theme: CntTheme.light(),
         home: Scaffold(
           body: MultiBlocProvider(
-            providers: [
-              AppPortfolioScope.value(value: portfolio),
-              BlocProvider<LiveMarketBloc>.value(value: market),
-            ],
+            providers: [AppPortfolioScope.value(value: portfolio)],
             child: TickerMode(
               enabled: visible,
               child: PortfolioQuotePulse(
@@ -223,6 +208,8 @@ void runMarketActivity({bool? visibleTab}) {
                       onRefreshTick: () => unawaited(refreshChart()),
                     ),
                     BrazilMarketStrip(
+                      createReference: () =>
+                          MarketReferenceBloc(LoadMarketCandles(repo)),
                       selected: 'ITUB4',
                       onSelect: (_) {},
                       paused: paused,

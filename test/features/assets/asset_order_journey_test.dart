@@ -28,8 +28,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Market extends Fake implements MarketQuotesRepository {
   @override
   Future<Result<MarketQuotesBatchEntity>> fetchQuotes(
-    List<String> tickers,
-  ) async => const Err(NetworkFailure(message: 'offline'));
+    List<String> tickers, {
+    MarketRead? read,
+  }) async => const Err(NetworkFailure(message: 'offline'));
   @override
   Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
     String ticker, {

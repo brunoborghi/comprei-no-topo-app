@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -7,9 +6,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,11 +18,13 @@ class BrazilMarketStrip extends StatefulWidget {
   const BrazilMarketStrip({
     super.key,
     required this.selected,
+    required this.createReference,
     required this.onSelect,
     required this.paused,
     required this.seconds,
   });
   final String selected;
+  final MarketReferenceBloc Function() createReference;
   final ValueChanged<String> onSelect;
   final bool paused;
   final int seconds;
@@ -124,7 +126,10 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
                 SizedBox(
                   key: ValueKey(item.symbol),
                   width: (box.maxWidth - 8 * (count - 1)) / count,
-                  child: _ReferenceTile(item: item, strip: widget),
+                  child: BlocProvider(
+                    create: (_) => widget.createReference(),
+                    child: _ReferenceTile(item: item, strip: widget),
+                  ),
                 ),
             ],
           ),
@@ -143,10 +148,6 @@ class _ReferenceTile extends StatefulWidget {
 }
 
 class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
-  CandleSeriesEntity? data;
-  bool failed = false;
-  bool busy = false;
-
   @override
   Duration get refreshInterval => Duration(seconds: widget.strip.seconds);
 
@@ -157,33 +158,13 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
   bool get loadOnFirstAppearance => true;
 
   @override
-  void requestRefresh() => unawaited(load());
-
-  Future<void> load() async {
-    if (busy) return;
-    busy = true;
-    CandleSeriesEntity? next;
-    try {
-      next = await context.read<LiveMarketBloc>().brazilSeries(
-        widget.item.symbol,
-      );
-    } on Exception {
-      next = null;
-    }
-    if (!mounted) return;
-    busy = false;
-    final valid =
-        next != null &&
-        next.bars.isNotEmpty &&
-        next.bars.every((b) => b.close.isFinite && b.close > 0);
-    setState(() {
-      failed = !valid;
-      if (valid) data = next;
-    });
-  }
+  void requestRefresh() => context.read<MarketReferenceBloc>().add(
+    ReferenceRequested(widget.item.symbol),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final (:data, :failed) = context.watch<MarketReferenceBloc>().state;
     final item = widget.item;
     final c = context.cnt;
     final t = context.cntText;
@@ -225,6 +206,16 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
+                if (data != null && values.isNotEmpty)
+                  QuoteStatusText(
+                    QuoteValidity.fromClock(
+                      data.clock,
+                      received: DateTime.fromMillisecondsSinceEpoch(
+                        data.bars.last.time * 1000,
+                        isUtc: true,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 5),
                 Text(
                   price,

@@ -1,19 +1,19 @@
-import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
-import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
+import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -242,17 +242,18 @@ void main() {
     blocTest<MarketSearchBloc, MarketSearchState>(
       'debounces query by 350ms and emits search results',
       build: () {
-        when(() => marketRepo.searchSymbols('WEGE')).thenAnswer(
-          (_) async => const Success([
-            MarketSearchItemEntity(
-              symbol: 'WEGE3.SA',
-              displayTicker: 'WEGE3',
-              name: 'WEG S.A.',
-              exchange: 'B3',
-              quoteType: 'EQUITY',
-            ),
-          ]),
-        );
+        when(() => marketRepo.searchSymbols('WEGE', read: any(named: 'read')))
+            .thenAnswer(
+              (_) async => const Success([
+                MarketSearchItemEntity(
+                  symbol: 'WEGE3.SA',
+                  displayTicker: 'WEGE3',
+                  name: 'WEG S.A.',
+                  exchange: 'B3',
+                  quoteType: 'EQUITY',
+                ),
+              ]),
+            );
         return MarketSearchBloc(marketRepo);
       },
       act: (bloc) {
@@ -271,8 +272,11 @@ void main() {
             .having((s) => s.results.length, 'results.length', 1),
       ],
       verify: (_) {
-        verify(() => marketRepo.searchSymbols('WEGE')).called(1);
-        verifyNever(() => marketRepo.searchSymbols('WE'));
+        verify(() => marketRepo.searchSymbols('WEGE', read: any(named: 'read')))
+            .called(1);
+        verifyNever(
+          () => marketRepo.searchSymbols('WE', read: any(named: 'read')),
+        );
       },
     );
   });

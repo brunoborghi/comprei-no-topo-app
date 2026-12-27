@@ -196,12 +196,14 @@
       "/api/v1/portfolio/tax-report/reconcile",
       "/api/v1/portfolio/tax-report/scenario"
     ],
+    "features/market_news/data/datasources/market_reads.dart": [
+      "/api/market/macro"
+    ],
     "features/market_news/data/datasources/market_remote_datasource.dart": [
       "/api/market/catalog",
       "/api/market/events",
       "/api/market/financials/{}",
       "/api/market/investor-flow",
-      "/api/market/macro",
       "/api/market/profile/{}",
       "/api/market/quotes",
       "/api/market/search",
@@ -210,7 +212,6 @@
     "features/market_news/data/repositories/live_market_repository_impl.dart": [
       "/api/market/calendar",
       "/api/market/candles",
-      "/api/market/macro",
       "/api/market/news"
     ],
     "features/portfolio/data/datasources/benchmark_api.dart": [

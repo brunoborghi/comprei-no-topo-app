@@ -28,13 +28,15 @@ class BcbMacroAndEttjSection extends StatelessWidget {
         );
       },
     );
-    return BlocBuilder<MarketIntelligenceCubit, MarketIntelligenceState>(
+    return BlocBuilder<MarketSeriesBloc, MarketSeriesState>(
       builder: (context, state) {
         final macro = state.macro;
         if (macro == null && !state.waitingFor(MarketSection.macro)) {
           return CntLoadFailure(
             subject: 'as taxas oficiais',
-            onRetry: () => context.read<MarketIntelligenceCubit>().loadAll(),
+            onRetry: () => context.read<MarketSeriesBloc>().add(
+              const MarketSeriesRequested(MarketSection.macro),
+            ),
           );
         }
 
@@ -91,8 +93,9 @@ class BcbMacroAndEttjSection extends StatelessWidget {
               CntLoadFailure(
                 subject: 'as taxas oficiais',
                 stale: true,
-                onRetry: () =>
-                    context.read<MarketIntelligenceCubit>().loadAll(),
+                onRetry: () => context.read<MarketSeriesBloc>().add(
+                  const MarketSeriesRequested(MarketSection.macro),
+                ),
               ),
             CntSectionCard(
               embedded: true,
@@ -105,7 +108,9 @@ class BcbMacroAndEttjSection extends StatelessWidget {
               action: TextButton.icon(
                 onPressed: state.waitingFor(MarketSection.macro)
                     ? null
-                    : () => context.read<MarketIntelligenceCubit>().loadAll(),
+                    : () => context.read<MarketSeriesBloc>().add(
+                        const MarketSeriesRequested(MarketSection.macro),
+                      ),
                 icon: const Icon(LucideIcons.refreshCw, size: 14),
                 label: const Text('Atualizar taxas'),
               ),

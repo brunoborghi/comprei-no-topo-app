@@ -8,6 +8,39 @@ typedef _Key = (int?, Uri, CancelToken?);
 final class MarketReads {
   MarketReads(this._dio);
 
+  // Macro and Focus decode the same public response. Each reader owns its
+  // cancellation. Never share a request between clients or session generations.
+  static final _macroCalls = Expando<Map<int?, _MacroCall>>();
+  Future<Response<Map<String, dynamic>>> macro(CancelToken? reader) async {
+    if (reader?.isCancelled == true) throw reader!.cancelError!;
+    final calls = _macroCalls[_dio] ??= <int?, _MacroCall>{};
+    final current = generation;
+    final call = calls.putIfAbsent(current, () {
+      final token = CancelToken();
+      return _MacroCall(
+        token,
+        get('/api/market/macro', const {}, cancelToken: token).whenComplete(() {
+          if (identical(calls[current]?.token, token)) calls.remove(current);
+        }),
+      );
+    });
+    call.readers++;
+    try {
+      return await Future.any([
+        call.response,
+        if (reader != null)
+          reader.whenCancel.then<Response<Map<String, dynamic>>>(
+            (error) => throw error,
+          ),
+      ]);
+    } finally {
+      if (--call.readers == 0 && identical(calls[current], call)) {
+        calls.remove(current);
+        call.token.cancel();
+      }
+    }
+  }
+
   final Dio _dio;
   final _active = <_Key, Future<Response<Map<String, dynamic>>>>{};
 
@@ -56,4 +89,11 @@ final class MarketReads {
       }
     });
   }
+}
+
+final class _MacroCall {
+  _MacroCall(this.token, this.response);
+  final CancelToken token;
+  final Future<Response<Map<String, dynamic>>> response;
+  int readers = 0;
 }

@@ -1,44 +1,43 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
-import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
-import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/models/market_intelligence_models.dart';
+import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:comprei_no_topo_app/features/market_news/data/repositories/macro_strip_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
@@ -47,8 +46,7 @@ class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
 
 class _MockNewsFocusBloc extends Mock implements NewsFocusBloc {}
 
-class _MockMarketIntelligenceCubit extends Mock
-    implements MarketIntelligenceCubit {}
+class _MockMarketSeriesBloc extends Mock implements MarketSeriesBloc {}
 
 class _MockLiveMarketRepo extends Mock implements LiveMarketRepository {}
 
@@ -78,9 +76,11 @@ void main() {
       final repo = _MockLiveMarketRepo();
       final focus = Completer<Result<FocusBulletinEntity>>();
       final calendar = Completer<Result<List<MarketEventEntity>>>();
-      when(() => repo.fetchFocusIndicators()).thenAnswer((_) => focus.future);
+      when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+          .thenAnswer((_) => focus.future);
       when(
         () => repo.fetchMarketCalendar(
+          read: any(named: 'read'),
           tickers: any(named: 'tickers'),
           from: any(named: 'from'),
           to: any(named: 'to'),
@@ -93,7 +93,10 @@ void main() {
       }).entity;
       expect(item.publishedAt, isNull);
       when(
-        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+        () => repo.fetchNews(
+          read: any(named: 'read'),
+          portfolioTickers: any(named: 'portfolioTickers'),
+        ),
       ).thenAnswer((_) async => Success([item]));
       final bloc = NewsFocusBloc(repo);
       bloc.add(const NewsFocusLoaded(portfolioTickers: []));
@@ -117,24 +120,29 @@ void main() {
     final repo = _MockLiveMarketRepo();
     final pending = Completer<Result<List<NewsItemEntity>>>();
     final started = Completer<void>();
-    when(() => repo.fetchFocusIndicators())
+    when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
         .thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
     when(
       () => repo.fetchMarketCalendar(
+        read: any(named: 'read'),
         tickers: any(named: 'tickers'),
         from: any(named: 'from'),
         to: any(named: 'to'),
         category: any(named: 'category'),
       ),
     ).thenAnswer((_) async => const Success([]));
-    when(() => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')))
-        .thenAnswer((call) async {
-          if ((call.namedArguments[#portfolioTickers] as List).isNotEmpty) {
-            started.complete();
-            return pending.future;
-          }
-          return const Success([]);
-        });
+    when(
+      () => repo.fetchNews(
+        read: any(named: 'read'),
+        portfolioTickers: any(named: 'portfolioTickers'),
+      ),
+    ).thenAnswer((call) async {
+      if ((call.namedArguments[#portfolioTickers] as List).isNotEmpty) {
+        started.complete();
+        return pending.future;
+      }
+      return const Success([]);
+    });
     final bloc = NewsFocusBloc(repo);
     addTearDown(bloc.close);
     bloc.add(const NewsFocusLoaded(portfolioTickers: ['PETR4']));
@@ -266,20 +274,23 @@ void main() {
             var events = Completer<Result<List<MarketEventEntity>>>();
             when(
               () => repo.fetchNews(
+                read: any(named: 'read'),
                 portfolioTickers: any(named: 'portfolioTickers'),
               ),
             ).thenAnswer((_) => news.future);
-            when(() => repo.fetchFocusIndicators()).thenAnswer(
-              (_) async => const Success(
-                FocusBulletinEntity(
-                  indicators: [],
-                  source: 'bcb',
-                  updatedAt: '',
-                ),
-              ),
-            );
+            when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+                .thenAnswer(
+                  (_) async => const Success(
+                    FocusBulletinEntity(
+                      indicators: [],
+                      source: 'bcb',
+                      updatedAt: '',
+                    ),
+                  ),
+                );
             when(
               () => repo.fetchMarketCalendar(
+                read: any(named: 'read'),
                 tickers: any(named: 'tickers'),
                 from: any(named: 'from'),
                 to: any(named: 'to'),
@@ -529,38 +540,27 @@ void main() {
     await MacroStripStore(prefs)
         .write(const ['^BVSP', '^GSPC', 'USDBRL=X', 'IFIX.SA', '^IXIC']);
 
-    final liveRepo = _MockLiveMarketRepo();
     final quotesRepo = _MockQuotesRepo();
-    when(() => quotesRepo.fetchQuotes(any())).thenAnswer(
-      (_) async => Success(
-        MarketQuotesBatchEntity(
-          quotes: const {},
-          liveCount: 0,
-          requestedCount: 5,
-          fetchedAt: now,
-        ),
-      ),
-    );
-    when(
-      () => liveRepo.fetchCandles(
-        symbol: any(named: 'symbol'),
-        range: any(named: 'range'),
-        interval: any(named: 'interval'),
-      ),
-    ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
-
-    final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore(prefs))
-      ..add(const LiveMarketStarted());
+    when(() => quotesRepo.fetchQuotes(any(), read: any(named: 'read')))
+        .thenAnswer(
+          (_) async => Success(
+            MarketQuotesBatchEntity(
+              quotes: const {},
+              liveCount: 0,
+              requestedCount: 5,
+              fetchedAt: now,
+            ),
+          ),
+        );
+    final bloc = MarketIndicesBloc(quotesRepo, MacroStripStore(prefs))
+      ..add(const MarketIndicesStarted());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(bloc.state.macroStripSymbols, contains('^IXIC'));
     expect(bloc.state.macroStripSymbols, isNot(contains('BTC-USD')));
     await bloc.close();
 
-    final reopened = LiveMarketBloc(
-      liveRepo,
-      quotesRepo,
-      MacroStripStore(prefs),
-    )..add(const LiveMarketStarted());
+    final reopened = MarketIndicesBloc(quotesRepo, MacroStripStore(prefs))
+      ..add(const MarketIndicesStarted());
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(reopened.state.macroStripSymbols.last, '^IXIC');
     await reopened.close();
@@ -575,43 +575,35 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final liveRepo = _MockLiveMarketRepo();
     final quotesRepo = _MockQuotesRepo();
-    when(() => quotesRepo.fetchQuotes(any())).thenAnswer((invocation) async {
-      final tickers = invocation.positionalArguments.first as List<String>;
-      return Success(
-        MarketQuotesBatchEntity(
-          quotes: {
-            for (final ticker in tickers)
-              ticker: LiveQuoteEntity(
-                ticker: ticker,
-                price: 100,
-                changePct: 0.4,
-                currency: 'USD',
-                source: 'yahoo',
-                updatedAt: now,
-              ),
-          },
-          liveCount: tickers.length,
-          requestedCount: tickers.length,
-          fetchedAt: now,
-        ),
-      );
-    });
-    when(
-      () => liveRepo.fetchCandles(
-        symbol: any(named: 'symbol'),
-        range: any(named: 'range'),
-        interval: any(named: 'interval'),
-      ),
-    ).thenAnswer((_) async => const Err(ServerFailure(message: 'offline')));
-
-    final bloc = LiveMarketBloc(liveRepo, quotesRepo, MacroStripStore(prefs))
-      ..add(const LiveMarketStarted());
+    when(() => quotesRepo.fetchQuotes(any(), read: any(named: 'read')))
+        .thenAnswer((invocation) async {
+          final tickers = invocation.positionalArguments.first as List<String>;
+          return Success(
+            MarketQuotesBatchEntity(
+              quotes: {
+                for (final ticker in tickers)
+                  ticker: LiveQuoteEntity(
+                    ticker: ticker,
+                    price: 100,
+                    changePct: 0.4,
+                    currency: 'USD',
+                    source: 'yahoo',
+                    updatedAt: now,
+                  ),
+              },
+              liveCount: tickers.length,
+              requestedCount: tickers.length,
+              fetchedAt: now,
+            ),
+          );
+        });
+    final bloc = MarketIndicesBloc(quotesRepo, MacroStripStore(prefs))
+      ..add(const MarketIndicesStarted());
     await tester.pump();
 
     await tester.pumpWidget(
-      BlocProvider<LiveMarketBloc>.value(
+      BlocProvider<MarketIndicesBloc>.value(
         value: bloc,
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -1017,18 +1009,23 @@ void main() {
       final refreshNews = Completer<Result<List<NewsItemEntity>>>();
       var newsCalls = 0;
       when(
-        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+        () => repo.fetchNews(
+          read: any(named: 'read'),
+          portfolioTickers: any(named: 'portfolioTickers'),
+        ),
       ).thenAnswer((_) {
         newsCalls += 1;
         return newsCalls == 1 ? firstNews.future : refreshNews.future;
       });
-      when(() => repo.fetchFocusIndicators()).thenAnswer(
-        (_) async => const Success(
-          FocusBulletinEntity(indicators: [], source: 'bcb', updatedAt: ''),
-        ),
-      );
+      when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+          .thenAnswer(
+            (_) async => const Success(
+              FocusBulletinEntity(indicators: [], source: 'bcb', updatedAt: ''),
+            ),
+          );
       when(
         () => repo.fetchMarketCalendar(
+          read: any(named: 'read'),
           tickers: any(named: 'tickers'),
           from: any(named: 'from'),
           to: any(named: 'to'),
@@ -1064,9 +1061,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final cubit = _MockMarketIntelligenceCubit();
+    final cubit = _MockMarketSeriesBloc();
     when(() => cubit.state).thenReturn(
-      MarketIntelligenceState(
+      MarketSeriesState(
         treasury: const TreasurySnapshotEntity(
           source: 'bcb_public',
           updatedAt: '2026-12-18T12:00:00Z',
@@ -1101,10 +1098,9 @@ void main() {
     );
     when(() => cubit.stream).thenAnswer((_) => const Stream.empty());
     when(() => cubit.close()).thenAnswer((_) async {});
-    when(() => cubit.loadAll()).thenAnswer((_) async {});
 
     await tester.pumpWidget(
-      BlocProvider<MarketIntelligenceCubit>.value(
+      BlocProvider<MarketSeriesBloc>.value(
         value: cubit,
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -1123,7 +1119,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     final initial = cubit.state;
     when(() => cubit.state).thenReturn(
-      initial.copyWith(
+      MarketSeriesState(
         treasury: TreasurySnapshotEntity(
           source: 'reference',
           updatedAt: '',
@@ -1132,7 +1128,7 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      BlocProvider<MarketIntelligenceCubit>.value(
+      BlocProvider<MarketSeriesBloc>.value(
         value: cubit,
         child: MaterialApp(
           theme: CntTheme.light(),
@@ -1417,11 +1413,10 @@ Future<void> _pumpNewsPage(
     when(() => mockNews.add(any())).thenReturn(null);
   }
 
-  final intelligence = _MockMarketIntelligenceCubit();
-  when(() => intelligence.state).thenReturn(const MarketIntelligenceState());
+  final intelligence = _MockMarketSeriesBloc();
+  when(() => intelligence.state).thenReturn(const MarketSeriesState());
   when(() => intelligence.stream).thenAnswer((_) => const Stream.empty());
   when(() => intelligence.close()).thenAnswer((_) async {});
-  when(() => intelligence.loadAll()).thenAnswer((_) async {});
 
   final ai = _MockAiAnalystBloc();
   when(() => ai.state).thenReturn(const AiAnalystState());
@@ -1432,14 +1427,14 @@ Future<void> _pumpNewsPage(
   if (getIt.isRegistered<NewsFocusBloc>()) {
     await getIt.unregister<NewsFocusBloc>();
   }
-  if (getIt.isRegistered<MarketIntelligenceCubit>()) {
-    await getIt.unregister<MarketIntelligenceCubit>();
+  if (getIt.isRegistered<MarketSeriesBloc>()) {
+    await getIt.unregister<MarketSeriesBloc>();
   }
   if (getIt.isRegistered<AiAnalystBloc>()) {
     await getIt.unregister<AiAnalystBloc>();
   }
   getIt.registerFactory<NewsFocusBloc>(() => mockNews);
-  getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
+  getIt.registerFactory<MarketSeriesBloc>(() => intelligence);
   getIt.registerLazySingleton<AiAnalystBloc>(() => ai);
 
   await tester.pumpWidget(
@@ -1447,7 +1442,9 @@ Future<void> _pumpNewsPage(
       value: portfolio,
       child: MaterialApp(
         theme: dark ? CntTheme.dark() : CntTheme.light(),
-        home: Scaffold(body: AppMarketActions(child: NewsFocusPage(initialSection: section))),
+        home: Scaffold(
+          body: AppMarketActions(child: NewsFocusPage(initialSection: section)),
+        ),
       ),
     ),
   );

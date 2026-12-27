@@ -1,23 +1,23 @@
-import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/focus_charts.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -187,8 +187,9 @@ class NewsFocusPage extends StatelessWidget {
               ..add(NewsFocusLoaded(portfolioTickers: tickers));
           },
         ),
-        BlocProvider<MarketIntelligenceCubit>(
-          create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
+        BlocProvider<MarketSeriesBloc>(
+          create: (_) =>
+              getIt<MarketSeriesBloc>()..add(const MarketSeriesRequested.all()),
         ),
       ],
       child: _NewsFocusView(initialSection: initialSection),
@@ -443,14 +444,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               ? null
               : () {
                   context.read<NewsFocusBloc>().add(
-                    NewsFocusLoaded(
-                      portfolioTickers: context
-                          .read<PortfolioFeed>()
-                          .state
-                          .snapshot
-                          .assets
-                          .map((a) => a.ticker)
-                          .toList(growable: false),
+                    NewsSectionRequested(
+                      calendar ? NewsSection.calendar : NewsSection.feed,
                     ),
                   );
                 },
@@ -501,9 +496,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             CntLoadFailure(
               subject: 'as notícias',
               stale: state.allNews.isNotEmpty,
-              onRetry: () => bloc.add(
-                NewsFocusLoaded(portfolioTickers: state.portfolioTickers),
-              ),
+              onRetry: () =>
+                  bloc.add(const NewsSectionRequested(NewsSection.feed)),
             ),
           if ((state.status == NewsFocusStatus.initial ||
                   state.status == NewsFocusStatus.loading) &&
@@ -559,7 +553,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
       return CntLoadFailure(
         subject: 'o Boletim Focus',
         onRetry: () => context.read<NewsFocusBloc>().add(
-          NewsFocusLoaded(portfolioTickers: state.portfolioTickers),
+          const NewsSectionRequested(NewsSection.focus),
         ),
       );
     }
@@ -583,15 +577,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                 onPressed: state.focusPending
                     ? null
                     : () {
-                        final tickers = context
-                            .read<PortfolioFeed>()
-                            .state
-                            .snapshot
-                            .assets
-                            .map((a) => a.ticker)
-                            .toList(growable: false);
                         context.read<NewsFocusBloc>().add(
-                          NewsFocusLoaded(portfolioTickers: tickers),
+                          const NewsSectionRequested(NewsSection.focus),
                         );
                       },
                 icon: const Icon(LucideIcons.refreshCw, size: 14),
@@ -613,9 +600,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                       subject: 'o Boletim Focus',
                       stale: true,
                       onRetry: () => context.read<NewsFocusBloc>().add(
-                        NewsFocusLoaded(
-                          portfolioTickers: state.portfolioTickers,
-                        ),
+                        const NewsSectionRequested(NewsSection.focus),
                       ),
                     )
                   : const Text(
@@ -694,9 +679,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
             CntLoadFailure(
               subject: 'o calendário',
               stale: state.allEvents.isNotEmpty,
-              onRetry: () => bloc.add(
-                NewsFocusLoaded(portfolioTickers: state.portfolioTickers),
-              ),
+              onRetry: () =>
+                  bloc.add(const NewsSectionRequested(NewsSection.calendar)),
             ),
           if (state.calendarPending && state.allEvents.isNotEmpty)
             const CntRefreshMark(),

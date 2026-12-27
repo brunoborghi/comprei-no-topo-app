@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
@@ -15,17 +16,48 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
 
   final MarketRemoteDataSource _remoteDataSource;
 
-  @override
-  Future<MacroSnapshotEntity> getMacroSnapshot() =>
-      _remoteDataSource.getMacroSnapshot();
+  Future<Result<T>> _series<T>(
+    MarketRead? read,
+    Future<T> Function(CancelToken?) fetch,
+  ) async {
+    try {
+      return Success(await withMarketRead(read, fetch));
+    } on DioException catch (e) {
+      return Err(DioClientFactory.mapDioException(e));
+    } catch (_) {
+      // Malformed payloads can also produce a TypeError in a JSON adapter.
+      return const Err(
+        ServerFailure(
+          code: 'market_series_invalid',
+          message: 'Série de mercado indisponível.',
+        ),
+      );
+    }
+  }
 
   @override
-  Future<TreasurySnapshotEntity> getTreasurySnapshot() =>
-      _remoteDataSource.getTreasurySnapshot();
+  Future<Result<MacroSnapshotEntity>> getMacroSnapshot({MarketRead? read}) =>
+      _series(
+        read,
+        (token) => _remoteDataSource.getMacroSnapshot(cancelToken: token),
+      );
 
   @override
-  Future<InvestorFlowEntity> getInvestorFlow(String range) =>
-      _remoteDataSource.getInvestorFlow(range);
+  Future<Result<TreasurySnapshotEntity>> getTreasurySnapshot({
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getTreasurySnapshot(cancelToken: token),
+  );
+
+  @override
+  Future<Result<InvestorFlowEntity>> getInvestorFlow(
+    String range, {
+    MarketRead? read,
+  }) => _series(
+    read,
+    (token) => _remoteDataSource.getInvestorFlow(range, cancelToken: token),
+  );
 
   @override
   Future<CvmFinancialsEntity?> getCvmFinancials(

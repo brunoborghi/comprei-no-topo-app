@@ -242,6 +242,17 @@ function checkUi(file, contents) {
   if (file.startsWith('lib/features/portfolio/'))
     assert.doesNotMatch(code,/\bFirebaseFirestore\b/,file+' usa o SDK no livro financeiro');
   if (!/^lib\/features\/[^/]+\/presentation\//.test(file) && !file.startsWith('lib/shared/portfolio/')) return;
+  if (file.startsWith('lib/features/market_news/presentation/')) {
+    assert.doesNotMatch(code,/\bMarketIntelligenceCubit\b/,file+' deve separar as séries de mercado');
+    if (/\/(?:pages|widgets)\//.test(file)) {
+      assert.doesNotMatch(code,/\b(?:fetchQuotes|fetchCandles|fetchNews|fetchMarketCalendar|fetchFocusIndicators|getMacroSnapshot|getTreasurySnapshot|getInvestorFlow|searchSymbols|brazilSeries)\b/,
+        file+' deve solicitar dados por eventos');
+    }
+    if (file.endsWith('/live_market_bloc.dart')) {
+      assert.doesNotMatch(code,/\b(?:fetchQuotes|indexQuotes|MarketQuotesRepository|MacroStripPreferences)\b/,
+        file+' deve manter os índices fora do gráfico');
+    }
+  }
   if (file.startsWith('lib/features/explore_fire_tax/presentation/')) {
     assert.doesNotMatch(code,/\b(?:ExploreCubit|fetchCatalog|fetchAssetProfile|getCvmFinancials)\b/,
       file+' deve usar os casos de uso de catálogo, perfis e comparação');
@@ -253,6 +264,12 @@ function checkUi(file, contents) {
   assert.doesNotMatch(code,/\bGoogleFonts\s*\./,file+' deve usar a tipografia do tema');
   assert.doesNotMatch(code,/\bColor\s*\(\s*0x[0-9a-f]+/i,file+' deve usar a paleta do tema');
 }
+const marketUI='lib/features/market_news/presentation/';
+for (const sample of ['repo.fetchCandles()', 'repo.fetchNews()', 'repo.searchSymbols()', 'repo.getInvestorFlow()', 'repo.getTreasurySnapshot()', 'class MarketIntelligenceCubit {}']) {
+  assert.throws(()=>checkUi(marketUI+'pages/live_market_page.dart',sample));
+}
+assert.throws(()=>checkUi(marketUI+'bloc/live_market_bloc.dart','final MarketQuotesRepository quotes;'));
+checkUi(marketUI+'bloc/market_indices_bloc.dart','quotes.fetchQuotes(symbols);');
 const exploreView='lib/features/explore_fire_tax/presentation/pages/explore_page.dart';
 for (const sample of ['class ExploreCubit {}','repo.fetchCatalog()', 'repo.fetchAssetProfile(ticker)', 'repo.getCvmFinancials(ticker)']) {
   assert.throws(()=>checkUi(exploreView,sample));

@@ -31,17 +31,21 @@ void main() {
       final repo = _Market();
       final pending = Completer<Result<List<NewsItemEntity>>>();
       final calls = <List<String>>[];
-      when(repo.fetchFocusIndicators).thenAnswer(
-        (_) async => const Success(
-          FocusBulletinEntity(
-            indicators: [],
-            source: 'test',
-            updatedAt: '2026-12-26',
-          ),
-        ),
-      );
+      when(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+          .thenAnswer(
+            (_) async => const Success(
+              FocusBulletinEntity(
+                indicators: [],
+                source: 'test',
+                updatedAt: '2026-12-26',
+              ),
+            ),
+          );
       when(
-        () => repo.fetchNews(portfolioTickers: any(named: 'portfolioTickers')),
+        () => repo.fetchNews(
+          read: any(named: 'read'),
+          portfolioTickers: any(named: 'portfolioTickers'),
+        ),
       ).thenAnswer((call) async {
         final tickers = call.namedArguments[#portfolioTickers] as List<String>;
         calls.add(tickers);
@@ -72,7 +76,8 @@ void main() {
       }
 
       await render('A', true);
-      verify(repo.fetchFocusIndicators).called(1);
+      verify(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+          .called(1);
       expect(calls, isEmpty);
       await render('A', false);
       await render('A', true);
@@ -86,7 +91,8 @@ void main() {
         ['A3'],
         ['B3'],
       ]);
-      verify(repo.fetchFocusIndicators).called(1);
+      verify(() => repo.fetchFocusIndicators(read: any(named: 'read')))
+          .called(1);
       pending.complete(Success([_headline('Titular A')]));
       await tester.pumpAndSettle();
       expect(find.text('Titular A'), findsNothing);

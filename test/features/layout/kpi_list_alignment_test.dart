@@ -1,5 +1,5 @@
-import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
@@ -11,7 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -30,8 +30,7 @@ class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _MockNewsFocusBloc extends Mock implements NewsFocusBloc {}
 
-class _MockMarketIntelligenceCubit extends Mock
-    implements MarketIntelligenceCubit {}
+class _MockMarketSeriesBloc extends Mock implements MarketSeriesBloc {}
 
 class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
 
@@ -201,12 +200,10 @@ void main() {
       when(() => newsBloc.close()).thenAnswer((_) async {});
       when(() => newsBloc.add(any())).thenReturn(null);
 
-      final intelligence = _MockMarketIntelligenceCubit();
-      when(() => intelligence.state)
-          .thenReturn(const MarketIntelligenceState());
+      final intelligence = _MockMarketSeriesBloc();
+      when(() => intelligence.state).thenReturn(const MarketSeriesState());
       when(() => intelligence.stream).thenAnswer((_) => const Stream.empty());
       when(() => intelligence.close()).thenAnswer((_) async {});
-      when(() => intelligence.loadAll()).thenAnswer((_) async {});
 
       final ai = _MockAiAnalystBloc();
       when(() => ai.state).thenReturn(const AiAnalystState());
@@ -217,14 +214,14 @@ void main() {
       if (getIt.isRegistered<NewsFocusBloc>()) {
         await getIt.unregister<NewsFocusBloc>();
       }
-      if (getIt.isRegistered<MarketIntelligenceCubit>()) {
-        await getIt.unregister<MarketIntelligenceCubit>();
+      if (getIt.isRegistered<MarketSeriesBloc>()) {
+        await getIt.unregister<MarketSeriesBloc>();
       }
       if (getIt.isRegistered<AiAnalystBloc>()) {
         await getIt.unregister<AiAnalystBloc>();
       }
       getIt.registerFactory<NewsFocusBloc>(() => newsBloc);
-      getIt.registerFactory<MarketIntelligenceCubit>(() => intelligence);
+      getIt.registerFactory<MarketSeriesBloc>(() => intelligence);
       getIt.registerLazySingleton<AiAnalystBloc>(() => ai);
 
       when(() => portfolio.state).thenReturn(
@@ -239,7 +236,9 @@ void main() {
           value: portfolio,
           child: MaterialApp(
             theme: CntTheme.light(),
-            home: const Scaffold(body: AppMarketActions(child: NewsFocusPage())),
+            home: const Scaffold(
+              body: AppMarketActions(child: NewsFocusPage()),
+            ),
           ),
         ),
       );

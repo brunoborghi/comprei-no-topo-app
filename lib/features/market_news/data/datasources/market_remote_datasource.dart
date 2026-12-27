@@ -257,10 +257,7 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
   Future<MacroSnapshotEntity> getMacroSnapshot({
     CancelToken? cancelToken,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/macro',
-      cancelToken: cancelToken,
-    );
+    final response = await _reads.macro(cancelToken);
     return MacroSnapshotModel.fromJson(
       response.data ?? const <String, dynamic>{},
     );
@@ -270,8 +267,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
   Future<TreasurySnapshotEntity> getTreasurySnapshot({
     CancelToken? cancelToken,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>(
+    final response = await _reads.get(
       '/api/market/treasury',
+      const {},
       cancelToken: cancelToken,
     );
     return TreasurySnapshotModel.fromJson(
@@ -287,11 +285,9 @@ class MarketRemoteDataSourceImpl implements MarketRemoteDataSource {
     final normalizedRange = (range == '30d' || range == '12m' || range == '5y')
         ? range
         : '30d';
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/api/market/investor-flow',
-      queryParameters: {'range': normalizedRange},
-      cancelToken: cancelToken,
-    );
+    final response = await _reads.get('/api/market/investor-flow', {
+      'range': normalizedRange,
+    }, cancelToken: cancelToken);
     return InvestorFlowModel.fromJson(
       response.data ?? const <String, dynamic>{},
     );

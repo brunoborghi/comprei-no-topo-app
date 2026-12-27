@@ -5,9 +5,14 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 /// Domain boundary for shared market intelligence (Macro/Focus, Treasury,
 /// B3 Investor Flow, and CVM 10y Financials).
 abstract interface class MarketIntelligenceRepository {
-  Future<MacroSnapshotEntity> getMacroSnapshot();
-  Future<TreasurySnapshotEntity> getTreasurySnapshot();
-  Future<InvestorFlowEntity> getInvestorFlow(String range);
+  Future<Result<MacroSnapshotEntity>> getMacroSnapshot({MarketRead? read});
+  Future<Result<TreasurySnapshotEntity>> getTreasurySnapshot({
+    MarketRead? read,
+  });
+  Future<Result<InvestorFlowEntity>> getInvestorFlow(
+    String range, {
+    MarketRead? read,
+  });
   Future<CvmFinancialsEntity?> getCvmFinancials(
     String ticker, {
     MarketRead? read,

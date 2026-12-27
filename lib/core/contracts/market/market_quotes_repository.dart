@@ -4,12 +4,16 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 
 abstract interface class MarketQuotesRepository {
   /// Fetches batch live quotes from `GET /api/market/quotes?tickers=...` (up to 35 tickers).
-  Future<Result<MarketQuotesBatchEntity>> fetchQuotes(List<String> tickers);
+  Future<Result<MarketQuotesBatchEntity>> fetchQuotes(
+    List<String> tickers, {
+    MarketRead? read,
+  });
 
   /// Searches B3 and Global symbols via `GET /api/market/search?q=...&market=...`.
   Future<Result<List<MarketSearchItemEntity>>> searchSymbols(
     String query, {
     String? market,
+    MarketRead? read,
   });
 
   /// Fetches paginated universal market catalog from `GET /api/market/catalog`.

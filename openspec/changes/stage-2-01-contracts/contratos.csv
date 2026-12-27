@@ -14,7 +14,7 @@
 "GET /api/market/fundamentals/{ticker}","GET /api/v1/market/fundamentals/{ticker}","AllowlistedInvestor","","false","","alias|lacuna YAML app|sem literal cliente","investidor autorizado"
 "GET /api/market/investor-flow","GET /api/v1/intelligence/investor-flow","AllowlistedInvestor","","true","features/market_news/data/datasources/market_remote_datasource.dart","alias","investidor autorizado"
 "GET /api/market/logo/{ticker}","GET /api/v1/market/logo/{ticker}","AllowlistedInvestor","","true","","alias|sem literal cliente","investidor autorizado"
-"GET /api/market/macro","GET /api/v1/intelligence/macro","AllowlistedInvestor","","true","features/market_news/data/datasources/market_remote_datasource.dart|features/market_news/data/repositories/live_market_repository_impl.dart","alias","investidor autorizado"
+"GET /api/market/macro","GET /api/v1/intelligence/macro","AllowlistedInvestor","","true","features/market_news/data/datasources/market_reads.dart","alias","investidor autorizado"
 "GET /api/market/news","GET /api/v1/market/news","AllowlistedInvestor","","true","features/market_news/data/repositories/live_market_repository_impl.dart","alias","investidor autorizado"
 "GET /api/market/profile/{ticker}","GET /api/v1/market/profile/{ticker}","AllowlistedInvestor","","true","features/market_news/data/datasources/market_remote_datasource.dart","alias","investidor autorizado"
 "GET /api/market/quotes","GET /api/v1/market/quotes","AllowlistedInvestor","","true","features/market_news/data/datasources/market_remote_datasource.dart","alias","investidor autorizado"

@@ -1,4 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -38,17 +39,26 @@ final class MarketOverviewBloc
     : super(const MarketOverviewState()) {
     on<OverviewFocusRequested>((event, emit) async {
       if (state.focus != null) return;
-      final result = await repository.fetchFocusIndicators();
-      if (emit.isDone) return;
+      final result = await repository.fetchFocusIndicators(read: _focus);
+      if (isClosed || emit.isDone) return;
       emit(MarketOverviewState(focus: result, news: state.news));
     }, transformer: droppable());
     on<OverviewNewsRequested>((event, emit) async {
       if (state.news != null) return;
       final result = await repository.fetchNews(
         portfolioTickers: event.tickers,
+        read: _news,
       );
-      if (emit.isDone) return;
+      if (isClosed || emit.isDone) return;
       emit(MarketOverviewState(focus: state.focus, news: result));
     }, transformer: droppable());
+  }
+
+  final _focus = MarketRead(), _news = MarketRead();
+  @override
+  Future<void> close() {
+    _focus.cancel();
+    _news.cancel();
+    return super.close();
   }
 }

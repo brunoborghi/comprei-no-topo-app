@@ -18,10 +18,14 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
 
   @override
   Future<Result<MarketQuotesBatchEntity>> fetchQuotes(
-    List<String> tickers,
-  ) async {
+    List<String> tickers, {
+    MarketRead? read,
+  }) async {
     try {
-      final response = await _remoteDataSource.fetchQuotes(tickers);
+      final response = await withMarketRead(
+        read,
+        (token) => _remoteDataSource.fetchQuotes(tickers, cancelToken: token),
+      );
       return Success(
         MarketQuotesBatchEntity(
           quotes: {
@@ -46,11 +50,16 @@ class MarketQuotesRepositoryImpl implements MarketQuotesRepository {
   Future<Result<List<MarketSearchItemEntity>>> searchSymbols(
     String query, {
     String? market,
+    MarketRead? read,
   }) async {
     try {
-      final items = await _remoteDataSource.searchSymbols(
-        query,
-        market: market,
+      final items = await withMarketRead(
+        read,
+        (token) => _remoteDataSource.searchSymbols(
+          query,
+          market: market,
+          cancelToken: token,
+        ),
       );
       return Success(items.map((m) => m.toEntity()).toList(growable: false));
     } on DioException catch (e) {
