@@ -32,10 +32,12 @@ void main() {
         }
 
         await show(const FireKpiStrip());
-        expect(find.text('Patrimônio FIRE'), findsOneWidget);
-        expect(find.text('Cenário otimista'), findsOneWidget);
-        final first = tester.getTopLeft(find.text('Patrimônio FIRE'));
-        final last = tester.getTopLeft(find.text('Retirada mensal'));
+        expect(find.text('Quanto você precisa juntar'), findsOneWidget);
+        expect(find.text('No cenário otimista'), findsOneWidget);
+        final first = tester.getTopLeft(
+          find.text('Quanto você precisa juntar'),
+        );
+        final last = tester.getTopLeft(find.text('Renda possível em 30 anos'));
         expect(
           last.dy,
           width >= 1040 ? equals(first.dy) : greaterThan(first.dy),
@@ -45,7 +47,7 @@ void main() {
         expect(find.text('Peso das 3 maiores'), findsOneWidget);
         await show(const TaxPeriodCard());
         expect(find.text('Imposto de Renda'), findsOneWidget);
-        expect(find.text('Ano-calendário'), findsOneWidget);
+        expect(find.text('Ano'), findsOneWidget);
         await show(const SingleChildScrollView(child: FocusIndicatorGrid()));
         expect(find.byType(FocusIndicatorGrid), findsOneWidget);
         await show(

@@ -800,20 +800,20 @@ class CntFireProjectionChart extends StatelessWidget {
         CntSeries('Base', c.primary, (i) => data[i].baseBrl),
         if (showScenarios) ...[
           CntSeries(
-            'Otimista (+2 p.p.)',
+            'Otimista',
             c.positive,
             (i) => data[i].optimisticBrl,
             dash: const [7, 4],
           ),
           CntSeries(
-            'Conservador (-2 p.p.)',
+            'Conservador',
             c.textSecondary,
             (i) => data[i].conservativeBrl,
             dash: const [3, 4],
           ),
         ],
         CntSeries(
-          'Meta FIRE',
+          'Valor necessário',
           c.warning,
           (_) => fireTargetBrl,
           dash: const [9, 4],

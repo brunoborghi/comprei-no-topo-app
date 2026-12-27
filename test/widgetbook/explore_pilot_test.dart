@@ -86,7 +86,7 @@ void main() {
         await tester.tap(
           width < 700
               ? find.byTooltip('Decrescente · inverter')
-              : find.text('DY 12M'),
+              : find.text('Rend. 12m'),
         );
         await tester.pumpAndSettle();
         expect(
@@ -153,15 +153,18 @@ void main() {
             find.widgetWithText(TextButton, 'P/L'),
           );
           expect(rect.height, greaterThanOrEqualTo(48));
-          expect(rect.right, closeTo(adjacent.left, 0.1));
-          expect(rect.width, closeTo(adjacent.width * 1.5, 1));
+          final help = tester.getRect(find.byTooltip('Entenda Preço / lucro'));
+          expect(help.left, greaterThanOrEqualTo(rect.right - 0.1));
+          expect(help.right, lessThanOrEqualTo(adjacent.left + 0.1));
           await tester.tapAt(Offset(rect.left + 2, rect.center.dy));
           await tester.pumpAndSettle();
           expect(tester.getRect(button), rect);
           final first = tester.getRect(
-            find.widgetWithText(TextButton, 'Comparar').first,
+            find.widgetWithText(OutlinedButton, 'Comparar').first,
           );
-          final last = tester.getRect(find.byTooltip('Registrar compra').first);
+          final last = tester.getRect(
+            find.byTooltip(RegExp('^Mais ações de')).first,
+          );
           expect(
             tester.getCenter(find.text('Ações')).dx,
             closeTo((first.left + last.right) / 2, 2),

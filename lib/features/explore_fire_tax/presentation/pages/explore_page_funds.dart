@@ -1,6 +1,17 @@
 part of 'explore_page.dart';
 
 extension _Funds on _ExploreViewState {
+  Map<ExploreAction, VoidCallback> _otherActions(Security asset) => {
+    ExploreAction.details: () => _detail(asset),
+    ExploreAction.chart: () => _openChart(asset),
+    ExploreAction.alert: () => _prepareAlert(asset.ticker),
+    ExploreAction.record: () => context.read<AssetDestinations>().compose(
+      context,
+      initialTicker: asset.ticker,
+      initialAssetClass: asset.assetClass,
+    ),
+  };
+
   Widget _buildFiisTab(
     BuildContext context,
     ExploreState state,
@@ -40,7 +51,7 @@ extension _Funds on _ExploreViewState {
     );
     return CntSectionCard(
       embedded: true,
-      title: 'Radar de fundos imobiliários (FIIs)',
+      title: 'Fundos imobiliários (FIIs)',
       subtitle: state.loadingFiis && allFiis.isEmpty
           ? 'Buscando fundos…'
           : state.failedFiis && allFiis.isEmpty
@@ -99,7 +110,7 @@ extension _Funds on _ExploreViewState {
                   selected: _sortColumn,
                   options: {
                     for (final col in _SortColumn.values)
-                      col: ['Ativo', 'Preço', 'P/VP', 'DY 12M'][col.index],
+                      col: ['Ativo', 'Preço', 'P/VP', 'Rend. 12m'][col.index],
                   },
                   onSelected: (col) {
                     if (col != _sortColumn) _toggleSort(col);
@@ -112,6 +123,16 @@ extension _Funds on _ExploreViewState {
                     _sortAsc ? LucideIcons.arrowUp : LucideIcons.arrowDown,
                     size: 18,
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Entenda os indicadores',
+                  onPressed: () => showCntTermsHelp(context, 'Indicadores', [
+                    CntTerm.precoPatrimonio,
+                    CntTerm.rendimento12m,
+                    if (hasVacancy) CntTerm.vacancia,
+                    if (hasCapRate) CntTerm.rendaImoveis,
+                  ]),
+                  icon: const Icon(LucideIcons.circleQuestionMark, size: 18),
                 ),
               ],
               IconButton(
@@ -185,33 +206,61 @@ extension _Funds on _ExploreViewState {
                   label: 'Fundo / segmento',
                   alignRight: false,
                   sort: _SortColumn.ticker,
+                  term: null,
                 ),
                 (
                   flex: 3,
                   label: 'Cotação',
                   alignRight: true,
                   sort: _SortColumn.price,
+                  term: null,
                 ),
                 (
                   flex: 2,
                   label: 'P/VP',
                   alignRight: true,
                   sort: _SortColumn.pvp,
+                  term: CntTerm.precoPatrimonio,
                 ),
                 (
                   flex: 2,
-                  label: 'DY 12M',
+                  label: 'Rend. 12m',
                   alignRight: true,
                   sort: _SortColumn.dy,
+                  term: CntTerm.rendimento12m,
                 ),
                 if (hasVacancy)
-                  (flex: 2, label: 'VACÂNCIA', alignRight: true, sort: null),
+                  (
+                    flex: 2,
+                    label: 'Vacância',
+                    alignRight: true,
+                    sort: null,
+                    term: CntTerm.vacancia,
+                  ),
                 if (hasCapRate)
-                  (flex: 2, label: 'CAP RATE', alignRight: true, sort: null),
-                (flex: 3, label: 'Últ. rend.', alignRight: true, sort: null),
-                (flex: 3, label: 'Liquidez', alignRight: true, sort: null),
+                  (
+                    flex: 2,
+                    label: 'Cap rate',
+                    alignRight: true,
+                    sort: null,
+                    term: CntTerm.rendaImoveis,
+                  ),
+                (
+                  flex: 3,
+                  label: 'Último rendimento',
+                  alignRight: true,
+                  sort: null,
+                  term: null,
+                ),
+                (
+                  flex: 3,
+                  label: 'Liquidez',
+                  alignRight: true,
+                  sort: null,
+                  term: null,
+                ),
               ],
-              trailingWidth: 196,
+              trailingWidth: 188,
             ),
             if (state.loadingFiis && allFiis.isEmpty)
               CntAreaSkeleton.custom(
@@ -243,7 +292,7 @@ extension _Funds on _ExploreViewState {
                                 flex: flex,
                                 child: const CntBone(.75, 14),
                               ),
-                            const SizedBox(width: 196, child: CntBone(.85, 36)),
+                            const SizedBox(width: 188, child: CntBone(.85, 36)),
                           ],
                         ),
                       ),
@@ -377,31 +426,15 @@ extension _Funds on _ExploreViewState {
                         ),
                         const SizedBox(width: 12),
                         SizedBox(
-                          width: 196,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              OutlinedButton(
-                                onPressed: !compared && tickers.length >= 4
-                                    ? null
-                                    : () => _toggle(fii.ticker),
-                                child: Text(compared ? 'Remover' : 'Comparar'),
-                              ),
-                              IconButton(
-                                tooltip: 'Registrar compra',
-                                onPressed: () =>
-                                    context.read<AssetDestinations>().compose(
-                                      context,
-                                      initialTicker: fii.ticker,
-                                      initialAssetClass: fii.assetClass,
-                                    ),
-                                style: CntActionStyles.of(
-                                  context,
-                                  CntActionKind.shortcut,
-                                ),
-                                icon: const Icon(LucideIcons.plus),
-                              ),
-                            ],
+                          width: 188,
+                          child: ExploreAssetActions(
+                            ticker: fii.ticker,
+                            compared: compared,
+                            alignment: WrapAlignment.center,
+                            onCompare: !compared && tickers.length >= 4
+                                ? null
+                                : () => _toggle(fii.ticker),
+                            others: _otherActions(fii),
                           ),
                         ),
                       ],
@@ -421,6 +454,7 @@ extension _Funds on _ExploreViewState {
                 sec: fii,
                 isCompared: tickers.contains(fii.ticker),
                 onOpen: () => _detail(fii),
+                others: _otherActions(fii),
                 onToggleCompare:
                     tickers.length >= 4 && !tickers.contains(fii.ticker)
                     ? null

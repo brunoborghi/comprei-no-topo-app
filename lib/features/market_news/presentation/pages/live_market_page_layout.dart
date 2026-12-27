@@ -58,8 +58,6 @@ extension _Layout on _LiveMarketViewState {
                   const SizedBox(height: 12),
                   _buildToolbarRow(context, state, isMobile),
                   const SizedBox(height: 10),
-                  _MarketIndicators(state.indicators),
-                  const SizedBox(height: 10),
                   _OhlcvStrip(
                     series: _visibleSeries(state),
                     hoveredBar: _hoveredBarNotifier,
@@ -115,11 +113,7 @@ extension _Layout on _LiveMarketViewState {
                   ? null
                   : LayoutBuilder(
                       builder: (context, box) {
-                        final refresh = Wrap(
-                          spacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [_cadenceSelector(), _countdown(context)],
-                        );
+                        final refresh = _countdown(context);
                         if (box.maxWidth <
                             MediaQuery.textScalerOf(context).scale(560)) {
                           return Column(

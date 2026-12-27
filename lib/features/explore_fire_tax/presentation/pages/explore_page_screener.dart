@@ -1,6 +1,10 @@
 part of 'explore_page.dart';
 
 extension _Screener on _ExploreViewState {
+  void _openChart(Security asset) => context.go(
+    '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
+  );
+
   void _toggle(String ticker) =>
       context.read<ExploreComparisonBloc>().add(ComparisonToggled(ticker));
 
@@ -39,9 +43,7 @@ extension _Screener on _ExploreViewState {
       onVisible: (visible) => catalog.add(VisibleProfilesRequested(visible)),
       onDetail: _detail,
       onCompare: (asset) => _toggle(asset.ticker),
-      onChart: (asset) => context.go(
-        '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
-      ),
+      onChart: _openChart,
       onRecord: (asset) => context.read<AssetDestinations>().compose(
         context,
         initialTicker: asset.ticker,
@@ -71,11 +73,11 @@ extension _Screener on _ExploreViewState {
             },
           ),
           if (state.catalogStatus == "continue")
-            const Text('Resultados parciais. Há mais ativos para carregar.'),
+            const Text('Há mais ativos para carregar.'),
           if (state.catalogStatus == "partial")
-            const Text("Catálogo parcial · refine a busca"),
+            const Text('Lista incompleta. Refine a busca.'),
           if (state.catalogStatus == "expired")
-            const Text("A revisão expirou. Atualize a consulta."),
+            const Text('A lista mudou. Atualize a busca.'),
         ],
       ),
     );

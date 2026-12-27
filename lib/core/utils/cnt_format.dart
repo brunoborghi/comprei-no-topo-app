@@ -52,6 +52,20 @@ final class CntFormat {
     return brl(value);
   }
 
+  /// Rounded amount for a sentence, such as `R$ 2,4 milhões`.
+  static String brlWords(double value) {
+    final abs = value.abs();
+    final (scale, one, many) = abs >= 999950000
+        ? (1e9, 'bilhão', 'bilhões')
+        : abs >= 999950
+        ? (1e6, 'milhão', 'milhões')
+        : (1e3, 'mil', 'mil');
+    if (abs < 1000) return brl(value);
+    final rounded = double.parse((abs / scale).toStringAsFixed(1));
+    final number = _dec1.format(rounded).replaceFirst(RegExp(r',0$'), '');
+    return '${value < 0 ? '-' : ''}R\$ $number ${rounded < 2 ? one : many}';
+  }
+
   static String decimal(double value, {int decimals = 2}) {
     if (decimals == 0) return _intPtBr.format(value.round());
     if (decimals == 1) return _dec1.format(value);

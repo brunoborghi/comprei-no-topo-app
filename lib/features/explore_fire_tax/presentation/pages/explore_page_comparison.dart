@@ -140,18 +140,21 @@ class _ComparisonTab extends StatelessWidget {
                       onMetricChanged: onMetricChanged,
                     ),
                   const SizedBox(height: 20),
-                  Text('Comparação — DY 12m vs ROE (%)', style: t.bodySemiBold),
+                  Text(
+                    'Rendimento em 12 meses e ROE (%)',
+                    style: t.bodySemiBold,
+                  ),
                   const SizedBox(height: 8),
                   if (metrics.chart.length < 2 ||
                       metrics.chart.length != items.length)
                     Text(
-                      'O gráfico exige pelo menos dois ativos com DY e ROE disponíveis.',
+                      'O gráfico precisa de dois ativos com rendimento e ROE.',
                       style: t.label,
                     ),
                   if (metrics.chart.length >= 2)
                     CntFundamentalsBarChart(
                       data: metrics.chart,
-                      primaryLabel: 'DY 12m',
+                      primaryLabel: 'Rendimento em 12 meses',
                       secondaryLabel: 'ROE',
                       valueSuffix: '%',
                       height: 200,

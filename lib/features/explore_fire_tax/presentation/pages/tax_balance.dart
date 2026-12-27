@@ -50,9 +50,9 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
       'Dezembro',
     ][(current['month'] as int) - 1];
     final metrics = [
-      ('Resultado líquido', current['result']),
-      ('Perdas a compensar', current['remaining']),
-      ('IR antes de créditos', current['estimate']),
+      ('Resultado das vendas', current['result']),
+      ('Prejuízos que reduzem o próximo imposto', current['remaining']),
+      ('Imposto estimado', current['estimate']),
     ];
     return CntCardSurface(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -76,7 +76,7 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'Apuração  ·  $name de ${widget.report["year"]}',
+                      'Cálculo de ${name.toLowerCase()} de ${widget.report["year"]}',
                       style: t.sectionTitle,
                     ),
                   ),
@@ -92,7 +92,7 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                       icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
                       label: const Text('Ajustes fiscais'),
                     ),
-                  TextButton.icon(
+                  FilledButton.icon(
                     onPressed: () => setState(() => expanded = !expanded),
                     icon: Icon(
                       expanded
@@ -151,9 +151,15 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
           ),
           const SizedBox(height: 10),
           Text(
+            'Cálculo auxiliar. Não substitui a apuração oficial.',
+            style: t.labelSemiBold,
+          ),
+          const SizedBox(height: 2),
+          Text(
             [
-              'Estimativa antes do IRRF e de pagamentos.',
-              if (provisional) 'O cálculo parte de zero para cada perda inicial não informada.',
+              'Ainda sem descontar o imposto já retido e o que você pagou.',
+              if (provisional)
+                'Prejuízos anteriores não informados entram como zero.',
               if (estimated) 'Inclui taxas estimadas.',
               if (widget.month == 0 && pending > 0)
                 '$pending ${pending == 1 ? "mês para revisar" : "meses para revisar"}.',
@@ -230,11 +236,11 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                               'fees': 'Despesas de venda',
                               'result': 'Resultado',
                               'exempt': 'Ganho isento',
-                              'prior': 'Perda anterior',
-                              'used': 'Perda utilizada',
-                              'remaining': 'Saldo de perdas',
+                              'prior': 'Prejuízo anterior',
+                              'used': 'Prejuízo usado',
+                              'remaining': 'Prejuízo que sobra',
                               'base': 'Base de cálculo',
-                              'estimate': 'IR estimado',
+                              'estimate': 'Imposto estimado',
                             }.entries)
                               Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -271,7 +277,10 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text('IRRF e DARF 6015', style: t.bodySemiBold),
+                  Text(
+                    'Imposto já retido e guia de pagamento (DARF 6015)',
+                    style: t.bodySemiBold,
+                  ),
                   if (widget.edit != null)
                     TextButton(
                       onPressed: () => widget.edit!(3),
@@ -284,13 +293,13 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                 runSpacing: 12,
                 children: [
                   for (final e in const {
-                    'withheld': 'IRRF no mês',
-                    'creditUsed': 'IRRF utilizado',
-                    'creditBalance': 'Crédito restante',
-                    'previousSmall': 'Valor anterior',
-                    'deferred': 'Para o próximo mês',
-                    'principal': 'Principal estimado',
-                    'paid': 'Principal informado',
+                    'withheld': 'Retido no mês',
+                    'creditUsed': 'Retido e já usado',
+                    'creditBalance': 'Retido que sobra',
+                    'previousSmall': 'Veio do mês anterior',
+                    'deferred': 'Passa ao próximo mês',
+                    'principal': 'Guia estimada',
+                    'paid': 'Pagamento informado',
                     'outstanding': 'Diferença',
                   }.entries)
                     Column(
@@ -306,14 +315,14 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
               const SizedBox(height: 8),
               Text(
                 settlement['principal'] == null
-                    ? 'Fechamento pendente. Confira as retenções e os meses anteriores.'
-                    : 'Projeção sem juros e multas. Somam-se os valores abaixo de R\$ 10 até atingir o mínimo. Confira os comprovantes antes de pagar.',
+                    ? 'Falta informação para fechar o mês. Confira o imposto retido e os meses anteriores.'
+                    : 'Sem juros e multas. Valores abaixo de R\$ 10 somam-se até atingir o mínimo da guia. Confira os comprovantes antes de pagar.',
                 style: t.label,
               ),
             ],
             const SizedBox(height: 14),
             Text(
-              'Os prejuízos passam aos meses seguintes dentro de cada modalidade. As operações comuns incluem direitos de subscrição. Consulte Apuração para ver os outros meses.',
+              'Os prejuízos passam aos meses seguintes, separados por tipo de operação. As operações comuns incluem direitos de subscrição.',
               style: t.label,
             ),
           ],

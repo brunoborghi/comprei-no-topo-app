@@ -39,7 +39,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
       if (messenger.mounted) {
         messenger.showSnackBar(
           cntSnackBar(
-            'Ajustes salvos e apuração atualizada.',
+            'Ajustes salvos e cálculo atualizado.',
             type: CntNoticeType.success,
           ),
         );
@@ -173,12 +173,12 @@ class _TaxSettingsState extends State<_TaxSettings> {
       Text('Retenções e pagamentos', style: t.bodySemiBold),
       const SizedBox(height: 6),
       Text(
-        'Some o IRRF efetivamente retido nas notas de todas as corretoras, por modalidade. Informe zero quando confirmou que nada foi retido. Deixe em branco o que ainda precisa verificar.',
+        'Some o imposto retido (IRRF) nas notas de todas as corretoras, por modalidade. Informe zero quando confirmou que nada foi retido. Deixe em branco o que ainda precisa verificar.',
         style: t.label,
       ),
       const SizedBox(height: 12),
       CntSelectField<int>(
-        label: 'Mês de apuração',
+        label: 'Mês',
         value: month,
         options: {
           for (var i = 1; i <= int.parse(book.asOf.substring(5, 7)); i++)
@@ -422,7 +422,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
             (id: 0, label: 'Prejuízos'),
             (id: 1, label: 'Despesas'),
             (id: 2, label: 'Direitos'),
-            (id: 3, label: 'IRRF e DARF'),
+            (id: 3, label: 'Retido e pago'),
           ],
           selected: tab,
           onChanged: (v) => setState(() => tab = v),

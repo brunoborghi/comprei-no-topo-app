@@ -147,7 +147,7 @@ class _LedgerState extends State<_Ledger> {
       'Pendências' => 'Itens que precisam de ajuste',
       'Saldos' => 'Abertura e fechamento por informe',
       'Operações' => 'Memória por nota e execução',
-      _ => 'Movimentação por modalidade',
+      _ => 'Movimentação por tipo de operação',
     };
     return CntCardSurface(
       padding: EdgeInsets.all(context.cntDensity.compact ? 12 : 18),
@@ -178,7 +178,7 @@ class _LedgerState extends State<_Ledger> {
                         child: TextButton.icon(
                           onPressed: widget.export,
                           icon: const Icon(LucideIcons.download, size: 16),
-                          label: const Text('CSV anual'),
+                          label: const Text('Planilha do ano'),
                         ),
                       ),
                   ],

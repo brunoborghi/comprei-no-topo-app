@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -58,7 +60,11 @@ class CntSortHeading extends StatelessWidget {
     required this.onPressed,
     this.right = true,
     this.inset = 0,
+    this.term,
   });
+
+  /// Adds a help target beside the label. Sorting stays on the label.
+  final CntTerm? term;
 
   final String label;
   final bool active, ascending, right;
@@ -76,7 +82,7 @@ class CntSortHeading extends StatelessWidget {
       size: 14,
       color: active || c.highContrast ? ink : ink.withValues(alpha: .72),
     );
-    return Semantics(
+    final heading = Semantics(
       header: true,
       button: true,
       selected: active,
@@ -105,6 +111,7 @@ class CntSortHeading extends StatelessWidget {
             ),
           ),
           child: Row(
+            mainAxisSize: term == null ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: right
                 ? MainAxisAlignment.end
                 : MainAxisAlignment.start,
@@ -123,6 +130,19 @@ class CntSortHeading extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (term == null) return heading;
+    final help = CntTermHelpButton(term!);
+    // The help stays against its own label, never near the next column.
+    return Row(
+      mainAxisAlignment: right
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.start,
+      children: [
+        if (right) help,
+        Flexible(child: heading),
+        if (!right) help,
+      ],
     );
   }
 }

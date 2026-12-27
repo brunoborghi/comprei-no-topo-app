@@ -26,39 +26,6 @@ CandleSeriesEntity? _visibleSeries(LiveMarketState state) {
       : null;
 }
 
-class _MarketIndicators extends StatelessWidget {
-  const _MarketIndicators(this.indicators);
-  final CntTvIndicatorFlags indicators;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final bloc = context.read<LiveMarketBloc>();
-
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text('Indicadores', style: t.label),
-        for (final def in _LiveMarketViewState._indicatorDefs)
-          CntPressable(
-            selected: _isIndicatorActive(indicators, def.key),
-            borderRadius: CntRadius.controls,
-            haptic: CntHapticLevel.selection,
-            onTap: () => bloc.add(LiveMarketIndicatorToggled(def.key)),
-            child: _IndicatorLabel(
-              label: def.label,
-              active: _isIndicatorActive(indicators, def.key),
-              color: CntColors.tvIndicatorDotColors[def.key] ?? c.primary,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Hovering a candle updates the readout independently of TradingView.
 class _OhlcvStrip extends StatelessWidget {
   const _OhlcvStrip({required this.series, required this.hoveredBar});
@@ -113,18 +80,21 @@ class _OhlcvStrip extends StatelessWidget {
                 "${hovered == null ? 'Última vela' : 'Vela selecionada'} · ${timeFmt.format(isIntraday ? dt : dt.toUtc())}${isIntraday ? ' local' : ''}",
                 style: t.micro.copyWith(fontWeight: FontWeight.w600),
               ),
-              _OhlcvToken('A', CntFormat.decimal(bar.open, decimals: 2)),
+              _OhlcvToken('Abertura', CntFormat.decimal(bar.open, decimals: 2)),
               _OhlcvToken(
-                'Máx',
+                'Máxima',
                 CntFormat.decimal(bar.high, decimals: 2),
                 color: c.positive,
               ),
               _OhlcvToken(
-                'Mín',
+                'Mínima',
                 CntFormat.decimal(bar.low, decimals: 2),
                 color: c.negative,
               ),
-              _OhlcvToken('F', CntFormat.decimal(bar.close, decimals: 2)),
+              _OhlcvToken(
+                'Fechamento',
+                CntFormat.decimal(bar.close, decimals: 2),
+              ),
               Text(
                 changePct == null ? '—' : AppFormatters.percent(changePct),
                 style: t.micro.copyWith(
@@ -137,12 +107,12 @@ class _OhlcvStrip extends StatelessWidget {
                 ),
               ),
               _OhlcvToken(
-                'Vol',
+                'Volume',
                 NumberFormat.compact(locale: 'pt_BR').format(bar.volume),
               ),
               if (rsi14 != null)
                 _OhlcvToken(
-                  'RSI(14)',
+                  'Força relativa',
                   CntFormat.decimal(rsi14, decimals: 1),
                   color: rsiColor,
                 ),
@@ -192,7 +162,8 @@ extension _Chart on _LiveMarketViewState {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            state.errorMessage ?? 'Sem candles disponíveis.',
+                            state.errorMessage ??
+                                'Sem velas para este período.',
                             style: t.label,
                           ),
                           const SizedBox(height: 8),

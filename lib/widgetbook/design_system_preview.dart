@@ -217,7 +217,12 @@ class CatalogFinancialPreview extends StatelessWidget {
           children: [
             for (final (name, label, value, unit)
                 in const <(String, String, double?, CntMarketUnit)>[
-                  ('Dividend yield', 'DY 12M', 0, CntMarketUnit.percent),
+                  (
+                    'Rendimento em 12 meses',
+                    'Rend. 12m',
+                    0,
+                    CntMarketUnit.percent,
+                  ),
                   (
                     'Retorno sobre patrimônio',
                     'ROE',

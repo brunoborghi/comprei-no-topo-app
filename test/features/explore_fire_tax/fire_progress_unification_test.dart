@@ -35,9 +35,7 @@ void main() {
     registerFallbackValue(const PortfolioLiveQuotesRequested());
   });
 
-  testWidgets('Visão geral e Simulador mostram o mesmo 35,5%', (
-    tester,
-  ) async {
+  testWidgets('Visão geral e Simulador mostram o mesmo 35,5%', (tester) async {
     tester.view.physicalSize = const Size(1400, 2200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -133,7 +131,7 @@ void main() {
     expect(find.text('35,5%'), findsOneWidget);
 
     await pump(const FireSimulatorPage());
-    expect(find.textContaining('Progresso FIRE'), findsWidgets);
-    expect(find.textContaining('35,5%'), findsWidgets);
+    expect(find.text('Você já tem 35,5%'), findsOneWidget);
+    expect(find.textContaining('35,5% do caminho'), findsOneWidget);
   });
 }

@@ -84,6 +84,78 @@ enum CntTerm {
     shortLabel: 'Perda em mês ruim',
     technical: 'VaR mensal de 95%',
     help: 'Em 95 de cada 100 meses, a perda estimada não passa deste valor. Pode passar nos demais.',
+  ),
+  precoLucro(
+    label: 'Preço / lucro',
+    shortLabel: 'P/L',
+    technical: 'P/L',
+    help: 'Preço da ação dividido pelo lucro por ação em 12 meses. Em 10, o preço equivale a 10 anos do lucro atual. Negativo indica prejuízo.',
+  ),
+  precoPatrimonio(
+    label: 'Preço / patrimônio',
+    shortLabel: 'P/VP',
+    technical: 'P/VP',
+    help: 'Preço dividido pelo patrimônio por ação ou cota. Em 1,00, o mercado paga o mesmo valor registrado no patrimônio. Acima disso, paga mais.',
+  ),
+  retornoPatrimonio(
+    label: 'Retorno sobre patrimônio',
+    shortLabel: 'ROE',
+    technical: 'ROE',
+    help: 'Lucro da empresa dividido pelo patrimônio dos sócios. Mostra quanto ela lucra com o dinheiro que tem.',
+  ),
+  vacancia(
+    label: 'Vacância',
+    shortLabel: 'Vacância',
+    technical: 'Taxa de vacância',
+    help: 'Parte dos imóveis do fundo que está sem inquilino.',
+  ),
+  rendaImoveis(
+    label: 'Renda dos imóveis',
+    shortLabel: 'Cap rate',
+    technical: 'Cap rate',
+    help: 'Renda anual dos imóveis do fundo dividida pelo valor deles.',
+  ),
+  valorNecessario(
+    label: 'Quanto você precisa juntar',
+    shortLabel: 'Precisa juntar',
+    technical: 'Patrimônio FIRE',
+    help: 'Valor que sustentaria a renda mensal escolhida. É a renda de um ano dividida pela parte do patrimônio retirada por ano.',
+  ),
+  prazoIndependencia(
+    label: 'Quando você chega lá',
+    shortLabel: 'Quando chega lá',
+    technical: 'Prazo do cenário base',
+    help: 'Mês em que o saldo alcança o valor necessário, com o aporte e o retorno informados. É uma simulação, não uma garantia.',
+  ),
+  cenarios(
+    label: 'Cenários',
+    shortLabel: 'Cenários',
+    technical: 'Análise de sensibilidade',
+    help: 'O cenário base usa o retorno que você escolheu. O conservador usa 2 pontos percentuais a menos por ano, e o otimista, 2 a mais. O aporte é o mesmo nos três.',
+  ),
+  rendaPossivel(
+    label: 'Renda possível',
+    shortLabel: 'Renda possível',
+    technical: 'Retirada mensal',
+    help: 'Quanto daria para retirar por mês do saldo no fim do prazo, em valores de hoje. Impostos e custos não entram na conta.',
+  ),
+  retornoReal(
+    label: 'Retorno acima da inflação',
+    shortLabel: 'Acima da inflação',
+    technical: 'Retorno real anual',
+    help: 'Quanto o dinheiro rende por ano depois de descontada a inflação. Com rendimento de 10% e inflação de 4%, fica perto de 5,8%.',
+  ),
+  retiradaAnual(
+    label: 'Retirada por ano',
+    shortLabel: 'Retirada por ano',
+    technical: 'Taxa de retirada (SWR)',
+    help: 'Parte do patrimônio usada por ano para pagar as despesas. A referência comum é 4%. Quanto menor, maior o valor que você precisa juntar.',
+  ),
+  cotasMaisUma(
+    label: 'Cotas para comprar mais uma por mês',
+    shortLabel: 'Cotas para mais uma',
+    technical: 'Número mágico',
+    help: 'Quantas cotas geram proventos suficientes para comprar outra todo mês, ao preço e ao rendimento atuais. Nada é reinvestido automaticamente.',
   );
 
   const CntTerm({

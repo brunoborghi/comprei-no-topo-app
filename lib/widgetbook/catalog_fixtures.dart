@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/fire_answer.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -294,6 +297,23 @@ class CatalogKpiPreview extends StatelessWidget {
             columns: 1,
           ),
           const SizedBox(height: 24),
+          title('Resumo do dia'),
+          const SizedBox(height: 12),
+          AiBriefingContent(
+            AiMarketBriefingEntity(
+              headline: 'Juros parados e petróleo em alta',
+              summary: 'O Banco Central manteve a Selic e indicou cautela com a inflação.',
+              sentiment: 'Neutro',
+              macroHighlights: const ['Selic mantida'],
+              portfolioImpact: 'A renda fixa segue com peso maior na carteira.',
+              watchToday: const ['Divulgação do IPCA'],
+              generatedAt: DateTime.utc(2026, 12, 23, 17),
+              model: 'modelo-exemplo',
+              usedFallback: true,
+              cached: false,
+            ),
+          ),
+          const SizedBox(height: 24),
           title('Atualização do mercado'),
           const SizedBox(height: 12),
           Wrap(
@@ -314,14 +334,31 @@ class CatalogKpiPreview extends StatelessWidget {
           const SizedBox(height: 24),
           title('Independência financeira'),
           const SizedBox(height: 12),
+          for (final years in [21 + 10 / 12, null]) ...[
+            FireAnswerPanel(
+              FireAnswer(
+                contributionBrl: 3000,
+                neededBrl: 2400000,
+                balanceBrl: 428640,
+                progressPct: 17.86,
+                years: years,
+                horizonYears: 30,
+                realReturnPct: 6.5,
+                withdrawalPct: 4,
+                now: DateTime(2026, 12),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
           const FireKpiStrip(
             data: (
               fireNumberBrl: 2400000.0,
               progressPct: 17.86,
               baseTimeLabel: '14 anos e 5 meses',
               optimisticTimeLabel: '11 anos e 8 meses',
+              baseMonth: 'mai/2041',
+              optimisticMonth: 'ago/2038',
               finalMonthlyIncome: 8934.90,
-              realReturnPct: 5.5,
             ),
           ),
           const SizedBox(height: 24),
@@ -868,7 +905,7 @@ class _FireFixture extends StatelessWidget {
           runSpacing: 12,
           children: [
             _CatalogKpi(
-              label: 'Patrimônio FIRE',
+              label: 'Quanto você precisa juntar',
               value: CntMaskedValue(
                 AppFormatters.brl(2400000),
                 style: t.kpiValueSm,

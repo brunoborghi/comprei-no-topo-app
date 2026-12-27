@@ -515,10 +515,10 @@ void main() {
             await tester.pump(const Duration(milliseconds: 500));
             if (load == PortfolioLoadStatus.loading) {
               expect(find.byType(CntAreaSkeleton), findsWidgets);
-              expect(find.text('Patrimônio FIRE'), findsOneWidget);
+              expect(find.text('Quanto você precisa juntar'), findsOneWidget);
               expect(find.text('Projeção do patrimônio'), findsOneWidget);
-              expect(find.text('Parâmetros da simulação'), findsOneWidget);
-              expect(find.textContaining('Progresso FIRE'), findsNothing);
+              expect(find.text('Ajuste a simulação'), findsOneWidget);
+              expect(find.textContaining('Você já tem'), findsNothing);
             }
             if (load == PortfolioLoadStatus.failure) {
               expect(find.byType(CntLoadFailure), findsOneWidget);
@@ -534,11 +534,14 @@ void main() {
 
           expect(
             tester
-                .widget<Text>(find.textContaining('Progresso FIRE').first)
+                .widget<Text>(find.textContaining('Você já tem').first)
                 .maxLines,
             2,
           );
-          expect(find.text('Composição do cenário base'), findsOneWidget);
+          expect(
+            find.text('De onde vem o saldo no cenário base'),
+            findsOneWidget,
+          );
           expect(find.text('Rendimento'), findsOneWidget);
           await tap('10 anos');
           expect(
@@ -587,15 +590,20 @@ void main() {
               },
             },
           );
-          expect(find.textContaining('revisão 7'), findsOneWidget);
+          expect(find.text('Sua meta de renda'), findsOneWidget);
           final assumptions = find.text('Premissas do cálculo');
           await tester.ensureVisible(assumptions);
           await tester.pumpAndSettle();
           await tester.tap(assumptions);
           await tester.pumpAndSettle();
-          expect(find.textContaining('Meta = renda mensal'), findsOneWidget);
+          expect(
+            find.textContaining('Valor necessário = renda mensal'),
+            findsOneWidget,
+          );
           Navigator.of(
-            tester.element(find.textContaining("Meta = renda mensal")),
+            tester.element(
+              find.textContaining("Valor necessário = renda mensal"),
+            ),
           ).pop();
           await tester.pumpAndSettle();
           expect(find.text('Estimado · cobertura parcial'), findsOneWidget);
@@ -636,10 +644,10 @@ void main() {
     expect(find.text('HGLG11'), findsWidgets);
     expect(find.text('Rendimento ou preço indisponível'), findsOneWidget);
     expect(
-      find.text('Sem período confirmado para estimar a meta'),
+      find.text('Falta o período dos proventos para calcular'),
       findsOneWidget,
     );
-    expect(find.textContaining('Faltam pagadores elegíveis'), findsNothing);
+    expect(find.textContaining('Faltam ativos com proventos'), findsNothing);
   });
 
   testWidgets('Número Mágico mostra empty state sem cards zerados', (
@@ -654,9 +662,9 @@ void main() {
       assets: [asset(ticker: 'VALE3', quantity: 10, price: 62)],
     );
 
-    expect(find.textContaining('Faltam pagadores elegíveis'), findsOneWidget);
+    expect(find.textContaining('Faltam ativos com proventos'), findsOneWidget);
     expect(find.text('VALE3'), findsNothing);
-    expect(find.textContaining('Meta: 0'), findsNothing);
+    expect(find.textContaining('de 0'), findsNothing);
   });
 
   Future<void> pumpTax(

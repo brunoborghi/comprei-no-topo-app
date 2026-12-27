@@ -40,10 +40,6 @@ const _exceptions = <String, String>{
       'observação interna, não exibida',
   'lib/features/dividends/domain/services/stock_income.dart':
       'observação interna, não exibida',
-  'lib/features/explore_fire_tax/presentation/pages/explore_page':
-      'Explorar muda na onda 5',
-  'lib/features/explore_fire_tax/presentation/widgets/explore_':
-      'Explorar muda na onda 5',
   'lib/core/widgets/cnt_analytical_charts.dart': 'código do índice',
   'lib/features/market_news/presentation/bloc/market_indices_bloc.dart':
       'código do índice',
@@ -51,8 +47,6 @@ const _exceptions = <String, String>{
       'código do índice',
   'lib/features/market_news/presentation/widgets/tradingview/':
       'código do índice',
-  'lib/features/market_news/presentation/widgets/bcb_macro_section.dart':
-      'Mercado muda na onda 5',
   'lib/features/market_news/presentation/widgets/dados_de_mercado_widgets.dart':
       'nome do serviço citado como fonte',
   'lib/core/contracts/api_health.dart': 'identificador do contrato',

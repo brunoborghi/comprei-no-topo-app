@@ -45,7 +45,10 @@ void main() {
         await tester.tap(find.text('12,00%'));
         await tester.pumpAndSettle();
         expect(find.text(term.help), findsOneWidget);
-        expect(find.textContaining(term.technical), findsOneWidget);
+        expect(
+          find.text('Também chamado de: ${term.technical}'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull, reason: term.name);
         await tester.tap(find.byTooltip('Fechar explicação'));
         await tester.pumpAndSettle();
