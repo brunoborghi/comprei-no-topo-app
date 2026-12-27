@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
-    name: CI (Flutter Analyze & Test)
+  static:
+    name: Contracts & Analyze
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,6 +31,7 @@ jobs:
           node tool/architecture/check.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
+          node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs
 
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
@@ -45,25 +46,130 @@ jobs:
       - name: Static analysis (flutter analyze)
         run: flutter analyze
 
+  # A compilação de cada arquivo domina o tempo. Por isso a divisão é por
+  # arquivo: --total-shards compilaria a suíte inteira em todos os grupos.
+  unit:
+    name: Unit & Widget Tests (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
       - name: Run unit and widget tests
-        run: flutter test --no-pub --exclude-tags integration --file-reporter json:unit.json
+        run: |
+          node tool/ci/test-shards.cjs list ${{ matrix.shard }} 4 > "$RUNNER_TEMP/files.txt"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          flutter test --no-pub --exclude-tags integration --file-reporter json:unit-${{ matrix.shard }}.json "${files[@]}"
+
+      - name: Shard report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-unit-${{ matrix.shard }}
+          path: unit-${{ matrix.shard }}.json
+          retention-days: 1
+
+  integration:
+    name: Typed Responses & Chrome
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
 
       - name: Run typed .NET response and recovery tests
-        run: |
-          flutter test --no-pub --tags integration --file-reporter json:integration.json test/features/e01_contract_test.dart test/features/stage23_acceptance_test.dart
-          node tool/contracts/check-reports.cjs unit.json integration.json
+        run: flutter test --no-pub --tags integration --file-reporter json:integration.json test/features/e01_contract_test.dart test/features/stage23_acceptance_test.dart
 
       - name: Verify Web chart lifecycle in Chrome
         run: flutter test --platform chrome --no-pub -r expanded test/tradingview_web_lifecycle_test.dart
 
+      - name: Integration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-integration
+          path: integration.json
+          retention-days: 1
+
+  web:
+    name: Production Web Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
       - name: Verify production Web bundle
         run: flutter build web --release --no-pub
 
+  # Check obrigatório no ruleset protect-main. Não renomear.
+  ci:
+    name: CI (Flutter Analyze & Test)
+    needs: [static, unit, integration, web]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Collect reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          merge-multiple: true
+
+      - name: Require the complete suite
+        run: |
+          for shard in 0 1 2 3; do node tool/contracts/check-reports.cjs "unit-$shard.json" integration.json; done
+          node tool/ci/test-shards.cjs check unit-*.json
+
       - name: Test reports
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: flutter-tests-${{ github.sha }}
           path: |
-            unit.json
+            unit-*.json
             integration.json
