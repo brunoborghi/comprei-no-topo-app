@@ -40,6 +40,7 @@ String returnReasonLabel(String code) => switch (code) {
   'rounded_exit' => 'Arredondamento na saída',
   'paired_conversion' => 'Conversão vinculada',
   'position_mark' => 'Saldo atual da posição',
+  'split_adjusted' => 'Quantidade ajustada pelo desdobramento',
   'invalid_rate' => 'Variação mensal fora do intervalo calculável',
   'unsupported_book' => 'Posição sem movimentações registradas',
   'split_basis' => 'Desdobramento sem preço comparável',
