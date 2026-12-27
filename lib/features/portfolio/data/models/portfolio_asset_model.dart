@@ -53,6 +53,8 @@ final class PortfolioAssetModel {
     this.totalDividendsBrl,
     this.pricing,
     this.profitabilityMethod,
+    this.profitabilityQuality,
+    this.profitabilityBlocker,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -102,6 +104,8 @@ final class PortfolioAssetModel {
   final double? totalDividendsBrl;
   final Map<String, dynamic>? pricing;
   final String? profitabilityMethod;
+  final String? profitabilityQuality;
+  final String? profitabilityBlocker;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -154,6 +158,8 @@ final class PortfolioAssetModel {
       totalDividendsBrl: e.totalDividendsBrl,
       pricing: e.pricing,
       profitabilityMethod: e.profitabilityMethod,
+      profitabilityQuality: e.profitabilityQuality,
+      profitabilityBlocker: e.profitabilityBlocker,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
     );
@@ -252,6 +258,12 @@ final class PortfolioAssetModel {
       profitabilityMethod: map['profitabilityMethod'] is String
           ? (map['profitabilityMethod'] as String).trim()
           : null,
+      profitabilityQuality: map['profitabilityQuality'] is String
+          ? map['profitabilityQuality'] as String
+          : null,
+      profitabilityBlocker: map['profitabilityBlocker'] is String
+          ? map['profitabilityBlocker'] as String
+          : null,
       createdAt: _parseDate(map['createdAt']),
       updatedAt: _parseDate(map['updatedAt']),
     );
@@ -303,6 +315,8 @@ final class PortfolioAssetModel {
     'totalDividendsBrl': totalDividendsBrl,
     if (pricing != null) 'pricingJson': jsonEncode(pricing),
     'profitabilityMethod': profitabilityMethod,
+    'profitabilityQuality': profitabilityQuality,
+    'profitabilityBlocker': profitabilityBlocker,
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
   };
@@ -354,6 +368,8 @@ final class PortfolioAssetModel {
       totalDividendsBrl: totalDividendsBrl,
       pricing: pricing,
       profitabilityMethod: profitabilityMethod,
+      profitabilityQuality: profitabilityQuality,
+      profitabilityBlocker: profitabilityBlocker,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

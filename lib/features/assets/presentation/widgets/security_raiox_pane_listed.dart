@@ -118,8 +118,8 @@ extension _Listed on _OwnedPositionStrip {
           const SizedBox(height: 2),
           CntMaskedValue(
             asset.observedReturn == null
-                ? 'Rentabilidade indisponível'
-                : 'Rentabilidade ${AppFormatters.percent(asset.observedReturn!)}',
+                ? 'Rentabilidade indisponível${_returnNote(asset)}'
+                : 'Rentabilidade ${AppFormatters.percent(asset.observedReturn!)}${_returnNote(asset)}',
             key: const Key('raiox_twr_profitability'),
             placeholder: 'Rentabilidade •••',
             maxLines: null,

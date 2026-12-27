@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -124,3 +125,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             : const SizedBox.shrink(),
       );
 }
+
+String _returnNote(PortfolioAssetEntity asset) => returnNote(
+  missing: asset.observedReturn == null,
+  estimated: asset.estimatedReturn,
+  blocker: asset.profitabilityBlocker,
+);

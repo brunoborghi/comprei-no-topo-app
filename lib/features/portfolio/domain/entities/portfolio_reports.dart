@@ -114,6 +114,38 @@ final class ReturnSeries extends Equatable {
   List<Object?> get props => [scope, key, points, windows];
 }
 
+/// Management cumulative return of one held instrument, as declared by the API.
+/// A blocker leaves [linkedPct] empty; the app never recomputes it.
+final class InstrumentReturn extends Equatable {
+  InstrumentReturn({
+    required this.key,
+    this.linkedPct,
+    this.linkedQuality,
+    this.from,
+    this.months = 0,
+    Map<String, int> estimates = const {},
+    this.blocker,
+    this.blockerMonth,
+  }) : estimates = Map<String, int>.unmodifiable(estimates);
+  final String key;
+  final double? linkedPct;
+  final String? linkedQuality, from, blocker, blockerMonth;
+  final int months;
+  final Map<String, int> estimates;
+
+  @override
+  List<Object?> get props => [
+    key,
+    linkedPct,
+    linkedQuality,
+    from,
+    months,
+    estimates,
+    blocker,
+    blockerMonth,
+  ];
+}
+
 /// One response only. Risk follows the return revision. Evidence follows the ledger.
 final class ReturnReport extends Equatable {
   ReturnReport({
@@ -126,17 +158,22 @@ final class ReturnReport extends Equatable {
     this.portfolio,
     Iterable<ReturnSeries> classes = const [],
     Iterable<ReturnSeries> instruments = const [],
+    Iterable<InstrumentReturn> instrumentReturns = const [],
     required this.management,
     required this.legacy,
     this.risk,
     this.incomeEvidence,
     this.incomeEvidenceUnavailable,
   }) : classes = List.unmodifiable(classes),
-       instruments = List.unmodifiable(instruments);
+       instruments = List.unmodifiable(instruments),
+       instrumentReturns = List.unmodifiable(instrumentReturns);
   final String? version, revision, through, quality, method;
   final int? qualityVersion;
   final ReturnSeries? portfolio;
   final List<ReturnSeries> classes, instruments;
+
+  /// Empty for reports written before the API published the per-instrument summary.
+  final List<InstrumentReturn> instrumentReturns;
   final ManagementReport management;
   final bool legacy;
   final RiskReport? risk;
@@ -152,6 +189,7 @@ final class ReturnReport extends Equatable {
     portfolio: portfolio,
     classes: classes,
     instruments: instruments,
+    instrumentReturns: instrumentReturns,
     management: management,
     legacy: legacy,
     risk: risk,
@@ -169,6 +207,7 @@ final class ReturnReport extends Equatable {
     portfolio,
     classes,
     instruments,
+    instrumentReturns,
     management,
     legacy,
     risk,

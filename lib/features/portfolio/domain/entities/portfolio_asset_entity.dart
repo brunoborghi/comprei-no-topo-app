@@ -54,6 +54,8 @@ final class PortfolioAssetEntity extends Equatable {
     this.totalDividendsBrl,
     this.pricing,
     this.profitabilityMethod,
+    this.profitabilityQuality,
+    this.profitabilityBlocker,
   });
 
   final String id;
@@ -102,6 +104,14 @@ final class PortfolioAssetEntity extends Equatable {
   final Map<String, dynamic>? pricing;
   bool get lacksValuation => pricing != null && pricing!['valueBrl'] == null;
   final String? profitabilityMethod;
+
+  /// `verified`, `estimated` or `unavailable`, as declared by the API.
+  final String? profitabilityQuality;
+
+  /// Reason code for a missing return, when the API gives one.
+  final String? profitabilityBlocker;
+  bool get estimatedReturn =>
+      observedReturn != null && profitabilityQuality == 'estimated';
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -223,6 +233,8 @@ final class PortfolioAssetEntity extends Equatable {
     double? profitabilityPct,
     double? totalDividendsBrl,
     String? profitabilityMethod,
+    String? profitabilityQuality,
+    String? profitabilityBlocker,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -274,6 +286,8 @@ final class PortfolioAssetEntity extends Equatable {
       totalDividendsBrl: totalDividendsBrl ?? this.totalDividendsBrl,
       pricing: pricing,
       profitabilityMethod: profitabilityMethod ?? this.profitabilityMethod,
+      profitabilityQuality: profitabilityQuality ?? this.profitabilityQuality,
+      profitabilityBlocker: profitabilityBlocker ?? this.profitabilityBlocker,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -311,6 +325,10 @@ final class PortfolioAssetEntity extends Equatable {
     sparkline,
     customProductId,
     yieldCurve,
+    profitabilityPct,
+    profitabilityMethod,
+    profitabilityQuality,
+    profitabilityBlocker,
     createdAt,
     updatedAt,
   ];

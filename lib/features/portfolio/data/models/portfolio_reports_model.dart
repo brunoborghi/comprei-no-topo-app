@@ -294,6 +294,27 @@ ReturnSeries _returnSeries(Map raw) => ReturnSeries(
   windows: _items(raw['windows'], _returnWindow),
 );
 
+InstrumentReturn? _instrumentReturn(Map raw) {
+  final key = _text(raw['key'])?.trim().toUpperCase();
+  if (key == null || key.isEmpty) return null;
+  final estimates = raw['estimates'];
+  return InstrumentReturn(
+    key: key,
+    linkedPct: _number(raw['linkedPct']),
+    linkedQuality: _text(raw['linkedQuality']),
+    from: _text(raw['from']),
+    months: _int(raw['months']) ?? 0,
+    estimates: {
+      if (estimates is Map)
+        for (final e in estimates.entries)
+          if (e.key is String && e.value is int)
+            e.key as String: e.value as int,
+    },
+    blocker: _text(raw['blocker']),
+    blockerMonth: _text(raw['blockerMonth']),
+  );
+}
+
 /// Sibling sections are never read from inside returns.
 ReturnReport? decodeReturnReport(Object? raw, {Object? risk}) {
   if (raw is! Map) return null;
@@ -308,6 +329,12 @@ ReturnReport? decodeReturnReport(Object? raw, {Object? risk}) {
     portfolio: _optional(raw['portfolio'], _returnSeries),
     classes: _items(raw['classes'], _returnSeries),
     instruments: _items(raw['instruments'], _returnSeries),
+    instrumentReturns: _items(
+      raw['managementScope'] is Map
+          ? raw['managementScope']['instruments']
+          : null,
+      _instrumentReturn,
+    ).whereType<InstrumentReturn>(),
     management: decodeManagementReport(raw),
     legacy:
         raw['primaryManagement'] == null &&

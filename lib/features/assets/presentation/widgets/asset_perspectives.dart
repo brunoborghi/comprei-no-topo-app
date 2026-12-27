@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:go_router/go_router.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 
 import '../position_reference.dart';
@@ -449,7 +450,12 @@ class PositionDetails extends StatelessWidget {
         ('Pregão', CntFormat.percent(asset.sessionMove!, showPlusSign: true)),
       // The compact line has it when known; its absence is told here.
       if (compact && asset.observedReturn == null)
-        (CntTerm.rentabilidade.label, 'Indisponível'),
+        (
+          CntTerm.rentabilidade.label,
+          asset.profitabilityBlocker == null
+              ? 'Indisponível'
+              : returnReasonLabel(asset.profitabilityBlocker!),
+        ),
       if (asset.listed &&
           !asset.lacksValuation &&
           asset.currentPrice.isFinite &&
