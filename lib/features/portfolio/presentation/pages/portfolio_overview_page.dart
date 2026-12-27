@@ -224,9 +224,10 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       if (isMasked)
                         const Text('Patrimônio oculto')
                       else if (summary == null)
-                        const CntAreaSkeleton.custom(
+                        CntAreaSkeleton.custom(
                           label: 'Carregando gráfico',
-                          child: CntBone(1, 256),
+                          // Same height as the chart that replaces it.
+                          child: CntBone(1, height),
                         )
                       else if (_returns)
                         PortfolioReturnComparison(
@@ -366,6 +367,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         divider,
                         MoversAndTopPositionsGrid(
                           summary: summary,
+                          quotesPending: !state.quotesSettled,
                           isWide: isDesktop,
                         ),
                         divider,

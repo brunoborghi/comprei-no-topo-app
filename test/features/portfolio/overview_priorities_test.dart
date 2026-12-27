@@ -113,6 +113,7 @@ Future<PrivacyCubit> _open(
       ownerId: 'test',
       isAuthenticated: true,
       status: PortfolioLoadStatus.ready,
+      quotesSettled: true,
       lastQuotesUpdatedAt: now,
       snapshot: snapshot,
       transactionStatus: uncertain
