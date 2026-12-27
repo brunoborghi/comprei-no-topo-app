@@ -55,4 +55,12 @@ Com um lote e quatro referências, a tela ativa a 15 s manteve 24 GETs por minut
 
 Os testes de leitura simulam latência, troca de conta, nova sessão do mesmo titular, alteração de metas, servidor anterior, resposta incompatível, falha e repetição manual. A suíte de integração exercita também a abertura com os corpos sintéticos da API. Seguir os [comandos de validação](../tool/contracts/README.md#verificação-local).
 
-O cliente da E05 continua podendo usar a API nova. O retorno à versão anterior do app restaura as duas consultas independentes, sem mudar o formato de armazenamento. Esta entrega é local. Para reverter só o item 4, use `b3e48a68`. A meta global de leituras e a aferição de custo real continuam pendentes.
+O cliente da E05 continua podendo usar a API nova. O retorno à versão anterior do app restaura as duas consultas independentes, sem mudar o formato de armazenamento. Esta entrega é local. Para reverter só o item 4, use `b3e48a68`. Na conclusão do item 4 a meta global ainda estava em aberto. A validação integrada de 27/12 atingiu a meta nos dois perfis locais. O efeito na fatura continua sem medição.
+
+## Adoção e reversão por titular
+
+A API escolhe o formato em cada leitura da revisão. Sem `ledgerLayout`, cada documento representa um lançamento. Com o valor 1, cada documento contém até 16 lançamentos do mesmo dia em um mapa por ID, com orçamento de 64 KiB. A conversão mantém IDs, datas, campos financeiros, revisão lógica e progresso das importações. O [contrato físico](../openspec/contracts/firestore-contract.json) continua vedando acesso direto pelo SDK.
+
+Durante a conversão, a carteira fica temporariamente indisponível. A nova publicação invalida a prévia de exclusão, as bases de escrita anteriores, os cursores e a consulta de exportação. Recarregue o livro e reinicie a paginação em caso de conflito. Uma resposta pendente não justifica reenviar o comando financeiro. Consulte o recibo ou o progresso correspondente antes de retomar.
+
+Para validar o aplicativo, use os [testes de integração](../tool/contracts/README.md#verificação-local) com `ledger-pages.json`, `23-restore-2.json` e `23-restore-4.json` da suíte `Layout` da API. A referência individual é gerada nas suítes `Operations` e `Recovery`. O cliente recebe as mesmas linhas e totais. A reversão física é administrativa e preserva o livro mais recente. Trocar a versão do Flutter não altera os documentos.

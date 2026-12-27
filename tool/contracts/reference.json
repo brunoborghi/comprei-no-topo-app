@@ -3,7 +3,7 @@
     "limits": {
       "pageSize": 250
     },
-    "fieldsDigest": "972a2f09046a2f89671b43eb6638ab8f811c1f8b3dc3f9f97fdfff27d664f850",
+    "fieldsDigest": "5f0f08f30b5da2906aecd4be7652c41584eb1898d8252c540074022130e7fe6c",
     "routes": {
       "DELETE /api/v1/portfolio/operations/{operationId}": "AllowlistedInvestor",
       "DELETE /api/v1/portfolio/transactions/{id}": "AllowlistedInvestor",
@@ -385,16 +385,16 @@
     "taxInputs": "9aae086031b593110b822055dee26cffb2a2a18523a9df82014fee488fa195ba",
     "users": "423cb06c03534ce3ba106f99612ecece7ee25610670b558c6b0310667a800490",
     "assets": "ac45cd417915e71026419ff9c09b6b2fbd70674a59baea42d15a54fae5565d82",
-    "transactions": "6a62f04f0ab86f3e6f52f05714d11cff67b16d73b65a33574777cf2fe95e7fcc",
+    "transactions": "9b50c2ee8a8be6c7b0087eeb2039f9310e580ea45a79f5a63218eb1660061701",
     "customProducts": "dcb69d80f0391303eaadfdccc186b2e2c9011a24c3dad7e7321b5924df74d4ea",
     "priceAlerts": "a7c2b53025c076ef66906c6b06c6ef494d472e34bcc52e0e7511a4e570608ac6",
     "corporateEventOverrides": "424c1cb28dc6be433fd55bb182dda94db479d855b655e01d4cf36298d6995344",
-    "portfolioBackups": "b229d560643c477b5d4fa7630a0c6f0c16d090640c8e9e758cc399e3098b41e1",
+    "portfolioBackups": "05562408df779d272149c2cbf3955afe8df87df75595b8aab039c64182207e2e",
     "portfolioBackupParts": "437dac1a5b4f35e0ac337f562a02386699ac85933ca2f7b1d98776847d8dca87",
     "imports": "a337fb0444c94408642448cf69b902cfed6bbfbd70b44167b56729139a7e51c8",
     "operations": "ed5ce993c3d5b421bdc4eead81505699d882189ebc03db07225f17dfe96377de",
-    "portfolioRevision": "86dbe7d4f7a8201b056659005d141a73dc5c09ff263f23e163e7c1cf3e132007",
-    "consolidatedSummary": "61359f46b3bee5320e4d80ddc1872e9bc95aa8c76a5085ab21da0c015f6110c1",
+    "portfolioRevision": "eae812c8c5eabf9f917157af1517c1f7ac28d64993a13e0286061b4a47686a77",
+    "consolidatedSummary": "d5b78c633ecd801f5380672c0633c45f46cc77bdaabda8af5b5c0eb95078c6fe",
     "marketInvestorFlow": "d93f9c077694e15de58f74db223c6c083079ff0c04934b4cf431e27422beed1c",
     "marketSnapshots": "519905d66fdcfeb1a6432e5a35bb2db9772bd247ccf76ff1cac3aecdb6d4dea2",
     "systemConfig": "39e70b9eb6927400b5348fd8448524c4865ae48c7f991d8e79369c2417e30411",
@@ -407,6 +407,6 @@
     "dividendconfirmations": "26908e9acfbce05307de009c917172579062342c99f5a58b15a9c7021cb51149",
     "marketCorporateEvents": "3f091f3c1ca09514027f47462f6f5745652aa84451ab4613b936a1fb33366b68"
   },
-  "store": "341479ef30fdec5c65331cd2b29d7fd7711bef35789da5219e80af6f5578beb8",
+  "store": "076cab5b1505e13323321c3b8ae4a78d16ec9f6511211b945d753b7514ea7d7b",
   "exceptions": "f8c387532caebbfc7562b8b5148cf20a94d3832b0f9af09de3db1e1a3b1c1532"
 }
