@@ -337,6 +337,8 @@ void main() {
       expect(bloc.state.snapshot.transactions.single.id, 'confirmed');
       expect(bloc.state.undoTransactionId, 'confirmed');
       expect(bloc.state.feedbackMessage, isNull);
+      // The superseded pass must not leave the rail lit.
+      expect(bloc.state.status, isNot(PortfolioLoadStatus.refreshing));
       when(
         () => repo.reconcilePortfolio(
           ownerId: 'account-a',

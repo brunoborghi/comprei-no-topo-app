@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -27,11 +28,12 @@ class MarketIndicesAndNewsRow extends StatefulWidget {
     this.repository,
     this.portfolioTickers = const [],
     this.pendingPortfolio = false,
+    this.quotesPending = false,
     this.focusIndicators,
   });
 
   final Map<String, LiveQuoteEntity> liveQuotes;
-  final bool isWide, pendingPortfolio;
+  final bool isWide, pendingPortfolio, quotesPending;
   final List<NewsItemEntity>? news;
   final LiveMarketRepository? repository;
   final Iterable<String> portfolioTickers;
@@ -96,7 +98,7 @@ class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
           _bloc != null &&
           widget.focusIndicators == null &&
           state.focus == null,
-      loadingQuotes: widget.pendingPortfolio,
+      loadingQuotes: widget.pendingPortfolio || widget.quotesPending,
     );
     final newsCard = _RecentNewsPreviewCard(
       news: widget.news ?? state.news?.dataOrNull ?? const [],
@@ -317,7 +319,9 @@ class _IndexMiniTile extends StatelessWidget {
           label: item.label,
           value: loading && item.value == '—' ? null : Text(item.value),
           caption: change == null
-              ? const Text('—')
+              ? (loading
+                    ? const CntSkeleton(height: 12, width: 44)
+                    : const Text('—'))
               : CntMetricChange(
                   change: change,
                   child: Text(AppFormatters.percent(change)),

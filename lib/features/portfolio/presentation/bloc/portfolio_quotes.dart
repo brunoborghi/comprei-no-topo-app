@@ -183,6 +183,7 @@ final class PortfolioQuotes {
         liveQuotes: mergedQuotes,
         isLiveMarketConnected: totalLiveCount > 0,
         lastQuotesUpdatedAt: latestFetchedAt,
+        quotesSettled: true,
         clearError: anySuccess,
       ),
     );
@@ -213,10 +214,8 @@ final class PortfolioQuotes {
 
     final quotesResult = await _marketQuotesRepository.fetchQuotes(tickers);
     if (epoch != session.epoch || emit.isDone) return;
-    var quotesLanded = false;
     quotesResult.fold(
       onSuccess: (batch) {
-        quotesLanded = batch.quotes.isNotEmpty;
         final merged = <String, LiveQuoteEntity>{
           ...session.state.liveQuotes,
           ...batch.quotes,
@@ -234,7 +233,6 @@ final class PortfolioQuotes {
       onFailure: (_) {},
     );
 
-    var profileLanded = false;
     for (final ticker in tickers) {
       final profileResult = await _marketQuotesRepository.fetchAssetProfile(
         ticker,
@@ -242,7 +240,6 @@ final class PortfolioQuotes {
       if (epoch != session.epoch || emit.isDone) return;
       profileResult.fold(
         onSuccess: (profile) {
-          profileLanded = true;
           final assets = [
             for (final asset in session.state.snapshot.assets)
               if (asset.ticker.trim().toUpperCase() == ticker)
@@ -278,10 +275,9 @@ final class PortfolioQuotes {
     final events = await _marketQuotesRepository.fetchCorporateEvents(tickers);
 
     if (epoch != session.epoch || emit.isDone) return;
-    final remaining = {...session.state.hydratingTickers}
-      ..removeWhere(
-        (ticker) => tickers.contains(ticker) && (quotesLanded || profileLanded),
-      );
+    // The attempt is over either way: a ticker whose quote and profile both
+    // failed must not stay "syncing" forever.
+    final remaining = {...session.state.hydratingTickers}..removeAll(tickers);
     emit(session.state.copyWith(hydratingTickers: remaining));
     final snapshot = session.state.snapshot;
     final batch = events.dataOrNull;

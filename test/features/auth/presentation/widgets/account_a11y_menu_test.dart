@@ -30,6 +30,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/transfer_fixture.dart';
+import '../../../../support/pump_loading.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -144,7 +145,7 @@ void main() {
     );
 
     await tester.tap(find.text('Abrir conta'));
-    await tester.pumpAndSettle();
+    await pumpLoading(tester);
   }
 
   testWidgets('Conta não transfere uma abertura pendente para outro titular', (

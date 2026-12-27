@@ -180,6 +180,28 @@ extension _Layout on _RiskCerradoViewState {
                     if (comparisons.length > 1) ...[divider, comparisons.last],
                   ],
                 ],
+                // The sections below keep their place while the reading
+                // loads, so the page does not grow when it arrives.
+                if (!masked && summary == null)
+                  for (final title in const [
+                    'Maiores exposições',
+                    'Correlação entre classes',
+                  ]) ...[
+                    divider,
+                    CntSectionCard(
+                      embedded: true,
+                      title: title,
+                      loadingPlaceholder: const Column(
+                        spacing: 12,
+                        children: [
+                          CntBone(1, 20),
+                          CntBone(.8, 20),
+                          CntBone(.6, 20),
+                        ],
+                      ),
+                      child: const SizedBox.shrink(),
+                    ),
+                  ],
                 if (!masked && summary != null) ...[
                   divider,
                   _buildCorrelationMatrixCard(context, summary),

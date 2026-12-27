@@ -57,16 +57,15 @@ void main() {
                       .color!)
                   .a;
           final custom = tester.widget<CntAreaSkeleton>(skeleton).child != null;
-          final faded = custom ? alpha() : 0.0;
-          if (!custom) {
-            expect(tester.widget<Opacity>(opacity).opacity, lessThan(1));
-          }
-          await tester.pump(const Duration(milliseconds: 4300));
-          if (custom) {
-            expect(alpha(), greaterThan(faded));
-          } else {
-            expect(tester.widget<Opacity>(opacity).opacity, 1);
-          }
+          double level() =>
+              custom ? alpha() : tester.widget<Opacity>(opacity).opacity;
+          // The pulse outlives a slow response: it is still moving long
+          // after the old 4.8 s cut-off.
+          await tester.pump(const Duration(seconds: 9));
+          final late = level();
+          await tester.pump(const Duration(milliseconds: 600));
+          expect(level(), isNot(late));
+          expect(tester.binding.hasScheduledFrame, isTrue);
           await tester.tap(find.byTooltip('Pausar animação'));
           await tester.pumpAndSettle();
           final body = find.byType(SingleChildScrollView).first;

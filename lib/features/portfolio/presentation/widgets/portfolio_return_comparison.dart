@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
@@ -141,7 +142,10 @@ class PortfolioReturnComparison extends StatelessWidget {
           ),
 
         if (history == null)
-          Text('Carregando índices de bolsa…', style: context.cntText.label)
+          const CntAreaSkeleton.custom(
+            label: 'Carregando índices de bolsa',
+            child: CntBone(.6, 12),
+          )
         else if (refresh != null) ...[
           if (available.any((key) => key.symbol != null))
             Text(

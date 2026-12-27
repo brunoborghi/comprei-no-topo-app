@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
 import 'composer_summary.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import 'open_portfolio_position.dart';
 
