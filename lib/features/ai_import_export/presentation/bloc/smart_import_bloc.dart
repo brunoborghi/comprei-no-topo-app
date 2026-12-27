@@ -405,46 +405,42 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     _revision = event.existingSnapshot.revision;
     _checkpoint = null;
     if (event.ownerId != null) {
-      try {
-        final progress = await _portfolioRepository.importProgress(
-          event.ownerId!,
-          _fileId,
-          cancellation: _pending,
+      final result = await _portfolioRepository.importProgress(
+        event.ownerId!,
+        _fileId,
+        cancellation: _pending,
+      );
+      if (emit.isDone || version != _generation) return;
+      if (result.isErr) {
+        emit(
+          const SmartImportError.fromFailure(
+            NetworkFailure(
+              message: 'Não foi possível consultar a importação. Nenhum lote enviado.',
+            ),
+          ),
         );
-        if (emit.isDone || version != _generation) {
-          return;
-        }
-        if (progress != null && progress.processed == progress.total) {
-          emit(
-            SmartImportCompleted(
-              importedCount: progress.confirmed,
-              ignoredCount: progress.ignored,
-            ),
-          );
-          return;
-        }
-        if (progress != null && progress.revision != _revision) {
-          emit(
-            SmartImportError(
-              'Carteira alterada. ${progress.confirmed} confirmados e ${progress.total - progress.processed} não enviados. Confira o extrato antes de continuar.',
-              refresh: true,
-            ),
-          );
-          return;
-        }
-        _checkpoint = progress;
-      } catch (_) {
-        if (!emit.isDone && version == _generation) {
-          emit(
-            const SmartImportError.fromFailure(
-              NetworkFailure(
-                message: 'Não foi possível consultar a importação. Nenhum lote enviado.',
-              ),
-            ),
-          );
-        }
         return;
       }
+      final progress = result.dataOrNull;
+      if (progress != null && progress.processed == progress.total) {
+        emit(
+          SmartImportCompleted(
+            importedCount: progress.confirmed,
+            ignoredCount: progress.ignored,
+          ),
+        );
+        return;
+      }
+      if (progress != null && progress.revision != _revision) {
+        emit(
+          SmartImportError(
+            'Carteira alterada. ${progress.confirmed} confirmados e ${progress.total - progress.processed} não enviados. Confira o extrato antes de continuar.',
+            refresh: true,
+          ),
+        );
+        return;
+      }
+      _checkpoint = progress;
     }
     final parsedResult = await _repository.parseLocalFile(
       fileName: event.fileName,

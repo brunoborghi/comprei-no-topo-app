@@ -216,11 +216,14 @@ void main() {
         const key = 'live_market_macro_strip_v1';
         await prefs.setStringList(key, [' ^IXIC ', '  ', '^BVSP']);
         final store = MacroStripStore(prefs);
-        final selected = store.read();
+        final selected = (await store.read()).dataOrNull!;
         expect(selected, ['^IXIC', '^BVSP']);
         expect(() => selected.clear(), throwsUnsupportedError);
         await prefs.setStringList(key, [' ']);
-        expect(store.read(), MacroStripPreferences.defaultSymbols);
+        expect(
+          (await store.read()).dataOrNull!,
+          MacroStripPreferences.defaultSymbols,
+        );
         await store.write([]);
         expect(prefs.getStringList(key), MacroStripPreferences.defaultSymbols);
       },
@@ -239,6 +242,7 @@ void main() {
             started.complete();
             await first.future;
           }
+          return const Success<void>(null);
         });
         final bloc = MarketIndicesBloc(quotesRepo, strip);
         addTearDown(bloc.close);
@@ -270,7 +274,7 @@ void main() {
       final pending = Completer<void>();
       when(() => strip.write(any())).thenAnswer((_) {
         started.complete();
-        return pending.future;
+        return pending.future.then((_) => const Success<void>(null));
       });
       final bloc = MarketIndicesBloc(quotesRepo, strip);
       bloc.add(LiveMarketMacroStripChanged(['^IXIC']));

@@ -75,7 +75,7 @@ void main() {
     () {
       expect(decodeIncomeEvidence({})!.estimatedGrossMonths, isNull);
       expect(
-        decodeIncomeEvidence({'estimatedGrossMonths': []})!
+        decodeIncomeEvidence({'estimatedGrossMonths': <Object?>[]})!
             .estimatedGrossMonths,
         isEmpty,
       );

@@ -157,9 +157,17 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
       );
     }
     _ensureDraftSynced(serverTargets);
-    final portfolio = context.watch<PortfolioBloc>().state;
+    final portfolio = context.select(
+      (PortfolioBloc b) => (
+        savingTargets: b.state.savingTargets,
+        targetsError: b.state.targetsError,
+        feedbackMessage: b.state.feedbackMessage,
+        readFailed: b.state.readFailed,
+        readInProgress: b.state.readInProgress,
+      ),
+    );
     final saving = portfolio.savingTargets;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final c = context.cnt;
     final draft = _draftTargets ?? serverTargets;
     final isDirty = _isTargetsDirty(serverTargets);

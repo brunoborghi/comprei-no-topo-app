@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
@@ -108,7 +109,9 @@ class FoundationOverviewPage extends StatelessWidget {
                     ),
                     _KeyValueInfo(
                       label: 'DOCUMENTO FIRESTORE',
-                      value: isCloud ? '/users/${profile.ownerId}' : 'Local (SharedPreferences)',
+                      value: isCloud
+                          ? '/users/${profile.ownerId}'
+                          : 'Local (SharedPreferences)',
                       mono: true,
                     ),
                     _KeyValueInfo(
@@ -127,10 +130,10 @@ class FoundationOverviewPage extends StatelessWidget {
                       FilledButton.icon(
                         onPressed: state.isBusy
                             ? null
-                            : () => context
-                                .read<AuthBloc>()
-                                .add(const AuthSignInWithGoogleRequested()),
-                        icon: const Icon(Icons.login_rounded, size: 18),
+                            : () => context.read<AuthBloc>().add(
+                                const AuthSignInWithGoogleRequested(),
+                              ),
+                        icon: const Icon(LucideIcons.logIn, size: 18),
                         label: Text(
                           state.isBusy
                               ? 'Conectando...'
@@ -141,10 +144,10 @@ class FoundationOverviewPage extends StatelessWidget {
                       OutlinedButton.icon(
                         onPressed: state.isBusy
                             ? null
-                            : () => context
-                                .read<AuthBloc>()
-                                .add(const AuthSignOutRequested()),
-                        icon: const Icon(Icons.logout_rounded, size: 18),
+                            : () => context.read<AuthBloc>().add(
+                                const AuthSignOutRequested(),
+                              ),
+                        icon: const Icon(LucideIcons.logOut, size: 18),
                         label: const Text('Sair da conta Google'),
                       ),
                   ],
@@ -167,13 +170,13 @@ class FoundationOverviewPage extends StatelessWidget {
         final dotColor = isOnline
             ? semantic.positive
             : isLoading
-                ? semantic.info
-                : semantic.negative;
+            ? semantic.info
+            : semantic.negative;
         final statusLabel = isOnline
             ? 'Operacional'
             : isLoading
-                ? 'Verificando...'
-                : 'Offline / Indisponível';
+            ? 'Verificando...'
+            : 'Offline / Indisponível';
 
         return Card(
           child: Padding(
@@ -194,7 +197,7 @@ class FoundationOverviewPage extends StatelessWidget {
                       onPressed: isLoading
                           ? null
                           : () => context.read<ApiHealthCubit>().checkHealth(),
-                      icon: const Icon(Icons.refresh_rounded, size: 20),
+                      icon: const Icon(LucideIcons.refreshCw, size: 20),
                     ),
                   ],
                 ),
@@ -213,9 +216,9 @@ class FoundationOverviewPage extends StatelessWidget {
                     Text(
                       statusLabel,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: dotColor,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        color: dotColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -242,9 +245,8 @@ class FoundationOverviewPage extends StatelessWidget {
                 ] else if (state.errorMessage != null) ...[
                   Text(
                     state.errorMessage!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: semantic.textSecondary,
-                        ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: semantic.textSecondary),
                   ),
                 ],
               ],
@@ -287,7 +289,8 @@ class FoundationOverviewPage extends StatelessWidget {
                       const SizedBox(height: 4),
                       PrivacyMaskText(
                         AppFormatters.brl(128450.90),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               color: semantic.textPrimary,
@@ -346,19 +349,14 @@ class _KeyValueInfo extends StatelessWidget {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: semantic.textSecondary,
-                letterSpacing: 0.6,
-              ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: semantic.textSecondary, letterSpacing: 0.6),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           style: mono
-              ? AppTypography.mono(
-                  fontSize: 12.5,
-                  color: semantic.textPrimary,
-                )
+              ? AppTypography.mono(fontSize: 12.5, color: semantic.textPrimary)
               : Theme.of(context).textTheme.bodyMedium,
         ),
       ],

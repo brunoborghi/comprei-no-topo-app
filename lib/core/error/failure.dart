@@ -56,6 +56,10 @@ final class FirestoreFailure extends Failure {
   const FirestoreFailure({required super.message, super.code});
 }
 
+final class PreferencesFailure extends Failure {
+  const PreferencesFailure({required super.message, super.code});
+}
+
 final class ValidationFailure extends Failure {
   const ValidationFailure({required super.message, super.code});
 }

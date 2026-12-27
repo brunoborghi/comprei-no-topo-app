@@ -30,7 +30,9 @@ final class PortfolioCommandCoordinator {
       if (lock != null && owner != 'guest') return await lock(owner, intent);
       return await intent();
     } finally {
-      if (identical(_tails[owner], done.future)) _tails.remove(owner);
+      if (identical(_tails[owner], done.future)) {
+        _tails.removeWhere((id, _) => id == owner);
+      }
       done.complete();
     }
   }

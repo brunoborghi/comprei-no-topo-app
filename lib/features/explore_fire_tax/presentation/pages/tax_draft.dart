@@ -9,9 +9,10 @@ typedef _Key = (String, String, String);
 /// from a portfolio quote or assume a blank field means zero.
 class TaxDraft {
   TaxDraft(TaxData report)
-    : year = report['year'],
-      revision = report['revision'] ?? 0 {
-    final template = jsonDecode(report['reconciliationTemplate']) as TaxData;
+    : year = report['year'] as int,
+      revision = report['revision'] as int? ?? 0 {
+    final template =
+        jsonDecode(report['reconciliationTemplate'] as String) as TaxData;
     final groups = <_Key, TaxFolder>{};
     TaxFolder? add(TaxData data) {
       final product = data['product'], ticker = data['ticker'];
@@ -24,7 +25,7 @@ class TaxDraft {
       final key = (product, ticker, (data['contract'] as String?) ?? '');
       return groups.putIfAbsent(
         key,
-        () => TaxFolder(product, ticker, data['contract']),
+        () => TaxFolder(product, ticker, data['contract'] as String?),
       );
     }
 

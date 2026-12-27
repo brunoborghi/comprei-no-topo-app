@@ -58,13 +58,14 @@ abstract interface class PortfolioRepository {
     required int revision,
   });
 
-  /// Imports a batch of transactions via `POST /api/v1/portfolio/import`
-  /// with server-side deduplication and position consolidation.
-  Future<ImportCheckpoint?> importProgress(
+  /// Only a successful read with no previous import returns Success(null).
+  Future<Result<ImportCheckpoint?>> importProgress(
     String ownerId,
     String id, {
     CancellationSignal? cancellation,
   });
+
+  /// Imports a batch with server-side deduplication and position consolidation.
   Future<Result<PortfolioBatchImportResultEntity>> importTransactionsBatch({
     required ImportWindow window,
     required String ownerId,

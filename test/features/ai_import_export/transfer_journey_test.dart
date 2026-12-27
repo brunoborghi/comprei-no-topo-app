@@ -121,7 +121,7 @@ void main() {
           any(),
           cancellation: any(named: 'cancellation'),
         ),
-      ).thenAnswer((_) async => null);
+      ).thenAnswer((_) async => const Success(null));
       when(
         () => ai.parseLocalFile(
           fileName: 'x.json',

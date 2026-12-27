@@ -1,3 +1,21 @@
+import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_indices_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/data/repositories/dio_tax_report_repository.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_tax_report.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
@@ -66,4 +84,44 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<LoadBenchmarkHistory>(
     () => BenchmarkApi(getIt<Dio>()).load,
   );
+}
+
+/// Typed factories for route and BlocProvider composition. The creating provider
+/// owns each factory BLoC. Session-bound dependencies resolve on creation.
+abstract final class ScreenFactory {
+  static AiAnalystBloc aiAnalystBloc() => getIt<AiAnalystBloc>();
+  static SmartImportBloc smartImportBloc() => getIt<SmartImportBloc>();
+  static FileExportBloc fileExportBloc() => getIt<FileExportBloc>();
+  static CvmFinancialsBloc cvmFinancialsBloc() => getIt<CvmFinancialsBloc>();
+  static MarketSearchBloc marketSearchBloc() => getIt<MarketSearchBloc>();
+  static ComputeValuationUseCase? computeValuationUseCase() =>
+      getIt.isRegistered<ComputeValuationUseCase>()
+      ? getIt<ComputeValuationUseCase>()
+      : null;
+  static LoadSecurityProfile? loadSecurityProfile() =>
+      getIt.isRegistered<LoadSecurityProfile>()
+      ? getIt<LoadSecurityProfile>()
+      : null;
+  static DividendsLedgerBloc dividendsLedgerBloc() =>
+      getIt<DividendsLedgerBloc>();
+  static LedgerBloc Function()? ledgerFactory() =>
+      getIt.isRegistered<LedgerBloc>() ? () => getIt<LedgerBloc>() : null;
+  static ExploreCatalogBloc exploreCatalogBloc() => getIt<ExploreCatalogBloc>();
+  static ExploreComparisonBloc exploreComparisonBloc() =>
+      getIt<ExploreComparisonBloc>();
+  static FireSimulatorCubit fireSimulatorCubit() => getIt<FireSimulatorCubit>();
+  static FireProjectionService fireProjectionService() =>
+      getIt<FireProjectionService>();
+  static TaxReportBloc taxReportBloc() => getIt<TaxReportBloc>();
+  static LiveMarketBloc liveMarketBloc() => getIt<LiveMarketBloc>();
+  static MarketIndicesBloc marketIndicesBloc() => getIt<MarketIndicesBloc>();
+  static MarketReferenceBloc marketReferenceBloc() =>
+      getIt<MarketReferenceBloc>();
+  static NewsFocusBloc newsFocusBloc() => getIt<NewsFocusBloc>();
+  static MarketSeriesBloc marketSeriesBloc() => getIt<MarketSeriesBloc>();
+  static LoadBenchmarkHistory? loadBenchmarkHistory() =>
+      getIt.isRegistered<LoadBenchmarkHistory>()
+      ? getIt<LoadBenchmarkHistory>()
+      : null;
+  static RiskCerradoBloc riskCerradoBloc() => getIt<RiskCerradoBloc>();
 }

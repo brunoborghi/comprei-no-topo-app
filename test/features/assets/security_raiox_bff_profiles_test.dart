@@ -377,7 +377,7 @@ void main() {
           .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
       when(() => cvm.close()).thenAnswer((_) async {});
       if (getIt.isRegistered<CvmFinancialsBloc>()) {
-        getIt.unregister<CvmFinancialsBloc>();
+        await getIt.unregister<CvmFinancialsBloc>();
       }
       getIt.registerFactory<CvmFinancialsBloc>(() => cvm);
 

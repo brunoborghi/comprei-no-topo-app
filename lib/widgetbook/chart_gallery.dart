@@ -78,7 +78,7 @@ class _ChartGalleryState extends State<ChartGallery> {
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
     final item = widget.example;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final personal = ![
       ChartCase.returns,
       ChartCase.fundamentals,

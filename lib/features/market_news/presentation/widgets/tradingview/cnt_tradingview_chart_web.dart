@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:ui_web' as ui_web;
 
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
@@ -45,12 +44,10 @@ class CntTradingViewChartImpl extends StatefulWidget {
 }
 
 class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
-  static int _viewCounter = 0;
   static Future<String>? _cachedStandaloneHtmlFuture;
 
-  late final String _viewType;
-  late final web.HTMLIFrameElement _iframe;
-  StreamSubscription<web.MessageEvent>? _messageSub;
+  web.HTMLIFrameElement? _iframe;
+  late final StreamSubscription<web.MessageEvent> _messageSub;
   bool _isReady = false;
 
   static Future<String> _loadStandaloneHtml() {
@@ -73,32 +70,36 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
   @override
   void initState() {
     super.initState();
-    _viewType = 'cnt-tv-chart-${_viewCounter++}';
-    _iframe = web.HTMLIFrameElement()
+    _messageSub = web.window.onMessage.listen(_onWindowMessage);
+  }
+
+  // Use Flutter's shared factory. Per-chart factories would retain the State
+  // and its iframe in the global platform view registry after unmounting.
+  void _attachFrame(Object element) {
+    if (!mounted) return;
+    final iframe = element as web.HTMLIFrameElement;
+    _iframe = iframe;
+    _isReady = false;
+    iframe
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%'
       ..style.display = 'block'
       ..style.pointerEvents = widget.disablePointerEvents ? 'none' : 'auto';
 
-    ui_web.platformViewRegistry.registerViewFactory(
-      _viewType,
-      (int viewId) => _iframe,
-    );
-
-    _messageSub = web.window.onMessage.listen(_onWindowMessage);
-    _hydrateSrcDoc();
+    unawaited(_hydrateSrcDoc(iframe));
   }
 
-  Future<void> _hydrateSrcDoc() async {
+  Future<void> _hydrateSrcDoc(web.HTMLIFrameElement iframe) async {
     final standaloneHtml = await _loadStandaloneHtml();
-    if (!mounted) return;
-    _iframe.srcdoc = standaloneHtml.toJS;
+    if (!mounted || _iframe != iframe) return;
+    iframe.srcdoc = standaloneHtml.toJS;
   }
 
   void _onWindowMessage(web.MessageEvent event) {
     // Only handle messages originating from this iframe instance.
-    if (event.source != _iframe.contentWindow) return;
+    final source = _iframe?.contentWindow;
+    if (source == null || event.source != source) return;
 
     final dartData = event.data.dartify();
     if (dartData is! Map) return;
@@ -120,7 +121,7 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
 
   void _pushRender() {
     if (!_isReady) return;
-    final contentWindow = _iframe.contentWindow;
+    final contentWindow = _iframe?.contentWindow;
     if (contentWindow == null) return;
 
     final payloadMap = buildCntTradingViewPayloadMap(
@@ -146,8 +147,9 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
   void didUpdateWidget(covariant CntTradingViewChartImpl oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.disablePointerEvents != widget.disablePointerEvents) {
-      _iframe.style.pointerEvents =
-          widget.disablePointerEvents ? 'none' : 'auto';
+      _iframe?.style.pointerEvents = widget.disablePointerEvents
+          ? 'none'
+          : 'auto';
     }
     if (oldWidget.bars != widget.bars ||
         oldWidget.isDark != widget.isDark ||
@@ -163,12 +165,16 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
 
   @override
   void dispose() {
-    _messageSub?.cancel();
+    _iframe = null;
+    unawaited(_messageSub.cancel());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return HtmlElementView(viewType: _viewType);
+    return HtmlElementView.fromTagName(
+      tagName: 'iframe',
+      onElementCreated: _attachFrame,
+    );
   }
 }

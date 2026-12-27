@@ -93,7 +93,7 @@ void main() {
         requestOptions: RequestOptions(path: path),
         data: <String, dynamic>{
           'ownerId': 'fixture',
-          'transactions': [],
+          'transactions': <Object?>[],
           'assets': [asset],
           'coverage': {
             'status': 'current',

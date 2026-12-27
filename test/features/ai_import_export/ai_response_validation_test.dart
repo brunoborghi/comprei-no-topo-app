@@ -51,13 +51,16 @@ void main() {
       );
       expect(
         () => AiAssetAnalysisModel.fromJson({
-          'analysis': {},
+          'analysis': <String, Object?>{},
           'insufficientData': true,
         }),
         throwsFormatException,
       );
       expect(
-        () => AiMarketBriefingModel.fromJson({...briefing, 'briefing': []}),
+        () => AiMarketBriefingModel.fromJson({
+          ...briefing,
+          'briefing': <Object?>[],
+        }),
         throwsFormatException,
       );
     },
@@ -117,7 +120,7 @@ void main() {
       );
       final responses = [
         (200, null),
-        (200, []),
+        (200, <Object?>[]),
         (502, {'error': 'Falha do provedor'}),
         (429, {'error': 'Limite'}),
         (200, briefing),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
@@ -13,6 +14,47 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('CVM distingue demonstrativo ausente de erro de transporte', () async {
+    final dio = Dio();
+    addTearDown(dio.close);
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          if (request.path.endsWith('/PETR4')) {
+            handler.reject(
+              DioException.badResponse(
+                statusCode: 404,
+                requestOptions: request,
+                response: Response<void>(
+                  requestOptions: request,
+                  statusCode: 404,
+                ),
+              ),
+            );
+          } else {
+            handler.reject(
+              DioException(
+                requestOptions: request,
+                type: DioExceptionType.connectionError,
+              ),
+            );
+          }
+        },
+      ),
+    );
+    final repository = MarketIntelligenceRepositoryImpl(
+      MarketRemoteDataSourceImpl(dio),
+    );
+    final missing = await repository.getCvmFinancials('PETR4');
+    expect(missing.isSuccess, isTrue);
+    expect(missing.dataOrNull, isNull);
+    final unavailable = await repository.getCvmFinancials('VALE3');
+    expect(
+      unavailable.failureOrNull,
+      const NetworkFailure(code: 'connection_error'),
+    );
+  });
+
   test('cancelar a comparação interrompe perfil e CVM no Dio sem atingir o catálogo', () async {
     final dio = Dio();
     addTearDown(dio.close);
@@ -27,7 +69,7 @@ void main() {
             Response(
               requestOptions: request,
               statusCode: 200,
-              data: <String, dynamic>{'items': [], 'totalCount': 0},
+              data: <String, dynamic>{'items': <Object?>[], 'totalCount': 0},
             ),
           );
         },

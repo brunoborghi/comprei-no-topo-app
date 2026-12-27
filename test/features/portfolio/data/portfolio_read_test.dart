@@ -30,8 +30,8 @@ class _Server implements HttpClientAdapter {
   Map<String, dynamic> evidence = {
     'managementOnly': true,
     'revision': 7,
-    'evidence': [],
-    'contributions': [],
+    'evidence': <Object?>[],
+    'contributions': <Object?>[],
   };
   late Map<String, dynamic> addition = {'incomeEvidence': evidence};
 
@@ -64,8 +64,8 @@ class _Server implements HttpClientAdapter {
         ? evidence
         : {
             'ownerId': owner,
-            'assets': [],
-            'transactions': [],
+            'assets': <Object?>[],
+            'transactions': <Object?>[],
             'coverage': {
               'revision': 7,
               'targetRevision': targets,

@@ -15,7 +15,9 @@ class _ExportGuide extends StatelessWidget {
         periods.isNotEmpty &&
         _list(periods.first['balances'])
             .any((b) => b['assumedOpening'] == true);
-    final names = months.map((p) => _months[p['month'] - 1]).join(' · ');
+    final names = months
+        .map((p) => _months[(p['month'] as int) - 1])
+        .join(' · ');
     final holdings = _list(report['assessment']?['holdings'] ?? []);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

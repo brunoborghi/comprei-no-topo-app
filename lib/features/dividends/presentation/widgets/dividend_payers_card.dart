@@ -84,7 +84,7 @@ class DividendPayersCard extends StatelessWidget {
       );
     }
     final t = context.cntText;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final positions = {for (final a in assets) a.ticker.toUpperCase(): a};
     final activity = <String, _Activity>{};
     for (final entry in data.incomeMonths.entries) {

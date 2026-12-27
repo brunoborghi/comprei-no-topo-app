@@ -2,6 +2,14 @@
 
 Estas instruções complementam o [AGENTS.md](../AGENTS.md) para o Flutter Web, Android e iOS. A API .NET é o backend. O Flutter é a referência visual e funcional. Consulte [OpenAPI](../openspec/contracts/openapi.yaml), [Firestore](../openspec/contracts/firestore-contract.json), [tokens](../openspec/contracts/design-tokens.json), [overrides](../openspec/flutter-overrides.md) e a especificação da funcionalidade.
 
+## Controles pós-E10
+
+- Resolver serviços em composição. Para a apresentação, fornecer a instância por construtor ou o criador tipado pelo contexto. Quem cria um BLoC, um controlador ou uma assinatura também responde pelo encerramento. Separar cancelamento de ausência, erro e resposta válida.
+- Métodos assíncronos de repositório no domínio devolvem `Future<Result<T>>`. Converter formatos externos na borda e manter a análise estrita. Reservar `unawaited` para operações com tratamento explícito de erro e ciclo de vida.
+- Observar apenas os campos necessários com `select` ou `BlocSelector`. Justificar observações amplas com o conjunto efetivamente consumido. Conferir descarte e troca de conta em operações assíncronas. Ver [auditoria](hardening-ciclo-de-vida.md).
+- Usar Lucide, tokens do tema e componentes Cnt para seleções e diálogos. A regra vale também para amostras em `lib/`. Para abrir o catálogo de desenvolvimento, usar `flutter run -d chrome -t widgetbook/main.dart`. O pacote Widgetbook permanece restrito a desenvolvimento.
+- Instalar a dependência de verificação indicada em [contratos](../tool/contracts/README.md). Manter a referência de arquitetura em `[]` e executar o [roteiro de aceite](e10.md) a cada mudança nas fronteiras.
+
 ## Do pedido ao teste
 
 1. Delimite os estados afetados, dados exibidos, titular, critério de saída e comportamento em caso de erro. Para uma correção, escreva o teste que reproduz a falha.

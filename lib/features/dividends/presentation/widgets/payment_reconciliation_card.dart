@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/cnt_format.dart';
@@ -78,22 +79,23 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                FilterChip(
-                  label: const Text('Todo o histórico'),
+                CntFilterChip(
+                  multi: true,
+                  label: 'Todo o histórico',
                   selected: all,
-                  onSelected: (v) => setState(() {
-                    all = v;
+                  onTap: () => setState(() {
+                    all = !all;
                     filter = null;
                     limit = 12;
                   }),
                 ),
                 for (final s in PaymentResult.values)
                   if (counts.containsKey(s))
-                    ChoiceChip(
-                      label: Text('${s.label} · ${counts[s]}'),
+                    CntFilterChip(
+                      label: '${s.label} · ${counts[s]}',
                       selected: selected == s,
-                      onSelected: (v) => setState(() {
-                        filter = v ? s : null;
+                      onTap: () => setState(() {
+                        filter = selected == s ? null : s;
                         limit = 12;
                       }),
                     ),

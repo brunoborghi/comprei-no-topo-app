@@ -34,29 +34,31 @@ class TaxBookDraft {
   };
   bool estimate = false;
   TaxBookDraft(TaxData report)
-    : year = report['year'],
-      asOf = report['asOf'],
+    : year = report['year'] as int,
+      asOf = report['asOf'] as String,
       choices = (report['assessment']['choices'] as List).cast<TaxData>(),
-      version = report['assessment']['inputs']['version'] {
+      version = report['assessment']['inputs']['version'] as int {
     final data = report['assessment']['inputs'] as TaxData;
     estimate = data['estimateFees'] == true;
     for (final r in (data['openings'] as List).cast<TaxData>()) {
       if (r['year'] == year) {
-        openings[r['mode']] = money(r['loss']);
+        openings[r['mode'] as String] = money(r['loss'] as num?);
       } else {
         others.add({...r});
       }
     }
     for (final e in (data['executions'] as List).cast<TaxData>()) {
-      executions[e['transaction']] = {
-        'fees': money(e['fees']),
+      executions[e['transaction'] as String] = {
+        'fees': money(e['fees'] as num?),
         'broker': e['broker'] ?? '',
         'order': e['order']?.toString() ?? '',
       };
     }
     for (final r in (data['receipts'] as List? ?? const []).cast<TaxData>()) {
       if (r['year'] == year) {
-        receipts[r['month']] = {for (final k in amounts.keys) k: money(r[k])};
+        receipts[r['month'] as int] = {
+          for (final k in amounts.keys) k: money(r[k] as num?),
+        };
       } else {
         previousReceipts.add({...r});
       }
@@ -69,8 +71,8 @@ class TaxBookDraft {
       v == null ? '' : v.toStringAsFixed(2).replaceAll('.', ',');
   static TaxData fromJson(TaxData r) => {
     ...r,
-    'gross': money(r['gross']),
-    'fees': money(r['fees']),
+    'gross': money(r['gross'] as num?),
+    'fees': money(r['fees'] as num?),
     'quantity': '${r["quantity"]}',
   };
   static String text(TaxData r, String key) => (r[key] as String? ?? '').trim();

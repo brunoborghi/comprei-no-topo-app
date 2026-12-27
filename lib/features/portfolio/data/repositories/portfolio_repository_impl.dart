@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
@@ -304,19 +305,28 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }
 
   @override
-  Future<ImportCheckpoint?> importProgress(
+  Future<Result<ImportCheckpoint?>> importProgress(
     String ownerId,
     String id, {
     CancellationSignal? cancellation,
   }) async {
     if (ownerId == 'guest') {
-      throw StateError('Conta não confirmada');
+      return const Err(AuthFailure(message: 'Conta não confirmada'));
     }
-    return _apiDataSource.importProgress(
-      ownerId,
-      id,
-      cancellation: cancellation,
-    );
+    try {
+      final progress = await _apiDataSource.importProgress(
+        ownerId,
+        id,
+        cancellation: cancellation,
+      );
+      return Success(progress);
+    } on DioException catch (error) {
+      return Err(DioClientFactory.mapDioException(error));
+    } catch (_) {
+      return const Err(
+        ServerFailure(message: 'Não foi possível consultar a importação.'),
+      );
+    }
   }
 
   @override

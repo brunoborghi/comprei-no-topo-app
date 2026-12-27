@@ -753,7 +753,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       }
     }
 
-    final rawOverrides = data['corporateEventOverrides'] ?? const [];
+    final rawOverrides = data['corporateEventOverrides'] ?? const <Object?>[];
     if (rawOverrides is! List ||
         rawOverrides.any((o) => o is! Map<String, dynamic>) ||
         rawProducts != null &&

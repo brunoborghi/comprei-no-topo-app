@@ -133,8 +133,8 @@ void main() {
         (_) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(path: '/api/v1/portfolio'),
           data: {
-            'assets': [],
-            'transactions': [],
+            'assets': <Object?>[],
+            'transactions': <Object?>[],
             'ownerId': 'fixture',
             'managementComparison': {
               'months': [

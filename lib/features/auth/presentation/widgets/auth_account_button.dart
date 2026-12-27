@@ -183,7 +183,7 @@ class _Identity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final c = context.cnt;
     final t = context.cntText;
     return Row(

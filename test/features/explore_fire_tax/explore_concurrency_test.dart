@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
@@ -15,14 +16,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 class Financials extends Fake implements MarketIntelligenceRepository {
   bool deferred = false;
-  final answers = <Completer<CvmFinancialsEntity?>>[];
+  final answers = <Completer<Result<CvmFinancialsEntity?>>>[];
   @override
-  Future<CvmFinancialsEntity?> getCvmFinancials(
+  Future<Result<CvmFinancialsEntity?>> getCvmFinancials(
     String ticker, {
     MarketRead? read,
   }) async {
-    if (!deferred) return null;
-    final answer = Completer<CvmFinancialsEntity?>();
+    if (!deferred) return const Success(null);
+    final answer = Completer<Result<CvmFinancialsEntity?>>();
     answers.add(answer);
     return answer.future;
   }
@@ -292,6 +293,30 @@ void main() {
       },
     );
   }
+  test(
+    'falha da CVM preserva o perfil e permite atualizar a comparação',
+    () async {
+      financials.deferred = true;
+      comparison.add(const ComparisonToggled('PETR4'));
+      await pumpEventQueue();
+      financials.answers.single.complete(const Err(NetworkFailure()));
+      market.profiles.single.answer.complete(Success(profile('PETR4', 11)));
+      await pumpEventQueue();
+      expect(comparison.state.comparing, isFalse);
+      expect(comparison.state.ratios, isEmpty);
+      expect(comparison.state.compareSecurities.single.roePct, 11);
+
+      comparison.add(const ComparisonRefreshed());
+      await pumpEventQueue();
+      expect(financials.answers, hasLength(2));
+      financials.answers.last.complete(const Success(null));
+      market.profiles.last.answer.complete(Success(profile('PETR4', 12)));
+      await pumpEventQueue();
+      expect(comparison.state.comparing, isFalse);
+      expect(comparison.state.ratios, isEmpty);
+      expect(comparison.state.compareSecurities.single.roePct, 12);
+    },
+  );
   test('atualização explícita separa razões CVM atrasadas e remove as do ativo retirado', () async {
     financials.deferred = true;
     comparison.add(const ComparisonToggled('PETR4'));
@@ -302,16 +327,18 @@ void main() {
     for (final i in [1, 0]) {
       market.profiles[i].answer.complete(Success(profile('PETR4', 10.0 + i)));
       financials.answers[i].complete(
-        CvmFinancialsEntity(
-          ticker: 'PETR4',
-          companyName: 'Teste',
-          source: 'dump',
-          updatedAt: '',
-          ratios: CvmRatiosEntity(roePct: 20.0 + i),
-          incomes: const [],
-          balances: const [],
-          cashFlows: const [],
-          documents: const [],
+        Success(
+          CvmFinancialsEntity(
+            ticker: 'PETR4',
+            companyName: 'Teste',
+            source: 'dump',
+            updatedAt: '',
+            ratios: CvmRatiosEntity(roePct: 20.0 + i),
+            incomes: const [],
+            balances: const [],
+            cashFlows: const [],
+            documents: const [],
+          ),
         ),
       );
       await pumpEventQueue();

@@ -250,7 +250,7 @@ class _LedgerState extends State<_Ledger> {
           if (widget.rows.isEmpty)
             CntNotice(
               type: CntNoticeType.info,
-              message: widget.section['empty'],
+              message: widget.section['empty'] as String,
             )
           else if (list.isEmpty)
             Text('Nenhum registro para esta seleção.', style: t.body)
@@ -304,7 +304,9 @@ class _TaxRowState extends State<_TaxRow> {
   Future<void> copy() async {
     if (context.read<PrivacyCubit>().state) return;
     try {
-      await Clipboard.setData(ClipboardData(text: widget.row['copy']));
+      await Clipboard.setData(
+        ClipboardData(text: widget.row['copy'] as String),
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           cntSnackBar('Referência copiada.', type: CntNoticeType.success),
@@ -352,7 +354,7 @@ class _TaxRowState extends State<_TaxRow> {
         Text(
           ticker?.isNotEmpty == true && row['documentUrl'] == null
               ? ticker!
-              : row['title'],
+              : row['title'] as String,
           style: t.bodySemiBold,
         ),
         if (summary.isNotEmpty) Text(summary, style: t.label),
@@ -362,7 +364,10 @@ class _TaxRowState extends State<_TaxRow> {
             widget.modern &&
             row['status'] == 'incomplete' &&
             origin['statement'] != null)
-          Text(row['detail'], style: t.label.copyWith(color: c.warning)),
+          Text(
+            row['detail'] as String,
+            style: t.label.copyWith(color: c.warning),
+          ),
       ],
     );
     final controls = Wrap(
@@ -414,9 +419,9 @@ class _TaxRowState extends State<_TaxRow> {
         ),
         if (details) ...[
           if (ticker?.isNotEmpty == true)
-            Text(row['title'], style: t.labelSemiBold),
+            Text(row['title'] as String, style: t.labelSemiBold),
           const SizedBox(height: 4),
-          Text(row['detail'], style: t.body),
+          Text(row['detail'] as String, style: t.body),
           if (row['documentUrl'] case final String url)
             Align(
               alignment: Alignment.centerLeft,
@@ -430,7 +435,7 @@ class _TaxRowState extends State<_TaxRow> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                '${_date(sale["date"])}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
+                '${_date(sale["date"] as String)}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
                 style: t.tableValue,
               ),
             ),

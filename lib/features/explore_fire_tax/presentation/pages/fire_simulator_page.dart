@@ -70,11 +70,24 @@ class _FireDraft {
 ///   with pure in-memory projection + `Duration.zero` chart, committing to Cubit on `onChangeEnd`
 /// - Responsive 2–3 column grid for Número Mágico (Efeito Bola de Neve) on desktop/tablet
 class FireSimulatorPage extends StatelessWidget {
-  const FireSimulatorPage({super.key});
+  const FireSimulatorPage({
+    super.key,
+    this.projection = ScreenFactory.fireProjectionService,
+  });
+  final FireProjectionService Function() projection;
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<PortfolioFeed>().state;
+    final state = context.select(
+      (PortfolioFeed b) => (
+        readInProgress: b.state.readInProgress,
+        status: b.state.status,
+        readFailed: b.state.readFailed,
+        summary: b.state.summary,
+        snapshot: b.state.snapshot,
+        ownerId: b.state.ownerId,
+      ),
+    );
     final busy =
         state.readInProgress ||
         {
@@ -88,7 +101,9 @@ class FireSimulatorPage extends StatelessWidget {
     final failure = CntLoadFailure(
       subject: 'a carteira',
       stale: !empty,
-      onRetry: () => context.read<PortfolioRefresh>().retry(state),
+      onRetry: () => context.read<PortfolioRefresh>().retry(
+        context.read<PortfolioFeed>().state,
+      ),
     );
     if (empty && failed) {
       return SingleChildScrollView(
@@ -106,9 +121,10 @@ class FireSimulatorPage extends StatelessWidget {
     return BlocProvider<FireSimulatorCubit>(
       key: ValueKey((state.ownerId, empty && busy)),
       create: (_) =>
-          getIt<FireSimulatorCubit>()
+          ScreenFactory.fireSimulatorCubit()
             ..start(balance, state.snapshot.fire.effectiveGoal),
       child: _FireSimulatorView(
+        projection,
         balance,
         state.snapshot.fire.effectiveGoal,
         empty && busy,
@@ -198,7 +214,14 @@ class FireKpiStrip extends StatelessWidget {
 }
 
 class _FireSimulatorView extends StatefulWidget {
-  const _FireSimulatorView(this.balance, this.goal, this.loading, this.notice);
+  final FireProjectionService Function() projection;
+  const _FireSimulatorView(
+    this.projection,
+    this.balance,
+    this.goal,
+    this.loading,
+    this.notice,
+  );
   final bool loading;
   final FireGoal goal;
   final double balance;
@@ -209,8 +232,7 @@ class _FireSimulatorView extends StatefulWidget {
 }
 
 class _FireSimulatorViewState extends State<_FireSimulatorView> {
-  final FireProjectionService _projectionService =
-      getIt<FireProjectionService>();
+  late final FireProjectionService _projectionService = widget.projection();
   late final ValueNotifier<_FireDraft> _draftNotifier;
   final _amountFocus = List.generate(3, (_) => FocusNode());
   int _years = 30;
@@ -948,7 +970,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             ),
           if (widget.loading) ...[
             for (final label in [
-              if (!context.watch<PrivacyCubit>().state) ...[
+              if (!context.select((PrivacyCubit c) => c.state)) ...[
                 'Aporte mensal',
                 'Renda mensal alvo',
               ],
@@ -964,7 +986,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
             Wrap(
               spacing: 8,
               children: [
-                if (!context.watch<PrivacyCubit>().state)
+                if (!context.select((PrivacyCubit c) => c.state))
                   FilledButton.icon(
                     onPressed: () => _editAmounts(draft),
                     icon: const Icon(LucideIcons.pencil),
@@ -1004,7 +1026,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 ),
               ],
             ),
-            if (!context.watch<PrivacyCubit>().state) ...[
+            if (!context.select((PrivacyCubit c) => c.state)) ...[
               _FireSliderControl(
                 label: 'Aporte mensal',
                 valueText: AppFormatters.brl(draft.monthlyContributionBrl),
@@ -1150,7 +1172,7 @@ class _FireDeadline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.watch<PrivacyCubit>().state) {
+    if (!context.select((PrivacyCubit c) => c.state)) {
       return Text(value, style: style);
     }
     return Text(

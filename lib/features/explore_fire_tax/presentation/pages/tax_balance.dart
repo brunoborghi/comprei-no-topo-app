@@ -169,8 +169,8 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                   (p) => (p['warnings'] as List).isNotEmpty,
                 ))
                   TextButton(
-                    onPressed: () => widget.selectMonth(p['month']),
-                    child: Text('Revisar ${_months[p['month'] - 1]}'),
+                    onPressed: () => widget.selectMonth(p['month'] as int),
+                    child: Text('Revisar ${_months[(p['month'] as int) - 1]}'),
                   ),
               ],
             ),

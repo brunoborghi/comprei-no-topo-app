@@ -68,7 +68,7 @@ TaxData taxPayload([int year = 2025]) => {
   'reconciliationTemplate': jsonEncode({
     'year': year,
     'revision': 7,
-    'entries': [],
+    'entries': <Object?>[],
   }),
   'notice': 'Revisão necessária',
   'sections': [
@@ -84,7 +84,7 @@ TaxData taxPayload([int year = 2025]) => {
                   'copy': 'Referência enviada pela API',
                 },
               ]
-            : [],
+            : <Object?>[],
         'csv': 'arquivo',
       },
   ],

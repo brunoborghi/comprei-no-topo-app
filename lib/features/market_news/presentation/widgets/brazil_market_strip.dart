@@ -164,7 +164,9 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
 
   @override
   Widget build(BuildContext context) {
-    final (:data, :failed) = context.watch<MarketReferenceBloc>().state;
+    final (:data, :failed) = context.select(
+      (MarketReferenceBloc b) => (data: b.state.data, failed: b.state.failed),
+    );
     final item = widget.item;
     final c = context.cnt;
     final t = context.cntText;

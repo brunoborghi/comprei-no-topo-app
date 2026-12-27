@@ -198,7 +198,40 @@ assert.deepEqual(scan([[portfolioView, "import 'package:flutter/widgets.dart';"]
   ['portfolio-contract | '+portfolioView+' -> package:flutter/widgets.dart']);
 assert.deepEqual(scan([[portfolioFeed, "import 'package:dio/dio.dart';"]]),
   ['ui-sdk | '+portfolioFeed+' -> package:dio/dio.dart']);
+assert.deepEqual(JSON.parse(fs.readFileSync(baseline,'utf8')),[],'A referência precisa permanecer vazia');
+function presentationRules(file,source) {
+  const code=source.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+  assert.doesNotMatch(code,/\b(?:Icons\s*\.|FilterChip\b|ChoiceChip\b|SegmentedButton\b|AlertDialog\b)/,file);
+  if(file.startsWith('lib/core/widgets/'))assert.doesNotMatch(code,/\bColor\s*\(\s*0[xX]/,file);
+  if(/^lib\/features\/[^/]+\/presentation\//.test(file))
+    assert.doesNotMatch(code,/\b(?:getIt|GetIt)\b|package:get_it\//,file);
+}
+for(const example of ['Icons.add','FilterChip()','ChoiceChip()','SegmentedButton<int>()','AlertDialog()','getIt<Bloc>()','GetIt.I.get<X>()']){
+  assert.throws(()=>presentationRules('lib/features/x/presentation/widget.dart',example));
+}
+assert.throws(()=>presentationRules('lib/core/widgets/example.dart','const Color( 0xFF88AAFF)'));
+presentationRules('lib/core/widgets/example.dart','CntFilterChip(icon: LucideIcons.plus)');
 const files = sources('lib','.dart');
+function repositoryRules(file,source) {
+  if (!file.includes('/domain/repositories/')) return;
+  const code = source.replace(/\/\/[^\n]*/g,'');
+  assert.doesNotMatch(code, /^\s*Future\s*<(?!\s*Result\s*<)/m, file+' deve devolver Result');
+}
+assert.throws(()=>repositoryRules('lib/features/x/domain/repositories/r.dart','  Future<String?> get();'));
+for (const [file,source] of files) {
+  presentationRules(file,source);
+  repositoryRules(file,source);
+  assert.doesNotMatch(source, /(?:import|export)\s+['"]package:widgetbook\//,file);
+}
+const yaml = require('js-yaml');
+const manifest = yaml.load(fs.readFileSync(path.join(root,'pubspec.yaml'),'utf8'));
+for (const name of ['syncfusion_flutter_charts','csv','cupertino_icons','widgetbook']) {
+  assert.ok(!Object.hasOwn(manifest.dependencies,name),name+' não deve ser dependência do app');
+}
+assert.ok(manifest.dev_dependencies.widgetbook, 'Widgetbook deve permanecer no catálogo de desenvolvimento');
+const analysis = yaml.load(fs.readFileSync(path.join(root,'analysis_options.yaml'),'utf8'));
+for(const flag of ['strict-casts','strict-inference'])assert.equal(analysis.analyzer.language[flag],true,flag);
+for(const lint of ['unawaited_futures','cancel_subscriptions'])assert.equal(analysis.linter.rules[lint],true,lint);
 assert.ok(files.some(([p])=>p===generated), 'Verifique a DI gerada');
 assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 

@@ -9,7 +9,7 @@
 
 O produto ativo usa a API .NET e o app Flutter em Web, Android e iOS. O protótipo React/Node foi retirado do escopo. As cópias do antigo protótipo e os procedimentos de sincronização são históricos. Não use esses arquivos como fonte, não execute sincronização reversa e não importe alterações de UI a partir deles.
 
-Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. Enquanto durar o plano até E10, preserve o congelamento de novas funcionalidades.
+Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) e o [contrato da API](tool/contracts/README.md) antes de implementar. A [E10](docs/e10.md) encerrou o congelamento em 27/12/2026. Novas funcionalidades preservam a fronteira da API e os controles do design system.
 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
@@ -33,9 +33,9 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 | Rede (`.NET 10` Cloud Run API) | `dio` (`^5.11.1`) em `core/network/dio_client.dart` + `cnt_auth_client.dart` com Bearer JWT Firebase, retry 1x em `401` e timeout (25s IA / 12s mercado) |
 | Persistência & Auth | `firebase_core`, `firebase_auth`, `google_sign_in`, `cloud_firestore` (Login Gate obrigatório via `GET /api/auth/me`, sem modo visitante) |
 | Cache / Preferências Locais | `shared_preferences` (tema, modo privacidade, ordenação) + cache offline nativo do Firestore |
-| Gráficos Analíticos & SVG | `syncfusion_flutter_charts` + `fl_chart` + `flutter_svg` (logos via `/api/market/logo/{ticker}` com header `Authorization: Bearer`) |
+| Gráficos Analíticos & SVG | `fl_chart` + `flutter_svg` (logos via `/api/market/logo/{ticker}` com header `Authorization: Bearer`) |
 | Gráfico TradingView (Mercado ao Vivo) | **TradingView `lightweight-charts` v5.4.0 local** em `assets/charts/` via `webview_flutter` (Android/iOS) + `HtmlElementView` `srcdoc` (`package:web` na Web) |
-| Importação / Exportação & Links | `file_picker`, `excel`, `csv`, `share_plus`, `url_launcher`, `web` |
+| Importação / Exportação & Links | `file_picker`, `excel_community`, CSV local, `share_plus`, `url_launcher`, `web` |
 | Tipografia & Ícones | `google_fonts` pré-computado em `CntTextStyles` (**`IBM Plex Sans` + `FontFeature.tabularFigures()`** em TODOS os KPIs, tabelas, moedas e legendas; `IBM Plex Mono` APENAS no badge `⌘K` e eixo interno do TradingView — **NUNCA** chamar `GoogleFonts.*()` dentro de `build()`) + `lucide_icons_flutter` |
 | Internacionalização / Moeda | `intl` (`pt_BR`, `R$ #,##0.00`, `fontFeatures: [FontFeature.tabularFigures()]`) |
 | Testes | `flutter_test`, `bloc_test`, `mocktail`, `golden_toolkit` (opcional para design tokens) |
@@ -103,7 +103,7 @@ features/<feature>/
    - **Tipografia Unificada:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em 100% dos KPIs, tabelas, moedas, porcentagens e legendas (via `context.cntText` pré-computado). **`IBM Plex Mono` é PROIBIDA** em KPIs, tabelas e legendas — usada APENAS no atalho `⌘K` e no eixo interno do TradingView.
    - Paleta **Grafite Sóbrio** (`#101114`, `#16171C`, `#1C1D24`, CTA `#7C3AED` + texto `#FFFFFF`, acento `#A78BFA`) e **Papel Quente** (`#F4F1EA`, `#FFFCF7`, CTA `#5B2BB8`), com chrome grafite `#16141A` no tema claro.
    - Superfícies flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`), ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
-   - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`syncfusion_flutter_charts`** (`animationDuration: 0` em gráficos reativos, envolvido em `RepaintBoundary`).
+   - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`fl_chart`** (sem animação adicional em gráficos reativos, com `RepaintBoundary`).
 6. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
    - Cumprir rigorosamente as 6 Leis de Performance em `.agents/rules/07-performance-and-functional-parity.md` (zero `GoogleFonts.*()` em `build()`, `BlocSelector` / `ValueNotifier` isolando timers e hover, sliders locais com `onChangeEnd`, `pointer-events: none` no iframe Web quando houver overlay aberto, `ListView.builder` e lazy tabs).
    - `< 768px` (Mobile): `CntMobileBottomBar` `64px` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) + header `56px`.

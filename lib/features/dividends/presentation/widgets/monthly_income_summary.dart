@@ -33,7 +33,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.cntText;
     final c = context.cnt;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     Widget metric(String label, double value) => CntMetric(
       label: label,
       valueColor: !masked && value < 0 ? c.negative : c.textPrimary,

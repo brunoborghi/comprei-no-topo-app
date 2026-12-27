@@ -255,21 +255,23 @@ void main() {
           .thenAnswer((_) async => const Err(NetworkFailure()));
       when(() => financials.getCvmFinancials('PETR4', read: any(named: 'read')))
           .thenAnswer(
-            (_) async => CvmFinancialsEntity(
-              ticker: 'PETR4',
-              companyName: 'Teste',
-              source: source,
-              updatedAt: '',
-              ratios: const CvmRatiosEntity(
-                roePct: 12,
-                roicPct: 10,
-                netMarginPct: 0,
-                cagrRevenue5yPct: 5,
+            (_) async => Success(
+              CvmFinancialsEntity(
+                ticker: 'PETR4',
+                companyName: 'Teste',
+                source: source,
+                updatedAt: '',
+                ratios: const CvmRatiosEntity(
+                  roePct: 12,
+                  roicPct: 10,
+                  netMarginPct: 0,
+                  cagrRevenue5yPct: 5,
+                ),
+                incomes: const [],
+                balances: const [],
+                cashFlows: const [],
+                documents: const [],
               ),
-              incomes: const [],
-              balances: const [],
-              cashFlows: const [],
-              documents: const [],
             ),
           );
       final catalog = ExploreCatalogBloc(
@@ -312,7 +314,7 @@ void main() {
     }
     final metrics = _MockFinancials();
     when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
-        .thenAnswer((_) async => null);
+        .thenAnswer((_) async => const Success(null));
     getIt.registerFactory<ExploreComparisonBloc>(
       () => ExploreComparisonBloc(
         CompareSecurities(LoadExploreProfiles(repo), metrics),

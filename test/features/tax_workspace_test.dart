@@ -63,9 +63,9 @@ TaxData sample() {
       'inputs': <String, dynamic>{
         'version': 0,
         'estimateFees': false,
-        'openings': [],
-        'executions': [],
-        'rights': [],
+        'openings': <Object?>[],
+        'executions': <Object?>[],
+        'rights': <Object?>[],
       },
     },
     'year': 2025,
@@ -321,7 +321,7 @@ void main() {
         method,
       ) async {
         if (method.method == 'Clipboard.setData') {
-          copied = method.arguments['text'];
+          copied = method.arguments['text'] as String?;
         }
         return null;
       });

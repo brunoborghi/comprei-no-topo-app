@@ -85,7 +85,7 @@ final class MarketReads {
         checkSession(current, path);
         return response;
       } finally {
-        _active.remove(key);
+        _active.removeWhere((k, _) => k == key);
       }
     });
   }

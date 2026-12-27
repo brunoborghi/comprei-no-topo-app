@@ -30,6 +30,7 @@ abstract final class CntRadius {
 /// 3. Primary CTA contrast WCAG AA: `#7C3AED` + `#FFFFFF` in Dark (`#5B2BB8` in Light).
 @immutable
 class CntColors extends ThemeExtension<CntColors> {
+  static const summitGlow = Color(0xFFFFF6DA);
   const CntColors({
     required this.canvas,
     required this.surface,

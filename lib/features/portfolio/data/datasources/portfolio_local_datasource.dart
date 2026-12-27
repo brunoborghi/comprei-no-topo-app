@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:injectable/injectable.dart';
+import 'package:get_it/get_it.dart' show Disposable;
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract interface class PortfolioLocalDataSource {
@@ -20,7 +21,8 @@ abstract interface class PortfolioLocalDataSource {
 }
 
 @LazySingleton(as: PortfolioLocalDataSource)
-class PortfolioLocalDataSourceImpl implements PortfolioLocalDataSource {
+class PortfolioLocalDataSourceImpl
+    implements PortfolioLocalDataSource, Disposable {
   PortfolioLocalDataSourceImpl(this._prefs);
 
   static const String _storageKey = 'comprei_no_topo_local_portfolio_v1';
@@ -69,8 +71,8 @@ class PortfolioLocalDataSourceImpl implements PortfolioLocalDataSource {
       if (rawTargets != null) {
         for (final entry in rawTargets.entries) {
           if (entry.value is num) {
-            targets[AssetClass.fromContract(entry.key)] =
-                (entry.value as num).toDouble();
+            targets[AssetClass.fromContract(entry.key)] = (entry.value as num)
+                .toDouble();
           }
         }
       }
@@ -439,5 +441,10 @@ class PortfolioLocalDataSourceImpl implements PortfolioLocalDataSource {
       transactions: transactions,
       customProducts: customProducts,
     );
+  }
+
+  @override
+  Future<void> onDispose() async {
+    await _controller.close();
   }
 }

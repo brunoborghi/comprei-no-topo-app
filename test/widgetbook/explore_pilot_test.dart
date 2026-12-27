@@ -1,6 +1,7 @@
 import 'rapid_search_checks.dart';
 
-import 'package:comprei_no_topo_app/widgetbook/main.dart' show CatalogApp;
+import '../../widgetbook/main.dart' show CatalogApp;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';

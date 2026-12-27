@@ -238,7 +238,7 @@ class CatalogKpiPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     Widget title(String text) => Semantics(
       header: true,
       child: Text(text, style: context.cntText.sectionTitle),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart';
@@ -99,7 +100,7 @@ void main() {
               'confirmed': committed ? 401 : 400,
               'ignored': 0,
               'batches': [
-                {},
+                <String, Object?>{},
                 if (committed)
                   {
                     'revision': 2,
@@ -139,6 +140,19 @@ void main() {
       },
     );
   }
+  test('XLSX mantém as cinco abas e valores do exportador anterior', () {
+    final parsed = fileService.parse(
+      fileName: 'dados.xlsx',
+      bytes: fileService.buildMultiSheetExcelBytes(snapshot),
+    );
+    final expected = jsonDecode(
+      File('test/fixtures/e10/xlsx.json').readAsStringSync(),
+    );
+    expect([
+      for (final tab in parsed.sheets) [tab.sheetName, tab.headers, tab.rows],
+    ], expected);
+  });
+
   for (final ext in ['csv', 'xlsx']) {
     test('Extrato nativo $ext preserva valores sem duplicar abas', () {
       final parsed = fileService.parse(

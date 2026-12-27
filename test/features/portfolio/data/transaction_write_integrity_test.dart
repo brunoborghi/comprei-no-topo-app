@@ -87,8 +87,8 @@ void main() {
         requestOptions: RequestOptions(path: ''),
         data: {
           'ownerId': 'fixture',
-          'assets': [],
-          'transactions': [],
+          'assets': <Object?>[],
+          'transactions': <Object?>[],
           'coverage': {
             'complete': true,
             'rejected': 0,
@@ -171,7 +171,11 @@ void main() {
       (_) async => Response(
         requestOptions: RequestOptions(path: '/api/v1/portfolio'),
         statusCode: 200,
-        data: {'ownerId': 'other', 'assets': [], 'transactions': []},
+        data: {
+          'ownerId': 'other',
+          'assets': <Object?>[],
+          'transactions': <Object?>[],
+        },
       ),
     );
     await expectLater(
@@ -197,8 +201,8 @@ void main() {
                 requestOptions: RequestOptions(path: '/api/v1/portfolio'),
                 data: {
                   'ownerId': 'fixture',
-                  'assets': [],
-                  'transactions': [],
+                  'assets': <Object?>[],
+                  'transactions': <Object?>[],
                   'coverage': {
                     'revision': 17,
                     'projectionRevision': 17,
@@ -291,11 +295,11 @@ void main() {
                       'ticker': 'TESTE3',
                     },
                   ]
-                : [];
+                : <Object?>[];
             return reply({
               'ownerId': o.extra['expectedOwnerId'],
               'transactions': rows,
-              'assets': [],
+              'assets': <Object?>[],
               'coverage': {
                 'status': 'current',
                 'complete': true,
