@@ -81,7 +81,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                 )
               else if (state.assetError != null) ...[
                 Text(
-                  state.assetError!,
+                  state.assetError!.message,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: semantic.negative),
                 ),

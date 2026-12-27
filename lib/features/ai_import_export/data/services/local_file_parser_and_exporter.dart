@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/transfer_files.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/custom_product_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_asset_model.dart';
@@ -11,7 +12,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:excel/excel.dart';
 import 'package:injectable/injectable.dart';
-import 'package:share_plus/share_plus.dart';
 
 /// Local parser for `.xlsx`, `.xls`, `.csv`, `.json` and multi-format exporter
 /// (5-sheet `.xlsx`, PT-BR `.csv`, lossless `.json` backup).
@@ -40,10 +40,10 @@ class LocalFileParserAndExporter {
     );
   }
 
-  Future<String> exportAndShare({
+  TransferDocument encode({
     required PortfolioSnapshot snapshot,
     required ExportFormat format,
-  }) async {
+  }) {
     final dateTag = DateTime.now().toIso8601String().substring(0, 10);
     late final String fileName;
     late final String mimeType;
@@ -83,16 +83,7 @@ class LocalFileParserAndExporter {
         );
     }
 
-    final result = await SharePlus.instance.share(
-      ShareParams(
-        fileNameOverrides: [fileName],
-        files: [XFile.fromData(bytes, name: fileName, mimeType: mimeType)],
-      ),
-    );
-    if (result.status == ShareResultStatus.dismissed) {
-      throw const ExportDismissed();
-    }
-    return fileName;
+    return TransferDocument(fileName, mimeType, bytes);
   }
 
   /// Generates a 5-sheet `.xlsx` workbook:
@@ -474,8 +465,4 @@ class LocalFileParserAndExporter {
     result.add(current.toString().trim());
     return result;
   }
-}
-
-class ExportDismissed implements Exception {
-  const ExportDismissed();
 }

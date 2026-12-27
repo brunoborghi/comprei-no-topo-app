@@ -1,20 +1,19 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
-import 'package:mocktail/mocktail.dart';
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
-
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Dio extends Mock implements Dio {}
@@ -85,6 +84,7 @@ void main() {
         when(
           () => dio.get<Map<String, dynamic>>(
             path,
+            cancelToken: any(named: 'cancelToken'),
             options: any(named: 'options'),
           ),
         ).thenAnswer(
@@ -132,6 +132,7 @@ void main() {
         verify(
           () => dio.get<Map<String, dynamic>>(
             path,
+            cancelToken: any(named: 'cancelToken'),
             options: any(named: 'options'),
           ),
         ).called(1);

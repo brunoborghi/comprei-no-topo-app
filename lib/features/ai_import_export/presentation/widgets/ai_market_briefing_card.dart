@@ -118,7 +118,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
                 )
               else if (state.briefingError != null) ...[
                 Text(
-                  state.briefingError!,
+                  state.briefingError!.message,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: semantic.negative),
                 ),

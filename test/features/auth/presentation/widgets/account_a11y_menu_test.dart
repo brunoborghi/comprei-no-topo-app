@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -26,6 +28,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../support/transfer_fixture.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -143,44 +147,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'Conta não transfere uma abertura pendente para outro titular',
-    (tester) async {
-      AuthState account(String id) => AuthState(
-        status: AuthStatus.authenticated,
-        session: AuthSessionEntity(
-          mode: AuthSessionMode.authenticated,
-          profile: AuthSessionEntity.guest().profile.copyWith(ownerId: id),
-        ),
-      );
-      when(() => authBloc.state).thenReturn(account('A'));
-      when(() => portfolioBloc.state).thenReturn(
-        const PortfolioState(
-          ownerId: 'A',
-          isAuthenticated: true,
-          status: PortfolioLoadStatus.ready,
-        ),
-      );
-      await openMenu(tester, const Size(1200, 900));
-      await tester.tap(find.text('Carteira'));
-      await tester.pumpAndSettle();
-      // The session has changed but the previous frame is still interactive.
-      when(() => authBloc.state).thenReturn(account('B'));
-      await tester.tap(find.text('Outros ativos'));
-      await tester.pumpAndSettle();
-      expect(find.text('Minha conta'), findsNothing);
-      expect(find.byType(CustomProductsOverlay), findsNothing);
-    },
-  );
+  testWidgets('Conta não transfere uma abertura pendente para outro titular', (
+    tester,
+  ) async {
+    AuthState account(String id) => AuthState(
+      status: AuthStatus.authenticated,
+      session: AuthSessionEntity(
+        mode: AuthSessionMode.authenticated,
+        profile: AuthSessionEntity.guest().profile.copyWith(ownerId: id),
+      ),
+    );
+    when(() => authBloc.state).thenReturn(account('A'));
+    when(() => portfolioBloc.state).thenReturn(
+      const PortfolioState(
+        ownerId: 'A',
+        isAuthenticated: true,
+        status: PortfolioLoadStatus.ready,
+      ),
+    );
+    await openMenu(tester, const Size(1200, 900));
+    await tester.tap(find.text('Carteira'));
+    await tester.pumpAndSettle();
+    // The session has changed but the previous frame is still interactive.
+    when(() => authBloc.state).thenReturn(account('B'));
+    await tester.tap(find.text('Outros ativos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Minha conta'), findsNothing);
+    expect(find.byType(CustomProductsOverlay), findsNothing);
+  });
 
   for (final (label, panel) in [
     ('Importar e exportar', SmartImportExportSheet),
     ('Outros ativos', CustomProductsOverlay),
   ]) {
     testWidgets('Conta fecha antes de abrir $label', (tester) async {
-      when(() => portfolioBloc.state).thenReturn(
-        const PortfolioState(status: PortfolioLoadStatus.ready),
-      );
+      if (panel == SmartImportExportSheet) {
+        getIt.registerFactory<FileExportBloc>(testFileExportBloc);
+        addTearDown(() => getIt.unregister<FileExportBloc>());
+      }
+      when(() => portfolioBloc.state)
+          .thenReturn(const PortfolioState(status: PortfolioLoadStatus.ready));
       await openMenu(tester, const Size(1200, 900));
       await tester.tap(find.text('Carteira'));
       await tester.pumpAndSettle();

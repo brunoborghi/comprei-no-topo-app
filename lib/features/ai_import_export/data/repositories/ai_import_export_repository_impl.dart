@@ -1,14 +1,15 @@
 import 'dart:typed_data';
 
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/network/cancellable_request.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/data/models/ai_import_models.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
@@ -46,12 +47,15 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
   Future<Result<AiAssetAnalysisEntity>> analyzeAsset({
     required PortfolioAssetEntity asset,
     Map<String, dynamic>? valuation,
+    CancellationSignal? cancellation,
     bool forceRefresh = false,
   }) async {
+    final request = CancellableRequest(cancellation);
     try {
       final response = await _dio.post<Object?>(
         '/api/ai/analyze-asset',
         options: DioClientFactory.aiRequestOptions(),
+        cancelToken: request.token,
         data: <String, dynamic>{
           'ticker': asset.ticker,
           'name': asset.name,
@@ -70,6 +74,8 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
       return const Err(_invalidAnalysis);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e, isAiRoute: true));
+    } finally {
+      request.dispose();
     }
   }
 
@@ -79,12 +85,15 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     required Map<String, double> allocationSummary,
     required List<String> headlines,
     required List<Map<String, dynamic>> focus,
+    CancellationSignal? cancellation,
     bool forceRefresh = false,
   }) async {
+    final request = CancellableRequest(cancellation);
     try {
       final response = await _dio.post<Object?>(
         '/api/ai/market-briefing',
         options: DioClientFactory.aiRequestOptions(),
+        cancelToken: request.token,
         data: <String, dynamic>{
           'portfolioTickers': portfolioTickers,
           'allocationSummary': allocationSummary,
@@ -100,6 +109,8 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
       return const Err(_invalidAnalysis);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e, isAiRoute: true));
+    } finally {
+      request.dispose();
     }
   }
 
@@ -125,8 +136,10 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
   Future<Result<ImportProposalEntity>> analyzeImportWithAi({
     required String fileName,
     required String fileType,
+    CancellationSignal? cancellation,
     required List<ParsedSheetData> sheets,
   }) async {
+    final request = CancellableRequest(cancellation);
     try {
       // Only the schema leaves the device. Restore names after mapping.
       final payloadSheets = sheets
@@ -155,6 +168,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/ai/analyze-import',
         options: DioClientFactory.aiRequestOptions(),
+        cancelToken: request.token,
         data: <String, dynamic>{
           'fileName': 'arquivo',
           'fileType': fileType,
@@ -178,29 +192,8 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
       return Err(DioClientFactory.mapDioException(e, isAiRoute: true));
     } catch (_) {
       return const Err(AiQuotaOrTimeoutFailure());
-    }
-  }
-
-  @override
-  Future<Result<String>> exportPortfolio({
-    required PortfolioSnapshot snapshot,
-    required ExportFormat format,
-  }) async {
-    try {
-      final fileName = await _fileService.exportAndShare(
-        snapshot: snapshot,
-        format: format,
-      );
-      return Success(fileName);
-    } on ExportDismissed {
-      return const Err(ImportParseFailure(message: "Exportação cancelada."));
-    } catch (_) {
-      return const Err(
-        ImportParseFailure(
-          message:
-              'Não foi possível gerar ou compartilhar o arquivo exportado.',
-        ),
-      );
+    } finally {
+      request.dispose();
     }
   }
 }

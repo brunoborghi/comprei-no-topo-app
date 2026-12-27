@@ -1,31 +1,33 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
-import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
-
 import 'package:bloc_test/bloc_test.dart';
+import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
-import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../support/transfer_fixture.dart';
 
 class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
@@ -362,6 +364,8 @@ void main() {
           when(() => import.stream).thenAnswer((_) => const Stream.empty());
           when(() => import.close()).thenAnswer((_) async {});
           var tries = 0;
+          getIt.registerFactory<FileExportBloc>(testFileExportBloc);
+          addTearDown(() => getIt.unregister<FileExportBloc>());
           getIt.registerFactory<SmartImportBloc>(() {
             if (++tries == 1) throw StateError('synthetic startup failure');
             return import;

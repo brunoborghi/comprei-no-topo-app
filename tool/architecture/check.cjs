@@ -242,6 +242,14 @@ function checkUi(file, contents) {
   if (file.startsWith('lib/features/portfolio/'))
     assert.doesNotMatch(code,/\bFirebaseFirestore\b/,file+' usa o SDK no livro financeiro');
   if (!/^lib\/features\/[^/]+\/presentation\//.test(file) && !file.startsWith('lib/shared/portfolio/')) return;
+  if (file.startsWith('lib/features/ai_import_export/presentation/')) {
+    assert.doesNotMatch(code, /package:(?:file_picker|share_plus)\/|\b(?:FilePicker|SharePlus|PlatformFile|XFile|readAsBytes|readAsByteStream|saveFile|pickFiles)\b/,
+      file+' deve deixar o acesso aos arquivos no adaptador');
+    if (/\/(?:widgets|pages)\//.test(file)) {
+      assert.doesNotMatch(code, /\b(?:TransferFiles|ExportEncoder|AiImportExportRepository|LocalFileParserAndExporter|parseLocalFile|analyzeImportWithAi|exportPortfolio)\b/,
+        file+' deve solicitar importação, IA e exportação por eventos');
+    }
+  }
   if (file.startsWith('lib/features/risk_cerrado/presentation/')) {
     assert.doesNotMatch(code,/\b(?:RiskCerradoCubit|RemoteCerradoNotes)\b|\bString\s+notesStatus\b/,
       file+' deve usar estados tipados e o BLoC de Risco');
@@ -272,6 +280,11 @@ function checkUi(file, contents) {
   assert.doesNotMatch(code,/\bGoogleFonts\s*\./,file+' deve usar a tipografia do tema');
   assert.doesNotMatch(code,/\bColor\s*\(\s*0x[0-9a-f]+/i,file+' deve usar a paleta do tema');
 }
+const transferView='lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
+for (const sample of ["import 'package:file_picker/file_picker.dart';", "import 'package:share_plus/share_plus.dart';", 'FilePicker.pickFiles()', 'SharePlus.instance', 'file.readAsBytes()', 'file.readAsByteStream()', 'files.saveFile()', 'getIt<TransferFiles>()', 'getIt<ExportEncoder>()', 'repo.parseLocalFile()', 'repo.analyzeImportWithAi()', 'repo.exportPortfolio()']) {
+  assert.throws(()=>checkUi(transferView,sample));
+}
+checkUi(transferView,'bloc.add(const FileExportCancelled());');
 const riskView='lib/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 for (const sample of ['class RiskCerradoCubit {}', 'final String notesStatus;', 'repo.readLocalNotes()', 'repo.readConfirmed(owner)', 'repo.saveNotes()', 'cubit.saveDraft(notes)', 'computeCerradoContribution()', 'mergeCerradoNotes()', 'class RemoteCerradoNotes {}']) {
   assert.throws(()=>checkUi(riskView,sample));

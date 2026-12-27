@@ -1,16 +1,19 @@
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
-
 import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/transfer_files.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/usecases/read_transfer_file.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
+import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -20,6 +23,14 @@ sealed class SmartImportEvent extends Equatable {
 
   @override
   List<Object?> get props => [];
+}
+
+final class SmartImportPickRequested extends SmartImportEvent {
+  const SmartImportPickRequested(this.ownerId, this.snapshot);
+  final String ownerId;
+  final PortfolioSnapshot snapshot;
+  @override
+  List<Object?> get props => [ownerId, snapshot];
 }
 
 final class SmartImportFileSelected extends SmartImportEvent {
@@ -106,6 +117,10 @@ final class SmartImportIdle extends SmartImportState {
   const SmartImportIdle();
 }
 
+final class SmartImportSelecting extends SmartImportState {
+  const SmartImportSelecting();
+}
+
 final class SmartImportReadingFile extends SmartImportState {
   const SmartImportReadingFile(this.fileName);
   final String fileName;
@@ -127,16 +142,17 @@ final class SmartImportAiFailed extends SmartImportState {
     required this.fileName,
     required this.fileType,
     required this.sheets,
-    required this.errorMessage,
+    required this.failure,
   });
 
   final String fileName;
   final String fileType;
   final List<ParsedSheetData> sheets;
-  final String errorMessage;
+  final Failure failure;
+  String get errorMessage => failure.message;
 
   @override
-  List<Object?> get props => [fileName, fileType, sheets, errorMessage];
+  List<Object?> get props => [fileName, fileType, sheets, failure];
 }
 
 final class SmartImportReviewingProposal extends SmartImportState {
@@ -209,12 +225,15 @@ final class SmartImportCompleted extends SmartImportState {
 }
 
 final class SmartImportError extends SmartImportState {
-  const SmartImportError(this.message, {this.refresh = false});
+  SmartImportError(String message, {this.refresh = false})
+    : failure = ValidationFailure(message: message);
+  const SmartImportError.fromFailure(this.failure, {this.refresh = false});
   final bool refresh;
-  final String message;
+  final Failure failure;
+  String get message => failure.message;
 
   @override
-  List<Object?> get props => [message, refresh];
+  List<Object?> get props => [failure, refresh];
 }
 
 @injectable
@@ -224,11 +243,13 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     this._deduplicationService,
     this._recordTransactionUseCase,
     this._portfolioRepository,
-    this._commands, [
+    this._commands,
+    this._files, [
     this._presetRegistry = const ImportPresetRegistry(),
   ]) : super(const SmartImportIdle()) {
+    on<SmartImportPickRequested>(_pick);
     on<SmartImportFileSelected>(_onFileSelected, transformer: restartable());
-    on<SmartImportRetryAiRequested>(_onRetryAi, transformer: droppable());
+    on<SmartImportRetryAiRequested>(_onRetryAi);
     on<SmartImportFallbackLocalRequested>(_onFallbackLocal);
     on<SmartImportRowUpdated>(_onRowUpdated);
     on<SmartImportCommitRequested>(_onCommit, transformer: droppable());
@@ -239,7 +260,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     });
     on<SmartImportReset>((_, emit) {
       if (state is SmartImportApplyingBatch) return;
-      _generation++;
+      _invalidate();
       emit(const SmartImportIdle());
     });
   }
@@ -252,6 +273,8 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   final PortfolioRepository _portfolioRepository;
   final ImportPresetRegistry _presetRegistry;
   final PortfolioCommandCoordinator _commands;
+  final TransferFiles _files;
+  static const _read = ReadTransferFile();
 
   bool _stopping = false;
   String _fileId = '';
@@ -295,13 +318,85 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
   }
 
   int _generation = 0;
+  CancellationSignal? _pending;
+  void _invalidate() {
+    _generation++;
+    _pending?.cancel();
+    _pending = null;
+    _fileId = '';
+    _owner = null;
+    _revision = null;
+    _checkpoint = null;
+  }
+
+  @override
+  Future<void> close() {
+    _invalidate();
+    return super.close();
+  }
+
+  Future<void> _pick(
+    SmartImportPickRequested event,
+    Emitter<SmartImportState> emit,
+  ) async {
+    if (isClosed || state is! SmartImportIdle) return;
+    _invalidate();
+    final signal = _pending = CancellationSignal();
+    bool active() => !isClosed && !emit.isDone && !signal.cancelled;
+    emit(const SmartImportSelecting());
+    final picked = await _files.select();
+    if (!active()) return;
+    final source = picked.dataOrNull;
+    if (source == null) {
+      final error = picked.failureOrNull;
+      emit(
+        error == null
+            ? const SmartImportIdle()
+            : SmartImportError.fromFailure(error),
+      );
+      return;
+    }
+    emit(SmartImportReadingFile(source.name));
+    final result = await _read(source, signal);
+    if (!active()) return;
+    final bytes = result.dataOrNull;
+    if (bytes == null) {
+      final error = result.failureOrNull;
+      emit(
+        error == null
+            ? const SmartImportIdle()
+            : SmartImportError.fromFailure(error),
+      );
+      return;
+    }
+    await _prepare(
+      SmartImportFileSelected(
+        fileName: source.name,
+        bytes: bytes,
+        ownerId: event.ownerId,
+        existingSnapshot: event.snapshot,
+      ),
+      emit,
+    );
+  }
+
   Future<void> _onFileSelected(
     SmartImportFileSelected event,
     Emitter<SmartImportState> emit,
   ) async {
     if (state is SmartImportApplyingBatch) return;
-    final version = ++_generation;
+    if (isClosed) return;
+    _invalidate();
+    _pending = CancellationSignal();
     emit(SmartImportReadingFile(event.fileName));
+    await _prepare(event, emit);
+  }
+
+  Future<void> _prepare(
+    SmartImportFileSelected event,
+    Emitter<SmartImportState> emit,
+  ) async {
+    final version = _generation;
 
     final epoch = event.existingSnapshot.importEpoch;
     final hash = sha256.convert(event.bytes).toString();
@@ -314,6 +409,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         final progress = await _portfolioRepository.importProgress(
           event.ownerId!,
           _fileId,
+          cancellation: _pending,
         );
         if (emit.isDone || version != _generation) {
           return;
@@ -340,8 +436,10 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
       } catch (_) {
         if (!emit.isDone && version == _generation) {
           emit(
-            const SmartImportError(
-              'Não foi possível consultar a importação. Nenhum lote enviado.',
+            const SmartImportError.fromFailure(
+              NetworkFailure(
+                message: 'Não foi possível consultar a importação. Nenhum lote enviado.',
+              ),
             ),
           );
         }
@@ -425,7 +523,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         );
       },
       onFailure: (failure) async {
-        emit(SmartImportError(failure.message));
+        emit(SmartImportError.fromFailure(failure));
       },
     );
   }
@@ -435,7 +533,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     Emitter<SmartImportState> emit,
   ) async {
     final current = state;
-    if (current is! SmartImportAiFailed) return;
+    if (isClosed || current is! SmartImportAiFailed) return;
 
     await _analyzeExternalSheetsWithAi(
       fileName: current.fileName,
@@ -555,6 +653,10 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     }
     final ignoredCount = current.rows.length - toApply.length;
 
+    if (_owner != null && _owner != event.ownerId) {
+      emit(SmartImportError('A conta mudou. Selecione o arquivo novamente.'));
+      return;
+    }
     if (event.isAuthenticated && event.ownerId != 'guest') {
       final prior = current.checkpoint;
       final offset = prior?.processed ?? 0;
@@ -566,7 +668,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           (prior != null && prior.total != total) ||
           total > 100000) {
         emit(
-          const SmartImportError(
+          SmartImportError(
             'Arquivo, conta ou revisão incompatível. Atualize a carteira e selecione o arquivo novamente.',
           ),
         );
@@ -630,6 +732,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           ),
         );
 
+        if (emit.isDone || isClosed) return;
         String? chunkError;
         res.fold(
           onSuccess: (outcome) {
@@ -666,7 +769,18 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     var workingSnapshot = event.currentSnapshot;
     var imported = 0;
 
+    _stopping = false;
     for (final row in toApply) {
+      if (isClosed || emit.isDone) return;
+      if (_stopping) {
+        emit(
+          SmartImportError(
+            'Envio interrompido. $imported registros confirmados. Confira o extrato antes de reenviar.',
+            refresh: true,
+          ),
+        );
+        return;
+      }
       if (!row.type.isCorporateEvent && row.totalBrl <= 0) {
         emit(
           SmartImportError(
@@ -696,6 +810,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           yieldCurve: row.yieldCurve,
         ),
       );
+      if (isClosed || emit.isDone) return;
       String? error;
       res.fold(
         onSuccess: (outcome) {
@@ -733,6 +848,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     emit(SmartImportAnalyzingWithAi(fileName));
 
     final aiResult = await _repository.analyzeImportWithAi(
+      cancellation: _pending,
       fileName: fileName,
       fileType: fileType,
       sheets: sheets,
@@ -763,7 +879,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
             fileName: fileName,
             fileType: fileType,
             sheets: sheets,
-            errorMessage: failure.message,
+            failure: failure,
           ),
         );
       },

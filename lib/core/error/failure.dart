@@ -71,3 +71,7 @@ final class PermissionFailure extends Failure {
 final class ConflictFailure extends Failure {
   const ConflictFailure({required super.message, super.code});
 }
+
+final class FileFailure extends Failure {
+  const FileFailure({required super.message, super.code});
+}

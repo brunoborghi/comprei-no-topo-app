@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/network/cancellable_request.dart';
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 
@@ -71,7 +73,11 @@ abstract interface class PortfolioApiDataSource {
     String owner,
     int revision,
   );
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id);
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  });
   Future<PortfolioImportApiResponse> importTransactions(
     List<PortfolioTransactionEntity> transactions,
     String ownerId,
@@ -367,16 +373,23 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       Options(extra: {'expectedOwnerId': owner, 'skipAutomaticRetry': true});
 
   @override
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id) async =>
-      (await _readManifest(ownerId, id))?.progress;
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  }) async =>
+      (await _readManifest(ownerId, id, cancellation: cancellation))?.progress;
 
   Future<({ImportCheckpoint progress, List<dynamic> batches})?> _readManifest(
     String ownerId,
-    String id,
-  ) async {
+    String id, {
+    CancellationSignal? cancellation,
+  }) async {
+    final request = CancellableRequest(cancellation);
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/api/v1/portfolio/imports/$id',
+        cancelToken: request.token,
         options: _importOptions(ownerId),
       );
       final data = response.data!;
@@ -405,6 +418,8 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         return null;
       }
       rethrow;
+    } finally {
+      request.dispose();
     }
   }
 

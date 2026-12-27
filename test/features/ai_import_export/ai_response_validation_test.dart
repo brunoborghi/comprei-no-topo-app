@@ -283,10 +283,12 @@ void main() {
             isAsset ? bloc.state.assetAnalysis : bloc.state.briefing,
             isNull,
           );
-          expect(
-            isAsset ? bloc.state.assetError : bloc.state.briefingError,
-            contains('inválida'),
-          );
+          final failure = isAsset
+              ? bloc.state.assetError
+              : bloc.state.briefingError;
+          expect(failure, isA<ServerFailure>());
+          expect(failure?.code, 'AI_INVALID_RESPONSE');
+          expect(failure?.message, contains('inválida'));
         } else {
           expect(
             isAsset

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -59,7 +60,11 @@ abstract interface class PortfolioRepository {
 
   /// Imports a batch of transactions via `POST /api/v1/portfolio/import`
   /// with server-side deduplication and position consolidation.
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id);
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  });
   Future<Result<PortfolioBatchImportResultEntity>> importTransactionsBatch({
     required ImportWindow window,
     required String ownerId,

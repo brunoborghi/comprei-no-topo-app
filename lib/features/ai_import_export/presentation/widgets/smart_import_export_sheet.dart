@@ -1,39 +1,38 @@
-import 'dart:convert';
-
-import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
-import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
-
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
-
-import 'transfer_examples.dart';
-
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
+import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'transfer_examples.dart';
+
 /// Central de Importação Inteligente (JSON/CSV/XLSX com revisão Novo/Duplicado/Conflito)
 /// e Exportação Multi-Formato (XLSX 5 abas, CSV PT-BR, Backup JSON).
 class SmartImportExportSheet extends StatelessWidget {
-  const SmartImportExportSheet({super.key, this.importFactory});
+  const SmartImportExportSheet({
+    super.key,
+    this.importFactory,
+    this.exportFactory,
+  });
+  final FileExportBloc Function()? exportFactory;
 
   final SmartImportBloc Function()? importFactory;
 
@@ -92,13 +91,17 @@ class SmartImportExportSheet extends StatelessWidget {
     return DefaultTabController(
       key: ValueKey(account),
       length: 2,
-      child: _TransferPanel(factory: importFactory),
+      child: _TransferPanel(
+        factory: importFactory,
+        exportFactory: exportFactory,
+      ),
     );
   }
 }
 
 class _TransferPanel extends StatefulWidget {
-  const _TransferPanel({required this.factory});
+  const _TransferPanel({required this.factory, required this.exportFactory});
+  final FileExportBloc Function()? exportFactory;
   final SmartImportBloc Function()? factory;
   @override
   State<_TransferPanel> createState() => _TransferPanelState();
@@ -106,12 +109,13 @@ class _TransferPanel extends StatefulWidget {
 
 class _TransferPanelState extends State<_TransferPanel> {
   SmartImportBloc? _owned;
-  bool _exporting = false;
-  bool _picking = false;
+  late final FileExportBloc _exports;
+  bool _ended = false;
 
   @override
   void initState() {
     super.initState();
+    _exports = widget.exportFactory?.call() ?? getIt<FileExportBloc>();
     _initialize();
   }
 
@@ -124,9 +128,16 @@ class _TransferPanelState extends State<_TransferPanel> {
     }
   }
 
+  void _end() {
+    if (_ended) return;
+    _ended = true;
+    _owned?.close();
+    _exports.close();
+  }
+
   @override
   void dispose() {
-    _owned?.close();
+    _end();
     super.dispose();
   }
 
@@ -136,63 +147,73 @@ class _TransferPanelState extends State<_TransferPanel> {
     final bloc = widget.factory == null
         ? context.read<SmartImportBloc>()
         : _owned;
-    return Column(
-      children: [
-        _TransferProgress(bloc: bloc, exporting: _exporting, picking: _picking),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
-          child: Row(
+    return BlocProvider.value(
+      value: _exports,
+      child: BlocListener<PortfolioFeed, PortfolioView>(
+        listenWhen: (before, after) =>
+            before.ownerId != after.ownerId ||
+            before.isAuthenticated != after.isAuthenticated,
+        listener: (_, _) => _end(),
+        child: PopScope(
+          onPopInvokedWithResult: (popped, _) {
+            if (popped) _end();
+          },
+          child: Column(
             children: [
+              _TransferProgress(bloc: bloc),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Arquivos da carteira',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      autofocus: true,
+                      tooltip: 'Fechar',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 18,
+                        color: context.cnt.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ListenableBuilder(
+                listenable: tabs,
+                builder: (context, _) => CntUnderlineTabs<int>.labels(
+                  expand: true,
+                  items: const [
+                    (id: 0, label: 'Importar'),
+                    (id: 1, label: 'Exportar'),
+                  ],
+                  selected: tabs.index,
+                  onChanged: tabs.animateTo,
+                ),
+              ),
               Expanded(
-                child: Text(
-                  'Arquivos da carteira',
-                  style: Theme.of(context).textTheme.titleMedium,
+                child: TabBarView(
+                  children: [
+                    if (bloc != null)
+                      BlocProvider.value(
+                        value: bloc,
+                        child: const _SmartImportTab(),
+                      )
+                    else
+                      _failure(context),
+                    const _MultiFormatExportTab(),
+                  ],
                 ),
               ),
-              IconButton(
-                autofocus: true,
-                tooltip: 'Fechar',
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: Icon(
-                  LucideIcons.x,
-                  size: 18,
-                  color: context.cnt.textSecondary,
-                ),
-              ),
             ],
           ),
         ),
-        ListenableBuilder(
-          listenable: tabs,
-          builder: (context, _) => CntUnderlineTabs<int>.labels(
-            expand: true,
-            items: const [
-              (id: 0, label: 'Importar'),
-              (id: 1, label: 'Exportar'),
-            ],
-            selected: tabs.index,
-            onChanged: tabs.animateTo,
-          ),
-        ),
-        Expanded(
-          child: TabBarView(
-            children: [
-              if (bloc != null)
-                BlocProvider.value(
-                  value: bloc,
-                  child: _SmartImportTab(
-                    onPicking: (busy) => setState(() => _picking = busy),
-                  ),
-                )
-              else
-                _failure(context),
-              _MultiFormatExportTab(
-                onBusy: (busy) => setState(() => _exporting = busy),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -220,16 +241,11 @@ class _TransferPanelState extends State<_TransferPanel> {
 }
 
 class _TransferProgress extends StatelessWidget {
-  const _TransferProgress({
-    required this.bloc,
-    required this.exporting,
-    required this.picking,
-  });
+  const _TransferProgress({required this.bloc});
   final SmartImportBloc? bloc;
-  final bool exporting, picking;
-
   @override
   Widget build(BuildContext context) {
+    final exporting = context.select<FileExportBloc, bool>((b) => b.state.busy);
     final tabs = DefaultTabController.of(context);
     final reading = context.select<PortfolioFeed, bool>(
       (b) => b.state.readInProgress,
@@ -246,7 +262,7 @@ class _TransferProgress extends StatelessWidget {
                 : null,
           );
         }
-        if (tabs.index == 0 && picking) {
+        if (tabs.index == 0 && state is SmartImportSelecting) {
           return const CntTopProgress(label: 'Abrindo arquivo');
         }
         if (exporting) {
@@ -272,9 +288,7 @@ class _TransferProgress extends StatelessWidget {
 }
 
 class _SmartImportTab extends StatefulWidget {
-  const _SmartImportTab({required this.onPicking});
-  final ValueChanged<bool> onPicking;
-
+  const _SmartImportTab();
   @override
   State<_SmartImportTab> createState() => _SmartImportTabState();
 }
@@ -282,66 +296,15 @@ class _SmartImportTab extends StatefulWidget {
 class _SmartImportTabState extends State<_SmartImportTab>
     with AutomaticKeepAliveClientMixin {
   bool _sample = false;
-  bool _picking = false;
-  String? _pickerError;
   @override
   bool get wantKeepAlive => true;
 
-  Future<void> _pickFile(BuildContext context) async {
-    if (_picking) return;
-    widget.onPicking(true);
-    final portfolio = context.read<PortfolioFeed>();
-    final origin = portfolio.state.ownerId;
-    final authenticated = portfolio.state.isAuthenticated;
-    setState(() {
-      _sample = false;
-      _picking = true;
-      _pickerError = null;
-    });
-    try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['xlsx', 'csv', 'json'],
-      );
-      if (files.isEmpty || !mounted || portfolio.state.ownerId != origin) {
-        return;
-      }
-      final file = files.first;
-      final bytes = await file.readAsBytes();
-      if (!context.mounted ||
-          portfolio.state.ownerId != origin ||
-          portfolio.state.isAuthenticated != authenticated) {
-        return;
-      }
-      if (bytes.isEmpty) {
-        setState(
-          () => _pickerError = 'O arquivo está vazio. Selecione outro arquivo.',
-        );
-        return;
-      }
-
-      final snapshot = context.read<PortfolioFeed>().state.snapshot;
-      context.read<SmartImportBloc>().add(
-        SmartImportFileSelected(
-          ownerId: context.read<PortfolioFeed>().state.ownerId,
-          fileName: file.name,
-          bytes: bytes,
-          existingSnapshot: snapshot,
-        ),
-      );
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _pickerError =
-              'Não foi possível abrir o arquivo. Nenhum arquivo foi enviado.',
-        );
-      }
-    } finally {
-      if (mounted) {
-        widget.onPicking(false);
-        setState(() => _picking = false);
-      }
-    }
+  void _pickFile(BuildContext context) {
+    final origin = context.read<PortfolioFeed>().state;
+    _sample = false;
+    context.read<SmartImportBloc>().add(
+      SmartImportPickRequested(origin.ownerId, origin.snapshot),
+    );
   }
 
   @override
@@ -358,7 +321,15 @@ class _SmartImportTabState extends State<_SmartImportTab>
         }
       },
       builder: (context, state) {
+        Widget cancel() => TextButton(
+          onPressed: () =>
+              context.read<SmartImportBloc>().add(const SmartImportReset()),
+          child: const Text('Cancelar importação'),
+        );
         final content = switch (state) {
+          SmartImportSelecting() => Column(
+            children: [const Text('Abrindo seletor…'), cancel()],
+          ),
           SmartImportIdle() => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -387,26 +358,11 @@ class _SmartImportTabState extends State<_SmartImportTab>
                     'Backups nativos e layouts reconhecidos são lidos localmente. Nos demais, a IA recebe até 40 cabeçalhos e a contagem de linhas de até 8 abas. Os valores ficam no dispositivo.',
                     textAlign: TextAlign.center,
                   ),
-                  if (_pickerError != null)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _pickerError!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: semantic.negative),
-                      ),
-                    ),
                   const SizedBox(height: 20),
                   FilledButton.icon(
-                    onPressed: _picking ? null : () => _pickFile(context),
+                    onPressed: () => _pickFile(context),
                     icon: const Icon(LucideIcons.folderOpen),
-                    label: Text(
-                      _picking
-                          ? 'Abrindo seletor…'
-                          : _pickerError == null
-                          ? 'Selecionar arquivo'
-                          : 'Tentar novamente',
-                    ),
+                    label: const Text('Selecionar arquivo'),
                   ),
                   if (TransferExamples.enabled) ...[
                     const SizedBox(height: 12),
@@ -416,19 +372,16 @@ class _SmartImportTabState extends State<_SmartImportTab>
                       children: [
                         for (final name in TransferExamples.names)
                           TextButton(
-                            onPressed: _picking
-                                ? null
-                                : () {
-                                    _sample = true;
-                                    context.read<SmartImportBloc>().add(
-                                      SmartImportFileSelected(
-                                        fileName: name,
-                                        bytes: TransferExamples.bytes(name),
-                                        existingSnapshot:
-                                            const PortfolioSnapshot(),
-                                      ),
-                                    );
-                                  },
+                            onPressed: () {
+                              _sample = true;
+                              context.read<SmartImportBloc>().add(
+                                SmartImportFileSelected(
+                                  fileName: name,
+                                  bytes: TransferExamples.bytes(name),
+                                  existingSnapshot: const PortfolioSnapshot(),
+                                ),
+                              );
+                            },
                             child: Text(name),
                           ),
                       ],
@@ -452,6 +405,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                         : 'Mapeando colunas de $fileName com IA...',
                   ),
                 ),
+                cancel(),
                 const SizedBox(height: 14),
                 for (var index = 0; index < 3; index++) ...[
                   const ImportReviewRow(),
@@ -483,6 +437,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                     runSpacing: 8,
                     alignment: WrapAlignment.center,
                     children: [
+                      cancel(),
                       OutlinedButton.icon(
                         onPressed: () {
                           final snap = context
@@ -735,9 +690,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
 }
 
 class _MultiFormatExportTab extends StatefulWidget {
-  const _MultiFormatExportTab({required this.onBusy});
-  final ValueChanged<bool> onBusy;
-
+  const _MultiFormatExportTab();
   @override
   State<_MultiFormatExportTab> createState() => _MultiFormatExportTabState();
 }
@@ -746,62 +699,24 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  ExportFormat? _exporting;
-  bool _error = false;
-  ExportFormat? _lastFormat;
-  String? _statusMessage;
-  Future<void> _export(ExportFormat format) async {
-    if (_exporting != null) return;
-    final portfolio = context.read<PortfolioFeed>().state;
-    if (portfolio.readInProgress || portfolio.readFailed) return;
-    setState(() {
-      _exporting = format;
-      _lastFormat = format;
-      _statusMessage = null;
-      _error = false;
-    });
-    widget.onBusy(true);
-    try {
-      final result = await getIt<AiImportExportRepository>().exportPortfolio(
-        snapshot: TransferExamples.enabled
-            ? TransferExamples.snapshot
-            : portfolio.snapshot,
-        format: format,
-      );
-      if (!mounted) return;
-      setState(() {
-        _statusMessage = result.fold(
-          onSuccess: (name) =>
-              'Arquivo preparado: $name. Confira os downloads ou o destino escolhido.',
-          onFailure: (failure) {
-            _error = failure.message != 'Exportação cancelada.';
-            return failure.message;
-          },
-        );
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = true;
-          _statusMessage = 'Falha ao preparar o arquivo. Tente novamente.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        widget.onBusy(false);
-        setState(() => _exporting = null);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final semantic = context.semanticColors;
-
     final portfolio = context.watch<PortfolioFeed>().state;
+    final bloc = context.watch<FileExportBloc>();
+    final export = bloc.state;
     final disabled =
-        _exporting != null || portfolio.readInProgress || portfolio.readFailed;
+        export.busy || portfolio.readInProgress || portfolio.readFailed;
+    final message = switch (export.status) {
+      FileExportStatus.failed => export.failure?.message,
+      FileExportStatus.cancelled => 'Exportação cancelada.',
+      FileExportStatus.delivered =>
+        'Arquivo preparado. Confira ${export.name} no destino escolhido.',
+      FileExportStatus.unconfirmed =>
+        'Arquivo preparado. Confira os downloads ou o destino escolhido.',
+      _ => null,
+    };
 
     final descriptions = <ExportFormat, String>{
       ExportFormat.xlsxMultiSheet:
@@ -845,20 +760,37 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
                 Text(descriptions[format]!, style: context.cntText.label),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: disabled ? null : () => _export(format),
+                  onPressed: disabled
+                      ? null
+                      : () => bloc.add(
+                          PortfolioFileRequested(
+                            TransferExamples.enabled
+                                ? TransferExamples.snapshot
+                                : portfolio.snapshot,
+                            format,
+                          ),
+                        ),
                   icon: const Icon(LucideIcons.download, size: 16),
                   label: Text(
-                    _exporting == format ? 'Preparando…' : 'Exportar',
+                    export.busy && export.format == format
+                        ? 'Preparando…'
+                        : 'Exportar',
                   ),
                 ),
-                if (_lastFormat == format && _statusMessage != null) ...[
+                if (export.format == format &&
+                    export.status == FileExportStatus.preparing)
+                  TextButton(
+                    onPressed: () => bloc.add(const FileExportCancelled()),
+                    child: const Text('Cancelar exportação'),
+                  ),
+                if (export.format == format && message != null) ...[
                   const SizedBox(height: 10),
                   Semantics(
                     liveRegion: true,
                     child: Text(
-                      _statusMessage!,
+                      message,
                       style: context.cntText.labelSemiBold.copyWith(
-                        color: _error
+                        color: export.status == FileExportStatus.failed
                             ? semantic.negative
                             : semantic.textPrimary,
                       ),
@@ -872,9 +804,36 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
         ],
 
         const SizedBox(height: 16),
-        if (!TransferExamples.enabled && _exporting == null)
-          PortfolioResetDangerCard(
-            key: ValueKey(context.watch<PortfolioFeed>().state.ownerId),
+        if (!TransferExamples.enabled &&
+            (!export.busy || export.format == null))
+          BlocListener<FileExportBloc, FileExportState>(
+            listenWhen: (_, next) => next.format == null && !next.busy,
+            listener: (context, state) {
+              final (text, type) = switch (state.status) {
+                FileExportStatus.cancelled => (
+                  'Salvamento cancelado',
+                  CntNoticeType.info,
+                ),
+                FileExportStatus.failed => (
+                  state.failure!.message,
+                  CntNoticeType.error,
+                ),
+                FileExportStatus.delivered => (
+                  'Backup preparado. Confira o destino escolhido.',
+                  CntNoticeType.success,
+                ),
+                _ => (
+                  'Backup preparado. Confira os downloads.',
+                  CntNoticeType.info,
+                ),
+              };
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(cntSnackBar(text, type: type));
+            },
+            child: PortfolioResetDangerCard(
+              key: ValueKey(portfolio.ownerId),
+              savingBackup: export.busy,
+            ),
           ),
       ],
     );
@@ -883,7 +842,8 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
 
 /// Seção segura para limpar toda a carteira e iniciar com dados reais (`POST /api/v1/portfolio/reset`).
 class PortfolioResetDangerCard extends StatefulWidget {
-  const PortfolioResetDangerCard({super.key});
+  const PortfolioResetDangerCard({super.key, this.savingBackup = false});
+  final bool savingBackup;
 
   @override
   State<PortfolioResetDangerCard> createState() =>
@@ -908,6 +868,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
     return BlocBuilder<PortfolioFeed, PortfolioView>(
       builder: (context, state) {
         final busy =
+            widget.savingBackup ||
             state.status == PortfolioLoadStatus.refreshing ||
             state.status == PortfolioLoadStatus.loading ||
             state.readInProgress ||
@@ -1030,7 +991,8 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                               ? () {
                                   recovery.reset(
                                     state,
-                                    confirmPhrase: _confirmController.text.trim(),
+                                    confirmPhrase: _confirmController.text
+                                        .trim(),
                                     preview: preview,
                                   );
                                   _confirmController.clear();
@@ -1062,37 +1024,15 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                   'Backup da última exclusão disponível nesta sessão. Salve antes de sair.',
                 ),
                 OutlinedButton.icon(
-                  onPressed: () async {
-                    try {
-                      final backup = recovery.backupFor(state);
-                      if (backup == null || backup.isEmpty) return;
-                      final uri = await FilePicker.saveFile(
-                        fileName:
-                            'backup-carteira-${DateTime.now().millisecondsSinceEpoch}.json',
-                        bytes: utf8.encode(backup),
-                        mimeType: 'application/json',
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          cntSnackBar(
-                            uri == null && !kIsWeb ? 'Salvamento cancelado' : 'Backup preparado. Confira o destino escolhido.',
-                            type: uri == null && !kIsWeb
-                                ? CntNoticeType.info
-                                : CntNoticeType.success,
-                          ),
-                        );
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          cntSnackBar(
-                            'Não foi possível salvar o backup. Tente novamente.',
-                            type: CntNoticeType.error,
-                          ),
-                        );
-                      }
-                    }
-                  },
+                  onPressed: widget.savingBackup
+                      ? null
+                      : () {
+                          final backup = recovery.backupFor(state);
+                          if (backup == null || backup.isEmpty) return;
+                          context.read<FileExportBloc>().add(
+                            ResetBackupRequested(backup),
+                          );
+                        },
                   icon: const Icon(LucideIcons.download, size: 16),
                   label: const Text('Salvar backup JSON'),
                 ),

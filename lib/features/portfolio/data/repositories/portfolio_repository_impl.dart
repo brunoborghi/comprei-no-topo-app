@@ -1,8 +1,9 @@
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
+import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -303,11 +304,19 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   }
 
   @override
-  Future<ImportCheckpoint?> importProgress(String ownerId, String id) async {
+  Future<ImportCheckpoint?> importProgress(
+    String ownerId,
+    String id, {
+    CancellationSignal? cancellation,
+  }) async {
     if (ownerId == 'guest') {
       throw StateError('Conta não confirmada');
     }
-    return _apiDataSource.importProgress(ownerId, id);
+    return _apiDataSource.importProgress(
+      ownerId,
+      id,
+      cancellation: cancellation,
+    );
   }
 
   @override

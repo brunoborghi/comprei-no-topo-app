@@ -39,10 +39,16 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart'
     as _i690;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/repositories/ai_import_export_repository_impl.dart'
     as _i80;
+import 'package:comprei_no_topo_app/features/ai_import_export/data/services/device_transfer_files.dart'
+    as _i652;
+import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_export_encoder.dart'
+    as _i298;
 import 'package:comprei_no_topo_app/features/ai_import_export/data/services/local_file_parser_and_exporter.dart'
     as _i233;
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/ai_import_export_repository.dart'
     as _i595;
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/repositories/transfer_files.dart'
+    as _i133;
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_deduplication_service.dart'
     as _i579;
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart'
@@ -51,6 +57,8 @@ import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/po
     as _i694;
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart'
     as _i278;
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/file_export_bloc.dart'
+    as _i215;
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart'
     as _i969;
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart'
@@ -239,6 +247,7 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i233.LocalFileParserAndExporter(gh<_i694.PortfolioExportService>()),
     );
+    gh.lazySingleton<_i133.TransferFiles>(() => _i652.DeviceTransferFiles());
     gh.lazySingleton<_i472.PortfolioDailyAttempts>(
       () => const _i325.DevicePortfolioDailyAttempts(),
     );
@@ -262,6 +271,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.provideDividendLedgerService(
         gh<_i58.DividendsAnalyticsService>(),
       ),
+    );
+    gh.lazySingleton<_i133.ExportEncoder>(
+      () => _i298.LocalExportEncoder(gh<_i233.LocalFileParserAndExporter>()),
     );
     gh.lazySingleton<_i1022.A11yCubit>(
       () => _i1022.A11yCubit(gh<_i510.DevicePreferences>()),
@@ -310,6 +322,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i327.AuthLocalDataSource>(
       () => _i327.AuthLocalDataSourceImpl(gh<_i510.DevicePreferences>()),
+    );
+    gh.factory<_i215.FileExportBloc>(
+      () => _i215.FileExportBloc(
+        gh<_i133.TransferFiles>(),
+        gh<_i133.ExportEncoder>(),
+      ),
     );
     gh.factory<_i1023.NewsFocusBloc>(
       () => _i1023.NewsFocusBloc(gh<_i277.LiveMarketRepository>()),
@@ -454,12 +472,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i512.LoadDividendEvents>(),
       ),
     );
-    gh.factory<_i817.ExploreCatalogBloc>(
-      () => _i817.ExploreCatalogBloc(
-        gh<_i93.QueryExploreCatalog>(),
-        gh<_i187.LoadExploreProfiles>(),
-      ),
-    );
     gh.factory<_i969.SmartImportBloc>(
       () => _i969.SmartImportBloc(
         gh<_i595.AiImportExportRepository>(),
@@ -467,7 +479,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i816.RecordTransactionUseCase>(),
         gh<_i15.PortfolioRepository>(),
         gh<_i472.PortfolioCommandCoordinator>(),
+        gh<_i133.TransferFiles>(),
         gh<_i633.ImportPresetRegistry>(),
+      ),
+    );
+    gh.factory<_i817.ExploreCatalogBloc>(
+      () => _i817.ExploreCatalogBloc(
+        gh<_i93.QueryExploreCatalog>(),
+        gh<_i187.LoadExploreProfiles>(),
       ),
     );
     gh.lazySingleton<_i281.CompareSecurities>(
