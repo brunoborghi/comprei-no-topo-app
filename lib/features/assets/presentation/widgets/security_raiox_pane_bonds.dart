@@ -84,8 +84,8 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 4),
           Text(
             asset.observedReturn == null
-                ? 'Indisponível'
-                : AppFormatters.percent(asset.observedReturn!),
+                ? 'Indisponível${_returnNote(asset)}'
+                : '${AppFormatters.percent(asset.observedReturn!)}${_returnNote(asset)}',
             key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
@@ -234,8 +234,8 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 4),
           Text(
             asset.observedReturn == null
-                ? 'Indisponível'
-                : AppFormatters.percent(asset.observedReturn!),
+                ? 'Indisponível${_returnNote(asset)}'
+                : '${AppFormatters.percent(asset.observedReturn!)}${_returnNote(asset)}',
             key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,

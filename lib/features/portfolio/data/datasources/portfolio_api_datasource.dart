@@ -18,6 +18,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/asset_dis
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
@@ -705,29 +706,46 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       coverage is Map && coverage['status'] == 'current' ? report : null,
     );
     final perSymbol = <String, double?>{};
-    if (report != null) {
+    // The per-instrument summary is the only source once the API publishes it.
+    // The observed series may still carry a cumulative rate the summary blocks.
+    final summaries = <String, InstrumentReturn>{
+      for (final item
+          in report?.instrumentReturns ?? const <InstrumentReturn>[])
+        item.key: item,
+    };
+    if (report != null && summaries.isEmpty) {
       for (final instrument in report.instruments) {
         final key = instrument.key;
         final point = instrument.latestAt(report.through);
         if (key != null && point != null) perSymbol[key] = point.linkedPct;
       }
     }
+    Map<String, dynamic> withReturn(Map<String, dynamic> item) {
+      if (report == null) return item;
+      if (summaries.isEmpty) {
+        return {
+          ...item,
+          'profitabilityMethod': 'modified_dietz_monthly',
+          'profitabilityPct': perSymbol[item['ticker']],
+        };
+      }
+      final summary =
+          summaries[(item['ticker'] ?? '').toString().trim().toUpperCase()];
+      return {
+        ...item,
+        'profitabilityMethod': 'management_instrument',
+        'profitabilityPct': summary?.linkedPct,
+        'profitabilityQuality': summary?.linkedQuality,
+        'profitabilityBlocker': summary?.blocker,
+      };
+    }
+
     final assets = <PortfolioAssetEntity>[];
     if (rawAssets is List) {
       for (final item in rawAssets) {
         if (item is Map<String, dynamic>) {
           assets.add(
-            _parseAsset(
-              report != null
-                  ? {
-                      ...item,
-                      'profitabilityMethod': 'modified_dietz_monthly',
-                      'profitabilityPct': perSymbol[item['ticker']],
-                    }
-                  : item,
-              ownerId,
-              costs[item['ticker']],
-            ),
+            _parseAsset(withReturn(item), ownerId, costs[item['ticker']]),
           );
         }
       }
@@ -1080,6 +1098,8 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       totalDividendsBrl: _toNullableDouble(m['totalDividendsBrl']),
       pricing: (m['pricing'] as Map?)?.cast<String, dynamic>(),
       profitabilityMethod: m['profitabilityMethod']?.toString(),
+      profitabilityQuality: m['profitabilityQuality']?.toString(),
+      profitabilityBlocker: m['profitabilityBlocker']?.toString(),
       createdAt: _parseDate(m['createdAt']),
       updatedAt: _parseDate(m['updatedAt']),
     );
