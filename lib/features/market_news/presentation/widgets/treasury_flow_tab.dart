@@ -504,7 +504,7 @@ class _TreasuryBondRow extends StatelessWidget {
     final action = illustrative
         ? null
         : TextButton(
-            onPressed: () => QuickComposerSheet.show(
+            onPressed: () => MarketActions.of(context).compose(
               context,
               initialTicker: bond.id.toUpperCase(),
               initialAssetClass: AssetClass.tesouro,

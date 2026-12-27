@@ -9,7 +9,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,7 +80,7 @@ void main() {
             ],
             child: MaterialApp(
               theme: dark ? CntTheme.dark() : CntTheme.light(),
-              home: const Scaffold(body: PortfolioOverviewPage()),
+              home: const Scaffold(body: AppPortfolioOverview()),
             ),
           ),
         );

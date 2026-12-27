@@ -22,7 +22,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -281,7 +281,7 @@ void main() {
               data: MediaQueryData(size: size),
               child: MaterialApp(
                 theme: CntTheme.dark(),
-                home: const Scaffold(body: PortfolioOverviewPage()),
+                home: const Scaffold(body: AppPortfolioOverview()),
               ),
             ),
           ),
@@ -330,7 +330,7 @@ void main() {
           expect(find.textContaining(text), findsNothing);
         }
         final privacy = tester
-            .element(find.byType(PortfolioOverviewPage))
+            .element(find.byType(AppPortfolioOverview))
             .read<PrivacyCubit>();
         await privacy.setMasked(true);
         await tester.pumpAndSettle();

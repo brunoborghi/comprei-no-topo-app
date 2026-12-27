@@ -17,8 +17,8 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/security_val
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';

@@ -1,5 +1,5 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';

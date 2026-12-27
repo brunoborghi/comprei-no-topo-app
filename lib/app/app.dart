@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
@@ -275,7 +276,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                           builder: (_, owner) => AssetLogoScope(
                             logos: owner == null ? null : getIt<AssetLogos>(),
                             sessionKey: owner,
-                            child: AppPortfolioEntry(child: themed),
+                            child: AppPortfolioEntry(
+                              child: AppMarketActions(child: themed),
+                            ),
                           ),
                         ),
                       ),

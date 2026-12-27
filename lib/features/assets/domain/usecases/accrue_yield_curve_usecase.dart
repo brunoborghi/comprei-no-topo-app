@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 
 class AccrueYieldCurveUseCase {

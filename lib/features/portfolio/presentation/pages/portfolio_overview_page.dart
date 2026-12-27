@@ -9,9 +9,6 @@ import '../widgets/portfolio_return_comparison.dart';
 import '../widgets/allocation_goals_card.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import 'package:intl/intl.dart' show DateFormat;
@@ -45,7 +42,18 @@ enum _ChartHorizon {
 }
 
 class PortfolioOverviewPage extends StatefulWidget {
-  const PortfolioOverviewPage({super.key});
+  const PortfolioOverviewPage({
+    super.key,
+    required this.activeAlertTickersFor,
+    required this.marketPanel,
+  });
+
+  final List<String> Function(String ownerId) activeAlertTickersFor;
+  final Widget Function({
+    required PortfolioState state,
+    required bool pendingPortfolio,
+    required bool isWide,
+  }) marketPanel;
 
   @override
   State<PortfolioOverviewPage> createState() => _PortfolioOverviewPageState();
@@ -60,9 +68,6 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   Widget build(BuildContext context) {
     final inShell = context.findAncestorWidgetOfExactType<AppShell>() != null;
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
-    final allAlerts = context.select<PriceAlertsBloc, List<PriceAlertEntity>>(
-      (b) => b.state.alerts,
-    );
     final pulse = PortfolioQuotePulse(
       child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
@@ -259,7 +264,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   fire: state.snapshot.fire,
                   summary: summary,
                   dividends: state.snapshot.dividendsSummary,
-                  alerts: allAlerts,
+                  activeAlertTickers: widget.activeAlertTickersFor(state.ownerId),
                   isWide: !besideChart && scaledWidth >= 850,
                 );
                 final divider = Divider(
@@ -369,10 +374,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           embedded: true,
                         ),
                         divider,
-                        MarketIndicesAndNewsRow(
-                          key: ValueKey(('news', state.ownerId)),
+                        widget.marketPanel(
+                          state: state,
                           pendingPortfolio: summary == null,
-                          liveQuotes: state.liveQuotes,
                           isWide: isDesktop,
                         ),
                       ],
@@ -389,12 +393,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
 
     return ColoredBox(
       color: context.cnt.card,
-      child: getIt.isRegistered<MarketIntelligenceCubit>()
-          ? BlocProvider<MarketIntelligenceCubit>(
-              create: (_) => getIt<MarketIntelligenceCubit>()..loadAll(),
-              child: pulse,
-            )
-          : pulse,
+      child: pulse,
     );
   }
 }

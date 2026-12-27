@@ -1,0 +1,42 @@
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_indices_and_news_row.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+/// Connects the market panel to the current portfolio without sharing BLoCs
+/// between the two presentations.
+class AppPortfolioOverview extends StatelessWidget {
+  const AppPortfolioOverview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final alerts = context.select<PriceAlertsBloc, List<PriceAlertEntity>>(
+      (bloc) => bloc.state.alerts,
+    );
+    return PortfolioOverviewPage(
+      activeAlertTickersFor: (owner) => List.unmodifiable(
+        alerts
+            .where((alert) => alert.active && alert.ownerId == owner)
+            .map((alert) => alert.ticker),
+      ),
+      marketPanel:
+          ({required state, required pendingPortfolio, required isWide}) =>
+              MarketIndicesAndNewsRow(
+                key: ValueKey(('news', state.ownerId)),
+                pendingPortfolio: pendingPortfolio,
+                liveQuotes: state.liveQuotes,
+                portfolioTickers: state.snapshot.assets.map(
+                  (asset) => asset.ticker,
+                ),
+                isWide: isWide,
+                repository: getIt.isRegistered<LiveMarketRepository>()
+                    ? getIt<LiveMarketRepository>()
+                    : null,
+              ),
+    );
+  }
+}

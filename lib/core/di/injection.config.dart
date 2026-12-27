@@ -13,6 +13,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
 import 'package:comprei_no_topo_app/core/contracts/api_health.dart' as _i1065;
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart' as _i337;
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart'
+    as _i18;
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart'
     as _i532;
 import 'package:comprei_no_topo_app/core/di/register_module.dart' as _i919;
@@ -49,8 +51,6 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/
     as _i278;
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart'
     as _i969;
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart'
-    as _i701;
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart'
     as _i618;
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield_curve_usecase.dart'
@@ -105,8 +105,6 @@ import 'package:comprei_no_topo_app/features/market_news/domain/repositories/mac
     as _i494;
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart'
     as _i344;
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart'
-    as _i706;
 import 'package:comprei_no_topo_app/features/market_news/domain/services/technical_indicators_service.dart'
     as _i1067;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart'
@@ -129,6 +127,8 @@ import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfol
     as _i227;
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart'
     as _i15;
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart'
+    as _i771;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart'
     as _i472;
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart'
@@ -171,7 +171,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i974.FirebaseFirestore>(
       () => registerModule.provideFirestore(),
     );
-    gh.lazySingleton<_i701.CustomCurveEngine>(
+    gh.lazySingleton<_i771.CustomCurveEngine>(
       () => registerModule.provideCustomCurveEngine(),
     );
     gh.lazySingleton<_i618.SecurityValuationService>(
@@ -225,21 +225,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i618.SecurityValuationService>(),
       ),
     );
-    gh.factory<_i185.DividendsLedgerCubit>(
-      () => _i185.DividendsLedgerCubit(
-        gh<_i58.DividendsAnalyticsService>(),
-        gh<_i706.MarketQuotesRepository>(),
-      ),
-    );
-    gh.lazySingleton<_i473.AccrueYieldCurveUseCase>(
-      () => registerModule.provideAccrueYieldCurveUseCase(
-        gh<_i701.CustomCurveEngine>(),
-      ),
-    );
     gh.lazySingleton<_i711.AuthRemoteDataSource>(
       () => _i711.AuthRemoteDataSourceImpl(
         gh<_i59.FirebaseAuth>(),
         gh<_i974.FirebaseFirestore>(),
+      ),
+    );
+    gh.lazySingleton<_i473.AccrueYieldCurveUseCase>(
+      () => registerModule.provideAccrueYieldCurveUseCase(
+        gh<_i771.CustomCurveEngine>(),
+      ),
+    );
+    gh.factory<_i185.DividendsLedgerCubit>(
+      () => _i185.DividendsLedgerCubit(
+        gh<_i58.DividendsAnalyticsService>(),
+        gh<_i18.MarketQuotesRepository>(),
       ),
     );
     gh.lazySingleton<_i1022.A11yCubit>(
@@ -322,7 +322,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i242.MarketRemoteDataSource>(),
       ),
     );
-    gh.lazySingleton<_i706.MarketQuotesRepository>(
+    gh.lazySingleton<_i18.MarketQuotesRepository>(
       () =>
           _i931.MarketQuotesRepositoryImpl(gh<_i242.MarketRemoteDataSource>()),
     );
@@ -342,24 +342,26 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i114.LiveMarketBloc>(
       () => _i114.LiveMarketBloc(
         gh<_i277.LiveMarketRepository>(),
-        gh<_i706.MarketQuotesRepository>(),
+        gh<_i18.MarketQuotesRepository>(),
         gh<_i494.MacroStripPreferences>(),
       ),
     );
+    gh.factory<_i557.MarketSearchBloc>(
+      () => _i557.MarketSearchBloc(gh<_i18.MarketQuotesRepository>()),
+    );
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i1065.ApiHealthProbe>()),
+    );
+    gh.factory<_i635.ExploreCubit>(
+      () => _i635.ExploreCubit(
+        gh<_i18.MarketQuotesRepository>(),
+        gh<_i344.MarketIntelligenceRepository>(),
+      ),
     );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
         gh<_i312.PortfolioLocalDataSource>(),
         gh<_i941.PortfolioApiDataSource>(),
-      ),
-    );
-    gh.lazySingleton<_i816.RecordTransactionUseCase>(
-      () => registerModule.provideRecordTransactionUseCase(
-        gh<_i15.PortfolioRepository>(),
-        gh<_i1057.PortfolioValuationService>(),
-        gh<_i701.CustomCurveEngine>(),
       ),
     );
     gh.factory<_i11.CvmFinancialsCubit>(
@@ -393,23 +395,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i186.AuthRepository>(),
       ),
     );
-    gh.factory<_i557.MarketSearchBloc>(
-      () => _i557.MarketSearchBloc(gh<_i706.MarketQuotesRepository>()),
-    );
-    gh.factory<_i635.ExploreCubit>(
-      () => _i635.ExploreCubit(
-        gh<_i706.MarketQuotesRepository>(),
-        gh<_i344.MarketIntelligenceRepository>(),
-      ),
-    );
-    gh.lazySingleton<_i22.PortfolioBloc>(
-      () => _i22.PortfolioBloc(
+    gh.lazySingleton<_i816.RecordTransactionUseCase>(
+      () => registerModule.provideRecordTransactionUseCase(
         gh<_i15.PortfolioRepository>(),
-        gh<_i706.MarketQuotesRepository>(),
         gh<_i1057.PortfolioValuationService>(),
-        gh<_i816.RecordTransactionUseCase>(),
-        gh<_i990.SaveClassTargetsUseCase>(),
-        gh<_i472.PortfolioCommandCoordinator>(),
+        gh<_i771.CustomCurveEngine>(),
       ),
     );
     gh.factory<_i969.SmartImportBloc>(
@@ -420,6 +410,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i15.PortfolioRepository>(),
         gh<_i472.PortfolioCommandCoordinator>(),
         gh<_i633.ImportPresetRegistry>(),
+      ),
+    );
+    gh.lazySingleton<_i22.PortfolioBloc>(
+      () => _i22.PortfolioBloc(
+        gh<_i15.PortfolioRepository>(),
+        gh<_i18.MarketQuotesRepository>(),
+        gh<_i1057.PortfolioValuationService>(),
+        gh<_i816.RecordTransactionUseCase>(),
+        gh<_i990.SaveClassTargetsUseCase>(),
+        gh<_i472.PortfolioCommandCoordinator>(),
       ),
     );
     gh.lazySingleton<_i669.AuthBloc>(

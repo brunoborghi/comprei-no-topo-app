@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
@@ -11,7 +12,6 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/fo
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
@@ -361,7 +361,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     children: [
                       _buildNewsTab(context, state, filteredNews),
                       Divider(height: 40, color: context.cnt.borderSubtle),
-                      AiMarketBriefingCard(
+                      MarketActions.of(context).briefing(
                         headlines: state.allNews
                             .map((n) => n.title)
                             .toList(growable: false),

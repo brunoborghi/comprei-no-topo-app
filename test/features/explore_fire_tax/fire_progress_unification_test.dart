@@ -16,7 +16,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,7 +125,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
     }
 
-    await pump(const PortfolioOverviewPage());
+    await pump(const AppPortfolioOverview());
     expect(find.text('Progresso FIRE'), findsOneWidget);
     expect(find.text('35,5%'), findsOneWidget);
 

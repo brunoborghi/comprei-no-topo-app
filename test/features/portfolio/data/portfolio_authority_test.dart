@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/portfolio_export_service.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/custom_curve_engine.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart';

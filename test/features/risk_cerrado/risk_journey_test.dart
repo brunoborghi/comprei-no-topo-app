@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -64,6 +65,37 @@ void main() {
       updatedAt: now,
     );
   }
+
+  test('overview and Cerrado agree on concentration and observed risk', () {
+    final assets = [
+      asset('A').copyWith(balanceBrl: 75),
+      asset('B').copyWith(balanceBrl: 25),
+      asset('C').copyWith(balanceBrl: -5),
+    ];
+    const report = {
+      'portfolio': {
+        'volatility': {'n': 12, 'value': 0},
+        'sharpe': {'n': 11, 'value': 2},
+        'beta': {'n': 13, 'value': 0.7},
+      },
+    };
+    const metrics = PortfolioRiskMetrics(report);
+    final risk = const RiskCerradoService().compute(
+      assets: assets,
+      report: report,
+      cerradoNotes: const {'A': 1, 'B': 10},
+    );
+    expect(PortfolioRiskMetrics.concentration(assets), 6250);
+    expect(risk.hhi, 6250);
+    expect(PortfolioRiskMetrics.concentration([]), 0);
+    expect(metrics.weightedVolatilityPct, 0);
+    expect(risk.weightedVolatilityPct, metrics.weightedVolatilityPct);
+    expect(metrics.estimatedSharpe, isNull);
+    expect(risk.estimatedSharpe, isNull);
+    expect(metrics.weightedBeta, 0.7);
+    expect(risk.weightedBeta, metrics.weightedBeta);
+    expect(PortfolioRiskMetrics.read({'n': 12, 'value': double.nan}), isNull);
+  });
 
   test(
     'segundo dispositivo, confirmação, falha offline e troca de proprietário',

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -153,7 +154,7 @@ void main() {
         value: portfolio,
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: NewsFocusPage()),
+          home: const Scaffold(body: AppMarketActions(child: NewsFocusPage())),
         ),
       ),
     );

@@ -130,7 +130,7 @@ void main() {
                   ),
                   OperationalTriad(
                     summary: summary,
-                    alerts: const [],
+                    activeAlertTickers: const [],
                     isWide: true,
                   ),
                   const SizedBox(height: 800, child: AssetsPage()),

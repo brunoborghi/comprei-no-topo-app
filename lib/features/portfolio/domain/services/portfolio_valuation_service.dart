@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
-import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 
 /// Lightweight quote payload accepted by [PortfolioValuationService] so the
 /// portfolio domain stays decoupled from external network models.
@@ -341,11 +341,7 @@ final class PortfolioValuationService {
         .take(3)
         .fold<double>(0.0, (sum, a) => sum + a.weightPct);
 
-    final risk = const RiskCerradoService().compute(
-      report: snapshot.returnReport?['risk'] as Map?,
-      assets: normalizedAssets,
-      cerradoNotes: const {},
-    );
+    final risk = PortfolioRiskMetrics(snapshot.returnReport?['risk'] as Map?);
     final estimatedVol = risk.weightedVolatilityPct;
     final estimatedSharpe = risk.estimatedSharpe;
 

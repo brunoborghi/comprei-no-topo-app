@@ -1,10 +1,10 @@
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -15,7 +15,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
@@ -218,7 +217,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   Future<void> _openComposerGuarded(BuildContext context, String ticker) async {
     setState(() => _modalOverlayOpen = true);
     try {
-      await QuickComposerSheet.show(context, initialTicker: ticker);
+      await MarketActions.of(context).compose(context, initialTicker: ticker);
     } finally {
       if (mounted) setState(() => _modalOverlayOpen = false);
     }
@@ -760,9 +759,11 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
           .assets
           .where((a) => a.ticker.toUpperCase() == ticker.toUpperCase())
           .firstOrNull;
-      openPortfolioPosition(
+      MarketActions.of(context).openDetails(
         context,
-        position ?? marketReferenceAsset(ticker, price: price),
+        ticker: ticker,
+        position: position,
+        price: price,
       );
     }
 

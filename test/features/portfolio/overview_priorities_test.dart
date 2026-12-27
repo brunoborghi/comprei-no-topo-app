@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -9,7 +10,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,7 @@ class _Alerts extends Mock implements PriceAlertsBloc {}
 Future<PrivacyCubit> _open(
   WidgetTester tester, {
   required double width,
+  List<PriceAlertEntity> priceAlerts = const [],
   bool uncertain = false,
   bool dark = false,
   double upcoming = 0,
@@ -120,13 +122,14 @@ Future<PrivacyCubit> _open(
   );
   when(() => portfolio.stream).thenAnswer((_) => const Stream.empty());
   final alerts = _Alerts();
-  when(() => alerts.state).thenReturn(const PriceAlertsState());
+  when(() => alerts.state)
+      .thenReturn(PriceAlertsState(ownerId: 'test', alerts: priceAlerts));
   when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
   final router = GoRouter(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, _) => const Scaffold(body: PortfolioOverviewPage()),
+        builder: (_, _) => const Scaffold(body: AppPortfolioOverview()),
       ),
       GoRoute(
         path: '/pendencias',
@@ -162,6 +165,36 @@ Future<PrivacyCubit> _open(
 }
 
 void main() {
+  testWidgets('a carteira recebe apenas alertas ativos do próprio titular', (
+    tester,
+  ) async {
+    PriceAlertEntity alert(String owner, String ticker, bool active) =>
+        PriceAlertEntity(
+          id: ticker,
+          ownerId: owner,
+          ticker: ticker,
+          ruleType: AlertRuleType.belowPrice,
+          targetValue: 10,
+          active: active,
+          note: '',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        );
+    await _open(
+      tester,
+      width: 1200,
+      priceAlerts: [
+        alert('test', 'MINE3', true),
+        alert('test', 'OFF4', false),
+        alert('previous', 'OTHER3', true),
+      ],
+    );
+    expect(find.text('1 alerta ativo'), findsOneWidget);
+    expect(find.text('MINE3'), findsOneWidget);
+    expect(find.textContaining('OTHER3'), findsNothing);
+    expect(find.textContaining('OFF4'), findsNothing);
+  });
+
   for (final width in [390.0, 1200.0]) {
     testWidgets(
       'A agenda acompanha a evolução sem expor dados ocultos · $width',

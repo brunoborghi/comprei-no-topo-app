@@ -13,7 +13,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -211,7 +211,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: CntTheme.dark(),
-            home: const Scaffold(body: PortfolioOverviewPage()),
+            home: const Scaffold(body: AppPortfolioOverview()),
           ),
         ),
       );
@@ -272,7 +272,7 @@ void main() {
                     home: Scaffold(
                       body: assets
                           ? const AssetsPage()
-                          : const PortfolioOverviewPage(),
+                          : const AppPortfolioOverview(),
                     ),
                   ),
                 ),
@@ -433,7 +433,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: const Scaffold(body: PortfolioOverviewPage()),
+          home: const Scaffold(body: AppPortfolioOverview()),
         ),
       ),
     );

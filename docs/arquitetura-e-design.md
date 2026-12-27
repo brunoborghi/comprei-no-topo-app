@@ -71,7 +71,7 @@ O [LiveMarketBloc](../lib/features/market_news/presentation/bloc/live_market_blo
 
 A lista é copiada ao receber o evento. A normalização remove espaços externos e entradas vazias, preserva a ordem e usa os cinco símbolos padrão quando a lista fica vazia. As gravações são sequenciais. Se a tela já fechou, a conclusão de uma gravação não inicia outra consulta. A frequência de atualização e as fontes de preços não mudaram.
 
-A [verificação da E07](../openspec/changes/e07-live-market/proposal.md) inclui persistência, reabertura, concorrência, fechamento e resolução da DI gerada. O verificador rejeita imports diretos dos SDKs de rede, Firebase e preferências rastreados na apresentação das funcionalidades, mesmo se adicionados ao inventário. Restam 70 ocorrências monitoradas, 63 entre apresentações e sete pares com ciclos diretos.
+A [verificação da E07](../openspec/changes/e07-live-market/proposal.md) inclui persistência, reabertura, concorrência, fechamento e resolução da DI gerada. O verificador rejeita imports diretos dos SDKs de rede, Firebase e preferências rastreados na apresentação das funcionalidades, mesmo se adicionados ao inventário. Ao final desse recorte havia 70 ocorrências monitoradas, 63 entre apresentações e sete pares com ciclos diretos.
 
 ## Controles compartilhados
 
@@ -82,6 +82,17 @@ As regras do [quarto recorte da E07](../openspec/changes/e07-core/proposal.md) v
 - [AssetLogos](../lib/core/contracts/asset_logos.dart) chega ao widget por `AssetLogoScope` na [composição do app](../lib/app/app.dart). Sem o escopo, o Widgetbook exibe monogramas. O [adaptador](../lib/core/network/asset_logo_service.dart) restringe o destino à API configurada, exige sessão aprovada, desabilita redirecionamentos e permite uma repetição em 401 com token renovado. Resultados, falhas e requisições compartilhadas pertencem à geração da sessão. Não guardar 401, 403 ou ausência de token como logo inexistente.
 
 Ao alterar os contratos, regenere a injeção e teste os registros, a reabertura das preferências, as respostas tardias e a troca de titular. Execute `node tool/architecture/check.cjs` sem atualizar a referência para esses controles.
+
+## Dependências entre funcionalidades
+
+O [quinto recorte da E07](../openspec/changes/e07-ciclos/proposal.md) eliminou os sete pares recíprocos. O [verificador](../tool/architecture/check.cjs) verifica também ciclos indiretos. Uma seta A → B indica que A usa B. A → B → C → A é proibido mesmo se os três trechos estiverem em arquivos ou camadas diferentes. Um mesmo domínio pode atender vários consumidores.
+
+- A carteira é a origem da [curva personalizada](../lib/features/portfolio/domain/services/custom_curve_engine.dart), da [meta FIRE](../lib/features/portfolio/domain/entities/fire_goal.dart) e da [leitura dos indicadores de risco](../lib/features/portfolio/domain/services/portfolio_risk_metrics.dart). As simulações e as sugestões de aporte ficam nas funcionalidades responsáveis. [Ativos fornece as referências](../lib/features/assets/domain/entities/reference_securities.dart) e Explorar aplica seus filtros.
+- Somente os tipos e o [contrato de cotações](../lib/core/contracts/market/market_quotes_repository.dart) compartilhados ficam em `core/contracts/market`. O repositório concreto e o transporte continuam em Mercado. Use contratos puros quando várias funcionalidades precisarem da mesma abstração.
+- A [composição de ações de Mercado](../lib/app/market_actions.dart) liga o Raio-X, o lançamento e o resumo de IA aos respectivos destinos. A [composição da Visão Geral](../lib/app/portfolio_overview.dart) fornece somente os tickers de alertas ativos do titular e monta o painel de Mercado com a chave da conta. Mantenha essa composição também quando a entrada ocorrer pela barra de comandos.
+- O [BLoC do painel](../lib/features/market_news/presentation/bloc/market_overview_bloc.dart) inicia Focus independentemente da carteira. Notícias aguardam a carteira ficar pronta. Não repetir o pedido enquanto houver uma consulta em andamento ou um resultado no painel. A troca de titular encerra o BLoC anterior. Repetir o [teste de concorrência](../test/features/market_news/market_overview_test.dart) ao alterar esse fluxo.
+
+Execute `node tool/architecture/check.cjs` após mudar dependências. Imports, reexportações e alternativas condicionais entre funcionalidades entram no grafo. A checagem é estática e cobre as diretivas reconhecidas pelo verificador. Um ciclo falha antes da comparação do inventário. Restam 57 referências entre apresentações. O próximo recorte deve removê-las por fluxo, sem criar uma direção inversa ou permitir que controles compartilhados passem a importar funcionalidades.
 
 ## Aceite
 

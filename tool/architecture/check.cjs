@@ -19,7 +19,7 @@ const composition = new Set([
 ]);
 function scan(files) {
   const names = new Set(files.map(([file])=>file));
-  const findings = new Set(), pairs = new Set();
+  const findings = new Set(), graph = new Map();
   function info(file) {
     const [,area,name,layer] = file.split('/');
     return area==='features' ? {feature:name,layer} : {layer:area};
@@ -53,16 +53,49 @@ function scan(files) {
         if (from.layer==='presentation' && to.layer==='data') note('ui-data');
         if (from.feature && to.feature && from.feature!==to.feature) {
           if (from.layer==='presentation' && to.layer==='presentation') note('cross-ui');
-          const [a,b]=[from.feature,to.feature].sort();
-          pairs.add(from.feature+'>'+to.feature);
-          if (pairs.has(a+'>'+b) && pairs.has(b+'>'+a)) findings.add('cycle | '+a+' <-> '+b);
+          if (!graph.has(from.feature)) graph.set(from.feature, new Set());
+          graph.get(from.feature).add(to.feature);
+          if (graph.get(to.feature)?.has(from.feature)) {
+            findings.add('cycle | '+[from.feature,to.feature].sort().join(' <-> '));
+          }
         }
       }
     }
   }
+  // Keep the direct pairs above and also detect a return path through other features.
+  // A node is active only on the current path, so a shared dependency is allowed.
+  const visited = new Set(), active = new Map(), stack = [];
+  function visit(feature) {
+    if (active.has(feature)) {
+      const cycle = stack.slice(active.get(feature));
+      if (cycle.length > 2) findings.add('cycle | '+[...cycle,feature].join(' -> '));
+      return;
+    }
+    if (visited.has(feature)) return;
+    active.set(feature, stack.length);
+    stack.push(feature);
+    for (const next of graph.get(feature) || []) visit(next);
+    stack.pop();
+    active.delete(feature);
+    visited.add(feature);
+  }
+  for (const feature of graph.keys()) visit(feature);
   return [...findings].sort();
 }
 assert.equal(scan([['lib/features/example/presentation/view.dart',"import 'package:dio/dio.dart';"]]).length,1);
+const featureFile = name => 'lib/features/'+name+'/domain/port.dart';
+const edge = name => "import '../../"+name+"/domain/port.dart';";
+const chain = [
+  [featureFile('a'), edge('b')],
+  [featureFile('b'), "export 'dart:async' if (dart.library.io) '../../c/domain/port.dart';"],
+];
+assert.deepEqual(scan([[featureFile('a'),edge('b')],[featureFile('b'),edge('a')]]),
+  ['cycle | a <-> b']);
+assert.deepEqual(scan([...chain, [featureFile('c'), edge('a')]]),
+  ['cycle | a -> b -> c -> a']);
+assert.deepEqual(scan([...chain, [featureFile('c'), edge('d')], [featureFile('d'), edge('b')]]),
+  ['cycle | b -> c -> d -> b']);
+assert.deepEqual(scan([...chain, [featureFile('c'), ''], [featureFile('d'), edge('a')+edge('c')]]), []);
 const control = 'lib/core/widgets/example.dart';
 for (const [directive, target] of [
   ["import '../../features/auth/presentation/a.dart';", 'lib/features/auth/presentation/a.dart'],
@@ -103,6 +136,8 @@ assert.ok(files.some(([p])=>p===generated), 'Verifique a DI gerada');
 assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 
 const current = scan(files);
+assert.deepEqual(current.filter(x=>x.startsWith('cycle | ')), [],
+  'Ciclo entre funcionalidades. Separe o contrato ou componha a integração no app.');
 assert.deepEqual(current.filter(x=>x.startsWith('ui-sdk | ')), [],
   'Apresentação, controles e contratos compartilhados não podem acessar os SDKs diretamente');
 

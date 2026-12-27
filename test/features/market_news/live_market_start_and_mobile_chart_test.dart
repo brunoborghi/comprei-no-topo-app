@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/app/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -6,10 +8,10 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
@@ -135,6 +137,7 @@ void main() {
     required List<PortfolioAssetEntity> assets,
     required Size size,
     Key? pageKey,
+    Widget Function(Widget)? wrap,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -166,7 +169,11 @@ void main() {
         ],
         child: MaterialApp(
           theme: CntTheme.light(),
-          home: Scaffold(body: LiveMarketPage(key: pageKey)),
+          home: Scaffold(
+            body:
+                wrap?.call(LiveMarketPage(key: pageKey)) ??
+                AppMarketActions(child: LiveMarketPage(key: pageKey)),
+          ),
         ),
       ),
     );
@@ -176,6 +183,41 @@ void main() {
       tester.element(find.byType(LiveMarketMacroStrip)),
     );
   }
+
+  testWidgets('actions preserve the owned position and the active ticker', (
+    tester,
+  ) async {
+    await registerMarket();
+    final asset = listed(ticker: 'VALE3', weightPct: 80);
+    String? composed;
+    PortfolioAssetEntity? opened;
+    String? symbol;
+    await pumpMarket(
+      tester,
+      assets: [asset],
+      size: const Size(1200, 900),
+      wrap: (child) => MarketActions(
+        compose: (_, {required initialTicker, initialAssetClass}) async {
+          composed = initialTicker;
+        },
+        openDetails: (_, {required ticker, position, price}) async {
+          symbol = ticker;
+          opened = position;
+        },
+        briefing: ({required headlines, required focusIndicators}) =>
+            const SizedBox.shrink(),
+        child: child,
+      ),
+    );
+    await tester.tap(find.text('Raio-X'));
+    await tester.pump();
+    await tester.tap(find.text('Lançar'));
+    await tester.pump();
+    expect(symbol, 'VALE3');
+    expect(opened, same(asset));
+    expect(composed, 'VALE3');
+    expect(tester.takeException(), isNull);
+  });
 
   test('símbolo inicial usa o maior peso listado ou o índice', () {
     expect(

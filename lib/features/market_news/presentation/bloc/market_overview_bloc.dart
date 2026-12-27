@@ -1,0 +1,54 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+sealed class MarketOverviewEvent {
+  const MarketOverviewEvent();
+}
+
+final class OverviewFocusRequested extends MarketOverviewEvent {
+  const OverviewFocusRequested();
+}
+
+final class OverviewNewsRequested extends MarketOverviewEvent {
+  OverviewNewsRequested(Iterable<String> tickers)
+    : tickers = List.unmodifiable(tickers);
+
+  final List<String> tickers;
+}
+
+final class MarketOverviewState extends Equatable {
+  const MarketOverviewState({this.focus, this.news});
+
+  final Result<FocusBulletinEntity>? focus;
+  final Result<List<NewsItemEntity>>? news;
+
+  @override
+  List<Object?> get props => [focus, news];
+}
+
+/// One panel per owner. Focus is independent of portfolio readiness.
+/// A second ready transition must not repeat a pending or completed read.
+final class MarketOverviewBloc
+    extends Bloc<MarketOverviewEvent, MarketOverviewState> {
+  MarketOverviewBloc(LiveMarketRepository repository)
+    : super(const MarketOverviewState()) {
+    on<OverviewFocusRequested>((event, emit) async {
+      if (state.focus != null) return;
+      final result = await repository.fetchFocusIndicators();
+      if (emit.isDone) return;
+      emit(MarketOverviewState(focus: result, news: state.news));
+    }, transformer: droppable());
+    on<OverviewNewsRequested>((event, emit) async {
+      if (state.news != null) return;
+      final result = await repository.fetchNews(
+        portfolioTickers: event.tickers,
+      );
+      if (emit.isDone) return;
+      emit(MarketOverviewState(focus: state.focus, news: result));
+    }, transformer: droppable());
+  }
+}

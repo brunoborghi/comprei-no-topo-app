@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/management_volatility.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_volatility.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

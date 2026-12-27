@@ -16,7 +16,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -128,7 +128,7 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.visaoGeral.path,
                   name: AppDestination.visaoGeral.id,
-                  builder: (context, state) => const PortfolioOverviewPage(),
+                  builder: (context, state) => const AppPortfolioOverview(),
                 ),
               ],
             ),

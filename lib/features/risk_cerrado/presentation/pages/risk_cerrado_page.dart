@@ -13,7 +13,7 @@ import 'dart:math' as math;
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../domain/services/management_volatility.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_volatility.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
