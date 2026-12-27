@@ -105,8 +105,12 @@ final class LiveMarketState extends Equatable {
     this.pendingTrendStart,
     this.drawingsBySymbol = const {},
     this.errorMessage,
+    this.refreshFailed = false,
   });
 
+  /// Outcome of the last finished request. It survives the next attempt, so a
+  /// retry in progress never looks like a recovered connection.
+  final bool refreshFailed;
   final LiveMarketStatus status;
   final String symbol;
   final CntTvTimeframe timeframe;
@@ -147,8 +151,10 @@ final class LiveMarketState extends Equatable {
     Map<String, List<CntTvDrawing>>? drawingsBySymbol,
     String? errorMessage,
     bool clearError = false,
+    bool? refreshFailed,
   }) {
     return LiveMarketState(
+      refreshFailed: refreshFailed ?? this.refreshFailed,
       status: status ?? this.status,
       symbol: symbol ?? this.symbol,
       timeframe: timeframe ?? this.timeframe,
@@ -174,6 +180,7 @@ final class LiveMarketState extends Equatable {
   @override
   List<Object?> get props => [
     status,
+    refreshFailed,
     symbol,
     timeframe,
     chartStyle,
@@ -245,6 +252,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
         clearHoveredBar: true,
         clearPendingTrend: true,
         clearError: true,
+        refreshFailed: state.symbol == targetSymbol && state.refreshFailed,
       ),
     );
 
@@ -263,6 +271,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
             status: LiveMarketStatus.ready,
             series: series,
             clearError: true,
+            refreshFailed: false,
           ),
         );
       },
@@ -271,6 +280,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
           state.copyWith(
             status: LiveMarketStatus.failure,
             errorMessage: failure.message,
+            refreshFailed: true,
           ),
         );
       },

@@ -111,6 +111,7 @@ class OverviewHistory {
     ReturnReport? report,
     int? limit, {
     ({String month, double balance, double invested})? current,
+    bool omitCurrent = false,
   }) {
     final byMonth = {
       for (final p in history)
@@ -134,6 +135,8 @@ class OverviewHistory {
             WealthPoint(label: month, wealth: input.balance, invested: capital),
       );
     }
+    // A position without a price would draw a loss that never happened.
+    if (omitCurrent && current != null) byMonth.remove(current.month);
     final keys = byMonth.keys.toList()..sort();
     // Only the provisional point may follow live quotes from the overview.
     final last = report?.management.daily?.months.lastOrNull;

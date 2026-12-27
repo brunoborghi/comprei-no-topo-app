@@ -10,6 +10,9 @@ extension _Layout on _RiskCerradoViewState {
         status: b.state.status,
         readInProgress: b.state.readInProgress,
         empty: b.state.snapshot.assets.isEmpty,
+        closed:
+            b.state.snapshot.transactions.isNotEmpty ||
+            b.state.snapshot.consolidatedHistory.isNotEmpty,
         classTargets: b.state.snapshot.classTargets,
         returnReport: b.state.snapshot.returnReport,
         summary: b.state.summary,
@@ -38,6 +41,7 @@ extension _Layout on _RiskCerradoViewState {
           : const <CerradoAssetAllocation>[],
     );
     final summary = portfolio.empty && (loading || failed) ? null : report;
+    final empty = portfolio.empty && !loading && !failed;
     if (summary == null && failed) {
       return SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -98,7 +102,7 @@ extension _Layout on _RiskCerradoViewState {
                     onChanged: _selectTab,
                     items: _riskTabs,
                   ),
-                  if (summary != null)
+                  if (summary != null && !empty)
                     Wrap(
                       spacing: 10,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -145,12 +149,14 @@ extension _Layout on _RiskCerradoViewState {
                   portfolio.summary == null &&
                   summary != null)
                 const Text('O resumo da carteira ainda não está disponível.'),
-              if (_tab == _Tab.risk) ...[
-                if (!masked && summary != null && rows.isEmpty)
-                  const Text(
-                    'Adicione uma posição para avaliar concentração e risco.',
-                  ),
-
+              if (_tab == _Tab.risk && empty)
+                portfolio.closed
+                    ? const CntClosedPortfolioState()
+                    : const CntEmptyPortfolioState(
+                        title: 'Ainda não há o que analisar',
+                        message: 'Com a primeira posição, você vê onde o dinheiro está concentrado.',
+                      )
+              else if (_tab == _Tab.risk) ...[
                 RiskKpiStrip(
                   summary: summary,
                   estimate:

@@ -34,6 +34,24 @@ extension _Layout on _DividendsLedgerViewState {
             ? null
             : source;
         final loading = summary == null;
+        final empty =
+            !statement &&
+            !loading &&
+            !unavailable &&
+            !refreshing &&
+            !portfolioState.pending &&
+            !state.isLoadingEvents &&
+            assets.isEmpty &&
+            allTransactions.isEmpty;
+        if (empty) {
+          return ColoredBox(
+            color: context.cnt.card,
+            child: const CntEmptyPortfolioState(
+              title: 'Seus proventos aparecem aqui',
+              message: 'Registre suas compras ou importe seu histórico para acompanhar o que recebeu e o que vai receber.',
+            ),
+          );
+        }
         final monthlyBars = loading
             ? const <MonthlyDividendBarPoint>[]
             : _buildMonthlyBars(summary);
@@ -124,6 +142,7 @@ extension _Layout on _DividendsLedgerViewState {
                     _DividendMetrics(
                       year: _year,
                       compareYear: _compareYear,
+                      eventsFailed: state.eventsFailure != null,
                       masked: isMasked,
                       summary: summary,
                       bestMonth: bestMonth,

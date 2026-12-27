@@ -129,6 +129,10 @@ final class CntFormat {
     return '$d/$m/$y $hh:$mm';
   }
 
+  /// `nov/2025`
+  static String month(DateTime date) =>
+      '${const ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][date.month - 1]}/${date.year}';
+
   /// Grammatically correct pt-BR singular/plural label (never `1 alerta(s)`).
   static String plural(int count, String singular, String pluralForm) {
     return '$count ${count == 1 ? singular : pluralForm}';

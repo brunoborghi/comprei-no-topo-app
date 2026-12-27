@@ -3,6 +3,8 @@ import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/live_refresh_status.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -279,6 +281,34 @@ class CatalogKpiPreview extends StatelessWidget {
               monthlyReturn: -.64,
               monthLabel: '12/2026',
             ),
+          ),
+          const SizedBox(height: 24),
+          title('Carteira com ativos sem preço'),
+          const SizedBox(height: 12),
+          const ExecutiveKpiStrip(
+            summary: catalogSummary,
+            assetCount: 18,
+            unpricedCount: 2,
+            partial: true,
+            columns: 1,
+          ),
+          const SizedBox(height: 24),
+          title('Atualização do mercado'),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final condition in LiveRefreshCondition.values)
+                CntIsolatedLiveCountdown(
+                  intervalSeconds: 15,
+                  isPaused: condition == LiveRefreshCondition.paused,
+                  condition: condition,
+                  reference: DateTime(2026, 12, 23, 14, 7),
+                  onTogglePause: () {},
+                  onRefreshTick: () {},
+                ),
+            ],
           ),
           const SizedBox(height: 24),
           title('Independência financeira'),

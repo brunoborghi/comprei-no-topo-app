@@ -533,7 +533,8 @@ class CntStackedDividendsChart extends StatelessWidget {
       series: [
         CntSeries('Recebido', c.primary, (i) => data[i].received),
         CntSeries('Anunciado', c.info, (i) => data[i].announced),
-        CntSeries('Estimado', c.warning, (i) => data[i].estimated),
+        if (data.any((p) => p.estimated != 0))
+          CntSeries('Estimado', c.warning, (i) => data[i].estimated),
       ],
       selected: selectedMonthIndex,
       onBarTap: onMonthTapped == null

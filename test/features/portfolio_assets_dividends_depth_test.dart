@@ -1520,7 +1520,8 @@ void main() {
           isTrue,
         );
         expect(find.text('Fora do total recebido'), findsOneWidget);
-        expect(find.text('Estimado'), findsWidgets);
+        // No estimate exists. An empty series would read as zero income.
+        expect(find.text('Estimado'), findsNothing);
         expect(tester.takeException(), isNull);
       });
       if (width == 320) continue;

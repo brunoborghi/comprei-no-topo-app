@@ -58,7 +58,6 @@ abstract class VisibleRefreshState<T extends StatefulWidget>
   Duration get refreshInterval;
   bool get refreshPaused => false;
   bool get loadOnFirstAppearance => false;
-  ValueNotifier<int>? get countdown => null;
   void requestRefresh();
 
   Timer? _timer;
@@ -96,14 +95,7 @@ abstract class VisibleRefreshState<T extends StatefulWidget>
       _due = now.add(interval);
       requestRefresh();
     }
-    final delay = _due!.difference(now);
-    final seconds = (delay.inMicroseconds / Duration.microsecondsPerSecond)
-        .ceil();
-    countdown?.value = seconds;
-    _timer = Timer(
-      countdown == null ? delay : delay - Duration(seconds: seconds - 1),
-      _schedule,
-    );
+    _timer = Timer(_due!.difference(now), _schedule);
   }
 
   @override

@@ -8,7 +8,29 @@ extension _Toolbar on _LiveMarketViewState {
   );
 
   Widget _countdown(BuildContext context) {
+    final live = context.read<LiveMarketBloc>().state;
+    final series = _visibleSeries(live);
+    final traded = DateTime.tryParse('${series?.clock['tradedAt']}');
+    final condition = liveRefreshCondition(
+      paused: _isAutoRefreshPaused || _modalOverlayOpen,
+      failed: live.refreshFailed,
+      hasSeries: series != null && series.bars.isNotEmpty,
+      quote: QuoteValidity.fromClock(
+        series?.clock,
+        received: series?.fetchedAt,
+      ).at(time_source.clock.now()),
+    );
     return CntIsolatedLiveCountdown(
+      condition: condition,
+      reference: condition == LiveRefreshCondition.stale
+          ? series?.fetchedAt
+          : traded,
+      onRetry: () => context.read<LiveMarketBloc>().add(
+        LiveMarketSymbolRequested(
+          symbol: live.symbol,
+          timeframe: live.timeframe,
+        ),
+      ),
       intervalSeconds: _refreshIntervalSec,
       isPaused: _isAutoRefreshPaused || _modalOverlayOpen,
       onTogglePause: () =>

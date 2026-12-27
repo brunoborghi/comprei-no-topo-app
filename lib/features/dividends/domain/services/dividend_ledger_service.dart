@@ -213,7 +213,19 @@ final class DividendLedgerService {
       },
       truncatedAt: entries.length >= 500 ? entries.last.date : null,
     );
+    // The first page of a long statement does not date the portfolio.
+    final firstMonth =
+        [
+          for (final p in snapshot.consolidatedHistory)
+            ?DateTime.tryParse('${p.month}-01'),
+        ].fold<DateTime?>(
+          null,
+          (first, m) => first == null || m.isBefore(first) ? m : first,
+        );
     final summary = _analyticsService.computeSummary(
+      recordsFrom: firstMonth,
+      partialIncome:
+          dividends?.incomeBook?.complete == false || entries.length >= 500,
       assets: snapshot.assets,
       transactions: payments.ledger,
       now: asOf,

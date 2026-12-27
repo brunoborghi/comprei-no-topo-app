@@ -117,13 +117,17 @@ extension _Listed on _OwnedPositionStrip {
           ),
           const SizedBox(height: 2),
           CntMaskedValue(
-            'Rent. ${(asset.missingObservedReturn ? '—' : AppFormatters.percent(asset.effectiveProfitabilityPct))}',
+            asset.observedReturn == null
+                ? 'Rent. indisponível'
+                : 'Rent. ${AppFormatters.percent(asset.observedReturn!)}',
             key: const Key('raiox_twr_profitability'),
             placeholder: 'Rent. •••',
             style: CntTheme.monoNum(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: asset.effectiveProfitabilityPct >= 0
+              color: asset.observedReturn == null
+                  ? c.textSecondary
+                  : asset.observedReturn! >= 0
                   ? c.positive
                   : c.negative,
             ),

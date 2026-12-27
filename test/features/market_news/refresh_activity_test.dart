@@ -360,7 +360,7 @@ void runMarketActivity({bool? visibleTab}) {
             4,
           ], () => lifecycle(AppLifecycleState.resumed));
           await measure('short', 14, [0, 0, 0]);
-          expect(find.text('Ao vivo (1s)'), findsOneWidget);
+          expect(find.text('Atualiza a cada 15 s'), findsOneWidget);
           await measure('due', 1, [1, 1, 4]);
           await tester.pumpWidget(const SizedBox.shrink());
         }
