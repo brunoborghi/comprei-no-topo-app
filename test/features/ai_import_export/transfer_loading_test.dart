@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/transfer_fixture.dart';
+import '../../support/pump_loading.dart';
 
 class _Portfolio extends MockBloc<PortfolioEvent, PortfolioState>
     implements PortfolioBloc {}
@@ -64,7 +65,7 @@ void main() {
         if (state is SmartImportIdle) {
           expect(find.byType(CntTopProgress), findsNothing);
           await tester.tap(find.text('Exportar').first);
-          await tester.pumpAndSettle();
+          await pumpLoading(tester);
           expect(
             find.text('Carregando carteira para exportação…'),
             findsOneWidget,

@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../support/pump_loading.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
@@ -216,7 +217,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(tester.takeException(), isNull);
       for (final label in [
         'Patrimônio total',

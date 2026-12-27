@@ -66,7 +66,22 @@ extension _Standard on _QuickComposerSheetState {
         ),
         BlocBuilder<MarketSearchBloc, MarketSearchState>(
           builder: (context, searchState) {
-            if (searchState.results.isEmpty) return const SizedBox.shrink();
+            if (searchState.results.isEmpty) {
+              // The first answer of a search is on its way.
+              if (searchState.status != MarketSearchStatus.searching) {
+                return const SizedBox.shrink();
+              }
+              return const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: CntAreaSkeleton.custom(
+                  label: 'Buscando ativos',
+                  child: Column(
+                    spacing: 10,
+                    children: [CntBone(1, 28), CntBone(.7, 28)],
+                  ),
+                ),
+              );
+            }
             return Container(
               margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(

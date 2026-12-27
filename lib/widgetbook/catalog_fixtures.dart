@@ -13,6 +13,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
@@ -1026,4 +1027,42 @@ class CatalogAdminPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+class CatalogWelcomePreview extends StatefulWidget {
+  const CatalogWelcomePreview({super.key});
+
+  @override
+  State<CatalogWelcomePreview> createState() => _CatalogWelcomePreviewState();
+}
+
+class _CatalogWelcomePreviewState extends State<CatalogWelcomePreview> {
+  int _run = 1;
+  bool _playing = true;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ColoredBox(
+        color: context.cnt.canvas,
+        child: Center(
+          child: OutlinedButton.icon(
+            onPressed: () => setState(() {
+              _run++;
+              _playing = true;
+            }),
+            icon: const Icon(LucideIcons.rotateCcw),
+            label: const Text('Repetir boas-vindas'),
+          ),
+        ),
+      ),
+      if (_playing)
+        AuthWelcomeOverlay(
+          key: ValueKey(_run),
+          firstName: 'Marina',
+          onDone: () => setState(() => _playing = false),
+        ),
+    ],
+  );
 }

@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/transfer_fixture.dart';
+import '../../support/pump_loading.dart';
 
 // Keep the widget clock deterministic. The real worker is exercised for
 // every format by transfer_files_test.
@@ -99,15 +100,15 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpLoading(tester);
   }
 
   Future<void> click(WidgetTester tester, String label) async {
     final target = find.text(label).first;
     await tester.ensureVisible(target);
-    await tester.pumpAndSettle();
+    await pumpLoading(tester);
     await tester.tap(target);
-    await tester.pumpAndSettle();
+    await pumpLoading(tester);
   }
 
   setUpAll(() => registerFallbackValue(Uint8List(0)));
@@ -147,7 +148,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(tester.takeException(), isNull);
       expect(importer.state, isA<SmartImportReviewingProposal>());
       final bytes =
@@ -177,7 +178,7 @@ void main() {
     await show(tester);
     await click(tester, 'Selecionar arquivo');
     files.picks.single.complete(const Success(null));
-    await tester.pumpAndSettle();
+    await pumpLoading(tester);
     expect(find.text('Selecionar arquivo'), findsOneWidget);
     verifyZeroInteractions(ai);
     verifyZeroInteractions(ledger);
@@ -198,11 +199,11 @@ void main() {
           }),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(importer.state, isA<SmartImportSelecting>());
       expect(opened, isFalse);
       files.picks.last.complete(const Success(null));
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       verifyZeroInteractions(ledger);
     },
   );
@@ -217,7 +218,7 @@ void main() {
       files.picks.single.complete(
         Success(ImportSource('x.csv', () => input.stream)),
       );
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(input.hasListener, isTrue);
       final previous = importer;
       input.add(utf8.encode('a;b'));
@@ -233,7 +234,7 @@ void main() {
         );
         changes.add(current);
       }
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(input.hasListener, isFalse);
       if (reason != 'cancelar') expect(previous.isClosed, isTrue);
       if (reason != 'fechar') expect(importer.state, isA<SmartImportIdle>());
@@ -252,7 +253,7 @@ void main() {
         find.byType(ListView).last,
         const Offset(0, -320),
       );
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       await click(tester, 'Salvar backup JSON');
       expect(exporter.state.status, FileExportStatus.cancelled);
       expect(utf8.decode(files.saved.single.bytes), '{"teste":"ação"}');
@@ -272,7 +273,7 @@ void main() {
       final button = find.widgetWithText(OutlinedButton, 'Exportar').first;
       await tester.ensureVisible(button);
       await tester.tap(button);
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(files.shared, hasLength(1));
       current = const PortfolioState(
         ownerId: 'B',
@@ -280,10 +281,10 @@ void main() {
         status: PortfolioLoadStatus.ready,
       );
       changes.add(current);
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(first.isClosed, isTrue);
       files.pending!.complete(const Success(FileDelivery.delivered));
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(exporter.state.status, FileExportStatus.idle);
       expect(find.textContaining('Arquivo preparado'), findsNothing);
     },

@@ -28,6 +28,7 @@ class AppPortfolioOverview extends StatelessWidget {
               MarketIndicesAndNewsRow(
                 key: ValueKey(('news', state.ownerId)),
                 pendingPortfolio: pendingPortfolio,
+                quotesPending: !state.quotesSettled,
                 liveQuotes: state.liveQuotes,
                 portfolioTickers: state.snapshot.assets.map(
                   (asset) => asset.ticker,
