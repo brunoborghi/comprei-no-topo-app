@@ -1,6 +1,9 @@
+import 'package:comprei_no_topo_app/core/error/failure.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 @LazySingleton(as: MarketIntelligenceRepository)
@@ -24,4 +27,45 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
   @override
   Future<CvmFinancialsEntity?> getCvmFinancials(String ticker) =>
       _remoteDataSource.getCvmFinancials(ticker);
+
+  @override
+  Stream<Result<CvmFinancialsEntity?>> watchCvmFinancials(
+    String ticker,
+  ) => Stream.multi((sink) async {
+    final token = CancelToken();
+    sink.onCancel = () => token.cancel();
+    try {
+      final data = await _remoteDataSource.getCvmFinancials(
+        ticker,
+        cancelToken: token,
+      );
+      if (token.isCancelled) return;
+      if (data != null && data.ticker != ticker) {
+        sink.add(
+          const Err(
+            ServerFailure(
+              code: 'CVM_TICKER_MISMATCH',
+              message: 'Demonstrativos incompatíveis com o ativo selecionado.',
+            ),
+          ),
+        );
+      } else {
+        sink.add(Success(data));
+      }
+    } catch (_) {
+      if (!token.isCancelled) {
+        sink.add(
+          Err(
+            ServerFailure(
+              code: 'CVM_UNAVAILABLE',
+              message:
+                  'Não foi possível carregar demonstrativos CVM de $ticker.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      sink.close();
+    }
+  });
 }

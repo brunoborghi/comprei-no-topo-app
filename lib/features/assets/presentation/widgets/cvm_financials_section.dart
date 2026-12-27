@@ -5,7 +5,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -25,30 +25,27 @@ class CvmFinancialsSection extends StatefulWidget {
 }
 
 class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
-  late final CvmFinancialsCubit _cubit;
+  late final CvmFinancialsBloc _bloc;
   _CvmSubTab _tab = _CvmSubTab.dre;
 
   @override
   void initState() {
     super.initState();
-    _cubit = getIt<CvmFinancialsCubit>();
-    if (CvmFinancialsCubit.isB3Ticker(widget.ticker)) {
-      _cubit.loadForTicker(widget.ticker);
-    }
+    _bloc = getIt<CvmFinancialsBloc>()..add(CvmTickerChanged(widget.ticker));
   }
 
   @override
   void didUpdateWidget(covariant CvmFinancialsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.ticker != widget.ticker &&
-        CvmFinancialsCubit.isB3Ticker(widget.ticker)) {
-      _cubit.loadForTicker(widget.ticker);
+    if (CvmFinancialsBloc.normalize(oldWidget.ticker) !=
+        CvmFinancialsBloc.normalize(widget.ticker)) {
+      _bloc.add(CvmTickerChanged(widget.ticker));
     }
   }
 
   @override
   void dispose() {
-    _cubit.close();
+    _bloc.close();
     super.dispose();
   }
 
@@ -60,7 +57,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (!CvmFinancialsCubit.isB3Ticker(widget.ticker)) {
+    if (!CvmFinancialsBloc.isB3Ticker(widget.ticker)) {
       return const SizedBox.shrink();
     }
 
@@ -68,9 +65,13 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
     final t = context.cntText;
     final isWide = MediaQuery.sizeOf(context).width >= 768;
 
-    return BlocBuilder<CvmFinancialsCubit, CvmFinancialsState>(
-      bloc: _cubit,
-      builder: (context, state) {
+    return BlocBuilder<CvmFinancialsBloc, CvmFinancialsState>(
+      bloc: _bloc,
+      builder: (context, current) {
+        final ticker = CvmFinancialsBloc.normalize(widget.ticker);
+        final state = current.ticker == ticker
+            ? current
+            : CvmFinancialsState(ticker: ticker, loading: true);
         return CntSectionCard(
           title: 'Demonstrativos CVM 10 Anos',
           subtitle: state.data != null
@@ -125,7 +126,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          state.error ??
+                          state.failure?.message ??
                               'Demonstrativos CVM de ${widget.ticker.toUpperCase()} indisponíveis no momento.',
                           style: t.label.copyWith(
                             color: c.textSecondary,

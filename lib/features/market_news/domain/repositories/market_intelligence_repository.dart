@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 
 /// Domain boundary for shared market intelligence (Macro/Focus, Treasury,
@@ -7,4 +8,7 @@ abstract interface class MarketIntelligenceRepository {
   Future<TreasurySnapshotEntity> getTreasurySnapshot();
   Future<InvestorFlowEntity> getInvestorFlow(String range);
   Future<CvmFinancialsEntity?> getCvmFinancials(String ticker);
+
+  /// One response. Cancelling the subscription aborts this request only.
+  Stream<Result<CvmFinancialsEntity?>> watchCvmFinancials(String ticker);
 }

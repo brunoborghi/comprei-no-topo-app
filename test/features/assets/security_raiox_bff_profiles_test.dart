@@ -10,7 +10,7 @@ import 'package:comprei_no_topo_app/features/assets/domain/services/security_val
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_cubit.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
@@ -35,7 +35,7 @@ class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
 class _MockMarketQuotesRepository extends Mock
     implements MarketQuotesRepository {}
 
-class _MockCvmFinancialsCubit extends Mock implements CvmFinancialsCubit {}
+class _MockCvmFinancialsBloc extends Mock implements CvmFinancialsBloc {}
 
 void main() {
   late _MockPortfolioBloc portfolioBloc;
@@ -369,25 +369,24 @@ void main() {
       }
       getIt.registerSingleton<MarketQuotesRepository>(market);
 
-      final cvm = _MockCvmFinancialsCubit();
+      final cvm = _MockCvmFinancialsBloc();
       when(
         () => cvm.state,
       ).thenReturn(const CvmFinancialsState(notFound: true, ticker: 'BBAS3'));
       when(() => cvm.stream)
           .thenAnswer((_) => const Stream<CvmFinancialsState>.empty());
-      when(() => cvm.loadForTicker(any())).thenAnswer((_) async {});
       when(() => cvm.close()).thenAnswer((_) async {});
-      if (getIt.isRegistered<CvmFinancialsCubit>()) {
-        getIt.unregister<CvmFinancialsCubit>();
+      if (getIt.isRegistered<CvmFinancialsBloc>()) {
+        getIt.unregister<CvmFinancialsBloc>();
       }
-      getIt.registerFactory<CvmFinancialsCubit>(() => cvm);
+      getIt.registerFactory<CvmFinancialsBloc>(() => cvm);
 
       addTearDown(() {
         if (getIt.isRegistered<MarketQuotesRepository>()) {
           getIt.unregister<MarketQuotesRepository>();
         }
-        if (getIt.isRegistered<CvmFinancialsCubit>()) {
-          getIt.unregister<CvmFinancialsCubit>();
+        if (getIt.isRegistered<CvmFinancialsBloc>()) {
+          getIt.unregister<CvmFinancialsBloc>();
         }
       });
 
