@@ -435,9 +435,8 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                             _parsedRate,
                                           )
                                         : '—',
-                                    style: CntTheme.monoNum(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
+                                    style: context.cntText.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
                                       color: c.positive,
                                     ),
                                   ),
@@ -572,10 +571,11 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                       : Text(
                                           'Curva: ${_formatCurveLabel(prod.curveType, prod.rateValue)}'
                                           '\n${positions[prod.code]?.pricingLabel ?? "Sem avaliação da posição"}',
-                                          style: CntTheme.monoNum(
-                                            fontSize: 12,
-                                            color: c.textSecondary,
-                                          ),
+                                          style: context.cntText.caption
+                                              .copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: c.textSecondary,
+                                              ),
                                         ),
                                   if (prod == null)
                                     const SizedBox(

@@ -81,8 +81,8 @@ class _SecurityIndicators extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${asset.yieldCurve!.curveType.label} · ${asset.yieldCurve!.rateValue.toStringAsFixed(2)}%',
-                        style: CntTheme.monoNum(
-                          fontSize: 12,
+                        style: context.cntText.caption.copyWith(
+                          fontWeight: FontWeight.w600,
                           color: c.textSecondary,
                         ),
                       ),

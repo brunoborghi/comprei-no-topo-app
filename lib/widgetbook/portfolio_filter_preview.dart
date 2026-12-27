@@ -113,7 +113,7 @@ class _PortfolioFilterPreviewState extends State<PortfolioFilterPreview> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(area.title, style: Theme.of(context).textTheme.headlineSmall),
+            Text(area.title, style: context.cntText.pageTitle),
             const SizedBox(height: 4),
             Text('Busca e filtros  /  Dados fictícios', style: t.label),
             const SizedBox(height: 16),

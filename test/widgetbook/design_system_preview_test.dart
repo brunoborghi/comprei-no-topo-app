@@ -9,12 +9,10 @@ import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/design_system_preview.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<void> show(
@@ -250,14 +248,9 @@ void main() {
     final focusColor = context.cnt.focus;
     expect(
       find.byWidgetPredicate((widget) {
-        if (widget is! DecoratedBox ||
-            widget.position != DecorationPosition.foreground) {
-          return false;
-        }
-        final decoration = widget.decoration;
-        return decoration is BoxDecoration &&
-            decoration.border is Border &&
-            (decoration.border! as Border).top.color == focusColor;
+        if (widget is! CustomPaint) return false;
+        final ring = widget.foregroundPainter;
+        return ring is CntFocusRingPainter && ring.color == focusColor;
       }),
       findsOneWidget,
     );

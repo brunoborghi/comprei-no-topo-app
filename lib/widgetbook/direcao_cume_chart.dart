@@ -271,7 +271,7 @@ class _SummitPainter extends CustomPainter {
 
   final _Plot plot;
   final _CumeColors c;
-  final _CumeText t;
+  final CntTextStyles t;
   final bool masked;
 
   void _text(
@@ -460,7 +460,7 @@ class _CursorPainter extends CustomPainter {
 
   final _Plot plot;
   final _CumeColors c;
-  final _CumeText t;
+  final CntTextStyles t;
   final ValueNotifier<int?> cursor;
 
   @override

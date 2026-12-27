@@ -3,7 +3,6 @@ import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/privacy_mask_text.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -311,9 +310,7 @@ class FoundationOverviewPage extends StatelessWidget {
                       PrivacyMaskText(
                         '131.420 pts (${AppFormatters.percent(1.24)})',
                         isSensitive: false,
-                        style: AppTypography.mono(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                        style: context.cntText.bodyStrong.copyWith(
                           color: c.positive,
                         ),
                       ),
@@ -356,7 +353,7 @@ class _KeyValueInfo extends StatelessWidget {
         Text(
           value,
           style: mono
-              ? AppTypography.mono(fontSize: 12.5, color: c.textPrimary)
+              ? context.cntText.caption.copyWith(color: c.textPrimary)
               : Theme.of(context).textTheme.bodyMedium,
         ),
       ],

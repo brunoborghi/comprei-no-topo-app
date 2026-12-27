@@ -171,7 +171,7 @@ Widget _plot(
   _Scale scale,
   Rect area,
 ) {
-  final c = context.cnt, style = context.cntText.chartAxis;
+  final c = context.cnt, style = context.cntText.axis;
   final start = layout.start;
   // Full tenor labels include source dates. Keep them in the inspector.
   String label(int i) => chart.labels[start + i].split(' · ').first;

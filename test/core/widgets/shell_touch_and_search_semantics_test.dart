@@ -5,16 +5,11 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late SharedPreferences prefs;
-
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -105,7 +100,8 @@ void main() {
     final shellTexts = tester.widgetList<Text>(find.byType(Text));
     for (final text in shellTexts) {
       final size = text.style?.fontSize;
-      if (size == null) continue;
+      // A tecla do atalho é o único papel de 11 px na moldura.
+      if (size == null || text.style?.fontFamily == 'IBM Plex Mono') continue;
       expect(size, isNot(11));
     }
 

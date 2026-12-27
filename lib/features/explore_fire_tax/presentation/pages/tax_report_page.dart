@@ -74,7 +74,7 @@ class TaxPeriodCard extends StatelessWidget {
                     report == null
                         ? 'Consultando o imposto…'
                         : "Imposto de ${report['year']}",
-                    style: t.headerTitle,
+                    style: t.pageTitle,
                   ),
                 ),
                 if (report != null) ...[

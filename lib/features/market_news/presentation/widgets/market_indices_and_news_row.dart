@@ -251,17 +251,13 @@ class _MarketPulseFocusCard extends StatelessWidget {
                       children: [
                         Text(
                           _focusLabel('Selic'),
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          style: context.cntText.bodyStrong.copyWith(
                             color: c.info,
                           ),
                         ),
                         Text(
                           _focusLabel('IPCA'),
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          style: context.cntText.bodyStrong.copyWith(
                             color: c.warning,
                           ),
                         ),

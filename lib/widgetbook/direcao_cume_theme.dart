@@ -77,70 +77,6 @@ class _CumeChrome {
   final Color background, text, muted, faint, border, activeBackground, accent;
 }
 
-/// Os papéis tipográficos usados na prova, montados uma vez por tema.
-class _CumeText {
-  _CumeText(_CumeColors c, {required bool compact})
-    : hero = _display(c.textPrimary, compact ? 36 : 48, 600, 1.02, -.02, 96),
-      pageTitle = _display(c.textPrimary, compact ? 22 : 24, 650, 1.2, -.01),
-      sectionTitle = _display(c.textPrimary, compact ? 16 : 17, 650, 1.3, 0),
-      kpi = _sans(c.textPrimary, compact ? 22 : 26, 600, 1.1, -.01),
-      kpiSm = _sans(c.textPrimary, compact ? 18 : 20, 600, 1.15),
-      body = _sans(c.textPrimary, compact ? 16 : 15, 400, 1.45),
-      bodyStrong = _sans(c.textPrimary, compact ? 16 : 15, 600, 1.45),
-      label = _sans(c.textSecondary, compact ? 14 : 13, 500, 1.35),
-      labelStrong = _sans(c.textPrimary, compact ? 14 : 13, 600, 1.35),
-      caption = _sans(c.textTertiary, compact ? 13 : 12, 500, 1.35, .005),
-      overline = _sans(c.textTertiary, compact ? 12 : 11, 600, 1.3, .06),
-      axis = _sans(c.textTertiary, 11, 500, 1.2);
-
-  final TextStyle hero, pageTitle, sectionTitle, kpi, kpiSm;
-  final TextStyle body, bodyStrong, label, labelStrong;
-  final TextStyle caption, overline, axis;
-
-  static const _tabular = [
-    FontFeature.tabularFigures(),
-    FontFeature.liningFigures(),
-  ];
-
-  /// O Flutter não ajusta `opsz` ao corpo: cada papel declara o eixo.
-  static TextStyle _display(
-    Color color,
-    double size,
-    double weight,
-    double height,
-    double spacing, [
-    double width = 100,
-  ]) => TextStyle(
-    fontFamily: 'BricolageGrotesque',
-    fontSize: size,
-    fontVariations: [
-      FontVariation('wght', weight),
-      FontVariation('opsz', size),
-      FontVariation('wdth', width),
-    ],
-    height: height,
-    letterSpacing: spacing * size,
-    fontFeatures: _tabular,
-    color: color,
-  );
-
-  static TextStyle _sans(
-    Color color,
-    double size,
-    int weight,
-    double height, [
-    double spacing = 0,
-  ]) => TextStyle(
-    fontFamily: 'IBM Plex Sans',
-    fontSize: size,
-    fontWeight: FontWeight.values[weight ~/ 100 - 1],
-    height: height,
-    letterSpacing: spacing * size,
-    fontFeatures: _tabular,
-    color: color,
-  );
-}
-
 class _CumeScope extends InheritedWidget {
   const _CumeScope({
     required this.colors,
@@ -150,7 +86,7 @@ class _CumeScope extends InheritedWidget {
   });
 
   final _CumeColors colors;
-  final _CumeText text;
+  final CntTextStyles text;
   final bool masked;
 
   static _CumeScope of(BuildContext context) =>

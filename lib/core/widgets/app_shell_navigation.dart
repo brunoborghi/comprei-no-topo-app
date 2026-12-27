@@ -153,7 +153,8 @@ class _MobileBarTab extends StatelessWidget {
                     child: Text(
                       label,
                       maxLines: 1,
-                      style: context.cntText.bottomBarLabel.copyWith(
+                      style: context.cntText.caption.copyWith(
+                        height: 1,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                         color: fg,
                       ),

@@ -32,7 +32,21 @@ void main() {
         expect(picker.dayForegroundColor!.resolve(active), c.primaryButtonFg);
         expect(picker.dayShape!.resolve(focus)!.side.width, 2);
         expect(theme.snackBarTheme.elevation, 0);
-        expect(theme.tooltipTheme.textStyle!.color, c.chromeText);
+        expect(theme.tooltipTheme.textStyle!.color, c.textPrimary);
+        for (final (color, shape) in [
+          (theme.popupMenuTheme.color, theme.popupMenuTheme.shape),
+          (theme.dialogTheme.backgroundColor, theme.dialogTheme.shape),
+          (
+            theme.bottomSheetTheme.backgroundColor,
+            theme.bottomSheetTheme.shape,
+          ),
+          (theme.snackBarTheme.backgroundColor, theme.snackBarTheme.shape),
+          (picker.backgroundColor, picker.shape),
+        ]) {
+          expect(color, c.overlay);
+          expect((shape! as CntLayerBorder).shadows, isNotEmpty);
+          expect((shape as CntLayerBorder).side.color, c.borderStrong);
+        }
         expect(
           theme.scrollbarTheme.thumbColor!.resolve({WidgetState.dragged}),
           c.primary,

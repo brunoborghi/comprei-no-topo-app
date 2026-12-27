@@ -165,12 +165,10 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
                             child: Text(
                               title,
                               textAlign: TextAlign.center,
-                              style: t.pageTitle.copyWith(
-                                color: c.chromeText,
-                                fontSize: compact ? 30 : 42,
-                                height: 1.12,
-                                letterSpacing: compact ? -.7 : -1.1,
-                              ),
+                              textScaler: CntTextStyles.displayScaler(context),
+                              style: t.display
+                                  .atSize(compact ? 30 : 42)
+                                  .copyWith(color: c.chromeText),
                             ),
                           ),
                           const SizedBox(height: 10),

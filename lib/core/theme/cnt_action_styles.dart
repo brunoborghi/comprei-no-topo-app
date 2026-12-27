@@ -26,7 +26,7 @@ abstract final class CntActionStyles {
     final icon = kind == CntActionKind.icon || shortcut;
     final foreground = switch (kind) {
       CntActionKind.primary => c.primaryButtonFg,
-      CntActionKind.danger => c.onPrimary,
+      CntActionKind.danger => c.textOnPrimary,
       CntActionKind.secondary => c.textPrimary,
       CntActionKind.text || CntActionKind.shortcut => c.primary,
       CntActionKind.quiet || CntActionKind.icon => c.textSecondary,
@@ -43,9 +43,6 @@ abstract final class CntActionStyles {
             : c.textSecondary;
       }
       if (!filled && states.contains(WidgetState.selected)) return c.primary;
-      if ((secondary || icon) && states.contains(WidgetState.hovered)) {
-        return c.primary;
-      }
       return foreground;
     }
 
@@ -75,55 +72,66 @@ abstract final class CntActionStyles {
           }
           return Colors.transparent;
         }
-        if (primary) return c.primaryButtonBg;
-        if (danger) return c.negative;
+        final pressed = states.contains(WidgetState.pressed);
+        final hovered = states.contains(WidgetState.hovered);
+        if (primary) {
+          return pressed
+              ? c.primaryButtonPressed
+              : hovered
+              ? c.primaryButtonHover
+              : c.primaryButtonBg;
+        }
+        if (danger) {
+          return pressed || hovered ? c.dangerButtonHover : c.dangerButtonBg;
+        }
         if (shortcut || states.contains(WidgetState.selected)) {
           return c.primarySoft;
         }
         return secondary ? c.card : Colors.transparent;
       }),
       overlayColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) return Colors.transparent;
-        final pressed = states.contains(WidgetState.pressed);
-        if (!pressed && !states.contains(WidgetState.hovered)) {
+        // O botão cheio troca de cor. Os demais recebem o véu.
+        if (filled || states.contains(WidgetState.disabled)) {
           return Colors.transparent;
         }
-        final color = filled
-            ? (danger && c.isDarkPalette ? Colors.white : Colors.black)
-            : c.primary;
-        return color.withValues(alpha: pressed ? .13 : .065);
+        if (states.contains(WidgetState.pressed)) return c.pressed;
+        return states.contains(WidgetState.hovered)
+            ? c.hover
+            : Colors.transparent;
       }),
       side: WidgetStateProperty.resolveWith((states) {
-        final enabled = !states.contains(WidgetState.disabled);
-        if (enabled && states.contains(WidgetState.focused)) {
-          return BorderSide(color: filled ? foreground : c.focus, width: 2);
-        }
         if (!secondary) return BorderSide.none;
-        if (enabled &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.selected))) {
+        final enabled = !states.contains(WidgetState.disabled);
+        if (enabled && states.contains(WidgetState.selected)) {
           return BorderSide(color: c.primary);
         }
         return BorderSide(
           color: enabled || c.highContrast ? c.borderStrong : c.borderSubtle,
         );
       }),
-      shape: const WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: CntRadius.panels),
+      shape: WidgetStateProperty.resolveWith(
+        (states) => CntFocusBorder(
+          borderRadius: CntRadius.controls,
+          ring:
+              states.contains(WidgetState.focused) &&
+                  !states.contains(WidgetState.disabled)
+              ? c.focus
+              : null,
+        ),
       ),
       padding: WidgetStatePropertyAll(
         icon
             ? const EdgeInsets.all(10)
             : EdgeInsets.symmetric(horizontal: horizontal, vertical: 10),
       ),
-      minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+      minimumSize: const WidgetStatePropertyAll(Size.square(CntSize.touch)),
       iconSize: WidgetStatePropertyAll(icon ? 19 : 17),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.standard,
       elevation: const WidgetStatePropertyAll(0),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
-      animationDuration: const Duration(milliseconds: 140),
+      animationDuration: CntMotion.regular.fast,
     );
   }
 }

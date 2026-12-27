@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Layout breakpoints and tokens aligned 1:1 with `VISUAL_BLUEPRINT.md` and `Shell.tsx`.
+/// Nomes anteriores das medidas da moldura, sobre `CntSize` e `CntBreakpoint`.
 final class AppLayoutTokens {
   const AppLayoutTokens._();
 
@@ -11,15 +11,15 @@ final class AppLayoutTokens {
   static const double desktopMinWidth = 1200;
   static const double wideDesktopMinWidth = 1441;
 
-  static const double sidebarWidth = 252;
-  static const double sidebarCollapsedWidth = 76;
-  static const double headerHeightDesktop = 64;
-  static const double headerHeightMobile = 56;
-  static const double mobileBottomBarHeight = 64;
-  static const double touchTargetMin = 44;
+  static const double sidebarWidth = CntSize.sidebar;
+  static const double sidebarCollapsedWidth = CntSize.sidebarRail;
+  static const double headerHeightDesktop = CntSize.header;
+  static const double headerHeightMobile = CntSize.headerMobile;
+  static const double mobileBottomBarHeight = CntSize.bottomBar;
+  static const double touchTargetMin = CntSize.touch;
 
-  static const double drawerMinWidth = 560;
-  static const double drawerMaxWidth = 960;
+  static const double drawerMinWidth = CntSize.drawerMin;
+  static const double drawerMaxWidth = CntSize.drawerMax;
   static const double drawerFraction = 0.5;
 
   /// Wide reports may request extra room, keeping part of the source visible.

@@ -58,6 +58,7 @@ class CntPressable extends StatefulWidget {
     this.haptic = CntHapticLevel.light,
     this.focusNode,
     this.focusColor,
+    this.focusInset,
     this.pressedScale = 0.985,
     this.enabled = true,
     this.cursor = SystemMouseCursors.click,
@@ -70,6 +71,10 @@ class CntPressable extends StatefulWidget {
   final CntHapticLevel haptic;
   final FocusNode? focusNode;
   final Color? focusColor;
+
+  /// Anel de foco por dentro, para alvos que encostam na borda de um recorte.
+  /// Sem valor, vale para alvos de cantos retos.
+  final bool? focusInset;
   final double pressedScale;
   final bool enabled;
   final MouseCursor cursor;
@@ -94,12 +99,13 @@ class _CntPressableState extends State<CntPressable> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final active = widget.enabled && widget.onTap != null;
     final c = context.cnt;
-    final ink = widget.focusColor ?? c.focus;
     // Opaque children (chips, tiles and table rows) would mask an InkWell
     // highlight. Paint it once, above the child, within the same clipped area.
     final tint = !active || (!_pressed && !_hovered)
         ? null
-        : ink.withValues(alpha: _pressed ? .10 : .055);
+        : _pressed
+        ? c.pressed
+        : c.hover;
 
     return Semantics(
       enabled: active,
@@ -108,52 +114,54 @@ class _CntPressableState extends State<CntPressable> {
         scale: (_pressed && active && !reduceMotion)
             ? widget.pressedScale
             : 1.0,
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 140),
-        curve: Curves.easeOutCubic,
-        child: ClipRRect(
+        duration: CntMotion.of(context).fast,
+        curve: CntMotion.standard,
+        child: CntFocusRing(
+          focused: _focused && active,
+          color: widget.focusColor,
           borderRadius: widget.borderRadius,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              focusNode: widget.focusNode,
-              onTap: active
-                  ? () {
-                      CntHaptics.trigger(widget.haptic);
-                      widget.onTap?.call();
-                    }
-                  : null,
-              onHighlightChanged: _setPressed,
-              onHover: (hovered) {
-                if (mounted && _hovered != hovered) {
-                  setState(() => _hovered = hovered);
-                }
-              },
-              onFocusChange: (focused) {
-                if (mounted && _focused != focused) {
-                  setState(() => _focused = focused);
-                }
-              },
-              borderRadius: widget.borderRadius,
-              splashFactory: NoSplash.splashFactory,
-              splashColor: Colors.transparent,
-              hoverColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              focusColor: Colors.transparent,
-              mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: widget.borderRadius,
-                  border: _focused && active
-                      ? Border.all(color: ink, width: 2)
-                      : _hovered && active && c.highContrast
-                      ? Border.all(color: ink)
-                      : null,
+          inset: widget.focusInset ?? widget.borderRadius == BorderRadius.zero,
+          child: ClipRRect(
+            borderRadius: widget.borderRadius,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                focusNode: widget.focusNode,
+                onTap: active
+                    ? () {
+                        CntHaptics.trigger(widget.haptic);
+                        widget.onTap?.call();
+                      }
+                    : null,
+                onHighlightChanged: _setPressed,
+                onHover: (hovered) {
+                  if (mounted && _hovered != hovered) {
+                    setState(() => _hovered = hovered);
+                  }
+                },
+                onFocusChange: (focused) {
+                  if (mounted && _focused != focused) {
+                    setState(() => _focused = focused);
+                  }
+                },
+                borderRadius: widget.borderRadius,
+                splashFactory: NoSplash.splashFactory,
+                splashColor: Colors.transparent,
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                focusColor: Colors.transparent,
+                mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: widget.borderRadius,
+                    border: _hovered && active && c.highContrast
+                        ? Border.all(color: widget.focusColor ?? c.focus)
+                        : null,
+                  ),
+                  child: widget.child,
                 ),
-                child: widget.child,
               ),
             ),
           ),
@@ -414,23 +422,12 @@ class CntSectionCard extends StatelessWidget {
     final t = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
     final density = context.cntDensity;
-    final isCompactPadding = width < 640 || density.compact;
 
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (title != null)
-          Semantics(
-            header: true,
-            child: Text(
-              title!,
-              style: t.sectionTitle.copyWith(
-                fontSize: isCompactPadding ? 16 : 17,
-                height: 1.25,
-                letterSpacing: -.3,
-              ),
-            ),
-          ),
+          Semantics(header: true, child: Text(title!, style: t.sectionTitle)),
         if (subtitle != null) ...[
           if (title != null) const SizedBox(height: 5),
           Text(
@@ -479,7 +476,7 @@ class CntSectionCard extends StatelessWidget {
                     ],
                   ],
                 ),
-              SizedBox(height: isCompactPadding ? 16 : 20),
+              SizedBox(height: density.titleGap),
             ],
             if (loadingPlaceholder case final placeholder?)
               CntAreaSkeleton.custom(
@@ -494,9 +491,7 @@ class CntSectionCard extends StatelessWidget {
         return CntCardSurface(
           padding:
               padding ??
-              EdgeInsets.all(
-                isCompactPadding ? density.cardPadding : density.sectionPadding,
-              ),
+              EdgeInsets.all(width < 640 ? CntSpace.x4 : density.cardPadding),
           child: content,
         );
       },
@@ -1170,11 +1165,9 @@ Future<T?> showCntRightDrawer<T>({
                                   namesRoute: true,
                                   child: Text(
                                     title,
-                                    style: t.pageTitle.copyWith(
-                                      fontSize: compact ? 18 : 20,
-                                      height: 1.24,
-                                      fontFeatures: CntTheme.tabular,
-                                    ),
+                                    style: compact
+                                        ? t.sectionTitle
+                                        : t.pageTitle,
                                   ),
                                 ),
                                 if (subtitle != null &&

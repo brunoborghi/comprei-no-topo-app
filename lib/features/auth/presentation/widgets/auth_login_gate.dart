@@ -446,16 +446,13 @@ class _HeroCopy extends StatelessWidget {
     final c = context.cnt.graphite;
     final t = context.cntText;
     final phone = size == _GateSize.phone;
-    final headline = t.pageTitle.copyWith(
-      color: c.chromeText,
-      fontSize: switch (size) {
-        _GateSize.phone => 32,
-        _GateSize.tablet => 38,
-        _GateSize.desktop => 54,
-      },
-      height: 1.06,
-      letterSpacing: phone ? -.9 : -1.6,
-    );
+    final headline = t.display
+        .atSize(switch (size) {
+          _GateSize.phone => 32,
+          _GateSize.tablet => 38,
+          _GateSize.desktop => 54,
+        })
+        .copyWith(color: c.chromeText, height: 1.06);
 
     final side = EdgeInsets.symmetric(horizontal: gutter);
     return Column(
@@ -477,10 +474,7 @@ class _HeroCopy extends StatelessWidget {
                   const SizedBox(width: 12),
                   Text(
                     'Comprei no Topo',
-                    style: t.sectionTitle.copyWith(
-                      color: c.chromeText,
-                      fontSize: phone ? 17 : 18,
-                    ),
+                    style: t.sectionTitle.copyWith(color: c.chromeText),
                   ),
                 ],
               ),
@@ -529,7 +523,11 @@ class _HeroCopy extends StatelessWidget {
                           from: .10,
                           to: .40,
                           mask: true,
-                          child: Text('Todo mundo já', style: headline),
+                          child: Text(
+                            'Todo mundo já',
+                            textScaler: CntTextStyles.displayScaler(context),
+                            style: headline,
+                          ),
                         ),
                         AuthRise(
                           animation: intro,
@@ -538,6 +536,7 @@ class _HeroCopy extends StatelessWidget {
                           mask: true,
                           child: Text(
                             'comprou no topo.',
+                            textScaler: CntTextStyles.displayScaler(context),
                             style: headline.copyWith(color: c.primaryHover),
                           ),
                         ),
@@ -753,10 +752,7 @@ class _AccessPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          'Acesse sua carteira',
-          style: t.pageTitle.copyWith(fontSize: 26, letterSpacing: -.5),
-        ),
+        Text('Acesse sua carteira', style: t.pageTitle),
         const SizedBox(height: 8),
         Text(
           'Entre com sua conta Google autorizada para acompanhar seus investimentos, proventos e alertas.',
@@ -911,9 +907,7 @@ class _ForbiddenGateScreen extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Acesso restrito',
-                                    style: t.sectionTitle.copyWith(
-                                      fontSize: 19,
-                                    ),
+                                    style: t.sectionTitle,
                                   ),
                                   const SizedBox(height: 2),
                                   Text(

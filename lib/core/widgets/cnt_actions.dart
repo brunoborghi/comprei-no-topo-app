@@ -163,13 +163,7 @@ class CntActionDialog extends StatelessWidget {
                     child: Semantics(
                       header: true,
                       namesRoute: true,
-                      child: Text(
-                        title,
-                        style: t.sectionTitle.copyWith(
-                          fontSize: 18,
-                          height: 1.25,
-                        ),
-                      ),
+                      child: Text(title, style: t.sectionTitle),
                     ),
                   ),
                 ],

@@ -5,13 +5,11 @@ import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import '../../widgetbook/main.dart' as catalog;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
   });
 

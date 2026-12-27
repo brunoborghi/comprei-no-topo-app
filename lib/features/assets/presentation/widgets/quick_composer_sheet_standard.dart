@@ -148,7 +148,9 @@ extension _Standard on _QuickComposerSheetState {
                                     '${item.name} • ${item.exchange}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: t.micro,
+                                    style: t.micro.copyWith(
+                                      color: c.textSecondary,
+                                    ),
                                   ),
                                 ],
                               ),

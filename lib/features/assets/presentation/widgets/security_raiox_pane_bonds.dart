@@ -43,7 +43,10 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Líq. ${isMasked ? 'R\$ •••' : AppFormatters.brl(netBalance)}',
-            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),
@@ -70,7 +73,10 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             _formatCurveBadge(asset),
-            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),
@@ -87,9 +93,7 @@ extension _Bonds on _OwnedPositionStrip {
                 ? 'Indisponível'
                 : AppFormatters.percent(asset.observedReturn!),
             key: const Key('raiox_twr_profitability'),
-            style: CntTheme.monoNum(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+            style: context.cntText.bodyStrong.copyWith(
               color: asset.observedReturn == null
                   ? c.textSecondary
                   : asset.observedReturn! >= 0
@@ -100,8 +104,7 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             'Sobre o custo ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
-            style: CntTheme.monoNum(
-              fontSize: 12,
+            style: context.cntText.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: grossProfit >= 0 ? c.positive : c.negative,
             ),
@@ -131,7 +134,10 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             '${AppFormatters.percent(netProfitPct)} · $irLabel',
-            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),
@@ -178,7 +184,10 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Cotas ${isMasked ? '•••' : asset.quantity.toStringAsFixed(2)}',
-            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),
@@ -193,34 +202,25 @@ extension _Bonds on _OwnedPositionStrip {
           if (cols == 2) ...[
             Text(
               'PU Médio ${AppFormatters.brl(asset.avgPrice)}',
-              style: CntTheme.monoNum(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: c.textSecondary,
-              ),
+              style: context.cntText.caption.copyWith(color: c.textSecondary),
             ),
             Text(
               'PU Atual ${AppFormatters.brl(asset.currentPrice)}',
-              style: CntTheme.monoNum(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.labelStrong.copyWith(color: c.textPrimary),
             ),
           ] else
             Text(
               '${AppFormatters.brl(asset.avgPrice)} → ${AppFormatters.brl(asset.currentPrice)}',
 
-              style: CntTheme.monoNum(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.labelStrong.copyWith(color: c.textPrimary),
             ),
           const SizedBox(height: 2),
           Text(
             'Líq. est. ${AppFormatters.brl(netBalance)}',
-            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),
@@ -237,9 +237,7 @@ extension _Bonds on _OwnedPositionStrip {
                 ? 'Indisponível'
                 : AppFormatters.percent(asset.observedReturn!),
             key: const Key('raiox_twr_profitability'),
-            style: CntTheme.monoNum(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+            style: context.cntText.bodyStrong.copyWith(
               color: asset.observedReturn == null
                   ? c.textSecondary
                   : asset.observedReturn! >= 0
@@ -250,8 +248,8 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             'Sobre o custo ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
-            style: CntTheme.monoNum(
-              fontSize: 12,
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
               color: grossProfit >= 0 ? c.positive : c.negative,
             ),
           ),
@@ -280,7 +278,10 @@ extension _Bonds on _OwnedPositionStrip {
           const SizedBox(height: 2),
           Text(
             'Líq. ${AppFormatters.brl(netProfit)} · $irLabel',
-            style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
           ),
         ],
       ),

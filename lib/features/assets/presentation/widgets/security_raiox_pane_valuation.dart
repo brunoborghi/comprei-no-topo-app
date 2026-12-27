@@ -73,8 +73,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                           ),
                           child: Text(
                             '$dy%',
-                            style: CntTheme.monoNum(
-                              fontSize: 12,
+                            style: context.cntText.caption.copyWith(
                               fontWeight: FontWeight.w600,
                               color: _desiredDyPct == dy
                                   ? Colors.white
@@ -110,8 +109,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                     bazinMargin > 0
                         ? 'Margem ${CntFormat.percent(bazinMargin, decimals: 1, showPlusSign: true)} (Abaixo do teto)'
                         : '${CntFormat.percent(bazinMargin, decimals: 1)} (Acima do teto)',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
+                    style: context.cntText.caption.copyWith(
                       fontWeight: FontWeight.w600,
                       color: bazinMargin > 0 ? c.positive : c.warning,
                     ),
@@ -175,8 +173,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                     grahamMargin > 0
                         ? 'Margem ${CntFormat.percent(grahamMargin, decimals: 1, showPlusSign: true)}'
                         : '${CntFormat.percent(grahamMargin, decimals: 1)} sobre valor justo',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
+                    style: context.cntText.caption.copyWith(
                       fontWeight: FontWeight.w600,
                       color: grahamMargin > 0 ? c.positive : c.warning,
                     ),
@@ -242,9 +239,7 @@ extension _Valuation on _SecurityRaioXPaneState {
               ),
               Text(
                 '${checklist.score}/100',
-                style: CntTheme.monoNum(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                style: context.cntText.kpiSm.copyWith(
                   color: checklist.score >= 82
                       ? c.positive
                       : checklist.score >= 62
@@ -299,8 +294,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                                       ))
                               ? '•••'
                               : checklist.items[i].metric,
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
+                          style: context.cntText.caption.copyWith(
                             fontWeight: FontWeight.w600,
                             color: c.textSecondary,
                           ),

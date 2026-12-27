@@ -222,15 +222,15 @@
     "touchTargetMinDp": 44,
     "desktopTableRowHeightPx": { "comfortable": 44, "compact": 36 },
     "radii": {
-      "compact": 6,
-      "control": 8,
-      "sm": 8,
-      "md": 10,
-      "lg": 14,
-      "kpiCard": 14,
-      "sectionCard": 14,
-      "modal": 18,
-      "bottomSheet": 18
+      "compact": 4,
+      "control": 10,
+      "sm": 10,
+      "md": 12,
+      "lg": 16,
+      "kpiCard": 16,
+      "sectionCard": 16,
+      "modal": 24,
+      "bottomSheet": 24
     },
     "spacingUnitPx": 4,
     "rules": {

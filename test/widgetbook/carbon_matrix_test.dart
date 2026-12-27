@@ -12,7 +12,6 @@ import '../../widgetbook/main.dart' as catalog;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -20,12 +19,15 @@ import 'package:widgetbook/widgetbook.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    GoogleFonts.config.allowRuntimeFetching = false;
     final sans = FontLoader('IBM Plex Sans');
     for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       sans.addFont(rootBundle.load('assets/fonts/IBMPlexSans-$weight.ttf'));
     }
     await sans.load();
+    await (FontLoader('BricolageGrotesque')..addFont(
+          rootBundle.load('assets/fonts/BricolageGrotesque-Variable.ttf'),
+        ))
+        .load();
     for (final font in ['Lucide', 'Lucide400']) {
       final file = font == 'Lucide'
           ? 'lucide.ttf'

@@ -335,14 +335,7 @@ class _ChartGalleryState extends State<ChartGallery> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            item.title,
-                            style: t.sectionTitle.copyWith(
-                              fontSize: 22,
-                              letterSpacing: -.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          Text(item.title, style: t.pageTitle),
                           const SizedBox(height: 4),
                           Text(
                             item == ChartCase.fire && masked

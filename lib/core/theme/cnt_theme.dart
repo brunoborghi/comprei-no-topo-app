@@ -1,33 +1,22 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_focus_ring.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_palette.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:comprei_no_topo_app/core/theme/cnt_focus_ring.dart';
+export 'package:comprei_no_topo_app/core/theme/cnt_tokens.dart';
 
 part 'cnt_action_styles.dart';
 part 'cnt_interactive_theme.dart';
-
-abstract final class CntRadius {
-  static const compact = 6.0;
-  static const control = 8.0;
-  static const panel = 10.0;
-  static const card = 14.0;
-  static const overlay = 18.0;
-  static const smallCorners = BorderRadius.all(Radius.circular(compact));
-  static const controls = BorderRadius.all(Radius.circular(control));
-  static const panels = BorderRadius.all(Radius.circular(panel));
-  static const cards = BorderRadius.all(Radius.circular(card));
-  static const dialogs = BorderRadius.all(Radius.circular(overlay));
-  static const sheets = BorderRadius.vertical(top: Radius.circular(overlay));
-  static const fields = panels;
-}
 
 /// Official Design Tokens for Comprei no Topo (Flutter Android, iOS & Web).
 /// Published from Flutter into `openspec/contracts/design-tokens.json`.
 ///
 /// Key guarantees:
-/// 1. 100% `IBM Plex Sans` + `FontFeature.tabularFigures()` for ALL KPIs, tables,
-///    prices, percentages, and legends. `IBM Plex Mono` is ONLY for `kbdShortcut` (`⌘K`).
-/// 2. Zero `GoogleFonts.*()` calls inside `Widget.build()` — all themes and
-///    `CntTextStyles` are statically cached.
+/// 1. Duas vozes: Bricolage Grotesque em título e valor principal, IBM Plex Sans
+///    com algarismos tabulares no resto. IBM Plex Mono só no atalho de teclado.
+/// 2. Fontes embarcadas e estilos em cache. Nada é montado em `Widget.build()`.
 /// 3. Todo par de texto e fundo é conferido por `tool/design/palette_check.dart`.
 @immutable
 class CntColors extends ThemeExtension<CntColors> {
@@ -715,151 +704,148 @@ class CntColors extends ThemeExtension<CntColors> {
   }
 }
 
-/// Pre-computed Typography Extension (ZERO `GoogleFonts.*()` calls inside `build()`).
-/// Uses `IBM Plex Sans` + `FontFeature.tabularFigures()` for ALL KPIs, values, and tables.
+/// Os catorze papéis tipográficos. [hero] a [sectionTitle] usam a fonte de
+/// display, a partir de 16 px. Os demais usam a IBM Plex Sans.
 @immutable
 class CntTextStyles extends ThemeExtension<CntTextStyles> {
   const CntTextStyles({
+    required this.hero,
+    required this.display,
     required this.pageTitle,
-    required this.headerTitle,
     required this.sectionTitle,
-    required this.kpiValue,
-    required this.kpiValueSm,
+    required this.kpi,
+    required this.kpiSm,
     required this.body,
-    required this.bodySemiBold,
-    required this.tableValue,
+    required this.bodyStrong,
     required this.label,
-    required this.labelSemiBold,
-    required this.micro,
-    required this.bottomBarLabel,
-    required this.chartAxis,
-    required this.kbdShortcut,
+    required this.labelStrong,
+    required this.caption,
+    required this.overline,
+    required this.axis,
+    required this.kbd,
   });
 
-  final TextStyle pageTitle;
-  final TextStyle headerTitle;
-  final TextStyle sectionTitle;
-  final TextStyle kpiValue;
-  final TextStyle kpiValueSm;
-  final TextStyle body;
-  final TextStyle bodySemiBold;
-  final TextStyle tableValue;
-  final TextStyle label;
-  final TextStyle labelSemiBold;
-  final TextStyle micro;
-  final TextStyle bottomBarLabel;
-  final TextStyle chartAxis;
-
-  /// ONLY place using `IBM Plex Mono` in Flutter UI (`⌘K` shortcut hint).
-  final TextStyle kbdShortcut;
-
-  static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
-
+  /// [isMobile] vale abaixo de 768 px. [compact] é a densidade compacta, que
+  /// tira 1 px de [body], [bodyStrong] e [label].
   factory CntTextStyles.fromColors(
     CntColors c, {
-    required String? sansFamily,
-    required String? monoFamily,
     bool isMobile = false,
+    bool compact = false,
   }) {
+    double size(double desktop, double mobile) => isMobile ? mobile : desktop;
+    final less = compact ? 1.0 : 0.0;
+    final body = size(15, 16) - less;
+    final ink = c.textPrimary, quiet = c.textTertiary;
     return CntTextStyles(
-      pageTitle: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.25,
-        color: c.textPrimary,
-      ),
-      headerTitle: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 20 : 22,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.25,
-        color: c.textPrimary,
-      ),
-      sectionTitle: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-        color: c.textPrimary,
-      ),
-      kpiValue: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 24 : 28,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.5,
-        fontFeatures: tabular,
-        color: c.textPrimary,
-      ),
-      kpiValueSm: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 24 : 28,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.3,
-        fontFeatures: tabular,
-        color: c.textPrimary,
-      ),
-      body: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 16 : 15,
-        fontWeight: FontWeight.w400,
-        color: c.textPrimary,
-      ),
-      bodySemiBold: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 16 : 15,
-        fontWeight: FontWeight.w600,
-        color: c.textPrimary,
-      ),
-      tableValue: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 16 : 15,
-        fontWeight: FontWeight.w600,
-        fontFeatures: tabular,
-        color: c.textPrimary,
-      ),
-      label: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 14 : 13,
-        fontWeight: FontWeight.w400,
-        color: c.textSecondary,
-      ),
-      labelSemiBold: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 14 : 13,
-        fontWeight: FontWeight.w600,
-        fontFeatures: tabular,
-        color: c.textPrimary,
-      ),
-      micro: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: isMobile ? 14 : 12,
-        fontWeight: FontWeight.w500,
-        fontFeatures: tabular,
-        color: c.textSecondary,
-      ),
-      bottomBarLabel: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: 13,
-        height: 1.0,
-        fontWeight: FontWeight.w500,
-        color: c.chromeMuted,
-      ),
-      chartAxis: TextStyle(
-        fontFamily: sansFamily,
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-        fontFeatures: tabular,
-        color: c.textSecondary,
-      ),
-      kbdShortcut: TextStyle(
-        fontFamily: monoFamily,
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        color: c.chromeMuted,
-      ),
+      hero: _display(ink, size(48, 36), 600, 1.02, -.02, width: 96),
+      display: _display(ink, size(32, 28), 600, 1.12, -.015),
+      pageTitle: _display(ink, size(24, 22), 650, 1.2, -.01),
+      sectionTitle: _display(ink, size(17, 16), 650, 1.3, 0),
+      kpi: _sans(ink, size(26, 22), FontWeight.w600, 1.1, -.01),
+      kpiSm: _sans(ink, size(20, 18), FontWeight.w600, 1.15),
+      body: _sans(ink, body, FontWeight.w400, 1.45),
+      bodyStrong: _sans(ink, body, FontWeight.w600, 1.45),
+      label: _sans(c.textSecondary, size(13, 14) - less, FontWeight.w500, 1.35),
+      labelStrong: _sans(ink, size(13, 14), FontWeight.w600, 1.35),
+      caption: _sans(quiet, size(12, 13), FontWeight.w500, 1.35, .005),
+      overline: _sans(quiet, size(11, 12), FontWeight.w600, 1.3, .06),
+      axis: _sans(quiet, 11, FontWeight.w500, 1.2),
+      kbd: _sans(
+        c.textSecondary,
+        11,
+        FontWeight.w500,
+        1.2,
+      ).copyWith(fontFamily: CntTheme.monoFontFamily),
     );
   }
+
+  /// O Flutter não ajusta `opsz` ao corpo: cada estilo declara o eixo. O peso
+  /// também vem do eixo, então `copyWith(fontWeight:)` não muda estes estilos.
+  /// Para outro corpo, use [CntDisplayStyle.atSize].
+  static TextStyle _display(
+    Color color,
+    double size,
+    double weight,
+    double height,
+    double spacing, {
+    double width = 100,
+  }) => TextStyle(
+    fontFamily: CntTheme.displayFontFamily,
+    fontSize: size,
+    fontVariations: [
+      FontVariation('wght', weight),
+      FontVariation('opsz', size),
+      FontVariation('wdth', width),
+    ],
+    height: height,
+    letterSpacing: spacing * size,
+    fontFeatures: tabular,
+    color: color,
+  );
+
+  static TextStyle _sans(
+    Color color,
+    double size,
+    FontWeight weight,
+    double height, [
+    double spacing = 0,
+  ]) => TextStyle(
+    fontFamily: CntTheme.sansFontFamily,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: spacing * size,
+    fontFeatures: tabular,
+    color: color,
+  );
+
+  /// Valor principal da tela. No máximo um por tela, com [displayScaler].
+  final TextStyle hero;
+
+  /// Título de entrada e de vazio, com [displayScaler].
+  final TextStyle display;
+
+  /// Título da página e do painel.
+  final TextStyle pageTitle;
+
+  /// Título de seção e de card.
+  final TextStyle sectionTitle;
+  final TextStyle kpi;
+  final TextStyle kpiSm;
+  final TextStyle body;
+  final TextStyle bodyStrong;
+  final TextStyle label;
+  final TextStyle labelStrong;
+
+  /// Data, unidade e legenda. Sobre `elevated`, use a cor `textSecondary`.
+  final TextStyle caption;
+
+  /// Rótulo de grupo.
+  final TextStyle overline;
+
+  /// Eixo de gráfico.
+  final TextStyle axis;
+
+  /// Atalho de teclado, o único papel em IBM Plex Mono.
+  final TextStyle kbd;
+
+  // Nomes anteriores, até a onda 9.
+  TextStyle get kpiValue => kpi;
+  TextStyle get kpiValueSm => kpiSm;
+  TextStyle get tableValue => bodyStrong;
+  TextStyle get bodySemiBold => bodyStrong;
+  TextStyle get labelSemiBold => labelStrong;
+  TextStyle get micro => caption;
+
+  static const List<FontFeature> tabular = [
+    FontFeature.tabularFigures(),
+    FontFeature.liningFigures(),
+  ];
+
+  /// Escala do sistema com teto de 130%, para [hero] e [display] não quebrarem
+  /// em três linhas.
+  static TextScaler displayScaler(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
   @override
   CntTextStyles copyWith() => this;
@@ -869,16 +855,39 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
       t < 0.5 ? this : (other as CntTextStyles? ?? this);
 }
 
+extension CntDisplayStyle on TextStyle {
+  /// Muda o corpo de um estilo de display junto com `opsz` e a entreletra.
+  TextStyle atSize(double size) => copyWith(
+    fontSize: size,
+    letterSpacing: letterSpacing == null
+        ? null
+        : letterSpacing! / fontSize! * size,
+    fontVariations: [
+      for (final axis in fontVariations ?? const <FontVariation>[])
+        axis.axis == 'opsz' ? FontVariation('opsz', size) : axis,
+    ],
+  );
+}
+
 @immutable
 class CntDensity extends ThemeExtension<CntDensity> {
   const CntDensity({this.compact = false});
 
   final bool compact;
 
-  double get cardPadding => compact ? 12 : 16;
-  double get sectionPadding => compact ? 16 : 24;
+  double get cardPadding => compact ? CntSpace.x4 : CntSpace.x5;
+
+  /// Entre seções.
+  double get sectionGap => compact ? CntSpace.x6 : CntSpace.x8;
+
+  /// Entre o título e o conteúdo.
+  double get titleGap => compact ? CntSpace.x3 : CntSpace.x4;
+
+  /// Entre o rótulo e o valor.
+  double get labelGap => compact ? CntSpace.x1 : CntSpace.x1_5;
   double get rowMinHeight => compact ? 44 : 52;
-  double get listGap => compact ? 6 : 10;
+  double get listGap => compact ? CntSpace.x2 : CntSpace.x3;
+  double get controlHeight => compact ? 36 : CntSize.controlMd;
 
   @override
   CntDensity copyWith({bool? compact}) =>
@@ -902,13 +911,12 @@ extension CntThemeContext on BuildContext {
   CntDensity get cntDensity =>
       Theme.of(this).extension<CntDensity>() ?? const CntDensity();
 
-  /// Returns pre-computed responsive typography (`mobile` profile on `< 768px`,
-  /// desktop profile on `>= 768px`). Zero runtime font allocations.
-  CntTextStyles get cntText {
-    final colors = cnt;
-    final isMobile = MediaQuery.sizeOf(this).width < 768;
-    return CntTheme.textStylesFor(colors, isMobile: isMobile);
-  }
+  /// Tipografia em cache para a largura, o tema e a densidade atuais.
+  CntTextStyles get cntText => CntTheme.textStylesFor(
+    cnt,
+    isMobile: MediaQuery.sizeOf(this).width < CntBreakpoint.tablet.min,
+    compact: cntDensity.compact,
+  );
 
   /// Desktop text styles for the active brightness, used by catalog stories.
   CntTextStyles get cntDesktopText {
@@ -921,121 +929,40 @@ extension CntThemeContext on BuildContext {
 final class CntTheme {
   const CntTheme._();
 
-  static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
+  static const List<FontFeature> tabular = CntTextStyles.tabular;
 
   static ThemeData? _darkCache;
   static ThemeData? _lightCache;
   static ThemeData? _darkHighContrastCache;
   static ThemeData? _lightHighContrastCache;
-  static CntTextStyles? _darkTextsCache;
-  static CntTextStyles? _lightTextsCache;
-  static CntTextStyles? _darkMobileTextsCache;
-  static CntTextStyles? _lightMobileTextsCache;
-  static CntTextStyles? _darkHighContrastTextsCache;
-  static CntTextStyles? _lightHighContrastTextsCache;
-  static CntTextStyles? _darkHighContrastMobileTextsCache;
-  static CntTextStyles? _lightHighContrastMobileTextsCache;
-  // Bundled, weight-specific IBM Plex assets registered in pubspec.yaml.
-  // No asynchronous font fetch or font-change notification during builds.
-  static String? get sansFontFamily => 'IBM Plex Sans';
+  static final _texts = <(bool, bool, bool, bool), CntTextStyles>{};
 
-  static String? get monoFontFamily => 'IBM Plex Mono';
+  // Fontes embarcadas e declaradas em pubspec.yaml, sem busca em execução.
+  static const displayFontFamily = 'BricolageGrotesque';
+  static const sansFontFamily = 'IBM Plex Sans';
+  static const monoFontFamily = 'IBM Plex Mono';
 
   static CntTextStyles get darkTextStyles =>
-      _darkTextsCache ??= CntTextStyles.fromColors(
-        CntColors.dark,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-      );
+      textStylesFor(CntColors.dark, isMobile: false);
 
   static CntTextStyles get lightTextStyles =>
-      _lightTextsCache ??= CntTextStyles.fromColors(
-        CntColors.light,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-      );
-
-  static CntTextStyles get darkMobileTextStyles =>
-      _darkMobileTextsCache ??= CntTextStyles.fromColors(
-        CntColors.dark,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-        isMobile: true,
-      );
-
-  static CntTextStyles get lightMobileTextStyles =>
-      _lightMobileTextsCache ??= CntTextStyles.fromColors(
-        CntColors.light,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-        isMobile: true,
-      );
-
-  static CntTextStyles get darkHighContrastTextStyles =>
-      _darkHighContrastTextsCache ??= CntTextStyles.fromColors(
-        CntColors.darkHighContrast,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-      );
-
-  static CntTextStyles get lightHighContrastTextStyles =>
-      _lightHighContrastTextsCache ??= CntTextStyles.fromColors(
-        CntColors.lightHighContrast,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-      );
-
-  static CntTextStyles get darkHighContrastMobileTextStyles =>
-      _darkHighContrastMobileTextsCache ??= CntTextStyles.fromColors(
-        CntColors.darkHighContrast,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-        isMobile: true,
-      );
-
-  static CntTextStyles get lightHighContrastMobileTextStyles =>
-      _lightHighContrastMobileTextsCache ??= CntTextStyles.fromColors(
-        CntColors.lightHighContrast,
-        sansFamily: sansFontFamily,
-        monoFamily: monoFontFamily,
-        isMobile: true,
-      );
+      textStylesFor(CntColors.light, isMobile: false);
 
   static CntTextStyles textStylesFor(
     CntColors colors, {
     required bool isMobile,
+    bool compact = false,
   }) {
-    if (colors.highContrast) {
-      if (colors.isDarkPalette) {
-        return isMobile
-            ? darkHighContrastMobileTextStyles
-            : darkHighContrastTextStyles;
-      }
-      return isMobile
-          ? lightHighContrastMobileTextStyles
-          : lightHighContrastTextStyles;
-    }
-    if (colors.isDarkPalette) {
-      return isMobile ? darkMobileTextStyles : darkTextStyles;
-    }
-    return isMobile ? lightMobileTextStyles : lightTextStyles;
-  }
-
-  /// Pre-computed tabular numeric style (`IBM Plex Sans` + `tabularFigures()`).
-  /// ZERO `GoogleFonts.*()` calls on rebuilds!
-  static TextStyle monoNum({
-    required Color color,
-    double fontSize = 14,
-    FontWeight fontWeight = FontWeight.w600,
-    double? letterSpacing,
-  }) {
-    return TextStyle(
-      fontFamily: sansFontFamily,
-      color: color,
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      letterSpacing: letterSpacing,
-      fontFeatures: tabular,
+    final dark = colors.isDarkPalette, high = colors.highContrast;
+    return _texts[(dark, high, isMobile, compact)] ??= CntTextStyles.fromColors(
+      switch ((dark, high)) {
+        (true, false) => CntColors.dark,
+        (false, false) => CntColors.light,
+        (true, true) => CntColors.darkHighContrast,
+        (false, true) => CntColors.lightHighContrast,
+      },
+      isMobile: isMobile,
+      compact: compact,
     );
   }
 
@@ -1045,7 +972,7 @@ final class CntTheme {
       return _darkHighContrastCache ??= _build(
         Brightness.dark,
         CntColors.darkHighContrast,
-        darkHighContrastTextStyles,
+        textStylesFor(CntColors.darkHighContrast, isMobile: false),
       );
     }
     return _darkCache ??= _build(
@@ -1060,7 +987,7 @@ final class CntTheme {
       return _lightHighContrastCache ??= _build(
         Brightness.light,
         CntColors.lightHighContrast,
-        lightHighContrastTextStyles,
+        textStylesFor(CntColors.lightHighContrast, isMobile: false),
       );
     }
     return _lightCache ??= _build(
@@ -1083,7 +1010,7 @@ final class CntTheme {
         (theme.brightness == Brightness.dark
             ? CntColors.dark
             : CntColors.light);
-    final text = textStylesFor(colors, isMobile: false);
+    final text = textStylesFor(colors, isMobile: false, compact: compact);
     return theme.copyWith(
       snackBarTheme: viewportWidth != null && viewportWidth >= 640
           ? theme.snackBarTheme.copyWith(width: 536)
@@ -1126,18 +1053,19 @@ final class CntTheme {
               displayColor: c.textPrimary,
             );
 
-    OutlineInputBorder fieldBorder(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: CntRadius.fields,
-          borderSide: BorderSide(color: color, width: width),
-        );
+    OutlineInputBorder fieldBorder(
+      Color color, [
+      double width = CntStroke.hairline,
+    ]) => OutlineInputBorder(
+      borderRadius: CntRadius.fields,
+      borderSide: BorderSide(color: color, width: width),
+    );
     Color fieldInk(Set<WidgetState> states) {
       if (states.contains(WidgetState.error)) return c.negative;
       if (states.contains(WidgetState.focused)) return c.primary;
       return c.textSecondary;
     }
 
-    // Keep a 2 dp keyboard focus indicator independent of the ink response.
     ButtonStyle action(CntActionKind kind) =>
         CntActionStyles._style(c, texts, kind);
 
@@ -1147,9 +1075,9 @@ final class CntTheme {
       brightness: brightness,
       scaffoldBackgroundColor: c.canvas,
       canvasColor: c.canvas,
-      hoverColor: c.primary.withValues(alpha: .065),
+      hoverColor: c.hover,
       focusColor: c.focus.withValues(alpha: c.highContrast ? .32 : .16),
-      highlightColor: c.primary.withValues(alpha: .1),
+      highlightColor: c.pressed,
       snackBarTheme: controls.snackBar,
       tooltipTheme: controls.tooltip,
       datePickerTheme: controls.calendar,
@@ -1211,14 +1139,11 @@ final class CntTheme {
       popupMenuTheme: PopupMenuThemeData(
         elevation: 0,
         position: PopupMenuPosition.under,
-        menuPadding: const EdgeInsets.symmetric(vertical: 5),
+        menuPadding: const EdgeInsets.symmetric(vertical: CntSpace.x1),
         labelTextStyle: WidgetStatePropertyAll(texts.body),
-        color: c.card,
+        color: CntElevation.raised.surface(c),
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: CntRadius.panels,
-          side: BorderSide(color: c.borderStrong),
-        ),
+        shape: CntElevation.raised.shape(c, CntRadius.panels),
         textStyle: texts.body,
       ),
       iconButtonTheme: IconButtonThemeData(style: action(CntActionKind.icon)),
@@ -1254,17 +1179,21 @@ final class CntTheme {
       dialogTheme: DialogThemeData(
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        backgroundColor: c.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: CntRadius.dialogs,
-          side: BorderSide(color: c.borderStrong, width: 1),
-        ),
+        backgroundColor: CntElevation.floating.surface(c),
+        barrierColor: c.scrim,
+        titleTextStyle: texts.sectionTitle,
+        contentTextStyle: texts.body,
+        shape: CntElevation.floating.shape(c, CntRadius.dialogs),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        backgroundColor: c.card,
-        shape: const RoundedRectangleBorder(borderRadius: CntRadius.sheets),
+        backgroundColor: CntElevation.floating.surface(c),
+        modalBackgroundColor: CntElevation.floating.surface(c),
+        modalBarrierColor: c.scrim,
+        dragHandleColor: c.borderControl,
+        dragHandleSize: const Size(36, 4),
+        shape: CntElevation.floating.shape(c, CntRadius.sheets),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: c.focus,
@@ -1274,7 +1203,7 @@ final class CntTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.fieldWell,
-        hoverColor: c.primary.withValues(alpha: .035),
+        hoverColor: c.hover,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
@@ -1298,9 +1227,9 @@ final class CntTheme {
         disabledBorder: fieldBorder(
           c.highContrast ? c.borderStrong : c.borderSubtle,
         ),
-        focusedBorder: fieldBorder(c.focus, 2),
-        errorBorder: fieldBorder(c.negative, 1.5),
-        focusedErrorBorder: fieldBorder(c.negative, 2),
+        focusedBorder: fieldBorder(c.focus, CntStroke.focus),
+        errorBorder: fieldBorder(c.negative, CntStroke.emphasis),
+        focusedErrorBorder: fieldBorder(c.negative, CntStroke.focus),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: action(CntActionKind.primary),

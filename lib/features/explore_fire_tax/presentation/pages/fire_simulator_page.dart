@@ -349,7 +349,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 spacing: 16,
                 runSpacing: 10,
                 children: [
-                  Text('Independência financeira', style: t.headerTitle),
+                  Text('Independência financeira', style: t.pageTitle),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -749,12 +749,12 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       if (!unverified)
                         Text(
                           '${CntFormat.plural(a.quantity.floor(), 'cota', 'cotas')} de $magicUnits',
-                          style: t.micro,
+                          style: t.micro.copyWith(color: c.textSecondary),
                         ),
                       if (unverified)
                         Text(
                           'Falta o período dos proventos para calcular',
-                          style: t.micro,
+                          style: t.micro.copyWith(color: c.textSecondary),
                         ),
                     ],
                   ),
@@ -792,7 +792,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                   unverified
                       ? 'Rendimento ou preço indisponível'
                       : 'Rende ${CntFormat.percent(a.dy12m!)} em 12 meses',
-                  style: t.micro,
+                  style: t.micro.copyWith(color: c.textSecondary),
                 ),
                 if (!unverified)
                   Text(
@@ -801,7 +801,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       if (a.pricing?['asOf'] case final Object day)
                         'preço de ${CntFormat.dateBr(day)}',
                     ].join(' · '),
-                    style: t.micro,
+                    style: t.micro.copyWith(color: c.textSecondary),
                   ),
                 CntPressable(
                   borderRadius: BorderRadius.circular(6),

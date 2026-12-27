@@ -22,18 +22,13 @@ extension _Listed on _OwnedPositionStrip {
           const SizedBox(height: 4),
           CntMaskedValue(
             AppFormatters.brl(asset.balanceBrl),
-            style: CntTheme.monoNum(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: c.textPrimary,
-            ),
+            style: context.cntText.bodyStrong.copyWith(color: c.textPrimary),
           ),
           if (isUsd && asset.balanceNative != null) ...[
             const SizedBox(height: 1),
             CntMaskedValue(
               AppFormatters.usd(asset.balanceNative!),
-              style: CntTheme.monoNum(
-                fontSize: 12,
+              style: context.cntText.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: c.textSecondary,
               ),
@@ -45,14 +40,20 @@ extension _Listed on _OwnedPositionStrip {
             children: [
               Text(
                 'Peso ${isMasked ? '•••%' : CntFormat.percent(asset.weightPct, decimals: 1)} · Qtd. ',
-                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+                style: context.cntText.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: c.textSecondary,
+                ),
               ),
               CntMaskedValue(
                 asset.quantity.toStringAsFixed(
                   asset.quantity == asset.quantity.roundToDouble() ? 0 : 2,
                 ),
                 placeholder: '•••',
-                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+                style: context.cntText.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: c.textSecondary,
+                ),
               ),
             ],
           ),
@@ -70,20 +71,12 @@ extension _Listed on _OwnedPositionStrip {
             Text(
               'PM ${_formatNative(asset, asset.avgPrice)}',
               key: const Key('raiox_pm_value'),
-              style: CntTheme.monoNum(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: c.textSecondary,
-              ),
+              style: context.cntText.caption.copyWith(color: c.textSecondary),
             ),
             Text(
               'Atual ${_formatNative(asset, asset.currentPrice)}',
               key: const Key('raiox_atual_value'),
-              style: CntTheme.monoNum(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.labelStrong.copyWith(color: c.textPrimary),
             ),
           ] else
             Text(
@@ -91,11 +84,7 @@ extension _Listed on _OwnedPositionStrip {
               key: const Key('raiox_pm_atual_inline'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: CntTheme.monoNum(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.labelStrong.copyWith(color: c.textPrimary),
             ),
         ],
       ),
@@ -109,9 +98,7 @@ extension _Listed on _OwnedPositionStrip {
           const SizedBox(height: 4),
           Text(
             'Sobre o custo ${AppFormatters.percent(asset.effectiveVariationPct)}',
-            style: CntTheme.monoNum(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+            style: context.cntText.labelStrong.copyWith(
               color: asset.effectiveVariationPct >= 0 ? c.positive : c.negative,
             ),
           ),
@@ -123,9 +110,8 @@ extension _Listed on _OwnedPositionStrip {
             key: const Key('raiox_twr_profitability'),
             placeholder: 'Rentabilidade •••',
             maxLines: null,
-            style: CntTheme.monoNum(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+            style: context.cntText.caption.copyWith(
+              fontWeight: FontWeight.w600,
               color: asset.observedReturn == null
                   ? c.textSecondary
                   : asset.observedReturn! >= 0
@@ -148,11 +134,7 @@ extension _Listed on _OwnedPositionStrip {
               asset.yoc12m != null
                   ? CntFormat.percent(asset.yoc12m!, decimals: 2)
                   : 'N/D',
-              style: CntTheme.monoNum(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.bodyStrong.copyWith(color: c.textPrimary),
             ),
             const SizedBox(height: 2),
             Row(
@@ -165,8 +147,8 @@ extension _Listed on _OwnedPositionStrip {
                   child: CntMaskedValue(
                     AppFormatters.brl(asset.investedBrl),
                     placeholder: 'R\$ •••',
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
+                    style: context.cntText.caption.copyWith(
+                      fontWeight: FontWeight.w600,
                       color: c.textSecondary,
                     ),
                   ),
@@ -187,17 +169,16 @@ extension _Listed on _OwnedPositionStrip {
             CntMaskedValue(
               AppFormatters.brl(asset.investedBrl),
               placeholder: 'R\$ •••',
-              style: CntTheme.monoNum(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.bodyStrong.copyWith(color: c.textPrimary),
             ),
             if (isUsd && asset.investedNative != null) ...[
               const SizedBox(height: 2),
               CntMaskedValue(
                 AppFormatters.usd(asset.investedNative!),
-                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
+                style: context.cntText.caption.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: c.textSecondary,
+                ),
               ),
             ],
           ],

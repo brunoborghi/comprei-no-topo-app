@@ -200,6 +200,7 @@ class CntDataRow extends StatelessWidget {
           : CntPressable(
               onTap: onTap,
               borderRadius: CntRadius.smallCorners,
+              focusInset: true,
               pressedScale: 1,
               child: content,
             ),

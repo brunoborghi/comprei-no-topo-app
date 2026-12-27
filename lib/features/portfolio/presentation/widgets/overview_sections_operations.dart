@@ -98,9 +98,7 @@ class OperationalTriad extends StatelessWidget {
                       CntMaskedValue(
                         CntFormat.percent(fireProgressPct, decimals: 1),
                         placeholder: '•••%',
-                        style: CntTheme.monoNum(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
+                        style: context.cntText.kpiSm.copyWith(
                           color: c.textPrimary,
                         ),
                       ),
@@ -217,11 +215,7 @@ class OperationalTriad extends StatelessWidget {
                       'alerta ativo',
                       'alertas ativos',
                     ),
-              style: CntTheme.monoNum(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
-              ),
+              style: context.cntText.bodyStrong.copyWith(color: c.textPrimary),
             ),
             const SizedBox(height: 6),
             Text(

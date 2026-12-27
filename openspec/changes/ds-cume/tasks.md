@@ -68,12 +68,12 @@ Muda valores e preserva nomes. Depois desta onda o app inteiro já tem a cor, a 
 
 **PR 1B. Tipografia e medidas**
 
-- [ ] 1.7 Embarcar a Bricolage em `assets/fonts` com a licença e declarar em `pubspec.yaml`. Conferir se `google_fonts` ainda tem uso e remover a dependência se não tiver.
-- [ ] 1.8 Reescrever `CntTextStyles` com os 14 papéis de [tokens.md](tokens.md) 5, com `FontVariation` e os apelidos. Teto de 130% na escala de `hero` e `display`. Remover `app_typography.dart` e `CntTheme.monoNum` (T9).
-- [ ] 1.9 Criar `cnt_tokens.dart`: `CntSpace`, `CntRadius` reescalado, `CntStroke`, `CntSize`, `CntBreakpoint`, `CntLayer`, `CntOpacity`, `CntElevation` e `CntMotion` com `of(context)`.
-- [ ] 1.10 Reescrever `CntDensity` em tokens ([tokens.md](tokens.md) 6).
-- [ ] 1.11 Ajustar `_build` em `cnt_theme.dart` e `cnt_interactive_theme.dart`: anel de foco afastado, cores de hover e pressão, temas de menu, diálogo, folha, tooltip, aviso, caixa, opção e interruptor com os níveis de profundidade.
-- [ ] 1.12 Criar `CntFocusRing` e usá-lo em `CntPressable`. Os demais desenhos de foco migram na onda 3 (E1).
+- [x] 1.7 Embarcar a Bricolage em `assets/fonts` com a licença e declarar em `pubspec.yaml`. Conferir se `google_fonts` ainda tem uso e remover a dependência se não tiver.
+- [x] 1.8 Reescrever `CntTextStyles` com os 14 papéis de [tokens.md](tokens.md) 5, com `FontVariation` e os apelidos. Teto de 130% na escala de `hero` e `display`. Remover `app_typography.dart` e `CntTheme.monoNum` (T9).
+- [x] 1.9 Criar `cnt_tokens.dart`: `CntSpace`, `CntRadius` reescalado, `CntStroke`, `CntSize`, `CntBreakpoint`, `CntLayer`, `CntOpacity`, `CntElevation` e `CntMotion` com `of(context)`.
+- [x] 1.10 Reescrever `CntDensity` em tokens ([tokens.md](tokens.md) 6).
+- [x] 1.11 Ajustar `_build` em `cnt_theme.dart` e `cnt_interactive_theme.dart`: anel de foco afastado, cores de hover e pressão, temas de menu, diálogo, folha, tooltip, aviso, caixa, opção e interruptor com os níveis de profundidade.
+- [x] 1.12 Criar `CntFocusRing` e usá-lo em `CntPressable`. Os demais desenhos de foco migram na onda 3 (E1).
 
 **PR 1C. Publicação e travas**
 
@@ -343,3 +343,29 @@ As cores de classe da tabela 4.1 passam nos dois temas. O mínimo medido em Dart
 `design-tokens.json` ainda publica as cores antigas até a 1.13.
 
 Conferência visual parcial: só a moldura e a entrada, por captura de teste em 390 e 1440 px, nos dois temas. Faltam 768 e 1200 px, alto contraste, densidade compacta, 200%, valores ocultos e a medida de quadros em `--profile`.
+
+### Onda 1, PR 1B (27/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 1.7 | `google_fonts` só era usado em testes e em `widgetbook/main.dart`. Saiu do projeto | Nenhum |
+| 1.8 | `monoNum` e `AppTypography.mono` tinham 49 usos, e não 2. Foram trocados pelo tamanho: 12 → `caption`, 13 → `labelStrong`, 14 a 16 → `bodyStrong`, 18 e 22 → `kpiSm`. Por isso o PR toca importação, Raio-X, produtos próprios, metas, mercado e IR | Nenhum |
+| 1.8 | `caption` passou a `textTertiary`, que tem 4,45:1 sobre `elevated` no claro. Nos textos auxiliares sobre `elevated` do detalhe do ativo, da busca do registro, do comparador e do FIRE, a cor é `textSecondary` | Usar `textSecondary` em todo `caption` sobre `elevated`. Vale incluir a regra em tokens.md |
+| 1.8 | A entrada mantém os tamanhos 32, 38 e 54, e as boas-vindas 30 e 42, por `display.atSize` | 4.5 |
+| 1.8 | Textos que leem `Theme.of(context).textTheme` (importação, análise por IA, auditoria de retornos, velas) continuam nos tamanhos do Material, em Plex. Já era assim | Migrar com cada tela, ondas 6 a 8 |
+| 1.8 | O título do cabeçalho no celular usa altura de linha 1,08: duas linhas de 22 px não cabem em 56 px com a altura do token | 4.2 |
+| 1.9 | `CntRadius.compact`, `smallCorners` e `fields` ficaram como apelidos. Os métodos de `CntElevation` recebem `CntColors` | Remover os apelidos na onda 9 |
+| 1.9 | `layout.radii` de `design-tokens.json` já foi atualizado, porque `design_tokens_identity_test.dart` compara os raios. O restante continua antigo | 1.13 |
+| 1.10 | `CntMetric` e a altura dos botões ainda não leem a densidade nova. O texto dos botões continua em 14 e a altura em 44 | 3.1 e 3.11 |
+| 1.11 | O tooltip usa raio `control`, de componentes.md. A seção 7 de tokens.md diz `panel` | Escolher um dos dois |
+| 1.11 | Não há token de pressão para o botão de perigo. Hover e pressão usam `dangerButtonHover` | Decidir se o token é necessário, antes da 3.1 |
+| 1.11 | Caixa, opção e interruptor mantêm a borda de foco de 2 px no próprio desenho, sem afastamento | 3.7 |
+| 1.11 | O brilho no topo das camadas flutuantes no escuro não foi feito. O seletor de data recorta a própria sombra. Diálogos e painéis montados à mão ainda usam `card` | 10.13 e onda 3 |
+| 1.12 | O anel fica fora do controle e é cortado por listas e áreas com recorte. `CntPressable` tem `focusInset`, que o desenha por dentro; já vale para cantos retos, abas e linhas de tabela. Botões do Material dentro de áreas recortadas ainda podem perder parte do anel | Onda 3 |
+| 1.12 | O anel só aparece com teclado (`FocusHighlightMode.traditional`), e não ao focar por toque | Nenhum |
+
+A prova da onda 0 lê os estilos reais, e as dez capturas de `evidencias/` foram refeitas.
+
+Testes ajustados por mudança intencional: cor do botão de perigo, foco por anel, cor do tooltip, 11 px permitido só na tecla de atalho, altura do título de seção no celular (limite de 80 para 85 px) e altura da janela em `review_lists_market_insights_test.dart` (2400 para 2800 px, porque as 39 linhas ficaram mais altas).
+
+Conferência visual parcial, por captura de teste: a prova e parte do catálogo, em 390 e 1200 ou 1440 px, nos dois temas. Não foram vistos as telas reais, 768 px, alto contraste, densidade compacta, valores ocultos nem aparelhos Android e iOS. A medida de quadros em `--profile` não foi feita.

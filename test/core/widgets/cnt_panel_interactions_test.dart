@@ -186,12 +186,21 @@ void main() {
     await pointer.moveTo(tester.getCenter(find.byType(CntPressable)));
     await tester.pumpAndSettle();
     expect(decoration().color, isNotNull);
+    CntFocusRingPainter? ring() => tester
+        .widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(CntFocusRing),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .map((paint) => paint.foregroundPainter)
+        .whereType<CntFocusRingPainter>()
+        .firstOrNull;
+    expect(ring(), isNull);
     focus.requestFocus();
+    await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pumpAndSettle();
-    expect(
-      decoration().border?.top,
-      BorderSide(color: CntColors.lightHighContrast.focus, width: 2),
-    );
+    expect(ring()!.color, CntColors.lightHighContrast.focus);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(taps, 1);

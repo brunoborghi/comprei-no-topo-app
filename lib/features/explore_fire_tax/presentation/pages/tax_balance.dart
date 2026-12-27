@@ -133,7 +133,7 @@ class _TaxBalancePanelState extends State<_TaxBalancePanel> {
                           else
                             const SizedBox(width: 8),
                           if (wide)
-                            Text(_money(value), style: t.sectionTitle)
+                            Text(_money(value), style: t.kpiSm)
                           else
                             Flexible(
                               child: Text(

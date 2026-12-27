@@ -18,8 +18,8 @@ part 'direcao_cume_theme.dart';
 /// Portão de direção da mudança `ds-cume`: a primeira dobra da Visão geral
 /// com a paleta, a tipografia e a moldura propostas.
 ///
-/// É uma prova do catálogo. As cores vêm do tema do app. A tipografia ainda é
-/// local.
+/// É uma prova do catálogo. As cores, a tipografia e as medidas vêm do tema do
+/// app.
 class DirecaoCume extends StatefulWidget {
   const DirecaoCume({
     super.key,
@@ -45,18 +45,28 @@ class _DirecaoCumeState extends State<DirecaoCume> {
   AppDestination _active = AppDestination.visaoGeral;
 
   late _CumeColors _colors;
-  late _CumeText _text;
-  (bool, bool, bool, bool)? _resolved;
+  late CntTextStyles _text;
+  (bool, bool, bool, bool, bool)? _resolved;
 
   void _resolve(bool compact) {
     final current = context.cnt;
     final dark = current.isDarkPalette;
-    final next = (dark, current.highContrast, _graphite, compact);
+    final next = (
+      dark,
+      current.highContrast,
+      _graphite,
+      compact,
+      context.cntDensity.compact,
+    );
     // Estilos só são refeitos quando o tema ou a faixa de largura muda.
     if (next == _resolved) return;
     _resolved = next;
     _colors = _CumeColors(current, graphiteChrome: _graphite);
-    _text = _CumeText(_colors, compact: compact);
+    _text = CntTheme.textStylesFor(
+      current,
+      isMobile: compact,
+      compact: context.cntDensity.compact,
+    );
   }
 
   @override
@@ -207,7 +217,8 @@ class _Segmented<T> extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: c.elevated,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: CntRadius.panels,
+                border: Border.all(color: c.borderSubtle),
               ),
             ),
           ),
@@ -220,7 +231,7 @@ class _Segmented<T> extends StatelessWidget {
                   child: CntPressable(
                     selected: key == value,
                     focusColor: c.focus,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: CntRadius.controls,
                     haptic: CntHapticLevel.selection,
                     onTap: () => onChanged(key),
                     child: Container(
@@ -235,7 +246,7 @@ class _Segmented<T> extends StatelessWidget {
                           ? BoxDecoration(
                               color: c.card,
                               border: Border.all(color: c.borderSubtle),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: CntRadius.controls,
                             )
                           : null,
                       child: Text(
@@ -302,7 +313,7 @@ class _Header extends StatelessWidget {
               excludeSemantics: true,
               child: CntPressable(
                 focusColor: c.focus,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: CntRadius.controls,
                 onTap: () {},
                 child: Container(
                   constraints: const BoxConstraints(
@@ -424,7 +435,7 @@ class _Sidebar extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               border: Border.all(color: chrome.border),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: CntRadius.panels,
             ),
             child: Row(
               mainAxisAlignment: rail
@@ -497,7 +508,7 @@ class _SidebarItem extends StatelessWidget {
       child: CntPressable(
         selected: active,
         focusColor: chrome.accent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: CntRadius.controls,
         haptic: CntHapticLevel.selection,
         onTap: onTap,
         child: ColoredBox(
@@ -511,7 +522,7 @@ class _SidebarItem extends StatelessWidget {
                   height: 20,
                   decoration: BoxDecoration(
                     color: chrome.accent,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: CntRadius.pills,
                   ),
                 ),
               ConstrainedBox(
@@ -573,7 +584,7 @@ class _BottomBar extends StatelessWidget {
           child: CntPressable(
             selected: selected,
             focusColor: chrome.accent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: CntRadius.controls,
             haptic: CntHapticLevel.selection,
             onTap: onTap,
             child: Column(
@@ -584,7 +595,7 @@ class _BottomBar extends StatelessWidget {
                   height: 2,
                   decoration: BoxDecoration(
                     color: selected ? chrome.accent : null,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: CntRadius.pills,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -805,8 +816,9 @@ class _Hero extends StatelessWidget {
       children: [
         Text('Patrimônio total', style: t.label),
         const SizedBox(height: 6),
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
+        MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: CntTextStyles.displayScaler(context)),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -1091,7 +1103,7 @@ class _Card extends StatelessWidget {
       decoration: ShapeDecoration(
         color: c.card,
         shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: CntRadius.cards,
           side: BorderSide(color: c.borderSubtle),
         ),
       ),
@@ -1159,7 +1171,7 @@ class _LinkCard extends StatelessWidget {
                 height: 32,
                 decoration: BoxDecoration(
                   color: c.elevated,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: CntRadius.controls,
                 ),
                 child: Icon(icon, size: 16, color: c.textSecondary),
               ),
@@ -1233,14 +1245,14 @@ class _IndependenceCard extends StatelessWidget {
           alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
             color: scope.colors.elevated,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: CntRadius.pills,
           ),
           child: FractionallySizedBox(
             widthFactor: share,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: scope.colors.primary,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: CntRadius.pills,
               ),
               child: const SizedBox(height: 6, width: double.infinity),
             ),
@@ -1271,7 +1283,7 @@ class _Allocation extends StatelessWidget {
           const SizedBox(height: 16),
           ExcludeSemantics(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: CntRadius.pills,
               child: SizedBox(
                 height: 12,
                 child: Row(

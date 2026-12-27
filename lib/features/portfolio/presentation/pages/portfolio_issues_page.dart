@@ -323,10 +323,7 @@ class _ReviewCard extends StatelessWidget {
           const SizedBox(height: 10),
           Semantics(
             header: true,
-            child: Text(
-              kind.title,
-              style: t.headerTitle.copyWith(height: 1.18),
-            ),
+            child: Text(kind.title, style: t.pageTitle.copyWith(height: 1.18)),
           ),
           const SizedBox(height: 8),
           Text(

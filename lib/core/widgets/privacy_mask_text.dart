@@ -1,5 +1,5 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -54,13 +54,10 @@ class PrivacyMaskText extends StatelessWidget {
     if (!useTabularMono) {
       return base ?? const TextStyle();
     }
-    final mono = AppTypography.mono(
-      fontSize: base?.fontSize ?? 14,
-      fontWeight: base?.fontWeight ?? FontWeight.w500,
-      color: base?.color,
-      height: base?.height,
-      letterSpacing: base?.letterSpacing,
-    );
-    return mono;
+    return TextStyle(
+      fontFamily: CntTheme.sansFontFamily,
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+    ).merge(base).copyWith(fontFeatures: CntTheme.tabular);
   }
 }

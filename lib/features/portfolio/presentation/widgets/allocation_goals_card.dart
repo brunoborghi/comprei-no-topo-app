@@ -225,9 +225,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
                     onChanged: (_) => setState(() {}),
-                    style: CntTheme.monoNum(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                    style: context.cntText.bodyStrong.copyWith(
                       color: c.textPrimary,
                     ),
                     decoration: CntFieldWell.innerDecoration(
@@ -263,9 +261,8 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                 ),
                 Text(
                   '${CntFormat.decimal(sum, decimals: sum % 1 == 0 ? 0 : 2)}%',
-                  style: CntTheme.monoNum(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                  style: context.cntText.caption.copyWith(
+                    fontWeight: FontWeight.w600,
                     color: isSumValid ? c.positive : c.warning,
                   ),
                 ),
@@ -829,16 +826,15 @@ class _RebalanceClassCard extends StatelessWidget {
                     CntMaskedValue(
                       CntFormat.percent(item.currentPct, decimals: 1),
                       placeholder: '•••%',
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
+                      style: context.cntText.caption.copyWith(
+                        fontWeight: FontWeight.w600,
                         color: c.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 4),
                     Text(
                       '(${item.diffPp > 0 ? '+' : ''}${CntFormat.decimal(item.diffPp, decimals: 1)} p.p.)',
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
+                      style: context.cntText.caption.copyWith(
                         fontWeight: FontWeight.w600,
                         color: diffColor,
                       ),
@@ -860,8 +856,7 @@ class _RebalanceClassCard extends StatelessWidget {
                       CntMaskedValue(
                         AppFormatters.brl(item.suggestedBuyBrl),
                         placeholder: 'R\$ •••',
-                        style: CntTheme.monoNum(
-                          fontSize: 12,
+                        style: context.cntText.caption.copyWith(
                           fontWeight: FontWeight.w600,
                           color: c.textPrimary,
                         ),
@@ -902,8 +897,7 @@ class _RebalanceClassCard extends StatelessWidget {
                       decimals: item.targetPct % 1 == 0 ? 0 : 2,
                     ),
                     textAlign: TextAlign.right,
-                    style: CntTheme.monoNum(
-                      fontSize: 12,
+                    style: context.cntText.caption.copyWith(
                       fontWeight: FontWeight.w600,
                       color: c.textPrimary,
                     ),

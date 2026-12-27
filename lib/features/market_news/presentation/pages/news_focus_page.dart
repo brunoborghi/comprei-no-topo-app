@@ -925,11 +925,7 @@ class _NewsItemCard extends StatelessWidget {
             Text(
               item.title,
               style: featured
-                  ? t.sectionTitle.copyWith(
-                      fontSize: 20,
-                      letterSpacing: -.45,
-                      height: 1.28,
-                    )
+                  ? t.sectionTitle.atSize(20)
                   : t.bodySemiBold.copyWith(fontSize: 16, height: 1.35),
             ),
             Wrap(

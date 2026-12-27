@@ -208,13 +208,18 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
         return [
           group('Escala responsiva', [
             for (final (label, style, sample) in [
+              ('hero', t.hero, 'R\$ 184.213,56'),
+              ('display', t.display, 'Acompanhe sua carteira'),
               ('pageTitle', t.pageTitle, 'Minha carteira'),
               ('sectionTitle', t.sectionTitle, 'Renda acumulada'),
               ('body', t.body, 'Valores no período'),
               ('label', t.label, 'Última atualização'),
-              ('kpiValue', t.kpiValue, 'R\$ 9.807,62'),
-              ('tableValue', t.tableValue, '1.811,11   8.000,00'),
-              ('chartAxis', t.chartAxis, 'Jan   Fev   Mar'),
+              ('kpi', t.kpi, 'R\$ 9.807,62'),
+              ('bodyStrong', t.bodyStrong, '1.811,11   8.000,00'),
+              ('caption', t.caption, 'Atualizado às 14:32'),
+              ('overline', t.overline, 'TOPO'),
+              ('axis', t.axis, 'Jan   Fev   Mar'),
+              ('kbd', t.kbd, 'Ctrl K'),
             ]) ...[
               Text('$label  ·  ${style.fontSize} sp', style: t.label),
               const SizedBox(height: 6),
@@ -230,7 +235,10 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
               for (final (label, v) in [
                 ('Intervalo da lista', d.listGap),
                 ('Interior do cartão', d.cardPadding),
-                ('Interior da seção', d.sectionPadding),
+                ('Entre seções', d.sectionGap),
+                ('Entre título e conteúdo', d.titleGap),
+                ('Entre rótulo e valor', d.labelGap),
+                ('Altura do controle', d.controlHeight),
                 ('Altura mínima da linha', d.rowMinHeight),
               ])
                 Padding(

@@ -39,10 +39,8 @@ class CntTopHeader extends StatelessWidget {
         overflow: isMobile || textScale > 1.3
             ? TextOverflow.clip
             : TextOverflow.ellipsis,
-        style: context.cntText.headerTitle.copyWith(
-          height: 1.15,
-          letterSpacing: -0.45,
-        ),
+        // Duas linhas de 22 px cabem na barra de 56.
+        style: context.cntText.pageTitle.copyWith(height: 1.08),
       ),
     );
 
@@ -104,16 +102,13 @@ class CntTopHeader extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: c.canvas,
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: CntRadius.tags,
                         ),
                         child: Text(
                           Theme.of(context).platform == TargetPlatform.macOS
                               ? '⌘K'
                               : 'Ctrl+K',
-                          style: context.cntText.kbdShortcut.copyWith(
-                            color: c.textSecondary,
-                            fontSize: 12,
-                          ),
+                          style: context.cntText.kbd,
                         ),
                       ),
                     ),

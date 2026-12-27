@@ -100,7 +100,7 @@ void main() {
 
         // Título ocupa largura confortável (não colapsa em 1 letra por linha)
         expect(titleRect.width, greaterThan(220));
-        expect(titleRect.height, lessThan(80));
+        expect(titleRect.height, lessThan(85));
         // Action fica empilhada abaixo do título
         expect(saveRect.top, greaterThan(titleRect.bottom));
       },

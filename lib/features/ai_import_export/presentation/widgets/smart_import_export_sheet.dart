@@ -1,6 +1,5 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -608,7 +607,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
               ),
               Text(
                 'Novos: ${state.newCount} · Duplicados: ${state.duplicateCount} · Conflitos: ${state.conflictCount}',
-                style: AppTypography.mono(fontSize: 12, color: c.textPrimary),
+                style: context.cntText.caption.copyWith(color: c.textPrimary),
               ),
             ],
           ),

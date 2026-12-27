@@ -13,10 +13,8 @@ class _CntInteractiveTheme {
     if (states.contains(WidgetState.focused)) {
       return c.focus.withValues(alpha: c.highContrast ? .34 : .20);
     }
-    if (states.contains(WidgetState.pressed)) return c.primarySoft;
-    if (states.contains(WidgetState.hovered)) {
-      return c.primary.withValues(alpha: .09);
-    }
+    if (states.contains(WidgetState.pressed)) return c.pressed;
+    if (states.contains(WidgetState.hovered)) return c.hover;
     return null;
   }
 
@@ -24,13 +22,11 @@ class _CntInteractiveTheme {
     if (states.contains(WidgetState.disabled)) return c.borderStrong;
     if (states.contains(WidgetState.error)) return c.negative;
     if (states.contains(WidgetState.selected)) return c.primaryButtonBg;
-    return states.contains(WidgetState.focused) ? c.focus : c.textSecondary;
+    return states.contains(WidgetState.focused) ? c.focus : c.borderControl;
   }
 
   CheckboxThemeData get checkbox => CheckboxThemeData(
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(4)),
-    ),
+    shape: const RoundedRectangleBorder(borderRadius: CntRadius.tags),
     fillColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.selected) ? _choice(s) : Colors.transparent,
     ),
@@ -41,13 +37,13 @@ class _CntInteractiveTheme {
       if (s.contains(WidgetState.focused) &&
           !s.contains(WidgetState.disabled)) {
         return BorderSide(
-          width: 2,
+          width: CntStroke.focus,
           color: s.contains(WidgetState.error) ? c.negative : c.focus,
         );
       }
       return s.contains(WidgetState.selected)
           ? BorderSide.none
-          : BorderSide(color: _choice(s), width: 1.5);
+          : BorderSide(color: _choice(s), width: CntStroke.emphasis);
     }),
     overlayColor: WidgetStateProperty.resolveWith(_overlay),
   );
@@ -73,10 +69,12 @@ class _CntInteractiveTheme {
       if (s.contains(WidgetState.disabled)) return c.borderSubtle;
       if (s.contains(WidgetState.focused)) return c.focus;
       if (s.contains(WidgetState.selected)) return Colors.transparent;
-      return c.textSecondary;
+      return c.borderControl;
     }),
     trackOutlineWidth: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.focused) ? 2 : 1.2,
+      (s) => s.contains(WidgetState.focused)
+          ? CntStroke.focus
+          : CntStroke.hairline,
     ),
     overlayColor: WidgetStateProperty.resolveWith(_overlay),
   );
@@ -84,42 +82,30 @@ class _CntInteractiveTheme {
   SnackBarThemeData get snackBar => SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
     elevation: 0,
-    backgroundColor: c.elevated,
-    contentTextStyle: t.body.copyWith(height: 1.4, fontSize: 14),
+    backgroundColor: CntElevation.raised.surface(c),
+    contentTextStyle: t.body,
     actionTextColor: c.primary,
     closeIconColor: c.textSecondary,
-    shape: RoundedRectangleBorder(
-      borderRadius: CntRadius.cards,
-      side: BorderSide(color: c.highContrast ? c.textPrimary : c.borderStrong),
-    ),
+    shape: CntElevation.raised.shape(c, CntRadius.panels),
   );
 
   TooltipThemeData get tooltip => TooltipThemeData(
-    constraints: const BoxConstraints(maxWidth: 324, minHeight: 32),
+    constraints: const BoxConstraints(maxWidth: 280, minHeight: 32),
     margin: const EdgeInsets.symmetric(horizontal: 12),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    padding: const EdgeInsets.symmetric(
+      horizontal: CntSpace.x3,
+      vertical: CntSpace.x2,
+    ),
     verticalOffset: 18,
     preferBelow: false,
-    waitDuration: const Duration(milliseconds: 380),
+    waitDuration: CntMotion.tooltipWait,
     showDuration: const Duration(seconds: 4),
-    decoration: BoxDecoration(
-      color: c.chromeElevated,
-      borderRadius: CntRadius.controls,
-      border: Border.all(
-        color: c.highContrast
-            ? c.chromeText
-            : c.chromeMuted.withValues(alpha: .4),
-      ),
-    ),
-    textStyle: t.label.copyWith(
-      fontSize: 13,
-      height: 1.35,
-      color: c.chromeText,
-    ),
+    decoration: CntElevation.raised.decoration(c, CntRadius.controls),
+    textStyle: t.caption.copyWith(color: c.textPrimary),
   );
 
   ScrollbarThemeData get scrollbar => ScrollbarThemeData(
-    radius: const Radius.circular(CntRadius.compact),
+    radius: const Radius.circular(CntRadius.tag),
     thickness: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.hovered) || s.contains(WidgetState.dragged)
           ? 9
@@ -149,20 +135,17 @@ class _CntInteractiveTheme {
     });
     final shape = WidgetStateProperty.resolveWith<OutlinedBorder>(
       (s) => RoundedRectangleBorder(
-        borderRadius: CntRadius.panels,
+        borderRadius: CntRadius.controls,
         side: s.contains(WidgetState.focused)
-            ? BorderSide(color: c.focus, width: 2)
+            ? BorderSide(color: c.focus, width: CntStroke.focus)
             : BorderSide.none,
       ),
     );
     return DatePickerThemeData(
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: c.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: CntRadius.dialogs,
-        side: BorderSide(color: c.borderStrong),
-      ),
+      backgroundColor: CntElevation.floating.surface(c),
+      shape: CntElevation.floating.shape(c, CntRadius.dialogs),
       dividerColor: c.borderSubtle,
       headerBackgroundColor: c.elevated,
       headerForegroundColor: c.textPrimary,

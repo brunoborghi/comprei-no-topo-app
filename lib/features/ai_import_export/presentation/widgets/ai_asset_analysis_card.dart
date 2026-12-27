@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 
 import 'ai_report_loading.dart';
 
@@ -149,8 +148,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Modelo: ${analysis.model}${analysis.usedFallback ? ' (fallback rápido)' : ''}${analysis.cached ? ' • cache' : ''}',
-                  style: AppTypography.mono(
-                    fontSize: 12,
+                  style: context.cntText.caption.copyWith(
                     color: c.textSecondary,
                   ),
                 ),

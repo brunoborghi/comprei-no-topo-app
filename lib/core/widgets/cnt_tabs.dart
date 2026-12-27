@@ -28,6 +28,8 @@ class CntTabButton extends StatelessWidget {
         haptic: CntHapticLevel.selection,
         focusColor: chrome ? c.focusOnChrome : c.focus,
         pressedScale: 1,
+        // A lista de abas rola e recorta o que passa da borda.
+        focusInset: true,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(CntRadius.control),
         ),
@@ -95,7 +97,7 @@ class CntUnderlineTabs<T> extends StatelessWidget {
         final compact =
             box.maxWidth < 292 || (items.length > 2 && box.maxWidth < 420);
         final inset = compact ? 8.0 : 12.0;
-        final labelStyle = t.sectionTitle.copyWith(fontSize: compact ? 14 : 15);
+        final labelStyle = compact ? t.labelStrong : t.bodyStrong;
         final countStyle = t.labelSemiBold.copyWith(
           fontSize: 11,
           fontFeatures: CntTheme.tabular,

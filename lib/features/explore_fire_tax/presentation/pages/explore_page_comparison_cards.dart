@@ -106,7 +106,7 @@ class _ComparedAssetCard extends StatelessWidget {
                         security.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: t.micro,
+                        style: t.micro.copyWith(color: c.textSecondary),
                       ),
                     ],
                   ),

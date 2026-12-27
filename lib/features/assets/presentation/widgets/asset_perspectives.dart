@@ -474,7 +474,10 @@ class PositionDetails extends StatelessWidget {
       ),
     ];
     Widget field((String, String) item) {
-      final label = Text(item.$1, style: t.micro);
+      final label = Text(
+        item.$1,
+        style: t.micro.copyWith(color: c.textSecondary),
+      );
       final value = Text(
         masked ? '•••••' : item.$2,
         style: t.labelSemiBold,
@@ -524,7 +527,7 @@ class PositionDetails extends StatelessWidget {
                     asset.pricingLabel
                         .replaceFirst('Última cotação', 'Cotação do saldo')
                         .replaceFirst(RegExp(r' · BRL$'), ''),
-                    style: t.micro,
+                    style: t.micro.copyWith(color: c.textSecondary),
                   ),
                 ...fields.map(field),
                 Divider(height: 1, color: c.borderSubtle),

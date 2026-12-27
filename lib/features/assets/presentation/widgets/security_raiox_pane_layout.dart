@@ -211,8 +211,8 @@ extension _Layout on _SecurityRaioXPaneState {
                                     asset.fxRate > 0)
                                   Text(
                                     '· USD/BRL ${CntFormat.decimal(asset.fxRate)}',
-                                    style: CntTheme.monoNum(
-                                      fontSize: 12,
+                                    style: context.cntText.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
                                       color: c.textSecondary,
                                     ),
                                   ),
@@ -233,8 +233,7 @@ extension _Layout on _SecurityRaioXPaneState {
                                     ),
                                     child: Text(
                                       curveBadge,
-                                      style: CntTheme.monoNum(
-                                        fontSize: 12,
+                                      style: context.cntText.caption.copyWith(
                                         fontWeight: FontWeight.w600,
                                         color: c.primary,
                                       ),
@@ -243,8 +242,7 @@ extension _Layout on _SecurityRaioXPaneState {
                                 if (profile.hasScore && checklist != null)
                                   Text(
                                     '· Score ${checklist.score}/100 (${checklist.label})',
-                                    style: CntTheme.monoNum(
-                                      fontSize: 12,
+                                    style: context.cntText.caption.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: scoreColor,
                                     ),
@@ -252,8 +250,8 @@ extension _Layout on _SecurityRaioXPaneState {
                                 if (profile.hasDividends && asset.dy12m != null)
                                   Text(
                                     '· Rend. 12m: ${CntFormat.percent(asset.dy12m!, decimals: 2)}',
-                                    style: CntTheme.monoNum(
-                                      fontSize: 12,
+                                    style: context.cntText.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
                                       color: c.textSecondary,
                                     ),
                                   ),

@@ -12,7 +12,6 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_c
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,8 +55,6 @@ RiskMetricsSummary _risk({
 );
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   Future<void> pump(
     WidgetTester tester,
     Widget body, {
