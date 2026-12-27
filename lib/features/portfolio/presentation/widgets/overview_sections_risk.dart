@@ -1,6 +1,7 @@
 part of 'overview_sections.dart';
 
-/// Section 2 (Right): Saúde e risco da carteira (1:1 with `PortfolioHealthRiskCard`).
+/// Up to three risk signals. The full set stays in Risco e metas, except for
+/// the loss in a bad month, which only appears here.
 class PortfolioHealthRiskCard extends StatelessWidget {
   final RiskReport? report;
   final ReturnReport? returnReport;
@@ -22,7 +23,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       title: 'Saúde e risco da carteira',
       subtitle: 'Como o dinheiro está distribuído e quanto costuma variar',
       action: CntActionLink(
-        label: 'Risco',
+        label: 'Ver risco',
         onTap: () => context.go(AppDestination.risco.path),
       ),
       child: _metrics(context),
@@ -49,6 +50,15 @@ class PortfolioHealthRiskCard extends StatelessWidget {
     final cells = [
       _RiskMetricCell(
         loading: summary == null,
+        term: CntTerm.diversificacao,
+        value: PortfolioRiskMetrics.diversification(metrics.hhi),
+        caption: metrics.hhi <= 0
+            ? 'Sem saldo para calcular'
+            : 'Índice ${CntFormat.decimal(metrics.hhi, decimals: 0)} de 10.000',
+        valueColor: metrics.hhi <= 0 ? c.textSecondary : hhiColor,
+      ),
+      _RiskMetricCell(
+        loading: summary == null,
         term: CntTerm.oscilacao,
         value: metrics.volatilityPct == null
             ? '—'
@@ -57,39 +67,6 @@ class PortfolioHealthRiskCard extends StatelessWidget {
             ? PortfolioRiskMetrics.portfolioCaption(report, 'volatility')
             : 'Estimado · ${estimate.months} meses analisados',
         valueColor: c.textPrimary,
-      ),
-      _RiskMetricCell(
-        loading: summary == null,
-        term: CntTerm.retornoPeloRisco,
-        value: metrics.sharpe == null
-            ? '—'
-            : CntFormat.decimal(metrics.sharpe!, decimals: 2),
-        caption: PortfolioRiskMetrics.portfolioCaption(report, 'sharpe'),
-        valueColor: metrics.sharpe == null
-            ? c.textSecondary
-            : metrics.sharpe! >= 1
-            ? c.positive
-            : metrics.sharpe! >= 0.4
-            ? c.warning
-            : c.textPrimary,
-      ),
-      _RiskMetricCell(
-        loading: summary == null,
-        term: CntTerm.reacaoBolsa,
-        value: metrics.beta == null
-            ? '—'
-            : CntFormat.decimal(metrics.beta!, decimals: 2),
-        caption: PortfolioRiskMetrics.portfolioCaption(report, 'beta'),
-        valueColor: metrics.beta == null ? c.textSecondary : c.info,
-      ),
-      _RiskMetricCell(
-        loading: summary == null,
-        term: CntTerm.diversificacao,
-        value: PortfolioRiskMetrics.diversification(metrics.hhi),
-        caption: metrics.hhi <= 0
-            ? 'Sem saldo para calcular'
-            : 'Índice ${CntFormat.decimal(metrics.hhi, decimals: 0)} de 10.000',
-        valueColor: metrics.hhi <= 0 ? c.textSecondary : hhiColor,
       ),
       _RiskMetricCell(
         loading: summary == null,
@@ -105,26 +82,13 @@ class PortfolioHealthRiskCard extends StatelessWidget {
             ? c.textSecondary
             : c.negative,
       ),
-      _RiskMetricCell(
-        loading: summary == null,
-        label: 'Maior posição',
-        value: metrics.topAssetTicker == null
-            ? '—'
-            : CntFormat.percent(metrics.topAssetWeightPct, decimals: 1),
-        maskedPlaceholder: '•••%',
-        caption: metrics.topAssetTicker ?? 'Sem posição disponível',
-        valueColor: metrics.topAssetTicker == null
-            ? c.textSecondary
-            : c.textPrimary,
-      ),
     ];
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
         final columns = switch (width) {
-          >= 1380 => 6,
-          >= 660 => 3,
-          >= 390 => 2,
+          >= 560 => 3,
+          >= 320 => 2,
           _ => 1,
         };
         final border = BorderSide(
@@ -142,7 +106,11 @@ class PortfolioHealthRiskCard extends StatelessWidget {
                 CntEqualHeightRow(
                   gap: 0,
                   children: [
-                    for (var i = 0; i < columns; i++)
+                    for (
+                      var i = 0;
+                      i < columns && start + i < cells.length;
+                      i++
+                    )
                       Container(
                         decoration: BoxDecoration(
                           border: Border(
@@ -168,8 +136,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
 
 class _RiskMetricCell extends StatelessWidget {
   const _RiskMetricCell({
-    this.label,
-    this.term,
+    required this.term,
     required this.loading,
     required this.value,
     required this.caption,
@@ -177,8 +144,7 @@ class _RiskMetricCell extends StatelessWidget {
     this.maskedPlaceholder,
   });
 
-  final String? label;
-  final CntTerm? term;
+  final CntTerm term;
   final bool loading;
   final String value;
   final String caption;
@@ -188,7 +154,6 @@ class _RiskMetricCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CntMetric(
     tone: CntCardTone.inset,
-    label: label,
     term: term,
     valueColor: valueColor,
     value: loading
@@ -203,21 +168,13 @@ class _RiskMetricCell extends StatelessWidget {
 class _HealthMetrics {
   const _HealthMetrics({
     required this.volatilityPct,
-    required this.sharpe,
-    required this.beta,
     required this.hhi,
     required this.varMonthly95Brl,
-    required this.topAssetTicker,
-    required this.topAssetWeightPct,
   });
 
   final double? volatilityPct;
-  final double? sharpe;
-  final double? beta;
   final double hhi;
   final double varMonthly95Brl;
-  final String? topAssetTicker;
-  final double topAssetWeightPct;
 }
 
 _HealthMetrics _computeHealthMetrics(
@@ -229,39 +186,21 @@ _HealthMetrics _computeHealthMetrics(
   if (summary == null || assets.isEmpty || summary.totalBalanceBrl <= 0) {
     return const _HealthMetrics(
       volatilityPct: null,
-      sharpe: null,
-      beta: null,
       hhi: 0,
       varMonthly95Brl: 0,
-      topAssetTicker: null,
-      topAssetWeightPct: 0,
     );
   }
   final total = summary.totalBalanceBrl;
 
   final riskSummary = PortfolioRiskMetrics(report);
   final hhi = PortfolioRiskMetrics.concentration(assets);
-  PortfolioAssetEntity? topAsset;
-
-  for (final a in assets) {
-    if (topAsset == null || a.balanceBrl > topAsset.balanceBrl) {
-      topAsset = a;
-    }
-  }
-
   final vol = riskSummary.weightedVolatilityPct ?? estimate?.pct;
   final monthlyVol = vol == null ? null : (vol / 100) / math.sqrt(12);
   final var95 = monthlyVol == null ? null : total * monthlyVol * 1.645;
 
   return _HealthMetrics(
     volatilityPct: vol,
-    sharpe: riskSummary.estimatedSharpe,
-    beta: riskSummary.weightedBeta,
     hhi: hhi,
     varMonthly95Brl: var95 ?? 0,
-    topAssetTicker: topAsset?.ticker,
-    topAssetWeightPct: topAsset != null
-        ? (topAsset.balanceBrl / total) * 100
-        : 0,
   );
 }

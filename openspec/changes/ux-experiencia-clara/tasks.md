@@ -38,11 +38,11 @@ Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 
 ## 3. Carteira
 
-- [ ] 3.1 Reordenar a Visão geral, retirar a repetição do patrimônio e resumir risco e metas (V01, V02, V03, V24).
-- [ ] 3.2 Refazer a linha de posição com nome primeiro, data por exceção e nomes completos dos resultados (V04, L02).
-- [ ] 3.3 Mostrar total, quantidade e horário no topo de Meus ativos em celular e tablet (V05).
-- [ ] 3.4 Renomear e ajustar as abas do Raio-X e abrir na primeira com conteúdo (V06, V07).
-- [ ] 3.5 Ajustar o registro: título por tipo, classe preenchida, "Taxas" e posição do botão de fechar (V19, V20).
+- [x] 3.1 Reordenar a Visão geral, retirar a repetição do patrimônio e resumir risco e metas (V01, V02, V03, V24).
+- [x] 3.2 Refazer a linha de posição com nome primeiro, data por exceção e nomes completos dos resultados (V04, L02).
+- [x] 3.3 Mostrar total, quantidade e horário no topo de Meus ativos em celular e tablet (V05).
+- [x] 3.4 Renomear e ajustar as abas do Raio-X e abrir na primeira com conteúdo (V06, V07).
+- [x] 3.5 Ajustar o registro: título por tipo, classe preenchida, "Taxas" e posição do botão de fechar (V19, V20).
 
 ## 4. Proventos, extrato e risco
 

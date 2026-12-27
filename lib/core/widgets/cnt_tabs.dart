@@ -151,7 +151,18 @@ class CntUnderlineTabs<T> extends StatelessWidget {
         if (!box.hasBoundedWidth) {
           return Row(mainAxisSize: MainAxisSize.min, children: buttons);
         }
-        if (!expand && wrap) return Wrap(children: buttons);
+        if (!expand) {
+          return wrap
+              ? Wrap(children: buttons)
+              : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: buttons),
+                  ),
+                );
+        }
 
         double measure(String text, TextStyle style) {
           final painter = TextPainter(

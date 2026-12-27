@@ -96,8 +96,12 @@ void main() {
                 child: StatefulBuilder(
                   builder: (_, update) => CntUnderlineTabs<int>(
                     items: const [
-                      (id: 0, label: 'Valuation, Checklist & IA', count: null),
-                      (id: 1, label: 'Raio-X FII', count: null),
+                      (
+                        id: 0,
+                        label: 'Análise do ativo e critérios',
+                        count: null,
+                      ),
+                      (id: 1, label: 'Indicadores', count: null),
                       (id: 2, label: 'Proventos e extrato', count: 19),
                     ],
                     selected: selected,

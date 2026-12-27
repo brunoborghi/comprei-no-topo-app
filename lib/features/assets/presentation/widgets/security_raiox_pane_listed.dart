@@ -103,12 +103,12 @@ extension _Listed on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Variação · Rentabilidade',
+            'Resultado',
             style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
           Text(
-            'Var. ${AppFormatters.percent(asset.effectiveVariationPct)}',
+            'Sobre o custo ${AppFormatters.percent(asset.effectiveVariationPct)}',
             style: CntTheme.monoNum(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -118,10 +118,11 @@ extension _Listed on _OwnedPositionStrip {
           const SizedBox(height: 2),
           CntMaskedValue(
             asset.observedReturn == null
-                ? 'Rent. indisponível'
-                : 'Rent. ${AppFormatters.percent(asset.observedReturn!)}',
+                ? 'Rentabilidade indisponível'
+                : 'Rentabilidade ${AppFormatters.percent(asset.observedReturn!)}',
             key: const Key('raiox_twr_profitability'),
-            placeholder: 'Rent. •••',
+            placeholder: 'Rentabilidade •••',
+            maxLines: null,
             style: CntTheme.monoNum(
               fontSize: 12,
               fontWeight: FontWeight.w700,

@@ -530,7 +530,10 @@ class CntMaskedValue extends StatelessWidget {
       isMasked ? placeholder : value,
       semanticsLabel: isMasked ? 'Valor protegido' : null,
       maxLines: maxLines,
-      overflow: overflow,
+      // Without a line limit an ellipsis would still cut at the first line.
+      overflow: maxLines == null && overflow == TextOverflow.ellipsis
+          ? null
+          : overflow,
       style: isMasked
           ? baseStyle.copyWith(
               letterSpacing: 1.2,

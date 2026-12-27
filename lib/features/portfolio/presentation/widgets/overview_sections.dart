@@ -57,7 +57,7 @@ class OverviewReviewLink extends StatelessWidget {
     if (issue == null) return const SizedBox.shrink();
     final c = context.cnt;
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 16),
       child: CntPressable(
         onTap: () => context.go(AppDestination.pendencias.path),
         child: Container(
@@ -401,7 +401,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                     ?quoteTime,
                   ],
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 8),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -414,7 +414,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                     child: balance.value!,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 if (balance.caption != null)
                   DefaultTextStyle(style: note, child: balance.caption!),
               ],
@@ -425,7 +425,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           headline,
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
@@ -442,7 +442,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                 DefaultTextStyle(style: note, child: cost.caption!),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           CntEqualHeightRow(gap: 16, children: [income, returns]),
         ],
       );
@@ -456,13 +456,13 @@ class ExecutiveKpiStrip extends StatelessWidget {
     if (columns == 1) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 18,
+        spacing: 24,
         children: metrics,
       );
     }
     if (columns == 2) {
       return Column(
-        spacing: 18,
+        spacing: 24,
         children: [
           CntEqualHeightRow(gap: 16, children: metrics.take(2).toList()),
           CntEqualHeightRow(gap: 16, children: metrics.skip(2).toList()),

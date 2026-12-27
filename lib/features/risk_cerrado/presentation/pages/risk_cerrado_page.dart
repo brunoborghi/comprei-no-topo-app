@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 
 import 'dart:math' as math;
@@ -205,9 +206,14 @@ typedef RiskAllocationPanels = ({
 });
 
 class RiskCerradoPage extends StatelessWidget {
-  const RiskCerradoPage({super.key, required this.allocation});
+  const RiskCerradoPage({
+    super.key,
+    required this.allocation,
+    this.openTargets = false,
+  });
 
   final RiskAllocationPanels allocation;
+  final bool openTargets;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +237,7 @@ class RiskCerradoPage extends StatelessWidget {
         ),
         child: ColoredBox(
           color: context.cnt.card,
-          child: _RiskCerradoView(allocation),
+          child: _RiskCerradoView(allocation, openTargets: openTargets),
         ),
       ),
     );
@@ -239,9 +245,10 @@ class RiskCerradoPage extends StatelessWidget {
 }
 
 class _RiskCerradoView extends StatefulWidget {
-  const _RiskCerradoView(this.allocation);
+  const _RiskCerradoView(this.allocation, {required this.openTargets});
 
   final RiskAllocationPanels allocation;
+  final bool openTargets;
 
   @override
   State<_RiskCerradoView> createState() => _RiskCerradoViewState();
@@ -256,8 +263,8 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     text: '5.000,00',
   );
 
-  _Tab _tab = _Tab.risk;
-  bool _goalsOpened = false;
+  late _Tab _tab = widget.openTargets ? _Tab.targets : _Tab.risk;
+  late bool _goalsOpened = widget.openTargets;
   (int, int)? _pair;
   bool? _matrixOpen;
   bool _samplesOpen = false;
@@ -269,6 +276,21 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     _tab = tab;
     if (tab == _Tab.targets) _goalsOpened = true;
   });
+
+  /// Drops `tab=metas` from the address, so the same link works again.
+  void _chooseTab(_Tab tab) {
+    _selectTab(tab);
+    if (widget.openTargets && tab != _Tab.targets) {
+      GoRouter.maybeOf(context)?.go(AppDestination.risco.path);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _RiskCerradoView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.openTargets && !oldWidget.openTargets) _selectTab(_Tab.targets);
+  }
+
   final _stress = ValueNotifier((
     scenario: _StressScenario.moderate,
     duration: 3.0,

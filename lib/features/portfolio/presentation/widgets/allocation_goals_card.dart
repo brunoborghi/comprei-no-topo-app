@@ -451,11 +451,15 @@ class AllocationGaps extends StatelessWidget {
     super.key,
     required this.summary,
     required this.targets,
-    required this.onOpen,
+    this.onOpen,
+    this.limit = 5,
   });
   final PortfolioSummaryEntity summary;
   final Map<AssetClass, double> targets;
-  final VoidCallback onOpen;
+
+  /// Without it the caller supplies the title and the way to the targets.
+  final VoidCallback? onOpen;
+  final int limit;
 
   @override
   Widget build(BuildContext context) {
@@ -466,28 +470,36 @@ class AllocationGaps extends StatelessWidget {
               draftTargets: targets,
               contributionBrl: 0,
             )
-            .where((item) => item.currentPct != 0 || item.targetPct != 0)
+            .where(
+              (item) => onOpen == null
+                  ? item.diffPp.abs() >= .05
+                  : item.currentPct != 0 || item.targetPct != 0,
+            )
             .toList()
           ..sort((a, b) => b.diffPp.abs().compareTo(a.diffPp.abs()));
+    if (onOpen == null && items.isEmpty) {
+      return Text('Todas as classes estão na meta.', style: t.body);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text('Desvios por classe', style: t.sectionTitle)),
-            TextButton.icon(
-              onPressed: onOpen,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 32),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        if (onOpen != null)
+          Row(
+            children: [
+              Expanded(child: Text('Diferença da meta', style: t.sectionTitle)),
+              TextButton.icon(
+                onPressed: onOpen,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                label: const Text('Ver metas'),
+                icon: const Icon(LucideIcons.arrowRight, size: 15),
+                iconAlignment: IconAlignment.end,
               ),
-              label: const Text('Ver metas'),
-              icon: const Icon(LucideIcons.arrowRight, size: 15),
-              iconAlignment: IconAlignment.end,
-            ),
-          ],
-        ),
+            ],
+          ),
         LayoutBuilder(
           builder: (context, box) {
             final narrow =
@@ -521,7 +533,7 @@ class AllocationGaps extends StatelessWidget {
                     flex: 5,
                     child: item == null
                         ? Text(
-                            'Desvio',
+                            'Diferença',
                             textAlign: TextAlign.end,
                             style: t.label,
                           )
@@ -535,7 +547,7 @@ class AllocationGaps extends StatelessWidget {
               children: [
                 row(),
                 const SizedBox(height: 12),
-                for (final item in items.take(5))
+                for (final item in items.take(limit))
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 52),
                     child: Column(

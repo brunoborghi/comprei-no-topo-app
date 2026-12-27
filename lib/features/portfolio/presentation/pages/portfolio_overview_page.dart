@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
@@ -27,6 +29,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -278,6 +281,32 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   ),
                   isWide: !besideChart && scaledWidth >= 850,
                 );
+                final health = PortfolioHealthRiskCard(
+                  returnReport: report,
+                  report: report?.risk,
+                  summary: summary,
+                  assets: state.snapshot.assets,
+                );
+                final goals = summary == null
+                    ? null
+                    : CntSectionCard(
+                        embedded: true,
+                        title: 'Metas por classe',
+                        subtitle: unpriced > 0
+                            ? 'As três mais distantes, sem contar ativos sem preço'
+                            : 'As três classes mais distantes do que você definiu',
+                        action: CntActionLink(
+                          label: 'Ajustar metas',
+                          onTap: () => context.go(
+                            '${AppDestination.risco.path}?tab=metas',
+                          ),
+                        ),
+                        child: AllocationGaps(
+                          summary: summary,
+                          targets: state.snapshot.classTargets,
+                          limit: 3,
+                        ),
+                      );
                 final divider = Divider(
                   height: isTablet ? 48 : 32,
                   thickness: 1,
@@ -298,7 +327,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             style: context.cntText.pageTitle,
                           ),
                         ),
-                        SizedBox(height: isTablet ? 20 : 12),
+                        const SizedBox(height: 16),
                       ],
                       ExecutiveKpiStrip(
                         quoteTime: _QuoteTime(state.lastQuotesUpdatedAt),
@@ -375,21 +404,19 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           isWide: isDesktop,
                         ),
                         divider,
-                        PortfolioHealthRiskCard(
-                          returnReport: state.snapshot.returnReport,
-                          report: state.snapshot.returnReport?.risk,
-                          summary: summary,
-                          assets: state.snapshot.assets,
-                        ),
-                        divider,
-                        AllocationGoalsCard(
-                          key: ValueKey(state.ownerId),
-                          summary: summary,
-                          serverTargets: state.snapshot.classTargets,
-                          isDesktop: isDesktop,
-                          isWideCards: scaledWidth >= 1180,
-                          embedded: true,
-                        ),
+                        if (isDesktop && goals != null)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 48,
+                            children: [
+                              Expanded(child: health),
+                              Expanded(child: goals),
+                            ],
+                          )
+                        else ...[
+                          health,
+                          if (goals != null) ...[divider, goals],
+                        ],
                         divider,
                         widget.marketPanel(
                           state: state,

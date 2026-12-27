@@ -57,6 +57,7 @@ void main() {
       weightPct: 31.3,
       dy12m: 8.4,
       dailyChangePct: 1.2,
+      profitabilityPct: 20,
       createdAt: now,
       updatedAt: now,
     );
@@ -133,11 +134,11 @@ void main() {
 
       await tester.tap(find.text(AssetClass.acoesBr.label));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Rent. •••'), findsWidgets);
-      expect(find.textContaining('Rent. +20,00%'), findsNothing);
+      expect(find.text('•••••'), findsWidgets);
+      expect(find.textContaining('20,00%'), findsNothing);
       expect(find.textContaining('31.3%'), findsNothing);
       expect(find.textContaining('•••%'), findsWidgets);
-      expect(find.textContaining('Var.'), findsWidgets);
+      expect(find.textContaining('Sobre o custo'), findsWidgets);
       expect(find.textContaining('do patrimônio'), findsWidgets);
       expect(find.text('•••%'), findsWidgets);
       expect(find.textContaining('da meta'), findsNothing);

@@ -178,9 +178,9 @@ void main() {
         );
         expect(find.textContaining('+68,42%'), findsOneWidget);
         expect(find.text('Rendimento líquido'), findsOneWidget);
-        expect(find.text('Extrato de movimentações'), findsOneWidget);
-        expect(find.text('Valuation, Checklist & IA'), findsNothing);
-        expect(find.text('Múltiplos & DRE 5 Anos'), findsNothing);
+        expect(find.text('Movimentações'), findsOneWidget);
+        expect(find.text('Análise'), findsNothing);
+        expect(find.text('Resultados'), findsNothing);
         expect(find.textContaining('Score '), findsNothing);
         expect(find.textContaining('Qtd.'), findsNothing);
         expect(find.text('Preço médio e atual'), findsNothing);
@@ -221,8 +221,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('PU médio e atual'), findsOneWidget);
-        expect(find.text('Extrato de movimentações'), findsOneWidget);
-        expect(find.text('Valuation, Checklist & IA'), findsNothing);
+        expect(find.text('Movimentações'), findsOneWidget);
+        expect(find.text('Análise'), findsNothing);
         expect(find.textContaining('Score '), findsNothing);
       },
     );
@@ -311,8 +311,8 @@ void main() {
         find.byKey(const Key('raiox_header_daily_change')),
         findsOneWidget,
       );
-      expect(find.text('Extrato de movimentações'), findsOneWidget);
-      expect(find.text('Valuation, Checklist & IA'), findsNothing);
+      expect(find.text('Movimentações'), findsOneWidget);
+      expect(find.text('Análise'), findsNothing);
       expect(find.textContaining('Score '), findsNothing);
     });
 
@@ -413,7 +413,7 @@ void main() {
       expect(find.byKey(const Key('cnt-list-skeleton')), findsNWidgets(2));
       expect(find.text('Preço-teto pelo método de Bazin'), findsOneWidget);
       expect(find.text('Valor justo pelo método de Graham'), findsOneWidget);
-      expect(find.textContaining('Valuation indisponível'), findsNothing);
+      expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
       pending.complete(const Err(NetworkFailure(message: 'perfil ausente')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
@@ -428,16 +428,22 @@ void main() {
       expect(find.textContaining('9,2'), findsNothing);
       expect(find.textContaining('1,38'), findsNothing);
       expect(find.textContaining('1.38'), findsNothing);
-      expect(find.textContaining('Valuation indisponível'), findsOneWidget);
-
-      await tester.tap(find.text('Múltiplos & DRE 5 Anos'));
-      await tester.pumpAndSettle();
+      // Nothing to analyse, so the pane moves on to the first useful tab.
+      expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
       expect(find.text('—'), findsWidgets);
       expect(find.textContaining('8,5x'), findsNothing);
       expect(
         find.textContaining('Sem histórico de resultados'),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text('Análise'));
+      await tester.tap(find.text('Análise'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('lucro por ação, patrimônio por ação'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(RegExp('LPA|VPA|DPA')), findsNothing);
     });
   });
 }

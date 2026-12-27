@@ -506,14 +506,14 @@ class _CatalogAssetRow extends StatelessWidget {
                 style: t.tableValue,
               ),
               Text(
-                'Var. ${CntFormat.percent(position.variationPct)}',
+                'Sobre o custo ${CntFormat.percent(position.variationPct)}',
                 style: t.labelSemiBold.copyWith(
                   color: variationPositive ? c.positive : c.negative,
                 ),
               ),
               CntMaskedValue(
-                'Rent. ${CntFormat.percent(position.profitabilityPct)}',
-                placeholder: 'Rent. •••',
+                'Rentabilidade ${CntFormat.percent(position.profitabilityPct)}',
+                placeholder: 'Rentabilidade •••',
                 style: t.labelSemiBold,
               ),
             ],
@@ -712,8 +712,8 @@ class _MarketFixture extends StatelessWidget {
               ),
               Text(
                 emptyWallet
-                    ? 'Var. ${CntFormat.percent(0.64)}'
-                    : 'Var. ${CntFormat.percent(1.12)}',
+                    ? 'Variação ${CntFormat.percent(0.64)}'
+                    : 'Variação ${CntFormat.percent(1.12)}',
                 style: t.label,
               ),
               const SizedBox(height: 8),

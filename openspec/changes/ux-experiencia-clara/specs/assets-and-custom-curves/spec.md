@@ -55,3 +55,11 @@ Na linha de uma posição, logo, ticker e nome MUST ficar à esquerda, com o nom
 - **GIVEN** uma posição com cotação anterior à do restante da lista
 - **WHEN** a linha renderiza
 - **THEN** a data aparece como informação secundária abaixo do nome
+
+### Requirement: Lançamento de Previdência Privada / Outros com Curva Anualizada
+The Quick Composer MUST offer a dedicated `Previdência e outros` mode allowing the user to select or register a `CustomProduct` (VGBL, PGBL, Renda Fixa Customizada, Fundo, Outro) and MUST always require and record an annualized `YieldCurveConfig` (`prefixado`, `pct_cdi`, `ipca_plus`, `cdi_plus`) on every transaction.
+
+#### Scenario: Capitalização composta automática por curva de juros
+- GIVEN a user records a contribution of `R$ 10.000,00` on a past date with curve `ipca_plus` at `6.5%` (effective annual rate `((1 + ipcaRef) * (1 + 0.065) - 1)`)
+- WHEN the Domain `AccrueYieldCurveUseCase` computes the current balance
+- THEN it MUST apply daily compounding from contribution date to today and generate the asset's growth sparkline without querying stock exchanges.

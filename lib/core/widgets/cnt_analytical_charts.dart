@@ -122,6 +122,7 @@ class CntWealthEvolutionChart extends StatelessWidget {
       masked: isMasked,
       axisPrefix: 'R\$ ',
       format: AppFormatters.brl,
+      readOnExplore: true,
     );
   }
 }

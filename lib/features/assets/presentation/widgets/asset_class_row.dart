@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -74,9 +75,9 @@ class AssetClassRow extends StatelessWidget {
           return Row(
             spacing: 14,
             children: [
-              cell(35, name, left: true),
+              cell(33, name, left: true),
               cell(23, weight),
-              cell(13, variation),
+              cell(15, variation),
               cell(16, profitability),
               cell(19, balance),
               if (data == null) const SizedBox(width: 16) else chevron,
@@ -97,8 +98,8 @@ class AssetClassRow extends StatelessWidget {
                 child: label('Classe de ativo'),
               ),
               label('Peso na carteira'),
-              label('Variação'),
-              label('Rentabilidade'),
+              label(CntTerm.resultadoSobreCusto.shortLabel),
+              label(CntTerm.rentabilidade.shortLabel),
               label('Saldo'),
             ),
           );
@@ -189,8 +190,8 @@ class AssetClassRow extends StatelessWidget {
           overflow: TextOverflow.clip,
           style: t.tableValue.copyWith(color: c.textPrimary),
         );
-        Widget change(double? value, String abbreviation) {
-          final prefix = wide ? '' : '$abbreviation ';
+        Widget change(double? value, CntTerm term) {
+          final prefix = wide ? '' : '${term.shortLabel} ';
           return CntMaskedValue(
             '$prefix${value == null ? '—' : AppFormatters.percent(value)}',
             placeholder: '$prefix•••',
@@ -206,8 +207,8 @@ class AssetClassRow extends StatelessWidget {
           );
         }
 
-        final variation = change(data.profitPct, 'Var.');
-        final profitability = change(classReturn, 'Rent.');
+        final variation = change(data.profitPct, CntTerm.resultadoSobreCusto);
+        final profitability = change(classReturn, CntTerm.rentabilidade);
         final weight = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -298,9 +299,9 @@ class AssetClassRow extends StatelessWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             weight,
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 4,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              spacing: 2,
                               children: [
                                 variation,
                                 if (classReturn != null) profitability,

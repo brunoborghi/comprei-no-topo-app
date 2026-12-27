@@ -57,6 +57,8 @@ extension _Standard on _QuickComposerSheetState {
               _updateView(() {
                 _nameCtrl.clear();
                 _clearAmounts();
+                _classChosen = false;
+                _recognizeHeld();
               });
               context.read<MarketSearchBloc>().add(
                 MarketSearchQueryChanged(value),
@@ -64,7 +66,19 @@ extension _Standard on _QuickComposerSheetState {
             },
           ),
         ),
-        BlocBuilder<MarketSearchBloc, MarketSearchState>(
+        BlocConsumer<MarketSearchBloc, MarketSearchState>(
+          listener: (context, search) {
+            final match = search.results
+                .where((item) => item.displayTicker.toUpperCase() == _symbol)
+                .firstOrNull;
+            if (match == null) return;
+            final (assetClass, currency) = _classOf(match);
+            _updateView(() {
+              // A position already in the portfolio keeps its own class.
+              if (!_classFilled) _recognize(assetClass, currency);
+              if (_nameCtrl.text.isEmpty) _nameCtrl.text = match.name;
+            });
+          },
           builder: (context, searchState) {
             if (searchState.results.isEmpty) {
               // The first answer of a search is on its way.
@@ -97,16 +111,8 @@ extension _Standard on _QuickComposerSheetState {
                       haptic: CntHapticLevel.selection,
                       onTap: () {
                         _updateView(() {
-                          final assetClass = item.assetClass.trim().isNotEmpty
-                              ? AssetClass.fromContract(item.assetClass)
-                              : item.currency == 'USD'
-                              ? AssetClass.stocksEua
-                              : AssetClass.acoesBr;
-                          final currency =
-                              item.currency == 'USD' ||
-                                  assetClass == AssetClass.stocksEua
-                              ? CurrencyCode.usd
-                              : CurrencyCode.brl;
+                          final (assetClass, currency) = _classOf(item);
+                          _classChosen = false;
                           if (typedTicker != item.displayTicker.toUpperCase() ||
                               _currency != currency ||
                               _assetClass != assetClass) {
@@ -114,6 +120,7 @@ extension _Standard on _QuickComposerSheetState {
                           }
                           _assetClass = assetClass;
                           _currency = currency;
+                          _classFilled = true;
                           _tickerCtrl.text = item.displayTicker;
                           _nameCtrl.text = item.name;
                         });
@@ -198,6 +205,8 @@ extension _Standard on _QuickComposerSheetState {
                   CntHaptics.selection();
                   _updateView(() {
                     if (_assetClass != v) _clearAmounts();
+                    _classChosen = true;
+                    _classFilled = false;
                     _assetClass = v;
                     _currency = v == AssetClass.stocksEua
                         ? CurrencyCode.usd

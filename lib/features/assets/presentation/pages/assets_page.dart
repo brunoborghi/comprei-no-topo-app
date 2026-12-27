@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 
@@ -290,6 +292,7 @@ class _AssetsPageState extends State<AssetsPage> {
       filtered,
       quotes: readState.liveQuotes,
     );
+    final quotedAt = quotesLabel(insights, readState.lastQuotesUpdatedAt);
     final grouped = _viewMode == _AssetsViewMode.byClass;
     final ordered = grouped
         ? filtered
@@ -515,6 +518,19 @@ class _AssetsPageState extends State<AssetsPage> {
                 ),
               SliverToBoxAdapter(
                 child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                  child: loading
+                      ? const CntBone(.55, 22)
+                      : PositionsTotal(
+                          data: insights,
+                          count: filtered.length,
+                          all: readState.snapshot.assets.length,
+                          quotedAt: quotedAt,
+                        ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
                   padding: const EdgeInsets.only(top: 4, bottom: 14),
                   child: toolbar,
                 ),
@@ -554,6 +570,7 @@ class _AssetsPageState extends State<AssetsPage> {
                 orderMenu: orderMenu,
                 onOpen: _openRaioX,
                 masked: isMasked,
+                quotedAt: quotedAt,
               );
         final positions = ListView.separated(
           key: listKey,
@@ -719,6 +736,7 @@ class AssetPositionRow extends StatelessWidget {
       );
     }
     final data = insights;
+    final note = asset.pricingNote(data?.quotesDay);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final selected = asset.id == selectedAsset?.id;
     final syncing = hydratingTickers.contains(asset.ticker.toUpperCase());
@@ -784,18 +802,6 @@ class AssetPositionRow extends StatelessWidget {
                               Text(' · ${weight ?? "—"}', style: t.label),
                             ],
                           ),
-                          if (asset.showPricingContext)
-                            Text(
-                              data.quoteFor(asset) == null
-                                  ? asset.pricingLabel
-                                  : asset.pricingLabel.replaceFirst(
-                                      'Última cotação',
-                                      'Cotação do saldo',
-                                    ),
-                              style: t.labelSemiBold.copyWith(
-                                color: c.textSecondary,
-                              ),
-                            ),
                           Text(
                             syncing
                                 ? 'Sincronizando cotação e perfil…'
@@ -804,6 +810,13 @@ class AssetPositionRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: t.label,
                           ),
+                          if (note != null)
+                            Text(
+                              note,
+                              style: asset.hasPricingGap
+                                  ? t.labelSemiBold.copyWith(color: c.warning)
+                                  : t.micro,
+                            ),
                         ],
                       ),
                     ),
@@ -830,6 +843,7 @@ class AssetPositionRow extends StatelessWidget {
                       asset,
                       logo: logo,
                       weight: weight,
+                      note: note,
                       syncing: syncing,
                     ),
                   ),
@@ -873,11 +887,13 @@ class AssetPositionRow extends StatelessWidget {
     PortfolioAssetEntity asset, {
     required Widget logo,
     required String? weight,
+    required String? note,
     required bool syncing,
   }) {
     final c = context.cnt, t = context.cntText;
     final reference = asset.referenceBrl;
     final variation = asset.observedVariation;
+    final name = asset.name.trim();
     final short =
         MediaQuery.sizeOf(context).width <
         MediaQuery.textScalerOf(context).scale(360);
@@ -900,11 +916,33 @@ class AssetPositionRow extends StatelessWidget {
             spacing: 2,
             children: [
               Text(asset.ticker, style: t.tableValue),
+              if (name.isNotEmpty &&
+                  name.toUpperCase() != asset.ticker.toUpperCase())
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.label,
+                ),
               if (subtitle.isNotEmpty) Text(subtitle, style: t.label),
+              if (note != null && !asset.hasPricingGap)
+                Text(note, style: t.micro),
             ],
           ),
         ),
       ],
+    );
+    Widget result(CntTerm term, double value) => CntMaskedValue(
+      '${term.shortLabel} ${AppFormatters.percent(value)}',
+      placeholder: '${term.shortLabel} •••',
+      maxLines: null,
+      style: t.labelSemiBold.copyWith(
+        color: isMasked || value == 0
+            ? c.textSecondary
+            : value > 0
+            ? c.positive
+            : c.negative,
+      ),
     );
     final values = Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -927,27 +965,20 @@ class AssetPositionRow extends StatelessWidget {
             maxLines: null,
             style: t.label,
           ),
-        if (variation != null)
-          CntMaskedValue(
-            'Var. ${AppFormatters.percent(variation)}',
-            placeholder: 'Var. •••',
-            maxLines: null,
-            style: t.labelSemiBold.copyWith(
-              color: isMasked || variation == 0
-                  ? c.textSecondary
-                  : variation > 0
-                  ? c.positive
-                  : c.negative,
-            ),
-          ),
       ],
     );
+    final results = [
+      if (variation != null) result(CntTerm.resultadoSobreCusto, variation),
+      if (asset.observedReturn case final value?)
+        result(CntTerm.rentabilidade, value),
+    ];
     return Padding(
       padding: const EdgeInsets.only(left: 12),
       child: LayoutBuilder(
         builder: (context, box) {
-          final stack =
-              box.maxWidth < MediaQuery.textScalerOf(context).scale(228);
+          final scaler = MediaQuery.textScalerOf(context);
+          final stack = box.maxWidth < scaler.scale(228);
+          final roomy = box.maxWidth >= scaler.scale(480);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 5,
@@ -960,17 +991,36 @@ class AssetPositionRow extends StatelessWidget {
                   spacing: 6,
                   children: [
                     Expanded(child: identity),
+                    if (roomy && !isMasked && !asset.lacksValuation)
+                      PositionSparkline(
+                        asset: asset,
+                        width: 44,
+                        hideMissing: true,
+                      ),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: box.maxWidth * .51),
-                      child: values,
+                      child: DefaultTextStyle.merge(
+                        textAlign: TextAlign.end,
+                        child: roomy
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                spacing: 2,
+                                children: [values, ...results],
+                              )
+                            : values,
+                      ),
                     ),
                   ],
                 ),
-              if (asset.hasPricingGap)
-                Text(
-                  asset.pricingLabel,
-                  style: t.labelSemiBold.copyWith(color: c.warning),
+              // Beside the name there is no room for both without cutting them.
+              if (!roomy && results.isNotEmpty)
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 12,
+                  children: results,
                 ),
+              if (asset.hasPricingGap && note != null)
+                Text(note, style: t.labelSemiBold.copyWith(color: c.warning)),
               if (syncing)
                 Text('Sincronizando cotação e perfil…', style: t.label),
             ],

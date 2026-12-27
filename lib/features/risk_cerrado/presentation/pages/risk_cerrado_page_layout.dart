@@ -99,7 +99,7 @@ extension _Layout on _RiskCerradoViewState {
                     wrap: true,
                     expand: false,
                     selected: _tab,
-                    onChanged: _selectTab,
+                    onChanged: _chooseTab,
                     items: _riskTabs,
                   ),
                   if (summary != null && !empty)

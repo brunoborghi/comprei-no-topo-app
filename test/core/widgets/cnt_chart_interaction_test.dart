@@ -233,7 +233,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(controller.offset, greaterThan(80));
-    expect(find.text(AppFormatters.brl(275)), findsOneWidget);
+    // Scrolling past the chart is not a choice of point.
+    expect(find.textContaining('Escolha um ponto'), findsOneWidget);
+    expect(find.text(AppFormatters.brl(275)), findsNothing);
   });
 
   testWidgets(
@@ -448,6 +450,8 @@ void main() {
             width: 280,
           ),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('cnt-plot')));
         await tester.pumpAndSettle();
         final chart = tester.widget<LineChart>(lines).data;
         expect(chart.minX, -chart.maxX);

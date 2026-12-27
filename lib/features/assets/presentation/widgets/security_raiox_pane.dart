@@ -79,7 +79,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
     if (mounted) setState(update);
   }
 
-  _RaioXTab _subTab = _RaioXTab.valuation;
+  _RaioXTab? _subTab;
   late final SecurityProfileBloc _bloc;
   bool get _pending => _bloc.state.loading;
   bool get _failed => _bloc.state.failure != null;
@@ -102,6 +102,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   void didUpdateWidget(covariant SecurityRaioXPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset.ticker != widget.asset.ticker) {
+      _subTab = null;
       _bloc.add(ProfileRequested(widget.asset));
     } else if (oldWidget.asset != widget.asset) {
       _bloc.add(PositionUpdated(widget.asset));

@@ -99,7 +99,7 @@ extension _Bonds on _OwnedPositionStrip {
           ),
           const SizedBox(height: 2),
           Text(
-            'Var. ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
+            'Sobre o custo ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
             style: CntTheme.monoNum(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -249,7 +249,7 @@ extension _Bonds on _OwnedPositionStrip {
           ),
           const SizedBox(height: 2),
           Text(
-            'Var. ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
+            'Sobre o custo ${AppFormatters.percent(grossProfitPct)} · ${AppFormatters.brl(grossProfit)}',
             style: CntTheme.monoNum(
               fontSize: 12,
               color: grossProfit >= 0 ? c.positive : c.negative,

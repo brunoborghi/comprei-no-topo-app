@@ -11,7 +11,7 @@ enum PositionOrder {
   session('Pregão'),
   cost('Custo'),
   result('Resultado'),
-  variation('Variação'),
+  variation('Sobre o custo'),
   profitability('Rentabilidade'),
   balance('Saldo');
 
@@ -37,6 +37,23 @@ extension AssetMarket on PortfolioAssetEntity {
       hasPricingGap && variationPct == null ? null : effectiveVariationPct;
   double? get displayCost =>
       pricing != null && pricing!['costBrl'] == null ? null : investedBrl;
+
+  /// Local day of the price behind the balance.
+  DateTime? get pricingDay {
+    final date = DateTime.tryParse('${pricing?['asOf']}')?.toLocal();
+    return date == null ? null : DateTime(date.year, date.month, date.day);
+  }
+
+  /// Priced by a quote, not by a curve or a balance the investor typed.
+  bool get pricedByQuote =>
+      pricing != null &&
+      !hasPricingGap &&
+      !const {
+        'curve',
+        'manual',
+        'monthly_close',
+        'redemption',
+      }.contains(pricing!['method']);
 }
 
 class PositionInsights {
@@ -71,7 +88,16 @@ class PositionInsights {
     }
     final balances = <AssetClass, double>{};
     var total = 0.0;
+    final days = <DateTime, int>{};
     for (final a in snapshot.assets) {
+      final day = a.pricedByQuote ? a.pricingDay : null;
+      if (day != null) {
+        final count = days[day] = (days[day] ?? 0) + 1;
+        final most = days[quotesDay] ?? 0;
+        if (count > most || count == most && day.isAfter(quotesDay!)) {
+          quotesDay = day;
+        }
+      }
       if (a.pricing != null && a.pricing!['valueBrl'] == null) {
         incompleteWeights = true;
         continue;
@@ -107,6 +133,9 @@ class PositionInsights {
   int unpriced = 0, comparable = 0, rising = 0, falling = 0, unchanged = 0;
   int get observed => rising + falling + unchanged;
   Asset? leader, laggard;
+
+  /// Day shared by most quotes. The list states it once, at the top.
+  DateTime? quotesDay;
   bool partial = false, incompleteWeights = false;
   final classes = <AssetClass, AllocationGap>{};
   final individual = <String, AllocationGap>{};

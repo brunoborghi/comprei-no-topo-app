@@ -87,45 +87,38 @@ extension _Layout on _QuickComposerSheetState {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: _layout(
             context,
-            SingleChildScrollView(
+            header: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_action, style: t.pageTitle),
+                      const SizedBox(height: 2),
+                      Text(
+                        _txType == TransactionType.venda
+                            ? 'O registro reduz a quantidade do ativo na sua carteira.'
+                            : 'Registre compras, vendas, proventos ou aportes',
+                        style: t.label,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  autofocus: true,
+                  tooltip: 'Cancelar',
+                  onPressed: busy ? null : _cancel,
+                  icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
+                ),
+              ],
+            ),
+            form: (header) => SingleChildScrollView(
               key: ValueKey(_reviewing),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(switch (_txType) {
-                              TransactionType.compra => 'Registrar compra',
-                              TransactionType.venda => 'Registrar venda',
-                              _ => 'Registrar movimentação',
-                            }, style: t.pageTitle),
-                            const SizedBox(height: 2),
-                            Text(
-                              _txType == TransactionType.venda
-                                  ? 'O registro reduz a quantidade do ativo na sua carteira.'
-                                  : 'Registre compras, vendas, proventos ou aportes',
-                              style: t.label,
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        autofocus: true,
-                        tooltip: 'Cancelar',
-                        onPressed: busy ? null : _cancel,
-                        icon: Icon(
-                          LucideIcons.x,
-                          size: 18,
-                          color: c.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                  ?header,
                   const SizedBox(height: 14),
                   if (_reviewing)
                     _summary()
@@ -139,13 +132,14 @@ extension _Layout on _QuickComposerSheetState {
                             selected: _isCustomMode,
                             items: const [
                               (id: false, label: 'Bolsa e cripto'),
-                              (id: true, label: 'Outros / Previdência'),
+                              (id: true, label: 'Previdência e outros'),
                             ],
                             onChanged: (isCustom) {
                               if (isCustom == _isCustomMode) return;
                               _updateView(() {
                                 _resetProduct();
                                 _isCustomMode = isCustom;
+                                _classChosen = false;
                                 if (_isCustomMode) {
                                   _assetClass = AssetClass.previdenciaOutros;
                                   _txType = TransactionType.aporte;
@@ -310,13 +304,9 @@ extension _Layout on _QuickComposerSheetState {
                       label: Text(
                         busy
                             ? 'Registrando…'
-                            : _txType == TransactionType.venda
-                            ? (_reviewing
-                                  ? 'Registrar venda no extrato'
-                                  : 'Revisar venda')
-                            : _txType == TransactionType.compra
-                            ? 'Registrar compra'
-                            : 'Registrar',
+                            : _txType == TransactionType.venda && !_reviewing
+                            ? 'Revisar venda'
+                            : _action,
                       ),
                     ),
                   ),
