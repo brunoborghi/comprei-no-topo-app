@@ -85,6 +85,8 @@ A branch `main` dos 3 repositórios (`comprei-no-topo-api`, `comprei-no-topo-app
   - `comprei-no-topo-app`: `CI (Flutter Analyze & Test)`
   - `comprei-no-topo-web`: `CI (Web TypeCheck)`
 - **CD de produção**: continua disparando apenas em `push` para `main` (após merge do PR aprovado pelo CI).
+- **Paralelismo no app**: análise, quatro grupos de testes, Chrome e bundle Web rodam em jobs separados. O check obrigatório exige todos e confere se cada arquivo de teste foi executado.
+- **Reaproveitamento**: os deploys dispensam a repetição da CI somente quando a CI do PR aprovou exatamente o mesmo código (`tool/ci/reuse-verification.cjs`). Em caso de dúvida, executam a verificação completa.
 
 ### Ativar o Ruleset `protect-main` (perfil dev solo)
 
