@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_listings.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
@@ -18,11 +18,8 @@ void main() {
       dyPct: 0,
       roePct: 0,
     );
-    final state = ExploreState(
-      allCatalogItems: [listing('B3'), listing('NYSE')],
-      compareTickers: const ['NOV3'],
-    );
-    expect(state.compareSecurities, isEmpty);
+    final listings = ExploreListings.unique([listing('B3'), listing('NYSE')]);
+    expect(listings, isEmpty);
   });
   const field = {
     'value': 0,

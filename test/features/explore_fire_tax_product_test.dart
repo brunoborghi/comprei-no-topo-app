@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+
 import 'package:dio/dio.dart' show DioException;
 
 import 'tax_response.dart';
@@ -16,7 +18,11 @@ import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
@@ -36,6 +42,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _MockFinancials extends Mock implements MarketIntelligenceRepository {}
 
 class _MockQuotesRepo extends Mock implements MarketQuotesRepository {}
 
@@ -102,20 +110,38 @@ void main() {
   }
 
   Future<void> registerExplore(MarketQuotesRepository repo) async {
-    if (getIt.isRegistered<ExploreCubit>()) {
-      await getIt.unregister<ExploreCubit>();
+    if (getIt.isRegistered<ExploreCatalogBloc>()) {
+      await getIt.unregister<ExploreCatalogBloc>();
     }
-    getIt.registerFactory<ExploreCubit>(() => ExploreCubit(repo));
-    when(() => repo.fetchAssetProfile(any())).thenAnswer(
-      (_) async =>
-          const Err(ServerFailure(message: 'perfil indisponível no teste')),
+    if (getIt.isRegistered<ExploreComparisonBloc>()) {
+      await getIt.unregister<ExploreComparisonBloc>();
+    }
+    final metrics = _MockFinancials();
+    when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
+        .thenAnswer((_) async => null);
+    getIt.registerFactory<ExploreComparisonBloc>(
+      () => ExploreComparisonBloc(
+        CompareSecurities(LoadExploreProfiles(repo), metrics),
+      ),
     );
+    getIt.registerFactory<ExploreCatalogBloc>(
+      () => ExploreCatalogBloc(
+        QueryExploreCatalog(repo),
+        LoadExploreProfiles(repo),
+      ),
+    );
+    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+        .thenAnswer(
+          (_) async =>
+              const Err(ServerFailure(message: 'perfil indisponível no teste')),
+        );
   }
 
   test('screener e FIIs leem o catálogo autenticado', () async {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -140,19 +166,28 @@ void main() {
       );
     });
 
-    final cubit = ExploreCubit(repo);
-    addTearDown(cubit.close);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(cubit.state.filteredItems.map((e) => e.ticker), contains('WEGE3'));
-    expect(cubit.state.compareTickers, isEmpty);
+    final catalog = ExploreCatalogBloc(
+      QueryExploreCatalog(repo),
+      LoadExploreProfiles(repo),
+    );
+    addTearDown(catalog.close);
+    await pumpEventQueue();
+    expect(catalog.state.filteredItems.map((e) => e.ticker), contains('WEGE3'));
+    final comparison = ExploreComparisonBloc(
+      CompareSecurities(LoadExploreProfiles(repo), _MockFinancials()),
+    );
+    addTearDown(comparison.close);
+    expect(comparison.state.compareTickers, isEmpty);
 
-    await cubit.loadFiis();
+    catalog.add(const FundsRequested());
+    await pumpEventQueue();
     expect(
-      cubit.state.fiiItems.map((e) => e.ticker),
+      catalog.state.fiiItems.map((e) => e.ticker),
       containsAll(['MXRF11', 'HGLG11']),
     );
     verify(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: 'fiis',
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -172,6 +207,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -244,6 +280,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),
@@ -290,6 +327,7 @@ void main() {
     final repo = _MockQuotesRepo();
     when(
       () => repo.fetchCatalog(
+        read: any(named: 'read'),
         market: any(named: 'market'),
         search: any(named: 'search'),
         sector: any(named: 'sector'),

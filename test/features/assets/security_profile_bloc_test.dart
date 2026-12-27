@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
@@ -58,7 +59,10 @@ DynamicAssetProfileEntity profile(
 class _Market extends Fake implements MarketQuotesRepository {
   final pending = <Completer<Result<DynamicAssetProfileEntity>>>[];
   @override
-  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(String ticker) {
+  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
+    String ticker, {
+    MarketRead? read,
+  }) {
     final next = Completer<Result<DynamicAssetProfileEntity>>();
     pending.add(next);
     return next.future;

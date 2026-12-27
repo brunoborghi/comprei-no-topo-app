@@ -93,10 +93,18 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/ex
     as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
     as _i211;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart'
+    as _i281;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart'
+    as _i187;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/query_explore_catalog.dart'
+    as _i93;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart'
+    as _i817;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart'
+    as _i997;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart'
     as _i36;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart'
-    as _i635;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
     as _i566;
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart'
@@ -357,16 +365,20 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i1065.ApiHealthProbe>()),
     );
-    gh.factory<_i635.ExploreCubit>(
-      () => _i635.ExploreCubit(
-        gh<_i18.MarketQuotesRepository>(),
-        gh<_i344.MarketIntelligenceRepository>(),
-      ),
-    );
     gh.lazySingleton<_i15.PortfolioRepository>(
       () => _i227.PortfolioRepositoryImpl(
         gh<_i312.PortfolioLocalDataSource>(),
         gh<_i941.PortfolioApiDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i93.QueryExploreCatalog>(
+      () => registerModule.provideExploreCatalog(
+        gh<_i18.MarketQuotesRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i187.LoadExploreProfiles>(
+      () => registerModule.provideExploreProfiles(
+        gh<_i18.MarketQuotesRepository>(),
       ),
     );
     gh.lazySingleton<_i512.LoadDividendEvents>(
@@ -423,6 +435,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i512.LoadDividendEvents>(),
       ),
     );
+    gh.factory<_i817.ExploreCatalogBloc>(
+      () => _i817.ExploreCatalogBloc(
+        gh<_i93.QueryExploreCatalog>(),
+        gh<_i187.LoadExploreProfiles>(),
+      ),
+    );
     gh.factory<_i969.SmartImportBloc>(
       () => _i969.SmartImportBloc(
         gh<_i595.AiImportExportRepository>(),
@@ -431,6 +449,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i15.PortfolioRepository>(),
         gh<_i472.PortfolioCommandCoordinator>(),
         gh<_i633.ImportPresetRegistry>(),
+      ),
+    );
+    gh.lazySingleton<_i281.CompareSecurities>(
+      () => registerModule.provideComparison(
+        gh<_i187.LoadExploreProfiles>(),
+        gh<_i344.MarketIntelligenceRepository>(),
       ),
     );
     gh.lazySingleton<_i22.PortfolioBloc>(
@@ -450,6 +474,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i220.ContinueAsGuestUseCase>(),
         gh<_i630.SignOutUseCase>(),
       ),
+    );
+    gh.factory<_i997.ExploreComparisonBloc>(
+      () => _i997.ExploreComparisonBloc(gh<_i281.CompareSecurities>()),
     );
     return this;
   }

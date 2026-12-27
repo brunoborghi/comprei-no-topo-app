@@ -1,20 +1,19 @@
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:comprei_no_topo_app/features/assets/application/prepare_asset_order.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/services/order_amounts.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
-import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
-
-import 'dart:convert';
-
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
-import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/features/assets/application/prepare_asset_order.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/order_amounts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/custom_curve_engine.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_command_coordinator.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_transaction_usecase.dart';
@@ -33,8 +32,9 @@ class _Market extends Fake implements MarketQuotesRepository {
   ) async => const Err(NetworkFailure(message: 'offline'));
   @override
   Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
-    String ticker,
-  ) async => const Err(NetworkFailure(message: 'offline'));
+    String ticker, {
+    MarketRead? read,
+  }) async => const Err(NetworkFailure(message: 'offline'));
   @override
   Future<Result<CorporateEventsBatchEntity>> fetchCorporateEvents(
     List<String> tickers, {

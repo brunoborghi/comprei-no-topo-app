@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/datasources/market_remote_datasource.dart';
@@ -5,6 +6,8 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+
+import 'market_transport.dart';
 
 @LazySingleton(as: MarketIntelligenceRepository)
 class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
@@ -25,8 +28,13 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
       _remoteDataSource.getInvestorFlow(range);
 
   @override
-  Future<CvmFinancialsEntity?> getCvmFinancials(String ticker) =>
-      _remoteDataSource.getCvmFinancials(ticker);
+  Future<CvmFinancialsEntity?> getCvmFinancials(
+    String ticker, {
+    MarketRead? read,
+  }) => withMarketRead(
+    read,
+    (token) => _remoteDataSource.getCvmFinancials(ticker, cancelToken: token),
+  );
 
   @override
   Stream<Result<CvmFinancialsEntity?>> watchCvmFinancials(

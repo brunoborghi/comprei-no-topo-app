@@ -27,7 +27,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -54,9 +55,29 @@ class ExplorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<ExploreCubit>(
-      create: (_) => getIt<ExploreCubit>(),
-      child: _ExploreView(initialTab: initialTab, initialTicker: initialTicker),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => getIt<ExploreCatalogBloc>()),
+        BlocProvider(
+          create: (context) => getIt<ExploreComparisonBloc>()
+            ..add(
+              ComparisonCatalogChanged(
+                context.read<ExploreCatalogBloc>().state.allCatalogItems,
+              ),
+            ),
+        ),
+      ],
+      child: BlocListener<ExploreCatalogBloc, ExploreState>(
+        listenWhen: (before, after) =>
+            !identical(before.allCatalogItems, after.allCatalogItems),
+        listener: (context, state) => context.read<ExploreComparisonBloc>().add(
+          ComparisonCatalogChanged(state.allCatalogItems),
+        ),
+        child: _ExploreView(
+          initialTab: initialTab,
+          initialTicker: initialTicker,
+        ),
+      ),
     );
   }
 }
@@ -240,7 +261,9 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           _searchCtrl.text = ticker;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && _searchCtrl.text == ticker) {
-              context.read<ExploreCubit>().setFilters(query: ticker);
+              context.read<ExploreCatalogBloc>().add(
+                CatalogRequested(query: ticker),
+              );
             }
           });
         }
@@ -256,7 +279,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     if (_tab == _ExploreSubTab.fiis) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        context.read<ExploreCubit>().loadFiis();
+        context.read<ExploreCatalogBloc>().add(FundsRequested());
       });
     }
 
@@ -265,9 +288,12 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         _tab == _ExploreSubTab.comparador) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final cubit = context.read<ExploreCubit>();
-        if (!cubit.state.compareTickers.contains(ticker)) {
-          cubit.toggleCompareTicker(ticker);
+        if (!context
+            .read<ExploreComparisonBloc>()
+            .state
+            .compareTickers
+            .contains(ticker)) {
+          _toggle(ticker);
         }
       });
     }
@@ -329,8 +355,9 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         }
         setState(() => _pendingAlert = null);
       },
-      child: BlocBuilder<ExploreCubit, ExploreState>(
+      child: BlocBuilder<ExploreCatalogBloc, ExploreState>(
         builder: (context, state) {
+          final comparison = context.watch<ExploreComparisonBloc>().state;
           return LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
@@ -354,7 +381,9 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                             state.fiiItems.isEmpty &&
                             state.fiiStatus.isEmpty &&
                             !state.loadingFiis) {
-                          context.read<ExploreCubit>().loadFiis();
+                          context.read<ExploreCatalogBloc>().add(
+                            FundsRequested(),
+                          );
                         }
                       },
                       items: [
@@ -371,7 +400,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                         (
                           id: _ExploreSubTab.comparador,
                           label: width < 768 ? 'Comparar' : 'Comparador',
-                          count: state.compareTickers.length,
+                          count: comparison.compareTickers.length,
                         ),
                         (
                           id: _ExploreSubTab.alertas,
@@ -381,16 +410,14 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                       ],
                     ),
                   ),
-                  if (state.compareTickers.isNotEmpty &&
+                  if (comparison.compareTickers.isNotEmpty &&
                       (_tab == _ExploreSubTab.buscador ||
                           _tab == _ExploreSubTab.fiis))
                     Padding(
                       padding: EdgeInsets.fromLTRB(pad, 10, pad, 0),
                       child: _ComparisonSelection(
-                        tickers: state.compareTickers,
-                        onRemove: context
-                            .read<ExploreCubit>()
-                            .toggleCompareTicker,
+                        tickers: comparison.compareTickers,
+                        onRemove: _toggle,
                         onOpen: () => _switchTab(_ExploreSubTab.comparador),
                       ),
                     ),
@@ -405,7 +432,11 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                             offstage: _tab != _ExploreSubTab.buscador,
                             child: TickerMode(
                               enabled: _tab == _ExploreSubTab.buscador,
-                              child: _buildScreenerTab(context, state),
+                              child: _buildScreenerTab(
+                                context,
+                                state,
+                                comparison,
+                              ),
                             ),
                           ),
                           if (_tab == _ExploreSubTab.fiis ||
@@ -417,12 +448,13 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                                 child: _buildFiisTab(
                                   context,
                                   state,
+                                  comparison,
                                   isDesktopTable,
                                 ),
                               ),
                             ),
                           if (_tab == _ExploreSubTab.comparador)
-                            _buildComparatorTab(context, state),
+                            _buildComparatorTab(context, state, comparison),
                           if (_tab == _ExploreSubTab.alertas)
                             _buildAlertsTab(context, alertsState),
                           const SizedBox(height: 24),
@@ -439,17 +471,26 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     );
   }
 
-  Widget _buildScreenerTab(BuildContext context, ExploreState state) {
-    final cubit = context.read<ExploreCubit>();
+  void _toggle(String ticker) =>
+      context.read<ExploreComparisonBloc>().add(ComparisonToggled(ticker));
+
+  Widget _buildScreenerTab(
+    BuildContext context,
+    ExploreState state,
+    ComparisonState comparison,
+  ) {
+    final catalog = context.read<ExploreCatalogBloc>();
     void clear() {
       _searchCtrl.clear();
-      cubit.setFilters(
-        clearClass: true,
-        query: '',
-        minDy: 0,
-        maxPvp: 50,
-        maxPl: 50,
-        minRoe: 0,
+      catalog.add(
+        CatalogRequested(
+          clearClass: true,
+          query: '',
+          minDy: 0,
+          maxPvp: 50,
+          maxPl: 50,
+          minRoe: 0,
+        ),
       );
     }
 
@@ -460,15 +501,14 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
       failed: state.errorMessage != null,
       filterKey:
           '${state.selectedClass}|${state.query}|${state.minDy}|${state.maxPvp}|${state.maxPl}|${state.minRoe}',
-      compared: state.compareTickers,
+      compared: comparison.compareTickers,
       hasMore: state.catalogStatus == 'continue',
-      onLoadMore: cubit.moreCatalog,
-      onRetry: () => cubit.loadCatalog(),
+      onLoadMore: () => catalog.add(const CatalogRequested(append: true)),
+      onRetry: () => catalog.add(const CatalogRequested()),
       onClear: state.hasCriteria || state.query.isNotEmpty ? clear : null,
-      onVisible: (visible) =>
-          cubit.hydrateProfiles(visible.map((item) => item.ticker)),
+      onVisible: (visible) => catalog.add(VisibleProfilesRequested(visible)),
       onDetail: _detail,
-      onCompare: (asset) => cubit.toggleCompareTicker(asset.ticker),
+      onCompare: (asset) => _toggle(asset.ticker),
       onChart: (asset) => context.go(
         '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
       ),
@@ -484,17 +524,19 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           ExploreFilters(
             controller: _searchCtrl,
             applied: state,
-            onSearch: (q) => cubit.setFilters(query: q),
+            onSearch: (q) => catalog.add(CatalogRequested(query: q)),
             onApply: (next) {
               final changed = next.selectedClass != state.selectedClass;
-              cubit.setFilters(
-                assetClass: changed ? next.selectedClass : null,
-                clearClass: changed && next.selectedClass == null,
-                query: next.query == state.query ? null : next.query,
-                minDy: next.minDy,
-                maxPvp: next.maxPvp,
-                maxPl: next.maxPl,
-                minRoe: next.minRoe,
+              catalog.add(
+                CatalogRequested(
+                  assetClass: changed ? next.selectedClass : null,
+                  clearClass: changed && next.selectedClass == null,
+                  query: next.query == state.query ? null : next.query,
+                  minDy: next.minDy,
+                  maxPvp: next.maxPvp,
+                  maxPl: next.maxPl,
+                  minRoe: next.minRoe,
+                ),
               );
             },
           ),
@@ -512,11 +554,12 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
   Widget _buildFiisTab(
     BuildContext context,
     ExploreState state,
+    ComparisonState comparison,
     bool isDesktopTable,
   ) {
     final c = context.cnt;
     final t = context.cntText;
-    final cubit = context.read<ExploreCubit>();
+    final catalog = context.read<ExploreCatalogBloc>();
     final allFiis = state.fiiItems;
     final hasVacancy = allFiis.any((s) => s.vacancyPct != null);
     final hasCapRate = allFiis.any((s) => s.capRatePct != null);
@@ -561,7 +604,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
             onChanged: (value) {
               setState(() => _fundQuery = value);
               debounceFilter(const Duration(milliseconds: 350), () {
-                if (mounted) cubit.loadFiis(search: value);
+                if (mounted) catalog.add(FundsRequested(search: value));
               });
             },
             decoration: cntSearchDecoration(
@@ -574,7 +617,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                       onPressed: () {
                         cancelFilter();
                         _fundSearch.clear();
-                        cubit.loadFiis(search: '');
+                        catalog.add(FundsRequested(search: ''));
                         setState(() => _fundQuery = '');
                       },
                       icon: const Icon(LucideIcons.x, size: 18),
@@ -623,7 +666,9 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
               ],
               IconButton(
                 tooltip: 'Atualizar fundos',
-                onPressed: state.loadingFiis ? null : cubit.loadFiis,
+                onPressed: state.loadingFiis
+                    ? null
+                    : () => catalog.add(const FundsRequested()),
                 icon: const Icon(LucideIcons.refreshCw, size: 16),
               ),
             ],
@@ -635,7 +680,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
             CntLoadFailure(
               subject: 'os fundos',
               stale: allFiis.isNotEmpty,
-              onRetry: cubit.loadFiis,
+              onRetry: () => catalog.add(const FundsRequested()),
             ),
           if (state.loadingFiis && allFiis.isNotEmpty) const CntRefreshMark(),
           if (state.loadingFiis && allFiis.isEmpty && !isDesktopTable)
@@ -670,7 +715,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                       onPressed: () {
                         cancelFilter();
                         _fundSearch.clear();
-                        cubit.loadFiis(search: '');
+                        catalog.add(FundsRequested(search: ''));
                         setState(() {
                           _fiiSegmentFilter = 'Todos';
                           _fundQuery = '';
@@ -762,9 +807,11 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 onVisibleItems: (visible) =>
-                    cubit.hydrateProfiles(visible.map((item) => item.ticker)),
+                    catalog.add(VisibleProfilesRequested(visible, funds: true)),
                 itemBuilder: (_, fii, i) {
-                  final compared = state.compareTickers.contains(fii.ticker);
+                  final compared = comparison.compareTickers.contains(
+                    fii.ticker,
+                  );
                   Widget number(String value, {int flex = 2}) => Expanded(
                     flex: flex,
                     child: Padding(
@@ -889,17 +936,15 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                               OutlinedButton(
                                 onPressed:
                                     !compared &&
-                                        state.compareTickers.length >= 4
+                                        comparison.compareTickers.length >= 4
                                     ? null
-                                    : () =>
-                                          cubit.toggleCompareTicker(fii.ticker),
+                                    : () => _toggle(fii.ticker),
                                 child: Text(compared ? 'Remover' : 'Comparar'),
                               ),
                               IconButton(
                                 tooltip: 'Lançar na carteira',
-                                onPressed: () => context
-                                    .read<AssetDestinations>()
-                                    .compose(
+                                onPressed: () =>
+                                    context.read<AssetDestinations>().compose(
                                       context,
                                       initialTicker: fii.ticker,
                                       initialAssetClass: fii.assetClass,
@@ -925,23 +970,23 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               onVisibleItems: (visible) =>
-                  cubit.hydrateProfiles(visible.map((item) => item.ticker)),
+                  catalog.add(VisibleProfilesRequested(visible, funds: true)),
               itemBuilder: (_, fii, i) => _ScreenerMobileCard(
                 sec: fii,
-                isCompared: state.compareTickers.contains(fii.ticker),
+                isCompared: comparison.compareTickers.contains(fii.ticker),
                 onOpen: () => _detail(fii),
                 onToggleCompare:
-                    state.compareTickers.length >= 4 &&
-                        !state.compareTickers.contains(fii.ticker)
+                    comparison.compareTickers.length >= 4 &&
+                        !comparison.compareTickers.contains(fii.ticker)
                     ? null
-                    : () => cubit.toggleCompareTicker(fii.ticker),
+                    : () => _toggle(fii.ticker),
               ),
             ),
           if (state.fiiStatus == "continue")
             TextButton(
               onPressed: state.loadingFiis
                   ? null
-                  : () => cubit.loadFiis(append: true),
+                  : () => catalog.add(FundsRequested(append: true)),
               child: const Text("Carregar mais fundos"),
             ),
         ],
@@ -1038,17 +1083,21 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
       ),
     );
     if (mounted && ticker != null) {
-      context.read<ExploreCubit>().toggleCompareTicker(ticker);
+      _toggle(ticker);
     }
   }
 
-  Widget _buildComparatorTab(BuildContext context, ExploreState state) {
+  Widget _buildComparatorTab(
+    BuildContext context,
+    ExploreState state,
+    ComparisonState comparison,
+  ) {
     final c = context.cnt;
     final t = context.cntText;
-    final cubit = context.read<ExploreCubit>();
-    final items = state.compareSecurities;
+    final catalog = context.read<ExploreCatalogBloc>();
+    final items = comparison.compareSecurities;
     double? roe(ScreenerSecurityEntity s) =>
-        state.ratios[s.ticker]?.roePct ?? s.metric(ScreenerMetric.roe);
+        comparison.ratios[s.ticker]?.roePct ?? s.metric(ScreenerMetric.roe);
     final sameCurrency =
         items.map((s) => s.assetClass == AssetClass.stocksEua).toSet().length ==
         1;
@@ -1059,7 +1108,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     if (state.errorMessage != null && state.allCatalogItems.isEmpty) {
       return CntLoadFailure(
         subject: 'os ativos para comparação',
-        onRetry: () => cubit.loadCatalog(),
+        onRetry: () => catalog.add(const CatalogRequested()),
       );
     }
     final chartItems = items
@@ -1129,13 +1178,13 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
       _CompareMetricSpec(
         group: 'CVM',
         label: 'Margem EBITDA',
-        extract: (s) => state.ratios[s.ticker]?.ebitdaMarginPct,
+        extract: (s) => comparison.ratios[s.ticker]?.ebitdaMarginPct,
         format: (v) => CntFormat.percent(v, showPlusSign: false),
       ),
       _CompareMetricSpec(
         group: 'CVM',
         label: 'Liquidez corrente',
-        extract: (s) => state.ratios[s.ticker]?.currentLiquidity,
+        extract: (s) => comparison.ratios[s.ticker]?.currentLiquidity,
         format: (v) => CntFormat.decimal(v),
       ),
       _CompareMetricSpec(
@@ -1208,21 +1257,23 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         group: 'Proventos & Rentabilidade',
         label: 'ROIC',
         higherIsBetter: true,
-        extract: (s) => s.roicPct ?? state.ratios[s.ticker]?.roicPct,
+        extract: (s) => s.roicPct ?? comparison.ratios[s.ticker]?.roicPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Proventos & Rentabilidade',
         label: 'Margem Líquida',
         higherIsBetter: true,
-        extract: (s) => s.netMarginPct ?? state.ratios[s.ticker]?.netMarginPct,
+        extract: (s) =>
+            s.netMarginPct ?? comparison.ratios[s.ticker]?.netMarginPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Endividamento & Crescimento',
         label: 'Dívida Líq. / EBITDA',
         higherIsBetter: false,
-        extract: (s) => s.debtEbitda ?? state.ratios[s.ticker]?.netDebtToEbitda,
+        extract: (s) =>
+            s.debtEbitda ?? comparison.ratios[s.ticker]?.netDebtToEbitda,
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}x',
       ),
       _CompareMetricSpec(
@@ -1230,7 +1281,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         label: 'CAGR Receitas (5a)',
         higherIsBetter: true,
         extract: (s) =>
-            s.cagrRev5yPct ?? state.ratios[s.ticker]?.cagrRevenue5yPct,
+            s.cagrRev5yPct ?? comparison.ratios[s.ticker]?.cagrRevenue5yPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
@@ -1238,7 +1289,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         label: 'CAGR Lucros (5a)',
         higherIsBetter: true,
         extract: (s) =>
-            s.cagrNet5yPct ?? state.ratios[s.ticker]?.cagrNetIncome5yPct,
+            s.cagrNet5yPct ?? comparison.ratios[s.ticker]?.cagrNetIncome5yPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
@@ -1276,7 +1327,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
       'Liquidez corrente',
     };
     String? fiscalPeriod(String label, ScreenerSecurityEntity item) {
-      final ratios = state.ratios[item.ticker];
+      final ratios = comparison.ratios[item.ticker];
       // A fiscal year from CVM does not date a separate catalog value.
       final fromCvm = switch (label) {
         'ROE' => ratios?.roePct != null,
@@ -1340,7 +1391,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
     }
 
     final availableToAdd = state.allCatalogItems
-        .where((s) => !state.compareTickers.contains(s.ticker))
+        .where((s) => !comparison.compareTickers.contains(s.ticker))
         .toList(growable: false);
 
     ComparisonRow comparisonRow(int index) {
@@ -1371,7 +1422,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                 spacing: 12,
                 runSpacing: 12,
                 children: [
-                  for (final ticker in state.compareTickers)
+                  for (final ticker in comparison.compareTickers)
                     Container(
                       width: MediaQuery.sizeOf(context).width < 1050
                           ? double.infinity
@@ -1392,7 +1443,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                         ],
                       ),
                     ),
-                  if (state.compareTickers.length < 4)
+                  if (comparison.compareTickers.length < 4)
                     const SizedBox(
                       width: 228,
                       height: 78,
@@ -1404,11 +1455,11 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final ticker in state.compareTickers.where(
+                for (final ticker in comparison.compareTickers.where(
                   (t) => !items.any((s) => s.ticker == t),
                 ))
                   TextButton(
-                    onPressed: () => cubit.toggleCompareTicker(ticker),
+                    onPressed: () => _toggle(ticker),
                     child: Text('$ticker indisponível · Remover'),
                   ),
                 if (state.isLoading) const CntRefreshMark(),
@@ -1416,7 +1467,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                   CntLoadFailure(
                     subject: 'o catálogo',
                     stale: true,
-                    onRetry: () => cubit.loadCatalog(),
+                    onRetry: () => catalog.add(const CatalogRequested()),
                   ),
                 // Selected Asset Cards (Logo + Clickable Ticker + Win Counter + Remove X) + Add Picker
                 Wrap(
@@ -1483,8 +1534,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                                   CntPressable(
                                     borderRadius: BorderRadius.circular(6),
                                     haptic: CntHapticLevel.selection,
-                                    onTap: () =>
-                                        cubit.toggleCompareTicker(s.ticker),
+                                    onTap: () => _toggle(s.ticker),
                                     child: Padding(
                                       padding: const EdgeInsets.all(15),
                                       child: Icon(
@@ -1551,7 +1601,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                           ),
                         );
                       }(),
-                    if (state.compareTickers.length < 4 &&
+                    if (comparison.compareTickers.length < 4 &&
                         availableToAdd.isNotEmpty)
                       Container(
                         width: isMobile ? double.infinity : 228,
@@ -1592,7 +1642,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                     style: t.label,
                   )
                 else ...[
-                  if (state.comparing) const CntRefreshMark(),
+                  if (comparison.comparing) const CntRefreshMark(),
                   Text(
                     '${available.length} de ${allMetrics.length} indicadores com dados',
                     style: t.bodySemiBold,
@@ -1611,9 +1661,11 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                           ),
                         ),
                       TextButton(
-                        onPressed: state.comparing
+                        onPressed: comparison.comparing
                             ? null
-                            : () => cubit.refreshComparison(force: true),
+                            : () => context.read<ExploreComparisonBloc>().add(
+                                const ComparisonRefreshed(),
+                              ),
                         child: const Text('Atualizar indicadores'),
                       ),
                     ],

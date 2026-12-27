@@ -8,7 +8,8 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widge
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
-import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
@@ -60,7 +61,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FlowAlerts extends MockBloc<PriceAlertsEvent, PriceAlertsState>
     implements PriceAlertsBloc {}
 
-class _FlowCatalog extends MockCubit<ExploreState> implements ExploreCubit {}
+class _FlowCatalog extends MockBloc<ExploreCatalogEvent, ExploreState>
+    implements ExploreCatalogBloc {}
+
+class _FlowComparison extends MockBloc<ComparisonEvent, ComparisonState>
+    implements ExploreComparisonBloc {}
 
 class _FlowSearch extends MockBloc<MarketSearchEvent, MarketSearchState>
     implements MarketSearchBloc {}
@@ -260,8 +265,13 @@ void main() {
           final catalog = _FlowCatalog();
           when(() => catalog.state)
               .thenReturn(const ExploreState(isLoading: false));
-          getIt.registerFactory<ExploreCubit>(() => catalog);
-          addTearDown(() => getIt.unregister<ExploreCubit>());
+          registerFallbackValue(const CatalogRequested());
+          final comparison = _FlowComparison();
+          when(() => comparison.state).thenReturn(const ComparisonState());
+          getIt.registerFactory<ExploreComparisonBloc>(() => comparison);
+          addTearDown(() => getIt.unregister<ExploreComparisonBloc>());
+          getIt.registerFactory<ExploreCatalogBloc>(() => catalog);
+          addTearDown(() => getIt.unregister<ExploreCatalogBloc>());
           final search = _FlowSearch();
           when(() => search.state).thenReturn(const MarketSearchState());
           getIt.registerFactory<MarketSearchBloc>(() => search);
@@ -358,7 +368,17 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.text('Buscar ITUB4 no mercado'));
           await tester.pumpAndSettle();
-          verify(() => catalog.setFilters(query: 'ITUB4')).called(1);
+          verify(
+            () => catalog.add(
+              any(
+                that: isA<CatalogRequested>().having(
+                  (e) => e.query,
+                  'query',
+                  'ITUB4',
+                ),
+              ),
+            ),
+          ).called(1);
           await tester.tap(find.byTooltip('Voltar à origem'));
           await tester.pumpAndSettle();
           expect(find.text('Buscar'), findsOneWidget);

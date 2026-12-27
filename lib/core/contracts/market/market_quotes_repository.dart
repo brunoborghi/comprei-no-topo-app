@@ -1,5 +1,6 @@
-import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
+import 'package:comprei_no_topo_app/core/error/result.dart';
 
 abstract interface class MarketQuotesRepository {
   /// Fetches batch live quotes from `GET /api/market/quotes?tickers=...` (up to 35 tickers).
@@ -19,10 +20,14 @@ abstract interface class MarketQuotesRepository {
     int limit = 40,
     int page = 1,
     String? cursor,
+    MarketRead? read,
   });
 
   /// Fetches dynamic on-demand asset profile from `GET /api/market/profile/{ticker}`.
-  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(String ticker);
+  Future<Result<DynamicAssetProfileEntity>> fetchAssetProfile(
+    String ticker, {
+    MarketRead? read,
+  });
 
   /// Fetches batch corporate events (dividends, JCP, splits, bonuses) from `GET /api/market/events`.
   Future<Result<CorporateEventsBatchEntity>> fetchCorporateEvents(

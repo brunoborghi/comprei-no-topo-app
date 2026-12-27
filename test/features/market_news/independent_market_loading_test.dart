@@ -1,20 +1,21 @@
-import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
-import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
-
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/di/injection.config.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/market_intelligence_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
-import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/repositories/portfolio_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Repo extends Mock implements MarketIntelligenceRepository {}
 
@@ -48,6 +49,10 @@ void main() {
     // Resolve the real graph with a local transport. No Firebase credentials are needed.
     services.pushNewScope(init: (scope) => scope.registerSingleton<Dio>(dio));
     expect(services<LoadSecurityProfile>(), isA<LoadSecurityProfile>());
+    expect(services.isRegistered<ExploreCatalogBloc>(), isTrue);
+    final comparison = services<ExploreComparisonBloc>();
+    addTearDown(comparison.close);
+    expect(comparison.state.compareTickers, isEmpty);
     final income = services<DividendsLedgerBloc>();
     final other = services<DividendsLedgerBloc>();
     addTearDown(income.close);
