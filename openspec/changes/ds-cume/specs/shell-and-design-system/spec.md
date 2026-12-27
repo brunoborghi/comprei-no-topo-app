@@ -20,7 +20,7 @@ O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para
 - **AND** a arte não fica atrás de número nem de tabela
 
 ### Requirement: Tipografia em duas vozes
-Títulos de página e de painel, o valor principal de cada tela e os títulos de vazio e de entrada MUST usar a fonte de display publicada no contrato visual. Todo o restante MUST usar IBM Plex Sans. A fonte de display MUST NOT aparecer em tabela, eixo, botão, campo, selo ou texto menor que `20px`.
+Títulos de página, de painel e de seção, o valor principal de cada tela e os títulos de vazio e de entrada MUST usar a fonte de display publicada no contrato visual. Todo o restante MUST usar IBM Plex Sans. A fonte de display MUST NOT aparecer em tabela, eixo, botão, campo, selo ou texto menor que `16px`.
 
 #### Scenario: Um valor em destaque por tela
 - **WHEN** uma tela mostra vários indicadores
@@ -193,7 +193,7 @@ Todo gráfico analítico MUST abrir com uma frase gerada dos mesmos dados do des
 - **AND** nenhum número estimado é mostrado
 
 ### Requirement: Numerais de precisão
-Valores negativos MUST usar o sinal de menos tipográfico. Setas de variação MUST ser desenhadas, não escritas como caractere. Valores ocultos MUST manter a largura do valor original.
+Valores negativos MUST usar o sinal de menos tipográfico. Setas de variação MUST ser desenhadas, não escritas como caractere. Valores ocultos MUST usar uma máscara de largura fixa por papel tipográfico, que não revele a ordem de grandeza.
 
 #### Scenario: Variação negativa
 - **WHEN** uma variação negativa é exibida

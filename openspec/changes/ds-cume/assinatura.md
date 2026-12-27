@@ -131,7 +131,7 @@ O número é o produto. Dez regras, todas em `CntAmount`, `CntDelta` e `cnt_form
 | 9 | Zero é neutro | "0,00%" em `textSecondary`, sem seta |
 | 10 | Só os dígitos que mudam se movem | `CntRollingNumber` desliza por coluna de dígito, 220 ms, e só quando o valor muda por dado novo, nunca ao entrar na tela |
 
-Valores ocultos: os dígitos viram "•" em mesma quantidade e largura tabular, o símbolo e a vírgula ficam. A tela não pula.
+Valores ocultos: o símbolo fica e o número vira cinco "•" de largura tabular, sempre cinco, para não revelar a ordem de grandeza. A largura é fixa por papel tipográfico, então a tela não pula ao alternar.
 
 ## 3. Matéria
 
