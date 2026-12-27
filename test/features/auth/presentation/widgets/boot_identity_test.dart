@@ -14,6 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:bloc_test/bloc_test.dart';
+import '../../../../support/pump_loading.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -65,7 +66,7 @@ void main() {
     expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
     await tester.pump(const Duration(milliseconds: 400));
     expect(markPaint(), paints..circle(radius: 2.1 * 3.5));
-    await tester.pumpAndSettle();
+    await pumpLoading(tester);
   });
 
   testWidgets('session result interrupts the reveal immediately', (

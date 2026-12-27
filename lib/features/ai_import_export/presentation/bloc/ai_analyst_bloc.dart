@@ -83,17 +83,16 @@ final class AiAnalystState extends Equatable {
     AiMarketBriefingEntity? briefing,
     Failure? briefingError,
     bool clearBriefingError = false,
+    bool clearAssetAnalysis = false,
   }) {
     return AiAnalystState(
       assetStatus: assetStatus ?? this.assetStatus,
-      assetAnalysis: assetStatus == AiLoadStatus.loading
+      assetAnalysis: clearAssetAnalysis
           ? null
           : assetAnalysis ?? this.assetAnalysis,
       assetError: clearAssetError ? null : (assetError ?? this.assetError),
       briefingStatus: briefingStatus ?? this.briefingStatus,
-      briefing: briefingStatus == AiLoadStatus.loading
-          ? null
-          : briefing ?? this.briefing,
+      briefing: briefing ?? this.briefing,
       briefingError: clearBriefingError
           ? null
           : (briefingError ?? this.briefingError),
@@ -125,6 +124,7 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
   }
 
   final AiImportExportRepository _repository;
+  String? _analysedTicker;
   CancellationSignal? _asset, _briefing;
 
   @override
@@ -138,8 +138,14 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
     AiAssetAnalysisRequested event,
     Emitter<AiAnalystState> emit,
   ) async {
+    final ticker = event.asset.ticker.toUpperCase();
     emit(
-      state.copyWith(assetStatus: AiLoadStatus.loading, clearAssetError: true),
+      state.copyWith(
+        assetStatus: AiLoadStatus.loading,
+        clearAssetError: true,
+        // A refresh keeps the reading on screen; another asset starts clean.
+        clearAssetAnalysis: _analysedTicker != ticker,
+      ),
     );
 
     if (isClosed) return;
@@ -154,13 +160,16 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
 
     if (signal.cancelled || isClosed || emit.isDone) return;
     result.fold(
-      onSuccess: (analysis) => emit(
-        state.copyWith(
-          assetStatus: AiLoadStatus.ready,
-          assetAnalysis: analysis,
-          clearAssetError: true,
-        ),
-      ),
+      onSuccess: (analysis) {
+        _analysedTicker = ticker;
+        emit(
+          state.copyWith(
+            assetStatus: AiLoadStatus.ready,
+            assetAnalysis: analysis,
+            clearAssetError: true,
+          ),
+        );
+      },
       onFailure: (failure) => emit(
         state.copyWith(assetStatus: AiLoadStatus.failure, assetError: failure),
       ),

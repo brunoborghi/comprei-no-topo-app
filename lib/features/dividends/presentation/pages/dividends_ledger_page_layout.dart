@@ -180,7 +180,11 @@ extension _Layout on _DividendsLedgerViewState {
                       ledgerState: state,
                       allTransactions: allTransactions,
                       filteredTransactions: monthFilteredTx,
-                      loading: loading,
+                      // Events still on their way: the statement is not
+                      // known to be empty yet.
+                      loading:
+                          loading ||
+                          (allTransactions.isEmpty && state.isLoadingEvents),
                     )
                   else ...[
                     _buildHeatmapTab(

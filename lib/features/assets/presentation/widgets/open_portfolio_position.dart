@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/entities/reference_securities.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -32,10 +33,13 @@ Future<void> openPortfolioPosition(
       builder: (ctx) => Scaffold(
         backgroundColor: ctx.cnt.canvas,
         body: SafeArea(
-          child: SecurityRaioXPane(
-            asset: asset,
-            marketOnly: asset.ownerId == 'explore',
-            showBackHeader: true,
+          // The pushed route sits outside the shell, so it owns its rail.
+          child: CntLoadingHost(
+            child: SecurityRaioXPane(
+              asset: asset,
+              marketOnly: asset.ownerId == 'explore',
+              showBackHeader: true,
+            ),
           ),
         ),
       ),
