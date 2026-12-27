@@ -213,6 +213,30 @@ void main() {
       expect(progress, step < 2 ? findsOneWidget : findsNothing);
     }
   });
+  testWidgets('A barra monta fora de um quadro, como na abertura do app', (
+    tester,
+  ) async {
+    // runApp builds the first tree before any frame has begun, and that tree
+    // is the startup loader. Here the build is forced between two frames.
+    final shown = ValueNotifier(false);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: ValueListenableBuilder<bool>(
+            valueListenable: shown,
+            builder: (_, show, _) =>
+                show ? const CntTopProgress() : const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    shown.value = true;
+    tester.binding.buildOwner!.buildScope(tester.binding.rootElement!);
+    expect(tester.takeException(), isNull);
+    expect(progress, findsOneWidget);
+  });
   testWidgets('A barra e os skeletons seguem em movimento enquanto há carga', (
     tester,
   ) async {
