@@ -138,10 +138,7 @@ class MarketSearchBloc extends Bloc<MarketSearchEvent, MarketSearchState> {
     );
   }
 
-  void _onCleared(
-    MarketSearchCleared event,
-    Emitter<MarketSearchState> emit,
-  ) {
+  void _onCleared(MarketSearchCleared event, Emitter<MarketSearchState> emit) {
     emit(const MarketSearchState());
   }
 }

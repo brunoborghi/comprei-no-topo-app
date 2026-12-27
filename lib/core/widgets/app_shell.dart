@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -13,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 /// - Desktop (`>= 1200px`): `CntDesktopSidebar` (`252px`, collapsible to `76px`) + `CntTopHeader` (`64px`)
 /// - Tablet (`768px – 1199px`): `CntDesktopSidebar` collapsed rail (`76px`) + `CntTopHeader` (`64px`)
 /// - Mobile (`< 768px`): `CntTopHeader` (`56px`) + `CntMobileBottomBar` (`64px` flat 5 tabs, NO Material pill)
-///   + `Mais` BottomSheet (`24px` top radius, 5 remaining sections + 2x2 quick actions grid).
+///   + `Mais` BottomSheet with grouped secondary sections and quick actions.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -23,10 +25,11 @@ class AppShell extends StatefulWidget {
     this.profileName = 'Conta',
     this.profileInitials = 'MV',
     this.profilePhotoUrl,
-    this.isCloudSynced = false,
+    this.isAccountConnected = false,
     this.isAdmin = false,
     this.liveQuotesCount = 0,
     this.quotesLoading = false,
+    this.loading = false,
     this.triggeredAlertsCount = 0,
     this.onRefreshQuotes,
     this.onOpenComposer,
@@ -41,10 +44,11 @@ class AppShell extends StatefulWidget {
   final String profileName;
   final String profileInitials;
   final String? profilePhotoUrl;
-  final bool isCloudSynced;
+  final bool isAccountConnected;
   final bool isAdmin;
   final int liveQuotesCount;
   final bool quotesLoading;
+  final bool loading;
   final int triggeredAlertsCount;
   final VoidCallback? onRefreshQuotes;
   final VoidCallback? onOpenComposer;
@@ -108,48 +112,13 @@ class _AppShellState extends State<AppShell> {
       },
       child: Focus(autofocus: true, skipTraversal: true, child: child),
     );
-    if (isMobile) {
-      return withSearch(
-        Scaffold(
-          backgroundColor: c.canvas,
-          body: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                CntTopHeader(
-                  destination: _activeDestination,
-                  isMobile: true,
-                  liveQuotesCount: widget.liveQuotesCount,
-                  quotesLoading: widget.quotesLoading,
-                  onRefreshQuotes: widget.onRefreshQuotes,
-                  onOpenComposer: widget.onOpenComposer,
-                  onOpenCommandSearch:
-                      widget.onOpenCommandSearch ??
-                      () => _openQuickJump(context),
-                ),
-                Expanded(child: branch),
-              ],
-            ),
-          ),
-          bottomNavigationBar: CntMobileBottomBar(
-            activeDestination: _activeDestination,
-            triggeredAlertsCount: widget.triggeredAlertsCount,
-            onSelectDestination: widget.onSelectDestination,
-            onOpenMoreSheet: () => _showMoreSheet(context),
-          ),
-        ),
-      );
-    }
-
-    final protectAccount = context.select<PrivacyCubit, bool>(
-      (cubit) => cubit.state,
-    );
-    return withSearch(
-      Scaffold(
-        backgroundColor: c.canvas,
-        body: Row(
-          children: [
-            CntDesktopSidebar(
+    final protectAccount =
+        !isMobile && context.select<PrivacyCubit, bool>((cubit) => cubit.state);
+    final surface = CntLoadingHost(
+      loading: widget.loading || widget.quotesLoading,
+      sidebar: isMobile
+          ? null
+          : CntDesktopSidebar(
               activeDestination: _activeDestination,
               showRailOnly: showRailOnly,
               isTablet: isTablet,
@@ -158,7 +127,7 @@ class _AppShellState extends State<AppShell> {
                   : widget.profileName,
               profileInitials: protectAccount ? "•" : widget.profileInitials,
               profilePhotoUrl: protectAccount ? null : widget.profilePhotoUrl,
-              isCloudSynced: widget.isCloudSynced,
+              isAccountConnected: widget.isAccountConnected,
               isAdmin: widget.isAdmin,
               triggeredAlertsCount: widget.triggeredAlertsCount,
               onToggleCollapsed: () =>
@@ -166,26 +135,33 @@ class _AppShellState extends State<AppShell> {
               onSelectDestination: widget.onSelectDestination,
               onOpenAccountSheet: widget.onOpenAccountSheet,
             ),
-            Expanded(
-              child: Column(
-                children: [
-                  CntTopHeader(
-                    destination: _activeDestination,
-                    isMobile: false,
-                    liveQuotesCount: widget.liveQuotesCount,
-                    quotesLoading: widget.quotesLoading,
-                    onRefreshQuotes: widget.onRefreshQuotes,
-                    onOpenComposer: widget.onOpenComposer,
-                    onOpenCommandSearch:
-                        widget.onOpenCommandSearch ??
-                        () => _openQuickJump(context),
-                  ),
-                  Expanded(child: branch),
-                ],
-              ),
-            ),
-          ],
-        ),
+      child: Column(
+        children: [
+          CntTopHeader(
+            destination: _activeDestination,
+            isMobile: isMobile,
+            liveQuotesCount: widget.liveQuotesCount,
+            quotesLoading: widget.quotesLoading,
+            onRefreshQuotes: widget.onRefreshQuotes,
+            onOpenComposer: widget.onOpenComposer,
+            onOpenCommandSearch: openSearch,
+          ),
+          Expanded(child: branch),
+        ],
+      ),
+    );
+    return withSearch(
+      Scaffold(
+        backgroundColor: c.canvas,
+        body: isMobile ? SafeArea(bottom: false, child: surface) : surface,
+        bottomNavigationBar: isMobile
+            ? CntMobileBottomBar(
+                activeDestination: _activeDestination,
+                triggeredAlertsCount: widget.triggeredAlertsCount,
+                onSelectDestination: widget.onSelectDestination,
+                onOpenMoreSheet: () => _showMoreSheet(context),
+              )
+            : null,
       ),
     );
   }
@@ -195,7 +171,16 @@ class _AppShellState extends State<AppShell> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        final destinations = AppDestination.values
+            .where((dest) => !dest.adminOnly || widget.isAdmin)
+            .toList(growable: false);
         return Dialog(
+          insetPadding: const EdgeInsets.all(12),
+          backgroundColor: c.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: CntRadius.dialogs,
+            side: BorderSide(color: c.borderStrong),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460, maxHeight: 540),
             child: Column(
@@ -214,14 +199,11 @@ class _AppShellState extends State<AppShell> {
                       Expanded(
                         child: Text(
                           'Ir para seção',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
-                          ),
+                          style: context.cntText.sectionTitle,
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Fechar',
                         onPressed: () => Navigator.of(dialogContext).pop(),
                         icon: Icon(
                           LucideIcons.x,
@@ -234,48 +216,22 @@ class _AppShellState extends State<AppShell> {
                 ),
                 Divider(color: c.borderSubtle, height: 1),
                 Flexible(
-                  child: ListView(
+                  child: ListView.builder(
                     shrinkWrap: true,
                     padding: const EdgeInsets.all(10),
-                    children: [
-                      for (final dest in AppDestination.values.where(
-                        (d) => !d.adminOnly || widget.isAdmin,
-                      ))
-                        ListTile(
-                          dense: true,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          leading: Icon(
-                            dest.icon,
-                            size: 17,
-                            color: dest == _activeDestination
-                                ? c.accent
-                                : c.textSecondary,
-                          ),
-                          title: Text(
-                            dest.label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: dest == _activeDestination
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: c.textPrimary,
-                            ),
-                          ),
-                          subtitle: Text(
-                            dest.group.label,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                          onTap: () {
-                            Navigator.of(dialogContext).pop();
-                            widget.onSelectDestination(dest.index);
-                          },
-                        ),
-                    ],
+                    itemCount: destinations.length,
+                    itemBuilder: (_, index) {
+                      final dest = destinations[index];
+                      return _DestinationRow(
+                        destination: dest,
+                        active: dest == _activeDestination,
+                        alertCount: widget.triggeredAlertsCount,
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          widget.onSelectDestination(dest.index);
+                        },
+                      );
+                    },
                   ),
                 ),
               ],
@@ -303,9 +259,18 @@ class _AppShellState extends State<AppShell> {
         side: BorderSide(color: c.borderStrong, width: 1),
       ),
       builder: (sheetContext) {
+        final sections = AppDestination.mobileOverflowFor(
+          isAdmin: widget.isAdmin,
+        );
+        VoidCallback? afterClosing(VoidCallback? action) => action == null
+            ? null
+            : () {
+                Navigator.of(sheetContext).pop();
+                action();
+              };
         final stackActions =
-            MediaQuery.textScalerOf(sheetContext).scale(12) > 16 ||
-            MediaQuery.sizeOf(sheetContext).width < 350;
+            MediaQuery.sizeOf(sheetContext).width <
+            MediaQuery.textScalerOf(sheetContext).scale(375);
         return CntBottomSheetContainer(
           minBottomPadding: 12,
           child: Padding(
@@ -317,9 +282,12 @@ class _AppShellState extends State<AppShell> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Mais seções',
-                        style: context.cntText.bodySemiBold,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Mais seções',
+                          style: context.cntText.sectionTitle,
+                        ),
                       ),
                     ),
                     _FlatSquareButton(
@@ -352,7 +320,8 @@ class _AppShellState extends State<AppShell> {
                               : CrossAxisAlignment.center,
                           children: [
                             Flexible(
-                              flex: stackActions ? 0 : 1,
+                              flex: stackActions ? 0 : 2,
+                              fit: stackActions ? FlexFit.loose : FlexFit.tight,
                               child: _QuickActionTile(
                                 label: isDark ? 'Tema claro' : 'Tema escuro',
                                 icon: isDark
@@ -367,75 +336,54 @@ class _AppShellState extends State<AppShell> {
                             ),
                             const SizedBox(width: 8, height: 8),
                             Flexible(
-                              flex: stackActions ? 0 : 1,
+                              flex: stackActions ? 0 : 3,
+                              fit: stackActions ? FlexFit.loose : FlexFit.tight,
                               child: _QuickActionTile(
-                                label: 'Conta e Nuvem',
-                                icon: widget.isCloudSynced
-                                    ? LucideIcons.cloud
+                                label: 'Conta e preferências',
+                                icon: widget.isAccountConnected
+                                    ? LucideIcons.userCheck
                                     : LucideIcons.settings,
-                                iconColor: widget.isCloudSynced
-                                    ? c.positive
-                                    : null,
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  widget.onOpenAccountSheet?.call();
-                                },
+                                onTap: afterClosing(widget.onOpenAccountSheet),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        for (final item in AppDestination.mobileOverflowFor(
-                          isAdmin: widget.isAdmin,
-                        )) ...[
-                          _MoreSheetSectionCard(
+                        for (final (i, item) in sections.indexed) ...[
+                          if (i == 0 || sections[i - 1].group != item.group)
+                            _SectionHeading(
+                              item.adminOnly
+                                  ? 'Acesso restrito'
+                                  : item.group.label,
+                            ),
+                          _DestinationRow(
                             destination: item,
                             active: item == _activeDestination,
+                            alertCount: widget.triggeredAlertsCount,
                             onTap: () {
                               Navigator.of(sheetContext).pop();
                               widget.onSelectDestination(item.index);
                             },
                           ),
-                          const SizedBox(height: 8),
                         ],
 
-                        const SizedBox(height: 4),
-                        Text(
-                          'Ações rápidas',
-                          style: context.cntText.labelSemiBold,
-                        ),
+                        const _SectionHeading('Ações rápidas'),
                         const SizedBox(height: 8),
-                        Flex(
-                          direction: stackActions
-                              ? Axis.vertical
-                              : Axis.horizontal,
-                          crossAxisAlignment: stackActions
-                              ? CrossAxisAlignment.stretch
-                              : CrossAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              flex: stackActions ? 0 : 1,
-                              child: _QuickActionTile(
-                                label: 'Lançar operação',
-                                icon: LucideIcons.plus,
-                                isPrimary: true,
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  widget.onOpenComposer?.call();
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8, height: 8),
-                            Flexible(
-                              flex: stackActions ? 0 : 1,
-                              child: _QuickActionTile(
-                                label: 'Atualizar preços',
-                                icon: LucideIcons.refreshCw,
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  widget.onRefreshQuotes?.call();
-                                },
-                              ),
+                        CntActionGroup(
+                          primary: _QuickActionTile(
+                            label: 'Lançar operação',
+                            icon: LucideIcons.plus,
+                            isPrimary: true,
+                            onTap: afterClosing(widget.onOpenComposer),
+                          ),
+                          secondary: [
+                            _QuickActionTile(
+                              label: widget.quotesLoading
+                                  ? 'Atualizando preços…'
+                                  : 'Atualizar preços',
+                              icon: LucideIcons.refreshCw,
+                              onTap: widget.quotesLoading
+                                  ? null
+                                  : afterClosing(widget.onRefreshQuotes),
                             ),
                           ],
                         ),
@@ -464,7 +412,7 @@ class CntDesktopSidebar extends StatelessWidget {
     required this.profileName,
     required this.profileInitials,
     this.profilePhotoUrl,
-    required this.isCloudSynced,
+    required this.isAccountConnected,
     this.isAdmin = false,
     required this.triggeredAlertsCount,
     required this.onToggleCollapsed,
@@ -478,7 +426,7 @@ class CntDesktopSidebar extends StatelessWidget {
   final String profileName;
   final String profileInitials;
   final String? profilePhotoUrl;
-  final bool isCloudSynced;
+  final bool isAccountConnected;
   final bool isAdmin;
   final int triggeredAlertsCount;
   final VoidCallback onToggleCollapsed;
@@ -502,232 +450,259 @@ class CntDesktopSidebar extends StatelessWidget {
         color: c.chrome,
         border: Border(right: BorderSide(color: c.chromeBorder, width: 1)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Top Brand Row (64px)
-          Container(
-            height: AppLayoutTokens.headerHeightDesktop,
-            padding: EdgeInsets.symmetric(horizontal: showRailOnly ? 12 : 16),
-            decoration: const BoxDecoration(),
-            child: Row(
-              mainAxisAlignment: showRailOnly
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: CntPressable(
-                    focusColor: context.cnt.chromeAccent,
-                    borderRadius: BorderRadius.circular(8),
-                    haptic: CntHapticLevel.light,
-                    onTap: () =>
-                        onSelectDestination(AppDestination.visaoGeral.index),
-                    child: Semantics(
-                      label: 'Comprei no Topo, ir à Visão Geral',
-                      excludeSemantics: true,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 44,
-                          minHeight: 44,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const CntBrandMark(size: 28),
-                            if (!showRailOnly &&
-                                MediaQuery.textScalerOf(context).scale(15) <=
-                                    19) ...[
-                              const SizedBox(width: 10),
-                              Flexible(
-                                child: Text(
-                                  'Comprei no Topo',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.2,
-                                    color: c.chromeText,
-                                  ),
+      child: LayoutBuilder(
+        builder: (context, box) => _sidebarContents(
+          context,
+          // Wait for the animated sidebar to fit the brand and profile rows.
+          showRailOnly: showRailOnly || box.maxWidth < 200,
+        ),
+      ),
+    );
+  }
+
+  Widget _sidebarContents(BuildContext context, {required bool showRailOnly}) {
+    final c = context.cnt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Top Brand Row (64px)
+        Container(
+          height: AppLayoutTokens.headerHeightDesktop,
+          padding: EdgeInsets.symmetric(horizontal: showRailOnly ? 12 : 16),
+          decoration: const BoxDecoration(),
+          child: Row(
+            mainAxisAlignment: showRailOnly
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: CntPressable(
+                  focusColor: context.cnt.chromeAccent,
+                  borderRadius: BorderRadius.circular(8),
+                  haptic: CntHapticLevel.light,
+                  onTap: () =>
+                      onSelectDestination(AppDestination.visaoGeral.index),
+                  child: Semantics(
+                    label: 'Comprei no Topo, ir à Visão Geral',
+                    excludeSemantics: true,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const _ShellBrand(28),
+                          if (!showRailOnly &&
+                              MediaQuery.textScalerOf(context).scale(15) <=
+                                  19) ...[
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                'Comprei no Topo',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.cntText.bodySemiBold.copyWith(
+                                  letterSpacing: -0.2,
+                                  color: c.chromeText,
                                 ),
                               ),
-                            ],
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-                if (!isTablet && !showRailOnly)
-                  _FlatSquareButton(
-                    size: 44,
-                    radius: 8,
-                    tooltip: 'Recolher menu lateral',
-                    onTap: onToggleCollapsed,
-                    child: Icon(
-                      LucideIcons.chevronLeft,
-                      size: 16,
-                      color: c.chromeMuted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          if (!isTablet && showRailOnly)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Center(
-                child: _FlatSquareButton(
+              ),
+              if (!isTablet && !showRailOnly)
+                _FlatSquareButton(
                   size: 44,
-                  radius: 9,
-                  tooltip: 'Expandir menu lateral',
+                  radius: 8,
+                  tooltip: 'Recolher menu lateral',
                   onTap: onToggleCollapsed,
                   child: Icon(
-                    LucideIcons.chevronRight,
+                    LucideIcons.chevronLeft,
                     size: 16,
                     color: c.chromeMuted,
                   ),
                 ),
-              ),
-            ),
-
-          // 3 Semantic Groups (9 Sections)
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-              children: [
-                for (var g = 0; g < AppNavGroup.values.length; g++) ...[
-                  if (AppDestination.byGroup(
-                    AppNavGroup.values[g],
-                    includeAdmin: isAdmin,
-                  ).isNotEmpty) ...[
-                    if (g > 0) const SizedBox(height: 20),
-                    if (!showRailOnly)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-                        child: Text(
-                          AppNavGroup.values[g].label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.2,
-                            color: c.chromeMuted,
-                          ),
-                        ),
-                      ),
-                    for (final item in AppDestination.byGroup(
-                      AppNavGroup.values[g],
-                      includeAdmin: isAdmin,
-                    ))
-                      _SidebarNavItem(
-                        destination: item,
-                        active: item == activeDestination,
-                        railOnly: showRailOnly,
-                        badgeCount: item == AppDestination.explorar
-                            ? triggeredAlertsCount
-                            : 0,
-                        onTap: () => onSelectDestination(item.index),
-                      ),
-                  ],
-                ],
-              ],
-            ),
+            ],
           ),
+        ),
 
-          // Bottom Profile / Cloud Sync / Settings Footer
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
-            ),
-            child: Tooltip(
-              message: 'Conta, Nuvem Firebase e Ajustes',
-              child: CntPressable(
-                focusColor: context.cnt.chromeAccent,
-                borderRadius: BorderRadius.circular(10),
-                haptic: CntHapticLevel.light,
-                onTap: onOpenAccountSheet,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    mainAxisAlignment: showRailOnly
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    children: [
-                      CntUserAvatar(
-                        initials: profileInitials,
-                        photoUrl: profilePhotoUrl,
-                        size: 32,
-                      ),
-                      if (!showRailOnly) ...[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                profileName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.chromeText,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Row(
-                                children: [
-                                  Icon(
-                                    isCloudSynced
-                                        ? LucideIcons.cloud
-                                        : LucideIcons.cloudOff,
-                                    size: 12,
-                                    color: isCloudSynced
-                                        ? c.positive
-                                        : c.chromeMuted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      isCloudSynced
-                                          ? 'Nuvem Firebase'
-                                          : 'Local · Entrar Google',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: isCloudSynced
-                                            ? c.positive
-                                            : c.chromeMuted,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          LucideIcons.settings,
-                          size: 16,
-                          color: c.chromeMuted,
-                        ),
-                      ],
-                    ],
-                  ),
+        if (!isTablet && showRailOnly)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(
+              child: _FlatSquareButton(
+                size: 44,
+                radius: 9,
+                tooltip: 'Expandir menu lateral',
+                onTap: onToggleCollapsed,
+                child: Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: c.chromeMuted,
                 ),
               ),
             ),
           ),
-        ],
-      ),
+
+        // Match the same groups in both sidebar widths.
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            children: [
+              for (var g = 0; g < AppNavGroup.values.length; g++) ...[
+                if (AppDestination.byGroup(
+                  AppNavGroup.values[g],
+                  includeAdmin: isAdmin,
+                ).isNotEmpty) ...[
+                  if (g > 0)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: showRailOnly ? 14 : 10,
+                      ),
+                      child: Divider(
+                        height: showRailOnly ? 16 : 22,
+                        color: c.chromeBorder,
+                      ),
+                    ),
+                  if (!showRailOnly)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          AppNavGroup.values[g].label,
+                          style: context.cntText.micro.copyWith(
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.35,
+                            color: c.chromeMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  for (final item in AppDestination.byGroup(
+                    AppNavGroup.values[g],
+                    includeAdmin: isAdmin,
+                  ))
+                    _SidebarNavItem(
+                      destination: item,
+                      active: item == activeDestination,
+                      railOnly: showRailOnly,
+                      badgeCount: item == AppDestination.explorar
+                          ? triggeredAlertsCount
+                          : 0,
+                      onTap: () => onSelectDestination(item.index),
+                    ),
+                ],
+              ],
+            ],
+          ),
+        ),
+
+        // Bottom Profile / Cloud Sync / Settings Footer
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.chromeBorder, width: 1)),
+          ),
+          child: Tooltip(
+            message: 'Conta e preferências',
+            child: CntPressable(
+              focusColor: context.cnt.chromeAccent,
+              borderRadius: BorderRadius.circular(10),
+              haptic: CntHapticLevel.light,
+              onTap: onOpenAccountSheet,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  mainAxisAlignment: showRailOnly
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
+                  children: [
+                    CntUserAvatar(
+                      initials: profileInitials,
+                      photoUrl: profilePhotoUrl,
+                      size: 32,
+                    ),
+                    if (!showRailOnly) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              profileName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.cntText.labelSemiBold.copyWith(
+                                color: c.chromeText,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Row(
+                              children: [
+                                Icon(
+                                  isAccountConnected
+                                      ? LucideIcons.userCheck
+                                      : LucideIcons.user,
+                                  size: 12,
+                                  color: c.chromeMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    isAccountConnected
+                                        ? 'Conta conectada'
+                                        : 'Entrar com Google',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.cntText.micro.copyWith(
+                                      color: c.chromeMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        LucideIcons.settings,
+                        size: 16,
+                        color: c.chromeMuted,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// One loader for the whole visible page, even with multiple pending cards.
+class _ShellBrand extends StatelessWidget {
+  const _ShellBrand(this.size);
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CntBrandMark(
+    size: size,
+    loop:
+        CntLoadingHost.isLoadingOf(context) &&
+        (ModalRoute.isCurrentOf(context) ?? true),
+  );
 }
 
 /// 1:1 Top Header (`64px` Desktop/Tablet, `56px` Mobile) matching `Shell.tsx`.
@@ -774,10 +749,7 @@ class CntTopHeader extends StatelessWidget {
       decoration: BoxDecoration(color: c.chrome),
       child: Row(
         children: [
-          if (isMobile) ...[
-            const CntBrandMark(size: 24),
-            const SizedBox(width: 10),
-          ],
+          if (isMobile) ...[const _ShellBrand(24), const SizedBox(width: 10)],
           if (stacked)
             const Spacer()
           else
@@ -793,17 +765,26 @@ class CntTopHeader extends StatelessWidget {
                           isMobile && destination == AppDestination.proventos
                               ? destination.mobileLabel
                               : destination.label,
-                          maxLines: 1,
+                          maxLines: isMobile ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
-                          style: context.cntText.headerTitle,
+                          style: isMobile
+                              ? context.cntText.headerTitle.copyWith(
+                                  fontSize: width < 390 * textScale ? 17 : 20,
+                                  height: 1.12,
+                                )
+                              : context.cntText.headerTitle,
                         ),
                       ),
-                      if (!isMobile && width >= 1024 * textScale) ...[
+                      if (!isMobile &&
+                          destination.label != destination.group.label &&
+                          width >= 1024 * textScale) ...[
                         const SizedBox(width: 8),
-                        Text(
-                          '· ${destination.group.label}',
-                          style: context.cntText.label.copyWith(
-                            color: c.chromeMuted,
+                        ExcludeSemantics(
+                          child: Text(
+                            '· ${destination.group.label}',
+                            style: context.cntText.label.copyWith(
+                              color: c.chromeMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -843,7 +824,7 @@ class CntTopHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   ExcludeSemantics(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -851,14 +832,18 @@ class CntTopHeader extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: c.chromeElevated,
-                        borderRadius: BorderRadius.circular(4),
+                        color: c.chrome,
+                        borderRadius: CntRadius.smallCorners,
+                        border: Border.all(color: c.chromeBorder),
                       ),
                       child: Text(
                         Theme.of(context).platform == TargetPlatform.macOS
                             ? '⌘K'
                             : 'Ctrl+K',
-                        style: context.cntText.kbdShortcut,
+                        style: context.cntText.kbdShortcut.copyWith(
+                          fontSize: 12,
+                          color: c.chromeText,
+                        ),
                       ),
                     ),
                   ),
@@ -872,8 +857,10 @@ class CntTopHeader extends StatelessWidget {
             const SizedBox(width: 8),
             _HeaderControlButton(
               onTap: quotesLoading ? null : onRefreshQuotes,
-              tooltip: liveQuotesCount > 0
-                  ? '$liveQuotesCount cotações sincronizadas. Clique para atualizar.'
+              tooltip: quotesLoading
+                  ? 'Atualizando cotações'
+                  : liveQuotesCount > 0
+                  ? '$liveQuotesCount cotações disponíveis. Atualizar cotações.'
                   : 'Atualizar cotações de mercado',
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -891,10 +878,8 @@ class CntTopHeader extends StatelessWidget {
                           : (liveQuotesCount > 0
                                 ? 'Cotações ($liveQuotesCount)'
                                 : 'Cotações'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontFeatures: CntTheme.tabular,
-                        color: c.chromeMuted,
+                      style: context.cntText.micro.copyWith(
+                        color: quotesLoading ? c.chromeAccent : c.chromeMuted,
                       ),
                     ),
                   ],
@@ -918,19 +903,31 @@ class CntTopHeader extends StatelessWidget {
 
           // 4. Primary CTA (+ Lançar)
           const SizedBox(width: 8),
-          CntPressable(
-            focusColor: context.cnt.chromeAccent,
-            borderRadius: BorderRadius.circular(10),
-            haptic: CntHapticLevel.medium,
-            onTap: onOpenComposer,
-            child: Container(
-              height: 44,
-              constraints: const BoxConstraints(minWidth: 44),
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
-              decoration: BoxDecoration(
-                color: c.chromeButtonBg,
-                borderRadius: BorderRadius.circular(10),
+          Tooltip(
+            message: 'Lançar operação',
+            excludeFromSemantics: true,
+            child: FilledButton(
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? c.chromeElevated
+                      : c.chromeButtonBg,
+                ),
+                foregroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.disabled)
+                      ? c.chromeMuted
+                      : c.primaryButtonFg,
+                ),
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14),
+                ),
               ),
+              onPressed: onOpenComposer == null
+                  ? null
+                  : () {
+                      CntHaptics.trigger(CntHapticLevel.medium);
+                      onOpenComposer?.call();
+                    },
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -938,15 +935,16 @@ class CntTopHeader extends StatelessWidget {
                   Icon(
                     LucideIcons.plus,
                     semanticLabel: isMobile ? 'Lançar' : null,
-                    size: 16,
-                    color: c.primaryButtonFg,
+                    size: 18,
                   ),
                   if (!isMobile) ...[
                     const SizedBox(width: 6),
                     Text(
                       'Lançar',
                       style: context.cntText.labelSemiBold.copyWith(
-                        color: c.primaryButtonFg,
+                        color: onOpenComposer == null
+                            ? c.chromeMuted
+                            : c.primaryButtonFg,
                       ),
                     ),
                   ],
@@ -1016,8 +1014,6 @@ class CntMobileBottomBar extends StatelessWidget {
             icon: tab.icon,
             label: tab.mobileLabel,
             active: tab == activeDestination,
-            showGreenDot:
-                tab == AppDestination.mercado && triggeredAlertsCount > 0,
             onTap: () => onSelectDestination(tab.index),
           ),
         ),
@@ -1026,6 +1022,7 @@ class CntMobileBottomBar extends StatelessWidget {
           icon: LucideIcons.menu,
           label: 'Mais',
           active: isMoreActive,
+          alertCount: triggeredAlertsCount,
           onTap: onOpenMoreSheet,
         ),
       ),
@@ -1072,57 +1069,97 @@ class _SidebarNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
 
+    final t = context.cntText;
     final item = Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Material(
-        color: active ? c.primary.withValues(alpha: 0.14) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: CntRadius.panels,
+          color: active
+              ? c.chromeAccent.withValues(alpha: .12)
+              : Colors.transparent,
+          border: active && c.highContrast
+              ? Border.all(color: c.chromeAccent)
+              : null,
+        ),
         child: CntPressable(
-          focusColor: context.cnt.chromeAccent,
-          borderRadius: BorderRadius.circular(10),
+          focusColor: c.chromeAccent,
           haptic: CntHapticLevel.selection,
           onTap: onTap,
-          child: Container(
+          child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              mainAxisAlignment: railOnly
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                Icon(
-                  destination.icon,
-                  size: 17,
-                  color: active ? c.chromeAccent : c.chromeMuted,
-                ),
-                if (!railOnly) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      destination.label,
-                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
-                          ? null
-                          : 1,
-                      overflow: MediaQuery.textScalerOf(context).scale(1) > 1.3
-                          ? TextOverflow.clip
-                          : TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: active ? c.chromeText : c.chromeMuted,
+                if (active)
+                  PositionedDirectional(
+                    start: 3,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.chromeAccent,
+                        borderRadius: CntRadius.smallCorners,
                       ),
+                      child: const SizedBox(width: 3, height: 20),
                     ),
                   ),
-                  if (badgeCount > 0)
-                    Text(
-                      '$badgeCount',
-                      style: CntTheme.monoNum(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: c.positive,
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: railOnly ? 8 : 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: railOnly
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    children: [
+                      _NavIcon(
+                        destination.icon,
+                        size: railOnly ? 20 : 18,
+                        color: active ? c.chromeAccent : c.chromeMuted,
+                        hasAlerts: railOnly && badgeCount > 0,
                       ),
-                    ),
-                ],
+                      if (!railOnly) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            destination.label,
+                            style: t.body.copyWith(
+                              fontSize: 14,
+                              fontWeight: active
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: active ? c.chromeText : c.chromeMuted,
+                            ),
+                          ),
+                        ),
+                        if (badgeCount > 0) ...[
+                          const SizedBox(width: 6),
+                          ExcludeSemantics(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: c.chromeAccent.withValues(alpha: .12),
+                                borderRadius: CntRadius.smallCorners,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                child: Text(
+                                  badgeCount > 99 ? '99+' : '$badgeCount',
+                                  style: t.micro.copyWith(
+                                    color: c.chromeAccent,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -1134,16 +1171,62 @@ class _SidebarNavItem extends StatelessWidget {
       button: true,
       selected: active,
       label: railOnly ? destination.label : null,
+      hint: badgeCount > 0 ? _alertLabel(badgeCount) : null,
       child: item,
     );
     if (railOnly) {
       return Tooltip(
         excludeFromSemantics: true,
-        message: '${destination.label} — ${destination.group.label}',
+        message: badgeCount > 0
+            ? '${destination.label} · ${_alertLabel(badgeCount)}'
+            : '${destination.label} — ${destination.group.label}',
         child: labeled,
       );
     }
     return labeled;
+  }
+}
+
+String _alertLabel(int count) =>
+    count == 1 ? '1 alerta de preço' : '$count alertas de preço';
+
+class _NavIcon extends StatelessWidget {
+  const _NavIcon(
+    this.icon, {
+    required this.size,
+    required this.color,
+    required this.hasAlerts,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final bool hasAlerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final glyph = Icon(icon, size: size, color: color);
+    if (!hasAlerts) return glyph;
+    final c = context.cnt;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        glyph,
+        PositionedDirectional(
+          top: -3,
+          end: -5,
+          child: Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: c.chromeAccent,
+              shape: BoxShape.circle,
+              border: Border.all(color: c.chrome, width: 1.5),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -1153,14 +1236,14 @@ class _MobileBarTab extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
-    this.showGreenDot = false,
+    this.alertCount = 0,
   });
 
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback onTap;
-  final bool showGreenDot;
+  final int alertCount;
 
   @override
   Widget build(BuildContext context) {
@@ -1170,10 +1253,9 @@ class _MobileBarTab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      child: CntPressable(
-        focusColor: context.cnt.chromeAccent,
-        borderRadius: BorderRadius.circular(10),
-        haptic: CntHapticLevel.selection,
+      child: CntTabButton(
+        chrome: true,
+        selected: active,
         onTap: onTap,
         child: SizedBox(
           height:
@@ -1184,36 +1266,23 @@ class _MobileBarTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(icon, size: 20, color: fg),
-                  if (showGreenDot)
-                    Positioned(
-                      top: -2,
-                      right: -4,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: c.positive,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              _NavIcon(icon, size: 20, color: fg, hasAlerts: alertCount > 0),
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: context.cntText.bottomBarLabel.copyWith(
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                      color: fg,
+                  child: Semantics(
+                    hint: alertCount > 0
+                        ? '${_alertLabel(alertCount)} em Explorar Ativos'
+                        : null,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: context.cntText.bottomBarLabel.copyWith(
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: fg,
+                      ),
                     ),
                   ),
                 ),
@@ -1226,74 +1295,107 @@ class _MobileBarTab extends StatelessWidget {
   }
 }
 
-class _MoreSheetSectionCard extends StatelessWidget {
-  const _MoreSheetSectionCard({
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * .85),
+              child: Text(
+                label,
+                style: context.cntText.labelSemiBold.copyWith(
+                  color: context.cnt.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Divider(color: context.cnt.borderSubtle)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The active destination stays identifiable even without color.
+class _DestinationRow extends StatelessWidget {
+  const _DestinationRow({
     required this.destination,
     required this.active,
+    required this.alertCount,
     required this.onTap,
   });
 
   final AppDestination destination;
   final bool active;
+  final int alertCount;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    return Material(
-      color: active ? c.primary.withValues(alpha: 0.14) : c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: active ? c.primary : c.borderSubtle, width: 1),
-      ),
-      child: CntPressable(
-        borderRadius: BorderRadius.circular(14),
-        haptic: CntHapticLevel.selection,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 54),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: active
-                      ? c.primary.withValues(alpha: 0.20)
-                      : c.elevated,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  destination.icon,
-                  size: 16,
-                  color: active ? c.accent : c.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      destination.label,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
+    final c = context.cnt, t = context.cntText;
+    final alerts = destination == AppDestination.explorar && alertCount > 0;
+    return Semantics(
+      button: true,
+      selected: active,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 1),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: active ? c.primarySoft : Colors.transparent,
+            borderRadius: CntRadius.panels,
+            border: active && c.highContrast
+                ? Border.all(color: c.primary)
+                : null,
+          ),
+          child: CntPressable(
+            haptic: CntHapticLevel.selection,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    destination.icon,
+                    size: 19,
+                    color: active ? c.primary : c.textSecondary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(destination.label, style: t.bodySemiBold),
+                        const SizedBox(height: 2),
+                        Text(destination.subtitle, style: t.label),
+                        if (alerts) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _alertLabel(alertCount),
+                            style: t.labelSemiBold.copyWith(color: c.primary),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      destination.subtitle,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    active ? LucideIcons.check : LucideIcons.chevronRight,
+                    size: 16,
+                    color: active ? c.primary : c.textSecondary,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1307,58 +1409,31 @@ class _QuickActionTile extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.isPrimary = false,
-    this.iconColor,
   });
 
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool isPrimary;
-  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final callback = onTap;
+    final activate = callback == null
+        ? null
+        : () {
+            CntHaptics.light();
+            callback();
+          };
 
-    return Material(
-      color: isPrimary ? c.primary : c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: isPrimary
-            ? BorderSide.none
-            : BorderSide(color: c.borderSubtle, width: 1),
-      ),
-      child: CntPressable(
-        borderRadius: BorderRadius.circular(12),
-        haptic: CntHapticLevel.light,
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: isPrimary ? Colors.white : (iconColor ?? c.textPrimary),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isPrimary ? FontWeight.w600 : FontWeight.w500,
-                    color: isPrimary ? Colors.white : c.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final title = Text(label, textAlign: TextAlign.center);
+    return isPrimary
+        ? FilledButton.icon(onPressed: activate, icon: Icon(icon), label: title)
+        : OutlinedButton.icon(
+            onPressed: activate,
+            icon: Icon(icon),
+            label: title,
+          );
   }
 }
 
@@ -1476,7 +1551,9 @@ class _FlatSquareButton extends StatelessWidget {
             : BorderSide.none,
       ),
       child: CntPressable(
-        focusColor: context.cnt.chromeAccent,
+        focusColor: backgroundColor == null
+            ? context.cnt.chromeAccent
+            : context.cnt.focus,
         borderRadius: BorderRadius.circular(radius),
         haptic: CntHapticLevel.light,
         onTap: onTap,

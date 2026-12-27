@@ -15,8 +15,7 @@ class ContinueAsGuestUseCase {
   Future<Result<AuthSessionEntity>> call() async {
     return const Err(
       AuthFailure(
-        message:
-            'Acesso visitante desativado. Entre com uma conta Google autorizada.',
+        message: 'Acesso visitante desativado. Entre com uma conta Google autorizada.',
         code: 'GUEST_DISABLED',
       ),
     );

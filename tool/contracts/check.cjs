@@ -93,6 +93,9 @@ function capture(file){
   const source=read(api+'/src/CompreiNoTopo.Infrastructure/Persistence/Firestore/FirestoreSharedMarketRepository.cs');
   const physical=[...source.matchAll(/Collection\("market"\).Document\("shared"\).Collection\("(\w+)"\)/g)]
     .map(m=>'/market/shared/'+m[1]);
+  const flowStore=read(api+'/src/CompreiNoTopo.Infrastructure/Persistence/Firestore/FirestoreInvestorFlowStore.cs');
+  if(flowStore.includes('Document("market/shared/investorFlow/daily")'))
+    physical.push('/market/shared/investorFlow');
   for(const [,name] of source.matchAll(/Collection\("(reviews|confirmations)"\)/g))
     physical.push('/market/shared/corporateEvents/{ticker}/'+name);
   const series = read(api+'/src/CompreiNoTopo.Infrastructure/Persistence/Firestore/OfficialSeries.cs');

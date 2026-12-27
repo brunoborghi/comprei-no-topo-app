@@ -328,6 +328,9 @@ void main() {
       expect(bloc.state.snapshot.transactions.single.id, 'confirmed');
       expect(bloc.state.undoTransactionId, 'confirmed');
       expect(bloc.state.feedbackMessage, isNull);
+      // The discarded read still ends the refresh: the rail must not stay lit
+      // and live quotes must be allowed again.
+      expect(bloc.state.status, isNot(PortfolioLoadStatus.refreshing));
       when(
         () => repo.reconcilePortfolio(
           ownerId: 'account-a',

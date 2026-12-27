@@ -1,5 +1,13 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+
+import 'loading_page_preview.dart';
+
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
+import 'analysis_preview.dart';
+import 'management_preview.dart';
 import 'chart_gallery.dart';
 import 'component_library.dart';
 import 'skeleton_preview.dart';
@@ -8,6 +16,7 @@ import 'design_system_preview.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_filters.dart';
 
 import 'portfolio_filter_preview.dart';
+import 'portfolio_journey_preview.dart';
 
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -143,8 +152,13 @@ WidgetbookUseCase _example(LibraryCase example) => _case(
   example.title,
   ComponentLibrary(key: ValueKey(example), example: example),
 );
-WidgetbookUseCase _pilot(String name, PilotMode mode) =>
-    _case(name, ExplorePilot(key: ValueKey(mode), mode: mode));
+WidgetbookUseCase _pilot(String name, PilotMode mode) => _case(
+  name,
+  CntLoadingHost(
+    key: ValueKey(mode),
+    child: ExplorePilot(key: ValueKey(mode), mode: mode),
+  ),
+);
 WidgetbookFolder _folder(String name, List<WidgetbookNode> children) =>
     WidgetbookFolder(
       name: name,
@@ -184,12 +198,58 @@ List<WidgetbookNode> get catalogDirectories {
       ),
     ]),
     _folder('03 Formulários', [
+      _case('Período do extrato', const CatalogPeriod()),
       _case('Campo monetário e validação', const CatalogFormPreview()),
+      WidgetbookComponent(
+        name: 'Revisão de movimentação',
+        useCases: [
+          _case('Compra em dólar', const CatalogComposerPreview(sale: false)),
+          _case('Venda no extrato', const CatalogComposerPreview(sale: true)),
+        ],
+      ),
       _example(LibraryCase.fields),
       _example(LibraryCase.choice),
     ]),
     _folder('04 Dados financeiros', [
+      _case('Patrimônio parcial', const CatalogPricingPreview()),
+      WidgetbookComponent(
+        name: 'Rentabilidade gerencial',
+        useCases: [
+          _case(
+            'TWR diário com RDB',
+            const ManagementPreview(
+              ManagementExample.daily,
+              key: ValueKey('daily'),
+            ),
+          ),
+          _case(
+            'Lacuna no histórico',
+            const ManagementPreview(
+              ManagementExample.gap,
+              key: ValueKey('gap'),
+            ),
+          ),
+          _case(
+            'Dietz mensal legado',
+            const ManagementPreview(
+              ManagementExample.legacy,
+              key: ValueKey('legacy'),
+            ),
+          ),
+        ],
+      ),
+      _case('Cards e KPIs', const CatalogKpiPreview()),
       _case('Valores e indicadores', const CatalogFinancialPreview()),
+      WidgetbookComponent(
+        name: 'Proventos por mês',
+        useCases: [
+          _case(
+            'Recebimentos, ajustes e cobertura',
+            const CatalogIncomePreview(),
+          ),
+          _case('Privacidade', const CatalogIncomePreview(), masked: true),
+        ],
+      ),
       _case(
         'Máscara de privacidade',
         const CatalogFinancialPreview(),
@@ -197,6 +257,7 @@ List<WidgetbookNode> get catalogDirectories {
       ),
     ]),
     _folder('05 Visualização', [
+      _case('Comparação por indicador', const CatalogComparison()),
       _pilot('Tabela e cartões', PilotMode.loaded),
       _example(LibraryCase.paging),
       _pilot('Lista paginada', PilotMode.pages),
@@ -214,6 +275,7 @@ List<WidgetbookNode> get catalogDirectories {
     ]),
     _folder('06 Navegação', [_example(LibraryCase.paths)]),
     _folder('07 Feedback', [
+      _case('Gravação de preferências', const CatalogAccountStatus()),
       _example(LibraryCase.notices),
       for (final mode in [
         PilotMode.loading,
@@ -224,6 +286,20 @@ List<WidgetbookNode> get catalogDirectories {
       ])
         _pilot(mode.label, mode),
       WidgetbookComponent(
+        name: 'Carregamento por componente',
+        useCases: [
+          _case('Abertura do aplicativo', const CntStartupLoader()),
+          for (final destination in AppDestination.values)
+            _case(
+              destination.label,
+              LoadingPagePreview(
+                key: ValueKey(destination),
+                destination: destination,
+              ),
+            ),
+        ],
+      ),
+      WidgetbookComponent(
         name: 'Skeletons',
         useCases: [
           for (final area in SkeletonArea.values)
@@ -231,7 +307,10 @@ List<WidgetbookNode> get catalogDirectories {
         ],
       ),
     ]),
-    _folder('08 Sobreposições', [_example(LibraryCase.layers)]),
+    _folder('08 Sobreposições', [
+      _example(LibraryCase.layers),
+      _case('Painel adaptativo', const CatalogAdaptiveDrawer()),
+    ]),
     _folder('09 Busca e filtros', [
       _pilot('Explorar Ativos', PilotMode.filters),
       for (final area in FilterArea.values)
@@ -282,6 +361,10 @@ List<WidgetbookNode> get _legacyDirectories => [
       WidgetbookUseCase(
         name: 'Gate Google',
         builder: (context) => _scoped(const CatalogLoginPreview()),
+      ),
+      WidgetbookUseCase(
+        name: 'Boas-vindas após o login',
+        builder: (context) => _scoped(const CatalogWelcomePreview()),
       ),
     ],
   ),

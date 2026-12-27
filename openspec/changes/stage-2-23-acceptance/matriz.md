@@ -1,6 +1,6 @@
 # Matriz única de aceite · RC23.1
 
-[Homologação de 20 mil](segmentos.md) · [Rodada 1 · integridade e recuperação](rodada-p0.md) · **Liberação retida.** 22 changes principais, cinco desdobramentos, 39 caixas abertas incluindo subtarefas. Existem também 33 itens de UX ainda abertos nos arquivos das fases. As contagens são de rastreabilidade e podem representar o mesmo impedimento. Revalidar indica checklist de origem fechado, sem aprovação automática da candidata.
+[Continuidade e pendências da 24](../stage-2-24-integrated-closure/matriz.md) · [Homologação de 20 mil](segmentos.md) · [Rodada 1 · integridade e recuperação](rodada-p0.md) · **Liberação retida.** 22 changes principais, cinco desdobramentos, 39 caixas abertas incluindo subtarefas. Existem também 33 itens de UX ainda abertos nos arquivos das fases. As contagens são de rastreabilidade e podem representar o mesmo impedimento. Revalidar indica checklist de origem fechado, sem aprovação automática da candidata.
 
 [Resultados por plataforma](evidencias.md) · [Situação inicial por produto](aceite-inicial.csv) · [Agenda de ambientes](plataformas.csv) · [Comparativo](custos.md) · [Reversão](reversao.md) · [Retomada financeira](../stage-2-14-portfolio-returns/publicacao.md)
 
@@ -64,7 +64,7 @@ Prioridade e dependências seguem o plano da 01. Para 14a–e aplicam-se as depe
 | [13 · 3.4](../stage-2-13-asset-pricing/tasks.md#L24) | Aplicar o [protocolo de validação](../stage-2-01-contracts/plano.md#protocolo), conferir custos e anexar evidências anonimizadas em evidencias.md. Entregar memória de cálculo por produto e displayProfile. |
 | [14 · 3.4](../stage-2-14-portfolio-returns/tasks.md#L32) | Aplicar o [protocolo de validação](../stage-2-01-contracts/plano.md#protocolo), conferir custos e anexar evidências anonimizadas em evidencias.md. Entregar série de referência e relatório de diferenças por ponto. |
 | [14 · 3.4.2](../stage-2-14-portfolio-returns/tasks.md#L34) | Homologar atualização remota recorrente, publicação operacional e custos. |
-| [14 · 3.4.3](../stage-2-14-portfolio-returns/tasks.md#L35) | [Aceite financeiro](publicacao.md) com intervalos comprovados e diferenças documentadas por escopo. |
+| [14 · 3.4.3](../stage-2-14-portfolio-returns/tasks.md#L35) | [Aceite financeiro](../stage-2-14-portfolio-returns/publicacao.md) com intervalos comprovados e diferenças documentadas por escopo. |
 | [14a · 1.3](../stage-2-14a-market-data-pipeline/tasks.md#L5) | Homologar recorrência remota e reversão na infraestrutura definitiva. |
 | [14b · 1.3](../stage-2-14b-dividend-coverage/tasks.md#L5) | Comprovar integralidade financeira com documentação independente. |
 | [14d · 1.3](../stage-2-14d-international-income/tasks.md#L5) | Validar câmbio, posição e tributação com casos sintéticos e documentos independentes. |

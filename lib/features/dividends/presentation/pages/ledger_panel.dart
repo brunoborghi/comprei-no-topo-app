@@ -1,7 +1,14 @@
+import '../widgets/ledger_date_range.dart';
+
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'dart:convert';
@@ -13,48 +20,104 @@ import 'package:intl/intl.dart';
 
 typedef LedgerData = Map<String, dynamic>;
 
-class LedgerPanel extends StatelessWidget {
+class LedgerPanel extends StatefulWidget {
   const LedgerPanel({
     super.key,
     required this.dio,
     required this.initialView,
     required this.masked,
     this.year,
+    this.month,
+    this.instrument,
+    this.compact = false,
   });
   final Dio dio;
   final String initialView;
   final bool masked;
-  final int? year;
+  final bool compact;
+  final int? year, month;
+  final String? instrument;
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    icon: const Icon(LucideIcons.history, size: 16),
-    label: const Text('Consultar histórico'),
-    onPressed: () => showCntRightDrawer<void>(
+  State<LedgerPanel> createState() => _LauncherState();
+}
+
+/// Retain only the local filter context while the parent statement stays open.
+class _LauncherState extends State<LedgerPanel> {
+  late _HistorySession session = _HistorySession(widget);
+
+  @override
+  void didUpdateWidget(LedgerPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialView != oldWidget.initialView ||
+        widget.year != oldWidget.year ||
+        widget.month != oldWidget.month ||
+        widget.instrument != oldWidget.instrument ||
+        widget.dio != oldWidget.dio) {
+      session = _HistorySession(widget);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => showCntRightDrawer<void>(
       context: context,
+      useCardSurface: true,
       title: 'Histórico da carteira',
-      subtitle: 'Consulte outros períodos sem alterar os filtros do extrato.',
+      subtitle: 'Movimentos, renda e direitos têm consultas separadas. Os filtros daqui não alteram o extrato.',
       width: 700,
-      body: _History(panel: this),
-    ),
-  );
+      body: _History(panel: widget, session: session),
+    );
+    const icon = Icon(LucideIcons.history, size: 17);
+    return widget.compact
+        ? IconButton(
+            tooltip: 'Consultar histórico',
+            onPressed: open,
+            icon: icon,
+          )
+        : TextButton.icon(
+            onPressed: open,
+            icon: icon,
+            label: const Text('Consultar histórico'),
+          );
+  }
+}
+
+class _HistorySession {
+  _HistorySession(LedgerPanel panel) : view = panel.initialView {
+    if (panel.year case final year?) {
+      if (panel.month case final month?) {
+        filters.addAll(LedgerDateRange.month(DateTime(year, month)));
+      } else {
+        filters['from'] = '01/01/$year';
+        filters['to'] = '31/12/$year';
+      }
+    }
+    if (panel.instrument case final ticker?) filters['instrument'] = ticker;
+    if (view == 'income') filters['status'] = 'Pago';
+  }
+
+  String view;
+  String query = '';
+  final filters = <String, String>{};
+  final statuses = {'income': 'Pago'};
 }
 
 class _History extends StatefulWidget {
-  const _History({required this.panel});
+  const _History({required this.panel, required this.session});
+  final _HistorySession session;
   final LedgerPanel panel;
   @override
   State<_History> createState() => _LedgerPanelState();
 }
 
 class _LedgerPanelState extends State<_History> {
-  late String view = widget.panel.initialView;
-  final search = TextEditingController();
-  final filters = <String, String>{};
+  String get view => widget.session.view;
+  late final search = TextEditingController(text: widget.session.query);
+  Map<String, String> get filters => widget.session.filters;
   final history = <String?>[];
   bool monthly = false;
   static const labels = {
-    'from': 'De (AAAA-MM-DD)',
-    'to': 'Até (AAAA-MM-DD)',
+    ...LedgerDateRange.labels,
     'instrument': 'Ativo',
     'assetClass': 'Classe',
     'source': 'Origem',
@@ -74,11 +137,6 @@ class _LedgerPanelState extends State<_History> {
   @override
   void initState() {
     super.initState();
-    if (widget.panel.year != null) {
-      filters['from'] = '${widget.panel.year}-01-01';
-      filters['to'] = '${widget.panel.year}-12-31';
-    }
-    if (view == 'income') filters['status'] = 'Pago';
     load();
   }
 
@@ -110,6 +168,7 @@ class _LedgerPanelState extends State<_History> {
     bool export = false,
     bool back = false,
   }) async {
+    widget.session.query = search.text.trim();
     final current = ++request;
     token?.cancel();
     token = CancelToken();
@@ -124,7 +183,7 @@ class _LedgerPanelState extends State<_History> {
         cancelToken: token,
         queryParameters: {
           'view': view,
-          ...filters,
+          ...LedgerDateRange.requestFilters(filters),
           if (search.text.trim().isNotEmpty) 'q': search.text.trim(),
           'cursor': ?cursor,
           if (export) 'exportQuery': previous!['queryId'],
@@ -174,7 +233,39 @@ class _LedgerPanelState extends State<_History> {
 
   @override
   Widget build(BuildContext context) {
+    Widget recordTile(Map? row) => CntDataRow(
+      child: CntRecord(
+        title: row == null
+            ? const CntBone(.8, 16)
+            : Text(
+                [row["instrument"], row["type"]]
+                    .whereType<String>()
+                    .where((part) => part.trim().isNotEmpty)
+                    .join(' · '),
+              ),
+        subtitle: row == null
+            ? const CntBone(.55, 14)
+            : Text(
+                [
+                      if (row['date'] != null)
+                        CntFormat.dateBr(
+                          row['date'].toString().split('T').first,
+                        ),
+                      row['source'],
+                      row['status'],
+                    ]
+                    .whereType<String>()
+                    .where((part) => part.trim().isNotEmpty)
+                    .join(' · '),
+              ),
+        trailing: row == null
+            ? const SizedBox(width: 72, child: CntBone(1, 16))
+            : Text(amount(row["amountBrl"])),
+      ),
+    );
     final result = data;
+    final count = result?['knownCount'] as int? ?? 0;
+    final unpriced = result?['unpriced'] as int? ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -189,14 +280,20 @@ class _LedgerPanelState extends State<_History> {
           ],
           onChanged: (next) {
             if (next == view) return;
-            view = next;
-            monthly = false;
-            filters.clear();
-            if (view == 'income') filters['status'] = 'Pago';
-            search.clear();
+            final status = filters.remove('status');
+            if (status == null) {
+              widget.session.statuses.remove(view);
+            } else {
+              widget.session.statuses[view] = status;
+            }
+            widget.session.view = next;
+            if (widget.session.statuses[next] case final saved?) {
+              filters['status'] = saved;
+            }
             reset();
           },
         ),
+        const SizedBox(height: 14),
         CntFilterBar<Map<String, String>>(
           key: ValueKey(view),
           controller: search,
@@ -207,6 +304,7 @@ class _LedgerPanelState extends State<_History> {
             for (final e in filters.entries)
               '${labels[e.key]} · ${e.value}': {...filters}..remove(e.key),
           },
+          canApply: (draft) => LedgerDateRange.errors(draft).isEmpty,
           onSearch: (_) => reset(),
           onApply: (next, q) {
             filters
@@ -219,7 +317,10 @@ class _LedgerPanelState extends State<_History> {
               spacing: 12,
               runSpacing: 16,
               children: [
-                for (final entry in labels.entries)
+                LedgerDateRange(draft: draft, onChanged: edit),
+                for (final entry in labels.entries.where(
+                  (e) => !LedgerDateRange.labels.containsKey(e.key),
+                ))
                   SizedBox(
                     width: box.maxWidth < 420
                         ? box.maxWidth
@@ -245,8 +346,20 @@ class _LedgerPanelState extends State<_History> {
             ),
           ),
         ),
-        if (busy)
-          for (var i = 0; i < 3; i++) const CntSkeleton(height: 48),
+        if (busy && result == null)
+          CntAreaSkeleton.custom(
+            label: 'Consultando lançamentos',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 16),
+                const CntBone(.55, 16),
+                const SizedBox(height: 12),
+                const CntBone(.75, 16),
+                for (int i = 0; i < 4; i++) recordTile(null),
+              ],
+            ),
+          ),
         if (error != null)
           CntNotice(
             type: CntNoticeType.error,
@@ -257,13 +370,26 @@ class _LedgerPanelState extends State<_History> {
             ),
           ),
         if (result != null) ...[
-          const SizedBox(height: 16),
+          if (busy)
+            const CntRefreshMark(
+              label: 'Atualizando consulta',
+              child: SizedBox(height: 16),
+            )
+          else
+            const SizedBox(height: 16),
           Text(
-            '${result["knownCount"]} registros conhecidos${result["coverageStart"] == null ? "" : " · Desde ${result["coverageStart"].toString().split("T").first.split("-").reversed.join("/")}"}',
+            '${count == 1 ? "1 registro conhecido" : "${CntFormat.decimal(count.toDouble(), decimals: 0)} registros conhecidos"}${result["coverageStart"] == null ? "" : " · Desde ${CntFormat.dateBr(result["coverageStart"].toString().split("T").first)}"}',
           ),
-          Text(
-            'Soma dos valores conhecidos · ${amount(result["knownAmountBrl"])}',
-          ),
+          if (unpriced > 0)
+            Text(
+              unpriced == 1
+                  ? '1 registro sem valor em reais.'
+                  : '$unpriced registros sem valor em reais.',
+            ),
+          if (count > unpriced)
+            Text(
+              'Soma dos valores conhecidos · ${amount(result["knownAmountBrl"])}',
+            ),
           Text(
             view == 'transactions'
                 ? 'Valores por lançamento, sem compensar saídas.'
@@ -277,7 +403,7 @@ class _LedgerPanelState extends State<_History> {
               message: 'Cobertura parcial. Meses sem dados não indicam ausência de pagamentos. Exportação indisponível.',
             ),
           if ((result['months'] as List).isNotEmpty)
-            CntSegmentedTabs<bool>(
+            CntUnderlineTabs<bool>.labels(
               items: const [
                 (id: false, label: 'Registros'),
                 (id: true, label: 'Totais mensais'),
@@ -287,10 +413,13 @@ class _LedgerPanelState extends State<_History> {
             ),
           if (monthly && (result['months'] as List).isNotEmpty)
             for (final m in result['months'] as List)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(m['month'].toString()),
-                subtitle: Text(amount(m['amountBrl'])),
+              CntDataRow(
+                child: CntRecord(
+                  title: Text(
+                    m['month'].toString().split('-').reversed.join('/'),
+                  ),
+                  trailing: Text(amount(m['amountBrl'])),
+                ),
               )
           else if ((result['rows'] as List).isEmpty)
             const CntNotice(
@@ -298,31 +427,20 @@ class _LedgerPanelState extends State<_History> {
               message: 'Nenhum registro para os filtros selecionados.',
             )
           else
-            for (final row in result['rows'] as List)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  '${row["instrument"]} · ${row["type"]} · ${amount(row["amountBrl"])}',
-                ),
-                subtitle: Text(
-                  [
-                    if (row['date'] != null)
-                      row['date']
-                          .toString()
-                          .split('T')
-                          .first
-                          .split('-')
-                          .reversed
-                          .join('/'),
-                    row['source'],
-                    row['status'],
-                  ].whereType<String>().join(' · '),
-                ),
-              ),
+            for (final row in result['rows'] as List) recordTile(row),
+          if (filters.isNotEmpty)
+            Text(
+              'Filtros aplicados · ${filters.entries.map((entry) => "${labels[entry.key]} ${entry.value}").join(" · ")}',
+            ),
+          if (widget.panel.masked)
+            const Text(
+              'CSV indisponível no modo privacidade. Mostre os valores no extrato para exportar.',
+            ),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (!monthly) ...[
+              if (!monthly &&
+                  (history.length > 1 || result['nextCursor'] != null)) ...[
                 IconButton(
                   tooltip: 'Anterior',
                   onPressed: busy || history.length < 2

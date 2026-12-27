@@ -17,13 +17,14 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Application router using `StatefulShellRoute.indexedStack` across all 9
-/// live destinations organized in 3 semantic groups (`Shell.tsx` 1:1 parity).
+/// Application router using `StatefulShellRoute.indexedStack` across all
+/// destinations in the order defined by AppDestination.
 final class AppRouter {
   const AppRouter._();
 
@@ -94,9 +95,13 @@ final class AppRouter {
               profileName: authState.session.profile.displayName,
               profileInitials: authState.session.profile.initials,
               profilePhotoUrl: authState.session.profile.photoUrl,
-              isCloudSynced: authState.isAuthenticated,
+              isAccountConnected:
+                  authState.isAuthenticated && !authState.isForbidden,
               isAdmin: canAdmin,
               liveQuotesCount: portfolioState.liveQuotes.length,
+              loading:
+                  portfolioState.readInProgress ||
+                  portfolioState.status == PortfolioLoadStatus.loading,
               quotesLoading:
                   portfolioState.status == PortfolioLoadStatus.refreshing,
               triggeredAlertsCount: triggeredAlertsCount,
@@ -143,9 +148,34 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.proventos.path,
                   name: AppDestination.proventos.id,
+                  redirect: (_, state) {
+                    final params = state.uri.queryParameters;
+                    if (params['tab'] != 'extrato' &&
+                        !params.containsKey('month')) {
+                      return null;
+                    }
+                    final filters = {...params}..remove('tab');
+                    return Uri(
+                      path: AppDestination.extrato.path,
+                      queryParameters: filters.isEmpty ? null : filters,
+                    ).toString();
+                  },
+                  builder: (context, state) => DividendsLedgerPage(
+                    initialTicker: state.uri.queryParameters['ticker'],
+                    showMap: state.uri.queryParameters['tab'] == 'mapa',
+                  ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppDestination.extrato.path,
+                  name: AppDestination.extrato.id,
                   builder: (context, state) => DividendsLedgerPage(
                     initialMonth: state.uri.queryParameters['month'],
-                    openLedger: state.uri.queryParameters['tab'] == 'extrato',
+                    initialTicker: state.uri.queryParameters['ticker'],
+                    openLedger: true,
                   ),
                 ),
               ],
@@ -215,6 +245,15 @@ final class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
+                  path: AppDestination.pendencias.path,
+                  name: AppDestination.pendencias.id,
+                  builder: (context, state) => const PortfolioIssuesPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
                   path: AppDestination.administracao.path,
                   name: AppDestination.administracao.id,
                   builder: (context, state) => const AdminPanelPage(),
@@ -230,7 +269,7 @@ final class AppRouter {
 
 /// Lazy-mounted IndexedStack for `StatefulShellRoute` (Lei P6):
 /// mounts each destination branch ONLY on its first visit and preserves state
-/// afterward, preventing all 9 heavy screens from mounting on startup.
+/// afterward, preventing inactive screens from mounting on startup.
 class _LazyBranchStack extends StatefulWidget {
   const _LazyBranchStack({required this.currentIndex, required this.children});
 
@@ -263,7 +302,10 @@ class _LazyBranchStackState extends State<_LazyBranchStack> {
       children: [
         for (var i = 0; i < widget.children.length; i++)
           _activatedBranches.contains(i)
-              ? widget.children[i]
+              ? TickerMode(
+                  enabled: i == widget.currentIndex,
+                  child: widget.children[i],
+                )
               : const SizedBox.shrink(),
       ],
     );

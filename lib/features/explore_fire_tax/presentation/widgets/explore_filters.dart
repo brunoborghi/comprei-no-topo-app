@@ -73,11 +73,15 @@ class ExploreFilters extends StatelessWidget {
     ValueChanged<ExploreState> edit,
     bool wide,
   ) {
-    final c = context.cnt, t = context.cntText;
+    final t = context.cntText;
     final metrics = <Widget>[
       _ExploreMetricSlider(
-        label:
-            'DY mínimo: ${CntFormat.percent(state.minDy, decimals: 1, showPlusSign: false)}',
+        label: 'DY mínimo',
+        displayValue: CntFormat.percent(
+          state.minDy,
+          decimals: 1,
+          showPlusSign: false,
+        ),
         value: state.minDy.clamp(0, 14),
         min: 0,
         max: 14,
@@ -85,9 +89,10 @@ class ExploreFilters extends StatelessWidget {
         onChanged: (v) => edit(state.copyWith(minDy: v)),
       ),
       _ExploreMetricSlider(
-        label: state.maxPvp >= 50
-            ? 'P/VP máximo: Sem limite'
-            : 'P/VP máximo: ${CntFormat.multiple(state.maxPvp, decimals: 1)}',
+        label: 'P/VP máximo',
+        displayValue: state.maxPvp >= 50
+            ? 'Sem limite'
+            : CntFormat.multiple(state.maxPvp, decimals: 1),
         value: state.maxPvp.clamp(0.5, 10),
         min: 0.5,
         max: 10,
@@ -95,9 +100,10 @@ class ExploreFilters extends StatelessWidget {
         onChanged: (v) => edit(state.copyWith(maxPvp: v >= 9.9 ? 50 : v)),
       ),
       _ExploreMetricSlider(
-        label: state.maxPl >= 50
-            ? 'P/L máximo: Sem limite'
-            : 'P/L máximo: ${CntFormat.multiple(state.maxPl, decimals: 1)}',
+        label: 'P/L máximo',
+        displayValue: state.maxPl >= 50
+            ? 'Sem limite'
+            : CntFormat.multiple(state.maxPl, decimals: 1),
         value: state.maxPl.clamp(1, 40),
         min: 1,
         max: 40,
@@ -105,8 +111,12 @@ class ExploreFilters extends StatelessWidget {
         onChanged: (v) => edit(state.copyWith(maxPl: v >= 39.5 ? 50 : v)),
       ),
       _ExploreMetricSlider(
-        label:
-            'ROE mínimo: ${CntFormat.percent(state.minRoe, decimals: 1, showPlusSign: false)}',
+        label: 'ROE mínimo',
+        displayValue: CntFormat.percent(
+          state.minRoe,
+          decimals: 1,
+          showPlusSign: false,
+        ),
         value: state.minRoe.clamp(0, 40),
         min: 0,
         max: 40,
@@ -118,10 +128,10 @@ class ExploreFilters extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Classe de ativo', style: t.labelSemiBold),
-        const SizedBox(height: 10),
+        const SizedBox(height: 5),
         Wrap(
-          spacing: 10,
-          runSpacing: 8,
+          spacing: 8,
+          runSpacing: 2,
           children: [
             for (final cls in const [
               null,
@@ -129,26 +139,11 @@ class ExploreFilters extends StatelessWidget {
               AssetClass.fiis,
               AssetClass.stocksEua,
             ])
-              Semantics(
+              CntFilterChip(
+                label: cls?.label ?? 'Todas',
                 selected: state.selectedClass == cls,
-                child: TextButton(
-                  onPressed: () => edit(
-                    state.copyWith(selectedClass: cls, clearClass: cls == null),
-                  ),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.standard,
-                    minimumSize: const Size(44, 44),
-                    foregroundColor: state.selectedClass == cls
-                        ? c.primary
-                        : c.textSecondary,
-                    backgroundColor: state.selectedClass == cls
-                        ? c.primarySoft
-                        : null,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                  ),
-                  child: Text(cls?.label ?? 'Todas'),
+                onTap: () => edit(
+                  state.copyWith(selectedClass: cls, clearClass: cls == null),
                 ),
               ),
           ],
@@ -173,6 +168,7 @@ class ExploreFilters extends StatelessWidget {
 class _ExploreMetricSlider extends StatelessWidget {
   const _ExploreMetricSlider({
     required this.label,
+    required this.displayValue,
     required this.value,
     required this.min,
     required this.max,
@@ -180,7 +176,7 @@ class _ExploreMetricSlider extends StatelessWidget {
     this.divisions,
   });
 
-  final String label;
+  final String label, displayValue;
   final double value;
   final double min;
   final double max;
@@ -194,8 +190,24 @@ class _ExploreMetricSlider extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: context.cntText.label),
-          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              children: [
+                Text(label, style: context.cntText.label),
+                Text(
+                  displayValue,
+                  style: context.cntText.labelSemiBold.copyWith(
+                    color: context.cnt.accent,
+                    fontFeatures: CntTheme.tabular,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
           CntSlider(
             value: value,
             min: min,

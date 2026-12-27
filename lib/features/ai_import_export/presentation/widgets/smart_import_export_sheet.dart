@@ -1,3 +1,8 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -81,80 +86,28 @@ class SmartImportExportSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
-
     final account = context.select<PortfolioBloc, (String, bool)>(
       (b) => (b.state.ownerId, b.state.isAuthenticated),
     );
     return DefaultTabController(
       key: ValueKey(account),
       length: 2,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Arquivos da carteira',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  autofocus: true,
-                  tooltip: 'Fechar',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(
-                    LucideIcons.x,
-                    size: 18,
-                    color: context.cnt.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TabBar(
-            dividerColor: semantic.borderSubtle,
-            indicatorColor: semantic.primary,
-            labelColor: semantic.primary,
-            unselectedLabelColor: semantic.textSecondary,
-            tabs: const [
-              Tab(text: 'Importar'),
-              Tab(text: 'Exportar'),
-            ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                if (importFactory == null)
-                  const _SmartImportTab()
-                else
-                  _ImportInitializer(factory: importFactory!),
-                const _MultiFormatExportTab(),
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: _TransferPanel(factory: importFactory),
     );
   }
 }
 
-// Initialization belongs only to Import. A missing or failing dependency
-// cannot prevent the independent export tab from building.
-class _ImportInitializer extends StatefulWidget {
-  const _ImportInitializer({required this.factory});
-  final SmartImportBloc Function() factory;
+class _TransferPanel extends StatefulWidget {
+  const _TransferPanel({required this.factory});
+  final SmartImportBloc Function()? factory;
   @override
-  State<_ImportInitializer> createState() => _ImportInitializerState();
+  State<_TransferPanel> createState() => _TransferPanelState();
 }
 
-class _ImportInitializerState extends State<_ImportInitializer>
-    with AutomaticKeepAliveClientMixin {
-  SmartImportBloc? _bloc;
-  @override
-  bool get wantKeepAlive => true;
+class _TransferPanelState extends State<_TransferPanel> {
+  SmartImportBloc? _owned;
+  bool _exporting = false;
+  bool _picking = false;
 
   @override
   void initState() {
@@ -162,27 +115,88 @@ class _ImportInitializerState extends State<_ImportInitializer>
     _initialize();
   }
 
+  // A failed import dependency must not block the independent export tab.
   void _initialize() {
     try {
-      _bloc = widget.factory();
+      _owned = widget.factory?.call();
     } catch (_) {
-      _bloc = null;
+      _owned = null;
     }
   }
 
   @override
   void dispose() {
-    _bloc?.close();
+    _owned?.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-    final bloc = _bloc;
-    if (bloc != null) {
-      return BlocProvider.value(value: bloc, child: const _SmartImportTab());
-    }
+    final tabs = DefaultTabController.of(context);
+    final bloc = widget.factory == null
+        ? context.read<SmartImportBloc>()
+        : _owned;
+    return Column(
+      children: [
+        _TransferProgress(bloc: bloc, exporting: _exporting, picking: _picking),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Arquivos da carteira',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                autofocus: true,
+                tooltip: 'Fechar',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: Icon(
+                  LucideIcons.x,
+                  size: 18,
+                  color: context.cnt.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        ListenableBuilder(
+          listenable: tabs,
+          builder: (context, _) => CntUnderlineTabs<int>.labels(
+            expand: true,
+            items: const [
+              (id: 0, label: 'Importar'),
+              (id: 1, label: 'Exportar'),
+            ],
+            selected: tabs.index,
+            onChanged: tabs.animateTo,
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            children: [
+              if (bloc != null)
+                BlocProvider.value(
+                  value: bloc,
+                  child: _SmartImportTab(
+                    onPicking: (busy) => setState(() => _picking = busy),
+                  ),
+                )
+              else
+                _failure(context),
+              _MultiFormatExportTab(
+                onBusy: (busy) => setState(() => _exporting = busy),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _failure(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -205,8 +219,61 @@ class _ImportInitializerState extends State<_ImportInitializer>
   }
 }
 
+class _TransferProgress extends StatelessWidget {
+  const _TransferProgress({
+    required this.bloc,
+    required this.exporting,
+    required this.picking,
+  });
+  final SmartImportBloc? bloc;
+  final bool exporting, picking;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    final reading = context.select<PortfolioBloc, bool>(
+      (b) => b.state.readInProgress,
+    );
+    Widget indicator(SmartImportState? state) => ListenableBuilder(
+      listenable: tabs,
+      builder: (context, _) {
+        if (state is SmartImportApplyingBatch) {
+          return CntTopProgress(
+            label:
+                'Gravando lote ${state.currentChunk} de ${state.totalChunks}',
+            value: state.totalChunks > 1
+                ? (state.currentChunk - 1) / state.totalChunks
+                : null,
+          );
+        }
+        if (tabs.index == 0 && picking) {
+          return const CntTopProgress(label: 'Abrindo arquivo');
+        }
+        if (exporting) {
+          return const CntTopProgress(label: 'Preparando exportação');
+        }
+        if (tabs.index == 1 && reading) {
+          return const CntTopProgress(label: 'Carregando carteira');
+        }
+        if (tabs.index == 0 &&
+            (state is SmartImportReadingFile ||
+                state is SmartImportAnalyzingWithAi)) {
+          return const CntTopProgress(label: 'Preparando prévia');
+        }
+        return const SizedBox.shrink();
+      },
+    );
+    if (bloc == null) return indicator(null);
+    return BlocBuilder<SmartImportBloc, SmartImportState>(
+      bloc: bloc,
+      builder: (_, state) => indicator(state),
+    );
+  }
+}
+
 class _SmartImportTab extends StatefulWidget {
-  const _SmartImportTab();
+  const _SmartImportTab({required this.onPicking});
+  final ValueChanged<bool> onPicking;
 
   @override
   State<_SmartImportTab> createState() => _SmartImportTabState();
@@ -222,6 +289,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
 
   Future<void> _pickFile(BuildContext context) async {
     if (_picking) return;
+    widget.onPicking(true);
     final portfolio = context.read<PortfolioBloc>();
     final origin = portfolio.state.ownerId;
     final authenticated = portfolio.state.isAuthenticated;
@@ -267,7 +335,10 @@ class _SmartImportTabState extends State<_SmartImportTab>
         );
       }
     } finally {
-      if (mounted) setState(() => _picking = false);
+      if (mounted) {
+        widget.onPicking(false);
+        setState(() => _picking = false);
+      }
     }
   }
 
@@ -332,7 +403,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: _picking ? null : () => _pickFile(context),
-                    icon: const Icon(Icons.folder_open_rounded),
+                    icon: const Icon(LucideIcons.folderOpen),
                     label: Text(
                       _picking
                           ? 'Abrindo seletor…'
@@ -372,23 +443,24 @@ class _SmartImportTabState extends State<_SmartImportTab>
             ),
           ),
           SmartImportReadingFile(:final fileName) ||
-          SmartImportAnalyzingWithAi(:final fileName) => Center(
+          SmartImportAnalyzingWithAi(:final fileName) => Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: CntAreaSkeleton.compact(
-                    label: 'Preparando prévia',
-                    rows: 3,
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    state is SmartImportReadingFile
+                        ? 'Lendo $fileName localmente...'
+                        : 'Mapeando colunas de $fileName com IA...',
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  state is SmartImportReadingFile
-                      ? 'Lendo $fileName localmente...'
-                      : 'Mapeando colunas de $fileName com IA...',
-                ),
+                for (var index = 0; index < 3; index++) ...[
+                  const ImportReviewRow(),
+                  const SizedBox(height: 8),
+                ],
               ],
             ),
           ),
@@ -459,11 +531,6 @@ class _SmartImportTabState extends State<_SmartImportTab>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  LinearProgressIndicator(
-                    value: totalChunks > 1
-                        ? (currentChunk - 1) / totalChunks
-                        : null,
-                  ),
                   const SizedBox(height: 14),
                   Text(
                     totalChunks > 1
@@ -552,12 +619,6 @@ class _SmartImportTabState extends State<_SmartImportTab>
   ) {
     final semantic = context.semanticColors;
 
-    Color statusColor(ImportMatchStatus s) => switch (s) {
-      ImportMatchStatus.novo => semantic.positive,
-      ImportMatchStatus.duplicado => semantic.textSecondary,
-      ImportMatchStatus.conflito => semantic.warning,
-    };
-
     final portfolio = context.watch<PortfolioBloc>().state;
     final blocked =
         portfolio.readInProgress ||
@@ -617,106 +678,19 @@ class _SmartImportTabState extends State<_SmartImportTab>
             padding: const EdgeInsets.all(14),
             itemCount: state.rows.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final row = state.rows[index];
-              final sColor = statusColor(row.matchStatus);
-
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                row.ticker,
-                                style: AppTypography.mono(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: semantic.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                'Linha ${(state.checkpoint?.processed ?? 0) + index + 1} · ${row.matchStatus.label}',
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      color: sColor,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                              Text(
-                                '${row.date.isEmpty ? 'Data inválida' : CntFormat.dateBr(row.date)} · ${row.type.label} · ${row.currency.code}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${row.currency.code == 'USD' ? AppFormatters.usd(row.totalBrl) : AppFormatters.brl(row.totalBrl)} · ${row.reason}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                            softWrap: true,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButton<ImportRowAction>(
-                        isExpanded: true,
-                        hint: const Text('Escolha uma ação'),
-                        value: row.action == ImportRowAction.revisar
-                            ? null
-                            : row.action == ImportRowAction.mesclar
-                            ? ImportRowAction.ignorar
-                            : row.action,
-                        underline: const SizedBox.shrink(),
-                        items:
-                            const [
-                                  ImportRowAction.importar,
-                                  ImportRowAction.ignorar,
-                                ]
-                                .map(
-                                  (a) => DropdownMenuItem(
-                                    value: a,
-                                    child: Text(
-                                      a == ImportRowAction.importar &&
-                                              row.matchStatus !=
-                                                  ImportMatchStatus.novo
-                                          ? 'Importar como distinta'
-                                          : a.label,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                        onChanged: (nextAction) {
-                          if (nextAction != null) {
-                            context.read<SmartImportBloc>().add(
-                              SmartImportRowUpdated(
-                                row.copyWith(action: nextAction),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+            itemBuilder: (context, index) => ImportReviewRow(
+              row: state.rows[index],
+              line: (state.checkpoint?.processed ?? 0) + index + 1,
+            ),
           ),
         ),
         Divider(color: semantic.borderSubtle, height: 1),
         Padding(
           padding: const EdgeInsets.all(14),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
             children: [
               if (_sample) const Text('Simulação local · sem gravação'),
               if (state.unresolved > 0)
@@ -724,34 +698,36 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   'Escolha importar ou ignorar em ${state.unresolved} linha(s).',
                 ),
               if (blocked) const Text('Atualize a carteira antes de importar.'),
-              TextButton(
-                onPressed: () => context.read<SmartImportBloc>().add(
-                  const SmartImportReset(),
+              CntActionBar(
+                secondary: CntCancelButton(
+                  onPressed: () => context.read<SmartImportBloc>().add(
+                    const SmartImportReset(),
+                  ),
                 ),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton.icon(
-                onPressed:
-                    _sample ||
-                        blocked ||
-                        state.unresolved > 0 ||
-                        (state.actionableCount == 0 && state.checkpoint == null)
-                    ? null
-                    : () {
-                        final pState = context.read<PortfolioBloc>().state;
-                        context.read<SmartImportBloc>().add(
-                          SmartImportCommitRequested(
-                            ownerId: pState.ownerId,
-                            isAuthenticated: pState.isAuthenticated,
-                            currentSnapshot: pState.snapshot,
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: Text(
-                  state.checkpoint == null
-                      ? 'Importar (${state.actionableCount})'
-                      : 'Retomar (${state.actionableCount})',
+                primary: FilledButton.icon(
+                  onPressed:
+                      _sample ||
+                          blocked ||
+                          state.unresolved > 0 ||
+                          (state.actionableCount == 0 &&
+                              state.checkpoint == null)
+                      ? null
+                      : () {
+                          final pState = context.read<PortfolioBloc>().state;
+                          context.read<SmartImportBloc>().add(
+                            SmartImportCommitRequested(
+                              ownerId: pState.ownerId,
+                              isAuthenticated: pState.isAuthenticated,
+                              currentSnapshot: pState.snapshot,
+                            ),
+                          );
+                        },
+                  icon: const Icon(LucideIcons.check, size: 18),
+                  label: Text(
+                    state.checkpoint == null
+                        ? 'Importar (${state.actionableCount})'
+                        : 'Retomar (${state.actionableCount})',
+                  ),
                 ),
               ),
             ],
@@ -763,13 +739,17 @@ class _SmartImportTabState extends State<_SmartImportTab>
 }
 
 class _MultiFormatExportTab extends StatefulWidget {
-  const _MultiFormatExportTab();
+  const _MultiFormatExportTab({required this.onBusy});
+  final ValueChanged<bool> onBusy;
 
   @override
   State<_MultiFormatExportTab> createState() => _MultiFormatExportTabState();
 }
 
-class _MultiFormatExportTabState extends State<_MultiFormatExportTab> {
+class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   ExportFormat? _exporting;
   bool _error = false;
   ExportFormat? _lastFormat;
@@ -784,6 +764,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab> {
       _statusMessage = null;
       _error = false;
     });
+    widget.onBusy(true);
     try {
       final result = await getIt<AiImportExportRepository>().exportPortfolio(
         snapshot: TransferExamples.enabled
@@ -810,12 +791,16 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab> {
         });
       }
     } finally {
-      if (mounted) setState(() => _exporting = null);
+      if (mounted) {
+        widget.onBusy(false);
+        setState(() => _exporting = null);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final semantic = context.semanticColors;
 
     final portfolio = context.watch<PortfolioBloc>().state;
@@ -847,49 +832,47 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab> {
         if (portfolio.readFailed)
           const Text('Atualize a carteira antes de exportar.'),
         if (portfolio.readInProgress)
-          const CntAreaSkeleton.compact(label: 'Carregando carteira', rows: 3)
-        else ...[
-          const SizedBox(height: 12),
-          for (final format in ExportFormat.values) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                border: Border.all(color: semantic.borderSubtle),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(format.label, style: context.cntText.bodySemiBold),
-                  const SizedBox(height: 4),
-                  Text(descriptions[format]!, style: context.cntText.label),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: disabled ? null : () => _export(format),
-                    icon: const Icon(LucideIcons.download, size: 16),
-                    label: Text(
-                      _exporting == format ? 'Preparando…' : 'Exportar',
-                    ),
+          const Text('Carregando carteira para exportação…'),
+        const SizedBox(height: 12),
+        for (final format in ExportFormat.values) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: semantic.borderSubtle),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(format.label, style: context.cntText.bodySemiBold),
+                const SizedBox(height: 4),
+                Text(descriptions[format]!, style: context.cntText.label),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: disabled ? null : () => _export(format),
+                  icon: const Icon(LucideIcons.download, size: 16),
+                  label: Text(
+                    _exporting == format ? 'Preparando…' : 'Exportar',
                   ),
-                  if (_lastFormat == format && _statusMessage != null) ...[
-                    const SizedBox(height: 10),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _statusMessage!,
-                        style: context.cntText.labelSemiBold.copyWith(
-                          color: _error
-                              ? semantic.negative
-                              : semantic.textPrimary,
-                        ),
+                ),
+                if (_lastFormat == format && _statusMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _statusMessage!,
+                      style: context.cntText.labelSemiBold.copyWith(
+                        color: _error
+                            ? semantic.negative
+                            : semantic.textPrimary,
                       ),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
+          ),
+          const SizedBox(height: 10),
         ],
 
         const SizedBox(height: 16),
@@ -988,60 +971,89 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                   style: t.micro.copyWith(color: c.negative),
                 ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('portfolio_reset_confirm_field'),
-                      controller: _confirmController,
-                      enabled: !busy && !unavailable,
-                      autocorrect: false,
-                      onChanged: (value) => setState(
-                        () => _confirmedPreview = value.trim() == phrase
-                            ? preview
-                            : null,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Digite $phrase',
-                        isDense: true,
-                        filled: true,
-                        fillColor: c.card,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: c.borderStrong),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final stack =
+                      box.maxWidth <
+                      MediaQuery.textScalerOf(context).scale(370);
+                  return Flex(
+                    direction: stack ? Axis.vertical : Axis.horizontal,
+                    crossAxisAlignment: stack
+                        ? CrossAxisAlignment.stretch
+                        : CrossAxisAlignment.start,
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        flex: stack ? 0 : 1,
+                        child: CntFieldWell(
+                          label: 'Confirmação',
+                          enabled: !busy && !unavailable,
+                          errorText:
+                              !busy &&
+                                  !unavailable &&
+                                  _confirmController.text.trim().isNotEmpty &&
+                                  !phrase.startsWith(
+                                    _confirmController.text.trim(),
+                                  )
+                              ? 'Digite $phrase em letras maiúsculas.'
+                              : null,
+                          child: TextField(
+                            key: const Key('portfolio_reset_confirm_field'),
+                            controller: _confirmController,
+                            enabled: !busy && !unavailable,
+                            autocorrect: false,
+                            onChanged: (value) => setState(
+                              () => _confirmedPreview = value.trim() == phrase
+                                  ? preview
+                                  : null,
+                            ),
+                            decoration: CntFieldWell.innerDecoration(
+                              context,
+                              hintText: 'Digite $phrase',
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  FilledButton(
-                    key: const Key('portfolio_reset_confirm_button'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: c.negative,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed:
-                        (_confirmedPreview == preview && !busy && !unavailable)
-                        ? () {
-                            context.read<PortfolioBloc>().add(
-                              PortfolioResetRequested(
-                                confirmPhrase: _confirmController.text.trim(),
-                                preview: preview,
-                              ),
-                            );
-                            _confirmController.clear();
-                            setState(() => _confirmedPreview = null);
-                          }
-                        : null,
-                    child: Text(
-                      busy
-                          ? 'Aguarde…'
-                          : restore
-                          ? 'Restaurar'
-                          : 'Zerar Carteira',
-                    ),
-                  ),
-                ],
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: stack
+                              ? 0
+                              : MediaQuery.textScalerOf(context).scale(26),
+                        ),
+                        child: FilledButton(
+                          key: const Key('portfolio_reset_confirm_button'),
+                          style: CntActionStyles.of(
+                            context,
+                            CntActionKind.danger,
+                          ),
+                          onPressed:
+                              (_confirmedPreview == preview &&
+                                  !busy &&
+                                  !unavailable)
+                              ? () {
+                                  context.read<PortfolioBloc>().add(
+                                    PortfolioResetRequested(
+                                      confirmPhrase: _confirmController.text
+                                          .trim(),
+                                      preview: preview,
+                                    ),
+                                  );
+                                  _confirmController.clear();
+                                  setState(() => _confirmedPreview = null);
+                                }
+                              : null,
+                          child: Text(
+                            busy
+                                ? 'Aguarde…'
+                                : restore
+                                ? 'Restaurar'
+                                : 'Zerar Carteira',
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               if (unavailable)
                 Text(
@@ -1065,20 +1077,20 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              uri == null && !kIsWeb ? 'Salvamento cancelado' : 'Backup preparado. Confira o destino escolhido.',
-                            ),
+                          cntSnackBar(
+                            uri == null && !kIsWeb ? 'Salvamento cancelado' : 'Backup preparado. Confira o destino escolhido.',
+                            type: uri == null && !kIsWeb
+                                ? CntNoticeType.info
+                                : CntNoticeType.success,
                           ),
                         );
                       }
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Não foi possível salvar o backup. Tente novamente.',
-                            ),
+                          cntSnackBar(
+                            'Não foi possível salvar o backup. Tente novamente.',
+                            type: CntNoticeType.error,
                           ),
                         );
                       }
@@ -1092,6 +1104,119 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
           ),
         );
       },
+    );
+  }
+}
+
+class ImportReviewRow extends StatelessWidget {
+  const ImportReviewRow({super.key, this.row, this.line});
+  final ImportPreviewRowEntity? row;
+  final int? line;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = this.row;
+    final semantic = context.semanticColors;
+    Color statusColor(ImportMatchStatus s) => switch (s) {
+      ImportMatchStatus.novo => semantic.positive,
+      ImportMatchStatus.duplicado => semantic.textSecondary,
+      ImportMatchStatus.conflito => semantic.warning,
+    };
+
+    return CntDataRow(
+      index: line,
+      inset: 12,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CntPending(
+            loading: row == null,
+            label: 'Preparando prévia',
+            placeholder: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(flex: 2, child: CntBone(.72, 15)),
+                    Expanded(flex: 3, child: CntBone(.8, 12)),
+                  ],
+                ),
+                SizedBox(height: 10),
+                CntBone(.74, 12),
+              ],
+            ),
+            child: row == null
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(row.ticker, style: context.cntText.tableValue),
+                          Text(
+                            'Linha $line · ${row.matchStatus.label}',
+                            style: context.cntText.labelSemiBold.copyWith(
+                              color: statusColor(row.matchStatus),
+                            ),
+                          ),
+                          Text(
+                            '${row.date.isEmpty ? 'Data inválida' : CntFormat.dateBr(row.date)} · ${row.type.label} · ${row.currency.code}',
+                            style: context.cntText.micro,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${row.currency.code == 'USD' ? AppFormatters.usd(row.totalBrl) : AppFormatters.brl(row.totalBrl)} · ${row.reason}',
+                        style: context.cntText.labelSemiBold,
+                        softWrap: true,
+                      ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 8),
+          CntFieldWell(
+            label: 'Ação na importação',
+            enabled: row != null,
+            padding: EdgeInsets.zero,
+            child: CntDropdown<ImportRowAction>(
+              hint: const Text('Escolha uma ação'),
+              value: row == null || row.action == ImportRowAction.revisar
+                  ? null
+                  : row.action == ImportRowAction.mesclar
+                  ? ImportRowAction.ignorar
+                  : row.action,
+              items: const [ImportRowAction.importar, ImportRowAction.ignorar]
+                  .map(
+                    (a) => DropdownMenuItem(
+                      value: a,
+                      child: Text(
+                        a == ImportRowAction.importar &&
+                                row != null &&
+                                row.matchStatus != ImportMatchStatus.novo
+                            ? 'Importar como distinta'
+                            : a.label,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: row == null
+                  ? null
+                  : (nextAction) {
+                      if (nextAction != null) {
+                        context.read<SmartImportBloc>().add(
+                          SmartImportRowUpdated(
+                            row.copyWith(action: nextAction),
+                          ),
+                        );
+                      }
+                    },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

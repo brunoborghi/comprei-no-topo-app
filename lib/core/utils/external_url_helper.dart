@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
@@ -14,13 +15,15 @@ import 'package:url_launcher/url_launcher.dart';
 Future<void> openExternalArticle(BuildContext context, String rawUrl) async {
   final trimmed = rawUrl.trim();
   final uri = Uri.tryParse(trimmed);
-  final validScheme = uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
+  final validScheme =
+      uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
 
   if (!validScheme) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Link da matéria indisponível no momento.'),
+        cntSnackBar(
+          'Link da matéria indisponível no momento.',
+          type: CntNoticeType.warning,
         ),
       );
     }
@@ -45,8 +48,9 @@ Future<void> openExternalArticle(BuildContext context, String rawUrl) async {
     await Clipboard.setData(ClipboardData(text: trimmed));
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível abrir o navegador. Link copiado!'),
+        cntSnackBar(
+          'Não foi possível abrir o navegador. Link copiado!',
+          type: CntNoticeType.warning,
         ),
       );
     }

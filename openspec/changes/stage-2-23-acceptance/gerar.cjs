@@ -13,7 +13,7 @@ const domain=read('dominios.txt').trim().split('\n').map(l=>l.split('|'));
 assert.deepEqual(domain.map(r=>r[0]).sort(),sources.map(s=>s.split('-')[2]).sort());
 const open=dir=>read('../'+dir+'/tasks.md').split('\n').flatMap((line,i)=>{
  const m=line.match(/^\s*- \[ \] (\S+) (.+)/);
- return m?[{id:m[1],text:m[2].replaceAll('](aceites.md)','](../stage-2-14-portfolio-returns/publicacao.md)').replaceAll('|','/'),line:i+1}]:[];
+ return m?[{id:m[1],text:m[2].replaceAll('](publicacao.md)','](../stage-2-14-portfolio-returns/publicacao.md)').replaceAll('|','/'),line:i+1}]:[];
 });
 const evidence = read('segmentos.log.txt');
 assert.equal(evidence.match(/^VERIFIED23 20000 3 200000$/gm)?.length,2);
@@ -67,7 +67,7 @@ for(const platform of ['Web React','Flutter Web','Flutter nativo']){
 emit('plataformas.csv',csv.join('\n')+'\n');
 emit('matriz.md',`# Matriz única de aceite · RC23.1
 
-[Homologação de 20 mil](segmentos.md) · [Rodada 1 · integridade e recuperação](rodada-p0.md) · **Liberação retida.** 22 changes principais, cinco desdobramentos, ${details.length} caixas abertas incluindo subtarefas. Existem também ${legacy.length} itens de UX ainda abertos nos arquivos das fases. As contagens são de rastreabilidade e podem representar o mesmo impedimento. Revalidar indica checklist de origem fechado, sem aprovação automática da candidata.
+[Continuidade e pendências da 24](../stage-2-24-integrated-closure/matriz.md) · [Homologação de 20 mil](segmentos.md) · [Rodada 1 · integridade e recuperação](rodada-p0.md) · **Liberação retida.** 22 changes principais, cinco desdobramentos, ${details.length} caixas abertas incluindo subtarefas. Existem também ${legacy.length} itens de UX ainda abertos nos arquivos das fases. As contagens são de rastreabilidade e podem representar o mesmo impedimento. Revalidar indica checklist de origem fechado, sem aprovação automática da candidata.
 
 [Resultados por plataforma](evidencias.md) · [Situação inicial por produto](aceite-inicial.csv) · [Agenda de ambientes](plataformas.csv) · [Comparativo](custos.md) · [Reversão](reversao.md) · [Retomada financeira](../stage-2-14-portfolio-returns/publicacao.md)
 

@@ -180,3 +180,13 @@ final class PortfolioAssetValuationUpdated extends PortfolioEvent {
     clearManualBalance,
   ];
 }
+
+/// Scheduled after the initial authenticated read. Never requested by a widget.
+final class PortfolioDailyRefreshRequested extends PortfolioEvent {
+  const PortfolioDailyRefreshRequested(this.epoch);
+
+  final int epoch;
+
+  @override
+  List<Object?> get props => [epoch];
+}

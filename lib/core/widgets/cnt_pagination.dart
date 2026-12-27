@@ -49,7 +49,10 @@ class CntPager extends StatelessWidget {
 
     final c = context.cnt;
 
-    final style = context.cntText.label.copyWith(color: c.textSecondary);
+    final style = context.cntText.label.copyWith(
+      color: c.textSecondary,
+      fontFeatures: CntTheme.tabular,
+    );
     final canPrev = page > 1;
     final canNext = page < totalPages;
     final sizes = PageSizeCubit.options;
@@ -62,10 +65,13 @@ class CntPager extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: EdgeInsets.only(top: context.cntDensity.compact ? 4 : 8),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: c.elevated,
-        border: Border(top: BorderSide(color: c.borderStrong)),
+        color: c.fieldWell,
+        borderRadius: CntRadius.panels,
+        border: Border.all(
+          color: c.highContrast ? c.borderStrong : c.borderSubtle,
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -164,14 +170,8 @@ class CntPager extends StatelessWidget {
                                   ),
                                   decoration: n == page
                                       ? BoxDecoration(
-                                          color: c.primarySoft,
-                                          border: Border(
-                                            bottom: BorderSide(
-                                              color: c.primary,
-                                              width: 2,
-                                            ),
-                                          ),
-                                          borderRadius: CntRadius.smallCorners,
+                                          color: c.primaryButtonBg,
+                                          borderRadius: CntRadius.controls,
                                         )
                                       : null,
                                   child: Center(
@@ -181,7 +181,7 @@ class CntPager extends StatelessWidget {
                                       '$n',
                                       style: style.copyWith(
                                         color: n == page
-                                            ? c.primary
+                                            ? c.primaryButtonFg
                                             : c.textPrimary,
                                         fontWeight: n == page
                                             ? FontWeight.w700
@@ -252,7 +252,7 @@ class _PagerButton extends StatelessWidget {
               icon,
               size: 18,
               color: enabled
-                  ? c.textPrimary
+                  ? c.accent
                   : c.textSecondary.withValues(alpha: 0.4),
             ),
           ),
@@ -289,18 +289,13 @@ class CntPagedEmptyState extends StatelessWidget {
           ),
           if (onClearFilters != null) ...[
             const SizedBox(height: 12),
-            CntPressable(
-              onTap: onClearFilters,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Text(
-                  'Limpar filtros',
-                  style: t.labelSemiBold.copyWith(color: c.primary),
-                ),
-              ),
+            TextButton.icon(
+              onPressed: () {
+                CntHaptics.light();
+                onClearFilters!();
+              },
+              icon: const Icon(LucideIcons.rotateCcw),
+              label: const Text('Limpar filtros'),
             ),
           ],
         ],

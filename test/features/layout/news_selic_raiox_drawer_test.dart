@@ -242,7 +242,9 @@ void main() {
     expect(find.textContaining('11,75%'), findsNothing);
   });
 
-  testWidgets('drawer desktop do Raio-X mede 460px', (tester) async {
+  testWidgets('Raio-X usa metade da largura em desktop de 1200 px', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -285,14 +287,14 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
 
     expect(find.byType(SecurityRaioXPane), findsOneWidget);
-    final drawer = find.byWidgetPredicate(
-      (widget) => widget is SizedBox && widget.width == 460,
-    );
+    final drawer = find.byKey(const ValueKey('cnt-detail-drawer'));
     expect(drawer, findsOneWidget);
-    expect(tester.getSize(drawer).width, 460);
+    expect(tester.getSize(drawer).width, 600);
   });
 }

@@ -9,12 +9,14 @@ final class LiveQuoteEntity extends Equatable {
     required this.source,
     required this.updatedAt,
     this.changePct,
+    this.sparkline = const [],
     this.clock = const {},
   });
 
   final String ticker;
   final double price;
   final double? changePct;
+  final List<double> sparkline;
   final Map<String, dynamic> clock;
   final String currency;
   final String source;
@@ -25,6 +27,7 @@ final class LiveQuoteEntity extends Equatable {
     ticker,
     price,
     changePct,
+    sparkline,
     clock,
     currency,
     source,

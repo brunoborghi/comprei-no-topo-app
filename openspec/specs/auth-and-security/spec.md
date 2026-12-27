@@ -7,7 +7,7 @@ TBD - created by archiving change branding-splash-and-fintech-login. Update Purp
 ## Requirements
 
 ### Requirement: Fintech Showcase Login Gate Experience
-The unauthenticated Login Gate SHALL present a responsive layout, split in two columns from `768px` and stacked on mobile, in the sober graphite dark theme or the warm paper light theme. The Google Sign-In button with the official Google mark MUST stay visible in the first viewport, without requiring scroll. The gate MUST NOT show illustrative return, fake equity performance, or a violet wash outside the identity tokens.
+The unauthenticated Login Gate SHALL present a responsive layout, split in two columns from `768px` and stacked on mobile, in the sober graphite dark theme or the warm paper light theme. The Google Sign-In button with the official Google mark MUST stay visible in the first viewport, without requiring scroll. The gate MUST NOT show a return figure, ticker, axis value, fake equity performance, or a violet wash outside the identity tokens. The gate MAY show one brand illustration of the "bought at the top" story: an unlabelled price line with the purchase pinned at its peak, carrying no number, and announced to assistive technology as an illustration.
 
 #### Scenario: Unauthenticated user views Login Gate on mobile or desktop
 - **WHEN** no authenticated session exists

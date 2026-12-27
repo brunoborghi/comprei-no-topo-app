@@ -181,6 +181,8 @@ final class InvestorFlowModel {
       retained: json['retained'] == true,
       complete: json['complete'] == true,
       frequency: _toStr(json['frequency'], fallback: 'unknown'),
+      referenceDate: _toStr(json['referenceDate']),
+      sessionCount: _toInt(json['sessionCount']),
       totalsMn: InvestorFlowTotalsEntity(
         foreignMn: _toDouble(totals['foreignMn']),
         institutionalMn: _toDouble(totals['institutionalMn']),

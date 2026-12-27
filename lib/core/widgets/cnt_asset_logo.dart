@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _CachedLogoPayload {
@@ -192,7 +193,6 @@ class CntAssetLogo extends StatefulWidget {
 
 class _CntAssetLogoState extends State<CntAssetLogo> {
   _CachedLogoPayload? _payload;
-  bool _renderFailed = false;
 
   String get _lookupKey =>
       CntAssetLogo.normalizeTicker(widget.ticker, widget.brandCode);
@@ -211,13 +211,13 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
     if (oldWidget.ticker != widget.ticker ||
         oldWidget.brandCode != widget.brandCode ||
         oldWidget.apiBaseUrl != widget.apiBaseUrl) {
-      _renderFailed = false;
       _loadIfEligible();
     }
   }
 
   void _loadIfEligible() {
-    if (CntAssetLogo.offlineMonogramOnly) {
+    // A brand abbreviation can coincide with an unrelated exchange symbol.
+    if (CntAssetLogo.offlineMonogramOnly || widget.ticker.trim().isEmpty) {
       _payload = null;
       return;
     }
@@ -243,39 +243,77 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final radius = BorderRadius.circular(10);
-    final code =
-        (widget.brandCode.isNotEmpty
-                ? widget.brandCode
-                : widget.ticker.replaceAll(RegExp(r'[^A-Za-z0-9]'), ''))
-            .toUpperCase();
-    final label = code.length > 4 ? code.substring(0, 4) : code;
-    final tint = widget.accentColor ?? c.primary;
-
-    Widget buildMonogram() => Container(
-      key: const ValueKey('monogram'),
-      width: widget.size,
-      height: widget.size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.14),
-        borderRadius: radius,
-        border: Border.all(color: tint.withValues(alpha: 0.28), width: 1),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.clip,
-        style: CntTheme.monoNum(
-          fontSize: widget.size <= 32 ? 10 : 11,
-          fontWeight: FontWeight.w700,
-          color: tint,
+    const radius = CntRadius.panels;
+    final key = _lookupKey;
+    Widget buildMonogram() {
+      final brand = widget.brandCode.trim().toUpperCase();
+      final code = brand.isEmpty
+          ? key.replaceAll(RegExp(r'[^A-Z0-9]'), '')
+          : brand;
+      final label = code.characters.take(4).toString();
+      final tint = (widget.accentColor ?? c.primary).withValues(alpha: 1);
+      final surface = Color.alphaBlend(tint.withValues(alpha: .11), c.card);
+      final fg = tint.computeLuminance() + .05;
+      final bg = surface.computeLuminance() + .05;
+      final contrast = fg > bg ? fg / bg : bg / fg;
+      // The ticker is already written beside the mark. Don't announce a
+      // truncated (and potentially ambiguous) version of it as a second name.
+      return ExcludeSemantics(
+        child: Container(
+          key: const ValueKey('monogram'),
+          width: widget.size,
+          height: widget.size,
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: radius,
+            border: Border.all(
+              color: c.highContrast
+                  ? c.borderStrong
+                  : tint.withValues(alpha: .26),
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: label.isEmpty
+                ? Icon(
+                    LucideIcons.layers,
+                    size: widget.size * .5,
+                    color: c.textSecondary,
+                  )
+                : Text(
+                    label,
+                    maxLines: 1,
+                    style: context.cntText.labelSemiBold.copyWith(
+                      fontSize: widget.size * .36,
+                      fontWeight: FontWeight.w700,
+                      color: c.highContrast || contrast < 4.5
+                          ? c.textPrimary
+                          : tint,
+                    ),
+                  ),
+          ),
         ),
-      ),
-    );
+      );
+    }
 
     final payload = _payload;
-    if (payload == null || _renderFailed) {
+    if (payload == null) return buildMonogram();
+
+    Widget onDecodeError(
+      BuildContext context,
+      Object error,
+      StackTrace? stack,
+    ) {
+      if (identical(CntAssetLogo._cache[key], payload)) {
+        CntAssetLogo._cache.remove(key);
+        CntAssetLogo._failedTickers.add(key);
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(_payload, payload)) {
+          setState(() => _payload = null);
+        }
+      });
       return buildMonogram();
     }
 
@@ -283,35 +321,33 @@ class _CntAssetLogoState extends State<CntAssetLogo> {
         ? SvgPicture.memory(
             payload.bytes,
             fit: BoxFit.contain,
-            placeholderBuilder: (_) => const SizedBox.shrink(),
+            placeholderBuilder: (_) => buildMonogram(),
+            errorBuilder: onDecodeError,
+            excludeFromSemantics: true,
           )
         : Image.memory(
             payload.bytes,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.medium,
-            errorBuilder: (_, _, _) {
-              CntAssetLogo._failedTickers.add(_lookupKey);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted && !_renderFailed) {
-                  setState(() => _renderFailed = true);
-                }
-              });
-              return const SizedBox.shrink();
-            },
+            frameBuilder: (_, image, frame, _) =>
+                frame == null ? buildMonogram() : image,
+            errorBuilder: onDecodeError,
+            excludeFromSemantics: true,
           );
 
     return ClipRRect(
       borderRadius: radius,
       child: Container(
-        key: ValueKey('logo_$_lookupKey'),
+        key: ValueKey('logo_$key'),
         width: widget.size,
         height: widget.size,
-        padding: EdgeInsets.all(widget.size * 0.16),
-        decoration: BoxDecoration(
-          color: Colors.white,
+        foregroundDecoration: BoxDecoration(
           borderRadius: radius,
-          border: Border.all(color: c.borderSubtle, width: 1),
+          border: Border.all(
+            color: c.highContrast ? c.borderStrong : c.borderSubtle,
+          ),
         ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
         child: imageWidget,
       ),
     );

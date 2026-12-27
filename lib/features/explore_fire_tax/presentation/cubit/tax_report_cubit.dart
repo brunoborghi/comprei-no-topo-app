@@ -30,8 +30,13 @@ class TaxReportCubit extends Cubit<({TaxData? report, bool failed})> {
   int? selectedYear;
   Future<void> load([int? year, List<int>? file]) async {
     final id = ++_generation;
+    // A new year is a different report. The same year being conferred again
+    // keeps what is on screen until the answer arrives.
+    final sameYear = year == null || year == state.report?['year'];
     selectedYear = year ?? selectedYear;
-    emit((report: null, failed: false));
+    if (!sameYear || state.report == null) {
+      emit((report: null, failed: false));
+    }
     try {
       final data = file == null
           ? await read(selectedYear)

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
@@ -6,6 +8,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
@@ -18,8 +21,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'account_preference_status.dart';
+
 /// Account, Cloud Firebase Sync, API Health & Preferences ControlSheet
-/// using `showCntRightDrawer` (`460px` desktop/tablet, `24px` bottom sheet mobile)
+/// Usa painel proporcional em tablet e desktop e folha inferior no celular.
 /// aligned 1:1 with `ControlSheet.tsx` (Onda 5).
 final class AuthControlSheet {
   const AuthControlSheet._();
@@ -41,8 +46,8 @@ final class AuthControlSheet {
   static Future<void> show(BuildContext context) {
     return showCntRightDrawer<void>(
       context: context,
-      title: 'Conta, Nuvem & Preferências',
-      subtitle: 'Sincronização na nuvem, tema visual, acessibilidade, privacidade e atalhos',
+      title: 'Conta e preferências',
+      subtitle: 'Conexão, carteira, tema, acessibilidade e privacidade',
       body: const _ControlSheetBody(),
     );
   }
@@ -71,6 +76,9 @@ class _ControlSheetBody extends StatelessWidget {
         portfolio.readFailed || portfolio.status == PortfolioLoadStatus.failure;
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
+        final checkingAccount =
+            state.status == AuthStatus.initial ||
+            state.status == AuthStatus.loading;
         final profile = state.session.profile;
         final isCloud = state.isAuthenticated && !state.isForbidden;
         final matches =
@@ -85,7 +93,7 @@ class _ControlSheetBody extends StatelessWidget {
         final label = state.isForbidden
             ? 'Acesso restrito'
             : !isCloud
-            ? 'Sessão local'
+            ? 'Conta desconectada'
             : !matches || portfolio.status == PortfolioLoadStatus.initial
             ? 'Aguardando carteira'
             : waiting
@@ -102,29 +110,45 @@ class _ControlSheetBody extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (state.status == AuthStatus.initial ||
-                state.status == AuthStatus.loading)
-              const CntAreaSkeleton.compact(rows: 2, label: 'Carregando conta')
-            else
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: c.card,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: c.borderSubtle),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        CntUserAvatar(
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: c.card,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      CntPending(
+                        loading: checkingAccount,
+                        label: 'Carregando foto',
+                        placeholder: const CntSkeleton(
+                          width: 42,
+                          height: 42,
+                          radius: 21,
+                        ),
+                        child: CntUserAvatar(
                           initials: isMasked ? "•" : profile.initials,
                           photoUrl: isMasked ? null : profile.photoUrl,
                           size: 42,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: CntPending(
+                          loading: checkingAccount,
+                          label: 'Carregando conta',
+                          placeholder: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CntBone(.58, 15),
+                              SizedBox(height: 8),
+                              CntBone(.82, 12),
+                            ],
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -139,8 +163,8 @@ class _ControlSheetBody extends StatelessWidget {
                                 children: [
                                   Icon(
                                     isCloud
-                                        ? LucideIcons.cloud
-                                        : LucideIcons.cloudOff,
+                                        ? LucideIcons.userCheck
+                                        : LucideIcons.user,
                                     size: 13,
                                     color: isCloud
                                         ? c.positive
@@ -168,8 +192,10 @@ class _ControlSheetBody extends StatelessWidget {
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+                  if (!checkingAccount) ...[
                     const SizedBox(height: 14),
                     if (isCloud)
                       OutlinedButton.icon(
@@ -196,18 +222,19 @@ class _ControlSheetBody extends StatelessWidget {
                               },
                         icon: const Icon(LucideIcons.cloud, size: 15),
                         label: Text(
-                          state.isBusy
-                              ? 'Conectando...'
-                              : 'Entrar com Google e Sincronizar',
+                          state.isBusy ? 'Conectando...' : 'Entrar com Google',
                         ),
                       ),
                   ],
-                ),
+                ],
               ),
+            ),
             const SizedBox(height: 16),
 
             // 2. Appearance, accessibility & privacy
-            if (state.errorMessage != null || state.isForbidden)
+            if ((state.errorMessage != null &&
+                    state.preferenceStatus != 'failed') ||
+                state.isForbidden)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
@@ -227,7 +254,7 @@ class _ControlSheetBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Tema grafite sóbrio',
                     subtitle: isDark
                         ? 'Grafite sóbrio ativo'
@@ -236,7 +263,7 @@ class _ControlSheetBody extends StatelessWidget {
                     onChanged: (_) => AuthControlSheet.toggleTheme(context),
                   ),
                   Divider(height: 16, color: c.borderSubtle),
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Modo Privacidade',
                     subtitle: 'Oculta saldos pessoais mantendo cotações públicas visíveis',
                     value: isMasked,
@@ -271,7 +298,7 @@ class _ControlSheetBody extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 12),
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Alto contraste',
                     subtitle: 'Aumenta o contraste de textos, bordas e foco',
                     value: a11y.highContrast,
@@ -291,7 +318,7 @@ class _ControlSheetBody extends StatelessWidget {
                     },
                   ),
                   Divider(height: 16, color: c.borderSubtle),
-                  _PreferenceToggleRow(
+                  CntPreferenceSwitch(
                     title: 'Reduzir movimento',
                     subtitle: 'Desliga animações contínuas e transições longas',
                     value: a11y.reduceMotion,
@@ -389,19 +416,24 @@ class _ControlSheetBody extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       Text('Carteira', style: t.label),
-                      Text(
-                        label,
-                        style: t.labelSemiBold.copyWith(
-                          color: failed ? c.warning : c.textPrimary,
+                      CntPending(
+                        loading:
+                            matches && waiting && portfolio.summary == null,
+                        label: 'Carregando carteira',
+                        placeholder: const CntSkeleton(
+                          width: 96,
+                          height: 14,
+                          radius: 4,
+                        ),
+                        child: Text(
+                          label,
+                          style: t.labelSemiBold.copyWith(
+                            color: failed ? c.warning : c.textPrimary,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  if (matches && waiting && portfolio.summary == null)
-                    const CntAreaSkeleton.compact(
-                      rows: 1,
-                      label: 'Carregando carteira',
-                    ),
                   if (matches && failed && !waiting)
                     TextButton(
                       onPressed: () => context.read<PortfolioBloc>().add(
@@ -413,12 +445,13 @@ class _ControlSheetBody extends StatelessWidget {
                       child: const Text('Tentar carregar novamente'),
                     ),
                   if (isCloud) ...[
-                    Text(
-                      'Preferências · ${const {"confirmed": "salvas", "saving": "salvando", "failed": "falha ao sincronizar"}[state.preferenceStatus] ?? "sem gravação confirmada nesta sessão"}',
+                    Text('Conta conectada', style: t.labelSemiBold),
+                    AccountPreferenceStatus(
+                      preferenceStatus: state.preferenceStatus,
                     ),
                     if (state.lastPreferenceSync != null)
                       Text(
-                        'Última gravação · ${state.lastPreferenceSync.toString().substring(0, 16)}',
+                        'Última gravação de preferências · ${CntFormat.dateTimeBr(state.lastPreferenceSync)}',
                       ),
                   ],
                   if (matches) ...[
@@ -455,28 +488,31 @@ class _ControlSheetBody extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               onPressed: blocked
                   ? null
                   : () {
                       Navigator.of(context).pop();
                       SmartImportExportSheet.show(context);
                     },
-              icon: const Icon(LucideIcons.fileSpreadsheet, size: 15),
+              icon: const Icon(LucideIcons.fileSpreadsheet),
               label: const Text('Importar / Exportar (XLSX, CSV, JSON)'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               onPressed: blocked
                   ? null
                   : () {
                       Navigator.of(context).pop();
                       CustomProductsOverlay.show(context);
                     },
-              icon: const Icon(LucideIcons.landmark, size: 15),
+              icon: const Icon(LucideIcons.landmark),
               label: const Text('Outros Ativos'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               onPressed: blocked
                   ? null
                   : () {
@@ -485,11 +521,12 @@ class _ControlSheetBody extends StatelessWidget {
                       );
                       Navigator.of(context).pop();
                     },
-              icon: const Icon(LucideIcons.refreshCw, size: 15),
+              icon: const Icon(LucideIcons.refreshCw),
               label: const Text('Forçar sincronização de cotações'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              style: const ButtonStyle(alignment: Alignment.centerLeft),
               key: const Key('account_recalculate_portfolio_button'),
               onPressed: blocked
                   ? null
@@ -499,7 +536,7 @@ class _ControlSheetBody extends StatelessWidget {
                       );
                       Navigator.of(context).pop();
                     },
-              icon: const Icon(LucideIcons.rotateCcw, size: 15),
+              icon: const Icon(LucideIcons.rotateCcw),
               label: const Text('Recalcular carteira'),
             ),
             const SizedBox(height: 8),
@@ -510,58 +547,6 @@ class _ControlSheetBody extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _PreferenceToggleRow extends StatelessWidget {
-  const _PreferenceToggleRow({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Semantics(
-      toggled: value,
-      label: title,
-      child: CntPressable(
-        onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(10),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: t.bodySemiBold),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: t.label),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Switch.adaptive(
-                value: value,
-                onChanged: onChanged,
-                activeThumbColor: c.primaryButtonFg,
-                activeTrackColor: c.primaryButtonBg,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

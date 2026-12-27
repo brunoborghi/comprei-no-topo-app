@@ -39,9 +39,9 @@ final class YieldCurveConfig extends Equatable {
 
   @override
   List<Object?> get props => [
-        curveType,
-        rateValue,
-        cdiReferencePct,
-        ipcaReferencePct,
-      ];
+    curveType,
+    rateValue,
+    cdiReferencePct,
+    ipcaReferencePct,
+  ];
 }

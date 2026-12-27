@@ -52,11 +52,11 @@ final class AuthSessionEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        mode,
-        profile,
-        hasExistingCloudProfile,
-        backendAuth,
-        forbiddenEmail,
-        forbiddenReason,
-      ];
+    mode,
+    profile,
+    hasExistingCloudProfile,
+    backendAuth,
+    forbiddenEmail,
+    forbiddenReason,
+  ];
 }

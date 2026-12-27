@@ -1,0 +1,172 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_return_comparison.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _Dio extends Mock implements Dio {}
+
+final snapshot = PortfolioSnapshot(
+  returnReport: {
+    'revision': 'r1',
+    'through': '2026-03-18',
+    'dailyTwr': {
+      'method': 'daily_twr',
+      'scope': 'portfolio_including_rdb',
+      'managementOnly': true,
+      'months': [
+        for (final i in [1, 2, 3])
+          {
+            'month': '2026-0$i',
+            'returnPct': i == 1 ? 10 : -5,
+            'linkedPct': i == 1 ? 10 : 4.5,
+            'ipcaPct': 1,
+            'quality': 'estimated',
+            'provisional': i == 3,
+          },
+      ],
+    },
+    'portfolio': {
+      'points': [
+        for (final i in [1, 2, 3])
+          {
+            'input': {'month': '2026-0$i', 'cdiPct': 2},
+          },
+      ],
+    },
+  },
+);
+
+void main() {
+  test('Only closed months common to all markets are compounded', () {
+    final window = snapshot.managementReturns.daily!;
+    final history =
+        <String, ({String currency, Map<String, double> returnsPct})>{
+          for (final b in BenchmarkSeriesKey.values)
+            if (b.symbol != null)
+              b.symbol!: (
+                currency: b.currency!,
+                returnsPct: {'2026-01': 10, '2026-02': -10, '2026-03': 5},
+              ),
+        };
+    final all = BenchmarkSeriesKey.values.toSet();
+    final chart = OverviewHistory.compare(
+      window,
+      snapshot.returnReport,
+      all,
+      history: history,
+    );
+    expect(chart.available, all);
+    expect(chart.points.map((p) => p.label), ['2026-01', '2026-02']);
+    final last = chart.points.last;
+    expect(last.personalPct, closeTo(4.5, 1e-8));
+    expect(last.cdiPct, closeTo(4.04, 1e-8));
+    expect(last.ipcaPct, closeTo(2.01, 1e-8));
+    for (final key in all.where((b) => b.symbol != null)) {
+      expect(key.extract(last), closeTo(-1, 1e-8));
+    }
+    history['^BVSP']!.returnsPct.remove('2026-01');
+    history['^GSPC'] = (currency: 'BRL', returnsPct: {'2026-02': 5});
+    final partial = OverviewHistory.compare(
+      window,
+      snapshot.returnReport,
+      all,
+      history: history,
+    );
+    expect(partial.available, isNot(contains(BenchmarkSeriesKey.sp500)));
+    expect(partial.points.single.personalPct, closeTo(-5, 1e-8));
+    history['^IXIC']!.returnsPct.remove('2026-02');
+    expect(
+      OverviewHistory.compare(
+        window,
+        snapshot.returnReport,
+        all,
+        history: history,
+      ).points,
+      isEmpty,
+    );
+  });
+
+  test('API drops invalid observations while retaining zero returns', () async {
+    final dio = _Dio();
+    const path = '/api/v1/portfolio/benchmarks';
+    when(
+      () => dio.get<Map<String, dynamic>>(path, options: any(named: 'options')),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: path),
+        data: {
+          'indices': [
+            {
+              'symbol': '^BVSP',
+              'currency': 'BRL',
+              'returnsPct': {'2026-01': 0, '2026-02': null, '2026-03': -101},
+            },
+          ],
+        },
+      ),
+    );
+    final result = await BenchmarkApi(dio).load('owner');
+    expect(result['^BVSP']!.returnsPct, {'2026-01': 0});
+  });
+
+  testWidgets('Mobile retry, select and deselect without reloading', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final selected = <BenchmarkSeriesKey>{};
+    var calls = 0;
+    Future<BenchmarkHistory> load() async {
+      if (++calls == 1) throw const FormatException();
+      return {
+        '^GSPC': (currency: 'USD', returnsPct: {'2026-01': 1, '2026-02': 2}),
+      };
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (context, setState) => PortfolioReturnComparison(
+                snapshot: snapshot,
+                limit: 2,
+                height: 240,
+                indices: selected,
+                toggle: (b) => setState(() {
+                  if (!selected.add(b)) selected.remove(b);
+                }),
+                load: load,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('CDI'), findsOneWidget);
+    await tester.tap(find.text('Recarregar índices'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('S&P 500 · USD'));
+    await tester.pumpAndSettle();
+    CntBenchmarkReturnChart chart() => tester.widget<CntBenchmarkReturnChart>(
+      find.byType(CntBenchmarkReturnChart),
+    );
+    expect(chart().data.last.sp500Pct, closeTo(3.02, 1e-8));
+    expect(chart().data.last.personalPct, closeTo(4.5, 1e-8));
+    await tester.tap(find.text('S&P 500 · USD').last);
+    await tester.pumpAndSettle();
+    expect(chart().activeBenchmarks, isEmpty);
+    expect(calls, 2);
+    expect(tester.takeException(), isNull);
+  });
+}

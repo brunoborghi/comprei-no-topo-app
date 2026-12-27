@@ -104,8 +104,7 @@ void main() {
     when(() => authBloc.state).thenReturn(authState);
     when(() => authBloc.stream).thenAnswer((_) => Stream.value(authState));
     when(() => portfolioBloc.state).thenReturn(const PortfolioState());
-    when(() => portfolioBloc.stream)
-        .thenAnswer((_) => const Stream.empty());
+    when(() => portfolioBloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => healthCubit.state).thenReturn(const ApiHealthState());
     when(() => healthCubit.stream).thenAnswer((_) => const Stream.empty());
 

@@ -1,25 +1,25 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
-import '../widgets/returns_audit.dart';
-
-import 'package:intl/intl.dart' show DateFormat;
+import '../../domain/entities/benchmark_history.dart';
+import '../widgets/portfolio_return_comparison.dart';
 
 import '../widgets/allocation_goals_card.dart';
 
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
-
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+
+import 'package:intl/intl.dart' show DateFormat;
+
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_history.dart';
+
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -27,10 +27,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/over
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_quote_pulse.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-
-enum _ChartMode { patrimonio, retorno }
 
 enum _ChartHorizon {
   m6('6M', 6),
@@ -44,8 +41,6 @@ enum _ChartHorizon {
   final int? points;
 }
 
-/// Executive Portfolio Overview (`visao-geral`) aligned 1:1 with
-/// `openspec/_web_ref/src/views/PulsoView.tsx` and `OverviewWidgets.tsx`.
 class PortfolioOverviewPage extends StatefulWidget {
   const PortfolioOverviewPage({super.key});
 
@@ -54,34 +49,21 @@ class PortfolioOverviewPage extends StatefulWidget {
 }
 
 class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
-  final GlobalKey _dialSectionKey = GlobalKey();
-  _ChartMode _chartMode = _ChartMode.patrimonio;
+  bool _returns = false;
+  final _indices = <BenchmarkSeriesKey>{};
   _ChartHorizon _horizon = _ChartHorizon.all;
-  final Set<BenchmarkSeriesKey> _activeBenchmarks = {BenchmarkSeriesKey.cdi};
-
-  void _scrollToRebalanceDial() {
-    final ctx = _dialSectionKey.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
-    final allAlerts = context.select<PriceAlertsBloc, List<PriceAlertEntity>>(
-      (b) => b.state.alerts,
+    // Null while the first read of the alerts is still on its way.
+    final allAlerts = context.select<PriceAlertsBloc, List<PriceAlertEntity>?>(
+      (b) => b.state.loading && b.state.alerts.isEmpty ? null : b.state.alerts,
     );
-    final activeAlertsCount = allAlerts.where((a) => a.active).length;
-
     final pulse = PortfolioQuotePulse(
       child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
-          final summary = state.summary;
+          final summary = state.snapshot.assets.isEmpty ? null : state.summary;
           final bloc = context.read<PortfolioBloc>();
           Future<void> refresh() async {
             final owner = bloc.state.ownerId;
@@ -130,39 +112,129 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 state.status == PortfolioLoadStatus.failure) {
               return recovery(stale: false);
             }
-            return const SingleChildScrollView(
-              child: CntAreaSkeleton(area: SkeletonArea.overview),
-            );
-          }
-          if (state.snapshot.assets.isEmpty) {
-            if (state.readFailed ||
-                state.status == PortfolioLoadStatus.failure) {
-              return recovery(stale: false);
-            }
-            if (state.readInProgress ||
-                state.status != PortfolioLoadStatus.ready) {
-              return const SingleChildScrollView(
-                child: CntAreaSkeleton(area: SkeletonArea.overview),
+            if (state.summary != null &&
+                state.snapshot.assets.isEmpty &&
+                !state.readInProgress &&
+                state.status == PortfolioLoadStatus.ready) {
+              if (state.snapshot.transactions.isNotEmpty ||
+                  state.snapshot.consolidatedHistory.isNotEmpty) {
+                return const CntClosedPortfolioState();
+              }
+              return const CntEmptyPortfolioState.start(
+                title: 'Sua carteira ainda está vazia',
               );
             }
-            if (state.snapshot.transactions.isNotEmpty ||
-                state.snapshot.consolidatedHistory.isNotEmpty) {
-              return const CntClosedPortfolioState();
-            }
-            return const CntEmptyPortfolioState.start(
-              title: 'Sua carteira ainda está vazia',
-            );
           }
 
-          return RefreshIndicator(
+          return RefreshIndicator.noSpinner(
             onRefresh: refresh,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
                 final isDesktop = width >= 1040;
                 final isTablet = width >= 680;
+                final primarySeries = state.snapshot.managementReturns.primary;
+                final month = primarySeries?.months.lastOrNull;
+                final report = state.snapshot.returnReport;
+                final legacy =
+                    report?['primaryManagement'] == null &&
+                    report?['dailyTwr'] == null &&
+                    report?['managementScope'] == null;
                 final horizontalPadding = isTablet ? 24.0 : 16.0;
-
+                final balances = OverviewHistory.balances(
+                  state.snapshot.consolidatedHistory,
+                  report,
+                  _horizon.points,
+                  current: summary == null
+                      ? null
+                      : (
+                          month: DateTime.now()
+                              .toUtc()
+                              .subtract(const Duration(hours: 3))
+                              .toIso8601String()
+                              .substring(0, 7),
+                          balance: summary.totalBalanceBrl,
+                          invested: summary.totalInvestedBrl,
+                        ),
+                );
+                final window = primarySeries?.select(_horizon.points);
+                final height = isDesktop ? 350.0 : 256.0;
+                final chart = CntSectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16,
+                        runSpacing: 12,
+                        children: [
+                          CntChartTabs<bool>(
+                            heading: true,
+                            selected: _returns,
+                            items: const [
+                              (id: false, label: 'Evolução Patrimonial'),
+                              (id: true, label: 'Rentabilidade'),
+                            ],
+                            onChanged: (v) => setState(() => _returns = v),
+                          ),
+                          if (!isMasked)
+                            CntChartTabs<_ChartHorizon>(
+                              selected: _horizon,
+                              items: [
+                                for (final h in _ChartHorizon.values)
+                                  (id: h, label: h.label),
+                              ],
+                              onChanged: (h) => setState(() => _horizon = h),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      if (isMasked)
+                        const Text('Patrimônio oculto')
+                      else if (summary == null)
+                        CntAreaSkeleton.custom(
+                          label: 'Carregando gráfico',
+                          // Same height as the chart that replaces it.
+                          child: CntBone(1, height),
+                        )
+                      else if (_returns)
+                        PortfolioReturnComparison(
+                          key: ValueKey(state.ownerId),
+                          snapshot: state.snapshot,
+                          height: height,
+                          limit: _horizon.points,
+                          load:
+                              state.isAuthenticated &&
+                                  getIt.isRegistered<LoadBenchmarkHistory>()
+                              ? () =>
+                                    getIt<LoadBenchmarkHistory>()(state.ownerId)
+                              : null,
+                          indices: _indices,
+                          toggle: (b) => setState(() {
+                            if (!_indices.add(b)) _indices.remove(b);
+                          }),
+                        )
+                      else if (balances.isEmpty)
+                        const Text('Ainda não há saldos mensais disponíveis.')
+                      else ...[
+                        CntWealthEvolutionChart(
+                          key: ValueKey((_horizon, window?.revision)),
+                          data: balances,
+                          isMasked: false,
+                          height: height,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          balances.any((p) => p.wealth == null)
+                              ? 'Capital aplicado em linha tracejada. Patrimônio apenas onde há saldo disponível.'
+                              : 'Patrimônio e capital aplicado em R\$ · ${balances.length} meses${window?.daily == true ? " · Estimado" : ""}',
+                          style: context.cntText.label,
+                        ),
+                      ],
+                    ],
+                  ),
+                );
                 return SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.symmetric(
@@ -172,22 +244,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (state.snapshot.assets.any((a) => a.hasPricingGap))
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: CntNotice(
-                            type: CntNoticeType.warning,
-                            message: 'Avaliação parcial. Há posições sem preço, taxa ou câmbio. Confira o Raio-X antes de usar os totais.',
-                          ),
-                        ),
                       if (state.readFailed) recovery(stale: true),
-                      if (state.status == PortfolioLoadStatus.refreshing)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: LinearProgressIndicator(
-                            semanticsLabel: 'Atualizando carteira',
-                          ),
-                        ),
                       // 1. FAIXA EXECUTIVA DE 4 KPIs (sem toolbar duplicada abaixo do header)
                       Wrap(
                         alignment: WrapAlignment.spaceBetween,
@@ -199,16 +256,28 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             'Resumo da carteira',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          Text(
-                            state.lastQuotesUpdatedAt == null
-                                ? 'Cotações sem horário informado'
-                                : 'Cotações · ${DateFormat('dd/MM/yyyy · HH:mm').format(state.lastQuotesUpdatedAt!.toLocal())}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                          if (summary == null)
+                            const SizedBox(
+                              width: 148,
+                              child: CntAreaSkeleton.custom(
+                                label: 'Carregando horário das cotações',
+                                child: CntBone(1, 14),
+                              ),
+                            )
+                          else
+                            Text(
+                              state.lastQuotesUpdatedAt == null
+                                  ? 'Cotações sem horário informado'
+                                  : 'Cotações · ${DateFormat('dd/MM/yyyy · HH:mm').format(state.lastQuotesUpdatedAt!.toLocal())}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       ExecutiveKpiStrip(
+                        estimated: state.snapshot.assets.any(
+                          (asset) => asset.estimatedValuation,
+                        ),
                         partial: state.snapshot.assets.any(
                           (asset) => asset.hasPricingGap,
                         ),
@@ -220,97 +289,71 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             true,
                         summary: summary,
                         assetCount: state.snapshot.assets.length,
-                        activeAlertsCount: activeAlertsCount,
+
                         columns: isDesktop
                             ? 4
                             : width < 360
                             ? 1
                             : 2,
-                        qualityLabel: returnQualityLabel(
-                          state.snapshot.returnReport?['quality'],
-                        ),
-                        totalProfitabilityPct:
-                            state.snapshot.totalProfitabilityPct,
+                        qualityLabel: primarySeries == null
+                            ? 'Série de referência'
+                            : '${primarySeries.label} · ${primarySeries.statusLabel}',
+                        totalProfitabilityPct: legacy
+                            ? state.snapshot.totalProfitabilityPct
+                            : primarySeries?.accumulated.lastOrNull,
+                        monthlyReturn: month != null && month.available
+                            ? month.returnPct
+                            : null,
+                        monthLabel: month == null
+                            ? null
+                            : '${month.month.substring(5)}/${month.month.substring(0, 4)}',
                       ),
                       const SizedBox(height: 16),
-
-                      // 2. EVOLUÇÃO PATRIMONIAL (8) + SAÚDE & RISCO (4)
-                      if (isDesktop)
-                        CntEqualHeightRow(
-                          flexes: const [8, 4],
-                          children: [
-                            _buildWealthEvolutionCard(
-                              context,
-                              summary,
-                              report: state.snapshot.returnReport,
-                              consolidatedHistory:
-                                  state.snapshot.consolidatedHistory,
-                              monthlyProfitability:
-                                  state.snapshot.monthlyProfitability,
-                              isMasked: isMasked,
-                            ),
-                            PortfolioHealthRiskCard(
-                              report:
-                                  state.snapshot.returnReport?['risk'] as Map?,
-                              summary: summary,
-                              assets: state.snapshot.assets,
-                            ),
-                          ],
-                        )
-                      else ...[
-                        _buildWealthEvolutionCard(
-                          context,
-                          summary,
-                          report: state.snapshot.returnReport,
-                          consolidatedHistory:
-                              state.snapshot.consolidatedHistory,
-                          monthlyProfitability:
-                              state.snapshot.monthlyProfitability,
-                          isMasked: isMasked,
-                        ),
+                      chart,
+                      if (!isMasked) ...[
                         const SizedBox(height: 16),
                         PortfolioHealthRiskCard(
+                          returnReport: state.snapshot.returnReport,
                           report: state.snapshot.returnReport?['risk'] as Map?,
                           summary: summary,
                           assets: state.snapshot.assets,
                         ),
-                      ],
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 16),
 
-                      // 3. MAIORES ALTAS/BAIXAS + TOP 5 POSIÇÕES
-                      MoversAndTopPositionsGrid(
-                        summary: summary,
-                        isWide: isDesktop,
-                      ),
-                      const SizedBox(height: 16),
+                        // 3. MAIORES ALTAS/BAIXAS + TOP 5 POSIÇÕES
+                        MoversAndTopPositionsGrid(
+                          summary: summary,
+                          quotesPending: !state.quotesSettled,
+                          isWide: isDesktop,
+                        ),
+                        const SizedBox(height: 16),
 
-                      // 4. PULSO DE MERCADO & FOCUS BCB + NOTÍCIAS
-                      MarketIndicesAndNewsRow(
-                        liveQuotes: state.liveQuotes,
-                        isWide: isDesktop,
-                      ),
-                      const SizedBox(height: 16),
+                        // 4. PULSO DE MERCADO & FOCUS BCB + NOTÍCIAS
+                        MarketIndicesAndNewsRow(
+                          pendingPortfolio: summary == null,
+                          quotesPending: !state.quotesSettled,
+                          liveQuotes: state.liveQuotes,
+                          isWide: isDesktop,
+                        ),
+                        const SizedBox(height: 16),
 
-                      // 5. TRÍADE OPERACIONAL (FIRE + PROVENTOS + ALERTAS)
-                      OperationalTriad(
-                        fire: state.snapshot.fire,
-                        summary: summary,
-                        alerts: allAlerts,
-                        isWide: isTablet,
-                      ),
-                      const SizedBox(height: 16),
+                        // 5. TRÍADE OPERACIONAL (FIRE + PROVENTOS + ALERTAS)
+                        OperationalTriad(
+                          fire: state.snapshot.fire,
+                          summary: summary,
+                          alerts: allAlerts,
+                          isWide: isTablet,
+                        ),
+                        const SizedBox(height: 16),
 
-                      // 6. ALOCAÇÃO E REBALANCEAMENTO AO VIVO
-                      KeyedSubtree(
-                        key: _dialSectionKey,
-                        child: AllocationGoalsCard(
+                        AllocationGoalsCard(
                           key: ValueKey(state.ownerId),
                           summary: summary,
                           serverTargets: state.snapshot.classTargets,
                           isDesktop: isDesktop,
                           isWideCards: width >= 1180,
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -330,309 +373,4 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       child: pulse,
     );
   }
-
-  Widget _buildWealthEvolutionCard(
-    BuildContext context,
-    PortfolioSummaryEntity summary, {
-    required Map<String, dynamic>? report,
-    required List<MonthlyWealthPointEntity> consolidatedHistory,
-    List<MonthlyProfitabilityPointEntity> monthlyProfitability = const [],
-    required bool isMasked,
-  }) {
-    final c = context.cnt;
-    // Privacy rule 1:1 with PulsoView.tsx: auto-force Retorno % when masked.
-    final effectiveMode = isMasked ? _ChartMode.retorno : _chartMode;
-
-    final history = OverviewHistory.select(
-      consolidatedHistory,
-      monthlyProfitability,
-      limit: _horizon.points,
-    );
-    final slicedWealth = history.wealth;
-    final slicedReturns = history.returns;
-    final performance = effectiveMode == _ChartMode.retorno;
-    final available = performance
-        ? slicedReturns.length >= 2
-        : slicedWealth.length >= 2;
-    final largestDrift = _findLargestUnderweight(summary);
-    final isMobile = MediaQuery.sizeOf(context).width < 768;
-
-    Widget? driftPill;
-    if (largestDrift != null) {
-      driftPill = CntPressable(
-        borderRadius: BorderRadius.circular(9),
-        haptic: CntHapticLevel.light,
-        onTap: _scrollToRebalanceDial,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: c.primarySoft,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: c.primary.withValues(alpha: 0.25),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(LucideIcons.slidersHorizontal, size: 13, color: c.primary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  isMasked
-                      ? 'Rebalancear'
-                      : 'Rebalancear (${largestDrift.assetClass.label} ${largestDrift.deviationPp.toStringAsFixed(1).replaceAll('.', ',')} pp)',
-                  style: CntTheme.monoNum(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: c.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return CntSectionCard(
-      title: 'Evolução Patrimonial',
-      subtitle: history.coverage(performance: performance),
-      action: isMobile
-          ? driftPill
-          : Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ?driftPill,
-                CntSegmentedTabs<_ChartMode>(
-                  selected: effectiveMode,
-                  items: const [
-                    (id: _ChartMode.patrimonio, label: 'Patrimônio'),
-                    (id: _ChartMode.retorno, label: 'Retorno %'),
-                  ],
-                  onChanged: (mode) {
-                    if (isMasked && mode == _ChartMode.patrimonio) return;
-                    setState(() => _chartMode = mode);
-                  },
-                ),
-              ],
-            ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (report != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ReturnsAudit(report: report, masked: isMasked),
-            )
-          else if (consolidatedHistory.isNotEmpty ||
-              monthlyProfitability.isNotEmpty)
-            const CntNotice(
-              type: CntNoticeType.info,
-              message: 'Histórico legado sem origem confirmada. Reconcilie para obter a série observada.',
-            ),
-          if (isMobile) ...[
-            CntSegmentedTabs<_ChartMode>(
-              selected: effectiveMode,
-              expand: true,
-              items: const [
-                (id: _ChartMode.patrimonio, label: 'Patrimônio'),
-                (id: _ChartMode.retorno, label: 'Retorno %'),
-              ],
-              onChanged: (mode) {
-                if (isMasked && mode == _ChartMode.patrimonio) return;
-                setState(() => _chartMode = mode);
-              },
-            ),
-            const SizedBox(height: 8),
-            CntSegmentedTabs<_ChartHorizon>(
-              selected: _horizon,
-              expand: true,
-              items: [
-                for (final h in _ChartHorizon.values) (id: h, label: h.label),
-              ],
-              onChanged: (h) => setState(() => _horizon = h),
-            ),
-            if (isMasked) ...[
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.eyeOff, size: 12, color: c.textSecondary),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Modo privacidade: exibindo retorno %',
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
-                ],
-              ),
-            ],
-          ] else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                CntSegmentedTabs<_ChartHorizon>(
-                  selected: _horizon,
-                  items: [
-                    for (final h in _ChartHorizon.values)
-                      (id: h, label: h.label),
-                  ],
-                  onChanged: (h) => setState(() => _horizon = h),
-                ),
-                if (isMasked)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.eyeOff,
-                        size: 13,
-                        color: c.textSecondary,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'Privacidade ativa · exibindo Retorno %',
-                        style: TextStyle(fontSize: 12, color: c.textSecondary),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          const SizedBox(height: 14),
-          if (!available)
-            Text(
-              performance
-                  ? 'São necessários dois meses consecutivos com retorno da carteira e CDI.'
-                  : 'São necessários dois meses consecutivos de patrimônio consolidado.',
-              style: context.cntText.body,
-            )
-          else if (!performance)
-            CntWealthEvolutionChart(
-              data: slicedWealth,
-              isMasked: isMasked,
-              height: 256,
-            )
-          else
-            CntBenchmarkReturnChart(
-              data: slicedReturns,
-              activeBenchmarks: _activeBenchmarks,
-              height: 256,
-            ),
-          if (performance && available) const SizedBox(height: 12),
-          if (performance && available)
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Comparar:',
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                for (final b in const [BenchmarkSeriesKey.cdi])
-                  _BenchmarkToggleChip(
-                    benchmark: b,
-                    selected: _activeBenchmarks.contains(b),
-                    periodReturnPct: b.extract(slicedReturns.last),
-                    onTap: () {
-                      setState(() {
-                        if (_activeBenchmarks.contains(b)) {
-                          _activeBenchmarks.remove(b);
-                        } else {
-                          _activeBenchmarks.add(b);
-                        }
-                      });
-                    },
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BenchmarkToggleChip extends StatelessWidget {
-  const _BenchmarkToggleChip({
-    required this.benchmark,
-    required this.selected,
-    required this.periodReturnPct,
-    required this.onTap,
-  });
-
-  final BenchmarkSeriesKey benchmark;
-  final bool selected;
-  final double periodReturnPct;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    return CntPressable(
-      borderRadius: BorderRadius.circular(8),
-      haptic: CntHapticLevel.selection,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? c.elevated : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? c.borderStrong : Colors.transparent,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: benchmark
-                    .colorFor(c)
-                    .withValues(alpha: selected ? 1.0 : 0.35),
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              benchmark.label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: selected ? c.textPrimary : c.textSecondary,
-              ),
-            ),
-            if (selected) ...[
-              const SizedBox(width: 5),
-              Text(
-                AppFormatters.percent(periodReturnPct),
-                style: CntTheme.monoNum(fontSize: 12, color: c.textSecondary),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-ClassAllocationEntry? _findLargestUnderweight(PortfolioSummaryEntity summary) {
-  ClassAllocationEntry? worst;
-  for (final entry in summary.allocations) {
-    if (entry.deviationPp < -0.5) {
-      if (worst == null || entry.deviationPp < worst.deviationPp) {
-        worst = entry;
-      }
-    }
-  }
-  return worst;
 }

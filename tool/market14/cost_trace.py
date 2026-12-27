@@ -7,6 +7,27 @@ from pypdf import PdfReader
 from external import dividends
 from coverage_fii import read
 
+def read_statement(pdf):
+    b=pdf.read_bytes()
+    doc=PdfReader(io.BytesIO(b[b.index(b'%PDF'):b.rindex(b'%%EOF')+5]))
+    text=' '.join(p.extract_text() for p in doc.pages)
+    mapped={'Reserva de Emergência':'RDB-NU-RESERVA','Rendimentos FII':'RDB-NU-FII','Rendimentos CLT + RV':'RDB-NU-CLT','Caixinha Turbo Ultravioleta':'RDB-NU-TURBONC'}
+    account=None
+    matches=Counter()
+    credits=[]
+    for line in text.splitlines():
+        if 'Nome da Caixinha' in line:
+            account=mapped[line.split('Nome da Caixinha')[-1].strip()]
+        if 'Resgate' not in line:continue
+        day=re.search(r'\d\d/\d\d/\d{4}',line)
+        amounts=re.findall(r'R\$\s*([\d.]+)',line)
+        if not day or len(amounts)!=4:continue
+        date='-'.join(day[0].split('/')[::-1])
+        gross,tax,iof,net=map(D,amounts)
+        credits.append((account,date,gross,net))
+        if gross-tax-iof!=net:matches['arithmetic_review']+=1
+    return mapped,credits,matches
+
 def audit(export,pdf):
     root=Path('build')
     def rows(name):
@@ -59,24 +80,7 @@ def audit(export,pdf):
                 fund['display_precision']+=1
             else:fund['review']+=1
         else:fund[data['months'][k]]+=1
-    b=pdf.read_bytes()
-    doc=PdfReader(io.BytesIO(b[b.index(b'%PDF'):b.rindex(b'%%EOF')+5]))
-    text=' '.join(p.extract_text() for p in doc.pages)
-    mapped={'Reserva de Emergência':'RDB-NU-RESERVA','Rendimentos FII':'RDB-NU-FII','Rendimentos CLT + RV':'RDB-NU-CLT','Caixinha Turbo Ultravioleta':'RDB-NU-TURBONC'}
-    account=None
-    matches=Counter()
-    credits=[]
-    for line in text.splitlines():
-        if 'Nome da Caixinha' in line:
-            account=mapped[line.split('Nome da Caixinha')[-1].strip()]
-        if 'Resgate' not in line:continue
-        day=re.search(r'\d\d/\d\d/\d{4}',line)
-        amounts=re.findall(r'R\$\s*([\d.]+)',line)
-        if not day or len(amounts)!=4:continue
-        date='-'.join(day[0].split('/')[::-1])
-        gross,tax,iof,net=map(D,amounts)
-        credits.append((account,date,gross,net))
-        if gross-tax-iof!=net:matches['arithmetic_review']+=1
+    mapped,credits,matches=read_statement(pdf)
     for x in raw:
         if x['ticker'] not in mapped.values() or x['tipo_operacao']!='Venda':continue
         options=[(g,n) for t,d,g,n in credits if t==x['ticker'] and d==x['data']]

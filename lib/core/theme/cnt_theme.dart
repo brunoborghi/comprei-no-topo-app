@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'cnt_action_styles.dart';
+part 'cnt_interactive_theme.dart';
+
 abstract final class CntRadius {
   static const compact = 6.0;
   static const control = 8.0;
@@ -13,7 +16,7 @@ abstract final class CntRadius {
   static const cards = BorderRadius.all(Radius.circular(card));
   static const dialogs = BorderRadius.all(Radius.circular(overlay));
   static const sheets = BorderRadius.vertical(top: Radius.circular(overlay));
-  static const fields = BorderRadius.vertical(top: Radius.circular(control));
+  static const fields = panels;
 }
 
 /// Official Design Tokens for Comprei no Topo (Flutter Android, iOS & Web).
@@ -156,6 +159,11 @@ class CntColors extends ThemeExtension<CntColors> {
       'ifix' => dark ? const Color(0xFFFB7185) : const Color(0xFFE11D48),
       'sp500' ||
       's&p 500' => dark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+      'nasdaq' => assetClassColor('BDRs'),
+      'dow' => assetClassColor('Renda Fixa'),
+      'ftse' => positive,
+      'nikkei' => negative,
+      'dax' => textSecondary,
       _ => primary,
     };
   }
@@ -764,11 +772,40 @@ final class CntTheme {
     );
   }
 
-  static ThemeData withDensity(ThemeData theme, {required bool compact}) {
+  static ThemeData withDensity(
+    ThemeData theme, {
+    required bool compact,
+    double? viewportWidth,
+  }) {
     final extensions = theme.extensions.values
         .where((extension) => extension is! CntDensity)
         .toList();
+    final colors =
+        theme.extension<CntColors>() ??
+        (theme.brightness == Brightness.dark
+            ? CntColors.dark
+            : CntColors.light);
+    final text = textStylesFor(colors, isMobile: false);
     return theme.copyWith(
+      snackBarTheme: viewportWidth != null && viewportWidth >= 640
+          ? theme.snackBarTheme.copyWith(width: 536)
+          : theme.snackBarTheme,
+      filledButtonTheme: FilledButtonThemeData(
+        style: CntActionStyles._style(
+          colors,
+          text,
+          CntActionKind.primary,
+          compact: compact,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: CntActionStyles._style(
+          colors,
+          text,
+          CntActionKind.secondary,
+          compact: compact,
+        ),
+      ),
       extensions: [
         ...extensions,
         CntDensity(compact: compact),
@@ -792,29 +829,47 @@ final class CntTheme {
               displayColor: c.textPrimary,
             );
 
-    // Keep a 2 dp keyboard focus indicator independent of the ink response.
-    WidgetStateProperty<BorderSide?> focusSide({
-      bool outline = false,
-      bool filled = false,
-    }) => WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.focused)) {
-        return BorderSide(
-          color: filled ? c.primaryButtonFg : c.focus,
-          width: 2,
+    OutlineInputBorder fieldBorder(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: CntRadius.fields,
+          borderSide: BorderSide(color: color, width: width),
         );
-      }
-      if (!outline) return BorderSide.none;
-      return BorderSide(
-        color: states.contains(WidgetState.disabled)
-            ? c.borderStrong
-            : c.primary,
-      );
-    });
+    Color fieldInk(Set<WidgetState> states) {
+      if (states.contains(WidgetState.error)) return c.negative;
+      if (states.contains(WidgetState.focused)) return c.primary;
+      return c.textSecondary;
+    }
+
+    // Keep a 2 dp keyboard focus indicator independent of the ink response.
+    ButtonStyle action(CntActionKind kind) =>
+        CntActionStyles._style(c, texts, kind);
+
+    final controls = _CntInteractiveTheme(c, texts);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       scaffoldBackgroundColor: c.canvas,
       canvasColor: c.canvas,
+      hoverColor: c.primary.withValues(alpha: .065),
+      focusColor: c.focus.withValues(alpha: c.highContrast ? .32 : .16),
+      highlightColor: c.primary.withValues(alpha: .1),
+      snackBarTheme: controls.snackBar,
+      tooltipTheme: controls.tooltip,
+      datePickerTheme: controls.calendar,
+      scrollbarTheme: controls.scrollbar,
+      checkboxTheme: controls.checkbox,
+      radioTheme: controls.radio,
+      switchTheme: controls.switches,
+      expansionTileTheme: ExpansionTileThemeData(
+        iconColor: c.primary,
+        collapsedIconColor: c.textSecondary,
+        textColor: c.textPrimary,
+        collapsedTextColor: c.textPrimary,
+        shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
+        collapsedShape: const RoundedRectangleBorder(
+          borderRadius: CntRadius.panels,
+        ),
+      ),
       dividerColor: c.borderSubtle,
       splashFactory: NoSplash.splashFactory,
       colorScheme: ColorScheme(
@@ -841,32 +896,36 @@ final class CntTheme {
         backgroundColor: c.chrome,
         foregroundColor: c.chromeText,
       ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        minVerticalPadding: 8,
+        horizontalTitleGap: 10,
+        minLeadingWidth: 24,
+        iconColor: c.textSecondary,
+        selectedColor: c.accent,
+        selectedTileColor: c.primarySoft,
+        titleTextStyle: texts.tableValue,
+        subtitleTextStyle: texts.label.copyWith(
+          fontFeatures: tabular,
+          height: 1.35,
+        ),
+        shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
+      ),
       popupMenuTheme: PopupMenuThemeData(
-        color: c.elevated,
+        elevation: 0,
+        position: PopupMenuPosition.under,
+        menuPadding: const EdgeInsets.symmetric(vertical: 5),
+        labelTextStyle: WidgetStatePropertyAll(texts.body),
+        color: c.card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: CntRadius.panels,
-          side: BorderSide(color: c.borderSubtle),
+          side: BorderSide(color: c.borderStrong),
         ),
         textStyle: texts.body,
       ),
-      iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          foregroundColor: c.textPrimary,
-          minimumSize: const Size(44, 44),
-          visualDensity: VisualDensity.standard,
-          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
-        ).copyWith(side: focusSide()),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: c.primary,
-          textStyle: texts.bodySemiBold,
-          minimumSize: const Size(44, 44),
-          visualDensity: VisualDensity.standard,
-          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
-        ).copyWith(side: focusSide()),
-      ),
+      iconButtonTheme: IconButtonThemeData(style: action(CntActionKind.icon)),
+      textButtonTheme: TextButtonThemeData(style: action(CntActionKind.text)),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.card,
         elevation: 0,
@@ -884,13 +943,6 @@ final class CntTheme {
         ),
         height: 64,
         labelTextStyle: WidgetStatePropertyAll(texts.labelSemiBold),
-      ),
-      checkboxTheme: CheckboxThemeData(
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(3)),
-        ),
-        side: BorderSide(color: c.textSecondary, width: 1.5),
-        checkColor: WidgetStatePropertyAll(c.primaryButtonFg),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -917,57 +969,49 @@ final class CntTheme {
         backgroundColor: c.card,
         shape: const RoundedRectangleBorder(borderRadius: CntRadius.sheets),
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: c.focus,
+        selectionColor: c.primary.withValues(
+          alpha: c.isDarkPalette ? .32 : .18,
+        ),
+        selectionHandleColor: c.primary,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.fieldWell,
+        hoverColor: c.primary.withValues(alpha: .035),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 12,
+          vertical: 14,
         ),
-        hintStyle: texts.label,
-        labelStyle: texts.label,
+        hintStyle: texts.body.copyWith(color: c.textSecondary),
+        labelStyle: texts.labelSemiBold,
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => texts.bodySemiBold.copyWith(color: fieldInk(states)),
+        ),
+        prefixStyle: texts.labelSemiBold,
+        suffixStyle: texts.labelSemiBold,
+        prefixIconColor: WidgetStateColor.resolveWith(fieldInk),
+        suffixIconColor: WidgetStateColor.resolveWith(fieldInk),
+        helperStyle: texts.label,
+        errorStyle: texts.label.copyWith(color: c.negative),
+        errorMaxLines: 4,
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        border: UnderlineInputBorder(
-          borderRadius: CntRadius.fields,
-          borderSide: BorderSide(color: c.textSecondary),
+        border: fieldBorder(c.borderStrong),
+        enabledBorder: fieldBorder(c.borderStrong),
+        disabledBorder: fieldBorder(
+          c.highContrast ? c.borderStrong : c.borderSubtle,
         ),
-        enabledBorder: UnderlineInputBorder(
-          borderRadius: CntRadius.fields,
-          borderSide: BorderSide(color: c.textSecondary),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: CntRadius.fields,
-          borderSide: BorderSide(color: c.focus, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: CntRadius.fields,
-          borderSide: BorderSide(color: c.negative, width: 2),
-        ),
+        focusedBorder: fieldBorder(c.focus, 2),
+        errorBorder: fieldBorder(c.negative, 1.5),
+        focusedErrorBorder: fieldBorder(c.negative, 2),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          elevation: 0,
-          backgroundColor: c.primaryButtonBg,
-          foregroundColor: c.primaryButtonFg,
-          minimumSize: const Size(44, 44),
-          visualDensity: VisualDensity.standard,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          textStyle: texts.bodySemiBold,
-          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
-        ).copyWith(side: focusSide(filled: true)),
+        style: action(CntActionKind.primary),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          foregroundColor: c.primary,
-          minimumSize: const Size(44, 44),
-          visualDensity: VisualDensity.standard,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          textStyle: texts.bodySemiBold,
-          shape: const RoundedRectangleBorder(borderRadius: CntRadius.controls),
-        ).copyWith(side: focusSide(outline: true)),
+        style: action(CntActionKind.secondary),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: c.primary,
@@ -980,29 +1024,17 @@ final class CntTheme {
         inactiveTrackColor: c.borderStrong,
         thumbColor: c.primary,
         overlayColor: c.primarySoft,
-        trackHeight: 3,
+        // RoundedRectSliderTrackShape adds 2 dp on the filled side.
+        // Keep both sides at the same weight, including discrete sliders.
+        trackShape: const RectangularSliderTrackShape(),
+        trackHeight: 2,
         thumbShape: const RoundSliderThumbShape(
-          enabledThumbRadius: 7,
-          elevation: 1,
-          pressedElevation: 2,
+          enabledThumbRadius: 6,
+          elevation: 0,
+          pressedElevation: 0,
         ),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
         tickMarkShape: SliderTickMarkShape.noTickMark,
-      ),
-      switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return c.primaryButtonFg;
-          return brightness == Brightness.dark ? c.textSecondary : c.surface;
-        }),
-        trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return c.primaryButtonBg;
-          return brightness == Brightness.dark ? c.elevated : c.borderStrong;
-        }),
-        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return Colors.transparent;
-          return c.borderStrong;
-        }),
-        trackOutlineWidth: const WidgetStatePropertyAll(1.2),
       ),
       dividerTheme: DividerThemeData(
         color: c.borderSubtle,

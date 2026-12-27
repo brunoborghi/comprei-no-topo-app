@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -10,8 +12,16 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/record_tr
 import 'package:comprei_no_topo_app/features/portfolio/domain/usecases/save_class_targets_usecase.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:injectable/injectable.dart';
+
+String portfolioDayInBrasilia(DateTime instant) => instant
+    .toUtc()
+    .subtract(const Duration(hours: 3))
+    .toIso8601String()
+    .substring(0, 10);
 
 @lazySingleton
 class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
@@ -44,6 +54,7 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       transformer: droppable(),
     );
     on<PortfolioResetRequested>(_onResetRequested, transformer: droppable());
+    on<PortfolioDailyRefreshRequested>(_onDailyRefresh);
     on<PortfolioReconcileRequested>(
       _onReconcileRequested,
       transformer: droppable(),
@@ -143,6 +154,9 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
               ? PortfolioLoadStatus.loading
               : PortfolioLoadStatus.refreshing,
           readInProgress: true,
+          // A new attempt is under way: the failure notice gives way to the
+          // loading state until this read answers.
+          readFailed: false,
           clearError: true,
         ),
       );
@@ -168,6 +182,14 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
             readInProgress: false,
             readFailed: true,
           );
+        }
+        if (firstResponse &&
+            event.isAuthenticated &&
+            event.ownerId != 'guest' &&
+            event.ownerId.trim().isNotEmpty &&
+            rawSnapshot.transactions.isNotEmpty &&
+            !isClosed) {
+          add(PortfolioDailyRefreshRequested(epoch));
         }
         firstResponse = false;
         final resolved =
@@ -277,7 +299,8 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       ..._benchmarkTickers,
     }.toList(growable: false);
 
-    final mergedQuotes = <String, LiveQuoteEntity>{...state.liveQuotes};
+    // A full pulse replaces the previous batch, including omitted symbols.
+    final mergedQuotes = <String, LiveQuoteEntity>{};
     var totalLiveCount = 0;
     DateTime? latestFetchedAt;
     var anySuccess = false;
@@ -306,29 +329,19 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
         state.status != PortfolioLoadStatus.refreshing) {
       return;
     }
-    if (anySuccess) {
-      final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
-      final summary = _valuationService.computeSummary(enriched);
-
-      emit(
-        state.copyWith(
-          status: PortfolioLoadStatus.ready,
-          snapshot: enriched,
-          summary: summary,
-          liveQuotes: mergedQuotes,
-          isLiveMarketConnected: totalLiveCount > 0,
-          lastQuotesUpdatedAt: latestFetchedAt,
-          clearError: true,
-        ),
-      );
-    } else {
-      emit(
-        state.copyWith(
-          status: PortfolioLoadStatus.ready,
-          isLiveMarketConnected: false,
-        ),
-      );
-    }
+    final enriched = _applyQuotesToSnapshot(state.snapshot, mergedQuotes);
+    emit(
+      state.copyWith(
+        status: PortfolioLoadStatus.ready,
+        snapshot: enriched,
+        summary: _valuationService.computeSummary(enriched),
+        liveQuotes: mergedQuotes,
+        isLiveMarketConnected: totalLiveCount > 0,
+        lastQuotesUpdatedAt: latestFetchedAt,
+        quotesSettled: true,
+        clearError: anySuccess,
+      ),
+    );
   }
 
   Future<void> _onTransactionRecorded(
@@ -752,10 +765,8 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
 
     final quotesResult = await _marketQuotesRepository.fetchQuotes(tickers);
     if (epoch != _sessionEpoch || emit.isDone) return;
-    var quotesLanded = false;
     quotesResult.fold(
       onSuccess: (batch) {
-        quotesLanded = batch.quotes.isNotEmpty;
         final merged = <String, LiveQuoteEntity>{
           ...state.liveQuotes,
           ...batch.quotes,
@@ -773,7 +784,6 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       onFailure: (_) {},
     );
 
-    var profileLanded = false;
     for (final ticker in tickers) {
       final profileResult = await _marketQuotesRepository.fetchAssetProfile(
         ticker,
@@ -781,7 +791,6 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
       if (epoch != _sessionEpoch || emit.isDone) return;
       profileResult.fold(
         onSuccess: (profile) {
-          profileLanded = true;
           final assets = [
             for (final asset in state.snapshot.assets)
               if (asset.ticker.trim().toUpperCase() == ticker)
@@ -817,12 +826,133 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     await _marketQuotesRepository.fetchCorporateEvents(tickers);
 
     if (epoch != _sessionEpoch || emit.isDone) return;
-    final remaining = {...state.hydratingTickers}
-      ..removeWhere(
-        (ticker) => tickers.contains(ticker) && (quotesLanded || profileLanded),
-      );
+    // The attempt is over either way: a ticker whose quote and profile both
+    // failed must not stay "syncing" forever. The reconcile below retries.
+    final remaining = {...state.hydratingTickers}..removeAll(tickers);
     emit(state.copyWith(hydratingTickers: remaining));
     add(const PortfolioReconcileRequested(silent: true));
+  }
+
+  final _dailyAttempts = <String, String>{};
+
+  bool _needsDailyRefresh(String today) {
+    final report = state.snapshot.managementReturns.daily;
+    // A report calculated today may still have missed yesterday's close.
+    var previous = DateTime.parse('${today}T00:00:00Z')
+        .subtract(const Duration(days: 1));
+    while (previous.weekday > DateTime.friday) {
+      previous = previous.subtract(const Duration(days: 1));
+    }
+    final last = report?.lastQuoteDate;
+    final stale =
+        last != null &&
+        last.compareTo(previous.toIso8601String().substring(0, 10)) < 0 &&
+        report?.months.lastOrNull?.estimates.containsKey('carried_price') ==
+            true;
+    return report == null ||
+        stale ||
+        report.through.compareTo(today) < 0 ||
+        report.months.lastOrNull?.available != true;
+  }
+
+  Future<void> _onDailyRefresh(
+    PortfolioDailyRefreshRequested event,
+    Emitter<PortfolioState> emit,
+  ) async {
+    final owner = state.ownerId;
+    final revision = _confirmedWriteRevision;
+    final today = portfolioDayInBrasilia(DateTime.now());
+    final original = state.snapshot;
+    bool current() =>
+        !emit.isDone &&
+        !isClosed &&
+        event.epoch == _sessionEpoch &&
+        state.ownerId == owner &&
+        state.isAuthenticated &&
+        owner != 'guest' &&
+        owner.trim().isNotEmpty &&
+        revision == _confirmedWriteRevision &&
+        state.status == PortfolioLoadStatus.ready &&
+        !state.readFailed &&
+        !state.readInProgress &&
+        !_activeOwners.contains(owner) &&
+        !_unresolvedOwners.contains(owner) &&
+        state.transactionStatus != PortfolioTransactionStatus.pending &&
+        state.transactionStatus != PortfolioTransactionStatus.uncertain &&
+        state.snapshot.revision == original.revision &&
+        state.snapshot.importEpoch == original.importEpoch &&
+        state.snapshot.restoreId == original.restoreId &&
+        state.snapshot.targetRevision == original.targetRevision &&
+        _needsDailyRefresh(today);
+
+    if (!current() ||
+        original.transactions.isEmpty ||
+        original.transactions.any((t) => t.ownerId != owner) ||
+        _dailyAttempts[owner] == today) {
+      return;
+    }
+    // Reserve before the first await, including failed attempts. Never store
+    // account identifiers or portfolio data in the device preferences.
+    _dailyAttempts[owner] = today;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'portfolio.dailyTwr.${sha256.convert(utf8.encode(owner))}';
+      if (prefs.getString(key) == today) return;
+      if (!current()) {
+        _dailyAttempts.remove(owner);
+        return;
+      }
+      if (!await prefs.setString(key, today) || !current()) return;
+      final result = await _portfolioRepository.reconcilePortfolio(
+        ownerId: owner,
+        isAuthenticated: true,
+      );
+      if (!current()) return;
+      final next = result.dataOrNull;
+      if (next == null ||
+          next.importEpoch != original.importEpoch ||
+          next.restoreId != original.restoreId ||
+          next.targetRevision < original.targetRevision ||
+          (next.revision ?? -1) < (original.revision ?? -1) ||
+          next.assets.any((a) => a.ownerId != owner) ||
+          next.customProducts.any((p) => p.ownerId != owner) ||
+          next.transactions.length != original.transactions.length ||
+          next.transactions.any((t) => t.ownerId != owner)) {
+        return;
+      }
+      final ids = original.transactions.map((t) => t.id).toSet();
+      if (next.transactions.any((t) => !ids.remove(t.id)) || ids.isNotEmpty) {
+        return;
+      }
+      final incoming = next.managementReturns.daily;
+      final previous = original.managementReturns.daily;
+      if (incoming == null ||
+          incoming.months.isEmpty ||
+          (previous != null &&
+              incoming.through.compareTo(previous.through) < 0)) {
+        return;
+      }
+      if (previous != null) {
+        final available = incoming.months
+            .where((m) => m.available)
+            .map((m) => m.month)
+            .toSet();
+        if (previous.months.any(
+          (m) => m.available && !available.contains(m.month),
+        )) {
+          return;
+        }
+      }
+      final enriched = _applyQuotesToSnapshot(next, state.liveQuotes);
+      emit(
+        state.copyWith(
+          snapshot: enriched,
+          summary: _valuationService.computeSummary(enriched),
+        ),
+      );
+    } on Exception {
+      // Background refresh is optional. Keep the successful read intact.
+    }
   }
 
   Future<void> _onReconcileRequested(
@@ -845,7 +975,14 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     );
 
     if (epoch != _sessionEpoch || emit.isDone) return;
-    if (revision != _confirmedWriteRevision) return;
+    if (revision != _confirmedWriteRevision) {
+      // A write landed meanwhile and this result is stale. Still release the
+      // refresh, or the rail stays lit and live quotes stop being requested.
+      if (state.status == PortfolioLoadStatus.refreshing) {
+        emit(state.copyWith(status: PortfolioLoadStatus.ready));
+      }
+      return;
+    }
     result.fold(
       onSuccess: (rawSnapshot) {
         final enriched = _applyQuotesToSnapshot(rawSnapshot, state.liveQuotes);
@@ -940,26 +1077,35 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
     PortfolioSnapshot rawSnapshot,
     Map<String, LiveQuoteEntity> quotes,
   ) {
-    if (quotes.isEmpty) {
-      return rawSnapshot.copyWith(
-        assets: _valuationService.recalculateWeights(rawSnapshot.assets),
-      );
-    }
-
     final quoteInputs = <String, QuoteUpdateInput>{
       for (final entry in quotes.entries)
-        if (entry.value.clock['operational'] == true)
+        if (entry.value.clock['operational'] == true ||
+            entry.value.source == 'brapi' ||
+            entry.value.source == 'yahoo')
           entry.key.toUpperCase(): QuoteUpdateInput(
             price: entry.value.price,
-            changePct: entry.value.changePct,
+            operational: entry.value.clock['operational'] == true,
+            changePct: switch (entry.value.clock['previousClose']) {
+              num previous when previous.isFinite && previous > 0 =>
+                entry.value.changePct,
+              _ => null,
+            },
             currency: entry.value.currency,
             label: 'Ao vivo (${entry.value.source})',
           ),
     };
 
-    final usdRate = quoteInputs['USDBRL=X']?.price;
+    final fx = quoteInputs['USDBRL=X'];
+    final usdRate = fx != null && fx.operational ? fx.price : null;
     final updatedAssets = _valuationService.applyLiveQuotes(
-      assets: rawSnapshot.assets,
+      // Never carry an old daily move from a stored position into a new pulse.
+      assets: [
+        for (final asset in rawSnapshot.assets)
+          if (asset.dailyChangePct != null || asset.priceChangePct != 0)
+            asset.copyWith(clearDailyChange: true, priceChangePct: 0)
+          else
+            asset,
+      ],
       quotes: quoteInputs,
       usdBrlRate: usdRate,
     );

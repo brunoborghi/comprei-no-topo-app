@@ -69,7 +69,9 @@ final class CustomProductModel {
     required String id,
   }) {
     final code = _clamp(_readString(map['code'], fallback: id), 24);
-    final rawRate = map['rateValue'] is num ? (map['rateValue'] as num).toDouble() : 0.0;
+    final rawRate = map['rateValue'] is num
+        ? (map['rateValue'] as num).toDouble()
+        : 0.0;
 
     return CustomProductModel(
       id: id,
@@ -77,9 +79,16 @@ final class CustomProductModel {
       code: code,
       name: _clamp(_readString(map['name'], fallback: code), 120),
       category: _clamp(_readString(map['category'], fallback: 'VGBL'), 48),
-      institution: _clamp(_readString(map['institution'], fallback: 'Instituição'), 80),
-      taxRegime: _clamp(_readString(map['taxRegime'], fallback: 'Regressiva'), 32),
-      curveType: YieldCurveType.fromContract(map['curveType'] as String?).contractValue,
+      institution: _clamp(
+        _readString(map['institution'], fallback: 'Instituição'),
+        80,
+      ),
+      taxRegime: _clamp(
+        _readString(map['taxRegime'], fallback: 'Regressiva'),
+        32,
+      ),
+      curveType: YieldCurveType.fromContract(map['curveType'] as String?)
+          .contractValue,
       rateValue: rawRate.clamp(0.0, 500.0),
       notes: _clamp(_readString(map['notes'], fallback: ''), 280),
       createdAt: _parseDate(map['createdAt']),
@@ -104,19 +113,19 @@ final class CustomProductModel {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'ownerId': ownerId,
-        'code': code,
-        'name': name,
-        'category': category,
-        'institution': institution,
-        'taxRegime': taxRegime,
-        'curveType': curveType,
-        'rateValue': rateValue,
-        'notes': notes,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'ownerId': ownerId,
+    'code': code,
+    'name': name,
+    'category': category,
+    'institution': institution,
+    'taxRegime': taxRegime,
+    'curveType': curveType,
+    'rateValue': rateValue,
+    'notes': notes,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   CustomProductEntity toEntity() {
     return CustomProductEntity(

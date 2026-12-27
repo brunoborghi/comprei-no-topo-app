@@ -45,12 +45,12 @@ final class AiMarketBriefingRequested extends AiAnalystEvent {
 
   @override
   List<Object?> get props => [
-        portfolioTickers,
-        allocationSummary,
-        headlines,
-        focus,
-        forceRefresh,
-      ];
+    portfolioTickers,
+    allocationSummary,
+    headlines,
+    focus,
+    forceRefresh,
+  ];
 }
 
 enum AiLoadStatus { idle, loading, ready, failure }
@@ -77,6 +77,7 @@ final class AiAnalystState extends Equatable {
     AiAssetAnalysisEntity? assetAnalysis,
     String? assetError,
     bool clearAssetError = false,
+    bool clearAssetAnalysis = false,
     AiLoadStatus? briefingStatus,
     AiMarketBriefingEntity? briefing,
     String? briefingError,
@@ -84,28 +85,27 @@ final class AiAnalystState extends Equatable {
   }) {
     return AiAnalystState(
       assetStatus: assetStatus ?? this.assetStatus,
-      assetAnalysis: assetStatus == AiLoadStatus.loading
+      assetAnalysis: clearAssetAnalysis
           ? null
           : assetAnalysis ?? this.assetAnalysis,
       assetError: clearAssetError ? null : (assetError ?? this.assetError),
       briefingStatus: briefingStatus ?? this.briefingStatus,
-      briefing: briefingStatus == AiLoadStatus.loading
+      briefing: briefing ?? this.briefing,
+      briefingError: clearBriefingError
           ? null
-          : briefing ?? this.briefing,
-      briefingError:
-          clearBriefingError ? null : (briefingError ?? this.briefingError),
+          : (briefingError ?? this.briefingError),
     );
   }
 
   @override
   List<Object?> get props => [
-        assetStatus,
-        assetAnalysis,
-        assetError,
-        briefingStatus,
-        briefing,
-        briefingError,
-      ];
+    assetStatus,
+    assetAnalysis,
+    assetError,
+    briefingStatus,
+    briefing,
+    briefingError,
+  ];
 }
 
 @injectable
@@ -122,15 +122,19 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
   }
 
   final AiImportExportRepository _repository;
+  String? _analysedTicker;
 
   Future<void> _onAssetAnalysisRequested(
     AiAssetAnalysisRequested event,
     Emitter<AiAnalystState> emit,
   ) async {
+    final ticker = event.asset.ticker.toUpperCase();
     emit(
       state.copyWith(
         assetStatus: AiLoadStatus.loading,
         clearAssetError: true,
+        // A refresh keeps the reading on screen; another asset starts clean.
+        clearAssetAnalysis: _analysedTicker != ticker,
       ),
     );
 
@@ -142,13 +146,16 @@ class AiAnalystBloc extends Bloc<AiAnalystEvent, AiAnalystState> {
 
     if (isClosed || emit.isDone) return;
     result.fold(
-      onSuccess: (analysis) => emit(
-        state.copyWith(
-          assetStatus: AiLoadStatus.ready,
-          assetAnalysis: analysis,
-          clearAssetError: true,
-        ),
-      ),
+      onSuccess: (analysis) {
+        _analysedTicker = ticker;
+        emit(
+          state.copyWith(
+            assetStatus: AiLoadStatus.ready,
+            assetAnalysis: analysis,
+            clearAssetError: true,
+          ),
+        );
+      },
       onFailure: (failure) => emit(
         state.copyWith(
           assetStatus: AiLoadStatus.failure,

@@ -16,6 +16,28 @@ void main() {
         portfolioTwrPct: value,
         cdiTwrPct: 0,
       );
+  test(
+    'Capital disponível não substitui saldo ausente e o consolidado prevalece',
+    () {
+      final report = {
+        'portfolio': {
+          'points': [
+            for (var i = 1; i <= 3; i++)
+              {
+                'input': {
+                  'month': '2026-0$i',
+                  'capital': i * 10,
+                  'balance': null,
+                },
+              },
+          ],
+        },
+      };
+      final points = OverviewHistory.balances([balance(3)], report, 2);
+      expect(points.map((p) => p.invested), [20, 0]);
+      expect(points.map((p) => p.wealth), [null, 300]);
+    },
+  );
   test('Histórico ausente não produz curva de demonstração', () {
     final h = OverviewHistory.select([], []);
     expect(h.wealth, isEmpty);
@@ -38,7 +60,8 @@ void main() {
       rate(2, 10),
       rate(3, 21),
     ], limit: 2);
-    expect(h.returns.last.personalPct, closeTo(10, 0.001));
+    expect(h.returns.first.personalPct, closeTo(10, 0.001));
+    expect(h.returns.last.personalPct, closeTo(21, 0.001));
     expect(h.returns.last.cdiPct, 0);
     expect(h.returns.last.ibovPct.isNaN, isTrue);
     expect(h.coverage(performance: true), contains('m2 – m3'));

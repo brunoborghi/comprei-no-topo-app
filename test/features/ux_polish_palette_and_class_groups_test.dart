@@ -209,7 +209,20 @@ void main() {
       );
 
       final sliderTheme = tester.widget<SliderTheme>(find.byType(SliderTheme));
-      expect(sliderTheme.data.trackHeight, 3);
+      expect(sliderTheme.data.trackHeight, 2);
+      expect(sliderTheme.data.trackShape, isA<RectangularSliderTrackShape>());
+      final thumb = sliderTheme.data.thumbShape! as RoundSliderThumbShape;
+      expect(thumb.enabledThumbRadius, 6);
+      expect(thumb.elevation, 0);
+      expect(
+        tester.getSize(find.byType(Slider)).height,
+        greaterThanOrEqualTo(44),
+      );
+      await tester.tapAt(
+        tester.getCenter(find.byType(Slider)) + const Offset(160, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(current, greaterThan(5));
       expect(sliderTheme.data.tickMarkShape, SliderTickMarkShape.noTickMark);
     });
 

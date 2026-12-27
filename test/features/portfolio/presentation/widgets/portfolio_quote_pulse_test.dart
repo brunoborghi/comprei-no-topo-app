@@ -59,12 +59,12 @@ void main() {
   final sampleSnapshot = PortfolioSnapshot(assets: [sampleAsset]);
 
   PortfolioBloc buildBloc() => PortfolioBloc(
-        portfolioRepo,
-        marketRepo,
-        valuationService,
-        RecordTransactionUseCase(portfolioRepo, valuationService, curveEngine),
-        SaveClassTargetsUseCase(portfolioRepo),
-      );
+    portfolioRepo,
+    marketRepo,
+    valuationService,
+    RecordTransactionUseCase(portfolioRepo, valuationService, curveEngine),
+    SaveClassTargetsUseCase(portfolioRepo),
+  );
 
   setUpAll(() {
     registerFallbackValue(const PortfolioLiveQuotesRequested());
@@ -81,7 +81,11 @@ void main() {
       return Success(
         MarketQuotesBatchEntity(
           quotes: {
-            'ITUB4': LiveQuoteEntity(clock:const {'operational':true},
+            'ITUB4': LiveQuoteEntity(
+              clock: {
+                'operational': true,
+                'previousClose': nextPrice / (1 + nextChange / 100),
+              },
               ticker: 'ITUB4',
               price: nextPrice,
               changePct: nextChange,
@@ -115,8 +119,95 @@ void main() {
     },
     verify: (bloc) {
       expect(fetchCount, 2);
-      expect(bloc.state.snapshot.assets.first.currentPrice, closeTo(42.5, 0.01));
-      expect(bloc.state.snapshot.assets.first.priceChangePct, closeTo(5.1, 0.01));
+      expect(
+        bloc.state.snapshot.assets.first.currentPrice,
+        closeTo(42.5, 0.01),
+      );
+      expect(
+        bloc.state.snapshot.assets.first.priceChangePct,
+        closeTo(5.1, 0.01),
+      );
+    },
+  );
+
+  blocTest<PortfolioBloc, PortfolioState>(
+    'Fechamento anterior alimenta ranking sem reavaliar saldo e sem reter ausentes',
+    build: buildBloc,
+    seed: () => PortfolioState(
+      status: PortfolioLoadStatus.ready,
+      snapshot: PortfolioSnapshot(
+        assets: [
+          sampleAsset.copyWith(dailyChangePct: -7, priceChangePct: -7),
+          sampleAsset.copyWith(
+            id: 'missing',
+            ticker: 'PETR4',
+            dailyChangePct: 8,
+            priceChangePct: 8,
+          ),
+          sampleAsset.copyWith(
+            id: 'no-base',
+            ticker: 'VALE3',
+            dailyChangePct: 9,
+            priceChangePct: 9,
+          ),
+        ],
+      ),
+      liveQuotes: {
+        'PETR4': LiveQuoteEntity(
+          ticker: 'PETR4',
+          price: 108,
+          currency: 'BRL',
+          source: 'yahoo',
+          updatedAt: now,
+          changePct: 8,
+          clock: const {'previousClose': 100},
+        ),
+      },
+      summary: valuationService.computeSummary(sampleSnapshot),
+    ),
+    act: (bloc) {
+      when(() => marketRepo.fetchQuotes(any())).thenAnswer(
+        (_) async => Success(
+          MarketQuotesBatchEntity(
+            quotes: {
+              'ITUB4': LiveQuoteEntity(
+                ticker: 'ITUB4',
+                price: 42,
+                currency: 'BRL',
+                source: 'yahoo',
+                updatedAt: now,
+                changePct: 5,
+                clock: const {
+                  'operational': false,
+                  'session': 'CLOSED',
+                  'previousClose': 40,
+                },
+              ),
+              'VALE3': LiveQuoteEntity(
+                ticker: 'VALE3',
+                price: 10,
+                currency: 'BRL',
+                source: 'yahoo',
+                updatedAt: now,
+                changePct: 25,
+                clock: const {'operational': false, 'previousClose': null},
+              ),
+            },
+            requestedCount: 3,
+            liveCount: 0,
+            fetchedAt: now,
+          ),
+        ),
+      );
+      bloc.add(const PortfolioLiveQuotesRequested());
+    },
+    verify: (bloc) {
+      expect(bloc.state.summary!.topGainers.single.ticker, 'ITUB4');
+      expect(bloc.state.summary!.topGainers.single.dailyChangePct, 5);
+      expect(bloc.state.summary!.topLosers, isEmpty);
+      expect(bloc.state.snapshot.assets.first.balanceBrl, 3000);
+      expect(bloc.state.snapshot.assets.last.dailyChangePct, isNull);
+      expect(bloc.state.liveQuotes.containsKey('PETR4'), isFalse);
     },
   );
 
@@ -131,7 +222,8 @@ void main() {
     when(() => bloc.close()).thenAnswer((_) async {});
     var quoteRequests = 0;
     when(() => bloc.add(any())).thenAnswer((invocation) {
-      if (invocation.positionalArguments.first is PortfolioLiveQuotesRequested) {
+      if (invocation.positionalArguments.first
+          is PortfolioLiveQuotesRequested) {
         quoteRequests += 1;
       }
     });

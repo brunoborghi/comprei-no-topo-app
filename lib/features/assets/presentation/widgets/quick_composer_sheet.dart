@@ -1,3 +1,10 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
+
+import 'composer_summary.dart';
+
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+
 import 'open_portfolio_position.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -8,6 +15,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -85,7 +93,7 @@ class QuickComposerSheet extends StatefulWidget {
             side: BorderSide(color: dialogContext.cnt.borderSubtle),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 780),
+            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 780),
             child: content,
           ),
         ),
@@ -113,8 +121,22 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
   late final bool _originAuthenticated;
   String? _attemptId;
   bool _pending = false;
+  bool _reviewing = false;
   bool _lostContext = false;
   String? _formError;
+  bool _showErrors = false;
+  late final _fieldFocus = {
+    for (final field in [
+      _tickerCtrl,
+      _qtyCtrl,
+      _unitPriceCtrl,
+      _institutionCtrl,
+      _rateCtrl,
+      _totalCtrl,
+      _feesCtrl,
+    ])
+      field: FocusNode(),
+  };
 
   late final TextEditingController _tickerCtrl;
   late final TextEditingController _nameCtrl;
@@ -158,18 +180,19 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
 
     _tickerCtrl = TextEditingController(text: widget.initialTicker ?? '');
     _nameCtrl = TextEditingController();
-    _qtyCtrl = TextEditingController(
-      text: _txType == TransactionType.venda ? '' : '10',
-    );
+    _qtyCtrl = TextEditingController();
     _unitPriceCtrl = TextEditingController();
     _totalCtrl = TextEditingController();
     _feesCtrl = TextEditingController(text: '0');
     _dateCtrl = TextEditingController(text: isoDate);
     _notesCtrl = TextEditingController();
-    _rateCtrl = TextEditingController(text: '6.5');
-    _institutionCtrl = TextEditingController(text: 'BTG Pactual');
+    _rateCtrl = TextEditingController();
+    _institutionCtrl = TextEditingController();
     final draft = portfolio.recoverableDraft;
     if (draft != null &&
+        draft.originOwnerId == _originOwner &&
+        draft.originAuthenticated == _originAuthenticated &&
+        widget.initialAssetClass == null &&
         widget.initialTicker == null &&
         widget.initialTxType == null) {
       _isCustomMode = draft.assetClass == AssetClass.previdenciaOutros;
@@ -189,9 +212,14 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           ? draft.customProductId
           : null;
       _newProductId = draft.newCustomProduct?.id;
-      if (draft.newCustomProduct != null) {
-        _customCategory = draft.newCustomProduct!.category;
-        _institutionCtrl.text = draft.newCustomProduct!.institution;
+      final product =
+          draft.newCustomProduct ??
+          portfolio.state.snapshot.customProducts
+              .where((p) => p.id == draft.customProductId)
+              .firstOrNull;
+      if (product != null) {
+        _customCategory = product.category;
+        _institutionCtrl.text = product.institution;
       }
       if (draft.yieldCurve != null) {
         _curveType = draft.yieldCurve!.curveType;
@@ -202,6 +230,9 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
 
   @override
   void dispose() {
+    for (final node in _fieldFocus.values) {
+      node.dispose();
+    }
     _tickerCtrl.dispose();
     _nameCtrl.dispose();
     _qtyCtrl.dispose();
@@ -226,10 +257,131 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     return result != null && result.isFinite ? result : null;
   }
 
+  void _cancel() {
+    final bloc = context.read<PortfolioBloc>();
+    if (_attemptId != null &&
+        bloc.state.transactionStatus != PortfolioTransactionStatus.uncertain &&
+        bloc.recoverableDraft?.attemptId == _attemptId) {
+      bloc.discardDraft(_originOwner);
+    }
+    Navigator.of(context).pop();
+  }
+
+  void _clearAmounts() {
+    _showErrors = false;
+    _qtyCtrl.clear();
+    _unitPriceCtrl.clear();
+    _totalCtrl.clear();
+    _feesCtrl.text = '0';
+    _notesCtrl.clear();
+    _formError = null;
+  }
+
+  void _resetProduct() {
+    _clearAmounts();
+    _tickerCtrl.clear();
+    _nameCtrl.clear();
+    _institutionCtrl.clear();
+    _rateCtrl.clear();
+    _selectedCustomProductId = null;
+    _newProductId = null;
+    _customCategory = 'VGBL';
+    _curveType = YieldCurveType.ipcaPlus;
+    _currency = CurrencyCode.brl;
+  }
+
+  String get _totalLabel {
+    final total = _number(_totalCtrl.text, money: true);
+    return total == null ? 'A informar' : CntFormat.brl(total);
+  }
+
+  Widget _summary() {
+    final usd = _currency == CurrencyCode.usd;
+    final fees = _feesCtrl.text.trim().isEmpty
+        ? 0.0
+        : _number(_feesCtrl.text, money: true);
+    String localized(String raw) {
+      final value = raw.trim();
+      if (_number(value) == null) return '';
+      return value.contains(',') ? value : value.replaceAll('.', ',');
+    }
+
+    final price = localized(_unitPriceCtrl.text);
+    return ComposerSummary(
+      ticker: _tickerCtrl.text.trim().toUpperCase(),
+      quantity: localized(_qtyCtrl.text),
+      unitPrice: price.isEmpty ? '' : '${usd ? 'US\$' : 'R\$'} $price',
+      fees: fees == null ? '' : CntFormat.brl(fees),
+      date: CntFormat.dateBr(_dateCtrl.text),
+      total: _totalLabel,
+      sale: _txType == TransactionType.venda,
+      usd: usd,
+    );
+  }
+
+  Widget _layout(BuildContext context, Widget form) {
+    if (_reviewing) return form;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!_isCustomMode &&
+            box.maxWidth >= 760 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: form),
+              const SizedBox(width: 20),
+              SizedBox(
+                width: 260,
+                child: SingleChildScrollView(
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _qtyCtrl,
+                      _tickerCtrl,
+                      _dateCtrl,
+                      _totalCtrl,
+                      _feesCtrl,
+                      _unitPriceCtrl,
+                    ]),
+                    builder: (_, _) => _summary(),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        final showTotal =
+            MediaQuery.viewInsetsOf(context).bottom > 0 && box.maxHeight >= 150;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: form),
+            if (showTotal) ...[
+              const Divider(),
+              ValueListenableBuilder(
+                valueListenable: _totalCtrl,
+                builder: (_, _, _) => Text(
+                  'Total bruto · $_totalLabel',
+                  style: context.cntText.tableValue,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   void _recalcTotal() {
     if (_isCustomMode) return;
     final qty = _number(_qtyCtrl.text) ?? 0;
     final price = _number(_unitPriceCtrl.text) ?? 0;
+    if (_currency == CurrencyCode.usd) {
+      _totalCtrl.clear();
+      return;
+    }
     final total = qty * price;
     _totalCtrl.text = total > 0 && total.isFinite
         ? total.toStringAsFixed(2).replaceAll('.', ',')
@@ -310,6 +462,7 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
             state.transactionStatus == PortfolioTransactionStatus.uncertain) {
           setState(() {
             _pending = false;
+            _reviewing = false;
             _formError = state.transactionError;
           });
         }
@@ -318,102 +471,102 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         canPop: !busy,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _txType == TransactionType.venda
-                                ? 'Registrar venda'
-                                : 'Lançamento Rápido',
-                            style: t.pageTitle,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _txType == TransactionType.venda
-                                ? 'Venda real: será registrada no extrato e alterará a carteira.'
-                                : 'Registre compras, vendas, proventos ou aportes customizados',
-                            style: t.label,
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      autofocus: true,
-                      tooltip: 'Cancelar',
-                      onPressed: busy
-                          ? null
-                          : () {
-                              context.read<PortfolioBloc>().discardDraft(
-                                _originOwner,
-                              );
-                              Navigator.of(context).pop();
-                            },
-                      icon: Icon(
-                        LucideIcons.x,
-                        size: 18,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                AbsorbPointer(
-                  absorbing: busy,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: _layout(
+            context,
+            SingleChildScrollView(
+              key: ValueKey(_reviewing),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      CntSegmentedTabs<bool>(
-                        selected: _isCustomMode,
-                        items: const [
-                          (id: false, label: 'Bolsa / Padrão'),
-                          (id: true, label: 'Outros / Previdência'),
-                        ],
-                        onChanged: (isCustom) {
-                          setState(() {
-                            _isCustomMode = isCustom;
-                            if (_isCustomMode) {
-                              _assetClass = AssetClass.previdenciaOutros;
-                              _txType = TransactionType.aporte;
-                            } else {
-                              _assetClass = AssetClass.acoesBr;
-                              _txType =
-                                  widget.initialTxType ??
-                                  TransactionType.compra;
-                            }
-                          });
-                        },
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _txType == TransactionType.venda
+                                  ? 'Registrar venda'
+                                  : 'Lançamento Rápido',
+                              style: t.pageTitle,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _txType == TransactionType.venda
+                                  ? 'O registro reduz a quantidade do ativo na sua carteira.'
+                                  : 'Registre compras, vendas, proventos ou aportes customizados',
+                              style: t.label,
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 16),
-                      if (!_isCustomMode) ...[
-                        _buildStandardFields(context, matchedAsset),
-                      ] else ...[
-                        _buildCustomProductFields(context, customProducts),
-                      ],
-                      const SizedBox(height: 12),
-                      _ComposerFieldPair(
+                      IconButton(
+                        autofocus: true,
+                        tooltip: 'Cancelar',
+                        onPressed: busy ? null : _cancel,
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: 18,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (_reviewing)
+                    _summary()
+                  else
+                    AbsorbPointer(
+                      absorbing: busy,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: CntFieldWell(
+                          CntUnderlineTabs<bool>.labels(
+                            selected: _isCustomMode,
+                            items: const [
+                              (id: false, label: 'Bolsa / Padrão'),
+                              (id: true, label: 'Outros / Previdência'),
+                            ],
+                            onChanged: (isCustom) {
+                              if (isCustom == _isCustomMode) return;
+                              setState(() {
+                                _resetProduct();
+                                _isCustomMode = isCustom;
+                                if (_isCustomMode) {
+                                  _assetClass = AssetClass.previdenciaOutros;
+                                  _txType = TransactionType.aporte;
+                                } else {
+                                  _assetClass = AssetClass.acoesBr;
+                                  _txType =
+                                      widget.initialTxType ??
+                                      TransactionType.compra;
+                                }
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          if (!_isCustomMode) ...[
+                            _buildStandardFields(context, matchedAsset),
+                          ] else ...[
+                            _buildCustomProductFields(context, customProducts),
+                          ],
+                          const SizedBox(height: 12),
+                          CntFieldPair(
+                            minFieldWidth: 158,
+                            first: CntFieldWell(
                               label: 'Data',
+                              padding: EdgeInsets.zero,
                               child: InkWell(
+                                borderRadius: CntRadius.fields,
                                 onTap: () async {
                                   final current =
                                       DateTime.tryParse(_dateCtrl.text) ??
                                       DateTime.now();
-                                  final picked = await showDatePicker(
+                                  final picked = await showCntCalendar(
                                     context: context,
-                                    helpText: 'Selecione a data do lançamento',
-                                    cancelText: 'Cancelar',
+                                    helpText: 'Lançamento',
                                     confirmText: 'Confirmar',
-                                    fieldLabelText: 'Data',
                                     initialDate: current,
                                     firstDate: DateTime(2000),
                                     lastDate: DateTime(2100),
@@ -426,7 +579,8 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
+                                    horizontal: 12,
+                                    vertical: 12,
                                   ),
                                   child: Row(
                                     mainAxisAlignment:
@@ -448,14 +602,20 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: CntFieldWell(
+                            second: CntFieldWell(
                               label: 'Taxas / Emolumentos',
                               prefixText: 'R\$',
+
+                              errorText: _showErrors
+                                  ? _validate(_feesCtrl)
+                                  : null,
                               child: TextField(
                                 controller: _feesCtrl,
+                                focusNode: _fieldFocus[_feesCtrl],
+                                textInputAction: TextInputAction.next,
+                                onChanged: (_) {
+                                  if (_showErrors) setState(() {});
+                                },
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
@@ -468,76 +628,88 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                               ),
                             ),
                           ),
+                          const SizedBox(height: 12),
+                          CntFieldWell(
+                            label: 'Observações',
+                            hint: 'Opcional',
+                            child: TextField(
+                              controller: _notesCtrl,
+                              maxLength: 280,
+                              style: t.body,
+                              decoration: CntFieldWell.innerDecoration(
+                                context,
+                                hintText: 'Corretora, tese do aporte, número da nota...',
+                              ).copyWith(counterText: ''),
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      CntFieldWell(
-                        label: 'Observações',
-                        hint: 'Opcional',
-                        child: TextField(
-                          controller: _notesCtrl,
-                          maxLength: 280,
-                          style: t.body,
-                          decoration: CntFieldWell.innerDecoration(
-                            context,
-                            hintText:
-                                'Corretora, tese do aporte, número da nota...',
-                          ).copyWith(counterText: ''),
-                        ),
+                    ),
+                  if (_formError != null || blocked) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        portfolioState.transactionError ??
+                            _formError ??
+                            'Atualize a carteira antes de registrar.',
+                        style: t.body.copyWith(color: c.textSecondary),
                       ),
-                    ],
-                  ),
-                ),
-                if (_formError != null || blocked) ...[
-                  const SizedBox(height: 8),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      portfolioState.transactionError ??
-                          _formError ??
-                          'Atualize a carteira antes de registrar.',
-                      style: t.body.copyWith(color: c.textSecondary),
+                    ),
+                  ],
+                  if (blocked)
+                    OutlinedButton(
+                      onPressed: busy || portfolioState.readInProgress
+                          ? null
+                          : () {
+                              context.read<PortfolioBloc>().add(
+                                PortfolioSubscriptionRequested(
+                                  ownerId: _originOwner,
+                                  isAuthenticated: _originAuthenticated,
+                                ),
+                              );
+                            },
+                      child: const Text('Atualizar extrato para conferência'),
+                    ),
+                  const SizedBox(height: 18),
+                  CntActionBar(
+                    leading: _reviewing
+                        ? TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => setState(() => _reviewing = false),
+                            child: const Text('Editar venda'),
+                          )
+                        : null,
+                    secondary: CntCancelButton(
+                      onPressed: busy ? null : _cancel,
+                    ),
+                    primary: FilledButton.icon(
+                      onPressed: busy || blocked
+                          ? null
+                          : (_txType == TransactionType.venda && !_reviewing
+                                ? _reviewSale
+                                : _submit),
+                      icon: Icon(
+                        busy
+                            ? LucideIcons.clock
+                            : _txType == TransactionType.venda && !_reviewing
+                            ? LucideIcons.arrowRight
+                            : LucideIcons.check,
+                      ),
+                      label: Text(
+                        busy
+                            ? 'Registrando…'
+                            : _txType == TransactionType.venda
+                            ? (_reviewing
+                                  ? 'Registrar venda no extrato'
+                                  : 'Revisar venda')
+                            : 'Registrar Lançamento',
+                      ),
                     ),
                   ),
                 ],
-                if (blocked)
-                  OutlinedButton(
-                    onPressed: busy || portfolioState.readInProgress
-                        ? null
-                        : () {
-                            context.read<PortfolioBloc>().add(
-                              PortfolioSubscriptionRequested(
-                                ownerId: _originOwner,
-                                isAuthenticated: _originAuthenticated,
-                              ),
-                            );
-                          },
-                    child: const Text('Atualizar extrato para conferência'),
-                  ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: busy || blocked ? null : _submit,
-                  icon: const Icon(LucideIcons.check, size: 16),
-                  label: Text(
-                    busy
-                        ? 'Registrando…'
-                        : _txType == TransactionType.venda
-                        ? 'Confirmar venda real'
-                        : 'Registrar Lançamento',
-                  ),
-                ),
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          context.read<PortfolioBloc>().discardDraft(
-                            _originOwner,
-                          );
-                          Navigator.of(context).pop();
-                        },
-                  child: const Text('Cancelar'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -597,7 +769,16 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     ),
                   ],
                 );
-                if (matchedAsset == null || !(matchedAsset.currentPrice > 0)) {
+                if (matchedAsset != null && !matchedAsset.canSuggestQuote) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      identity,
+                      Text('Informe o preço da operação.', style: t.micro),
+                    ],
+                  );
+                }
+                if (matchedAsset == null) {
                   return identity;
                 }
                 final quote = Wrap(
@@ -608,7 +789,12 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('Cotação ref.', style: t.micro),
+                        Text(
+                          matchedAsset.showPricingContext
+                              ? matchedAsset.pricingLabel
+                              : 'Cotação ref.',
+                          style: t.micro,
+                        ),
                         Text(
                           matchedAsset.currency == CurrencyCode.usd
                               ? AppFormatters.usd(matchedAsset.currentPrice)
@@ -680,8 +866,12 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         CntFieldWell(
           label: 'Ticker do ativo',
           hint: 'B3, EUA ou Cripto',
+
+          errorText: _showErrors ? _validate(_tickerCtrl) : null,
           child: TextField(
             controller: _tickerCtrl,
+            focusNode: _fieldFocus[_tickerCtrl],
+            textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.characters,
             style: t.bodySemiBold,
             decoration: CntFieldWell.innerDecoration(
@@ -689,7 +879,10 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
               hintText: 'Ex.: ITUB4, HGLG11, NVDA',
             ),
             onChanged: (value) {
-              setState(() {});
+              setState(() {
+                _nameCtrl.clear();
+                _clearAmounts();
+              });
               context.read<MarketSearchBloc>().add(
                 MarketSearchQueryChanged(value),
               );
@@ -698,7 +891,22 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         ),
         BlocBuilder<MarketSearchBloc, MarketSearchState>(
           builder: (context, searchState) {
-            if (searchState.results.isEmpty) return const SizedBox.shrink();
+            if (searchState.results.isEmpty) {
+              // The first answer of a search is on its way.
+              if (searchState.status != MarketSearchStatus.searching) {
+                return const SizedBox.shrink();
+              }
+              return const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: CntAreaSkeleton.custom(
+                  label: 'Buscando ativos',
+                  child: Column(
+                    spacing: 10,
+                    children: [CntBone(1, 28), CntBone(.7, 28)],
+                  ),
+                ),
+              );
+            }
             return Container(
               margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(
@@ -714,6 +922,23 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
                       haptic: CntHapticLevel.selection,
                       onTap: () {
                         setState(() {
+                          final assetClass = item.assetClass.trim().isNotEmpty
+                              ? AssetClass.fromContract(item.assetClass)
+                              : item.currency == 'USD'
+                              ? AssetClass.stocksEua
+                              : AssetClass.acoesBr;
+                          final currency =
+                              item.currency == 'USD' ||
+                                  assetClass == AssetClass.stocksEua
+                              ? CurrencyCode.usd
+                              : CurrencyCode.brl;
+                          if (typedTicker != item.displayTicker.toUpperCase() ||
+                              _currency != currency ||
+                              _assetClass != assetClass) {
+                            _clearAmounts();
+                          }
+                          _assetClass = assetClass;
+                          _currency = currency;
                           _tickerCtrl.text = item.displayTicker;
                           _nameCtrl.text = item.name;
                         });
@@ -757,169 +982,133 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           },
         ),
         const SizedBox(height: 12),
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Tipo',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<TransactionType>(
-                    value: _txType,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: TransactionType.values
-                        .map(
-                          (item) => DropdownMenuItem(
-                            value: item,
-                            child: Text(item.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() {
-                          if (v == TransactionType.venda && _txType != v) {
-                            _qtyCtrl.clear();
-                            _totalCtrl.clear();
-                          }
-                          _txType = v;
-                        });
-                      }
-                    },
-                  ),
-                ),
-              ),
+        CntFieldPair(
+          minFieldWidth: 150,
+          first: CntFieldWell(
+            label: 'Tipo',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<TransactionType>(
+              value: _txType,
+              items: TransactionType.values
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.label)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  setState(() {
+                    if (_txType != v) _clearAmounts();
+                    _txType = v;
+                  });
+                }
+              },
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Classe',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<AssetClass>(
-                    value: _assetClass,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: AssetClass.values
-                        .where((cls) => cls != AssetClass.previdenciaOutros)
-                        .map(
-                          (cls) => DropdownMenuItem(
-                            value: cls,
-                            child: Text(cls.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() {
-                          _assetClass = v;
-                          _currency = v == AssetClass.stocksEua
-                              ? CurrencyCode.usd
-                              : CurrencyCode.brl;
-                        });
-                      }
-                    },
-                  ),
-                ),
-              ),
+          ),
+          second: CntFieldWell(
+            label: 'Classe',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<AssetClass>(
+              value: _assetClass,
+              items: AssetClass.values
+                  .where((cls) => cls != AssetClass.previdenciaOutros)
+                  .map(
+                    (cls) =>
+                        DropdownMenuItem(value: cls, child: Text(cls.label)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  setState(() {
+                    if (_assetClass != v) _clearAmounts();
+                    _assetClass = v;
+                    _currency = v == AssetClass.stocksEua
+                        ? CurrencyCode.usd
+                        : CurrencyCode.brl;
+                  });
+                }
+              },
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Quantidade',
-                suffixText: 'un',
-                child: TextField(
-                  key: const Key('composer_quantity'),
-                  controller: _qtyCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: t.tableValue,
-                  decoration: CntFieldWell.innerDecoration(context),
-                  onChanged: (_) => setState(_recalcTotal),
-                ),
+        CntFieldPair(
+          minFieldWidth: 150,
+          first: CntFieldWell(
+            label: 'Quantidade',
+            suffixText: 'un',
+
+            errorText: _showErrors ? _validate(_qtyCtrl) : null,
+            child: TextField(
+              key: const Key('composer_quantity'),
+              controller: _qtyCtrl,
+              focusNode: _fieldFocus[_qtyCtrl],
+              textInputAction: TextInputAction.next,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              style: t.tableValue,
+              decoration: CntFieldWell.innerDecoration(context),
+              onChanged: (_) => setState(_recalcTotal),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Preço unitário',
-                prefixText: currencyPrefix,
-                child: TextField(
-                  key: const Key('composer_unit_price'),
-                  controller: _unitPriceCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: t.tableValue,
-                  decoration: CntFieldWell.innerDecoration(
-                    context,
-                    hintText: '0,00',
-                  ),
-                  onChanged: (_) => _recalcTotal(),
-                ),
+          ),
+          second: CntFieldWell(
+            label: 'Preço unitário',
+            prefixText: currencyPrefix,
+
+            errorText: _showErrors ? _validate(_unitPriceCtrl) : null,
+            child: TextField(
+              key: const Key('composer_unit_price'),
+              controller: _unitPriceCtrl,
+              focusNode: _fieldFocus[_unitPriceCtrl],
+              textInputAction: TextInputAction.next,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              style: t.tableValue,
+              decoration: CntFieldWell.innerDecoration(
+                context,
+                hintText: '0,00',
+              ),
+              onChanged: (_) {
+                _recalcTotal();
+                if (_showErrors) setState(() {});
+              },
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 8),
-        // Tactile quick-quantity chips
         Wrap(
           spacing: 6,
-          runSpacing: 6,
+          runSpacing: 4,
           children: [
             for (final qty in const [10, 25, 50, 100])
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.selection,
+              CntFilterChip(
+                label: '$qty un',
+                selected: _number(_qtyCtrl.text) == qty,
                 onTap: () {
                   setState(() {
                     _qtyCtrl.text = '$qty';
                     _recalcTotal();
                   });
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _number(_qtyCtrl.text) == qty
-                        ? c.primarySoft
-                        : c.elevated.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _number(_qtyCtrl.text) == qty
-                          ? c.primary.withValues(alpha: 0.45)
-                          : c.borderSubtle,
-                    ),
-                  ),
-                  child: Text(
-                    '$qty un',
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: _number(_qtyCtrl.text) == qty
-                          ? c.primary
-                          : c.textSecondary,
-                    ),
-                  ),
-                ),
               ),
           ],
         ),
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Total da operação (BRL)',
+          errorText: _showErrors ? _validate(_totalCtrl) : null,
           prefixText: 'R\$',
           child: TextField(
             controller: _totalCtrl,
+            focusNode: _fieldFocus[_totalCtrl],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_showErrors) setState(() {});
+            },
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: t.bodySemiBold,
             decoration: CntFieldWell.innerDecoration(
@@ -928,6 +1117,14 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
             ),
           ),
         ),
+        if (_currency == CurrencyCode.usd)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Informe o total em reais da nota da corretora.',
+              style: t.label,
+            ),
+          ),
       ],
     );
   }
@@ -936,7 +1133,6 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
     BuildContext context,
     List<CustomProductEntity> products,
   ) {
-    final c = context.cnt;
     final t = context.cntText;
 
     return Column(
@@ -946,100 +1142,117 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           CntFieldWell(
             label: 'Produto cadastrado',
             hint: 'Ou crie um novo abaixo',
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String?>(
-                value: products.any((p) => p.id == _selectedCustomProductId)
-                    ? _selectedCustomProductId
-                    : null,
-                isExpanded: true,
-                dropdownColor: c.elevated,
-                style: t.body,
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('+ Novo produto customizado'),
-                  ),
-                  for (final p in products)
-                    DropdownMenuItem<String?>(
-                      value: p.id,
-                      child: Text(
-                        '${p.code} — ${p.name}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+            padding: EdgeInsets.zero,
+            child: CntDropdown<String?>(
+              value: products.any((p) => p.id == _selectedCustomProductId)
+                  ? _selectedCustomProductId
+                  : null,
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('+ Novo produto customizado'),
+                ),
+                for (final p in products)
+                  DropdownMenuItem<String?>(
+                    value: p.id,
+                    child: Text(
+                      '${p.code} — ${p.name}',
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
-                onChanged: (id) {
-                  CntHaptics.selection();
-                  setState(() {
-                    _selectedCustomProductId = id;
-                    if (id != null) {
-                      final match = products.firstWhere((p) => p.id == id);
-                      _tickerCtrl.text = match.code;
-                      _nameCtrl.text = match.name;
-                      _customCategory = match.category;
-                      _institutionCtrl.text = match.institution;
-                      _curveType = match.curveType;
-                      _rateCtrl.text = match.rateValue.toString();
-                    }
-                  });
-                },
-              ),
+                  ),
+              ],
+              onChanged: (id) {
+                CntHaptics.selection();
+                setState(() {
+                  if (_selectedCustomProductId == id) return;
+                  _resetProduct();
+                  _selectedCustomProductId = id;
+                  if (id != null) {
+                    final match = products.firstWhere((p) => p.id == id);
+                    _tickerCtrl.text = match.code;
+                    _nameCtrl.text = match.name;
+                    _customCategory = match.category;
+                    _institutionCtrl.text = match.institution;
+                    _curveType = match.curveType;
+                    _rateCtrl.text = match.rateValue.toString();
+                  }
+                });
+              },
             ),
           ),
           const SizedBox(height: 12),
         ],
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Código',
-                child: TextField(
-                  controller: _tickerCtrl,
-                  textCapitalization: TextCapitalization.characters,
-                  style: t.bodySemiBold,
-                  decoration: CntFieldWell.innerDecoration(
-                    context,
-                    hintText: 'VGBL-IPCA',
-                  ),
-                ),
+        CntFieldPair(
+          first: CntFieldWell(
+            label: 'Código',
+            readOnly: _selectedCustomProductId != null,
+            errorText: _showErrors ? _validate(_tickerCtrl) : null,
+            child: TextField(
+              readOnly: _selectedCustomProductId != null,
+              controller: _tickerCtrl,
+              focusNode: _fieldFocus[_tickerCtrl],
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                if (_showErrors) setState(() {});
+              },
+              textCapitalization: TextCapitalization.characters,
+              style: t.bodySemiBold,
+              decoration: CntFieldWell.innerDecoration(
+                context,
+                hintText: 'VGBL-IPCA',
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Categoria',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _customCategory,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: const [
-                      DropdownMenuItem(value: 'VGBL', child: Text('VGBL')),
-                      DropdownMenuItem(value: 'PGBL', child: Text('PGBL')),
-                      DropdownMenuItem(
-                        value: 'Renda Fixa Customizada',
-                        child: Text('Renda Fixa Custom.'),
-                      ),
-                      DropdownMenuItem(value: 'Fundo', child: Text('Fundo')),
-                      DropdownMenuItem(value: 'Outro', child: Text('Outro')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() => _customCategory = v);
-                      }
-                    },
-                  ),
+          ),
+          second: CntFieldWell(
+            label: 'Categoria',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<String>(
+              value: _customCategory,
+              items: const [
+                DropdownMenuItem(value: 'VGBL', child: Text('VGBL')),
+                DropdownMenuItem(value: 'PGBL', child: Text('PGBL')),
+                DropdownMenuItem(
+                  value: 'Renda Fixa Customizada',
+                  child: Text('Renda Fixa Custom.'),
                 ),
-              ),
+                DropdownMenuItem(value: 'Fundo', child: Text('Fundo')),
+                DropdownMenuItem(value: 'Outro', child: Text('Outro')),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  setState(() => _customCategory = v);
+                }
+              },
             ),
-          ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        CntFieldWell(
+          label: 'Instituição',
+          readOnly: _selectedCustomProductId != null,
+          errorText: _showErrors ? _validate(_institutionCtrl) : null,
+          child: TextField(
+            key: const Key('composer_institution'),
+            controller: _institutionCtrl,
+            focusNode: _fieldFocus[_institutionCtrl],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_showErrors) setState(() {});
+            },
+            readOnly: _selectedCustomProductId != null,
+            decoration: CntFieldWell.innerDecoration(
+              context,
+              hintText: 'Nome da instituição',
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Nome do produto',
+          readOnly: _selectedCustomProductId != null,
           child: TextField(
+            readOnly: _selectedCustomProductId != null,
             controller: _nameCtrl,
             style: t.body,
             decoration: CntFieldWell.innerDecoration(
@@ -1049,60 +1262,65 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        _ComposerFieldPair(
-          children: [
-            Expanded(
-              child: CntFieldWell(
-                label: 'Curva anualizada *',
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<YieldCurveType>(
-                    value: _curveType,
-                    isExpanded: true,
-                    dropdownColor: c.elevated,
-                    style: t.body,
-                    items: YieldCurveType.values
-                        .map(
-                          (ct) => DropdownMenuItem(
-                            value: ct,
-                            child: Text(ct.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) {
-                        CntHaptics.selection();
-                        setState(() => _curveType = v);
-                      }
-                    },
-                  ),
-                ),
-              ),
+        CntFieldPair(
+          first: CntFieldWell(
+            label: 'Curva anualizada *',
+            padding: EdgeInsets.zero,
+            child: CntDropdown<YieldCurveType>(
+              value: _curveType,
+              items: YieldCurveType.values
+                  .map(
+                    (ct) => DropdownMenuItem(value: ct, child: Text(ct.label)),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  CntHaptics.selection();
+                  if (_curveType != v) {
+                    setState(() {
+                      _curveType = v;
+                      _rateCtrl.clear();
+                    });
+                  }
+                }
+              },
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: CntFieldWell(
-                label: 'Taxa *',
-                suffixText: _curveType == YieldCurveType.pctCdi
-                    ? '% CDI'
-                    : '% a.a.',
-                child: TextField(
-                  controller: _rateCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  style: t.tableValue,
-                  decoration: CntFieldWell.innerDecoration(context),
-                ),
+          ),
+          second: CntFieldWell(
+            label: 'Taxa *',
+            suffixText: _curveType == YieldCurveType.pctCdi
+                ? '% CDI'
+                : '% a.a.',
+
+            errorText: _showErrors ? _validate(_rateCtrl) : null,
+            child: TextField(
+              controller: _rateCtrl,
+              focusNode: _fieldFocus[_rateCtrl],
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                if (_showErrors) setState(() {});
+              },
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              style: t.tableValue,
+              decoration: CntFieldWell.innerDecoration(context),
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
         CntFieldWell(
           label: 'Valor do aporte *',
           prefixText: 'R\$',
+
+          errorText: _showErrors ? _validate(_totalCtrl) : null,
           child: TextField(
             controller: _totalCtrl,
+            focusNode: _fieldFocus[_totalCtrl],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_showErrors) setState(() {});
+            },
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             style: t.bodySemiBold,
             decoration: CntFieldWell.innerDecoration(
@@ -1112,52 +1330,76 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        // Tactile quick-amount chips
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final amt in const [500, 1000, 2500, 5000])
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.selection,
-                onTap: () {
-                  setState(() => _totalCtrl.text = amt.toStringAsFixed(2));
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _totalCtrl.text.trim() == amt.toStringAsFixed(2)
-                        ? c.primarySoft
-                        : c.elevated.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _totalCtrl.text.trim() == amt.toStringAsFixed(2)
-                          ? c.primary.withValues(alpha: 0.45)
-                          : c.borderSubtle,
-                    ),
-                  ),
-                  child: Text(
-                    'R\$ ${amt >= 1000 ? '${(amt ~/ 1000)}.${(amt % 1000).toString().padLeft(3, '0')}' : '$amt'}',
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: _totalCtrl.text.trim() == amt.toStringAsFixed(2)
-                          ? c.primary
-                          : c.textSecondary,
-                    ),
-                  ),
+        ValueListenableBuilder(
+          valueListenable: _totalCtrl,
+          builder: (context, value, _) => Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final amt in const [500, 1000, 2500, 5000])
+                CntFilterChip(
+                  label:
+                      'R\$ ${CntFormat.decimal(amt.toDouble(), decimals: 0)}',
+                  selected: _number(value.text, money: true) == amt,
+                  onTap: () {
+                    setState(() => _totalCtrl.text = amt.toStringAsFixed(2));
+                  },
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );
   }
 
-  void _submit() {
+  String? _validate(TextEditingController field) {
+    final value = field.text.trim();
+    if (field == _tickerCtrl && value.isEmpty) {
+      return _isCustomMode
+          ? 'Informe o código do produto.'
+          : 'Informe o ticker do ativo.';
+    }
+    if (!_isCustomMode && (field == _qtyCtrl || field == _unitPriceCtrl)) {
+      final trading =
+          _txType == TransactionType.venda || _txType == TransactionType.compra;
+      final number = _number(value);
+      if (trading && (number == null || number <= 0)) {
+        return field == _qtyCtrl
+            ? 'Informe uma quantidade maior que zero.'
+            : 'Informe um preço unitário maior que zero.';
+      }
+      if (field.text.isNotEmpty && number == null) {
+        return field == _qtyCtrl
+            ? 'Confira a quantidade.'
+            : 'Confira o preço unitário.';
+      }
+    }
+    if (field == _totalCtrl && (_number(value, money: true) ?? 0) <= 0) {
+      return 'Informe um total maior que zero. Exemplo: 1.250,50.';
+    }
+    if (field == _feesCtrl &&
+        value.isNotEmpty &&
+        _number(value, money: true) == null) {
+      return 'Confira as taxas. Use zero se não houver cobrança.';
+    }
+    if (_isCustomMode) {
+      if (field == _institutionCtrl &&
+          _selectedCustomProductId == null &&
+          value.isEmpty) {
+        return 'Informe a instituição do produto.';
+      }
+      if (field == _rateCtrl && _number(value) == null) {
+        return 'Informe uma taxa válida para o produto.';
+      }
+    }
+    return null;
+  }
+
+  void _reviewSale() {
+    if (!_reviewing) _submit(reviewOnly: true);
+  }
+
+  void _submit({bool reviewOnly = false}) {
     final bloc = context.read<PortfolioBloc>();
     if (_pending ||
         bloc.state.ownerId != _originOwner ||
@@ -1176,36 +1418,26 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
         ? 0.0
         : _number(_feesCtrl.text, money: true);
     final rate = _number(_rateCtrl.text) ?? double.nan;
-    final trading =
-        !_isCustomMode &&
-        (_txType == TransactionType.venda || _txType == TransactionType.compra);
-    String? error;
-    if (ticker.isEmpty) {
-      error = _isCustomMode
-          ? 'Informe o código do produto.'
-          : 'Informe o ticker do ativo.';
-    } else if (trading && qty <= 0) {
-      error = 'Informe uma quantidade maior que zero.';
-    } else if (trading && unitPrice <= 0) {
-      error = 'Informe um preço unitário maior que zero.';
-    } else if (!_isCustomMode &&
-        ((_qtyCtrl.text.isNotEmpty && _number(_qtyCtrl.text) == null) ||
-            (_unitPriceCtrl.text.isNotEmpty &&
-                _number(_unitPriceCtrl.text) == null))) {
-      error = 'Confira a quantidade e o preço unitário.';
-    } else if (total <= 0) {
-      error = 'Informe um total maior que zero. Exemplo: 1.250,50.';
-    } else if (fees == null) {
-      error = 'Confira as taxas. Use zero se não houver cobrança.';
-    } else if (_isCustomMode && !rate.isFinite) {
-      error = 'Informe uma taxa válida para o produto.';
-    }
-    if (error != null) {
+    final invalid = _fieldFocus.keys
+        .where((field) => _validate(field) != null)
+        .firstOrNull;
+    if (invalid != null) {
       CntHaptics.heavy();
-      setState(() => _formError = error);
+      setState(() {
+        _showErrors = true;
+        _formError = null;
+      });
+      focusInvalidField(_fieldFocus[invalid]!);
       return;
     }
-
+    if (reviewOnly) {
+      FocusScope.of(context).unfocus();
+      setState(() {
+        _formError = null;
+        _reviewing = true;
+      });
+      return;
+    }
     CntHaptics.medium();
 
     YieldCurveConfig? yieldCurve;
@@ -1283,30 +1515,4 @@ class _QuickComposerSheetState extends State<QuickComposerSheet> {
       ),
     );
   }
-}
-
-/// Stack the two editorial field wells when a row would compress inputs or
-/// truncate dates. Preserve the same field instances and tab order.
-class _ComposerFieldPair extends StatelessWidget {
-  const _ComposerFieldPair({required this.children});
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      if (constraints.maxWidth >= 420 &&
-          MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final child in children)
-            if (child is Expanded) child.child else const SizedBox(height: 12),
-        ],
-      );
-    },
-  );
 }

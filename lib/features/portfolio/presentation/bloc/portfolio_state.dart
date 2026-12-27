@@ -35,6 +35,7 @@ final class PortfolioState extends Equatable {
     this.targetsError,
     this.readFailed = false,
     this.readInProgress = false,
+    this.quotesSettled = false,
   });
 
   final PortfolioLoadStatus status;
@@ -58,6 +59,10 @@ final class PortfolioState extends Equatable {
   final String? targetsError;
   final bool readFailed;
   final bool readInProgress;
+
+  /// The first round of quotes for this owner has answered, well or not.
+  /// Until then, a missing daily change means "not known yet", not "none".
+  final bool quotesSettled;
 
   bool get canUndo => undoSnapshot != null && undoTransactionId != null;
 
@@ -88,6 +93,7 @@ final class PortfolioState extends Equatable {
     String? targetsError,
     bool? readFailed,
     bool? readInProgress,
+    bool? quotesSettled,
   }) {
     return PortfolioState(
       status: status ?? this.status,
@@ -120,6 +126,7 @@ final class PortfolioState extends Equatable {
       targetsError: savingTargets == null ? this.targetsError : targetsError,
       readFailed: readFailed ?? this.readFailed,
       readInProgress: readInProgress ?? this.readInProgress,
+      quotesSettled: quotesSettled ?? this.quotesSettled,
     );
   }
 
@@ -146,5 +153,6 @@ final class PortfolioState extends Equatable {
     targetsError,
     readFailed,
     readInProgress,
+    quotesSettled,
   ];
 }

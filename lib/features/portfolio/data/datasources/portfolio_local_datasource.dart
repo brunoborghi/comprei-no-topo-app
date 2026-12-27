@@ -69,8 +69,8 @@ class PortfolioLocalDataSourceImpl implements PortfolioLocalDataSource {
       if (rawTargets != null) {
         for (final entry in rawTargets.entries) {
           if (entry.value is num) {
-            targets[AssetClass.fromContract(entry.key)] =
-                (entry.value as num).toDouble();
+            targets[AssetClass.fromContract(entry.key)] = (entry.value as num)
+                .toDouble();
           }
         }
       }

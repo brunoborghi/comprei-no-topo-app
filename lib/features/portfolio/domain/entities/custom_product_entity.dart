@@ -34,17 +34,17 @@ final class CustomProductEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        ownerId,
-        code,
-        name,
-        category,
-        institution,
-        taxRegime,
-        curveType,
-        rateValue,
-        notes,
-        createdAt,
-        updatedAt,
-      ];
+    id,
+    ownerId,
+    code,
+    name,
+    category,
+    institution,
+    taxRegime,
+    curveType,
+    rateValue,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
 }

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/app/auth_profile_sync.dart';
 import 'package:comprei_no_topo_app/app/router/app_router.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -129,12 +130,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               if (error == null || error.isEmpty) return;
               _scaffoldMessengerKey.currentState
                 ?..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(error),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                ..showSnackBar(cntSnackBar(error, type: CntNoticeType.error));
               context.read<AuthBloc>().add(const AuthErrorDismissed());
             },
           ),
@@ -168,13 +164,13 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               _scaffoldMessengerKey.currentState
                 ?..hideCurrentSnackBar()
                 ..showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      state.readFailed
-                          ? 'Lançamento confirmado. Atualize a carteira para conferir os saldos.'
-                          : 'Lançamento registrado com sucesso.',
-                    ),
-                    behavior: SnackBarBehavior.floating,
+                  cntSnackBar(
+                    state.readFailed
+                        ? 'Lançamento confirmado. Atualize a carteira para conferir os saldos.'
+                        : 'Lançamento registrado com sucesso.',
+                    type: state.readFailed
+                        ? CntNoticeType.warning
+                        : CntNoticeType.success,
                     action: txId == null
                         ? null
                         : SnackBarAction(
@@ -205,9 +201,11 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               _scaffoldMessengerKey.currentState
                 ?..hideCurrentSnackBar()
                 ..showSnackBar(
-                  SnackBar(
-                    content: Text(message),
-                    behavior: SnackBarBehavior.floating,
+                  cntSnackBar(
+                    message,
+                    type: state.errorMessage == null
+                        ? CntNoticeType.info
+                        : CntNoticeType.error,
                   ),
                 );
               context.read<PortfolioBloc>().add(
@@ -222,6 +220,9 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
               builder: (context, a11y) {
                 return MaterialApp.router(
                   title: 'Comprei no Topo',
+                  locale: const Locale('pt', 'BR'),
+                  supportedLocales: const [Locale('pt', 'BR')],
+                  localizationsDelegates: GlobalMaterialLocalizations.delegates,
                   debugShowCheckedModeBanner: false,
                   scaffoldMessengerKey: _scaffoldMessengerKey,
                   theme: CntTheme.light(highContrast: a11y.highContrast),
@@ -247,6 +248,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                     final themed = Theme(
                       data: CntTheme.withDensity(
                         baseTheme,
+                        viewportWidth: media.size.width,
                         compact: a11y.density == AppDensityPreference.compacta,
                       ),
                       child: child ?? const SizedBox.shrink(),

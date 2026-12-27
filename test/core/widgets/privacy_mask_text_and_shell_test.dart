@@ -190,6 +190,30 @@ void main() {
       },
     );
 
+    testWidgets('Menu lateral cabe durante a expansão de tablet para desktop', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1100, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Widget shell() => wrapWithProviders(
+        AppShell(
+          currentIndex: 0,
+          onSelectDestination: (_) {},
+          body: const SizedBox.shrink(),
+        ),
+        size: tester.view.physicalSize,
+      );
+      await tester.pumpWidget(shell());
+      expect(find.text('Comprei no Topo'), findsNothing);
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpWidget(shell());
+      await tester.pump(const Duration(milliseconds: 12));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Comprei no Topo'), findsOneWidget);
+    });
+
     testWidgets(
       'Desktop 1440x900 renders expanded CntDesktopSidebar (252px) with 3 semantic groups and 9 sections',
       (tester) async {

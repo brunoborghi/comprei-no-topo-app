@@ -85,6 +85,8 @@ void main() {
     );
     await tester.pump();
 
+    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.pumpAndSettle();
     expect(find.textContaining('31,3%'), findsWidgets);
     expect(find.textContaining('31.3%'), findsNothing);
     expect(CntFormat.dateBr('2026-03-09'), '09/03/2026');

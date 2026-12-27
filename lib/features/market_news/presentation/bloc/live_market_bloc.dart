@@ -292,6 +292,7 @@ final class LiveMarketState extends Equatable {
     CntTvIndicatorFlags? indicators,
     CandleSeriesEntity? series,
     Map<String, LiveQuoteEntity>? indexQuotes,
+    bool clearSeries = false,
     bool? indicesLoading,
     bool? indicesFailed,
     List<String>? macroStripSymbols,
@@ -310,7 +311,7 @@ final class LiveMarketState extends Equatable {
       timeframe: timeframe ?? this.timeframe,
       chartStyle: chartStyle ?? this.chartStyle,
       indicators: indicators ?? this.indicators,
-      series: series ?? this.series,
+      series: clearSeries ? null : (series ?? this.series),
       indexQuotes: indexQuotes ?? this.indexQuotes,
       indicesLoading: indicesLoading ?? this.indicesLoading,
       indicesFailed: indicesFailed ?? this.indicesFailed,
@@ -399,7 +400,13 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
     LiveMarketStarted event,
     Emitter<LiveMarketState> emit,
   ) async {
-    emit(state.copyWith(macroStripSymbols: MacroStripStore.read(_prefs)));
+    emit(
+      state.copyWith(
+        indicesLoading: true,
+        indicesFailed: false,
+        macroStripSymbols: MacroStripStore.read(_prefs),
+      ),
+    );
     add(const LiveMarketIndicesRequested());
     add(LiveMarketSymbolRequested(symbol: event.initialSymbol));
   }
@@ -412,8 +419,24 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
         ? MacroStripStore.defaultSymbols
         : event.symbols;
     await MacroStripStore.write(_prefs, symbols);
-    emit(state.copyWith(macroStripSymbols: symbols));
+    emit(
+      state.copyWith(
+        indicesLoading: true,
+        indicesFailed: false,
+        macroStripSymbols: symbols,
+      ),
+    );
     add(const LiveMarketIndicesRequested());
+  }
+
+  // Five-day intraday bars cover indices with no daily archive.
+  Future<CandleSeriesEntity?> brazilSeries(String symbol) async {
+    final result = await _liveMarketRepository.fetchCandles(
+      symbol: symbol,
+      range: CntTvTimeframe.d5.range,
+      interval: CntTvTimeframe.d5.interval,
+    );
+    return result.dataOrNull;
   }
 
   Future<void> _onIndicesRequested(
@@ -445,6 +468,8 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
         status: LiveMarketStatus.loading,
         symbol: targetSymbol,
         timeframe: targetTf,
+        // Candles of another asset must not sit under the new ticker.
+        clearSeries: targetSymbol != state.symbol,
         clearHoveredBar: true,
         clearPendingTrend: true,
         clearError: true,

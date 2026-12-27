@@ -1,9 +1,19 @@
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/allocation_goals_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_targets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 
 import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../domain/services/management_volatility.dart';
 
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -36,6 +46,132 @@ enum _StressScenario {
   const _StressScenario(this.label, this.equityShock);
   final String label;
   final double equityShock;
+}
+
+const _riskTabs = [
+  (id: _Tab.risk, label: 'Risco', count: null),
+  (id: _Tab.targets, label: 'Metas', count: null),
+  (id: _Tab.notes, label: 'Notas por ativo', count: null),
+  (id: _Tab.stress, label: 'Simulações', count: null),
+];
+
+class RiskKpiStrip extends StatelessWidget {
+  const RiskKpiStrip({super.key, this.summary, this.estimate});
+  final ManagementVolatility? estimate;
+  final RiskMetricsSummary? summary;
+  @override
+  Widget build(BuildContext context) {
+    final summary = this.summary;
+    final fallback = summary?.weightedVolatilityPct == null ? estimate : null;
+    final volatility = summary?.weightedVolatilityPct ?? fallback?.pct;
+    final c = context.cnt;
+    final masked =
+        summary != null && context.select<PrivacyCubit, bool>((c) => c.state);
+    Widget metric({
+      required String label,
+      required String? value,
+      required String caption,
+      required Color valueColor,
+      bool percentage = false,
+      bool featured = false,
+    }) => CntMetric(
+      label: label,
+      tone: featured ? CntCardTone.featured : CntCardTone.standard,
+      valueColor: masked ? c.textSecondary : valueColor,
+      value: value == null
+          ? null
+          : CntMaskedValue(
+              value,
+              overflow: TextOverflow.visible,
+              placeholder: percentage ? '•••%' : '•••',
+            ),
+      caption: masked ? null : Text(caption),
+    );
+    final cards = [
+      metric(
+        label: 'Índice de Sharpe',
+        value: summary == null
+            ? null
+            : summary.estimatedSharpe == null
+            ? '—'
+            : CntFormat.decimal(summary.estimatedSharpe!, decimals: 2),
+        caption: summary == null ? '' : summary.caption('sharpe'),
+        valueColor:
+            summary != null &&
+                summary.estimatedSharpe != null &&
+                summary.estimatedSharpe! >= 0.8
+            ? c.positive
+            : c.textPrimary,
+      ),
+      metric(
+        label: 'Volatilidade Anual',
+        percentage: true,
+        value: summary == null
+            ? null
+            : volatility == null
+            ? '—'
+            : CntFormat.percent(volatility, decimals: 1),
+        caption: summary == null
+            ? ''
+            : fallback != null
+            ? 'Estimado · TWR com RDB · ${fallback.months} meses'
+            : summary.caption('volatility'),
+        valueColor: c.textPrimary,
+      ),
+      metric(
+        label: 'Beta vs IBOV',
+        value: summary == null
+            ? null
+            : summary.weightedBeta == null
+            ? '—'
+            : CntFormat.decimal(summary.weightedBeta!, decimals: 2),
+        caption: summary == null ? '' : summary.caption('beta'),
+        valueColor: c.textPrimary,
+      ),
+      metric(
+        label: 'Concentração Top 3',
+        featured: true,
+        percentage: true,
+        value: summary == null
+            ? null
+            : CntFormat.percent(summary.top3ConcentrationPct, decimals: 1),
+        caption: 'Peso das 3 maiores posições',
+        valueColor: summary != null && summary.top3ConcentrationPct > 55
+            ? c.warning
+            : c.positive,
+      ),
+      metric(
+        label: 'Índice HHI',
+        value: summary == null
+            ? null
+            : summary.hhi > 0
+            ? CntFormat.decimal(summary.hhi, decimals: 0)
+            : '—',
+        caption: 'Maior índice indica maior concentração',
+        valueColor: summary != null && summary.hhi >= 2500
+            ? c.warning
+            : c.textPrimary,
+      ),
+    ];
+
+    final ordered = [
+      for (final i in const [3, 4, 0, 1, 2]) cards[i],
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(900)) {
+          return CntMetricGrid(minWidth: 165, children: ordered);
+        }
+        return Column(
+          spacing: 20,
+          children: [
+            CntMetricGrid(minWidth: 138, children: ordered.take(2).toList()),
+            CntMetricGrid(minWidth: 138, children: ordered.skip(2).toList()),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class RiskCerradoPage extends StatelessWidget {
@@ -76,7 +212,7 @@ class RiskCerradoPage extends StatelessWidget {
           },
         ),
       ],
-      child: riskBody,
+      child: ColoredBox(color: context.cnt.card, child: riskBody),
     );
   }
 }
@@ -90,7 +226,7 @@ class _RiskCerradoView extends StatefulWidget {
 
 class _RiskCerradoViewState extends State<_RiskCerradoView> {
   final TextEditingController _contributionCtrl = TextEditingController(
-    text: '5000',
+    text: '5.000,00',
   );
 
   Map<String, int>? _draftNotes;
@@ -100,11 +236,23 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   bool _goalsOpened = false;
   String? _owner;
   (int, int)? _pair;
+  bool? _matrixOpen;
+  bool _samplesOpen = false;
+  final _tickerFilter = TextEditingController();
+  final _scroll = ScrollController();
+
+  void _selectTab(_Tab tab) => setState(() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _tab = tab;
+    if (tab == _Tab.targets) _goalsOpened = true;
+  });
   double _duration = 3;
   _StressScenario _stressScenario = _StressScenario.moderate;
 
   @override
   void dispose() {
+    _scroll.dispose();
+    _tickerFilter.dispose();
     _contributionCtrl.dispose();
     super.dispose();
   }
@@ -159,7 +307,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       _saving = false;
       _savedToast = false;
       _saveFailed = false;
-      _contributionCtrl.text = '5000';
+      _contributionCtrl.text = '5.000,00';
+      _tickerFilter.clear();
+      _matrixOpen = null;
+      _samplesOpen = false;
+      _pair = null;
       _tab = _Tab.risk;
       _goalsOpened = false;
     }
@@ -182,29 +334,28 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     );
     return BlocBuilder<RiskCerradoCubit, RiskCerradoState>(
       builder: (context, state) {
-        final summary = state.summary;
-        if (summary == null ||
-            portfolio.snapshot.assets.isEmpty && (loading || failed)) {
+        final summary = portfolio.snapshot.assets.isEmpty && (loading || failed)
+            ? null
+            : state.summary;
+        if (summary == null && failed) {
           return SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: failed
-                ? recovery(false)
-                : const CntAreaSkeleton.compact(
-                    metrics: 5,
-                    label: 'Carregando risco e metas',
-                  ),
+            child: recovery(false),
           );
         }
         final totalBalanceBrl =
             portfolio.summary?.totalBalanceBrl ??
-            summary.cerradoAllocations.fold<double>(
+            summary?.cerradoAllocations.fold<double>(
               0,
               (a, b) => a + b.currentBalanceBrl,
-            );
+            ) ??
+            0.0;
         _ensureNotesSynced(state.cerradoNotes);
+        final masked = context.select<PrivacyCubit, bool>((c) => c.state);
         final cubit = context.read<RiskCerradoCubit>();
-        final dirty = _isDirty(summary.cerradoAllocations, state.cerradoNotes);
-        final original = summary.cerradoAllocations;
+        final original =
+            summary?.cerradoAllocations ?? const <CerradoAssetAllocation>[];
+        final dirty = summary != null && _isDirty(original, state.cerradoNotes);
         final draftRows = dirty
             ? {for (final row in cubit.preview(_draftNotes!)) row.ticker: row}
             : null;
@@ -214,85 +365,198 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final isDesktopTable = width >= 860;
             final pad = width >= 680 ? 24.0 : 16.0;
+            final available =
+                (width - 2 * pad) /
+                MediaQuery.textScalerOf(context)
+                    .scale(1)
+                    .clamp(1, double.infinity);
+            final isDesktopTable = available >= 900;
+            final divider = Divider(
+              height: 40,
+              thickness: 1,
+              color: c.borderSubtle,
+            );
+            final comparisons = [
+              if (!masked && summary != null && rows.isNotEmpty) ...[
+                _exposure(context, rows),
+                if (portfolio.summary != null &&
+                    portfolio.snapshot.classTargets.isNotEmpty)
+                  AllocationGaps(
+                    summary: portfolio.summary!,
+                    targets: portfolio.snapshot.classTargets,
+                    onOpen: () => _selectTab(_Tab.targets),
+                  ),
+              ],
+            ];
+            final query = _tickerFilter.text.trim().toLowerCase();
+            final filtered = query.isEmpty
+                ? rows
+                : rows
+                      .where(
+                        (item) => '${item.ticker} ${item.name}'
+                            .toLowerCase()
+                            .contains(query),
+                      )
+                      .toList();
 
             return SingleChildScrollView(
+              controller: _scroll,
               padding: EdgeInsets.all(pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const CntPortfolioBackLinks(),
-                  const SizedBox(height: 12),
-                  CntUnderlineTabs<_Tab>(
-                    wrap: width < 680,
-                    selected: _tab,
-                    onChanged: (tab) => setState(() {
-                      _tab = tab;
-                      if (tab == _Tab.targets) _goalsOpened = true;
-                    }),
-                    items: const [
-                      (id: _Tab.risk, label: 'Risco', count: null),
-                      (id: _Tab.targets, label: 'Metas', count: null),
-                      (id: _Tab.notes, label: 'Notas por ativo', count: null),
-                      (id: _Tab.stress, label: 'Simulações', count: null),
+                  if (GoRouter.maybeOf(context) != null &&
+                      context.findAncestorWidgetOfExactType<AppShell>() == null)
+                    const CntPortfolioBackLinks(),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: 12,
+                    spacing: 16,
+                    children: [
+                      CntUnderlineTabs<_Tab>(
+                        wrap: true,
+                        expand: false,
+                        selected: _tab,
+                        onChanged: _selectTab,
+                        items: _riskTabs,
+                      ),
+                      if (summary != null)
+                        Wrap(
+                          spacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text('Patrimônio', style: t.label),
+                            CntMaskedValue(
+                              AppFormatters.brl(totalBalanceBrl),
+                              placeholder: r'R$ •••',
+                              style: t.bodySemiBold,
+                            ),
+                          ],
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
                   if (failed)
                     recovery(true)
-                  else if (loading)
+                  else if (loading && summary != null)
                     const CntRefreshMark(),
                   if (_goalsOpened && portfolio.summary != null)
-                    Offstage(
-                      offstage: _tab != _Tab.targets,
-                      child: AllocationGoalsCard(
-                        key: ValueKey(owner),
-                        summary: portfolio.summary!,
-                        serverTargets: portfolio.snapshot.classTargets,
-                        isDesktop: width >= 900,
-                        isWideCards: width >= 1180,
+                    ExcludeFocus(
+                      excluding: masked || _tab != _Tab.targets,
+                      child: Offstage(
+                        offstage: masked || _tab != _Tab.targets,
+                        child: AllocationGoalsCard(
+                          key: ValueKey(owner),
+                          summary: portfolio.summary!,
+                          serverTargets: portfolio.snapshot.classTargets,
+                          embedded: true,
+                          isDesktop: available >= 975,
+                          isWideCards: width >= 1180,
+                        ),
                       ),
                     ),
-                  if (_tab == _Tab.targets && portfolio.summary == null)
+                  if (masked)
+                    const CntNotice(
+                      type: CntNoticeType.info,
+                      message: 'Composição, metas, notas e simulações protegidas. Selecione “Mostrar valores” para consultar os detalhes.',
+                    ),
+                  if (_tab == _Tab.targets &&
+                      portfolio.summary == null &&
+                      summary != null)
                     const Text(
                       'O resumo da carteira ainda não está disponível.',
                     ),
                   if (_tab == _Tab.risk) ...[
-                    if (rows.isEmpty)
+                    if (!masked && summary != null && rows.isEmpty)
                       const Text(
                         'Adicione uma posição para avaliar concentração e risco.',
                       ),
 
-                    _buildRiskKpiStrip(
-                      context,
+                    RiskKpiStrip(
                       summary: summary,
-
-                      width: width - pad * 2,
+                      estimate:
+                          summary != null &&
+                              summary.weightedVolatilityPct == null
+                          ? estimateVolatility(portfolio.snapshot.returnReport)
+                          : null,
                     ),
-                    const SizedBox(height: 16),
-
-                    _exposure(context, rows, totalBalanceBrl),
-                    const SizedBox(height: 16),
-                    _buildCorrelationMatrixCard(context, summary),
-                    const SizedBox(height: 16),
-                    _observations(summary),
-                  ] else if (_tab == _Tab.stress)
+                    if (comparisons.isNotEmpty) ...[
+                      divider,
+                      if (isDesktopTable && comparisons.length == 2)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: comparisons.first),
+                            const SizedBox(width: 48),
+                            Expanded(child: comparisons.last),
+                          ],
+                        )
+                      else ...[
+                        comparisons.first,
+                        if (comparisons.length > 1) ...[
+                          divider,
+                          comparisons.last,
+                        ],
+                      ],
+                    ],
+                    // The sections below keep their place while the reading
+                    // loads, so the page does not grow when it arrives.
+                    if (!masked && summary == null)
+                      for (final title in const [
+                        'Maiores exposições',
+                        'Correlação entre classes',
+                      ]) ...[
+                        divider,
+                        CntSectionCard(
+                          embedded: true,
+                          title: title,
+                          loadingPlaceholder: const Column(
+                            spacing: 12,
+                            children: [
+                              CntBone(1, 20),
+                              CntBone(.8, 20),
+                              CntBone(.6, 20),
+                            ],
+                          ),
+                          child: const SizedBox.shrink(),
+                        ),
+                      ],
+                    if (!masked && summary != null) ...[
+                      divider,
+                      _buildCorrelationMatrixCard(context, summary),
+                      divider,
+                      _observations(summary),
+                    ],
+                  ] else if (summary == null)
+                    CntSectionCard(
+                      embedded: true,
+                      title: switch (_tab) {
+                        _Tab.notes => 'Diagrama do Cerrado',
+                        _Tab.stress => 'Simulador de estresse',
+                        _ => 'Metas de alocação',
+                      },
+                      loadingPlaceholder: const CntBone(1, 48),
+                      child: const SizedBox.shrink(),
+                    )
+                  else if (!masked && _tab == _Tab.stress)
                     _buildStressTestCard(
                       context,
                       summary: summary,
                       totalBalanceBrl: totalBalanceBrl,
                     )
-                  else if (_tab == _Tab.notes)
+                  else if (!masked && _tab == _Tab.notes)
                     AbsorbPointer(
                       absorbing: _saving,
                       child: CntSectionCard(
+                        embedded: true,
                         title: 'Diagrama do Cerrado',
                         subtitle: switch (state.notesStatus) {
                           'offline' => 'Notas sem confirmação. Recarregue antes de editar.',
                           'loading' => 'Consultando notas da conta…',
                           'legacy' => 'Notas locais encontradas. Confirme a importação para enviá-las.',
-                          'confirmed' => 'Notas da conta confirmadas. As metas por classe são independentes.',
+                          'confirmed' => 'Notas de 1 a 10 definem os pesos ideais. As metas por classe são independentes.',
                           _ => 'Notas de 1 a 10 definem pesos proporcionais por ativo. A prévia não altera as metas por classe.',
                         },
                         action: Wrap(
@@ -311,8 +575,8 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                     cubit.saveDraft(state.cerradoNotes),
                                 child: const Text('Importar notas locais'),
                               ),
-                            if (rows.isNotEmpty)
-                              OutlinedButton(
+                            if (rows.any((row) => row.score != 5))
+                              TextButton(
                                 onPressed: () => setState(() {
                                   _savedToast = false;
                                   _saveFailed = false;
@@ -321,23 +585,24 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                       row.ticker.toUpperCase(): 5,
                                   };
                                 }),
-                                child: const Text('Igualar notas'),
+                                child: const Text('Redefinir notas para 5'),
                               ),
                             if (dirty) ...[
-                              OutlinedButton.icon(
+                              CntCancelButton(
                                 onPressed: () => setState(() {
                                   _saveFailed = false;
                                   _draftNotes = Map<String, int>.from(
                                     state.cerradoNotes,
                                   );
                                 }),
-                                icon: const Icon(
-                                  LucideIcons.rotateCcw,
-                                  size: 14,
-                                ),
-                                label: const Text('Cancelar edição'),
+                                label: 'Cancelar edição',
                               ),
-                              FilledButton(
+                              FilledButton.icon(
+                                icon: Icon(
+                                  _saving
+                                      ? LucideIcons.clock
+                                      : LucideIcons.check,
+                                ),
                                 onPressed:
                                     failed ||
                                         loading ||
@@ -348,7 +613,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                         cubit,
                                         summary.cerradoAllocations,
                                       ),
-                                child: Text(
+                                label: Text(
                                   _saving ? 'Salvando…' : 'Salvar notas',
                                 ),
                               ),
@@ -381,90 +646,82 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: c.elevated.withValues(alpha: 0.55),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: c.borderSubtle),
-                              ),
-                              child: Wrap(
-                                spacing: 16,
-                                runSpacing: 10,
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Wrap(
-                                    runSpacing: 8,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Valor do novo aporte (R\$):',
-                                        style: t.label.copyWith(
-                                          fontWeight: FontWeight.w500,
+                            Wrap(
+                              spacing: 16,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 230,
+                                  child: CntFieldWell(
+                                    label: 'Aporte simulado',
+                                    prefixText: r'R$',
+                                    errorText:
+                                        parseContribution(
+                                              _contributionCtrl.text,
+                                            ) ==
+                                            null
+                                        ? 'Use 1.000,00 ou 0.'
+                                        : null,
+                                    child: TextField(
+                                      controller: _contributionCtrl,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(
+                                          RegExp(r'[0-9.,]'),
                                         ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      SizedBox(
-                                        width: 136,
-                                        child:
-                                            context.select<PrivacyCubit, bool>(
-                                              (c) => c.state,
-                                            )
-                                            ? const Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: CntMaskedValue(
-                                                  'R\$ 0,00',
-                                                  placeholder: 'R\$ •••',
-                                                ),
-                                              )
-                                            : TextField(
-                                                controller: _contributionCtrl,
-                                                keyboardType:
-                                                    const TextInputType.numberWithOptions(
-                                                      decimal: true,
-                                                    ),
-                                                inputFormatters: [
-                                                  FilteringTextInputFormatter.allow(
-                                                    RegExp(r'[0-9.,]'),
-                                                  ),
-                                                ],
-                                                onChanged: (raw) =>
-                                                    cubit.setContribution(
-                                                      parseContribution(raw) ??
-                                                          0,
-                                                    ),
-                                                style: t.tableValue.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                                decoration:
-                                                    const InputDecoration(
-                                                      isDense: true,
-                                                    ),
-                                              ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (parseContribution(
-                                        _contributionCtrl.text,
-                                      ) ==
-                                      null)
-                                    Text(
-                                      'Use 1.000,00 ou 0.',
-                                      style: t.label.copyWith(
-                                        color: c.negative,
+                                      ],
+                                      onChanged: (raw) {
+                                        cubit.setContribution(
+                                          parseContribution(raw) ?? 0,
+                                        );
+                                        setState(() {});
+                                      },
+                                      style: t.tableValue,
+                                      decoration: CntFieldWell.innerDecoration(
+                                        context,
+                                        hintText: "0,00",
                                       ),
                                     ),
-                                  Text(
-                                    'Distribuição proporcional ao valor que falta para cada peso ideal após o aporte. Nenhuma venda é simulada.',
-                                    style: t.micro,
                                   ),
-                                ],
-                              ),
+                                ),
+                                if (rows.length > 1)
+                                  SizedBox(
+                                    width: available < 550
+                                        ? double.infinity
+                                        : 290,
+                                    child: TextField(
+                                      controller: _tickerFilter,
+                                      onChanged: (_) => setState(() {}),
+                                      style: t.body,
+                                      decoration: cntSearchDecoration(
+                                        context,
+                                        hintText: 'Buscar ativo ou empresa',
+                                        suffixIcon: _tickerFilter.text.isEmpty
+                                            ? null
+                                            : IconButton(
+                                                tooltip: 'Limpar busca',
+                                                icon: const Icon(
+                                                  LucideIcons.x,
+                                                  size: 16,
+                                                ),
+                                                onPressed: () => setState(
+                                                  _tickerFilter.clear,
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'O aporte é distribuído entre os ativos abaixo do peso ideal, sem simular vendas. A busca só filtra a lista.',
+                              style: t.label,
                             ),
                             const SizedBox(height: 16),
                             if (summary.cerradoAllocations.isEmpty)
@@ -478,32 +735,25 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                   style: t.label,
                                 ),
                               )
+                            else if (filtered.isEmpty)
+                              const Text('Nenhum ativo encontrado.')
                             else if (isDesktopTable) ...[
-                              // Explicit Full-Width Column Headers
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                  horizontal: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(color: c.borderSubtle),
-                                  ),
-                                ),
+                              CntTableHeader(
+                                inset: 12,
                                 child: Row(
                                   children: [
                                     Expanded(
                                       flex: 3,
                                       child: Text(
                                         'ATIVO',
-                                        style: _headerStyle(t),
+                                        style: CntTableHeader.style(context),
                                       ),
                                     ),
                                     Expanded(
                                       flex: 3,
                                       child: Text(
                                         'NOTA (1–10)',
-                                        style: _headerStyle(t),
+                                        style: CntTableHeader.style(context),
                                       ),
                                     ),
                                     Expanded(
@@ -511,7 +761,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                       child: Text(
                                         'PESO ATUAL',
                                         textAlign: TextAlign.right,
-                                        style: _headerStyle(t),
+                                        style: CntTableHeader.style(context),
                                       ),
                                     ),
                                     Expanded(
@@ -519,7 +769,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                       child: Text(
                                         'PESO IDEAL',
                                         textAlign: TextAlign.right,
-                                        style: _headerStyle(t),
+                                        style: CntTableHeader.style(context),
                                       ),
                                     ),
                                     Expanded(
@@ -527,7 +777,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                       child: Text(
                                         'DESVIO',
                                         textAlign: TextAlign.right,
-                                        style: _headerStyle(t),
+                                        style: CntTableHeader.style(context),
                                       ),
                                     ),
                                     Expanded(
@@ -535,21 +785,21 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                       child: Text(
                                         'APORTE SUGERIDO',
                                         textAlign: TextAlign.right,
-                                        style: _headerStyle(t),
+                                        style: CntTableHeader.style(context),
                                       ),
                                     ),
-                                    const SizedBox(width: 112),
+                                    const SizedBox(width: 56),
                                   ],
                                 ),
                               ),
                               ListView.separated(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
-                                itemCount: rows.length,
+                                itemCount: filtered.length,
                                 separatorBuilder: (_, _) =>
                                     Divider(height: 1, color: c.borderSubtle),
                                 itemBuilder: (_, idx) {
-                                  final row = rows[idx];
+                                  final row = filtered[idx];
                                   final key = row.ticker.toUpperCase();
                                   final note = _draftNotes?[key] ?? row.score;
                                   return _CerradoDesktopRow(
@@ -567,11 +817,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                               ListView.separated(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
-                                itemCount: rows.length,
+                                itemCount: filtered.length,
                                 separatorBuilder: (_, _) =>
                                     Divider(height: 16, color: c.borderSubtle),
                                 itemBuilder: (_, idx) {
-                                  final row = rows[idx];
+                                  final row = filtered[idx];
                                   final key = row.ticker.toUpperCase();
                                   final note = _draftNotes?[key] ?? row.score;
                                   return _CerradoMobileCard(
@@ -599,89 +849,6 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     );
   }
 
-  TextStyle _headerStyle(CntTextStyles t) =>
-      t.micro.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.6);
-
-  Widget _buildRiskKpiStrip(
-    BuildContext context, {
-    required RiskMetricsSummary summary,
-
-    required double width,
-  }) {
-    final c = context.cnt;
-    final cards = [
-      _RiskKpiTile(
-        label: 'Índice de Sharpe',
-        value: summary.estimatedSharpe == null
-            ? '—'
-            : CntFormat.decimal(summary.estimatedSharpe!, decimals: 2),
-        caption: 'Excesso sobre CDI · ${summary.caption('sharpe')}',
-        valueColor:
-            summary.estimatedSharpe != null && summary.estimatedSharpe! >= 0.8
-            ? c.positive
-            : c.textPrimary,
-      ),
-      _RiskKpiTile(
-        label: 'Volatilidade Anual',
-        value: summary.weightedVolatilityPct == null
-            ? '—'
-            : CntFormat.percent(summary.weightedVolatilityPct!, decimals: 1),
-        caption: 'Carteira · ${summary.caption('volatility')}',
-        valueColor: c.textPrimary,
-      ),
-      _RiskKpiTile(
-        label: 'Beta vs IBOV',
-        value: summary.weightedBeta == null
-            ? '—'
-            : CntFormat.decimal(summary.weightedBeta!, decimals: 2),
-        caption: summary.report?['benchmarkSource'] == null
-            ? 'IBOV sem série · n=0'
-            : summary.caption('beta'),
-        valueColor: c.info,
-      ),
-      _RiskKpiTile(
-        label: 'Concentração Top 3',
-        value: CntFormat.percent(summary.top3ConcentrationPct, decimals: 1),
-        caption: 'Peso das 3 maiores posições',
-        valueColor: summary.top3ConcentrationPct > 55 ? c.warning : c.positive,
-      ),
-      _RiskKpiTile(
-        label: 'Índice HHI',
-        value: summary.hhi > 0
-            ? CntFormat.decimal(summary.hhi, decimals: 0)
-            : '—',
-        caption: 'Maior índice indica maior concentração',
-        valueColor: summary.hhi >= 2500 ? c.warning : c.textPrimary,
-      ),
-    ];
-
-    final columns = width >= 1040
-        ? 5
-        : width >= 520
-        ? 2
-        : 1;
-    const gap = 12.0;
-    if (columns == 5) {
-      return CntEqualHeightRow(
-        gap: gap,
-        children: [cards[3], cards[4], cards[0], cards[1], cards[2]],
-      );
-    }
-    final cardWidth = (width - gap * (columns - 1)) / columns;
-
-    return Wrap(
-      spacing: gap,
-      runSpacing: gap,
-      children: [
-        for (final idx in const [3, 4, 0, 1, 2])
-          SizedBox(
-            width: columns == 2 && idx == 2 ? width : cardWidth,
-            child: cards[idx],
-          ),
-      ],
-    );
-  }
-
   String _shortClassLabel(AssetClass cls) {
     return switch (cls) {
       AssetClass.etfs => 'ETFs',
@@ -696,79 +863,92 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     };
   }
 
-  Widget _exposure(
-    BuildContext context,
-    List<CerradoAssetAllocation> rows,
-    double total,
-  ) {
+  Widget _exposure(BuildContext context, List<CerradoAssetAllocation> rows) {
     final largest = [...rows]
       ..sort((a, b) => b.currentBalanceBrl.compareTo(a.currentBalanceBrl));
     final c = context.cnt;
-    return CntSectionCard(
-      title: 'Maiores exposições',
-      subtitle: 'Peso no saldo investido. A maior posição define a escala das barras.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CntMaskedValue(
-            AppFormatters.brl(total),
-            placeholder: 'R\$ •••',
-            style: context.cntText.kpiValueSm,
+    final t = context.cntText;
+    final maxWeight = largest.first.currentWeightPct;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text('Maiores exposições', style: t.sectionTitle),
           ),
-          for (final row in largest.take(5))
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 104,
-                    child: Text(
-                      row.ticker,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.cntText.labelSemiBold,
+        ),
+        Text(
+          'Peso na carteira · barras em relação à maior posição',
+          style: t.label,
+        ),
+        const SizedBox(height: 12),
+        for (final row in largest.take(5))
+          Builder(
+            builder: (context) {
+              final color =
+                  CntColors.assetClassColors[row.assetClass.label] ?? c.primary;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    CntAssetMonogram(
+                      ticker: row.ticker,
+                      accentColor: color,
+                      size: 32,
                     ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      height: 12,
-                      alignment: Alignment.centerLeft,
-                      decoration: BoxDecoration(
-                        color: c.elevated,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: FractionallySizedBox(
-                        heightFactor: 1,
-                        widthFactor:
-                            (row.currentWeightPct /
-                                    math.max(
-                                      1.0,
-                                      largest.first.currentWeightPct,
-                                    ))
-                                .clamp(0.0, 1.0),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: c.primary,
-                            borderRadius: BorderRadius.circular(4),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(row.ticker, style: t.bodySemiBold),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                AppFormatters.brl(row.currentBalanceBrl),
+                                style: t.label,
+                              ),
+                            ],
                           ),
-                        ),
+                          const SizedBox(height: 7),
+                          Semantics(
+                            label: row.assetClass.label,
+                            excludeSemantics: true,
+                            child: LinearProgressIndicator(
+                              value: maxWeight > 0
+                                  ? (row.currentWeightPct / maxWeight).clamp(
+                                      0,
+                                      1,
+                                    )
+                                  : 0,
+                              color: color,
+                              backgroundColor: c.elevated,
+                              minHeight: 4,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 62,
-                    child: Text(
-                      CntFormat.percent(row.currentWeightPct, decimals: 1),
-                      textAlign: TextAlign.end,
-                      style: context.cntText.tableValue,
+                    SizedBox(
+                      width: MediaQuery.textScalerOf(context).scale(66),
+                      child: Text(
+                        CntFormat.percent(row.currentWeightPct, decimals: 1),
+                        textAlign: TextAlign.end,
+                        style: t.tableValue,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 
@@ -782,14 +962,24 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     final matrix = summary.correlationMatrix;
     final isMobile = MediaQuery.sizeOf(context).width < 768;
 
-    return CntSectionCard(
+    final pairs = [
+      for (var i = 0; i < classes.length; i++)
+        for (var j = i + 1; j < classes.length; j++)
+          if (matrix[i][j] != null) (i, j),
+    ];
+    final open = _matrixOpen ?? pairs.isNotEmpty;
+    return _RiskDetails(
       title: 'Correlação entre classes',
-      subtitle: 'Retornos mensais verificados em reais · Dietz modificado. Selecione um par para conferir a amostra.',
-      child: classes.isEmpty
-          ? Text(
-              'Adicione ativos em diferentes classes para visualizar a matriz de correlação.',
-              style: t.label,
-            )
+      label: 'matriz',
+      subtitle: pairs.isEmpty
+          ? 'Sem correlações disponíveis entre classes diferentes. São necessários pelo menos 12 meses em comum.'
+          : '${pairs.length} ${pairs.length == 1 ? "par disponível" : "pares disponíveis"} · Retornos mensais em reais pelo método Dietz modificado.',
+      open: open,
+      onToggle: classes.isEmpty
+          ? null
+          : () => setState(() => _matrixOpen = !open),
+      child: !open || classes.isEmpty
+          ? const SizedBox.shrink()
           : LayoutBuilder(
               builder: (context, constraints) {
                 final minTableWidth =
@@ -799,7 +989,10 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                   minTableWidth,
                 );
 
-                final pair = _pair ?? (0, 1);
+                final pair =
+                    _pair ??
+                    pairs.firstOrNull ??
+                    (0, classes.length > 1 ? 1 : 0);
                 final coefficient = matrix[pair.$1][pair.$2];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -812,6 +1005,10 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       RiskMetricsSummary.sampleCaption(
                         summary.pair(pair.$1, pair.$2),
                       ),
+                    ),
+                    Text(
+                      'Selecione um par para ver a amostra de retornos mensais em reais (Dietz modificado).',
+                      style: t.label,
                     ),
                     const SizedBox(height: 14),
                     SingleChildScrollView(
@@ -828,11 +1025,14 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                           },
                           children: [
                             TableRow(
+                              decoration: CntTableHeader.surface(context),
                               children: [
-                                const SizedBox(height: 28),
+                                const SizedBox(height: 44),
                                 for (final cls in classes)
                                   Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                    ),
                                     child: Text(
                                       _shortClassLabel(cls),
                                       textAlign: TextAlign.center,
@@ -932,30 +1132,50 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
 
   Widget _observations(RiskMetricsSummary summary) {
     final report = summary.report;
-    String metric(dynamic m) =>
-        '${m?['value'] is num ? CntFormat.decimal((m['value'] as num).toDouble(), decimals: 2) : '—'} · ${m?['n'] ?? 0} meses';
-    return CntSectionCard(
+    final rows = (report?['rows'] as List? ?? const []).whereType<Map>();
+    String period(dynamic value) {
+      final month = RegExp(r'^(\d{4})-(\d{2})$').firstMatch('$value');
+      return month == null
+          ? value?.toString() ?? '—'
+          : '${month[2]}/${month[1]}';
+    }
+
+    String metric(dynamic m, {bool percent = false}) {
+      final value = m?['value'];
+      final text = value is! num
+          ? '—'
+          : percent
+          ? CntFormat.percent(value.toDouble(), decimals: 2)
+          : CntFormat.decimal(value.toDouble(), decimals: 2);
+      final n = m?['n'] ?? 0;
+      return '$text · $n ${n == 1 ? 'mês' : 'meses'}';
+    }
+
+    return _RiskDetails(
       title: 'Amostras por classe e ativo',
+      label: 'amostras',
       subtitle: report == null
           ? 'Sem série mensal verificada.'
-          : '${report['from']} a ${report['through']} · Revisão ${report['revision']}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Volatilidade anual em % · Sharpe com CDI · Beta com IBOV. Cada indicador exige pelo menos 12 meses comuns.',
-          ),
-          for (final row
-              in (report?['rows'] as List? ?? const []).whereType<Map>())
-            Builder(
-              builder: (context) => Column(
-                children: [
-                  const Divider(),
-                  TextButton(
-                    onPressed: () => showCntRightDrawer<void>(
+          : '${period(report['from'])} a ${period(report['through'])} · ${rows.length} ${rows.length == 1 ? 'série' : 'séries'}',
+      onToggle: report == null
+          ? null
+          : () => setState(() => _samplesOpen = !_samplesOpen),
+      open: _samplesOpen,
+      child: !_samplesOpen
+          ? const SizedBox.shrink()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Volatilidade anual em % · Sharpe com CDI · Beta com IBOV. Cada indicador exige pelo menos 12 meses comuns.',
+                ),
+                for (final row in rows)
+                  CntDataRow(
+                    onTap: () => showCntRightDrawer<void>(
                       context: context,
                       title: row['key'].toString(),
-                      subtitle: 'Volatilidade · ${metric(row['volatility'])}',
+                      subtitle:
+                          'Volatilidade · ${metric(row['volatility'], percent: true)}',
                       body: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -1004,25 +1224,34 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                                 style: context.cntText.labelSemiBold,
                               ),
                               Text(
-                                'Volatilidade · ${metric(row['volatility'])}',
+                                'Volatilidade · ${metric(row['volatility'], percent: true)}',
                                 style: context.cntText.label,
                               ),
                             ],
                           ),
                         ),
-                        const Text('Detalhes'),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: 16,
+                          color: context.cnt.textSecondary,
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                if (report?['revision'] != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: SelectableText(
+                      'Revisão · ${report!['revision']}',
+                      style: context.cntText.micro,
+                    ),
+                  ),
+                if ((report?['omittedInstruments'] ?? 0) > 0)
+                  Text(
+                    'Limite de 20 ativos. Fora da matriz · ${report!['omittedInstruments']}',
+                  ),
+              ],
             ),
-          if ((report?['omittedInstruments'] ?? 0) > 0)
-            Text(
-              'Limite de 20 ativos. Fora da matriz · ${report!['omittedInstruments']}',
-            ),
-        ],
-      ),
     );
   }
 
@@ -1044,25 +1273,13 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
     final fraction = totalBalanceBrl > 0
         ? simulation.projected / totalBalanceBrl
         : 0.0;
-    Widget line(String title, double amount, {bool loss = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Wrap(
-        spacing: 14,
-        runSpacing: 6,
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          Text(title, style: t.labelSemiBold),
-          CntMaskedValue(
-            AppFormatters.brl(amount),
-            placeholder: 'R\$ •••',
-            style: t.tableValue.copyWith(
-              color: loss ? c.negative : c.textPrimary,
-            ),
-          ),
-        ],
-      ),
+    Widget metric(String title, double amount, {Color? color}) => CntMetric(
+      label: title,
+      valueColor: color ?? c.textPrimary,
+      value: CntMaskedValue(AppFormatters.brl(amount), placeholder: r'R$ •••'),
     );
     return CntSectionCard(
+      embedded: true,
       title: 'Simulador de estresse',
       subtitle: 'Cenários hipotéticos sobre o saldo atual. As demais classes permanecem constantes.',
       child: Column(
@@ -1080,83 +1297,43 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                 ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            fixed
-                ? 'Hipótese de alta paralela de 2 pontos percentuais nas taxas de Tesouro e renda fixa. Variação aproximada de preço = −2% × duração modificada. A hipótese manual só incide sobre a parcela sem duração observada.'
-                : 'A queda selecionada incide igualmente sobre ações brasileiras, ETFs, FIIs, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
-            style: t.label,
-          ),
-          if (fixed) ...[
-            const SizedBox(height: 14),
-            Text(
-              'Duração assumida · ${CntFormat.decimal(_duration, decimals: 1)} anos',
-              style: t.labelSemiBold,
-            ),
-            Slider(
-              min: 0,
-              max: 10,
-              divisions: 20,
-              value: _duration,
-              onChanged: (v) => setState(() => _duration = v),
-            ),
-          ],
-          const SizedBox(height: 10),
-          line('Patrimônio atual', totalBalanceBrl),
-          line('Saldo exposto', simulation.exposed),
-          if (fixed) ...[
-            Text(
-              simulation.exposed > 0
-                  ? 'Cobertura de duração observada · ${CntFormat.percent(100 * simulation.covered / simulation.exposed, decimals: 1)}'
-                  : 'Sem exposição a juros',
-            ),
-            if (simulation.covered > 0)
-              line('Impacto na parcela coberta', simulation.observedImpact),
-            for (final r
-                in (summary.report?['rates'] as List? ?? const [])
-                    .whereType<Map>())
-              Text(
-                [
-                  r['key'],
-                  r['indexer'] ?? 'Indexador ausente',
-                  r['maturity'] ?? 'Vencimento ausente',
-                  r['duration'] == null
-                      ? 'Sem duração observada'
-                      : '${r['duration']} anos',
-                  if (r['vertex'] != null) r['vertex'],
-                  if (r['source'] != null) r['source'],
-                  if (r['duration'] is num && r['impact200Bp'] != null)
-                    'Choque de +2 pp · ${CntFormat.percent(-2 * (r['duration'] as num).toDouble(), decimals: 2)}',
-                ].join(' · '),
+          const SizedBox(height: 26),
+          CntMetricGrid(
+            minWidth: 220,
+            children: [
+              metric('Saldo exposto', simulation.exposed),
+              metric(
+                'Impacto estimado',
+                simulation.impact,
+                color: simulation.impact < 0 ? c.negative : null,
               ),
-          ],
-          if (simulation.exposed == 0)
-            const Text('Sem posições nas classes afetadas por este cenário.'),
-          line(
-            'Impacto estimado',
-            simulation.impact,
-            loss: simulation.impact < 0,
+              metric(
+                'Patrimônio pós-choque',
+                simulation.projected,
+                color: c.primary,
+              ),
+            ],
           ),
-          Divider(color: c.borderSubtle),
-          line('Patrimônio pós-choque', simulation.projected),
           if (totalBalanceBrl > 0) ...[
+            const SizedBox(height: 20),
             ClipRRect(
               borderRadius: BorderRadius.circular(5),
               child: Row(
                 children: [
-                  Expanded(
-                    flex: (fraction * 10000).round().clamp(0, 10000),
-                    child: ColoredBox(
-                      color: c.primary,
-                      child: const SizedBox(height: 16),
+                  if (fraction > 0)
+                    Expanded(
+                      flex: (fraction * 10000).round().clamp(1, 10000),
+                      child: ColoredBox(
+                        color: c.primary,
+                        child: const SizedBox(height: 10),
+                      ),
                     ),
-                  ),
                   if (fraction < 1)
                     Expanded(
                       flex: ((1 - fraction) * 10000).round().clamp(1, 10000),
                       child: ColoredBox(
                         color: c.negative,
-                        child: const SizedBox(height: 16),
+                        child: const SizedBox(height: 10),
                       ),
                     ),
                 ],
@@ -1168,54 +1345,162 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
               style: t.label,
             ),
           ],
+
+          const SizedBox(height: 26),
+          Text('Como o cenário é calculado', style: t.bodySemiBold),
+          const SizedBox(height: 6),
+          Text(
+            fixed
+                ? 'Alta de 2 pontos percentuais nas taxas de Tesouro e renda fixa. O preço varia aproximadamente −2% × duração modificada. A duração assumida só se aplica à parcela sem duração observada.'
+                : 'A queda incide igualmente sobre ações brasileiras, ETFs, FIIs, BDRs, ações dos EUA e cripto. Sem ajuste por beta ou câmbio.',
+            style: t.label,
+          ),
+          if (fixed) ...[
+            const SizedBox(height: 14),
+            Text(
+              'Duração assumida · ${CntFormat.decimal(_duration, decimals: 1)} anos',
+              style: t.labelSemiBold,
+            ),
+            CntSlider(
+              min: 0,
+              max: 10,
+              divisions: 20,
+              semanticFormatterCallback: (v) =>
+                  '${CntFormat.decimal(v, decimals: 1)} anos',
+              value: _duration,
+              onChanged: (v) => setState(() => _duration = v),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              simulation.exposed > 0
+                  ? 'Cobertura de duração observada · ${CntFormat.percent(100 * simulation.covered / simulation.exposed, decimals: 1)}'
+                  : 'Sem exposição a juros',
+            ),
+            if (simulation.covered > 0)
+              Text(
+                'Impacto na parcela coberta · ${AppFormatters.brl(simulation.observedImpact)}',
+                style: t.labelSemiBold,
+              ),
+            for (final r
+                in (summary.report?['rates'] as List? ?? const [])
+                    .whereType<Map>())
+              _RateExposure(rate: r),
+          ],
+          if (simulation.exposed == 0)
+            const Text('Sem posições nas classes afetadas por este cenário.'),
         ],
       ),
     );
   }
 }
 
-class _RiskKpiTile extends StatelessWidget {
-  const _RiskKpiTile({
-    required this.label,
-    required this.value,
-    required this.caption,
-    required this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final String caption;
-  final Color valueColor;
+class _RateExposure extends StatelessWidget {
+  const _RateExposure({required this.rate});
+  final Map rate;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.borderSubtle),
-      ),
+    final indexer = rate['indexer'];
+    final curve = YieldCurveType.values
+        .where((type) => type.contractValue == indexer)
+        .firstOrNull;
+    final duration = rate['duration'];
+    final details = [
+      curve?.label ?? indexer ?? 'Indexador não informado',
+      if (rate['maturity'] != null)
+        'Vencimento em ${CntFormat.dateBr(rate['maturity'])}'
+      else
+        'Vencimento não informado',
+      if (duration is num)
+        'Duração de ${CntFormat.decimal(duration.toDouble(), decimals: 2)} anos'
+      else if (duration != null)
+        '$duration anos'
+      else
+        'Sem duração observada',
+      if (rate['vertex'] != null) rate['vertex'],
+      if (rate['source'] != null) rate['source'],
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: t.micro,
+          Wrap(
+            spacing: 12,
+            children: [
+              Text(rate['key'].toString(), style: t.bodySemiBold),
+              if (duration is num && rate['impact200Bp'] != null)
+                Text(
+                  'Choque de +2 p.p. · ${CntFormat.percent(-2 * duration.toDouble(), decimals: 2)}',
+                  style: t.labelSemiBold,
+                ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: t.kpiValue.copyWith(fontSize: 22, color: valueColor),
-          ),
-          const SizedBox(height: 4),
-          Text(caption, style: t.micro),
+          const SizedBox(height: 3),
+          Text(details.join(' · '), style: t.label),
         ],
       ),
+    );
+  }
+}
+
+class _RiskDetails extends StatelessWidget {
+  const _RiskDetails({
+    required this.title,
+    required this.subtitle,
+    required this.label,
+    required this.open,
+    required this.onToggle,
+    required this.child,
+  });
+  final String title, subtitle, label;
+  final bool open;
+  final VoidCallback? onToggle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    final description = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: t.sectionTitle),
+        const SizedBox(height: 5),
+        Text(subtitle, style: t.label),
+      ],
+    );
+    final toggle = TextButton.icon(
+      onPressed: onToggle,
+      icon: Icon(
+        open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+        size: 16,
+      ),
+      label: Text('${open ? 'Ocultar' : 'Ver'} $label'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            if (onToggle == null) return description;
+            if (box.maxWidth < MediaQuery.textScalerOf(context).scale(620)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [description, toggle],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: description),
+                const SizedBox(width: 16),
+                toggle,
+              ],
+            );
+          },
+        ),
+        if (open) ...[const SizedBox(height: 16), child],
+      ],
     );
   }
 }
@@ -1237,14 +1522,16 @@ class _CerradoDesktopRow extends StatelessWidget {
     final t = context.cntText;
     final classColor =
         CntColors.assetClassColors[item.assetClass.label] ?? c.primary;
-    final gapColor = item.gapPp < -0.5
+    final gap = item.gapPp.abs() < .05 ? 0.0 : item.gapPp;
+    final gapColor = gap > .5
         ? c.warning
-        : item.gapPp > 0.5
-        ? c.info
-        : c.positive;
+        : gap < -.5
+        ? c.primary
+        : c.textSecondary;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+    return CntDataRow(
+      inset: 12,
+      divider: false,
       child: Row(
         children: [
           Expanded(
@@ -1279,10 +1566,11 @@ class _CerradoDesktopRow extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Slider(
+                  child: CntSlider(
                     min: 1,
                     max: 10,
                     divisions: 9,
+                    semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
                     value: note.toDouble().clamp(1, 10),
                     onChanged: (v) => onNoteChanged(v.round()),
                   ),
@@ -1317,7 +1605,7 @@ class _CerradoDesktopRow extends StatelessWidget {
           Expanded(
             flex: 2,
             child: Text(
-              '${item.gapPp > 0 ? '+' : ''}${CntFormat.decimal(item.gapPp, decimals: 1)} pp',
+              '${gap > 0 ? '+' : ''}${CntFormat.decimal(gap, decimals: 1)} p.p.',
               textAlign: TextAlign.right,
               style: t.labelSemiBold.copyWith(color: gapColor),
             ),
@@ -1336,22 +1624,30 @@ class _CerradoDesktopRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            width: 100,
-            child: OutlinedButton.icon(
-              onPressed: () => QuickComposerSheet.show(
-                context,
-                initialTicker: item.ticker,
-                initialAssetClass: item.assetClass,
-              ),
-              icon: const Icon(LucideIcons.plus, size: 13),
-              label: const Text('Aportar'),
-            ),
-          ),
+          _ContributeButton(item: item),
         ],
       ),
     );
   }
+}
+
+class _ContributeButton extends StatelessWidget {
+  const _ContributeButton({required this.item});
+  final CerradoAssetAllocation item;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 44,
+    child: IconButton(
+      tooltip: 'Aportar em ${item.ticker}',
+      icon: Icon(LucideIcons.plus, size: 18, color: context.cnt.primary),
+      onPressed: () => QuickComposerSheet.show(
+        context,
+        initialTicker: item.ticker,
+        initialAssetClass: item.assetClass,
+      ),
+    ),
+  );
 }
 
 class _CerradoMobileCard extends StatelessWidget {
@@ -1396,74 +1692,15 @@ class _CerradoMobileCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (hasSuggestion) ...[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  CntMaskedValue(
-                    AppFormatters.brl(item.suggestedContributionBrl),
-                    placeholder: 'R\$ •••',
-                    style: t.tableValue.copyWith(color: c.positive),
-                  ),
-                  const SizedBox(height: 2),
-                  CntPressable(
-                    borderRadius: BorderRadius.circular(8),
-                    haptic: CntHapticLevel.light,
-                    onTap: () => QuickComposerSheet.show(
-                      context,
-                      initialTicker: item.ticker,
-                      initialAssetClass: item.assetClass,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.primarySoft,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: c.primary.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(LucideIcons.plus, size: 12, color: c.primary),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Aportar',
-                            style: t.micro.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: c.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ] else
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.selection,
-                onTap: () => QuickComposerSheet.show(
-                  context,
-                  initialTicker: item.ticker,
-                  initialAssetClass: item.assetClass,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    '+ Aportar',
-                    style: t.micro.copyWith(color: c.textSecondary),
-                  ),
+            if (hasSuggestion)
+              Flexible(
+                child: CntMaskedValue(
+                  AppFormatters.brl(item.suggestedContributionBrl),
+                  placeholder: r'R$ •••',
+                  style: t.tableValue.copyWith(color: c.positive),
                 ),
               ),
+            _ContributeButton(item: item),
           ],
         ),
         const SizedBox(height: 6),
@@ -1472,11 +1709,12 @@ class _CerradoMobileCard extends StatelessWidget {
             Text('Nota', style: t.micro),
             const SizedBox(width: 10),
             Expanded(
-              child: Slider(
+              child: CntSlider(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 min: 1,
                 max: 10,
                 divisions: 9,
+                semanticFormatterCallback: (v) => 'Nota ${v.round()} de 10',
                 value: note.toDouble().clamp(1, 10),
                 onChanged: (v) => onNoteChanged(v.round()),
               ),

@@ -1,4 +1,8 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -23,6 +27,7 @@ part 'dumps_hub_tab.dart';
 String formatMarketSourceLabel(String source) {
   return switch (source) {
     'mixed' => 'Fontes por série',
+    'b3_bdi' => 'B3 · Boletim Diário do Mercado',
     'unavailable' => 'Indisponível',
     'tesouro_transparente' => 'Tesouro Transparente',
     'dump' => 'Snapshot Local (Dump .jsonl.zip)',

@@ -14,6 +14,7 @@ void main() {
     double qty = 100,
     double avgPrice = 30.0,
     double currentPrice = 30.0,
+    Map<String, dynamic>? pricing,
   }) {
     return PortfolioAssetEntity(
       id: 'asset_$ticker',
@@ -26,6 +27,7 @@ void main() {
       quantity: qty,
       avgPrice: avgPrice,
       currentPrice: currentPrice,
+      pricing: pricing,
       fxRate: 1.0,
       balanceBrl: qty * currentPrice,
       investedBrl: qty * avgPrice,
@@ -36,6 +38,26 @@ void main() {
   }
 
   group('PortfolioValuationService', () {
+    test('Cotação atualiza o sentido do pregão sem alterar a avaliação consolidada', () {
+      final stock = makeStock(
+        pricing: const {'valueBrl': 3000, 'costBrl': 3000},
+      ).copyWith(dailyChangePct: 5);
+      final updated = service.applyLiveQuotes(
+        assets: [stock],
+        quotes: const {
+          'ITUB4': QuoteUpdateInput(price: 38, changePct: -5, currency: 'BRL'),
+        },
+      );
+      expect(updated.single.currentPrice, 30);
+      expect(updated.single.balanceBrl, 3000);
+      final summary = service.computeSummary(
+        PortfolioSnapshot(assets: updated),
+      );
+      expect(summary.topGainers, isEmpty);
+      expect(summary.topLosers.single.dailyChangePct, -5);
+      expect(stock, isNot(stock.copyWith(dailyChangePct: -5)));
+    });
+
     test('Compra updates weighted avgPrice from 30.00 to 35.00 and weights sum to 100%', () {
       final existing = makeStock(qty: 100, avgPrice: 30.0, currentPrice: 40.0);
       final updated = service.applyPositionUpdate(
@@ -193,17 +215,17 @@ void main() {
     test('ranks up to 5 daily gainers and 5 daily losers', () {
       final assets = <PortfolioAssetEntity>[
         for (var i = 1; i <= 6; i++)
-          makeStock(ticker: 'UP$i', currentPrice: 10).copyWith(
-            dailyChangePct: i.toDouble(),
-          ),
+          makeStock(
+            ticker: 'UP$i',
+            currentPrice: 10,
+          ).copyWith(dailyChangePct: i.toDouble()),
         for (var i = 1; i <= 6; i++)
-          makeStock(ticker: 'DN$i', currentPrice: 10).copyWith(
-            dailyChangePct: -i.toDouble(),
-          ),
+          makeStock(
+            ticker: 'DN$i',
+            currentPrice: 10,
+          ).copyWith(dailyChangePct: -i.toDouble()),
       ];
-      final summary = service.computeSummary(
-        PortfolioSnapshot(assets: assets),
-      );
+      final summary = service.computeSummary(PortfolioSnapshot(assets: assets));
       expect(summary.topGainers.map((a) => a.ticker), [
         'UP6',
         'UP5',

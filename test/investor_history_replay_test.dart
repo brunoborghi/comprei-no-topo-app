@@ -82,7 +82,7 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 500));
-        expect(find.text('Resultado indisponível'), findsOneWidget);
+        expect(find.textContaining('Parcial · '), findsOneWidget);
         expect(find.text('Patrimônio parcial'), findsOneWidget);
         if (const bool.fromEnvironment('INV14_K')) {
           expect(

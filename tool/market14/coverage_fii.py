@@ -23,7 +23,7 @@ def evaluate(observed,blocked,attested):
 
 def read(p):return json.loads(p.read_bytes())
 
-def audit(base,live,cut,proofs=None,version="e"):
+def audit(base,live,cut,proofs=None,version="e", *, save=True):
     if version not in ('e','g'):raise ValueError('version')
     key=(base/f'release14{version}.txt').read_text().strip()
     if not re.fullmatch('[a-f0-9]{64}',key):raise ValueError('key')
@@ -104,7 +104,7 @@ def audit(base,live,cut,proofs=None,version="e"):
             if not ids:gaps.append(label(m))
             detail.append(dict(isin=isin,month=label(m),state=state,events=ids))
         intervals.append(dict(id=f'IS{n:02}',first=label(min(months)),last=label(max(months)),payments=sum(map(len,months.values())),gaps=gaps))
-    write(base/('coverage-private.json' if version=='e' else 'coverage-g-private.json'),encode(detail))
+    if save: write(base/('coverage-private.json' if version=='e' else 'coverage-g-private.json'),encode(detail))
     return dict(version=key,xmlChecked=sum(k.startswith('fnet-') for k in events),omitted=len(omitted),liveXml=hits,review=len(affected),months=counts,intervals=intervals)
 
 if __name__=='__main__':

@@ -1,43 +1,342 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
 /// Placeholder block used while the first response of a surface is pending.
+/// On its own it breathes with every other placeholder on screen; inside a
+/// [CntBonePulse] it follows that scope instead.
 class CntSkeleton extends StatelessWidget {
-  const CntSkeleton({super.key, this.height = 16, this.width, this.radius = 0});
+  const CntSkeleton({
+    super.key,
+    this.height = 16,
+    this.width,
+    this.radius = CntRadius.compact,
+  });
 
   final double height;
   final double? width;
   final double radius;
 
+  static const pulsePeriod = Duration(milliseconds: 2400);
+
+  /// Keep placeholders quiet on both surfaces, including the dark header.
+  static Color fill(CntColors c, {double opacity = 1}) =>
+      c.textSecondary.withValues(alpha: (c.highContrast ? .36 : .21) * opacity);
+
+  /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
+  static double pulse(CntColors c, double phase) =>
+      1 -
+      (c.highContrast ? .15 : .34) *
+          Curves.easeInOut.transform(1 - (phase * 2 - 1).abs());
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    return Container(
+    Widget box(double opacity) => Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.7),
+        color: fill(c, opacity: opacity),
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: c.borderSubtle),
+      ),
+    );
+    final scoped = CntBonePulse.maybeOf(context);
+    if (scoped != null) return box(scoped);
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      return box(1);
+    }
+    return CntLoadingLoop(
+      period: pulsePeriod,
+      builder: (context, phase, _) => box(pulse(c, phase)),
+    );
+  }
+}
+
+/// Shares one pulse with every placeholder below it. An opacity of 1 holds
+/// them still, for a parent that is paused or already fades as a whole.
+class CntBonePulse extends InheritedWidget {
+  const CntBonePulse({super.key, required this.opacity, required super.child});
+  final double opacity;
+
+  static double? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CntBonePulse>()?.opacity;
+
+  @override
+  bool updateShouldNotify(CntBonePulse oldWidget) =>
+      opacity != oldWidget.opacity;
+}
+
+/// Drives a loading cue for as long as it is mounted, so a slow response never
+/// leaves a frozen placeholder on screen. Every loop reads the same clock:
+/// cues that appear at different moments still move together.
+class CntLoadingLoop extends StatefulWidget {
+  const CntLoadingLoop({
+    super.key,
+    required this.period,
+    required this.builder,
+    this.child,
+  });
+
+  final Duration period;
+
+  /// [phase] runs from 0 to 1 once per [period].
+  final Widget Function(BuildContext context, double phase, Widget? child)
+  builder;
+  final Widget? child;
+
+  @override
+  State<CntLoadingLoop> createState() => _CntLoadingLoopState();
+}
+
+class _CntLoadingLoopState extends State<CntLoadingLoop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _loop = AnimationController(
+    vsync: this,
+    duration: widget.period,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final period = widget.period.inMicroseconds;
+    // The frame clock is the same for every loop, and steady under test.
+    final now = SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds;
+    _loop
+      ..value = (now % period) / period
+      ..repeat();
+  }
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _loop,
+    child: widget.child,
+    builder: (context, child) => widget.builder(context, _loop.value, child),
+  );
+}
+
+/// A single flat rail at the leading edge of a page or panel. While the work
+/// is pending the segment keeps crossing the rail at a steady pace; it only
+/// rests when motion is reduced, paused, or a real fraction is known.
+class CntTopProgress extends StatelessWidget {
+  const CntTopProgress({
+    super.key,
+    this.value,
+    this.label = 'Atualizando',
+    this.paused = false,
+  });
+
+  final double? value;
+  final String label;
+  final bool paused;
+
+  static const _segment = .32;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final fraction = value?.isFinite == true ? value!.clamp(0.0, 1.0) : null;
+    final still =
+        paused ||
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
+    final pulse = fraction == null && !c.highContrast;
+    final fill = BoxDecoration(
+      color: pulse ? null : c.primary,
+      borderRadius: CntRadius.smallCorners,
+      gradient: pulse
+          ? LinearGradient(
+              colors: [
+                c.primary.withValues(alpha: .18),
+                c.primary,
+                c.primary,
+                c.primary.withValues(alpha: .18),
+              ],
+              stops: const [0, .35, .65, 1],
+            )
+          : null,
+    );
+    final bar = DecoratedBox(decoration: fill, child: const SizedBox.expand());
+    Widget segment(double alignment) => Align(
+      alignment: AlignmentDirectional(alignment, 0),
+      child: FractionallySizedBox(
+        widthFactor: fraction ?? _segment,
+        child: bar,
+      ),
+    );
+    return IgnorePointer(
+      child: Semantics(
+        label: label,
+        value: fraction == null ? null : '${(fraction * 100).round()}%',
+        child: RepaintBoundary(
+          child: SizedBox(
+            height: 3,
+            width: double.infinity,
+            child: ClipRect(
+              child: ColoredBox(
+                color: c.highContrast ? c.card : c.primarySoft,
+                child: fraction != null || still
+                    ? segment(fraction == null ? 0 : -1)
+                    : CntLoadingLoop(
+                        period: const Duration(milliseconds: 1500),
+                        child: bar,
+                        // Enters from one edge and leaves by the other: no
+                        // turn-around, so it never seems to stall.
+                        builder: (context, phase, child) =>
+                            FractionalTranslation(
+                              translation: Offset(
+                                (Directionality.of(context) == TextDirection.rtl
+                                        ? -1
+                                        : 1) *
+                                    (phase * (1 + _segment) - _segment),
+                                0,
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FractionallySizedBox(
+                                  widthFactor: _segment,
+                                  child: child,
+                                ),
+                              ),
+                            ),
+                      ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Compact loading mark for an in-place refresh that already has data.
-class CntRefreshMark extends StatelessWidget {
-  const CntRefreshMark({super.key});
+/// A surface owns its rail. Nested sections only register their pending work;
+/// a mounted but inactive navigator must never drive the foreground page.
+class CntLoadingHost extends StatefulWidget {
+  const CntLoadingHost({
+    super.key,
+    required this.child,
+    this.sidebar,
+    this.loading = false,
+    this.paused = false,
+    this.label = 'Atualizando',
+  });
+
+  final Widget child;
+
+  /// Shares the loading state but stays outside the progress rail.
+  final Widget? sidebar;
+  final bool loading, paused;
+  final String label;
+
+  static bool isLoadingOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LoadingScope>()?.active ??
+      false;
+
+  @override
+  State<CntLoadingHost> createState() => _CntLoadingHostState();
+}
+
+class _CntLoadingHostState extends State<CntLoadingHost> {
+  final _pending = <_CntRefreshMarkState>{};
+  bool _scheduled = false;
+  bool _visible = false;
+
+  void report(_CntRefreshMarkState source, bool active) {
+    final changed = active ? _pending.add(source) : _pending.remove(source);
+    if (!changed || _scheduled) return;
+    _scheduled = true;
+    // Coalesce replacements and disposals from the same frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (mounted && _visible != _pending.isNotEmpty) {
+        setState(() => _visible = _pending.isNotEmpty);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Atualizando',
-      child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 4),
-        child: CntSkeleton(height: 4, radius: 99),
-      ),
+    final busy = widget.loading || _visible;
+    final surface = Stack(
+      children: [
+        widget.child,
+        if (busy)
+          PositionedDirectional(
+            top: 0,
+            start: 0,
+            end: 0,
+            child: CntTopProgress(label: widget.label, paused: widget.paused),
+          ),
+      ],
+    );
+    return _LoadingScope(
+      active: busy && !widget.paused,
+      child: widget.sidebar == null
+          ? surface
+          : Row(
+              children: [
+                widget.sidebar!,
+                Expanded(child: surface),
+              ],
+            ),
     );
   }
+}
+
+class _LoadingScope extends InheritedWidget {
+  const _LoadingScope({required this.active, required super.child});
+  final bool active;
+
+  @override
+  bool updateShouldNotify(_LoadingScope oldWidget) =>
+      active != oldWidget.active;
+}
+
+/// A zero-size signal in the loading branch, or a wrapper around a skeleton.
+/// It never draws a second bar inside a list, grid, chart or filter.
+class CntRefreshMark extends StatefulWidget {
+  const CntRefreshMark({super.key, this.child, this.label = 'Atualizando'});
+  final Widget? child;
+  final String label;
+  @override
+  State<CntRefreshMark> createState() => _CntRefreshMarkState();
+}
+
+class _CntRefreshMarkState extends State<CntRefreshMark> {
+  _CntLoadingHostState? _host;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next =
+        TickerMode.valuesOf(context).enabled &&
+            (ModalRoute.isCurrentOf(context) ?? true)
+        ? context.findAncestorStateOfType<_CntLoadingHostState>()
+        : null;
+    if (_host == next) return;
+    _host?.report(this, false);
+    _host = next;
+    _host?.report(this, true);
+  }
+
+  @override
+  void deactivate() {
+    _host?.report(this, false);
+    _host = null;
+    super.deactivate();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.child ??
+      Semantics(label: widget.label, child: const SizedBox.shrink());
 }
 
 class CntLoadFailure extends StatelessWidget {
@@ -51,24 +350,24 @@ class CntLoadFailure extends StatelessWidget {
   final VoidCallback onRetry;
   final bool stale;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Wrap(
-      spacing: 12,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          stale
-              ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
-              : 'Não foi possível carregar $subject.',
-          style: context.cntText.body,
-        ),
-        OutlinedButton(
-          onPressed: onRetry,
-          child: const Text('Tentar novamente'),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final notice = CntNotice(
+      type: stale ? CntNoticeType.warning : CntNoticeType.error,
+      message: stale
+          ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
+          : 'Não foi possível carregar $subject.',
+      action: OutlinedButton.icon(
+        onPressed: onRetry,
+        icon: const Icon(LucideIcons.refreshCw),
+        label: const Text('Tentar novamente'),
+      ),
+    );
+    // Full-page failures must leave retry reachable under large text.
+    // Inside a feed the surrounding scroll view already owns this gesture.
+    return LayoutBuilder(
+      builder: (context, box) => box.hasBoundedHeight
+          ? SingleChildScrollView(primary: false, child: notice)
+          : notice,
+    );
+  }
 }

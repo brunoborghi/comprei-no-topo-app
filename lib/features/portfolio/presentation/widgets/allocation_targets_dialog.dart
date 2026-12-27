@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,29 +43,23 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
     super.dispose();
   }
 
-  double get _totalSum {
-    var sum = 0.0;
-    for (final c in _controllers.values) {
-      sum += double.tryParse(c.text.replaceAll(',', '.')) ?? 0.0;
-    }
-    return sum;
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final total = _totalSum;
-    final isValid =
-        normalizeTargets({
-          for (final e in _controllers.entries)
-            e.key:
-                double.tryParse(e.value.text.replaceAll(',', '.')) ??
-                double.nan,
-        }) !=
-        null;
+    final values = {
+      for (final entry in _controllers.entries)
+        entry.key:
+            double.tryParse(entry.value.text.replaceAll(',', '.')) ??
+            double.nan,
+    };
+    final total = values.values
+        .where((v) => v.isFinite)
+        .fold(0.0, (sum, value) => sum + value);
+    final isValid = normalizeTargets(values) != null;
 
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       backgroundColor: c.card,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -82,34 +78,54 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
               children: [
                 Text('Metas de Alocação por Classe', style: t.sectionTitle),
                 const SizedBox(height: 16),
-                for (final assetClass in AssetClass.values)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final width = box.maxWidth;
+                    final two =
+                        width >= MediaQuery.textScalerOf(context).scale(360);
+                    return Wrap(
+                      spacing: 14,
+                      runSpacing: 12,
                       children: [
-                        Expanded(child: Text(assetClass.label, style: t.body)),
-                        SizedBox(
-                          width: 96,
-                          child: TextField(
-                            controller: _controllers[assetClass],
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            textAlign: TextAlign.right,
-                            style: t.tableValue,
-                            decoration: const InputDecoration(
+                        for (final assetClass in AssetClass.values)
+                          SizedBox(
+                            width: two ? (width - 14) / 2 : width,
+                            child: CntFieldWell(
+                              label: assetClass.label,
                               suffixText: '%',
-                              isDense: true,
+                              errorText:
+                                  targetUnits(values[assetClass]!) == null
+                                  ? 'Use um valor de 0 a 100.'
+                                  : null,
+                              child: TextField(
+                                controller: _controllers[assetClass],
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                textInputAction:
+                                    assetClass == AssetClass.values.last
+                                    ? TextInputAction.done
+                                    : TextInputAction.next,
+                                textAlign: TextAlign.right,
+                                style: t.tableValue,
+                                decoration: CntFieldWell.innerDecoration(
+                                  context,
+                                  hintText: '0,00',
+                                ),
+                                onChanged: (_) => setState(() {}),
+                              ),
                             ),
-                            onChanged: (_) => setState(() {}),
                           ),
-                        ),
                       ],
-                    ),
-                  ),
+                    );
+                  },
+                ),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 10,
+                  runSpacing: 4,
                   children: [
                     Text('Total das metas', style: t.bodySemiBold),
                     Text(
@@ -132,33 +148,19 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
                   ),
                 ],
                 const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancelar'),
-                    ),
-                    const SizedBox(width: 10),
-                    FilledButton(
-                      onPressed: isValid
-                          ? () {
-                              final targets = <AssetClass, double>{
-                                for (final assetClass in AssetClass.values)
-                                  assetClass:
-                                      double.tryParse(
-                                        _controllers[assetClass]!.text
-                                            .replaceAll(',', '.'),
-                                      ) ??
-                                      0.0,
-                              };
-                              widget.onSave(targets);
-                              Navigator.of(context).pop();
-                            }
-                          : null,
-                      child: const Text('Salvar Metas'),
-                    ),
-                  ],
+                CntActionBar(
+                  secondary: CntCancelButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  primary: FilledButton(
+                    onPressed: isValid
+                        ? () {
+                            widget.onSave(values);
+                            Navigator.of(context).pop();
+                          }
+                        : null,
+                    child: const Text('Salvar Metas'),
+                  ),
                 ),
               ],
             ),

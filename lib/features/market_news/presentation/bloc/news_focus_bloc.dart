@@ -129,9 +129,10 @@ class NewsFocusBloc extends Bloc<NewsFocusEvent, NewsFocusState> {
         .where((t) => t.isNotEmpty)
         .toSet()
         .toList();
-    final same = tickers.join(',') == state.portfolioTickers.join(',');
-    var news = same ? state.allNews : const <NewsItemEntity>[];
-    var events = same ? state.allEvents : const <MarketEventEntity>[];
+    // What is on screen stays until the new answer replaces it: a change in
+    // the ticker list must not blank the page.
+    var news = state.allNews;
+    var events = state.allEvents;
     var focus = state.focusIndicators;
     var source = state.focusSource, updated = state.focusUpdatedAt;
     var status = NewsFocusStatus.loading;

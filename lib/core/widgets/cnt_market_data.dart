@@ -1,8 +1,9 @@
-import '../utils/formatters.dart';
-
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum CntMarketUnit { brl, usd, multiple, percent }
@@ -41,23 +42,37 @@ class CntMarketValue extends StatelessWidget {
               decimals: decimals,
             ),
           };
+    final c = context.cnt;
     final t = context.cntText;
     final output = Text(
       text,
-      textAlign: TextAlign.end,
-      style: t.tableValue.copyWith(
-        color: missing ? context.cnt.textSecondary : context.cnt.textPrimary,
-      ),
+      textAlign: showLabel ? TextAlign.start : TextAlign.end,
+      style: missing
+          ? t.tableValue.copyWith(
+              color: c.textSecondary,
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.underline,
+              decorationStyle: TextDecorationStyle.dotted,
+              decorationColor: c.textSecondary,
+            )
+          : t.tableValue,
     );
     return Semantics(
       label: '$label, ${missing ? "indisponível" : text}',
       excludeSemantics: true,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: showLabel
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        spacing: 2,
         children: [
           if (showLabel) Text(label, style: t.micro),
           if (missing)
-            Tooltip(message: 'Indicador indisponível', child: output)
+            Tooltip(
+              message: 'Indicador indisponível',
+              excludeFromSemantics: true,
+              child: output,
+            )
           else
             output,
         ],
@@ -84,12 +99,7 @@ class CntQueryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (loading && !hasData) {
-      return const CntAreaSkeleton(
-        area: SkeletonArea.explore,
-        label: 'Buscando ativos',
-      );
-    }
+    if (loading && !hasData) return child;
     final message = failed
         ? (hasData
               ? 'Falha ao atualizar. Exibindo a consulta anterior.'
@@ -100,42 +110,33 @@ class CntQueryPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (loading)
-          const LinearProgressIndicator(semanticsLabel: 'Atualizando ativos'),
-        if (failed || !hasData)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.cnt.elevated,
-              border: Border(
-                left: BorderSide(
-                  width: 4,
-                  color: failed ? context.cnt.negative : context.cnt.info,
-                ),
+        if (loading) const CntRefreshMark(label: 'Atualizando ativos'),
+        if (!loading && (failed || !hasData)) ...[
+          CntNotice(
+            type: !failed
+                ? CntNoticeType.info
+                : hasData
+                ? CntNoticeType.warning
+                : CntNoticeType.error,
+            message: message,
+            action: OutlinedButton.icon(
+              onPressed: failed ? onRetry : onClear ?? onRetry,
+              icon: Icon(
+                !failed && onClear != null
+                    ? LucideIcons.listFilter
+                    : LucideIcons.refreshCw,
+              ),
+              label: Text(
+                failed
+                    ? 'Tentar novamente'
+                    : onClear != null
+                    ? 'Limpar filtros'
+                    : 'Atualizar lista',
               ),
             ),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(message, style: context.cntText.body),
-                ),
-                OutlinedButton(
-                  onPressed: failed ? onRetry : onClear ?? onRetry,
-                  child: Text(
-                    failed
-                        ? 'Tentar novamente'
-                        : onClear != null
-                        ? 'Limpar filtros'
-                        : 'Atualizar lista',
-                  ),
-                ),
-              ],
-            ),
           ),
+          if (hasData) const SizedBox(height: 12),
+        ],
         if (hasData) child,
       ],
     );

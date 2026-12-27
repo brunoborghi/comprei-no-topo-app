@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import '../../domain/services/payment_reconciliation.dart';
+
+import 'package:comprei_no_topo_app/features/dividends/domain/services/consolidated_transactions.dart';
+
 import 'package:comprei_no_topo_app/features/dividends/domain/services/corporate_dividend_canonicalizer.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
@@ -62,6 +66,9 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   DividendsConsolidatedSummaryEntity? _bffDividendsSummary;
   String _lastFetchedTickersKey = '';
   int _generation = 0;
+  List<PaymentLine> paymentLines = const [];
+  String referenceThrough = '';
+  Map? _evidence;
   List<PortfolioTransactionEntity> _ledger = const [];
   List<PortfolioTransactionEntity> get ledger => _ledger;
   void retryEvents() {
@@ -103,9 +110,11 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   void syncPortfolioData({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
+    Map? incomeEvidence,
     DividendsConsolidatedSummaryEntity? bffDividendsSummary,
     DateTime? now,
   }) {
+    _evidence = incomeEvidence;
     _assets = assets;
     _transactions = transactions;
     _bffDividendsSummary = bffDividendsSummary;
@@ -288,7 +297,27 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     String? eventsError,
   }) {
     final eventsMap = corporateEventsByTicker ?? state.corporateEventsByTicker;
-    final effectiveTx = _ledger = _mergeEventsIntoTransactions(eventsMap);
+    final entries = _bffDividendsSummary?.entries;
+    final report = reconcileIncome(
+      _mergeEventsIntoTransactions(eventsMap),
+      _evidence,
+      _bffDividendsSummary?.incomeBook,
+      now ?? _asOf,
+      automaticIds: {
+        if (entries != null)
+          for (final e in entries)
+            if (e.id.isNotEmpty &&
+                e.source.toLowerCase() != 'manual' &&
+                !_transactions.any((t) => t.id == e.id))
+              e.id,
+      },
+      truncatedAt: entries != null && entries.length >= 500
+          ? entries.last.date
+          : null,
+    );
+    paymentLines = report.lines;
+    referenceThrough = report.through;
+    final effectiveTx = _ledger = report.ledger;
     final analysisYear = _selectedYear ?? (now ?? _asOf).year;
     final summary = _analyticsService.computeSummary(
       assets: _assets,
@@ -333,50 +362,13 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
     final bffDivs = _bffDividendsSummary;
     if (bffDivs != null &&
         (bffDivs.incomeBook != null || bffDivs.entries.isNotEmpty)) {
-      final nowUtc = DateTime.now().toUtc();
-      final ownerId = _assets.isNotEmpty
-          ? _assets.first.ownerId
-          : (_transactions.isNotEmpty ? _transactions.first.ownerId : '');
-      final nonIncomeTxs = _transactions
-          .where((tx) => !tx.type.isIncome)
-          .toList();
-      final bffEntries = bffDivs.entries.map((e) {
-        final txType = switch (e.type.toUpperCase()) {
-          'JCP' => TransactionType.jcp,
-          'RENDIMENTO' => TransactionType.rendimento,
-          _ => TransactionType.dividendo,
-        };
-        return PortfolioTransactionEntity(
-          id: e.id.isNotEmpty ? e.id : 'bff_div_${e.ticker}_${e.date}',
-          ownerId: ownerId,
-          date: e.date,
-          group: TransactionGroup.renda,
-          type: txType,
-          ticker: e.ticker,
-          assetClass: e.assetClass,
-          quantity: e.quantity,
-          unitPrice: e.unitAmountNative,
-          currency: CurrencyCode.fromContract(e.currency),
-          totalBrl: e.netTotalBrl,
-          feesBrl: 0.0,
-          status: e.status.trim().isEmpty ? 'Pago' : e.status,
-          notes: e.label.isNotEmpty ? e.label : 'Provento consolidado',
-          createdAt: nowUtc,
-          updatedAt: nowUtc,
-        );
-      });
-      final seen = bffDivs.entries.map((e) => e.id).toSet();
-      return [
-        ...nonIncomeTxs,
-        ...bffEntries,
-        if (bffDivs.incomeBook?['complete'] == false)
-          ..._transactions.where(
-            (tx) =>
-                tx.type.isIncome &&
-                !seen.contains(tx.id) &&
-                !['Cancelado', 'Cancelada'].contains(tx.status),
-          ),
-      ];
+      return consolidatedTransactions(
+        bffDivs,
+        _transactions,
+        _assets.firstOrNull?.ownerId ??
+            _transactions.firstOrNull?.ownerId ??
+            '',
+      );
     }
 
     if (eventsMap.isEmpty) return _transactions;

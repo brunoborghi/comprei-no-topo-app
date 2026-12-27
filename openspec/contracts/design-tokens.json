@@ -210,7 +210,9 @@
       "desktopContentPaddingH": 24,
       "wideContentPaddingH": 40,
       "mobileContentPaddingH": 12,
-      "detailDrawerWidthPx": 460
+      "detailDrawerWidthFraction": 0.5,
+      "detailDrawerMinWidthPx": 560,
+      "detailDrawerMaxWidthPx": 960
     },
     "touchTargetMinDp": 44,
     "desktopTableRowHeightPx": { "comfortable": 44, "compact": 36 },

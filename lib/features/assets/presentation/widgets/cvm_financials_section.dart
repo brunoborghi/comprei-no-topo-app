@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -75,9 +77,38 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
               ? '${state.data!.companyName} · Série histórica contábil CVM'
               : 'DRE, Balanço Patrimonial, Fluxo de Caixa e documentos CVM',
           child: state.loading && state.data == null
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: CntAreaSkeleton.compact(label: 'Carregando CVM'),
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._metricsAndTabs([
+                      for (final label in [
+                        'ROE',
+                        'Margem Líq.',
+                        'Dív. Líq./EBITDA',
+                        'CAGR Rec. 5a',
+                      ])
+                        _RatioMiniCard(label: label, value: null),
+                    ], isWide),
+                    CntAreaSkeleton.custom(
+                      label: 'Carregando demonstrativos CVM',
+                      child: Column(
+                        spacing: 16,
+                        children: [
+                          for (int row = 0; row < 5; row++)
+                            Row(
+                              children: [
+                                for (
+                                  int col = 0;
+                                  col < (_tab == _CvmSubTab.docs ? 2 : 5);
+                                  col++
+                                )
+                                  const Expanded(child: CntBone(.75, 14)),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 )
               : state.notFound || state.data == null
               ? Container(
@@ -149,35 +180,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           const Text(
             'CAGR de 5 anos exige seis exercícios consecutivos, sem conflito de versão e com valores positivos.',
           ),
-        if (isWide)
-          CntEqualHeightRow(gap: 10, children: ratioCards)
-        else
-          Column(
-            children: [
-              CntEqualHeightRow(
-                gap: 10,
-                children: [ratioCards[0], ratioCards[1]],
-              ),
-              const SizedBox(height: 10),
-              CntEqualHeightRow(
-                gap: 10,
-                children: [ratioCards[2], ratioCards[3]],
-              ),
-            ],
-          ),
-        const SizedBox(height: 14),
-        CntSegmentedTabs<_CvmSubTab>(
-          selected: _tab,
-          expand: true,
-          onChanged: (next) => setState(() => _tab = next),
-          items: const [
-            (id: _CvmSubTab.dre, label: 'DRE 10a'),
-            (id: _CvmSubTab.balanco, label: 'Balanço'),
-            (id: _CvmSubTab.dfc, label: 'Fluxo de Caixa'),
-            (id: _CvmSubTab.docs, label: 'Docs CVM'),
-          ],
-        ),
-        const SizedBox(height: 12),
+        ..._metricsAndTabs(ratioCards, isWide),
         if (_tab == _CvmSubTab.dre)
           _buildTable(
             context,
@@ -291,6 +294,32 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
     );
   }
 
+  List<Widget> _metricsAndTabs(List<Widget> ratioCards, bool isWide) => [
+    if (isWide)
+      CntEqualHeightRow(gap: 10, children: ratioCards)
+    else
+      Column(
+        children: [
+          CntEqualHeightRow(gap: 10, children: [ratioCards[0], ratioCards[1]]),
+          const SizedBox(height: 10),
+          CntEqualHeightRow(gap: 10, children: [ratioCards[2], ratioCards[3]]),
+        ],
+      ),
+    const SizedBox(height: 14),
+    CntUnderlineTabs<_CvmSubTab>.labels(
+      selected: _tab,
+      expand: true,
+      onChanged: (next) => setState(() => _tab = next),
+      items: const [
+        (id: _CvmSubTab.dre, label: 'DRE 10a'),
+        (id: _CvmSubTab.balanco, label: 'Balanço'),
+        (id: _CvmSubTab.dfc, label: 'Fluxo de Caixa'),
+        (id: _CvmSubTab.docs, label: 'Docs CVM'),
+      ],
+    ),
+    const SizedBox(height: 12),
+  ];
+
   Widget _buildTable(
     BuildContext context, {
     required List<String> headers,
@@ -308,47 +337,68 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
       );
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: DataTable(
-        headingRowHeight: 36,
-        dataRowMinHeight: 34,
-        dataRowMaxHeight: 40,
-        columnSpacing: 24,
-        horizontalMargin: 12,
-        columns: [
-          for (final h in headers)
-            DataColumn(
-              label: Text(
-                h,
-                style: t.micro.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: c.textSecondary,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide =
+            box.maxWidth >= 610 * MediaQuery.textScalerOf(context).scale(1);
+        Widget line(List<String> values, {bool header = false}) => Row(
+          spacing: 10,
+          children: [
+            for (final (i, value) in values.indexed)
+              Expanded(
+                flex: i == 0 ? 1 : 2,
+                child: Text(
+                  value,
+                  textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                  style: header
+                      ? CntTableHeader.style(context)
+                      : i == 0
+                      ? t.labelSemiBold
+                      : t.tableValue,
                 ),
               ),
-            ),
-        ],
-        rows: [
-          for (final row in rows)
-            DataRow(
-              cells: [
-                for (var i = 0; i < row.length; i++)
-                  DataCell(
-                    Text(
-                      row[i],
-                      style: i == 0
-                          ? t.labelSemiBold
-                          : CntTheme.monoNum(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: c.textPrimary,
-                            ),
-                    ),
-                  ),
-              ],
-            ),
-        ],
-      ),
+          ],
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              CntTableHeader(inset: 10, child: line(headers, header: true)),
+            for (final (i, values) in rows.indexed)
+              CntDataRow(
+                index: i,
+                inset: 10,
+                child: wide
+                    ? line(values)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            values.first,
+                            style: t.tableValue.copyWith(color: c.accent),
+                            semanticsLabel: '${headers.first} ${values.first}',
+                          ),
+                          CntMetricGrid(
+                            minWidth: 122,
+                            children: [
+                              for (var j = 1; j < headers.length; j++)
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 2,
+                                  children: [
+                                    Text(headers[j], style: t.micro),
+                                    Text(values[j], style: t.tableValue),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -357,38 +407,12 @@ class _RatioMiniCard extends StatelessWidget {
   const _RatioMiniCard({required this.label, required this.value});
 
   final String label;
-  final String value;
+  final String? value;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: t.micro.copyWith(color: c.textSecondary)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: CntTheme.monoNum(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: c.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CntKpiCard(
+    tone: CntCardTone.inset,
+    label: label,
+    value: value == null ? null : Text(value!),
+  );
 }

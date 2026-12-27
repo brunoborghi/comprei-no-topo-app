@@ -1,10 +1,9 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/market_news/domain/entities/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_session.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
@@ -48,25 +47,26 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
           prev.snapshot.assets != next.snapshot.assets ||
           prev.liveQuotes != next.liveQuotes,
       builder: (context, state) {
-        final listed = state.snapshot.assets.where((asset) {
-          return !asset.isCustomCurveAsset &&
-              CntLiveMarketHelpers.isExchangeTradedAsset(
-                ticker: asset.ticker,
-                assetClass: asset.assetClass.label,
-              );
-        }).toList(growable: false);
+        final listed = state.snapshot.assets
+            .where((asset) {
+              return !asset.isCustomCurveAsset &&
+                  CntLiveMarketHelpers.isExchangeTradedAsset(
+                    ticker: asset.ticker,
+                    assetClass: asset.assetClass.label,
+                  );
+            })
+            .toList(growable: false);
 
         if (listed.isEmpty) return const SizedBox.shrink();
 
-        final classes = {
-          for (final asset in listed) asset.assetClass,
-        }.toList(growable: false);
+        final classes = {for (final asset in listed) asset.assetClass}
+            .toList(growable: false);
 
         final filtered = _classFilter == null
             ? listed
             : listed
-                .where((asset) => asset.assetClass == _classFilter)
-                .toList(growable: false);
+                  .where((asset) => asset.assetClass == _classFilter)
+                  .toList(growable: false);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,50 +105,74 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
             const SizedBox(height: 12),
             Text('Carteira', style: context.cntText.micro),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (var i = 0; i < filtered.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 8),
-                    _QuoteChip(
-                      asset: filtered[i],
-                      quote: _quoteFor(state.liveQuotes, filtered[i].ticker),
-                      selected: widget.selectedSymbol.toUpperCase() ==
-                          filtered[i].ticker.toUpperCase(),
-                      nowUtc: widget.nowUtc ?? DateTime.now().toUtc(),
-                      onTap: () => widget.onSelectSymbol(filtered[i].ticker),
-                    ),
-                  ],
-                ],
-              ),
+            MarketQuoteStrip(
+              quotes: [
+                for (final asset in filtered)
+                  (ticker: asset.ticker, change: asset.dailyChangePct),
+              ],
+              selectedSymbol: widget.selectedSymbol,
+              nowUtc: widget.nowUtc ?? DateTime.now().toUtc(),
+              onSelectSymbol: widget.onSelectSymbol,
             ),
           ],
         );
       },
     );
   }
+}
 
-  LiveQuoteEntity? _quoteFor(
-    Map<String, LiveQuoteEntity> quotes,
-    String ticker,
-  ) {
-    final key = ticker.trim().toUpperCase();
-    return quotes[key] ?? quotes['$key.SA'];
+class MarketQuoteStrip extends StatelessWidget {
+  const MarketQuoteStrip({
+    super.key,
+    required this.quotes,
+    required this.selectedSymbol,
+    required this.nowUtc,
+    required this.onSelectSymbol,
+  });
+
+  final List<({String ticker, double? change})> quotes;
+  final String selectedSymbol;
+  final DateTime nowUtc;
+  final ValueChanged<String> onSelectSymbol;
+
+  @override
+  Widget build(BuildContext context) {
+    final chips = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final quote in quotes)
+          _QuoteChip(
+            ticker: quote.ticker,
+            change: quote.change,
+            selected:
+                selectedSymbol.toUpperCase() == quote.ticker.toUpperCase(),
+            nowUtc: nowUtc,
+            onTap: () => onSelectSymbol(quote.ticker),
+          ),
+      ],
+    );
+    if (MediaQuery.sizeOf(context).width >= AppLayoutTokens.tabletMinWidth) {
+      return chips;
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: chips,
+    );
   }
 }
 
 class _QuoteChip extends StatelessWidget {
   const _QuoteChip({
-    required this.asset,
-    required this.quote,
+    required this.ticker,
+    required this.change,
     required this.selected,
     required this.nowUtc,
     required this.onTap,
   });
 
-  final PortfolioAssetEntity asset;
-  final LiveQuoteEntity? quote;
+  final String ticker;
+  final double? change;
   final bool selected;
   final DateTime nowUtc;
   final VoidCallback onTap;
@@ -157,8 +181,7 @@ class _QuoteChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final change = quote?.changePct ?? asset.effectiveDailyChangePct;
-    final session = QuoteSessionClock.forTicker(asset.ticker, nowUtc);
+    final session = QuoteSessionClock.forTicker(ticker, nowUtc);
 
     return CntPressable(
       borderRadius: BorderRadius.circular(8),
@@ -175,7 +198,7 @@ class _QuoteChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              asset.ticker,
+              ticker,
               style: t.micro.copyWith(
                 fontWeight: FontWeight.w700,
                 color: selected ? c.accent : c.textPrimary,
@@ -183,10 +206,14 @@ class _QuoteChip extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              AppFormatters.percent(change),
+              change == null ? '—' : AppFormatters.percent(change!),
               style: t.micro.copyWith(
                 fontWeight: FontWeight.w700,
-                color: change >= 0 ? c.positive : c.negative,
+                color: change == null
+                    ? c.textSecondary
+                    : change! >= 0
+                    ? c.positive
+                    : c.negative,
               ),
             ),
             const SizedBox(width: 6),

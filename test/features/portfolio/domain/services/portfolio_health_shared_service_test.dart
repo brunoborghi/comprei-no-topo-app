@@ -6,6 +6,33 @@ import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_c
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('TWR estimado explicita origem e meses por indicador', () {
+    final summary = const RiskCerradoService().compute(
+      assets: const [],
+      cerradoNotes: const {},
+      report: const {
+        'benchmarkSource': 'IBOV',
+        'portfolio': {
+          'volatility': {
+            'value': 6.6,
+            'n': 36,
+            'estimate': 'daily_twr_with_rdb',
+          },
+          'sharpe': {'value': -0.4, 'n': 34, 'estimate': 'daily_twr_with_rdb'},
+          'beta': {'value': 0.0, 'n': 12, 'estimate': 'daily_twr_with_rdb'},
+        },
+      },
+    );
+    expect(summary.weightedVolatilityPct, 6.6);
+    expect(summary.estimatedSharpe, -0.4);
+    expect(summary.weightedBeta, 0);
+    expect(
+      summary.caption('sharpe'),
+      'Excesso sobre CDI · Estimado · TWR com RDB · 34 meses',
+    );
+    expect(summary.caption('beta'), 'Estimado · TWR com RDB · 12 meses');
+  });
+
   final now = DateTime.utc(2026, 12, 18);
 
   PortfolioAssetEntity asset({

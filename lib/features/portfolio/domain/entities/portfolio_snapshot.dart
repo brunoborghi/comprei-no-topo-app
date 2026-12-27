@@ -4,6 +4,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 import 'package:equatable/equatable.dart';
 
+import 'management_report.dart';
+
 final class MonthlyWealthPointEntity extends Equatable {
   const MonthlyWealthPointEntity({
     required this.month,
@@ -259,6 +261,9 @@ final class PortfolioSnapshot extends Equatable {
   final List<CustomProductEntity> customProducts;
   final Map<AssetClass, double> classTargets;
   final Map<String, dynamic>? returnReport;
+  // The report has its own revision. Never cross-link it to the ledger's
+  // integer revision or to a previous snapshot when an optional field vanishes.
+  ManagementReport get managementReturns => ManagementReport.read(returnReport);
   final List<MonthlyWealthPointEntity> consolidatedHistory;
   final double? totalVariationPct;
   final double? totalProfitabilityPct;
@@ -361,6 +366,7 @@ final class PortfolioSummaryEntity extends Equatable {
     required this.totalInvestedBrl,
     required this.totalProfitBrl,
     required this.totalProfitPct,
+    this.costBasis,
     required this.weightedDy12mPct,
     required this.projectedAnnualDividendsBrl,
     this.upcomingDividendsBrl = 0.0,
@@ -378,6 +384,9 @@ final class PortfolioSummaryEntity extends Equatable {
   final double totalInvestedBrl;
   final double totalProfitBrl;
   final double totalProfitPct;
+
+  /// Positions with both a valuation and a known remaining cost.
+  final ({int count, double investedBrl, int ptaxCount})? costBasis;
   final double weightedDy12mPct;
   final double projectedAnnualDividendsBrl;
   final double upcomingDividendsBrl;
@@ -396,6 +405,7 @@ final class PortfolioSummaryEntity extends Equatable {
     totalInvestedBrl,
     totalProfitBrl,
     totalProfitPct,
+    costBasis,
     weightedDy12mPct,
     projectedAnnualDividendsBrl,
     upcomingDividendsBrl,

@@ -410,7 +410,9 @@ void main() {
 
       await tester.pumpWidget(wrap(SecurityRaioXPane(asset: bbas)));
       await tester.pump(const Duration(seconds: 6));
-      expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
+      expect(find.byKey(const Key('cnt-list-skeleton')), findsNWidgets(2));
+      expect(find.text('Preço Teto — Método Décio Bazin'), findsOneWidget);
+      expect(find.text('Valor Intrínseco — Benjamin Graham'), findsOneWidget);
       expect(find.textContaining('Valuation indisponível'), findsNothing);
       pending.complete(const Err(NetworkFailure(message: 'perfil ausente')));
       await tester.pumpAndSettle();

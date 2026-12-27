@@ -38,6 +38,7 @@ class _PortfolioFilterPreviewState extends State<PortfolioFilterPreview> {
                 : 'ATV${cls.index + 1} · Fundo Horizonte',
             cls.label,
             asset: cls,
+            pricingGap: cls == AssetClass.fiis,
             margin: cls.index.isEven,
             pays: cls.index % 3 != 2,
           ),
@@ -188,6 +189,7 @@ class _Row {
     this.group,
     this.month,
     this.category,
+    this.pricingGap = false,
     this.margin = false,
     this.pays = false,
     this.mine = false,
@@ -197,12 +199,13 @@ class _Row {
   final AssetClass? asset;
   final TransactionGroup? group;
   final String? month, category;
-  final bool margin, pays, mine, macro;
+  final bool margin, pays, mine, macro, pricingGap;
   String get details => [
     subtitle,
     ?category,
     if (margin) 'Com margem',
     if (pays) 'Pagador',
+    if (pricingGap) 'Dados de avaliação ausentes',
     if (mine) 'Na carteira',
   ].join(' · ');
   bool matches(PortfolioCriteria f, String q) =>
@@ -210,6 +213,7 @@ class _Row {
       (f.group == null || f.group == group) &&
       (f.month == null || f.month == month) &&
       (f.category == null || f.category == category) &&
+      (!f.flags.contains(PortfolioFlag.pricingGap) || pricingGap) &&
       (!f.flags.contains(PortfolioFlag.margin) || margin) &&
       (!f.flags.contains(PortfolioFlag.payers) || pays) &&
       (!f.flags.contains(PortfolioFlag.mine) || mine || macro) &&

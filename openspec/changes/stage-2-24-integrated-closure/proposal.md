@@ -28,3 +28,15 @@ Execução futura em API .NET, Firestore, Flutter, Web React e documentação de
 ## Início em outro chat
 
 Leia o [roteiro de execução](tasks.md), o [desenho](design.md) e o [inventário de origem](pendencias.md). Execute primeiro a seção 1 e depois a seção 2. Registre resultados em [evidencias.md](evidencias.md). Não reinicie a implementação da segmentação.
+
+## Escopo adicional da rodada de API
+
+Permitir [comparação gerencial mensal parcial](guardrails-api.md) quando a memória contiver instrumentos calculáveis. Manter isolamento, trava durante transferência, revisão e contenção fiscal. A integração de interface segue em outra frente. Ver [matriz](matriz.md).
+
+## Continuação das seções 3 e 4
+
+Medir separadamente a conferência transacional, reduzir consultas redundantes e manter detecção de documentos extras. Exercitar retomada após perda real de resposta, cache privado, qualidade parcial do catálogo e ausência de conversão válida no FIRE. Conservar os critérios de publicação por domínio na matriz.
+
+## Rodada reservada das seções 5 e 6
+
+Aceitar uma fonte oficial competente por fato, com versão, identidade e vigência. Medir mudanças de cobertura e manter a distinção entre fato público, estimativa gerencial e comprovação individual. Preservar o controle histórico K. Não usar a concordância com o comparador para ajustar o cálculo. Documentar o estado do aceite sem publicação.

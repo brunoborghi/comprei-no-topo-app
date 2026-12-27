@@ -1,9 +1,13 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_chart.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_welcome_overlay.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -20,26 +24,62 @@ const String _googleMarkSvg = '''
 
 /// Mandatory Login Gate & Allowlist Forbidden Screen aligned 1:1 with
 /// `openspec/specs/auth-and-security/spec.md` (Zero Acesso Visitante).
-class AuthLoginGate extends StatelessWidget {
+class AuthLoginGate extends StatefulWidget {
   const AuthLoginGate({super.key, required this.child});
 
   final Widget child;
 
   @override
+  State<AuthLoginGate> createState() => _AuthLoginGateState();
+}
+
+class _AuthLoginGateState extends State<AuthLoginGate> {
+  bool _fromSignIn = false;
+  bool _welcome = false;
+  int _welcomeRun = 0;
+
+  static bool _inside(AuthState state) =>
+      state.isAuthenticated && !state.isForbidden && !state.isGuest;
+
+  static String? _firstName(AuthState state) {
+    final name = state.session.profile.displayName.trim();
+    if (name.isEmpty || name == 'Conta' || name.contains('@')) return null;
+    return name.split(RegExp(r'\s+')).first;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return BlocBuilder<AuthBloc, AuthState>(
+    return BlocConsumer<AuthBloc, AuthState>(
+      listenWhen: (previous, current) {
+        // Only a sign-in the person just made earns the greeting. A restored
+        // session goes straight to the workspace.
+        _fromSignIn =
+            previous.status == AuthStatus.authenticating ||
+            previous.status == AuthStatus.guest;
+        return _inside(previous) != _inside(current);
+      },
+      listener: (context, state) {
+        final greet = _inside(state) && _fromSignIn && !reduceMotion;
+        if (greet == _welcome) return;
+        setState(() {
+          _welcome = greet;
+          if (greet) _welcomeRun++;
+        });
+      },
       builder: (context, state) {
         final Widget activeView;
-        if (state.isAuthenticated && !state.isForbidden && !state.isGuest) {
+        if (_inside(state)) {
           activeView = KeyedSubtree(
             key: const ValueKey<String>('auth_authenticated'),
-            child: child,
+            child: widget.child,
           );
         } else if (state.status == AuthStatus.initial ||
             state.status == AuthStatus.loading) {
-          activeView = const _CheckingGateScreen(
+          // The web preloader already draws the mark before Flutter starts.
+          activeView = const CntStartupLoader(
+            animateMark: !kIsWeb,
             key: ValueKey<String>('auth_checking'),
           );
         } else if (state.isForbidden) {
@@ -57,7 +97,7 @@ class AuthLoginGate extends StatelessWidget {
           );
         }
 
-        return AnimatedSwitcher(
+        final gate = AnimatedSwitcher(
           duration: reduceMotion || !state.isAuthenticated || state.isForbidden
               ? Duration.zero
               : const Duration(milliseconds: 280),
@@ -65,105 +105,233 @@ class AuthLoginGate extends StatelessWidget {
           switchOutCurve: Curves.easeInCubic,
           child: activeView,
         );
+        if (!_welcome) return gate;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            gate,
+            AuthWelcomeOverlay(
+              key: ValueKey<int>(_welcomeRun),
+              firstName: _firstName(state),
+              onDone: () {
+                if (mounted) setState(() => _welcome = false);
+              },
+            ),
+          ],
+        );
       },
     );
   }
 }
 
-class _CheckingGateScreen extends StatelessWidget {
-  const _CheckingGateScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.cnt.canvas,
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CntBrandMark(size: 54),
-                const SizedBox(height: 16),
-                Text('Comprei no Topo', style: context.cntText.pageTitle),
-                const SizedBox(height: 12),
-                Text(
-                  'Preparando sua carteira...',
-                  style: context.cntText.label,
-                ),
-                const SizedBox(height: 20),
-                const CntAreaSkeleton.compact(
-                  rows: 2,
-                  label: 'Verificando sua sessão',
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
+enum _GateSize { phone, tablet, desktop }
 
-class _SignInGateScreen extends StatelessWidget {
+class _SignInGateScreen extends StatefulWidget {
   const _SignInGateScreen({super.key, required this.isBusy, this.errorMessage});
 
   final bool isBusy;
   final String? errorMessage;
 
   @override
+  State<_SignInGateScreen> createState() => _SignInGateScreenState();
+}
+
+class _SignInGateScreenState extends State<_SignInGateScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  );
+  late final String _greeting = authGreeting(DateTime.now());
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _intro.value = 1;
+    } else if (_intro.status == AnimationStatus.dismissed) {
+      _intro.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final width = MediaQuery.sizeOf(context).width;
-    final isSplit = width >= 768;
+    final viewport = MediaQuery.sizeOf(context);
+    final size = viewport.width < 768
+        ? _GateSize.phone
+        : viewport.width < 1200
+        ? _GateSize.tablet
+        : _GateSize.desktop;
+
+    final access = _AccessPanel(
+      greeting: _greeting,
+      isBusy: widget.isBusy,
+      errorMessage: widget.errorMessage,
+    );
 
     return Scaffold(
       backgroundColor: c.canvas,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          _AmbientAuthBackdrop(isDark: isDark, primary: c.primaryButtonBg),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isSplit ? 32 : 20,
-                  vertical: isSplit ? 28 : 16,
+          if (size == _GateSize.phone)
+            _phone(context, access)
+          else
+            _split(context, access, viewport, size),
+          if (widget.isBusy)
+            const SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: CntTopProgress(label: 'Autenticando'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Graphite scene on the left, access on the content canvas.
+  Widget _split(
+    BuildContext context,
+    Widget access,
+    Size viewport,
+    _GateSize size,
+  ) {
+    final c = context.cnt;
+    final desktop = size == _GateSize.desktop;
+    final accessWidth = (viewport.width * .42).clamp(336.0, 560.0);
+    final gutter = desktop ? 56.0 : 28.0;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ColoredBox(
+            color: c.chrome,
+            child: SafeArea(
+              right: false,
+              child: _FillOrScroll(
+                padding: EdgeInsets.symmetric(vertical: gutter),
+                child: _HeroCopy(
+                  intro: _intro,
+                  size: size,
+                  gutter: gutter,
+                  showFeatures: true,
+                  wideFeatures: viewport.width - accessWidth >= 720,
                 ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: isSplit ? 1080 : 460),
-                  child: isSplit
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Expanded(
-                              flex: 6,
-                              child: _FintechHeroColumn(compact: false),
-                            ),
-                            const SizedBox(width: 32),
-                            Expanded(
-                              flex: 5,
-                              child: _AuthActionCard(
-                                isBusy: isBusy,
-                                errorMessage: errorMessage,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _AuthActionCard(
-                              isBusy: isBusy,
-                              errorMessage: errorMessage,
-                            ),
-                            const SizedBox(height: 22),
-                            const _FintechHeroColumn(compact: true),
-                          ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: accessWidth,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.canvas,
+              border: BorderDirectional(
+                start: BorderSide(color: c.borderSubtle),
+              ),
+            ),
+            child: SafeArea(
+              left: false,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: desktop ? 48 : 28,
+                    vertical: 32,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: AuthRise(
+                      animation: _intro,
+                      from: .04,
+                      to: .34,
+                      child: access,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The scene fills the screen; access rests on a sheet at the thumb. The
+  /// sheet is measured first, so the Google action never leaves the viewport.
+  Widget _phone(BuildContext context, Widget access) {
+    final c = context.cnt;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+
+    return ColoredBox(
+      color: c.chrome,
+      child: CustomMultiChildLayout(
+        delegate: _PhoneStack(),
+        children: [
+          LayoutId(
+            id: _PhoneSlot.hero,
+            child: SafeArea(
+              bottom: false,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // Drop the least important copy first on short screens.
+                  // The chart keeps its share; the pin is the point.
+                  final room = box.maxHeight - 114 - 96;
+                  final headline = room >= 118 * textScale;
+                  final lead = room >= 210 * textScale;
+                  final features = room >= 316 * textScale;
+                  return SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight),
+                      child: IntrinsicHeight(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 16, 0, 24),
+                          child: _HeroCopy(
+                            intro: _intro,
+                            size: _GateSize.phone,
+                            gutter: 20,
+                            showHeadline: headline,
+                            showLead: lead,
+                            showFeatures: features,
+                            wideFeatures: false,
+                          ),
                         ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          LayoutId(
+            id: _PhoneSlot.sheet,
+            child: AuthRise(
+              animation: _intro,
+              from: .04,
+              to: .36,
+              offset: 36,
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: c.canvas,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  border: Border(top: BorderSide(color: c.borderSubtle)),
+                ),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + bottom),
+                  child: access,
                 ),
               ),
             ),
@@ -174,10 +342,388 @@ class _SignInGateScreen extends StatelessWidget {
   }
 }
 
-class _FintechHeroColumn extends StatelessWidget {
-  const _FintechHeroColumn({required this.compact});
+enum _PhoneSlot { hero, sheet }
 
-  final bool compact;
+class _PhoneStack extends MultiChildLayoutDelegate {
+  _PhoneStack();
+
+  @override
+  void performLayout(Size size) {
+    final sheet = layoutChild(
+      _PhoneSlot.sheet,
+      BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: size.height,
+      ),
+    );
+    positionChild(_PhoneSlot.sheet, Offset(0, size.height - sheet.height));
+    layoutChild(
+      _PhoneSlot.hero,
+      BoxConstraints.tightFor(
+        width: size.width,
+        height: size.height - sheet.height,
+      ),
+    );
+    positionChild(_PhoneSlot.hero, Offset.zero);
+  }
+
+  @override
+  bool shouldRelayout(_PhoneStack oldDelegate) => false;
+}
+
+/// Lets a column with a spacer fill the viewport, and scroll once large text
+/// or a short window no longer fits.
+class _FillOrScroll extends StatelessWidget {
+  const _FillOrScroll({required this.child, this.padding = EdgeInsets.zero});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: IntrinsicHeight(
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+class _HeroCopy extends StatelessWidget {
+  const _HeroCopy({
+    required this.intro,
+    required this.size,
+    required this.gutter,
+    required this.showFeatures,
+    required this.wideFeatures,
+    this.showHeadline = true,
+    this.showLead = true,
+  });
+
+  final Animation<double> intro;
+  final _GateSize size;
+
+  /// Side margin of the copy. The chart ignores it and runs edge to edge.
+  final double gutter;
+  final bool showHeadline;
+  final bool showLead;
+  final bool showFeatures;
+  final bool wideFeatures;
+
+  static const _features = [
+    (
+      icon: LucideIcons.activity,
+      title: 'Mercado ao vivo',
+      detail: 'B3, EUA e cripto com cotações em tempo real.',
+    ),
+    (
+      icon: LucideIcons.radar,
+      title: 'Diagrama do Cerrado',
+      detail: 'Risco e rebalanceamento com método.',
+    ),
+    (
+      icon: LucideIcons.sparkles,
+      title: 'Proventos & IA',
+      detail: 'Agenda de renda e análises sob demanda.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final phone = size == _GateSize.phone;
+    final headline = t.pageTitle.copyWith(
+      color: c.chromeText,
+      fontSize: switch (size) {
+        _GateSize.phone => 32,
+        _GateSize.tablet => 38,
+        _GateSize.desktop => 54,
+      },
+      height: 1.06,
+      letterSpacing: phone ? -.9 : -1.6,
+    );
+
+    final side = EdgeInsets.symmetric(horizontal: gutter);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: side,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AuthRise(
+              animation: intro,
+              from: 0,
+              to: .26,
+              offset: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CntBrandMark(size: phone ? 34 : 40),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Comprei no Topo',
+                    style: t.sectionTitle.copyWith(
+                      color: c.chromeText,
+                      fontSize: phone ? 17 : 18,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: phone ? 96 : 200),
+            child: CntPinChart(reveal: intro),
+          ),
+        ),
+        SizedBox(height: phone ? 16 : 28),
+        Padding(
+          padding: side,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showHeadline) ...[
+                AuthRise(
+                  animation: intro,
+                  from: .1,
+                  to: .4,
+                  offset: 10,
+                  child: Text(
+                    'CARTEIRA INTELIGENTE',
+                    style: t.micro.copyWith(
+                      color: c.chromeAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                ),
+                SizedBox(height: phone ? 10 : 16),
+                Semantics(
+                  header: true,
+                  label: 'Todo mundo já comprou no topo.',
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AuthRise(
+                          animation: intro,
+                          from: .10,
+                          to: .40,
+                          mask: true,
+                          child: Text('Todo mundo já', style: headline),
+                        ),
+                        AuthRise(
+                          animation: intro,
+                          from: .28,
+                          to: .56,
+                          mask: true,
+                          child: Text(
+                            'comprou no topo.',
+                            style: headline.copyWith(color: c.chromeAccent),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              if (showHeadline && showLead) ...[
+                SizedBox(height: phone ? 12 : 18),
+                AuthRise(
+                  animation: intro,
+                  from: .40,
+                  to: .70,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Text(
+                      'O que importa é o que você faz depois. Patrimônio, proventos e risco em um só lugar, para decidir com calma.',
+                      style: t.body.copyWith(
+                        color: c.chromeMuted,
+                        fontSize: phone ? 15 : 17,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              if (showHeadline && showLead && showFeatures) ...[
+                SizedBox(height: phone ? 20 : 36),
+                if (phone)
+                  AuthRise(
+                    animation: intro,
+                    from: .44,
+                    to: .82,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final feature in _features)
+                          _FeaturePill(
+                            icon: feature.icon,
+                            label: feature.title,
+                          ),
+                      ],
+                    ),
+                  )
+                else if (wideFeatures)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: c.chromeBorder)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 22),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, feature) in _features.indexed) ...[
+                            if (i > 0) const SizedBox(width: 24),
+                            Expanded(
+                              child: AuthRise(
+                                animation: intro,
+                                from: .44 + .07 * i,
+                                to: .8 + .07 * i,
+                                child: _FeatureNote(
+                                  icon: feature.icon,
+                                  title: feature.title,
+                                  detail: feature.detail,
+                                  stacked: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  for (final (i, feature) in _features.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
+                      child: AuthRise(
+                        animation: intro,
+                        from: .44 + .07 * i,
+                        to: .8 + .07 * i,
+                        child: _FeatureNote(
+                          icon: feature.icon,
+                          title: feature.title,
+                          detail: feature.detail,
+                          stacked: false,
+                        ),
+                      ),
+                    ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FeatureNote extends StatelessWidget {
+  const _FeatureNote({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.stacked,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final mark = Icon(icon, size: 18, color: c.chromeAccent);
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: t.labelSemiBold.copyWith(color: c.chromeText)),
+        const SizedBox(height: 3),
+        Text(
+          detail,
+          style: t.micro.copyWith(
+            color: c.chromeMuted,
+            fontWeight: FontWeight.w400,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [mark, const SizedBox(height: 10), copy],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 1), child: mark),
+        const SizedBox(width: 12),
+        Expanded(child: copy),
+      ],
+    );
+  }
+}
+
+class _FeaturePill extends StatelessWidget {
+  const _FeaturePill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: c.chromeElevated,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: c.chromeBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: c.chromeAccent),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: context.cntText.micro.copyWith(
+              color: c.chromeText,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccessPanel extends StatelessWidget {
+  const _AccessPanel({
+    required this.greeting,
+    required this.isBusy,
+    this.errorMessage,
+  });
+
+  final String greeting;
+  final bool isBusy;
+  final String? errorMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -186,215 +732,72 @@ class _FintechHeroColumn extends StatelessWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CntBrandMark(size: compact ? 38 : 44),
-            const SizedBox(width: 12),
-            Column(
+        Text(
+          greeting.toUpperCase(),
+          style: t.micro.copyWith(
+            color: c.accent,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.4,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Acesse sua carteira',
+          style: t.pageTitle.copyWith(fontSize: 26, letterSpacing: -.5),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Entre com sua conta Google autorizada para acompanhar seus investimentos, proventos e alertas.',
+          style: t.body.copyWith(color: c.textSecondary, height: 1.45),
+        ),
+        if (errorMessage != null && errorMessage!.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: c.negativeSoft,
+              borderRadius: CntRadius.panels,
+              border: Border.all(color: c.negative.withValues(alpha: 0.35)),
+            ),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Comprei no Topo',
-                  style: t.sectionTitle.copyWith(
-                    fontSize: compact ? 17 : 19,
-                    letterSpacing: -0.25,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: c.primary.withValues(alpha: 0.28),
-                    ),
-                  ),
+                Icon(LucideIcons.circleAlert, size: 16, color: c.negative),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    'CARTEIRA INTELIGENTE',
-                    style: t.micro.copyWith(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
-                      color: c.accent,
-                    ),
+                    errorMessage!,
+                    style: t.micro.copyWith(color: c.negative),
                   ),
                 ),
               ],
             ),
-          ],
-        ),
-        SizedBox(height: compact ? 18 : 26),
-        Text(
-          'Patrimônio, risco e proventos sob controle.',
-          style: t.pageTitle.copyWith(
-            fontSize: compact ? 24 : 34,
-            height: 1.16,
-            letterSpacing: -0.6,
+          ),
+        ],
+        const SizedBox(height: 22),
+        _GoogleSignInButton(
+          isBusy: isBusy,
+          onTap: () => context.read<AuthBloc>().add(
+            const AuthSignInWithGoogleRequested(),
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          'Acompanhe B3, ações globais, FIIs e renda fixa com cotações ao vivo, Diagrama do Cerrado e inteligência artificial.',
-          style: t.body.copyWith(
-            fontSize: compact ? 13.5 : 15,
-            height: 1.48,
-            color: c.textSecondary,
-          ),
-        ),
-        SizedBox(height: compact ? 18 : 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: const [
-            _CapabilityPill(
-              icon: LucideIcons.activity,
-              label: 'Cotações ao vivo',
-            ),
-            _CapabilityPill(
-              icon: LucideIcons.radar,
-              label: 'Diagrama do Cerrado',
-            ),
-            _CapabilityPill(
-              icon: LucideIcons.sparkles,
-              label: 'Proventos & IA',
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Icon(LucideIcons.shieldCheck, size: 16, color: c.positive),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Acesso restrito a contas autorizadas',
+                style: t.micro.copyWith(color: c.textSecondary, height: 1.35),
+              ),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _CapabilityPill extends StatelessWidget {
-  const _CapabilityPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: c.accent),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: t.micro.copyWith(
-              color: c.textPrimary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuthActionCard extends StatelessWidget {
-  const _AuthActionCard({required this.isBusy, this.errorMessage});
-
-  final bool isBusy;
-  final String? errorMessage;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    return Container(
-      padding: const EdgeInsets.all(26),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Acesse sua carteira',
-            style: t.sectionTitle.copyWith(fontSize: 20),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Entre com sua conta Google autorizada para sincronizar seus investimentos, proventos e alertas em tempo real.',
-            style: t.body.copyWith(color: c.textSecondary, height: 1.45),
-          ),
-          if (errorMessage != null && errorMessage!.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: c.negativeSoft,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.negative.withValues(alpha: 0.35)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(LucideIcons.circleAlert, size: 16, color: c.negative),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      errorMessage!,
-                      style: t.micro.copyWith(color: c.negative),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 22),
-          _GoogleSignInButton(
-            isBusy: isBusy,
-            onTap: () => context.read<AuthBloc>().add(
-              const AuthSignInWithGoogleRequested(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: c.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.shieldCheck, size: 16, color: c.positive),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Acesso protegido via Google • Dados sincronizados em nuvem',
-                    style: t.micro.copyWith(
-                      color: c.textSecondary,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -406,65 +809,29 @@ class _GoogleSignInButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    return CntPressable(
-      onTap: isBusy ? null : onTap,
-      enabled: !isBusy,
-      haptic: CntHapticLevel.medium,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: isBusy
-              ? c.primaryButtonBg.withValues(alpha: 0.72)
-              : c.primaryButtonBg,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (isBusy)
-              const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            else
-              Container(
-                width: 26,
-                height: 26,
-                padding: const EdgeInsets.all(4.5),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
-              ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Text(
-                isBusy ? 'Autenticando...' : 'Continuar com Google',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.bodySemiBold.copyWith(
-                  color: c.primaryButtonFg,
-                  fontSize: 14.5,
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => FilledButton.icon(
+    style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 52))),
+    onPressed: isBusy
+        ? null
+        : () {
+            CntHaptics.trigger(CntHapticLevel.medium);
+            onTap();
+          },
+    icon: Container(
+      width: 26,
+      height: 26,
+      padding: const EdgeInsets.all(4.5),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: CntRadius.controls,
       ),
-    );
-  }
+      child: SvgPicture.string(_googleMarkSvg, width: 16, height: 16),
+    ),
+    label: Text(
+      isBusy ? 'Autenticando...' : 'Continuar com Google',
+      textAlign: TextAlign.center,
+    ),
+  );
 }
 
 class _ForbiddenGateScreen extends StatelessWidget {
@@ -483,25 +850,40 @@ class _ForbiddenGateScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
       backgroundColor: c.canvas,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _AmbientAuthBackdrop(isDark: isDark, primary: c.negative),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -.45),
+            radius: 1.05,
+            colors: [
+              c.negative.withValues(alpha: c.highContrast ? 0 : .12),
+              c.negative.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+                  duration: const Duration(milliseconds: 520),
+                  curve: const Cubic(.22, 1, .36, 1),
+                  builder: (context, v, child) => Transform.translate(
+                    offset: Offset(0, (1 - v) * 20),
+                    child: Opacity(opacity: v, child: child),
+                  ),
                   child: Container(
                     padding: const EdgeInsets.all(28),
                     decoration: BoxDecoration(
                       color: c.card,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: CntRadius.dialogs,
                       border: Border.all(
                         color: c.negative.withValues(alpha: 0.35),
                       ),
@@ -517,7 +899,7 @@ class _ForbiddenGateScreen extends StatelessWidget {
                               height: 44,
                               decoration: BoxDecoration(
                                 color: c.negativeSoft,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: CntRadius.cards,
                                 border: Border.all(
                                   color: c.negative.withValues(alpha: 0.30),
                                 ),
@@ -560,7 +942,7 @@ class _ForbiddenGateScreen extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: c.surface,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: CntRadius.panels,
                               border: Border.all(color: c.borderSubtle),
                             ),
                             child: Row(
@@ -593,39 +975,17 @@ class _ForbiddenGateScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 22),
-                        CntPressable(
-                          onTap: isBusy
+                        OutlinedButton.icon(
+                          onPressed: isBusy
                               ? null
-                              : () => context.read<AuthBloc>().add(
-                                  const AuthSignOutRequested(),
-                                ),
-                          enabled: !isBusy,
-                          haptic: CntHapticLevel.light,
-                          borderRadius: BorderRadius.circular(14),
-                          child: Container(
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: c.borderStrong),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  LucideIcons.logOut,
-                                  size: 16,
-                                  color: c.textPrimary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Sair e trocar de conta',
-                                  style: t.bodySemiBold,
-                                ),
-                              ],
-                            ),
-                          ),
+                              : () {
+                                  CntHaptics.light();
+                                  context.read<AuthBloc>().add(
+                                    const AuthSignOutRequested(),
+                                  );
+                                },
+                          icon: const Icon(LucideIcons.logOut),
+                          label: const Text('Sair e trocar de conta'),
                         ),
                       ],
                     ),
@@ -633,31 +993,6 @@ class _ForbiddenGateScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AmbientAuthBackdrop extends StatelessWidget {
-  const _AmbientAuthBackdrop({required this.isDark, required this.primary});
-
-  final bool isDark;
-  final Color primary;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.45),
-            radius: 1.05,
-            colors: [
-              primary.withValues(alpha: isDark ? 0.20 : 0.11),
-              primary.withValues(alpha: 0.0),
-            ],
           ),
         ),
       ),

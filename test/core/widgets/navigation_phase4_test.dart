@@ -188,7 +188,7 @@ void main() {
           admin ? findsOneWidget : findsNothing,
         );
         expect(
-          tester.getTopLeft(find.text('Conta e Nuvem')).dy,
+          tester.getTopLeft(find.text('Conta e preferências')).dy,
           lessThan(tester.getTopLeft(find.text('Risco e Metas')).dy),
         );
         final close = find.bySemanticsLabel('Fechar');

@@ -137,6 +137,8 @@ void main() {
       );
       await tester.pump();
 
+      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Rent. •••'), findsWidgets);
       expect(find.textContaining('Rent. +20,00%'), findsNothing);
       expect(find.textContaining('31.3%'), findsNothing);
@@ -265,6 +267,9 @@ void main() {
     await tester.pump();
     expect(find.text('R\$ •••'), findsWidgets);
     expect(find.textContaining('Progresso FIRE •••%'), findsOneWidget);
+    expect(find.text('••• anos'), findsNWidgets(5));
+    expect(find.bySemanticsLabel('Prazo protegido'), findsWidgets);
+    expect(find.textContaining('Projeção protegida'), findsOneWidget);
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -302,5 +307,16 @@ void main() {
     await tester.pump();
     expect(find.text('R\$ •••'), findsWidgets);
     expect(find.byType(TextField), findsNothing);
+    expect(find.text('•••%'), findsAtLeastNWidgets(2));
+    expect(find.text(asset.ticker), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(asset.ticker)), findsNothing);
+    expect(find.textContaining('Composição, metas, notas'), findsOneWidget);
+    for (final tab in ['Metas', 'Notas por ativo', 'Simulações']) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      expect(find.text(asset.ticker), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(asset.ticker)), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    }
   });
 }
