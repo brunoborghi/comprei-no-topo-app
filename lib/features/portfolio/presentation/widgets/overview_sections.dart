@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_volatility.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -17,7 +18,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/fire_goal.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
@@ -413,8 +413,8 @@ class ExecutiveKpiStrip extends StatelessWidget {
 
 /// Section 2 (Right): Saúde e Risco da Carteira (1:1 with `PortfolioHealthRiskCard`).
 class PortfolioHealthRiskCard extends StatelessWidget {
-  final Map? report;
-  final Map<String, dynamic>? returnReport;
+  final RiskReport? report;
+  final ReturnReport? returnReport;
   const PortfolioHealthRiskCard({
     this.returnReport,
     this.report,
@@ -442,7 +442,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
 
   Widget _metrics(BuildContext context) {
     final c = context.cnt;
-    final estimate = report?['portfolio']?['volatility']?['value'] == null
+    final estimate = report?.portfolio?.volatility?.value == null
         ? estimateVolatility(returnReport)
         : null;
     final metrics = _computeHealthMetrics(
@@ -634,7 +634,7 @@ class _HealthMetrics {
 _HealthMetrics _computeHealthMetrics(
   PortfolioSummaryEntity? summary,
   List<PortfolioAssetEntity> assets, {
-  Map? report,
+  RiskReport? report,
   ManagementVolatility? estimate,
 }) {
   if (summary == null || assets.isEmpty || summary.totalBalanceBrl <= 0) {
@@ -997,7 +997,7 @@ class _TopPositionRow extends StatelessWidget {
 
 /// Keep the investor's next actions close to the portfolio chart.
 class OperationalTriad extends StatelessWidget {
-  final Map? fire;
+  final FireReference? fire;
   const OperationalTriad({
     this.fire,
     this.dividends,
@@ -1043,7 +1043,7 @@ class OperationalTriad extends StatelessWidget {
     final isMasked = context.select<PrivacyCubit, bool>((c) => c.state);
 
     final summary = this.summary;
-    final goal = FireGoal.read(fire);
+    final goal = fire.effectiveGoal;
     final monthlyFireTargetBrl = goal.income;
     final fireCapitalTargetBrl = goal.capital;
     final fireProgressPct = summary == null
@@ -1061,13 +1061,10 @@ class OperationalTriad extends StatelessWidget {
         : hasAverage
         ? dividends!.monthlyAverage12mBrl
         : summary?.upcomingDividendsBrl;
-    final partial = dividends?.incomeBook?['complete'] == false;
+    final partial = dividends?.incomeBook?.complete == false;
     final credit = announced && !isMasked ? _nextCredit() : null;
 
-    final tickersPreview = activeAlertTickers
-        .toSet()
-        .take(3)
-        .join(', ');
+    final tickersPreview = activeAlertTickers.toSet().take(3).join(', ');
 
     final cards = [
       _TriadCard(

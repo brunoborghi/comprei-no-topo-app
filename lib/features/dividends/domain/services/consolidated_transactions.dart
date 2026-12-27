@@ -39,7 +39,7 @@ List<PortfolioTransactionEntity> consolidatedTransactions(
   return [
     ...nonIncomeTxs,
     ...bffEntries,
-    if (bffDivs.incomeBook?['complete'] == false)
+    if (bffDivs.incomeBook?.complete == false)
       ...transactions.where(
         (tx) =>
             tx.type.isIncome &&

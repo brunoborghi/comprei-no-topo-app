@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+
 import '../../domain/entities/benchmark_history.dart';
 import '../../domain/entities/management_report.dart';
 
@@ -13,32 +15,23 @@ class OverviewHistory {
   })
   compare(
     ManagementWindow window,
-    Map<String, dynamic>? report,
+    ReturnReport? report,
     Set<BenchmarkSeriesKey> selected, {
     BenchmarkHistory history = const {},
   }) {
-    Map<String, double> rates(dynamic branch, String list, String field) {
-      final rows = branch is Map ? branch[list] : null;
-      final result = <String, double>{};
-      if (rows is List) {
-        for (final row in rows.whereType<Map>()) {
-          final item = list == 'points' ? row['input'] : row;
-          if (item is! Map) continue;
-          final month = item['month'], value = item[field];
-          if (month is String &&
-              value is num &&
-              value.isFinite &&
-              value > -100) {
-            result[month] = value.toDouble();
-          }
-        }
-      }
-      return result;
-    }
-
-    final indices = {
-      BenchmarkSeriesKey.cdi: rates(report?['portfolio'], 'points', 'cdiPct'),
-      BenchmarkSeriesKey.ipca: rates(report?['dailyTwr'], 'months', 'ipcaPct'),
+    final indices = <BenchmarkSeriesKey, Map<String, double>>{
+      BenchmarkSeriesKey.cdi: {
+        for (final point in report?.portfolio?.points ?? const <ReturnPoint>[])
+          if ((point.input.month, point.input.cdiPct)
+              case (final month?, final value?) when value > -100)
+            month: value,
+      },
+      BenchmarkSeriesKey.ipca: {
+        for (final month
+            in report?.management.daily?.months ?? const <ManagementMonth>[])
+          if (month.ipcaPct case final value? when value > -100)
+            month.month: value,
+      },
     };
     if (window.daily) {
       for (final key in BenchmarkSeriesKey.values) {
@@ -115,7 +108,7 @@ class OverviewHistory {
 
   static List<WealthPoint> balances(
     List<MonthlyWealthPointEntity> history,
-    Map<String, dynamic>? report,
+    ReturnReport? report,
     int? limit, {
     ({String month, double balance, double invested})? current,
   }) {
@@ -127,49 +120,34 @@ class OverviewHistory {
           invested: p.investedBrl,
         ),
     };
-    final portfolio = report?['portfolio'];
-    final rows = portfolio is Map ? portfolio['points'] : null;
-    if (rows is List) {
-      for (final row in rows.whereType<Map>()) {
-        final input = row['input'];
-        if (input is! Map) continue;
-        final month = input['month'],
-            capital = input['capital'],
-            balance = input['balance'];
-        if (month is! String ||
-            !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month) ||
-            capital is! num ||
-            !capital.isFinite) {
-          continue;
-        }
-        byMonth.putIfAbsent(
-          month,
-          () => WealthPoint(
-            label: month,
-            wealth: balance is num && balance.isFinite
-                ? balance.toDouble()
-                : null,
-            invested: capital.toDouble(),
-          ),
-        );
+    for (final point in report?.portfolio?.points ?? const <ReturnPoint>[]) {
+      final input = point.input;
+      final month = input.month, capital = input.capital;
+      if (month == null ||
+          ManagementReport.monthIndex(month) == null ||
+          capital == null) {
+        continue;
       }
+      byMonth.putIfAbsent(
+        month,
+        () =>
+            WealthPoint(label: month, wealth: input.balance, invested: capital),
+      );
     }
     final keys = byMonth.keys.toList()..sort();
     // Only the provisional point may follow live quotes from the overview.
-    final daily = report?['dailyTwr'];
-    final months = daily is Map ? daily['months'] : null;
-    final last = months is List && months.isNotEmpty ? months.last : null;
-    final through = report?['through'];
+    final last = report?.management.daily?.months.lastOrNull;
+    final through = report?.through;
     if (current != null &&
         current.balance.isFinite &&
         current.balance > 0 &&
         current.invested.isFinite &&
         keys.lastOrNull == current.month &&
-        through is String &&
+        through != null &&
         through.startsWith('${current.month}-') &&
-        last is Map &&
-        last['month'] == current.month &&
-        last['provisional'] == true) {
+        last != null &&
+        last.month == current.month &&
+        last.provisional) {
       byMonth[current.month] = WealthPoint(
         label: byMonth[current.month]!.label,
         wealth: current.balance,

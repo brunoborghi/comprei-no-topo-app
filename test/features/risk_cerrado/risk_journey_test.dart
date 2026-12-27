@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
@@ -79,14 +81,14 @@ void main() {
       asset('B').copyWith(balanceBrl: 25),
       asset('C').copyWith(balanceBrl: -5),
     ];
-    const report = {
+    final report = decodeRiskReport({
       'portfolio': {
         'volatility': {'n': 12, 'value': 0},
         'sharpe': {'n': 11, 'value': 2},
         'beta': {'n': 13, 'value': 0.7},
       },
-    };
-    const metrics = PortfolioRiskMetrics(report);
+    });
+    final metrics = PortfolioRiskMetrics(report);
     final risk = const RiskCerradoService().compute(
       assets: assets,
       report: report,
@@ -101,7 +103,10 @@ void main() {
     expect(risk.estimatedSharpe, isNull);
     expect(metrics.weightedBeta, 0.7);
     expect(risk.weightedBeta, metrics.weightedBeta);
-    expect(PortfolioRiskMetrics.read({'n': 12, 'value': double.nan}), isNull);
+    expect(
+      PortfolioRiskMetrics.read(const RiskMetric(n: 12, value: double.nan)),
+      isNull,
+    );
   });
 
   test(
@@ -211,8 +216,9 @@ void main() {
           expect(find.text('Tentar novamente'), findsOneWidget);
           final snap = PortfolioSnapshot(
             assets: [asset('A'), asset('B')],
-            returnReport: const {
-              'risk': {
+            returnReport: decodeReturnReport(
+              {'revision': 'rev-1'},
+              risk: {
                 'from': '2025-01',
                 'through': '2025-12',
                 'revision': 'rev-1',
@@ -239,7 +245,7 @@ void main() {
                   },
                 ],
               },
-            },
+            ),
           );
           current = PortfolioState(
             status: PortfolioLoadStatus.ready,

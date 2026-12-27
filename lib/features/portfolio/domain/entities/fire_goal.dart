@@ -1,3 +1,5 @@
+import 'package:equatable/equatable.dart';
+
 /// Single source of truth for default FIRE target parameters shared across
 /// `Visão Geral`, `Proventos e Extrato`, and `Simulador FIRE`.
 final class FireTargetDefaults {
@@ -14,35 +16,19 @@ final class FireTargetDefaults {
   }
 }
 
-/// Investment goal from the current portfolio revision.
-final class FireGoal {
+/// Investment goal with its own revision.
+final class FireGoal extends Equatable {
+  @override
+  List<Object?> get props => [income, swr, revision];
   const FireGoal(this.income, this.swr, this.revision);
   final double income, swr;
   final int? revision;
   double get capital => income * 1200 / swr;
   double progress(double balance) =>
       (balance / capital * 100).clamp(0, 100).toDouble();
-  static FireGoal read(Map? reference) {
-    final raw = reference?['goal'];
-    if (raw is Map) {
-      final amount = raw['monthlyIncomeBrl'],
-          rate = raw['swrPct'],
-          version = raw['revision'];
-      if (amount is num &&
-          amount > 0 &&
-          amount <= 1e9 &&
-          rate is num &&
-          rate >= 3 &&
-          rate <= 7 &&
-          version is int &&
-          version > 0) {
-        return FireGoal(amount.toDouble(), rate.toDouble(), version);
-      }
-    }
-    return const FireGoal(
-      FireTargetDefaults.monthlyIncomeBrl,
-      FireTargetDefaults.swrPct,
-      null,
-    );
-  }
+  static const defaults = FireGoal(
+    FireTargetDefaults.monthlyIncomeBrl,
+    FireTargetDefaults.swrPct,
+    null,
+  );
 }

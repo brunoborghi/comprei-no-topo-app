@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 
 import 'dart:convert';
@@ -175,7 +176,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         'Carteira não confirmada para a conta solicitada.',
       );
     }
-    final snapshot = _parseSnapshot(data);
+    var snapshot = _parseSnapshot(data);
     if (ownerId != null &&
         (snapshot.assets.any((a) => a.ownerId != ownerId) ||
             snapshot.transactions.any((t) => t.ownerId != ownerId) ||
@@ -186,9 +187,6 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       throw const FormatException('Dados de outra conta na carteira.');
     }
     final report = snapshot.returnReport;
-    // Only the validated evidence contract can populate these fields.
-    report?.remove('incomeEvidence');
-    report?.remove('incomeEvidenceUnavailable');
     if (report != null && snapshot.revision != null) {
       Object? body = data['incomeEvidence'];
       // Older hosts ignore the opt-in. Only absence of both keys means legacy.
@@ -212,17 +210,19 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         }
       }
       _checkRead(key);
-      if (data['incomeEvidenceUnavailable'] != true &&
+      final valid =
+          data['incomeEvidenceUnavailable'] != true &&
           body is Map<String, dynamic> &&
           body['managementOnly'] == true &&
           body['revision'] is int &&
           body['revision'] == snapshot.revision &&
           body['evidence'] is List &&
-          body['contributions'] is List) {
-        report['incomeEvidence'] = body;
-      } else {
-        report['incomeEvidenceUnavailable'] = true;
-      }
+          body['contributions'] is List;
+      snapshot = snapshot.copyWith(
+        returnReport: report.withIncomeEvidence(
+          valid ? decodeIncomeEvidence(body) : null,
+        ),
+      );
     }
     if (ownerId == null) return snapshot;
     final recovered = await _operations.settle(
@@ -676,30 +676,19 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     }
     final rawAssets = data['assets'];
     final summaryData = data['consolidatedSummary'];
-    final report = summaryData is Map ? summaryData['returns'] : null;
+    final report = decodeReturnReport(
+      summaryData is Map ? summaryData['returns'] : null,
+      risk: data['risk'],
+    );
     final costs = managementCosts(
-      coverage is Map && coverage['status'] == 'current' && report is Map
-          ? report
-          : null,
+      coverage is Map && coverage['status'] == 'current' ? report : null,
     );
     final perSymbol = <String, double?>{};
-    if (report is Map && report['instruments'] is List) {
-      for (final instrument
-          in (report['instruments'] as List).whereType<Map>()) {
-        final points = instrument['points'];
-        if (points is List && points.isNotEmpty && points.last is Map) {
-          final point = points.last as Map;
-          final input = point['input'];
-          if (input is Map &&
-              input['month'] is String &&
-              report['through'].toString().startsWith(
-                input['month'] as String,
-              )) {
-            perSymbol[instrument['key'].toString()] = _toNullableDouble(
-              point['linkedPct'],
-            );
-          }
-        }
+    if (report != null) {
+      for (final instrument in report.instruments) {
+        final key = instrument.key;
+        final point = instrument.latestAt(report.through);
+        if (key != null && point != null) perSymbol[key] = point.linkedPct;
       }
     }
     final assets = <PortfolioAssetEntity>[];
@@ -708,7 +697,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         if (item is Map<String, dynamic>) {
           assets.add(
             _parseAsset(
-              report is Map
+              report != null
                   ? {
                       ...item,
                       'profitabilityMethod': 'modified_dietz_monthly',
@@ -865,7 +854,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
               ConsolidatedMonthlyDividendEntity(
                 month: month,
                 totalBrl: _toDouble(item['totalBrl']),
-                byClass: byClass,
+                byClass: Map.unmodifiable(byClass),
               ),
             );
           }
@@ -930,17 +919,17 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         monthlyAverage12mBrl: _toDouble(rawDiv['monthlyAverage12mBrl']),
         yoyGrowthPct: _toDouble(rawDiv['yoyGrowthPct']),
         projectedAnnualBrl: _toDouble(rawDiv['projectedAnnualBrl']),
-        monthlySeries: monthlySeries,
-        byTicker: byTicker,
-        entries: entries,
+        monthlySeries: List.unmodifiable(monthlySeries),
+        byTicker: List.unmodifiable(byTicker),
+        entries: List.unmodifiable(entries),
         upcomingTotalBrl: _toDouble(rawDiv['upcomingTotalBrl']),
-        incomeBook: rawDiv['incomeBook'] as Map<String, dynamic>?,
+        incomeBook: decodeIncomeBook(rawDiv['incomeBook']),
       );
     }
 
     return PortfolioSnapshot(
       revision: coverage?['revision'] as int?,
-      fire: (data['fire'] as Map?)?.cast<String, dynamic>(),
+      fire: decodeFireReference(data['fire']),
       targetRevision: coverage?['targetRevision'] as int? ?? 0,
       projectionRevision: coverage?['projectionRevision'] as int?,
       lastProjectionAt: coverage?['lastProjectionAt'] as String?,
@@ -956,21 +945,12 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         rawOverrides.map((e) => Map<String, Object?>.unmodifiable(e as Map)),
       ),
       classTargets: classTargets,
-      // Preserve the complete report, including its optional management
-      // branches. The partial managementComparison at the root is unrelated.
-      returnReport: report is Map
-          ? {
-              ...Map<String, dynamic>.from(report),
-              if (data['risk'] is Map &&
-                  data['risk']['revision'] == report['revision'])
-                'risk': data['risk'],
-            }
-          : null,
-      consolidatedHistory: consolidatedHistory,
+      returnReport: report,
+      consolidatedHistory: List.unmodifiable(consolidatedHistory),
       totalVariationPct: totalVariationPct,
       totalProfitabilityPct: totalProfitabilityPct,
-      classSummaries: classSummaries,
-      monthlyProfitability: monthlyProfitability,
+      classSummaries: List.unmodifiable(classSummaries),
+      monthlyProfitability: List.unmodifiable(monthlyProfitability),
       dividendsSummary: dividendsSummary,
     );
   }

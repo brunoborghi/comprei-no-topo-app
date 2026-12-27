@@ -94,6 +94,20 @@ O [quinto recorte da E07](../openspec/changes/e07-ciclos/proposal.md) eliminou o
 
 Execute `node tool/architecture/check.cjs` após mudar dependências. Imports, reexportações e alternativas condicionais entre funcionalidades entram no grafo. A checagem é estática e cobre as diretivas reconhecidas pelo verificador. Um ciclo falha antes da comparação do inventário. Ao concluir o quinto recorte havia 57 referências entre apresentações.
 
+## Relatórios da Carteira
+
+A [fronteira de dados](../lib/features/portfolio/data/models/portfolio_reports_model.dart) converte a resposta em [valores imutáveis](../lib/features/portfolio/domain/entities/portfolio_reports.dart). O [leitor de gestão](../lib/features/portfolio/data/models/management_report_model.dart) valida as séries uma vez. Use os campos de `PortfolioSnapshot` e a propriedade `managementReturns` em cálculos, BLoCs e telas. Mantenha JSON, conversões e chaves do transporte na camada de dados.
+
+| Bloco | Vínculo obrigatório |
+|---|---|
+| Retorno, TWR diário e Dietz mensal | Preserve a revisão textual e a data de corte do retorno. Confira escopo, método, meses e seletor. Uma série inválida não autoriza mudar de método nem adotar o histórico legado. |
+| Risco | Leia apenas o bloco da raiz com a mesma revisão textual não vazia do retorno. O último mês fechado pode ser anterior ao corte diário. Preserve o tamanho da amostra e diferencie zero de métrica ausente. |
+| Evidências de proventos | Confira escopo gerencial, listas e revisão inteira do livro. A ausência das duas chaves da raiz permite a rota legada. Indisponibilidade explícita e revisão divergente não disparam outra leitura. |
+| Livro de proventos | Preserve cobertura, data e revisão de cada direito. Mantenha a identificação da parcela e o vínculo com o lançamento. |
+| FIRE | Preserve a revisão da meta de renda e o período informado para a renda recebida. A revisão das metas por classe e a da projeção têm controles próprios. |
+
+Uma leitura parcial deve substituir os blocos da anterior. Congele coleções aninhadas e mantenha zero, ausência, estimativa e lacuna distinguíveis. Dicionários de contagens e ajustes têm chaves e valores tipados. Antes de alterar o contrato, execute `node tool/architecture/check.cjs`, os [testes dos modelos](../test/features/portfolio/data/portfolio_reports_model_test.dart) e os [testes da leitura HTTP](../test/features/portfolio/data/portfolio_read_test.dart). A [proposta da E07](../openspec/changes/e07-relatorios/proposal.md) delimita os consumidores.
+
 ## Consumidores da Carteira
 
 O [sexto recorte da E07](../openspec/changes/e07-carteira/proposal.md) eliminou as 45 referências de outras funcionalidades a `features/portfolio/presentation`. Para manter esse limite, escolha a forma de integração conforme a necessidade.

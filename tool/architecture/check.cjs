@@ -250,3 +250,24 @@ for (const expression of ['GoogleFonts.ibmPlexSans()', 'Color(0xff123456)', 'Fir
   assert.throws(()=>checkUi(view,expression));
 }
 for (const [file,source] of files) checkUi(file,source);
+
+// The report boundary is immutable and typed. Counts and BRL adjustments
+// are legitimate dictionaries. JSON adapters belong to data/models.
+function checkReportTypes(file, source) {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
+  if (file === 'lib/features/portfolio/domain/entities/portfolio_snapshot.dart') {
+    for (const [field,type] of [['returnReport','ReturnReport'],['incomeBook','IncomeBook'],['fire','FireReference']]) {
+      assert.match(code,new RegExp('\\bfinal\\s+'+type+'\\?\\s+'+field+'\\s*;'),file+' deve tipar '+field);
+    }
+  }
+  if (/^lib\/features\/portfolio\/domain\/entities\/(?:portfolio_reports|management_report|risk_report|income_report|fire_reference|fire_goal)\.dart$/.test(file)) {
+    assert.doesNotMatch(code,/\bdynamic\b|\bMap\b(?!\s*<\s*String\s*,\s*(?:double|int)\s*>)/,
+      file+' deve receber relatórios tipados');
+  }
+}
+const reportEntity='lib/features/portfolio/domain/entities/income_report.dart';
+for (const raw of ['Map? data;', 'Map<String, dynamic> row;', 'List<Map<String, Object?>> rows;', 'dynamic data;']) {
+  assert.throws(()=>checkReportTypes(reportEntity,raw));
+}
+checkReportTypes(reportEntity,'final Map<String, int> counts;');
+for (const [file,source] of files) checkReportTypes(file,source);

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/repositories/cerrado_notes_repository.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
@@ -48,9 +49,9 @@ class RiskCerradoCubit extends Cubit<RiskCerradoState> {
   bool _isAuthenticated = false;
   double? _selicRefPct;
 
-  Map? _report;
+  RiskReport? _report;
   void syncPortfolio({
-    Map? report,
+    RiskReport? report,
     required List<PortfolioAssetEntity> assets,
     required String ownerId,
     required bool isAuthenticated,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
@@ -59,22 +60,21 @@ final class RiskMetricsSummary extends Equatable {
   });
 
   final double? weightedVolatilityPct;
-  final Map? report;
+  final RiskReport? report;
   String caption(String key) => portfolioCaption(report, key);
 
-  static String portfolioCaption(Map? report, String key) =>
+  static String portfolioCaption(RiskReport? report, String key) =>
       PortfolioRiskMetrics.portfolioCaption(report, key);
 
-  static String sampleCaption(dynamic metric) =>
+  static String sampleCaption(RiskMetric? metric) =>
       PortfolioRiskMetrics.sampleCaption(metric);
 
-  Map? pair(int x, int y) {
+  RiskMetric? pair(int x, int y) {
     final a = correlationClasses[x].label, b = correlationClasses[y].label;
-    for (final p in (report?['pairs'] as List? ?? const []).whereType<Map>()) {
-      if (p['scope'] == 'class' &&
-          ((p['left'] == a && p['right'] == b) ||
-              (p['left'] == b && p['right'] == a))) {
-        return p['correlation'] as Map?;
+    for (final p in report?.pairs ?? const <RiskPair>[]) {
+      if (p.scope == 'class' &&
+          ((p.left == a && p.right == b) || (p.left == b && p.right == a))) {
+        return p.correlation;
       }
     }
     return null;
@@ -120,7 +120,7 @@ final class RiskCerradoService {
     required double total,
     required double equityShock,
     double? duration,
-    List rates = const [],
+    List<RateExposure> rates = const [],
   }) {
     final fixed = duration != null;
     final exposed = rows
@@ -145,12 +145,12 @@ final class RiskCerradoService {
         );
     double covered = 0, observedImpact = 0;
     if (fixed) {
-      for (final r in rates.whereType<Map>()) {
-        if (r['impact200Bp'] is! num || r['balance'] is! num) continue;
-        final amount = (r['balance'] as num).toDouble();
+      for (final r in rates) {
+        final amount = r.balance, impact = r.impact200Bp;
+        if (impact == null || amount == null) continue;
         if (amount <= 0 || covered + amount > exposed + 0.001) continue;
         covered += amount;
-        observedImpact += (r['impact200Bp'] as num).toDouble();
+        observedImpact += impact;
       }
     }
     final impact = duration == null
@@ -169,7 +169,7 @@ final class RiskCerradoService {
     required List<PortfolioAssetEntity> assets,
     required Map<String, int> cerradoNotes,
     double newContributionBrl = 0.0,
-    Map? report,
+    RiskReport? report,
     double? selicRefPct,
   }) {
     final totalBalance = PortfolioRiskMetrics.positiveBalance(assets);
@@ -196,14 +196,12 @@ final class RiskCerradoService {
       classes.length,
       (_) => List<double?>.filled(classes.length, null),
     );
-    for (final p in (report?['pairs'] as List? ?? const []).whereType<Map>()) {
-      if (p['scope'] != 'class') continue;
-      final i = classes.indexWhere((c) => c.label == p['left']),
-          j = classes.indexWhere((c) => c.label == p['right']);
+    for (final p in report?.pairs ?? const <RiskPair>[]) {
+      if (p.scope != 'class') continue;
+      final i = classes.indexWhere((c) => c.label == p.left),
+          j = classes.indexWhere((c) => c.label == p.right);
       if (i >= 0 && j >= 0) {
-        matrix[i][j] = matrix[j][i] = PortfolioRiskMetrics.read(
-          p['correlation'],
-        );
+        matrix[i][j] = matrix[j][i] = PortfolioRiskMetrics.read(p.correlation);
       }
     }
     return RiskMetricsSummary(

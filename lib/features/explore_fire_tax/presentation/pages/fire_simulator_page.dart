@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -106,10 +107,10 @@ class FireSimulatorPage extends StatelessWidget {
       key: ValueKey((state.ownerId, empty && busy)),
       create: (_) =>
           getIt<FireSimulatorCubit>()
-            ..start(balance, FireGoal.read(state.snapshot.fire)),
+            ..start(balance, state.snapshot.fire.effectiveGoal),
       child: _FireSimulatorView(
         balance,
-        FireGoal.read(state.snapshot.fire),
+        state.snapshot.fire.effectiveGoal,
         empty && busy,
         failed
             ? failure
@@ -277,21 +278,15 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
     final snapshot = context.select<PortfolioFeed, PortfolioSnapshot>(
       (b) => b.state.snapshot,
     );
-    final goal = FireGoal.read(snapshot.fire);
-    final rawIncome = snapshot.fire?['income'];
-    final income = rawIncome is Map ? rawIncome : null;
-    final origins = income?['origins'];
-    final fx = income?['fxReferences'];
-    final taxCount = income?['estimatedTaxCount'];
-    String? amount(String key) {
-      final value = income?[key];
-      return value is num && value.isFinite
-          ? AppFormatters.brl(value.toDouble())
-          : null;
-    }
-
-    final received = amount('receivedBrl');
-    final announced = amount('announcedBrl');
+    final goal = snapshot.fire.effectiveGoal;
+    final income = snapshot.fire?.income;
+    final origins = income?.origins;
+    final fx = income?.fxReferences;
+    final taxCount = income?.estimatedTaxCount;
+    String? amount(double? value) =>
+        value == null ? null : AppFormatters.brl(value);
+    final received = amount(income?.receivedBrl);
+    final announced = amount(income?.announcedBrl);
     const magic = MagicNumberService();
     final magicAssets = snapshot.assets
         .where((a) => magic.isEligible(a, snapshot.transactions))
@@ -554,11 +549,11 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                   title: 'Renda da carteira',
                   subtitle: received == null && announced == null
                       ? 'Proventos indisponíveis'
-                      : income?['complete'] != true ||
+                      : income?.complete != true ||
                             received == null ||
                             announced == null
                       ? 'Estimado · cobertura parcial'
-                      : taxCount is num && taxCount > 0
+                      : taxCount != null && taxCount > 0
                       ? 'Estimado · impostos previstos'
                       : 'Cobertura completa',
                   child: isMasked
@@ -588,16 +583,16 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                                   title: 'Detalhes dos proventos',
                                   body: Text(
                                     [
-                                      if (income['fromExclusive'] != null &&
-                                          income['through'] != null)
-                                        "${income['fromExclusive']} a ${income['through']}",
-                                      if (origins is List && origins.isNotEmpty)
+                                      if (income.fromExclusive != null &&
+                                          income.through != null)
+                                        "${income.fromExclusive} a ${income.through}",
+                                      if (origins != null && origins.isNotEmpty)
                                         "Fontes · ${origins.join(', ')}",
-                                      if (income['unresolved'] is num)
-                                        "Pendências · ${income['unresolved']}",
-                                      if (taxCount is num)
+                                      if (income.unresolved != null)
+                                        "Pendências · ${income.unresolved}",
+                                      if (taxCount != null)
                                         'Imposto estimado em $taxCount parcelas',
-                                      if (fx is List)
+                                      if (fx != null)
                                         for (final ref in fx) 'Câmbio · $ref',
                                       'Os valores anunciados são separados dos recebidos.',
                                     ].join('\n'),
@@ -987,13 +982,21 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       _FireDraft(
                         currentBalanceBrl: widget.balance,
                         monthlyContributionBrl: 3000,
-                        targetMonthlyIncomeBrl: FireGoal.read(
-                          context.read<PortfolioFeed>().state.snapshot.fire,
-                        ).income,
+                        targetMonthlyIncomeBrl: context
+                            .read<PortfolioFeed>()
+                            .state
+                            .snapshot
+                            .fire
+                            .effectiveGoal
+                            .income,
                         expectedRealReturnPct: 6.5,
-                        swrPct: FireGoal.read(
-                          context.read<PortfolioFeed>().state.snapshot.fire,
-                        ).swr,
+                        swrPct: context
+                            .read<PortfolioFeed>()
+                            .state
+                            .snapshot
+                            .fire
+                            .effectiveGoal
+                            .swr,
                       ),
                     );
                   },

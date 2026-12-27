@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/management_cost.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_valuation_service.dart';
@@ -43,15 +44,30 @@ void main() {
   test(
     'Uses remaining cost, independently of income coverage, only with evidence',
     () {
-      expect(managementCosts(report(gap: 'income_coverage')), {'ABC': 300});
-      expect(managementCosts(report(evidence: null)), isEmpty);
-      expect(managementCosts(report(gap: 'unsupported_book')), isEmpty);
-      expect(managementCosts(report(gap: 'conversion_basis')), isEmpty);
-      expect(managementCosts(report(month: '2025-01')), isEmpty);
+      expect(
+        managementCosts(decodeReturnReport(report(gap: 'income_coverage'))),
+        {'ABC': 300},
+      );
+      expect(
+        managementCosts(decodeReturnReport(report(evidence: null))),
+        isEmpty,
+      );
+      expect(
+        managementCosts(decodeReturnReport(report(gap: 'unsupported_book'))),
+        isEmpty,
+      );
+      expect(
+        managementCosts(decodeReturnReport(report(gap: 'conversion_basis'))),
+        isEmpty,
+      );
+      expect(
+        managementCosts(decodeReturnReport(report(month: '2025-01'))),
+        isEmpty,
+      );
       final duplicate = report();
       final rows = duplicate['instruments'] as List;
       rows.add(rows.single);
-      expect(managementCosts(duplicate), isEmpty);
+      expect(managementCosts(decodeReturnReport(duplicate)), isEmpty);
     },
   );
 

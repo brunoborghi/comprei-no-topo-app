@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:dio/dio.dart' show DioException;
@@ -435,7 +436,7 @@ void main() {
       PortfolioState(
         status: load,
         snapshot: PortfolioSnapshot(
-          fire: fire,
+          fire: decodeFireReference(fire),
           assets: assets,
           transactions: transactions,
         ),

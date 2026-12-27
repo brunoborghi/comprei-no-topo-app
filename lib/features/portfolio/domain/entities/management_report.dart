@@ -1,14 +1,33 @@
-String? _isoDate(dynamic value) =>
-    value is String &&
-        RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) &&
-        DateTime.tryParse(value)?.toIso8601String().substring(0, 10) == value
-    ? value
-    : null;
+import 'package:equatable/equatable.dart';
+
+/// Selector and figures declared for the latest month by the API.
+/// Charts still use the validated series, including any gaps.
+typedef ManagementPrimary = ({
+  String series,
+  String method,
+  String scope,
+  String month,
+  double? returnPct,
+  double? linkedPct,
+  String? quality,
+  bool? provisional,
+  String? comparisonMethod,
+  double? comparisonPct,
+  double? comparisonLinkedPct,
+});
 
 /// A management-only view of one return report. Never sourced from
 /// managementComparison, whose membership varies from month to month.
-final class ManagementReport {
-  const ManagementReport._(this.daily, this.dietz, this.prefersDaily);
+final class ManagementReport extends Equatable {
+  @override
+  List<Object?> get props => [daily, dietz, prefersDaily, selector];
+  const ManagementReport(
+    this.daily,
+    this.dietz,
+    this.prefersDaily, {
+    this.selector,
+  });
+  final ManagementPrimary? selector;
   final bool? prefersDaily;
   ManagementWindow? get primary => switch (prefersDaily) {
     true => daily,
@@ -18,92 +37,9 @@ final class ManagementReport {
   final ManagementWindow? daily;
   final ManagementWindow? dietz;
 
-  factory ManagementReport.read(Map<String, dynamic>? report) {
-    final revision = report?['revision'];
-    final through = report?['through'];
-    if (revision is! String ||
-        revision.trim().isEmpty ||
-        through is! String ||
-        !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(through) ||
-        DateTime.tryParse(through)?.toIso8601String().substring(0, 10) !=
-            through) {
-      return const ManagementReport._(null, null, null);
-    }
-    final end = _monthIndex(through.substring(0, 7))!;
-    ManagementWindow? readSeries(bool daily) {
-      final raw = report?[daily ? 'dailyTwr' : 'managementScope'];
-      if (raw is! Map ||
-          raw['managementOnly'] != true ||
-          raw['scope'] !=
-              (daily ? 'portfolio_including_rdb' : 'portfolio_ex_rdb') ||
-          (daily && raw['method'] != 'daily_twr') ||
-          (raw['revision'] != null && raw['revision'] != revision) ||
-          (raw['through'] != null && raw['through'] != through) ||
-          raw['months'] is! List) {
-        return null;
-      }
-      final byMonth = <int, ManagementMonth>{};
-      for (final entry in raw['months'] as List) {
-        if (entry is! Map) return null;
-        final index = _monthIndex(entry['month']);
-        if (index == null ||
-            index > end ||
-            byMonth.containsKey(index) ||
-            (entry['through'] != null && entry['through'] != through) ||
-            (entry['revision'] != null && entry['revision'] != revision)) {
-          return null;
-        }
-        byMonth[index] = ManagementMonth._read(entry, daily);
-      }
-      final first = byMonth.keys.fold(end, (a, b) => a < b ? a : b);
-      final months = [
-        if (byMonth.isNotEmpty)
-          for (int i = first; i <= end; i++)
-            byMonth[i] ??
-                ManagementMonth._gap(
-                  '${(i ~/ 12).toString().padLeft(4, '0')}-${(i % 12 + 1).toString().padLeft(2, '0')}',
-                ),
-      ];
-      return ManagementWindow._(
-        revision: revision,
-        through: through,
-        daily: daily,
-        lastQuoteDate: daily ? _isoDate(raw['lastQuoteDate']) : null,
-        lastCdiDate: daily ? _isoDate(raw['lastCdiDate']) : null,
-        lastPtaxDate: daily ? _isoDate(raw['lastPtaxDate']) : null,
-        referencePaymentsThrough: daily
-            ? _isoDate(raw['referencePaymentsThrough'])
-            : null,
-        rdbSource: daily && raw['rdbSource'] is String
-            ? raw['rdbSource'] as String
-            : null,
-        months: List.unmodifiable(months),
-        fromOrigin: true,
-      );
-    }
+  const ManagementReport.empty() : this(null, null, null);
 
-    final selector = report?['primaryManagement'];
-    bool? preferred() {
-      if (selector == null) return report?['dailyTwr'] != null;
-      if (selector is! Map || selector['month'] != through.substring(0, 7)) {
-        return null;
-      }
-      return switch ((
-        selector['series'],
-        selector['method'],
-        selector['scope'],
-      )) {
-        ('dailyTwr', 'daily_twr', 'portfolio_including_rdb') => true,
-        ('managementScope', 'modified_dietz_monthly', 'portfolio_ex_rdb') =>
-          false,
-        _ => null,
-      };
-    }
-
-    return ManagementReport._(readSeries(true), readSeries(false), preferred());
-  }
-
-  static int? _monthIndex(dynamic value) {
+  static int? monthIndex(Object? value) {
     if (value is! String ||
         !RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(value)) {
       return null;
@@ -121,55 +57,43 @@ typedef PaymentComparison = ({
   int differentAmount,
 });
 
-PaymentComparison? _payments(dynamic raw) => switch (raw) {
-  {
-    'matched': int matched,
-    'referenceOnly': int referenceOnly,
-    'bookOnly': int bookOnly,
-    'differentAmount': int differentAmount,
-  }
-      when matched >= 0 &&
-          referenceOnly >= 0 &&
-          bookOnly >= 0 &&
-          differentAmount >= 0 =>
-    (
-      matched: matched,
-      referenceOnly: referenceOnly,
-      bookOnly: bookOnly,
-      differentAmount: differentAmount,
-    ),
-  _ => null,
-};
+final class ManagementMonth extends Equatable {
+  ManagementMonth({
+    required this.month,
+    required this.quality,
+    this.linkedQuality,
+    this.provisional = false,
+    this.paymentComparison,
+    List<String> missingCdiDates = const [],
+    Map<String, int> estimates = const {},
+    Map<String, int> blockers = const {},
+    this.returnPct,
+    this.linkedPct,
+    this.dietzLinkedPct,
+    this.dietzPct,
+    this.ipcaPct,
+    this.closingBalanceBrl,
+    this.performanceBalanceBrl,
+    this.commonPortfolioPct,
+    this.commonCdiPct,
+    this.instruments,
+    this.deferredRdb,
+  }) : missingCdiDates = List.unmodifiable(missingCdiDates),
+       estimates = Map<String, int>.unmodifiable(estimates),
+       blockers = Map<String, int>.unmodifiable(blockers);
 
-final class ManagementMonth {
-  ManagementMonth._read(Map data, bool daily)
-    : month = data['month'] as String,
-      quality = data['quality']?.toString() ?? 'unknown',
-      linkedQuality = data['linkedQuality']?.toString(),
-      provisional = data['provisional'] == true,
-      paymentComparison = daily ? _payments(data['paymentComparison']) : null,
-      missingCdiDates = List.unmodifiable(
-        (<String>{
-          if (daily && data['missingCdiDates'] is List)
-            for (final raw in data['missingCdiDates'] as List)
-              if (_isoDate(raw) case final String date)
-                if (date.substring(0, 7) == data['month']) date,
-        }.toList()..sort()),
-      ),
-      estimates = _counts(data['estimates']),
-      blockers = _counts(data['blockers']),
-      returnPct = _number(data['returnPct']),
-      linkedPct = _number(data['linkedPct']),
-      dietzLinkedPct = daily ? _number(data['dietzLinkedPct']) : null,
-      dietzPct = daily ? _number(data['dietzPct']) : null;
-
-  ManagementMonth._gap(String month)
-    : this._read({
-        'month': month,
-        'quality': 'unavailable',
-        'blockers': {'missing_month': 1},
-      }, false);
-
+  ManagementMonth.gap(String month)
+    : this(
+        month: month,
+        quality: 'unavailable',
+        blockers: const {'missing_month': 1},
+      );
+  final double? closingBalanceBrl,
+      performanceBalanceBrl,
+      commonPortfolioPct,
+      commonCdiPct;
+  final int? instruments, deferredRdb;
+  final double? ipcaPct;
   final PaymentComparison? paymentComparison;
   final List<String> missingCdiDates;
   final String month, quality;
@@ -181,18 +105,48 @@ final class ManagementMonth {
       returnPct != null && quality != 'unavailable' && blockers.isEmpty;
   bool get estimated =>
       quality != 'verified' || estimates.isNotEmpty || provisional;
-  static double? _number(dynamic value) =>
-      value is num && value.isFinite ? value.toDouble() : null;
-  static Map<String, int> _counts(dynamic raw) => Map.unmodifiable({
-    if (raw is Map)
-      for (final e in raw.entries)
-        if (e.value is int && (e.value as int) > 0)
-          e.key.toString(): e.value as int,
-  });
+
+  @override
+  List<Object?> get props => [
+    month,
+    quality,
+    linkedQuality,
+    provisional,
+    paymentComparison,
+    missingCdiDates,
+    estimates,
+    blockers,
+    returnPct,
+    linkedPct,
+    dietzLinkedPct,
+    dietzPct,
+    ipcaPct,
+    closingBalanceBrl,
+    performanceBalanceBrl,
+    commonPortfolioPct,
+    commonCdiPct,
+    instruments,
+    deferredRdb,
+  ];
 }
 
-final class ManagementWindow {
-  ManagementWindow._({
+final class ManagementWindow extends Equatable {
+  @override
+  List<Object?> get props => [
+    revision,
+    through,
+    daily,
+    fromOrigin,
+    rdbSource,
+    lastQuoteDate,
+    lastCdiDate,
+    lastPtaxDate,
+    referencePaymentsThrough,
+    closingAdjustmentsBrl,
+    months,
+  ];
+
+  ManagementWindow({
     required this.revision,
     required this.through,
     required this.daily,
@@ -201,9 +155,14 @@ final class ManagementWindow {
     required this.lastCdiDate,
     required this.lastPtaxDate,
     required this.referencePaymentsThrough,
-    required this.months,
+    Map<String, double>? closingAdjustmentsBrl,
+    required Iterable<ManagementMonth> months,
     required this.fromOrigin,
-  });
+  }) : closingAdjustmentsBrl = closingAdjustmentsBrl == null
+           ? null
+           : Map<String, double>.unmodifiable(closingAdjustmentsBrl),
+       months = List.unmodifiable(months);
+  final Map<String, double>? closingAdjustmentsBrl;
   final String revision, through;
   final bool daily, fromOrigin;
   final String? rdbSource,
@@ -229,7 +188,7 @@ final class ManagementWindow {
   ManagementWindow select(int? limit) {
     if (limit == null || limit >= months.length) return this;
     if (limit <= 0) throw ArgumentError.value(limit, 'limit');
-    return ManagementWindow._(
+    return ManagementWindow(
       revision: revision,
       through: through,
       daily: daily,
@@ -238,7 +197,8 @@ final class ManagementWindow {
       lastCdiDate: lastCdiDate,
       lastPtaxDate: lastPtaxDate,
       referencePaymentsThrough: referencePaymentsThrough,
-      months: List.unmodifiable(months.skip(months.length - limit)),
+      closingAdjustmentsBrl: closingAdjustmentsBrl,
+      months: months.skip(months.length - limit),
       fromOrigin: false,
     );
   }
@@ -271,7 +231,7 @@ final class ManagementWindow {
     double? result;
     int? previous;
     for (final m in months) {
-      final index = ManagementReport._monthIndex(m.month)!;
+      final index = ManagementReport.monthIndex(m.month)!;
       if (!m.available || (previous != null && index != previous + 1)) {
         return null;
       }

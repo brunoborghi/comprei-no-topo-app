@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/app/admin_panel.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
@@ -218,7 +219,7 @@ void main() {
             status: PortfolioLoadStatus.ready,
             snapshot: PortfolioSnapshot(
               returnReport: withManagement
-                  ? {
+                  ? decodeReturnReport({
                       'revision': 'demo',
                       'portfolio': {
                         'points': [
@@ -246,7 +247,7 @@ void main() {
                           },
                         ],
                       },
-                    }
+                    })
                   : null,
               assets: [
                 PortfolioAssetEntity(

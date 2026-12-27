@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
@@ -63,7 +65,7 @@ void main() {
     final summary = service.compute(
       assets: [],
       cerradoNotes: {},
-      report: {
+      report: decodeRiskReport({
         'portfolio': {
           'volatility': {'value': 0, 'n': 12},
           'beta': {'reason': 'constant_benchmark', 'n': 12},
@@ -76,12 +78,12 @@ void main() {
             'correlation': {'n': 11, 'value': null},
           },
         ],
-      },
+      }),
     );
     expect(summary.weightedVolatilityPct, 0);
     expect(summary.caption('beta'), contains('sem variância'));
     expect(summary.correlationMatrix[0][1], isNull);
-    expect(summary.pair(1, 0)?['n'], 11);
+    expect(summary.pair(1, 0)?.n, 11);
     final result = RiskCerradoService.simulate(
       rows: [
         const CerradoAssetAllocation(
@@ -100,8 +102,8 @@ void main() {
       equityShock: 0,
       duration: 2,
       rates: [
-        {'balance': 600, 'impact200Bp': -36},
-        {'balance': 400},
+        const RateExposure(balance: 600, impact200Bp: -36),
+        const RateExposure(balance: 400),
       ],
     );
     expect(result.covered, 600);

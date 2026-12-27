@@ -49,9 +49,9 @@ void main() {
               localRead(() => PortfolioApiDataSourceImpl(dio).fetchPortfolio()),
         ))!;
         expect(snapshot.transactions.length, 1682);
-        expect(snapshot.returnReport?['version'], 'returns.v1');
-        expect(snapshot.returnReport?['quality'], 'unavailable');
-        expect(snapshot.returnReport?['qualityVersion'], 1);
+        expect(snapshot.returnReport?.version, 'returns.v1');
+        expect(snapshot.returnReport?.quality, 'unavailable');
+        expect(snapshot.returnReport?.qualityVersion, 1);
         expect(snapshot.totalProfitabilityPct, isNull);
         SharedPreferences.setMockInitialValues({});
         final privacy = PrivacyCubit(
@@ -105,16 +105,15 @@ void main() {
         expect(find.textContaining('2026-12 · —'), findsOneWidget);
         if (const bool.fromEnvironment('INV14_J')) {
           final report = snapshot.returnReport!;
-          for (final key in ['classes', 'instruments']) {
-            final rows = (report[key] as List)
-                .expand((s) => s['points'] as List)
+          for (final series in [report.classes, report.instruments]) {
+            final rows = series
+                .expand((s) => s.points)
                 .where(
                   (p) =>
-                      p['input']['estimate'] == 'distribution' &&
-                      p['returnPct'] != null,
+                      p.input.estimate == 'distribution' && p.returnPct != null,
                 );
             expect(rows, isNotEmpty);
-            expect(rows.every((p) => p['quality'] == 'estimated'), isTrue);
+            expect(rows.every((p) => p.quality == 'estimated'), isTrue);
           }
         }
         if (const bool.fromEnvironment('INV14_H')) {
@@ -135,14 +134,14 @@ void main() {
             await tester.tap(international);
             await tester.pumpAndSettle();
             expect(find.textContaining('Retorno bruto estimado'), findsWidgets);
-            final series = snapshot.returnReport!['instruments'] as List;
+            final series = snapshot.returnReport!.instruments;
             expect(
               series
-                  .expand((s) => s['points'] as List)
+                  .expand((s) => s.points)
                   .any(
                     (p) =>
-                        p['input']['estimate'] == 'equity_income' &&
-                        p['quality'] == 'estimated',
+                        p.input.estimate == 'equity_income' &&
+                        p.quality == 'estimated',
                   ),
               isTrue,
             );

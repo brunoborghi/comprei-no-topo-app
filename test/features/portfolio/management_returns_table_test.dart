@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/management_report_model.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/management_returns_table.dart';
@@ -6,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   ManagementWindow window({bool gap = false, bool withSource = true}) =>
-      ManagementReport.read({
+      decodeManagementReport({
         'revision': 'r1',
         'through': '2026-03-15',
         'dailyTwr': {

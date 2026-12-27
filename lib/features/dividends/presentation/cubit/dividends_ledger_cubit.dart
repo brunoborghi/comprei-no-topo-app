@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+
 import '../../domain/services/payment_reconciliation.dart';
 
 import 'package:comprei_no_topo_app/features/dividends/domain/services/consolidated_transactions.dart';
@@ -68,7 +70,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   int _generation = 0;
   List<PaymentLine> paymentLines = const [];
   String referenceThrough = '';
-  Map? _evidence;
+  IncomeEvidence? _evidence;
   List<PortfolioTransactionEntity> _ledger = const [];
   List<PortfolioTransactionEntity> get ledger => _ledger;
   void retryEvents() {
@@ -110,7 +112,7 @@ class DividendsLedgerCubit extends Cubit<DividendsLedgerState> {
   void syncPortfolioData({
     required List<PortfolioAssetEntity> assets,
     required List<PortfolioTransactionEntity> transactions,
-    Map? incomeEvidence,
+    IncomeEvidence? incomeEvidence,
     DividendsConsolidatedSummaryEntity? bffDividendsSummary,
     DateTime? now,
   }) {

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 
 /// Observed metrics and weights shared by valuation, overview and risk.
@@ -5,48 +6,43 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 final class PortfolioRiskMetrics {
   const PortfolioRiskMetrics(this.report);
 
-  final Map? report;
-  double? get weightedVolatilityPct =>
-      read(report?['portfolio']?['volatility']);
-  double? get weightedBeta => read(report?['portfolio']?['beta']);
-  double? get estimatedSharpe => read(report?['portfolio']?['sharpe']);
+  final RiskReport? report;
+  double? get weightedVolatilityPct => read(report?.portfolio?.volatility);
+  double? get weightedBeta => read(report?.portfolio?.beta);
+  double? get estimatedSharpe => read(report?.portfolio?.sharpe);
 
-  static double? read(Object? metric) {
-    if (metric is! Map ||
-        metric['n'] is! num ||
-        metric['n'] < 12 ||
-        metric['value'] is! num) {
-      return null;
-    }
-    final v = (metric['value'] as num).toDouble();
-    return v.isFinite ? v : null;
+  static double? read(RiskMetric? metric) {
+    final value = metric?.value;
+    return (metric?.n ?? 0) >= 12 && value != null && value.isFinite
+        ? value
+        : null;
   }
 
-  static String portfolioCaption(Map? report, String key) {
-    final metric = report?['portfolio']?[key];
+  static String portfolioCaption(RiskReport? report, String key) {
+    final metric = report?.portfolio?.metric(key);
     if (key == 'beta' &&
-        metric?['value'] == null &&
-        (metric?['n'] ?? 0) == 0 &&
-        report?['benchmarkSource'] == null) {
+        metric?.value == null &&
+        (metric?.n ?? 0) == 0 &&
+        report?.benchmarkSource == null) {
       return 'Sem histórico do IBOV';
     }
     final prefix = key == 'sharpe' ? 'Excesso sobre CDI · ' : '';
-    final source = metric?['estimate'] == 'daily_twr_with_rdb'
+    final source = metric?.estimate == 'daily_twr_with_rdb'
         ? 'Estimado · TWR com RDB · '
         : '';
-    final sample = metric?['value'] == null
+    final sample = metric?.value == null
         ? sampleCaption(metric)
-        : "${metric['n']} meses";
+        : "${metric?.n} meses";
     return '$prefix$source$sample';
   }
 
-  static String sampleCaption(dynamic metric) {
-    final n = metric?['n'] ?? 0;
-    final reason = switch (metric?['reason']) {
+  static String sampleCaption(RiskMetric? metric) {
+    final n = metric?.n ?? 0;
+    final reason = switch (metric?.reason) {
       'constant_benchmark' => 'IBOV sem variância',
       'constant_series' => 'Série constante',
       'constant_excess' => 'Excesso constante',
-      _ => metric?['value'] == null ? 'Mínimo de 12 meses' : 'Meses comuns',
+      _ => metric?.value == null ? 'Mínimo de 12 meses' : 'Meses comuns',
     };
     return '$reason · n=$n';
   }

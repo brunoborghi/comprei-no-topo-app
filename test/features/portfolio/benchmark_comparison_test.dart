@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart';
@@ -13,7 +14,7 @@ import 'package:mocktail/mocktail.dart';
 class _Dio extends Mock implements Dio {}
 
 final snapshot = PortfolioSnapshot(
-  returnReport: {
+  returnReport: decodeReturnReport({
     'revision': 'r1',
     'through': '2026-03-18',
     'dailyTwr': {
@@ -40,7 +41,7 @@ final snapshot = PortfolioSnapshot(
           },
       ],
     },
-  },
+  }),
 );
 
 void main() {

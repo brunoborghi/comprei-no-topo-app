@@ -195,11 +195,11 @@ class PortfolioIssues {
       );
     }
     final book = data.dividendsSummary?.incomeBook;
-    final rights = book?['rights'];
+    final rights = book?.rights;
     var unresolved = false;
-    if (rights is List) {
-      for (final r in rights.whereType<Map>()) {
-        final kind = switch (r['status']) {
+    if (rights != null) {
+      for (final r in rights) {
+        final kind = switch (r.status) {
           'missing_payment' => IssueKind.incomeDate,
           'missing_fx' => IssueKind.fx,
           'review' => IssueKind.paymentReview,
@@ -207,9 +207,9 @@ class PortfolioIssues {
         };
         if (kind == null) continue;
         unresolved = true;
-        final date = (r['paymentDate'] ?? r['recordDate'] ?? '').toString();
-        final ticker = r['ticker']?.toString().trim();
-        final type = r['type']?.toString().trim();
+        final date = (r.paymentDate ?? r.recordDate ?? '').toString();
+        final ticker = r.ticker?.trim();
+        final type = r.type?.trim();
         final code = ticker == null || ticker.isEmpty ? null : ticker;
         add(
           kind,
@@ -222,12 +222,12 @@ class PortfolioIssues {
             _date(date),
           ].join(' · '),
           ticker: code,
-          month: r['paymentDate'] == null ? null : _month(date),
+          month: r.paymentDate == null ? null : _month(date),
         );
       }
     }
-    if ((book?['complete'] == false && !unresolved) ||
-        data.returnReport?['incomeEvidenceUnavailable'] == true) {
+    if ((book?.complete == false && !unresolved) ||
+        data.returnReport?.incomeEvidenceUnavailable == true) {
       add(IssueKind.book, 'Histórico de pagamentos');
     }
     final daily = data.managementReturns.daily;

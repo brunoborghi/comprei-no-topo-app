@@ -20,7 +20,7 @@ class ManagementReturns extends StatefulWidget {
     this.initiallyExpanded = false,
     this.auditOnly = false,
   });
-  final Map<String, dynamic> report;
+  final ManagementReport report;
   final bool masked;
   final int? limit;
   final bool initiallyExpanded, auditOnly;
@@ -39,7 +39,7 @@ class _ManagementReturnsState extends State<ManagementReturns> {
 
   @override
   Widget build(BuildContext context) {
-    final report = ManagementReport.read(widget.report);
+    final report = widget.report;
     final daily = selectedDaily ?? report.prefersDaily ?? true;
     final window =
         (selectedDaily == null

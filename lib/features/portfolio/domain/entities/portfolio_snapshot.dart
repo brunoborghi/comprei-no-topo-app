@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -192,7 +193,7 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
   final List<ConsolidatedDividendsByTickerEntity> byTicker;
   final List<ConsolidatedDividendEntryEntity> entries;
   final double upcomingTotalBrl;
-  final Map<String, dynamic>? incomeBook;
+  final IncomeBook? incomeBook;
 
   @override
   List<Object?> get props => [
@@ -215,7 +216,7 @@ final class PortfolioSnapshot extends Equatable {
   final int importEpoch;
   final String? restoreId;
   final int? revision;
-  final Map<String, dynamic>? fire;
+  final FireReference? fire;
   final int targetRevision;
   final int? projectionRevision;
   final String? lastProjectionAt;
@@ -262,10 +263,11 @@ final class PortfolioSnapshot extends Equatable {
   final List<CustomProductEntity> customProducts;
   final List<Map<String, Object?>> corporateEventOverrides;
   final Map<AssetClass, double> classTargets;
-  final Map<String, dynamic>? returnReport;
+  final ReturnReport? returnReport;
   // The report has its own revision. Never cross-link it to the ledger's
   // integer revision or to a previous snapshot when an optional field vanishes.
-  ManagementReport get managementReturns => ManagementReport.read(returnReport);
+  ManagementReport get managementReturns =>
+      returnReport?.management ?? const ManagementReport.empty();
   final List<MonthlyWealthPointEntity> consolidatedHistory;
   final double? totalVariationPct;
   final double? totalProfitabilityPct;
@@ -274,6 +276,7 @@ final class PortfolioSnapshot extends Equatable {
   final DividendsConsolidatedSummaryEntity? dividendsSummary;
 
   PortfolioSnapshot copyWith({
+    ReturnReport? returnReport,
     String? recoveredOperation,
     List<PortfolioAssetEntity>? assets,
     List<PortfolioTransactionEntity>? transactions,
@@ -302,7 +305,7 @@ final class PortfolioSnapshot extends Equatable {
       customProducts: customProducts ?? this.customProducts,
       corporateEventOverrides: corporateEventOverrides,
       classTargets: classTargets ?? this.classTargets,
-      returnReport: returnReport,
+      returnReport: returnReport ?? this.returnReport,
       consolidatedHistory: consolidatedHistory ?? this.consolidatedHistory,
       totalVariationPct: totalVariationPct ?? this.totalVariationPct,
       totalProfitabilityPct:

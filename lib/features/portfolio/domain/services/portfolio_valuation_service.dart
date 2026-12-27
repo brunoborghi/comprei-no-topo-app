@@ -341,7 +341,7 @@ final class PortfolioValuationService {
         .take(3)
         .fold<double>(0.0, (sum, a) => sum + a.weightPct);
 
-    final risk = PortfolioRiskMetrics(snapshot.returnReport?['risk'] as Map?);
+    final risk = PortfolioRiskMetrics(snapshot.returnReport?.risk);
     final estimatedVol = risk.weightedVolatilityPct;
     final estimatedSharpe = risk.estimatedSharpe;
 

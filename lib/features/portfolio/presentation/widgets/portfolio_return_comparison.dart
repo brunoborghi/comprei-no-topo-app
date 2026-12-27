@@ -56,10 +56,7 @@ class PortfolioReturnComparison extends StatelessWidget {
     VoidCallback? refresh,
   ) {
     final report = snapshot.returnReport;
-    final legacy =
-        report?['primaryManagement'] == null &&
-        report?['dailyTwr'] == null &&
-        report?['managementScope'] == null;
+    final legacy = report?.legacy ?? true;
     // Do not spend one of the requested 6/12/24/60 slots on the open month.
     var window = series?.select(limit);
     if (limit != null &&

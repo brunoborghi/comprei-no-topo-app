@@ -53,7 +53,8 @@ class PortfolioOverviewPage extends StatefulWidget {
     required PortfolioState state,
     required bool pendingPortfolio,
     required bool isWide,
-  }) marketPanel;
+  })
+  marketPanel;
 
   @override
   State<PortfolioOverviewPage> createState() => _PortfolioOverviewPageState();
@@ -153,10 +154,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final primarySeries = state.snapshot.managementReturns.primary;
                 final month = primarySeries?.months.lastOrNull;
                 final report = state.snapshot.returnReport;
-                final legacy =
-                    report?['primaryManagement'] == null &&
-                    report?['dailyTwr'] == null &&
-                    report?['managementScope'] == null;
+                final legacy = report?.legacy ?? true;
                 final horizontalPadding = isTablet ? 24.0 : 16.0;
                 final balances = OverviewHistory.balances(
                   state.snapshot.consolidatedHistory,
@@ -264,7 +262,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   fire: state.snapshot.fire,
                   summary: summary,
                   dividends: state.snapshot.dividendsSummary,
-                  activeAlertTickers: widget.activeAlertTickersFor(state.ownerId),
+                  activeAlertTickers: widget.activeAlertTickersFor(
+                    state.ownerId,
+                  ),
                   isWide: !besideChart && scaledWidth >= 850,
                 );
                 final divider = Divider(
@@ -301,7 +301,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             state
                                 .snapshot
                                 .dividendsSummary
-                                ?.incomeBook?['complete'] ==
+                                ?.incomeBook
+                                ?.complete ==
                             true,
                         summary: summary,
                         assetCount: state.snapshot.assets.length,
@@ -360,7 +361,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         divider,
                         PortfolioHealthRiskCard(
                           returnReport: state.snapshot.returnReport,
-                          report: state.snapshot.returnReport?['risk'] as Map?,
+                          report: state.snapshot.returnReport?.risk,
                           summary: summary,
                           assets: state.snapshot.assets,
                         ),
@@ -391,10 +392,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
       ),
     );
 
-    return ColoredBox(
-      color: context.cnt.card,
-      child: pulse,
-    );
+    return ColoredBox(color: context.cnt.card, child: pulse);
   }
 }
 

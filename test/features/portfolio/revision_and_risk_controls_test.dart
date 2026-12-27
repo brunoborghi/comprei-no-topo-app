@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_operations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:dio/dio.dart';
@@ -30,15 +32,24 @@ void main() {
   );
 
   test('Risco distingue amostra insuficiente, zero e estimativa', () {
-    expect(PortfolioRiskMetrics.read({'n': 11, 'value': 0}), isNull);
-    expect(PortfolioRiskMetrics.read({'n': 12, 'value': 0}), 0.0);
-    expect(PortfolioRiskMetrics.read({'n': 12, 'value': double.nan}), isNull);
     expect(
-      PortfolioRiskMetrics.portfolioCaption({
-        'portfolio': {
-          'sharpe': {'n': 12, 'value': 0, 'estimate': 'daily_twr_with_rdb'},
-        },
-      }, 'sharpe'),
+      PortfolioRiskMetrics.read(const RiskMetric(n: 11, value: 0)),
+      isNull,
+    );
+    expect(PortfolioRiskMetrics.read(const RiskMetric(n: 12, value: 0)), 0.0);
+    expect(
+      PortfolioRiskMetrics.read(const RiskMetric(n: 12, value: double.nan)),
+      isNull,
+    );
+    expect(
+      PortfolioRiskMetrics.portfolioCaption(
+        decodeRiskReport({
+          'portfolio': {
+            'sharpe': {'n': 12, 'value': 0, 'estimate': 'daily_twr_with_rdb'},
+          },
+        }),
+        'sharpe',
+      ),
       contains('Estimado'),
     );
   });

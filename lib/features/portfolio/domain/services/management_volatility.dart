@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/management_report.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 
 /// Separate from the API's risk metrics. Never supplies Sharpe or beta.
 typedef ManagementVolatility = ({double pct, int months});
 
-ManagementVolatility? estimateVolatility(Map<String, dynamic>? report) {
-  final series = ManagementReport.read(report).daily?.months;
+ManagementVolatility? estimateVolatility(ReturnReport? report) {
+  final series = report?.management.daily?.months;
   if (series == null || series.isEmpty) return null;
   var count = 0;
   var mean = 0.0;

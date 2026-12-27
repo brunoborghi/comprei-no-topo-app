@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -180,7 +182,8 @@ typedef RiskAllocationPanels = ({
     required PortfolioSummaryEntity summary,
     required Map<AssetClass, double> targets,
     required VoidCallback onOpen,
-  }) gaps,
+  })
+  gaps,
   Widget Function({
     required Key key,
     required PortfolioSummaryEntity summary,
@@ -188,7 +191,8 @@ typedef RiskAllocationPanels = ({
     required bool embedded,
     required bool isDesktop,
     required bool isWideCards,
-  }) goals,
+  })
+  goals,
 });
 
 class RiskCerradoPage extends StatelessWidget {
@@ -207,7 +211,7 @@ class RiskCerradoPage extends StatelessWidget {
       listener: (context, pState) {
         context.read<RiskCerradoCubit>().syncPortfolio(
           assets: pState.snapshot.assets,
-          report: pState.snapshot.returnReport?['risk'] as Map?,
+          report: pState.snapshot.returnReport?.risk,
           ownerId: pState.ownerId,
           isAuthenticated: pState.isAuthenticated,
         );
@@ -223,7 +227,7 @@ class RiskCerradoPage extends StatelessWidget {
             final pState = context.read<PortfolioFeed>().state;
             cubit.syncPortfolio(
               assets: pState.snapshot.assets,
-              report: pState.snapshot.returnReport?['risk'] as Map?,
+              report: pState.snapshot.returnReport?.risk,
               ownerId: pState.ownerId,
               isAuthenticated: pState.isAuthenticated,
             );
@@ -1126,22 +1130,22 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
 
   Widget _observations(RiskMetricsSummary summary) {
     final report = summary.report;
-    final rows = (report?['rows'] as List? ?? const []).whereType<Map>();
-    String period(dynamic value) {
+    final rows = report?.rows ?? const <RiskRow>[];
+    String period(String? value) {
       final month = RegExp(r'^(\d{4})-(\d{2})$').firstMatch('$value');
       return month == null
           ? value?.toString() ?? '—'
           : '${month[2]}/${month[1]}';
     }
 
-    String metric(dynamic m, {bool percent = false}) {
-      final value = m?['value'];
-      final text = value is! num
+    String metric(RiskMetric? m, {bool percent = false}) {
+      final value = PortfolioRiskMetrics.read(m);
+      final text = value == null
           ? '—'
           : percent
           ? CntFormat.percent(value.toDouble(), decimals: 2)
           : CntFormat.decimal(value.toDouble(), decimals: 2);
-      final n = m?['n'] ?? 0;
+      final n = m?.n ?? 0;
       return '$text · $n ${n == 1 ? 'mês' : 'meses'}';
     }
 
@@ -1150,7 +1154,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       label: 'amostras',
       subtitle: report == null
           ? 'Sem série mensal verificada.'
-          : '${period(report['from'])} a ${period(report['through'])} · ${rows.length} ${rows.length == 1 ? 'série' : 'séries'}',
+          : '${period(report.from)} a ${period(report.through)} · ${rows.length} ${rows.length == 1 ? 'série' : 'séries'}',
       onToggle: report == null
           ? null
           : () => setState(() => _samplesOpen = !_samplesOpen),
@@ -1167,9 +1171,9 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                   CntDataRow(
                     onTap: () => showCntRightDrawer<void>(
                       context: context,
-                      title: row['key'].toString(),
+                      title: row.key.toString(),
                       subtitle:
-                          'Volatilidade · ${metric(row['volatility'], percent: true)}',
+                          'Volatilidade · ${metric(row.volatility, percent: true)}',
                       body: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -1177,30 +1181,27 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                             ListTile(
                               title: Text(
                                 (k == 'beta' ? 'Beta · ' : 'Sharpe · ') +
-                                    metric(row[k]),
+                                    metric(row.metric(k)),
                               ),
                               subtitle: Text(
-                                RiskMetricsSummary.sampleCaption(row[k]),
+                                RiskMetricsSummary.sampleCaption(row.metric(k)),
                               ),
                             ),
-                          if (row['scope'] == 'instrument')
+                          if (row.scope == 'instrument')
                             for (final p
-                                in (report?['pairs'] as List? ?? const [])
-                                    .whereType<Map>()
-                                    .where(
-                                      (p) =>
-                                          p['scope'] == 'instrument' &&
-                                          p['left'] != p['right'] &&
-                                          (p['left'] == row['key'] ||
-                                              p['right'] == row['key']),
-                                    ))
+                                in (report?.pairs ?? const <RiskPair>[]).where(
+                                  (p) =>
+                                      p.scope == 'instrument' &&
+                                      p.left != p.right &&
+                                      (p.left == row.key || p.right == row.key),
+                                ))
                               ListTile(
                                 title: Text(
-                                  'Correlação com ${p['left'] == row['key'] ? p['right'] : p['left']} · ${metric(p['correlation'])}',
+                                  'Correlação com ${p.left == row.key ? p.right : p.left} · ${metric(p.correlation)}',
                                 ),
                                 subtitle: Text(
                                   RiskMetricsSummary.sampleCaption(
-                                    p['correlation'],
+                                    p.correlation,
                                   ),
                                 ),
                               ),
@@ -1214,11 +1215,11 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                row['key'].toString(),
+                                row.key.toString(),
                                 style: context.cntText.labelSemiBold,
                               ),
                               Text(
-                                'Volatilidade · ${metric(row['volatility'], percent: true)}',
+                                'Volatilidade · ${metric(row.volatility, percent: true)}',
                                 style: context.cntText.label,
                               ),
                             ],
@@ -1232,17 +1233,17 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                       ],
                     ),
                   ),
-                if (report?['revision'] != null)
+                if (report?.revision != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: SelectableText(
-                      'Revisão · ${report!['revision']}',
+                      'Revisão · ${report!.revision}',
                       style: context.cntText.micro,
                     ),
                   ),
-                if ((report?['omittedInstruments'] ?? 0) > 0)
+                if ((report?.omittedInstruments ?? 0) > 0)
                   Text(
-                    'Limite de 20 ativos. Fora da matriz · ${report!['omittedInstruments']}',
+                    'Limite de 20 ativos. Fora da matriz · ${report!.omittedInstruments}',
                   ),
               ],
             ),
@@ -1262,7 +1263,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
       total: totalBalanceBrl,
       equityShock: _stressScenario.equityShock,
       duration: fixed ? _duration : null,
-      rates: summary.report?['rates'] as List? ?? const [],
+      rates: summary.report?.rates ?? const [],
     );
     final fraction = totalBalanceBrl > 0
         ? simulation.projected / totalBalanceBrl
@@ -1375,9 +1376,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
                 'Impacto na parcela coberta · ${AppFormatters.brl(simulation.observedImpact)}',
                 style: t.labelSemiBold,
               ),
-            for (final r
-                in (summary.report?['rates'] as List? ?? const [])
-                    .whereType<Map>())
+            for (final r in summary.report?.rates ?? const <RateExposure>[])
               _RateExposure(rate: r),
           ],
           if (simulation.exposed == 0)
@@ -1390,30 +1389,28 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
 
 class _RateExposure extends StatelessWidget {
   const _RateExposure({required this.rate});
-  final Map rate;
+  final RateExposure rate;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final indexer = rate['indexer'];
+    final indexer = rate.indexer;
     final curve = YieldCurveType.values
         .where((type) => type.contractValue == indexer)
         .firstOrNull;
-    final duration = rate['duration'];
+    final duration = rate.duration;
     final details = [
       curve?.label ?? indexer ?? 'Indexador não informado',
-      if (rate['maturity'] != null)
-        'Vencimento em ${CntFormat.dateBr(rate['maturity'])}'
+      if (rate.maturity != null)
+        'Vencimento em ${CntFormat.dateBr(rate.maturity!)}'
       else
         'Vencimento não informado',
-      if (duration is num)
-        'Duração de ${CntFormat.decimal(duration.toDouble(), decimals: 2)} anos'
-      else if (duration != null)
-        '$duration anos'
+      if (duration != null)
+        'Duração de ${CntFormat.decimal(duration, decimals: 2)} anos'
       else
         'Sem duração observada',
-      if (rate['vertex'] != null) rate['vertex'],
-      if (rate['source'] != null) rate['source'],
+      if (rate.vertex != null) rate.vertex,
+      if (rate.source != null) rate.source,
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -1423,10 +1420,10 @@ class _RateExposure extends StatelessWidget {
           Wrap(
             spacing: 12,
             children: [
-              Text(rate['key'].toString(), style: t.bodySemiBold),
-              if (duration is num && rate['impact200Bp'] != null)
+              Text(rate.key.toString(), style: t.bodySemiBold),
+              if (duration != null && rate.impact200Bp != null)
                 Text(
-                  'Choque de +2 p.p. · ${CntFormat.percent(-2 * duration.toDouble(), decimals: 2)}',
+                  'Choque de +2 p.p. · ${CntFormat.percent(-2 * duration, decimals: 2)}',
                   style: t.labelSemiBold,
                 ),
             ],

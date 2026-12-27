@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/cnt_format.dart';
@@ -17,7 +18,7 @@ class StockIncomeCard extends StatelessWidget {
   });
   final List<PortfolioTransactionEntity> ledger;
   final int year;
-  final Map? data;
+  final IncomeEvidence? data;
   final bool masked;
 
   @override

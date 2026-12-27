@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+
 import '../widgets/quick_composer_sheet.dart';
 
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
@@ -623,17 +624,10 @@ class _AssetsPageState extends State<AssetsPage> {
     double? classReturn = group.profitabilityPct;
     if (report != null) {
       classReturn = null;
-      for (final series
-          in (report['classes'] as List? ?? []).whereType<Map>()) {
-        if (series['key'] != group.assetClass.label) continue;
-        final points = series['points'] as List;
-        if (points.isEmpty) continue;
-        final last = points.last as Map;
-        if (report['through'].toString().startsWith(
-          last['input']['month'].toString(),
-        )) {
-          classReturn = (last['linkedPct'] as num?)?.toDouble();
-        }
+      for (final series in report.classes) {
+        if (series.key != group.assetClass.label) continue;
+        final last = series.latestAt(report.through);
+        if (last != null) classReturn = last.linkedPct;
       }
     }
     return AssetClassRow(

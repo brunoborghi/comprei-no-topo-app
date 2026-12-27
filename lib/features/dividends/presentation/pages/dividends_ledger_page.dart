@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -26,7 +27,6 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -79,7 +79,7 @@ class DividendsLedgerPage extends StatelessWidget {
           assets: snap.assets,
           transactions: snap.transactions,
           bffDividendsSummary: snap.dividendsSummary,
-          incomeEvidence: snap.returnReport?['incomeEvidence'] as Map?,
+          incomeEvidence: snap.returnReport?.incomeEvidence,
         );
         return cubit;
       },
@@ -90,8 +90,7 @@ class DividendsLedgerPage extends StatelessWidget {
             assets: state.snapshot.assets,
             transactions: state.snapshot.transactions,
             bffDividendsSummary: state.snapshot.dividendsSummary,
-            incomeEvidence:
-                state.snapshot.returnReport?['incomeEvidence'] as Map?,
+            incomeEvidence: state.snapshot.returnReport?.incomeEvidence,
           );
         },
         child: _DividendsLedgerView(
@@ -399,9 +398,12 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
           0,
           (sum, asset) => sum + asset.balanceBrl,
         );
-        final goal = FireGoal.read(
-          context.watch<PortfolioFeed>().state.snapshot.fire,
-        );
+        final goal = context
+            .watch<PortfolioFeed>()
+            .state
+            .snapshot
+            .fire
+            .effectiveGoal;
         final fireCoveragePct = goal.progress(walletBalanceBrl);
 
         final monthFilteredTx = _selectedMonthIdx == null
@@ -455,7 +457,8 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                   if (portfolioState
                           .snapshot
                           .dividendsSummary
-                          ?.incomeBook?['complete'] ==
+                          ?.incomeBook
+                          ?.complete ==
                       false)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
@@ -492,10 +495,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                       ledger: allTransactions,
                       year: _year,
                       data:
-                          portfolioState
-                                  .snapshot
-                                  .returnReport?['incomeEvidence']
-                              as Map?,
+                          portfolioState.snapshot.returnReport?.incomeEvidence,
                       masked: isMasked,
                     ),
                     _buildFiveKpiCards(
@@ -551,7 +551,8 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
                           : switch (portfolioState
                                 .snapshot
                                 .dividendsSummary
-                                ?.incomeBook?['complete']) {
+                                ?.incomeBook
+                                ?.complete) {
                               bool flag => flag,
                               _ => null,
                             },
@@ -569,10 +570,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
     );
   }
 
-  Widget _statementHeader(
-    BuildContext context, {
-    required int? count,
-  }) {
+  Widget _statementHeader(BuildContext context, {required int? count}) {
     final period = _selectedMonthIdx == null
         ? 'Todos os períodos'
         : '${_months[_selectedMonthIdx!]}/$_year';
@@ -1205,21 +1203,18 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
         .snapshot
         .dividendsSummary
         ?.incomeBook;
-    final right = (book?['rights'] as List?)
-        ?.whereType<Map<String, dynamic>>()
+    final right = book?.rights
         .where(
           (r) =>
-              r['ticker'] == ticker &&
-              (r['transactionId'] == tx.id ||
-                  "${r['eventId']}#${r['installment']}" == tx.id),
+              r.ticker == ticker &&
+              (r.transactionId == tx.id ||
+                  "${r.eventId}#${r.installment}" == tx.id),
         )
         .firstOrNull;
-    String native(String key) {
+    String native(double? n) {
       if (masked) return '•••';
-      final n = right?[key];
-      if (n is! num) return 'N/D';
-      final currency =
-          (right?['currency'] as String?)?.toUpperCase() ?? tx.currency.code;
+      if (n == null) return 'N/D';
+      final currency = right?.currency?.toUpperCase() ?? tx.currency.code;
       return currency == 'BRL'
           ? AppFormatters.brl(n.toDouble())
           : '$currency ${CntFormat.decimal(n.toDouble())}';
@@ -1281,20 +1276,20 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
             if (entry != null && entry.exDate.isNotEmpty)
               'Data ex': CntFormat.dateBr(entry.exDate),
             if (right != null) ...{
-              'Data de direito': CntFormat.dateBr(right['recordDate']),
-              if (right['installment'] != null)
-                'Parcela': right['installment'].toString(),
-              'Bruto': native('grossNative'),
-              right['estimatedTax'] == true
+              if (right.recordDate case final date?)
+                'Data de direito': CntFormat.dateBr(date),
+              if (right.installment != null)
+                'Parcela': right.installment.toString(),
+              'Bruto': native(right.grossNative),
+              right.estimatedTax == true
                   ? 'Retenção estimada'
                   : 'Retenção informada': native(
-                'withholdingNative',
+                right.withholdingNative,
               ),
-              'Outros descontos': native('feesNative'),
-              'Líquido na moeda de origem': native('netNative'),
-              if (right['fxSource'] != null)
-                'Referência cambial':
-                    "${right['fxSource']} · ${right['fxMonth']}",
+              'Outros descontos': native(right.feesNative),
+              'Líquido na moeda de origem': native(right.netNative),
+              if (right.fxSource != null)
+                'Referência cambial': "${right.fxSource} · ${right.fxMonth}",
             },
             if (entry != null && entry.source.isNotEmpty)
               'Origem': entry.source.toLowerCase() == 'b3'

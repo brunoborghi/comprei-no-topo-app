@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/core/network/dio_client.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
@@ -105,6 +106,58 @@ void main() {
     api = PortfolioApiDataSourceImpl(dio);
     repo = PortfolioRepositoryImpl(_Local(), api);
   });
+  test(
+    'risco só vem da raiz e acompanha a revisão textual do retorno',
+    () async {
+      server.addition = {
+        'consolidatedSummary': {
+          'returns': {
+            'revision': 'R1',
+            'risk': {'revision': 'R1'},
+          },
+        },
+        'risk': {'revision': 'R2'},
+        'incomeEvidence': server.evidence,
+      };
+      final snapshot = await repo
+          .watchPortfolio(ownerId: 'a', isAuthenticated: true)
+          .first;
+      expect(snapshot.returnReport!.risk, isNull);
+    },
+  );
+  test(
+    'leitura parcial não herda blocos nem altera o resultado anterior',
+    () async {
+      Future<PortfolioSnapshot> load(String id) =>
+          repo.watchPortfolio(ownerId: id, isAuthenticated: true).first;
+      server.addition = {
+        'risk': {'revision': 'report', 'through': '2026-11'},
+        'incomeEvidence': {...server.evidence, 'through': '2026-12-12'},
+        'fire': {
+          'goal': {'revision': 99, 'monthlyIncomeBrl': 1200, 'swrPct': 4},
+        },
+      };
+      final first = await load('a');
+      server.addition = {
+        'incomeEvidence': {...server.evidence, 'revision': 99},
+      };
+      for (final owner in ['a', 'b']) {
+        final partial = await load(owner);
+        expect(partial.returnReport!.risk, isNull);
+        expect(partial.returnReport!.incomeEvidenceUnavailable, isTrue);
+        expect(partial.returnReport!.incomeEvidence, isNull);
+        expect(partial.fire, isNull);
+      }
+      server.addition = {'consolidatedSummary': null};
+      expect((await load('a')).returnReport, isNull);
+      expect(first.returnReport!.risk!.through, '2026-11');
+      expect(first.returnReport!.incomeEvidence!.through, '2026-12-12');
+      expect(first.fire!.goal!.revision, 99);
+      expect(first.targetRevision, 0);
+      expect(first.revision, 7);
+      expect(server.log, hasLength(4));
+    },
+  );
   test('duas aberturas simultâneas compartilham livro e evidências, a manual é nova', () async {
     server.gate = Completer();
     final first = repo
@@ -120,8 +173,14 @@ void main() {
     expect(server.log, hasLength(1));
     expect(server.log.single.queryParameters['includeIncomeEvidence'], true);
     expect(server.log.single.queryParameters['useProjection'], true);
-    expect(results.first.returnReport!['incomeEvidence'], server.evidence);
-    expect(results.last.returnReport!['incomeEvidence'], server.evidence);
+    expect(
+      results.first.returnReport!.incomeEvidence,
+      decodeIncomeEvidence(server.evidence),
+    );
+    expect(
+      results.last.returnReport!.incomeEvidence,
+      decodeIncomeEvidence(server.evidence),
+    );
     await repo.watchPortfolio(ownerId: 'a', isAuthenticated: true).first;
     expect(server.log, hasLength(2));
   });
@@ -202,7 +261,10 @@ void main() {
       '/api/v1/portfolio',
       '/api/v1/portfolio/income-evidence',
     ]);
-    expect(snapshot.returnReport!['incomeEvidence'], server.evidence);
+    expect(
+      snapshot.returnReport!.incomeEvidence,
+      decodeIncomeEvidence(server.evidence),
+    );
   });
   test('indisponibilidade, revisão divergente ou escopo inválido não geram nova leitura', () async {
     for (final extra in [
@@ -220,8 +282,8 @@ void main() {
       server.addition = extra;
       final result = await api.fetchPortfolio(ownerId: 'a');
       expect(server.log, hasLength(1));
-      expect(result.returnReport!['incomeEvidenceUnavailable'], isTrue);
-      expect(result.returnReport!['incomeEvidence'], isNull);
+      expect(result.returnReport!.incomeEvidenceUnavailable, isTrue);
+      expect(result.returnReport!.incomeEvidence, isNull);
     }
   });
   test('uma resposta conclusiva ou erro de servidor não dispara outra carga integral', () async {

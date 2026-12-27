@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/risk_cerrado/domain/services/risk_cerrado_service.dart';
@@ -93,9 +94,51 @@ void main() {
         });
         final portfolio = await PortfolioApiDataSourceImpl(dio)
             .fetchPortfolio(ownerId: book['ownerId'] as String);
-        expect(portfolio.returnReport!['incomeEvidence'], evidence);
+        expect(
+          portfolio.returnReport!.incomeEvidence,
+          decodeIncomeEvidence(evidence),
+        );
+        final returns = book['consolidatedSummary']['returns'];
+        final rights =
+            book['consolidatedSummary']['dividendsSummary']['incomeBook'];
+        final report = portfolio.returnReport!;
+        final management = report.management;
+        expect(report.revision, returns['revision']);
+        expect(report.through, returns['through']);
+        expect(management.primary!.revision, report.revision);
+        expect(management.primary!.through, report.through);
+        expect(
+          management.selector!.series,
+          returns['primaryManagement']['series'],
+        );
+        expect(
+          management.primary!.months.last.returnPct,
+          returns['primaryManagement']['returnPct'],
+        );
+        expect(
+          report.portfolio!.points.length,
+          returns['portfolio']['points'].length,
+        );
+        final last = returns['portfolio']['points'].last;
+        expect(
+          report.portfolio!.points.last.input.capital,
+          last['input']['capital'],
+        );
+        expect(report.portfolio!.points.last.gap, last['gap']);
+        expect(report.portfolio!.points.last.returnPct, last['returnPct']);
+        expect(report.incomeEvidence!.through, evidence['through']);
+        expect(report.incomeEvidence!.revision, portfolio.revision);
         expect(portfolio.revision, evidence['revision']);
-        expect(portfolio.returnReport!['incomeEvidenceUnavailable'], isNull);
+        final incomeBook = portfolio.dividendsSummary!.incomeBook!;
+        expect(incomeBook.through, rights['through']);
+        expect(incomeBook.complete, rights['complete']);
+        expect(incomeBook.rights.length, rights['rights'].length);
+        final income = portfolio.fire!.income!;
+        expect(income.through, book['fire']['income']['through']);
+        expect(income.complete, book['fire']['income']['complete']);
+        expect(income.receivedBrl, book['fire']['income']['receivedBrl']);
+        expect(income.paidCount, book['fire']['income']['paidCount']);
+        expect(portfolio.returnReport!.incomeEvidenceUnavailable, isNull);
       },
       tags: 'integration',
     );
@@ -121,15 +164,15 @@ void main() {
             .fetchPortfolio();
         final report = portfolio.returnReport!;
         if (!valid) {
-          expect(report['risk'], isNull);
-          expect(report['incomeEvidence'], isNull);
-          expect(report['incomeEvidenceUnavailable'], isTrue);
+          expect(report.risk, isNull);
+          expect(report.incomeEvidence, isNull);
+          expect(report.incomeEvidenceUnavailable, isTrue);
           return;
         }
-        expect(report['incomeEvidence']['managementOnly'], isTrue);
-        expect(report['incomeEvidence']['revision'], portfolio.revision);
-        expect(report['incomeEvidence']['estimatedGrossMonths'], isNull);
-        final risk = report['risk'] as Map;
+        expect(report.incomeEvidence!.managementOnly, isTrue);
+        expect(report.incomeEvidence!.revision, portfolio.revision);
+        expect(report.incomeEvidence!.estimatedGrossMonths, isNull);
+        final risk = report.risk!;
         expect(
           RiskMetricsSummary.portfolioCaption(risk, 'volatility'),
           contains('Estimado · TWR com RDB'),
@@ -138,7 +181,7 @@ void main() {
           RiskMetricsSummary.portfolioCaption(risk, 'beta'),
           contains('n=11'),
         );
-        expect(risk['portfolio']['beta']['value'], isNull);
+        expect(risk.portfolio!.beta!.value, isNull);
       }, tags: 'integration');
     }
   });
