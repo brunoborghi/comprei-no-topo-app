@@ -40,6 +40,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/tap_tab.dart';
+
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 class _MockAiAnalystBloc extends Mock implements AiAnalystBloc {}
@@ -235,7 +237,7 @@ void main() {
         expect(find.text('Ler na fonte'), findsNothing);
         await tester.tap(find.byTooltip('Fechar detalhes'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Calendário'));
+        await tapTab(tester, find.text('Calendário'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Evento sintético'));
         await tester.pumpAndSettle();
@@ -243,7 +245,7 @@ void main() {
         await tester.tap(find.byTooltip('Fechar detalhes'));
         await tester.pumpAndSettle();
         expect(find.text('Evento sintético'), findsOneWidget);
-        await tester.tap(find.text('Notícias').first);
+        await tapTab(tester, find.text('Notícias').first);
         await tester.pumpAndSettle();
         expect(find.text('Manchete sintética'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -306,7 +308,7 @@ void main() {
               dark: dark,
             );
             if (calendar) {
-              await tester.tap(find.text('Calendário'));
+              await tapTab(tester, find.text('Calendário'));
               await tester.pump();
             }
             const event = MarketEventEntity(
@@ -894,13 +896,13 @@ void main() {
       expect(find.text('Projeções do Boletim Focus'), findsOneWidget);
       expect(find.byType(BcbMacroAndEttjSection), findsNothing);
       expect(find.byType(AiMarketBriefingCard), findsNothing);
-      await tester.tap(find.text('Indicadores e juros'));
+      await tapTab(tester, find.text('Indicadores e juros'));
       await tester.pump();
       expect(find.byType(BcbMacroAndEttjSection), findsOneWidget);
       expect(find.text('Projeções do Boletim Focus'), findsNothing);
-      await tester.tap(find.text('Tesouro e B3'));
+      await tapTab(tester, find.text('Tesouro e B3'));
       await tester.pump();
-      await tester.tap(find.text('Fluxo B3').first);
+      await tapTab(tester, find.text('Fluxo B3').first);
       await tester.pump();
       expect(
         tester
@@ -910,10 +912,10 @@ void main() {
             .section,
         TreasuryFlowSection.flow,
       );
-      await tester.tap(find.text('Notícias').first);
+      await tapTab(tester, find.text('Notícias').first);
       await tester.pump();
       expect(find.byType(AiMarketBriefingCard), findsOneWidget);
-      await tester.tap(find.text('Economia'));
+      await tapTab(tester, find.text('Economia'));
       await tester.pump();
       expect(find.byType(BcbMacroAndEttjSection), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -943,7 +945,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Economia'));
+    await tapTab(tester, find.text('Economia'));
     await tester.pump();
 
     expect(find.textContaining('11,50'), findsWidgets);
@@ -976,7 +978,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Economia'));
+    await tapTab(tester, find.text('Economia'));
     await tester.pump();
 
     expect(find.text('2026'), findsWidgets);
@@ -1214,7 +1216,7 @@ void main() {
       portfolioTickers: const ['WEGE3'],
     );
 
-    await tester.tap(find.text('Calendário'));
+    await tapTab(tester, find.text('Calendário'));
     await tester.pump();
     expect(find.text('Provento ITUB4'), findsOneWidget);
 
@@ -1305,7 +1307,7 @@ void main() {
       portfolioTickers: const ['WEGE3'],
     );
 
-    await tester.tap(find.text('Calendário'));
+    await tapTab(tester, find.text('Calendário'));
     await tester.pump();
     expect(find.text('Reunião do Copom'), findsOneWidget);
     expect(find.text('Reunião do FOMC'), findsOneWidget);

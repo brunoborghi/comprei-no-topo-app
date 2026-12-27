@@ -9,7 +9,7 @@ Cada onda é um PR. Cada tarefa cita os achados de [auditoria.md](auditoria.md).
 Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 
 - [x] 0.1 Integrar a refatoração de arquitetura e conferir se as referências de arquivo da auditoria continuam válidas.
-- [ ] 0.2 Corrigir as menções a papel quente em `AGENTS.md`, `.agents/rules/03-responsive-design-tokens.md` e `openspec/antigravity/VISUAL_BLUEPRINT.md`, com os valores de `design-tokens.json`. Não alterar o tema.
+- [x] 0.2 Corrigir as menções a papel quente em `AGENTS.md`, `.agents/rules/03-responsive-design-tokens.md` e `openspec/antigravity/VISUAL_BLUEPRINT.md`, com os valores de `design-tokens.json`. Não alterar o tema.
 - [ ] 0.3 Aplicar o teste de compreensão na versão atual e nos nomes propostos, com cinco pessoas. Ajustar [linguagem.md](linguagem.md).
 - [x] 0.4 Definir o limiar da frase de correlação e verificar se a volatilidade do Ibovespa está disponível no relatório de risco (V13, D10).
 
@@ -62,8 +62,8 @@ Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 
 ## 6. Acabamento e aceite
 
-- [ ] 6.1 Aplicar a regra única de abas e conferir todas as telas (V21).
-- [ ] 6.2 Revisar em aparelho Android e iOS: teclado aberto, gestos, áreas seguras e folhas de ajuda.
-- [ ] 6.3 Verificar a ajuda e os estados com teclado, TalkBack e VoiceOver. Registrar junto de `ux-phase-5-accessibility-quality`.
+- [x] 6.1 Aplicar a regra única de abas e conferir todas as telas (V21).
+- [ ] 6.2 Revisar em aparelho Android e iOS: teclado aberto, gestos, áreas seguras e folhas de ajuda. Roteiro em [aceite.md](aceite.md).
+- [ ] 6.3 Verificar a ajuda e os estados com teclado, TalkBack e VoiceOver. Registrar junto de `ux-phase-5-accessibility-quality`. Teclado e semântica têm testes; faltam os leitores de tela em aparelho.
 - [ ] 6.4 Repetir o teste de compreensão e comparar com a tarefa 0.3.
-- [ ] 6.5 Atualizar `openspec/flutter-overrides.md` e arquivar a mudança.
+- [ ] 6.5 Atualizar `openspec/flutter-overrides.md` (feito) e arquivar a mudança, depois de 0.3 e 6.2 a 6.4.

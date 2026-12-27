@@ -19,6 +19,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/tap_tab.dart';
+
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
 void main() {
@@ -215,7 +217,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Lista (2)'));
+      await tapTab(tester, find.text('Lista (2)'));
       await tester.pumpAndSettle();
 
       Future<void> tap(String label) async {

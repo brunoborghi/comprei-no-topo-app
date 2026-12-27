@@ -1,13 +1,13 @@
 # VISUAL_BLUEPRINT.md — Anatomia visual do Comprei no Topo
 
-> O Flutter lidera a identidade. Este guia descreve o shell, os cards e a Visão Geral na paleta vigente **Grafite Sóbrio / Papel Quente**, publicada em `openspec/contracts/design-tokens.json`. A leitura de `openspec/_web_ref/src/` continua obrigatória para não omitir função; a paridade pixel a pixel com o protótipo web não dita mais a paleta.
+> O Flutter lidera a identidade. Este guia descreve o shell, os cards e a Visão Geral na paleta vigente **Grafite Sóbrio / Claro**, publicada em `openspec/contracts/design-tokens.json`. A leitura de `openspec/_web_ref/src/` continua obrigatória para não omitir função; a paridade pixel a pixel com o protótipo web não dita mais a paleta.
 
 ---
 
-## 1. Estética Geral (Grafite Sóbrio / Papel Quente)
+## 1. Estética Geral (Grafite Sóbrio / Claro)
 
-- **Tema escuro (`Grafite Sóbrio`):** canvas `#101114`, surface `#16171C`, card `#1C1D24`, elevated `#262830`, chrome `#0C0D10`. CTA `#7C3AED` com texto `#FFFFFF`. Acento `#A78BFA`.
-- **Tema claro (`Papel Quente`):** canvas `#F4F1EA`, surface `#FBF8F2`, card `#FFFCF7`, elevated `#EBE6DC`. Chrome e sidebar permanecem grafite `#16141A`. CTA `#5B2BB8` com texto `#FFFFFF`.
+- **Tema escuro (`Grafite Sóbrio`):** canvas `#101114`, surface `#16171C`, card `#1C1D24`, elevated `#20212A`, chrome `#0C0D10`. CTA `#7C3AED` com texto `#FFFFFF`. Acento `#A78BFA`.
+- **Tema claro (`Claro`):** canvas, surface e card `#FFFFFF`, elevated `#F8F8FB`. Chrome e sidebar permanecem grafite `#16141A`. CTA `#5B2BB8` com texto `#FFFFFF`.
 - **Superfícies:** cards flat com borda `1px`, `elevation: 0`, `surfaceTintColor: Colors.transparent`. Sem sombra pesada.
 - **Tipografia:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em KPIs, tabelas, moedas, porcentagens e legendas, via `context.cntText`. `IBM Plex Mono` fica só no badge `⌘K` e no eixo interno do TradingView.
 - **Piso de tipo:** texto de UI não usa `11px`. Esse tamanho fica reservado a eixos compactos de gráfico (`chartAxis`). Micro de UI começa em `12px`.
@@ -25,7 +25,7 @@
 │ chrome grafite    │ Visão Geral · Carteira        [Buscar... ⌘K] [Cotações] [👁] [+ Lançar]│
 │                   │ Painel executivo, saúde...                                           │
 ├───────────────────┼──────────────────────────────────────────────────────────────────────┤
-│ Comprei no Topo   │ MAIN SCROLLABLE CANVAS (papel ou grafite, padding 24 / 40 wide)      │
+│ Comprei no Topo   │ MAIN SCROLLABLE CANVAS (branco ou grafite, padding 24 / 40 wide)      │
 │                   │                                                                      │
 │ Carteira          │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐                 │
 │ ▸ Visão Geral     │  │ KPI 1    │ │ KPI 2    │ │ KPI 3    │ │ KPI 4    │  (grid 4 cols)  │

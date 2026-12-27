@@ -72,16 +72,19 @@ class CntTermHelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: 'Entenda ${term.label}',
-    child: CntPressable(
-      borderRadius: CntRadius.controls,
-      onTap: () => showCntTermHelp(context, term),
-      child: SizedBox(
-        width: 26,
-        height: 48,
-        child: Icon(
-          LucideIcons.circleQuestionMark,
-          size: 14,
-          color: context.cnt.textSecondary,
+    child: Semantics(
+      button: true,
+      child: CntPressable(
+        borderRadius: CntRadius.controls,
+        onTap: () => showCntTermHelp(context, term),
+        child: SizedBox(
+          width: 26,
+          height: 48,
+          child: Icon(
+            LucideIcons.circleQuestionMark,
+            size: 14,
+            color: context.cnt.textSecondary,
+          ),
         ),
       ),
     ),

@@ -32,6 +32,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_cerrado_notes_repository.dart';
+import '../../support/tap_tab.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
 
@@ -265,7 +266,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Notas por ativo'));
+    await tapTab(tester, find.text('Notas por ativo'));
     await tester.pumpAndSettle();
     final slider = tester.widget<CntSlider>(find.byType(CntSlider));
     slider.onChanged!(9);
@@ -322,7 +323,7 @@ void main() {
     second.complete(const Success({'A': 7}));
     repo.pending['b']!.complete({'A': 3});
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Notas por ativo'));
+    await tapTab(tester, find.text('Notas por ativo'));
     await tester.pumpAndSettle();
     expect(find.text('3/10'), findsOneWidget);
     expect(find.text('7/10'), findsNothing);
@@ -449,10 +450,10 @@ void main() {
           expect(find.textContaining('12,50% · 12 meses'), findsOneWidget);
           await tester.ensureVisible(find.text('Ver metas'));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Ver metas'));
+          await tapTab(tester, find.text('Ver metas'));
           await tester.pumpAndSettle();
           expect(find.text('Metas e rebalanceamento'), findsOneWidget);
-          await tester.tap(find.text('Notas por ativo'));
+          await tapTab(tester, find.text('Notas por ativo'));
           await tester.pumpAndSettle();
           await tester.enterText(
             find.byType(TextField).hitTestable().first,
@@ -484,7 +485,7 @@ void main() {
           await tester.tap(find.byTooltip('Limpar busca'));
           await tester.pumpAndSettle();
           expect(find.byTooltip('Registrar compra de B'), findsOneWidget);
-          await tester.tap(find.text('Simulações'));
+          await tapTab(tester, find.text('Simulações'));
           await tester.pumpAndSettle();
           expect(find.text('Impacto estimado'), findsOneWidget);
           expect(find.text('Patrimônio pós-choque'), findsOneWidget);

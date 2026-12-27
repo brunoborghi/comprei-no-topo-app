@@ -574,7 +574,6 @@ class _WorkspaceState extends State<_Workspace> {
       ],
     );
     final tabs = CntUnderlineTabs<int>(
-      wrap: true,
       expand: false,
       selected: tab,
       onChanged: switchTab,

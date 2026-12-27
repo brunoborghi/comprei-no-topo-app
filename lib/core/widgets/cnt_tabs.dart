@@ -20,41 +20,44 @@ class CntTabButton extends StatelessWidget {
     final accent = chrome ? c.chromeAccent : c.primary;
     final divider = chrome ? c.chromeBorder : c.borderSubtle;
     // Straight lower corners keep the baseline continuous, including on press.
-    return CntPressable(
-      onTap: onTap,
-      selected: selected,
-      haptic: CntHapticLevel.selection,
-      focusColor: chrome ? c.chromeAccent : c.focus,
-      pressedScale: 1,
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(CntRadius.control),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: selected
-                ? BorderSide(color: accent, width: 2)
-                : BorderSide(color: divider),
-          ),
+    return Semantics(
+      button: true,
+      child: CntPressable(
+        onTap: onTap,
+        selected: selected,
+        haptic: CntHapticLevel.selection,
+        focusColor: chrome ? c.chromeAccent : c.focus,
+        pressedScale: 1,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(CntRadius.control),
         ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-          child: child,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: selected
+                  ? BorderSide(color: accent, width: 2)
+                  : BorderSide(color: divider),
+            ),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: child,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Content navigation. Expanded rows distribute spare space without
-/// truncating labels. Inline groups can sit beside a toolbar or a period.
+/// Content navigation, with one rule for every screen. Tabs stay in one line
+/// and scroll when they do not fit. From 768 px they align left, and [expand]
+/// only fills the line below that. Enlarged text wraps, so no tab is hidden.
 class CntUnderlineTabs<T> extends StatelessWidget {
   const CntUnderlineTabs({
     super.key,
     required this.items,
     required this.selected,
     required this.onChanged,
-    this.wrap = false,
     this.expand = true,
     this.iconFor,
   });
@@ -74,14 +77,13 @@ class CntUnderlineTabs<T> extends StatelessWidget {
     selected: selected,
     onChanged: onChanged,
     expand: expand,
-    wrap: true,
     iconFor: iconFor,
   );
 
   final List<({T id, String label, int? count})> items;
   final T selected;
   final ValueChanged<T> onChanged;
-  final bool wrap, expand;
+  final bool expand;
   final IconData? Function(T)? iconFor;
 
   @override
@@ -151,18 +153,13 @@ class CntUnderlineTabs<T> extends StatelessWidget {
         if (!box.hasBoundedWidth) {
           return Row(mainAxisSize: MainAxisSize.min, children: buttons);
         }
-        if (!expand) {
-          return wrap
-              ? Wrap(children: buttons)
-              : Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  heightFactor: 1,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: buttons),
-                  ),
-                );
-        }
+        final enlarged = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.3;
+        final fill = expand && MediaQuery.sizeOf(context).width < 768;
+        Widget line() => _TabLine(
+          selected: items.indexWhere((item) => item.id == selected),
+          children: buttons,
+        );
+        if (!fill) return enlarged ? Wrap(children: buttons) : line();
 
         double measure(String text, TextStyle style) {
           final painter = TextPainter(
@@ -198,11 +195,8 @@ class CntUnderlineTabs<T> extends StatelessWidget {
           while (end < items.length && used + widths[end] <= box.maxWidth) {
             used += widths[end++];
           }
-          if (!wrap && (end < items.length || used > box.maxWidth)) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: buttons),
-            );
+          if (!enlarged && (end < items.length || used > box.maxWidth)) {
+            return line();
           }
           // Prefer 2 + 2 or 3 + 2 when the last label would sit alone.
           if (end == items.length - 1 &&
@@ -231,6 +225,112 @@ class CntUnderlineTabs<T> extends StatelessWidget {
       },
     );
   }
+}
+
+/// Keeps the selected tab in view without moving the page around it. A fading
+/// edge shows that there are more tabs on that side.
+class _TabLine extends StatefulWidget {
+  const _TabLine({required this.selected, required this.children});
+  final int selected;
+  final List<Widget> children;
+
+  @override
+  State<_TabLine> createState() => _TabLineState();
+}
+
+class _TabLineState extends State<_TabLine> {
+  final _scroll = ScrollController();
+  final _active = GlobalKey();
+  bool _before = false, _after = false;
+
+  void _edges(ScrollMetrics metrics) {
+    final before = metrics.extentBefore > 1, after = metrics.extentAfter > 1;
+    if (before == _before && after == _after) return;
+    setState(() {
+      _before = before;
+      _after = after;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(_TabLine old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _reveal();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _reveal({bool animate = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tab = _active.currentContext?.findRenderObject();
+      if (!mounted || tab == null || !_scroll.hasClients) return;
+      if (_scroll.position.maxScrollExtent <= 0) return;
+      _scroll.position.ensureVisible(
+        tab,
+        alignment: .5,
+        duration: animate && !MediaQuery.disableAnimationsOf(context)
+            ? const Duration(milliseconds: 180)
+            : Duration.zero,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    // A mouse has no sideways wheel, so dragging works for it too.
+    behavior: ScrollConfiguration.of(context).copyWith(
+      dragDevices: PointerDeviceKind.values.toSet(),
+      scrollbars: false,
+    ),
+    child: NotificationListener<ScrollMetricsNotification>(
+      onNotification: (note) {
+        _edges(note.metrics);
+        return false;
+      },
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (note) {
+          _edges(note.metrics);
+          return false;
+        },
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) {
+            final edge = rect.width <= 0
+                ? 0.0
+                : (28 / rect.width).clamp(0.0, .5).toDouble();
+            final ink = context.cnt.textPrimary,
+                clear = ink.withValues(alpha: 0);
+            return LinearGradient(
+              colors: [_before ? clear : ink, ink, ink, _after ? clear : ink],
+              stops: [0, edge, 1 - edge, 1],
+            ).createShader(rect);
+          },
+          child: SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (i, tab) in widget.children.indexed)
+                  i == widget.selected
+                      ? KeyedSubtree(key: _active, child: tab)
+                      : tab,
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Compact choices for a period, scale or preference within the current tab.

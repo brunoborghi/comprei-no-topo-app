@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,101 +45,145 @@ void main() {
     },
   );
 
-  testWidgets('Quatro abas em duas linhas ficam distribuídas em pares', (
-    tester,
-  ) async {
+  const labels = [
+    (id: 0, label: 'Renda', count: null),
+    (id: 1, label: 'Bens', count: null),
+    (id: 2, label: 'Rendas', count: 19),
+    (id: 3, label: 'Eventos', count: null),
+  ];
+
+  Future<void> pump(
+    WidgetTester tester, {
+    required double width,
+    double scale = 1,
+    int count = 4,
+    int initial = 0,
+    bool expand = true,
+  }) async {
+    tester.view.physicalSize = Size(width, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var selected = initial;
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.light(),
         home: Scaffold(
-          body: SizedBox(
-            width: 150,
-            child: CntUnderlineTabs<int>.labels(
-              expand: true,
-              items: const [
-                (id: 0, label: 'A'),
-                (id: 1, label: 'B'),
-                (id: 2, label: 'C'),
-                (id: 3, label: 'D'),
-              ],
-              selected: 0,
-              onChanged: (_) {},
+          body: StatefulBuilder(
+            builder: (_, update) => CntUnderlineTabs<int>(
+              items: labels.take(count).toList(),
+              selected: selected,
+              onChanged: (id) => update(() => selected = id),
+              expand: expand,
             ),
           ),
         ),
       ),
     );
-    final tabs = find.byType(CntTabButton);
-    Rect tab(int i) => tester.getRect(tabs.at(i));
-    expect(tab(0).bottomLeft, tab(2).topLeft);
-    expect(tab(1).bottomRight, tab(3).topRight);
-    expect(tab(3).width, 75);
-  });
+    await tester.pumpAndSettle();
+  }
 
-  for (final wrap in [true, false]) {
-    for (final width in [320.0, 620.0, 1400.0]) {
-      testWidgets('Tabs use all available width at $width and wrap=$wrap', (
+  final tabs = find.byType(CntTabButton);
+  Set<double> tops(WidgetTester tester) => {
+    for (final tab in tabs.evaluate())
+      tester.getTopLeft(find.byWidget(tab.widget)).dy,
+  };
+
+  for (final width in [320.0, 390.0, 768.0, 1440.0]) {
+    for (final expand in [true, false]) {
+      testWidgets('Abas em uma linha a 100% · $width · expand=$expand', (
         tester,
       ) async {
-        tester.view.physicalSize = Size(width, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        var selected = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: wrap ? CntTheme.light() : CntTheme.dark(),
-            home: Scaffold(
-              body: MediaQuery(
-                data: MediaQueryData(
-                  size: Size(width, 800),
-                  textScaler: TextScaler.linear(width == 320 ? 2 : 1),
-                ),
-                child: StatefulBuilder(
-                  builder: (_, update) => CntUnderlineTabs<int>(
-                    items: const [
-                      (
-                        id: 0,
-                        label: 'Análise do ativo e critérios',
-                        count: null,
-                      ),
-                      (id: 1, label: 'Indicadores', count: null),
-                      (id: 2, label: 'Proventos e extrato', count: 19),
-                    ],
-                    selected: selected,
-                    onChanged: (v) => update(() => selected = v),
-                    wrap: wrap,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        final buttons = find.byType(CntPressable);
-        expect(buttons, findsNWidgets(3));
-        for (var i = 0; i < 3; i++) {
-          expect(
-            tester.getSize(buttons.at(i)).height,
-            greaterThanOrEqualTo(44),
-          );
+        await pump(tester, width: width, expand: expand);
+        expect(tops(tester), hasLength(1));
+        expect(tester.getTopLeft(tabs.first).dx, 0);
+        for (final tab in tabs.evaluate()) {
+          expect(tab.size!.height, greaterThanOrEqualTo(44));
         }
-        if (wrap || width == 1400) {
-          expect(tester.getTopLeft(buttons.first).dx, closeTo(0, 0.001));
-          expect(tester.getTopRight(buttons.last).dx, closeTo(width, 0.001));
+        if (width >= 768) {
+          expect(tester.getTopRight(tabs.last).dx, lessThan(width));
         }
-        if (width == 1400) {
-          for (var i = 0; i < 3; i++) {
-            expect(
-              tester.getSize(buttons.at(i)).width,
-              closeTo(width / 3, 0.001),
-            );
-          }
-        }
-        await tester.ensureVisible(find.text('19'));
-        await tester.tap(find.text('19'));
-        await tester.pumpAndSettle();
-        expect(selected, 2);
         expect(tester.takeException(), isNull);
       });
     }
   }
+
+  testWidgets('Abas que cabem no celular ocupam a largura toda', (
+    tester,
+  ) async {
+    await pump(tester, width: 390, count: 2);
+    expect(tester.getTopLeft(tabs.first).dx, 0);
+    expect(tester.getTopRight(tabs.last).dx, closeTo(390, .01));
+  });
+
+  testWidgets('A aba escolhida fica visível, na abertura e na troca', (
+    tester,
+  ) async {
+    await pump(tester, width: 320, initial: 3);
+    expect(tester.getTopRight(tabs.last).dx, closeTo(320, .01));
+    await tester.tap(find.text('Rendas'));
+    await tester.pumpAndSettle();
+    final chosen = tester.getRect(tabs.at(2));
+    expect(chosen.left, greaterThanOrEqualTo(0));
+    expect(chosen.right, lessThanOrEqualTo(320));
+  });
+
+  testWidgets('O teclado leva a aba fora da tela para a área visível', (
+    tester,
+  ) async {
+    await pump(tester, width: 320);
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CntTabButton>(tabs.last).selected, isTrue);
+    expect(tester.getRect(tabs.last).right, lessThanOrEqualTo(320.01));
+  });
+
+  testWidgets('Rolar as abas não move a página', (tester) async {
+    tester.view.physicalSize = const Size(320, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            controller: page,
+            child: Column(
+              children: [
+                const SizedBox(height: 600),
+                CntUnderlineTabs<int>(
+                  items: labels,
+                  selected: 3,
+                  onChanged: (_) {},
+                ),
+                const SizedBox(height: 600),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(page.offset, 0);
+  });
+
+  testWidgets('Texto ampliado quebra em linhas e mostra todas as abas', (
+    tester,
+  ) async {
+    await pump(tester, width: 320, scale: 2);
+    expect(tops(tester).length, greaterThan(1));
+    for (final tab in tabs.evaluate()) {
+      final rect = tester.getRect(find.byWidget(tab.widget));
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(320.01));
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

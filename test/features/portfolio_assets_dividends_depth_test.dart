@@ -61,6 +61,8 @@ import '../support/cvm_stub.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/tap_tab.dart';
+
 class _FlowAlerts extends MockBloc<PriceAlertsEvent, PriceAlertsState>
     implements PriceAlertsBloc {}
 
@@ -425,7 +427,7 @@ void main() {
               ),
             ),
           );
-          await tester.tap(find.text('Lista (2)'));
+          await tapTab(tester, find.text('Lista (2)'));
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField).first, 'ITUB');
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
@@ -848,7 +850,7 @@ void main() {
     await tester.drag(vertical, const Offset(0, 180));
     await tester.pumpAndSettle();
     expect(reloads, 0);
-    await tester.tap(find.text('Lista (39)'));
+    await tapTab(tester, find.text('Lista (39)'));
     await tester.pumpAndSettle();
     expect(vertical, findsOneWidget);
     await tester.scrollUntilVisible(

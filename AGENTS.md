@@ -14,7 +14,7 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
 2. `openspec/contracts/openapi.yaml` (contratos HTTP 1:1 do backend **.NET 10 Cloud Run**)
-3. `openspec/contracts/design-tokens.json` (identidade grafite sóbrio / papel quente publicada pelo Flutter, tipografia, chrome e breakpoints)
+3. `openspec/contracts/design-tokens.json` (identidade grafite sóbrio / claro publicada pelo Flutter, tipografia, chrome e breakpoints)
 4. `openspec/specs/<capability>/spec.md` (requisitos e cenários Given/When/Then, incluindo `auth-and-security`)
 5. `openspec/flutter-baseline.md` e `openspec/flutter-overrides.md` (baseline real do Flutter e customizações Categoria A protegidas)
 6. `openspec/changes/<change-id>/` (mudanças ativas do app e da API)
@@ -101,7 +101,7 @@ features/<feature>/
 5. **Identidade visual Flutter e tipografia**
    - Consulte `openspec/contracts/design-tokens.json`, o tema, a especificação da área e o catálogo Widgetbook. Verifique no Flutter o comportamento existente e preserve os overrides aprovados.
    - **Tipografia Unificada:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em 100% dos KPIs, tabelas, moedas, porcentagens e legendas (via `context.cntText` pré-computado). **`IBM Plex Mono` é PROIBIDA** em KPIs, tabelas e legendas — usada APENAS no atalho `⌘K` e no eixo interno do TradingView.
-   - Paleta **Grafite Sóbrio** (`#101114`, `#16171C`, `#1C1D24`, CTA `#7C3AED` + texto `#FFFFFF`, acento `#A78BFA`) e **Papel Quente** (`#F4F1EA`, `#FFFCF7`, CTA `#5B2BB8`), com chrome grafite `#16141A` no tema claro.
+   - Paleta **Grafite Sóbrio** (`#101114`, `#16171C`, `#1C1D24`, CTA `#7C3AED` + texto `#FFFFFF`, acento `#A78BFA`) e **Claro** (`#FFFFFF`, apoio `#F8F8FB`, CTA `#5B2BB8`), com chrome grafite `#16141A` no tema claro.
    - Superfícies flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`), ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
    - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`fl_chart`** (sem animação adicional em gráficos reativos, com `RepaintBoundary`).
 6. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
@@ -121,7 +121,7 @@ features/<feature>/
 Consulte as regras detalhadas em `.agents/rules/`:
 - `01-clean-architecture.md` — Fronteiras de dependência, Result/Failure e organização feature-first.
 - `02-bloc-state-management.md` — Convenções de `Bloc` vs `Cubit`, estados selados e reatividade Firestore.
-- `03-responsive-design-tokens.md` — Identidade Flutter (Grafite Sóbrio / Papel Quente), `design-tokens.json` publicado pelo Flutter, política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
+- `03-responsive-design-tokens.md` — Identidade Flutter (Grafite Sóbrio / Claro), `design-tokens.json` publicado pelo Flutter, política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
 - `04-firebase-and-cloudrun-api.md` — Contratos Firestore, `databaseId` nomeado, `Dio` e resiliência IA.
 - `05-testing-and-quality.md` — Pirâmide de testes (`domain`, `bloc_test`, widget) e critérios de aceite.
 - `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, Syncfusion Charts e catálogo de telas do Flutter.
