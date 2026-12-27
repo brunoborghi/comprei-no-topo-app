@@ -36,6 +36,12 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     }
   }
 
+  static const _invalidAnalysis = ServerFailure(
+    code: 'AI_INVALID_RESPONSE',
+    message:
+        'A IA retornou uma resposta incompleta ou inválida. Tente novamente.',
+  );
+
   @override
   Future<Result<AiAssetAnalysisEntity>> analyzeAsset({
     required PortfolioAssetEntity asset,
@@ -43,7 +49,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     bool forceRefresh = false,
   }) async {
     try {
-      final response = await _dio.post<Map<String, dynamic>>(
+      final response = await _dio.post<Object?>(
         '/api/ai/analyze-asset',
         options: DioClientFactory.aiRequestOptions(),
         data: <String, dynamic>{
@@ -57,14 +63,13 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
           'forceRefresh': forceRefresh,
         },
       );
-      if (response.data == null) {
-        return const Err(AiQuotaOrTimeoutFailure());
-      }
-      return Success(AiAssetAnalysisModel.fromJson(response.data!).entity);
+      final body = response.data;
+      if (body is! Map<String, dynamic>) return const Err(_invalidAnalysis);
+      return Success(AiAssetAnalysisModel.fromJson(body).entity);
+    } on FormatException {
+      return const Err(_invalidAnalysis);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e, isAiRoute: true));
-    } catch (_) {
-      return const Err(AiQuotaOrTimeoutFailure());
     }
   }
 
@@ -77,7 +82,7 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
     bool forceRefresh = false,
   }) async {
     try {
-      final response = await _dio.post<Map<String, dynamic>>(
+      final response = await _dio.post<Object?>(
         '/api/ai/market-briefing',
         options: DioClientFactory.aiRequestOptions(),
         data: <String, dynamic>{
@@ -88,14 +93,13 @@ class AiImportExportRepositoryImpl implements AiImportExportRepository {
           'forceRefresh': forceRefresh,
         },
       );
-      if (response.data == null) {
-        return const Err(AiQuotaOrTimeoutFailure());
-      }
-      return Success(AiMarketBriefingModel.fromJson(response.data!).entity);
+      final body = response.data;
+      if (body is! Map<String, dynamic>) return const Err(_invalidAnalysis);
+      return Success(AiMarketBriefingModel.fromJson(body).entity);
+    } on FormatException {
+      return const Err(_invalidAnalysis);
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e, isAiRoute: true));
-    } catch (_) {
-      return const Err(AiQuotaOrTimeoutFailure());
     }
   }
 
