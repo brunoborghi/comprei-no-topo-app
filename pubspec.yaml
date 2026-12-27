@@ -94,6 +94,7 @@ flutter:
     - assets/charts/lightweight-charts.standalone.production.js
     # Fontes IBM Plex oficiais (SIL OFL 1.1), para app e catálogo offline.
     - assets/fonts/LICENSE.txt
+    - assets/fonts/BricolageGrotesque-OFL.txt
 
   fonts:
     - family: IBM Plex Sans
@@ -108,6 +109,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSans-Bold.ttf
           weight: 700
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
     - family: IBM Plex Mono
       fonts:
         - asset: assets/fonts/IBMPlexMono-Regular.ttf

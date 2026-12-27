@@ -12,6 +12,7 @@ import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
 import 'package:comprei_no_topo_app/widgetbook/component_library.dart';
 import 'package:comprei_no_topo_app/widgetbook/skeleton_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/design_system_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/direcao_cume.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
@@ -186,6 +187,7 @@ List<WidgetbookNode> get catalogDirectories {
         LibraryCase.space,
       ])
         _example(example),
+      _case('Direção Cume', const DirecaoCume()),
     ]),
     _folder('02 Ações', [
       _example(LibraryCase.actions),

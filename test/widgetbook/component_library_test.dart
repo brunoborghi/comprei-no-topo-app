@@ -27,7 +27,7 @@ void main() {
     ]);
     expect(
       folders.expand((f) => f.children!).whereType<WidgetbookComponent>(),
-      hasLength(39),
+      hasLength(40),
     );
     expect(folders[8].children, hasLength(5));
     expect(

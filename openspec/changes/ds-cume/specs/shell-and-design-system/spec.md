@@ -259,6 +259,25 @@ O sistema MUST oferecer tema escuro grafite sóbrio (padrão) e tema claro neutr
 - **WHEN** qualquer nível de texto é exibido sobre canvas, card ou superfície de camada
 - **THEN** o contraste é de pelo menos `4.5:1`
 
+### Requirement: Chrome grafite no tema claro
+No tema claro, sidebar e bottom bar MUST usar o chrome claro publicado no contrato visual, um degrau mais escuro que o canvas, com texto, muted, acento e borda próprios. O header MUST usar a superfície do canvas nos dois temas. Conteúdo, drawers, command bar e sheets MUST permanecer nas superfícies claras do tema. O CTA `Registrar` MUST usar o roxo de CTA do tema ativo. O painel da marca na tela de entrada MUST permanecer grafite nos dois temas.
+
+#### Scenario: Desktop claro com lombada e header grafite
+- **GIVEN** viewport `>= 768px` e tema claro
+- **WHEN** o shell renderiza
+- **THEN** a sidebar usa o chrome claro com texto escuro e o header usa a superfície do canvas
+- **AND** a área de conteúdo permanece no canvas claro, separada da sidebar pela diferença de tom
+
+#### Scenario: Mobile claro emoldurado
+- **GIVEN** viewport `< 768px` e tema claro
+- **WHEN** o shell renderiza
+- **THEN** a bottom bar usa o chrome claro e o header usa a superfície do canvas
+- **AND** o sheet `Mais` e os demais overlays de conteúdo permanecem nas superfícies claras do tema
+
+#### Scenario: Painel da marca na entrada
+- **WHEN** a tela de entrada é exibida no tema claro ou no escuro
+- **THEN** o painel da marca com a ilustração do alfinete permanece grafite
+
 ### Requirement: Theme-Calibrated Chart Color Palette
 The design system SHALL provide distinct chart color palettes for the sober graphite dark theme and the neutral light theme, generated in a perceptual color space, harmonized with the violet brand identity and reaching `3:1` against the card surface in both themes.
 

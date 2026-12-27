@@ -448,7 +448,7 @@ Para voltar atrás: cada onda é um PR revertível. A onda 1 concentra os valore
 ## Open Questions
 
 1. **Fonte de display.** Resolvida em 27/12/2026: Bricolage Grotesque.
-2. **Chrome no tema claro.** Claro, como proposto, ou grafite, como hoje. Decide o responsável na onda 0. Em qualquer decisão, o painel da marca na tela de entrada continua grafite nos dois temas, porque `CntPinChart` foi desenhado para ele.
+2. **Chrome no tema claro.** Decidido em 27/12/2026: chrome claro, por delegação do responsável; reversível. Para voltar ao grafite, `chrome` no claro fica em `#131318` e a coluna "Claro" de [tokens.md](tokens.md) 3.3 repete a "Escuro". As duas versões estão lado a lado em [evidencias/](evidencias/medidas.md). O painel da marca na tela de entrada continua grafite nos dois temas, porque `CntPinChart` foi desenhado para ele.
 3. **Mapa de posições.** Substitui as listas de altas e baixas em telas largas ou entra como alternativa. Depende do teste de compreensão da tarefa 0.3 de `ux-experiencia-clara`.
 4. **Cor por classe em daltonismo.** Resolvida: as nove cores da D2 passam no critério nos dois temas.
 5. **Remoção de código sem uso.** Os oito itens listados em [telas.md](telas.md) podem estar reservados para as ondas 5 e 6 de `ux-experiencia-clara`. Confirma o responsável na tarefa 8.9.

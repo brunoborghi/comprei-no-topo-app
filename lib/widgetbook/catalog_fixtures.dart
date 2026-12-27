@@ -53,6 +53,60 @@ const catalogWealth = <WealthPoint>[
   WealthPoint(label: 'Dez', wealth: 428750, invested: 361200),
 ];
 
+/// Fechamentos mensais de 2025 e 2026. O topo é agosto de 2026 e o último
+/// ponto é o patrimônio de [catalogSummary].
+const catalogMonthlyWealth = <WealthPoint>[
+  WealthPoint(label: '2025-01', wealth: 231400, invested: 215000),
+  WealthPoint(label: '2025-02', wealth: 236900, invested: 221500),
+  WealthPoint(label: '2025-03', wealth: 233200, invested: 228000),
+  WealthPoint(label: '2025-04', wealth: 241800, invested: 233500),
+  WealthPoint(label: '2025-05', wealth: 252600, invested: 240000),
+  WealthPoint(label: '2025-06', wealth: 249100, invested: 246500),
+  WealthPoint(label: '2025-07', wealth: 258700, invested: 252000),
+  WealthPoint(label: '2025-08', wealth: 268300, invested: 258500),
+  WealthPoint(label: '2025-09', wealth: 266900, invested: 265000),
+  WealthPoint(label: '2025-10', wealth: 276200, invested: 271000),
+  WealthPoint(label: '2025-11', wealth: 288400, invested: 277500),
+  WealthPoint(label: '2025-12', wealth: 296500, invested: 284000),
+  WealthPoint(label: '2026-01', wealth: 312000, invested: 290500),
+  WealthPoint(label: '2026-02', wealth: 308400, invested: 297000),
+  WealthPoint(label: '2026-03', wealth: 326700, invested: 303000),
+  WealthPoint(label: '2026-04', wealth: 345900, invested: 310000),
+  WealthPoint(label: '2026-05', wealth: 368200, invested: 316500),
+  WealthPoint(label: '2026-06', wealth: 391400, invested: 323000),
+  WealthPoint(label: '2026-07', wealth: 417800, invested: 329000),
+  WealthPoint(label: '2026-08', wealth: 440600, invested: 335500),
+  WealthPoint(label: '2026-09', wealth: 421300, invested: 342000),
+  WealthPoint(label: '2026-10', wealth: 404700, invested: 348000),
+  WealthPoint(label: '2026-11', wealth: 412900, invested: 355000),
+  WealthPoint(label: '2026-12', wealth: 428750.42, invested: 361200),
+];
+
+/// Percentuais por classe, na ordem fixa do contrato visual.
+const catalogAllocation = <String, double>{
+  'Ações BR': 34,
+  'FIIs': 21,
+  'Stocks EUA': 12,
+  'BDRs': 5,
+  'ETFs': 7,
+  'Cripto': 4,
+  'Tesouro': 8,
+  'Renda Fixa': 6,
+  'Previdência / Outros': 3,
+};
+
+/// Números da primeira dobra que não fazem parte de [catalogSummary].
+const catalogOverview = (
+  dayChangeBrl: 2895.84,
+  dayChangePct: .68,
+  income12mBrl: 29840.0,
+  returnPct: 21.3,
+  returnAboveCdiPp: 5.8,
+  nextIncomeBrl: 2310.0,
+  independencePct: 15.0,
+  triggeredAlerts: 2,
+);
+
 class CatalogShellPreview extends StatelessWidget {
   const CatalogShellPreview({super.key, required this.body});
 

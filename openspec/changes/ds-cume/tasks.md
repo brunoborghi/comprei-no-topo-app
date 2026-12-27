@@ -44,14 +44,14 @@ As ondas 0 a 7 não tocam `features`, a não ser a ponte do TradingView, e podem
 
 **PR 0.** Nada muda fora do catálogo. A fonte já foi escolhida: Bricolage Grotesque.
 
-- [ ] 0.1 Embarcar a Bricolage Grotesque variável do repositório oficial `google/fonts` (`ofl/bricolagegrotesque`), com o `OFL.txt`. Já provado em Flutter em 27/12/2026 com esse arquivo ([prova/fonte_test.dart](prova/fonte_test.dart)): `tnum`, eixos `wght`, `wdth` e `opsz`, acentos, menos tipográfico (U+2212) e espaço fino (U+2009). Setas não existem na fonte e são desenhadas. Todo estilo de display declara `FontVariation('opsz', …)`: o Flutter não ajusta o eixo sozinho. Conferir em um Android e um iOS reais e registrar em `evidencias/medidas.md`.
-- [ ] 0.2 Só se o arquivo recortado da 0.3 perder `tnum`: registrar em "Desvios". O valor principal passa a IBM Plex Sans em peso 600 e a display fica só nos títulos (D3).
-- [ ] 0.3 Recortar para latim e latim estendido, manter os três eixos e medir. O arquivo inteiro tem 408 KB. Rodar `fonte_test.dart` no arquivo recortado: ele precisa passar sem mudança. Alvo: 120 KB. Se passar de 180 KB, testar a remoção do eixo `wdth`, fixando a largura em 100, e registrar.
-- [ ] 0.4 Criar `lib/widgetbook/direcao_cume.dart` com a história "Direção Cume", com tema local, sem tocar `CntTheme`.
-- [ ] 0.5 Montar nela a primeira dobra da Visão geral de [telas.md](telas.md) 1, com dados de `catalog_fixtures.dart`: valor principal, faixa de indicadores, gráfico com Topo, barra lateral nova.
-- [ ] 0.6 Controles: chrome do tema claro (claro e grafite) e paleta de classes (atual e nova).
-- [ ] 0.7 Capturar em 1440 e 390 px, nos dois temas, e anexar em `evidencias/`.
-- [ ] 0.8 **Decisão do responsável:** chrome do tema claro. Registrar na pergunta 2 de `design.md`. Se o chrome claro for aprovado, acrescentar ao delta de `shell-and-design-system` a alteração do requisito "Chrome grafite no tema claro", com os nomes dos cenários vigentes.
+- [ ] 0.1 Embarcar a Bricolage Grotesque variável do repositório oficial `google/fonts` (`ofl/bricolagegrotesque`), com o `OFL.txt`. Já provado em Flutter em 27/12/2026 com esse arquivo ([prova/fonte_test.dart](prova/fonte_test.dart)): `tnum`, eixos `wght`, `wdth` e `opsz`, acentos, menos tipográfico (U+2212) e espaço fino (U+2009). Setas não existem na fonte e são desenhadas. Todo estilo de display declara `FontVariation('opsz', …)`: o Flutter não ajusta o eixo sozinho. Conferir em um Android e um iOS reais e registrar em `evidencias/medidas.md`. **Parcial:** fonte e licença embarcadas e conferidas em teste. Falta ver em um Android e um iOS reais.
+- [x] 0.2 Só se o arquivo recortado da 0.3 perder `tnum`: registrar em "Desvios". O valor principal passa a IBM Plex Sans em peso 600 e a display fica só nos títulos (D3). *Não se aplica: o arquivo não foi recortado e mantém `tnum`.*
+- [ ] 0.3 Recortar para latim e latim estendido, manter os três eixos e medir. O arquivo inteiro tem 408 KB. Rodar `fonte_test.dart` no arquivo recortado: ele precisa passar sem mudança. Alvo: 120 KB. Se passar de 180 KB, testar a remoção do eixo `wdth`, fixando a largura em 100, e registrar. **Pendente:** sem ferramenta de recorte na máquina, o arquivo entrou inteiro. Ver "Desvios".
+- [x] 0.4 Criar `lib/widgetbook/direcao_cume.dart` com a história "Direção Cume", com tema local, sem tocar `CntTheme`.
+- [x] 0.5 Montar nela a primeira dobra da Visão geral de [telas.md](telas.md) 1, com dados de `catalog_fixtures.dart`: valor principal, faixa de indicadores, gráfico com Topo, barra lateral nova.
+- [x] 0.6 Controles: chrome do tema claro (claro e grafite) e paleta de classes (atual e nova).
+- [x] 0.7 Capturar em 1440 e 390 px, nos dois temas, e anexar em `evidencias/`.
+- [x] 0.8 **Decisão do responsável:** chrome do tema claro. Registrar na pergunta 2 de `design.md`. Se o chrome claro for aprovado, acrescentar ao delta de `shell-and-design-system` a alteração do requisito "Chrome grafite no tema claro", com os nomes dos cenários vigentes.
 
 ## 1. Fundamentos (BREAKING visual)
 
@@ -281,4 +281,21 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 
 ## Desvios
 
-Nenhum até agora.
+### Onda 0 (27/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 0.1 | A Bricolage não foi vista em Android e iOS reais: nenhum aparelho conectado | Fica aberta. Conferir no aceite da onda 1B ou, no mais tardar, na 9.7 |
+| 0.3 | O arquivo não foi recortado. `fontTools` não está instalado na máquina e a instalação não foi autorizada. Entrou inteiro, com 408.496 bytes, contra o alvo de 120 KB | Fica aberta. Ao recortar, trocar `assets/fonts/BricolageGrotesque-Variable.ttf` e rodar `test/core/theme/bricolage_font_test.dart`, que repete as conferências de `prova/fonte_test.dart` |
+| 0.5 | No computador, a barra de alocação por classe ocupa o lugar do mapa de posições. O mapa usa a escala de ganho e perda, e sem a barra o controle de paleta de classes não teria o que colorir | Só na prova. A Visão geral segue [telas.md](telas.md) 1 |
+| 0.5 | O gráfico da prova não tem a aba Rentabilidade nem o tooltip. A leitura acima do desenho acompanha o cursor | Só na prova. Entram na onda 5 |
+| 0.5 | `catalog_fixtures.dart` não tinha série com topo no passado nem alocação. Entraram `catalogMonthlyWealth`, `catalogAllocation` e `catalogOverview` | Nenhum |
+
+Contradições entre documentos, encontradas nesta onda e **não** resolvidas:
+
+- **Tamanho mínimo da display.** O delta de `shell-and-design-system` ("Tipografia em duas vozes") proíbe a fonte abaixo de `20px`. [tokens.md](tokens.md) 5 usa display em `sectionTitle` com 17 (16 no celular), e [design.md](design.md) D3 fixa o mínimo em 16. A prova segue tokens. Corrigir o delta antes da 1B.
+- **Máscara de valores.** [assinatura.md](assinatura.md) 2 pede um ponto por dígito e o delta pede a largura do valor original. [componentes.md](componentes.md) (`CntAmount`) pede cinco pontos fixos, para não revelar a ordem de grandeza. A prova usa os cinco pontos, a opção que protege mais. Decidir antes da onda 3.
+- **Barra inferior.** O delta "Item ativo da navegação" ainda fala em "ponto do cume" no texto, mas o cenário e D5 pedem o traço. A prova usa o traço.
+- **Outros requisitos que citam o chrome grafite no claro.** "Preferências de acessibilidade no menu do usuário" e "Chrome sem linhas de separação no header", na especificação vigente, e o delta de `ux-experiencia-clara`, que também modifica "Chrome grafite no tema claro". Esta mudança precisa ser arquivada depois daquela. Atualizar os dois primeiros na onda 4.
+- **Cenário acrescentado.** "Painel da marca na entrada" é novo em "Chrome grafite no tema claro". O nome do requisito e os dos cenários vigentes foram mantidos, embora agora descrevam o contrário do texto.
+- **Arquivamento.** O `openspec validate` aprova a mudança, mas avisa que o arquivamento seria recusado hoje: "Temas grafite sóbrio e claro neutro" só passa a existir na especificação vigente depois que `ux-experiencia-clara` for arquivada, como [proposal.md](proposal.md) já prevê.
