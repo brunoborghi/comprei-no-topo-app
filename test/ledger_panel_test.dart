@@ -122,7 +122,7 @@ void main() {
           ),
         );
         expect(find.byType(TextField), findsNothing);
-        await tester.tap(find.text('Consultar histórico'));
+        await tester.tap(find.text('Escolher período'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
         expect(find.byTooltip('Limpar busca'), findsNothing);
@@ -204,7 +204,7 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await open('Consultar histórico');
+        await open('Escolher período');
         expect(api.params.last['from'], '2024-02-01');
         expect(api.params.last['to'], '2024-02-29');
         expect(api.params.last['instrument'], 'ABCD4');
@@ -246,7 +246,7 @@ void main() {
         expect(api.params.last['instrument'], 'ABCD4');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await open('Consultar histórico');
+        await open('Escolher período');
         expect(api.params.last['from'], '2024-02-12');
         expect(tester.takeException(), isNull);
       },
@@ -268,7 +268,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Consultar histórico'));
+      await tester.tap(find.text('Escolher período'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       api.calls.single.complete(
@@ -388,7 +388,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Consultar histórico'));
+      await tester.tap(find.text('Escolher período'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       api.finish(0, 'full', full: true);

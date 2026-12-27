@@ -131,14 +131,6 @@ extension _Layout on _DividendsLedgerViewState {
                   const SizedBox(height: 16),
 
                   if (_subTab == _DividendsSubTab.analise) ...[
-                    if (!isMasked && report != null && report.lines.isNotEmpty)
-                      PaymentReconciliationCard(
-                        key: ValueKey(_year),
-                        lines: report.lines,
-                        year: _year,
-                        through: report.through,
-                      ),
-                    StockIncomeCard(summary: report?.stock, masked: isMasked),
                     _DividendMetrics(
                       year: _year,
                       compareYear: _compareYear,
@@ -146,10 +138,19 @@ extension _Layout on _DividendsLedgerViewState {
                       masked: isMasked,
                       summary: summary,
                       bestMonth: bestMonth,
-                      fireCoveragePct: report?.fireCoveragePct ?? 0,
-                      goal: report?.goal ?? FireGoal.defaults,
+                      nextPaymentDay: report?.nextPaymentDay,
                       width: width,
                     ),
+                    if (!isMasked && report != null && report.lines.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: PaymentReconciliationCard(
+                          key: ValueKey(_year),
+                          lines: report.lines,
+                          year: _year,
+                          through: report.through,
+                        ),
+                      ),
                     _sectionBreak(context),
 
                     _MonthlyIncomeChart(
@@ -161,8 +162,6 @@ extension _Layout on _DividendsLedgerViewState {
                       isMasked: isMasked,
                     ),
                     _sectionBreak(context),
-                  ],
-                  if (_subTab == _DividendsSubTab.analise)
                     _buildAnalysisTab(
                       context,
                       summary: summary,
@@ -170,8 +169,12 @@ extension _Layout on _DividendsLedgerViewState {
                       monthlyBars: monthlyBars,
                       isMasked: isMasked,
                       isDesktop: isDesktop,
-                    )
-                  else if (_subTab == _DividendsSubTab.extrato)
+                    ),
+                    if (!isMasked && report?.stock != null) ...[
+                      _sectionBreak(context),
+                      StockIncomeCard(summary: report?.stock, masked: isMasked),
+                    ],
+                  ] else if (_subTab == _DividendsSubTab.extrato)
                     _buildExtratoTab(
                       context,
                       ledgerState: state,

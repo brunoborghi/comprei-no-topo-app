@@ -149,6 +149,6 @@ void main() {
     final sharpe = tester.getTopLeft(find.text('Retorno pelo risco'));
     final vol = tester.getTopLeft(find.text('Oscilação anual'));
     expect((sharpe.dy - vol.dy).abs(), lessThan(8));
-    expect(vol.dx, greaterThan(sharpe.dx + 40));
+    expect(sharpe.dx, greaterThan(vol.dx + 40));
   });
 }

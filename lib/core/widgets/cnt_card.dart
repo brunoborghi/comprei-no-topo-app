@@ -81,6 +81,7 @@ class CntMetric extends StatelessWidget {
     this.loadingArea,
     this.tone = CntCardTone.standard,
     this.valueColor,
+    this.helpDetail,
   }) : assert(label != null || term != null),
        _label = label;
 
@@ -88,6 +89,9 @@ class CntMetric extends StatelessWidget {
 
   /// Names the metric and opens its explanation.
   final CntTerm? term;
+
+  /// The number behind a reading in words, shown in the explanation.
+  final String? helpDetail;
   String get label => _label ?? term!.label;
   final IconData? icon;
   final SkeletonArea? loadingArea;
@@ -226,7 +230,7 @@ class CntMetric extends StatelessWidget {
         final metricTerm = term;
         return metricTerm == null || value == null
             ? metric
-            : CntTermHelp(term: metricTerm, child: metric);
+            : CntTermHelp(term: metricTerm, detail: helpDetail, child: metric);
       },
     );
   }

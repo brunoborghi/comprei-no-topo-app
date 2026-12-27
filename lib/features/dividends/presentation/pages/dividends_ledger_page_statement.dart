@@ -9,17 +9,14 @@ extension _Statement on _DividendsLedgerViewState {
     bool loading = false,
   }) {
     final bloc = context.read<DividendsLedgerBloc>();
+    final totals =
+        ledgerState.report?.statement(filteredTransactions) ??
+        const StatementTotals();
+    final filterKey =
+        '${ledgerState.selectedGroup?.name}|${ledgerState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StatementSummary(
-          summary:
-              ledgerState.report?.statement(filteredTransactions) ??
-              const StatementTotals(),
-          payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
-          loading: loading,
-        ),
-        _sectionBreak(context),
         CntSearchRegion(
           query: ledgerState.searchQuery,
           children: [
@@ -68,7 +65,16 @@ extension _Statement on _DividendsLedgerViewState {
                   ],
                 ),
               ),
-            const SizedBox(height: 10),
+            // Below the search, so an empty result never moves the field.
+            if (loading || filteredTransactions.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              StatementSummary(
+                summary: totals,
+                payerOnly: _incomeTicker != null && _selectedMonthIdx != null,
+                loading: loading,
+              ),
+              _sectionBreak(context),
+            ],
             if (loading)
               const CntAreaSkeleton.custom(
                 area: SkeletonArea.ledger,
@@ -94,13 +100,33 @@ extension _Statement on _DividendsLedgerViewState {
                   style: context.cntText.label,
                 ),
               )
-            else
-              StatementList(
-                items: filteredTransactions,
-                filterKey:
-                    '${ledgerState.selectedGroup?.name}|${ledgerState.searchQuery}|$_selectedMonthIdx|$_year|$_incomeTicker',
-                onOpen: (tx) => _transactionDetail(context, tx),
-              ),
+            else ...[
+              if (totals.upcoming.isNotEmpty)
+                StatementForecasts(
+                  key: ValueKey(filterKey),
+                  summary: totals,
+                  filterKey: filterKey,
+                  onOpen: (tx) => _transactionDetail(context, tx),
+                ),
+              if (totals.settled.isNotEmpty) ...[
+                if (totals.upcoming.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 24, 6, 8),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Realizados',
+                        style: context.cntText.bodySemiBold,
+                      ),
+                    ),
+                  ),
+                StatementList(
+                  items: totals.settled,
+                  filterKey: filterKey,
+                  onOpen: (tx) => _transactionDetail(context, tx),
+                ),
+              ],
+            ],
           ],
         ),
       ],

@@ -90,6 +90,20 @@ final class RiskMetricsSummary extends Equatable {
   final List<List<double?>> correlationMatrix;
   final List<CerradoAssetAllocation> cerradoAllocations;
 
+  /// The two different classes that moved together the most.
+  ({int left, int right, double value})? get closestPair {
+    ({int left, int right, double value})? closest;
+    for (var i = 0; i < correlationMatrix.length; i++) {
+      for (var j = i + 1; j < correlationMatrix.length; j++) {
+        final value = correlationMatrix[i][j];
+        if (value != null && (closest == null || value > closest.value)) {
+          closest = (left: i, right: j, value: value);
+        }
+      }
+    }
+    return closest;
+  }
+
   @override
   List<Object?> get props => [
     weightedVolatilityPct,
@@ -172,18 +186,7 @@ final class RiskCerradoService {
     RiskReport? report,
     double? selicRefPct,
   }) {
-    final totalBalance = PortfolioRiskMetrics.positiveBalance(assets);
     final metrics = PortfolioRiskMetrics(report);
-    final sortedByBalance = assets.where((a) => a.balanceBrl > 0).toList()
-      ..sort((a, b) => b.balanceBrl.compareTo(a.balanceBrl));
-    final top3Conc = totalBalance > 0
-        ? sortedByBalance
-              .take(3)
-              .fold<double>(
-                0.0,
-                (s, a) => s + (a.balanceBrl / totalBalance) * 100.0,
-              )
-        : 0.0;
 
     final cerradoAllocations = computeCerradoContribution(
       assets: assets,
@@ -209,7 +212,7 @@ final class RiskCerradoService {
       weightedVolatilityPct: metrics.weightedVolatilityPct,
       weightedBeta: metrics.weightedBeta,
       estimatedSharpe: metrics.estimatedSharpe,
-      top3ConcentrationPct: top3Conc,
+      top3ConcentrationPct: PortfolioRiskMetrics.topThreePct(assets),
       correlationClasses: classes,
       correlationMatrix: matrix,
       cerradoAllocations: cerradoAllocations,

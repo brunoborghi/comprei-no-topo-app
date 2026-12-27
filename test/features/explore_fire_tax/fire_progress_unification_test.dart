@@ -6,7 +6,6 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/bloc/dividends_ledger_bloc.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
@@ -36,7 +35,7 @@ void main() {
     registerFallbackValue(const PortfolioLiveQuotesRequested());
   });
 
-  testWidgets('Visão geral, Proventos e Simulador mostram o mesmo 35,5%', (
+  testWidgets('Visão geral e Simulador mostram o mesmo 35,5%', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 2200);
@@ -132,10 +131,6 @@ void main() {
     await pump(const AppPortfolioOverview());
     expect(find.text('Progresso FIRE'), findsOneWidget);
     expect(find.text('35,5%'), findsOneWidget);
-
-    await pump(const DividendsLedgerPage());
-    expect(find.textContaining('Progresso FIRE'), findsWidgets);
-    expect(find.textContaining('35,5%'), findsWidgets);
 
     await pump(const FireSimulatorPage());
     expect(find.textContaining('Progresso FIRE'), findsWidgets);

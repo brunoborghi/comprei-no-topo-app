@@ -515,9 +515,12 @@ class CntStackedDividendsChart extends StatelessWidget {
     required this.isMasked,
     this.selectedMonthIndex,
     this.onMonthTapped,
+    this.totalLabel,
     this.height = 250,
   });
 
+  /// Leads with the year's total until a month is chosen.
+  final String? totalLabel;
   final List<MonthlyDividendBarPoint> data;
   final bool isMasked;
   final int? selectedMonthIndex;
@@ -535,9 +538,10 @@ class CntStackedDividendsChart extends StatelessWidget {
         CntSeries('Recebido', c.primary, (i) => data[i].received),
         CntSeries('Anunciado', c.info, (i) => data[i].announced),
         if (data.any((p) => p.estimated != 0))
-          CntSeries('Estimado', c.warning, (i) => data[i].estimated),
+          CntSeries('Estimado', c.textSecondary, (i) => data[i].estimated),
       ],
       selected: selectedMonthIndex,
+      totalLabel: totalLabel,
       onBarTap: onMonthTapped == null
           ? null
           : (i) => onMonthTapped!(selectedMonthIndex == i ? null : i),

@@ -160,11 +160,7 @@ class _CerradoDesktopRow extends StatelessWidget {
     final classColor =
         CntColors.assetClassColors[item.assetClass.label] ?? c.primary;
     final gap = item.gapPp.abs() < .05 ? 0.0 : item.gapPp;
-    final gapColor = gap > .5
-        ? c.warning
-        : gap < -.5
-        ? c.primary
-        : c.textSecondary;
+    final gapColor = gap.abs() > .5 ? c.textPrimary : c.textSecondary;
 
     return CntDataRow(
       inset: 12,
@@ -252,7 +248,7 @@ class _CerradoDesktopRow extends StatelessWidget {
                   ? CntMaskedValue(
                       AppFormatters.brl(item.suggestedContributionBrl),
                       placeholder: 'R\$ •••',
-                      style: t.tableValue.copyWith(color: c.positive),
+                      style: t.tableValue.copyWith(color: c.textPrimary),
                     )
                   : Text('Sem aporte', style: t.micro),
             ),
@@ -331,7 +327,7 @@ class _CerradoMobileCard extends StatelessWidget {
                 child: CntMaskedValue(
                   AppFormatters.brl(item.suggestedContributionBrl),
                   placeholder: r'R$ •••',
-                  style: t.tableValue.copyWith(color: c.positive),
+                  style: t.tableValue.copyWith(color: c.textPrimary),
                 ),
               ),
             _ContributeButton(item: item),

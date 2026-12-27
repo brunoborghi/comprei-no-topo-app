@@ -57,6 +57,7 @@ class CntChartFrame extends StatefulWidget {
     this.onBarTap,
     this.onSelectionChanged,
     this.readOnExplore = false,
+    this.totalLabel,
   }) : assert(series.length > 0),
        assert(primaryIndex >= 0 && primaryIndex < series.length);
 
@@ -74,6 +75,19 @@ class CntChartFrame extends StatefulWidget {
   /// Names the series at rest and shows amounts only for a chosen point. Use
   /// it when the latest value already leads the page.
   final bool readOnExplore;
+
+  /// Names the whole range. At rest the readings show each series' total under
+  /// this name, until a point is chosen.
+  final String? totalLabel;
+
+  String total(CntSeries line) {
+    if (masked) return 'R\$ •••';
+    var sum = 0.0;
+    for (var i = 0; i < labels.length; i++) {
+      sum += line.at(i) ?? 0;
+    }
+    return format(sum);
+  }
 
   /// Committed selections from the plot, keyboard, controls or data table.
   final ValueChanged<int>? onSelectionChanged;
@@ -101,6 +115,8 @@ class _CntChartFrameState extends State<CntChartFrame> {
   int get last => widget.labels.length - 1;
   int get index => (_pinned ?? widget.selected ?? last).clamp(0, last);
   bool get zoom => _start != null;
+  bool _unchosen(int? hover) =>
+      hover == null && _pinned == null && widget.selected == null;
 
   @override
   void didUpdateWidget(CntChartFrame oldWidget) {
@@ -208,7 +224,11 @@ class _CntChartFrameState extends State<CntChartFrame> {
           builder: (context, highlight, _) {
             final i = highlight ?? index;
             final title = Text(
-              _table ? 'Dados · ${last + 1} registros' : widget.labels[i],
+              _table
+                  ? 'Dados · ${last + 1} registros'
+                  : _unchosen(highlight)
+                  ? widget.totalLabel ?? widget.labels[i]
+                  : widget.labels[i],
               style: t.labelSemiBold.copyWith(
                 color: c.textPrimary,
                 fontFeatures: CntTheme.tabular,
@@ -326,16 +346,13 @@ class _CntChartFrameState extends State<CntChartFrame> {
               ValueListenableBuilder(
                 valueListenable: _preview,
                 builder: (context, hover, _) {
-                  final resting =
-                      widget.readOnExplore &&
-                      hover == null &&
-                      _pinned == null &&
-                      widget.selected == null;
+                  final resting = widget.readOnExplore && _unchosen(hover);
                   final values = _readings(
                     hover ?? index,
                     width,
                     scale,
                     resting: resting,
+                    total: widget.totalLabel != null && _unchosen(hover),
                   );
                   if (!resting) return values;
                   // The space is reserved so the plot stays under the pointer.
@@ -392,6 +409,7 @@ class _CntChartFrameState extends State<CntChartFrame> {
     double scale, {
     bool table = false,
     bool resting = false,
+    bool total = false,
   }) {
     final lines = widget.series;
     final wide = lines.any((l) => l.label.length > 13);
@@ -429,7 +447,15 @@ class _CntChartFrameState extends State<CntChartFrame> {
                   ? null
                   : Border(left: BorderSide(color: context.cnt.borderSubtle)),
             ),
-            child: _entry(line, j, i, table, cell / scale, resting: resting),
+            child: _entry(
+              line,
+              j,
+              i,
+              table,
+              cell / scale,
+              resting: resting,
+              total: total,
+            ),
           ),
       ],
     );
@@ -442,9 +468,14 @@ class _CntChartFrameState extends State<CntChartFrame> {
     bool table,
     double space, {
     bool resting = false,
+    bool total = false,
   }) {
     final t = context.cntText, c = context.cnt;
-    final text = resting ? '' : widget.reading(line, row);
+    final text = resting
+        ? ''
+        : total
+        ? widget.total(line)
+        : widget.reading(line, row);
     final interactive = !table && widget.series.length > 1;
     final active = interactive && j == _highlight;
     final primary = _highlight == null ? j == widget.primaryIndex : active;
@@ -556,7 +587,13 @@ class _CntChartFrameState extends State<CntChartFrame> {
       onKeyEvent: _handleKey,
       child: Semantics(
         label: 'Gráfico',
-        value: describe(index),
+        value: widget.totalLabel != null && _unchosen(null)
+            ? [
+                widget.totalLabel!,
+                for (final line in widget.series)
+                  '${line.label} ${widget.total(line)}',
+              ].join(', ')
+            : describe(index),
         increasedValue: index < last ? describe(index + 1) : null,
         decreasedValue: index > 0 ? describe(index - 1) : null,
         hint: 'Use as setas para consultar os períodos',
@@ -611,6 +648,9 @@ class _CntChartFrameState extends State<CntChartFrame> {
                       child: ValueListenableBuilder(
                         valueListenable: _preview,
                         builder: (context, hover, _) {
+                          if (widget.totalLabel != null && _unchosen(hover)) {
+                            return const SizedBox.shrink();
+                          }
                           final i = hover ?? index;
                           final x = layout.x(i - layout.start);
                           return IgnorePointer(

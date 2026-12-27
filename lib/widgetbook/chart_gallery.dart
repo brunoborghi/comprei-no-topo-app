@@ -148,6 +148,7 @@ class _ChartGalleryState extends State<ChartGallery> {
         height: height,
         data: monthly,
         isMasked: masked,
+        totalLabel: 'Total do ano',
         selectedMonthIndex: selected,
         onMonthTapped: (i) => setState(() => selected = i),
       ),

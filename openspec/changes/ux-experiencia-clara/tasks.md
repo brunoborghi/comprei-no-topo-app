@@ -11,7 +11,7 @@ Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 - [x] 0.1 Integrar a refatoração de arquitetura e conferir se as referências de arquivo da auditoria continuam válidas.
 - [ ] 0.2 Corrigir as menções a papel quente em `AGENTS.md`, `.agents/rules/03-responsive-design-tokens.md` e `openspec/antigravity/VISUAL_BLUEPRINT.md`, com os valores de `design-tokens.json`. Não alterar o tema.
 - [ ] 0.3 Aplicar o teste de compreensão na versão atual e nos nomes propostos, com cinco pessoas. Ajustar [linguagem.md](linguagem.md).
-- [ ] 0.4 Definir o limiar da frase de correlação e verificar se a volatilidade do Ibovespa está disponível no relatório de risco (V13, D10).
+- [x] 0.4 Definir o limiar da frase de correlação e verificar se a volatilidade do Ibovespa está disponível no relatório de risco (V13, D10).
 
 ## 1. Estados honestos (P0)
 
@@ -46,11 +46,11 @@ Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 
 ## 4. Proventos, extrato e risco
 
-- [ ] 4.1 Reordenar o resumo de Proventos e destacar o total do ano no gráfico (V08, V09).
-- [ ] 4.2 Separar previstos de realizados e omitir totais sem movimento no Extrato (V10, V11).
-- [ ] 4.3 Organizar Risco por pergunta, usar a mesma faixa de diversificação da Visão geral e aplicar as comparações da D10 (V12).
-- [ ] 4.4 Fechar a correlação por padrão e resumir em uma frase (V13).
-- [ ] 4.5 Aplicar as cores por significado (V22).
+- [x] 4.1 Reordenar o resumo de Proventos e destacar o total do ano no gráfico (V08, V09).
+- [x] 4.2 Separar previstos de realizados e omitir totais sem movimento no Extrato (V10, V11).
+- [x] 4.3 Organizar Risco por pergunta, usar a mesma faixa de diversificação da Visão geral e aplicar as comparações da D10 (V12).
+- [x] 4.4 Fechar a correlação por padrão e resumir em uma frase (V13).
+- [x] 4.5 Aplicar as cores por significado (V22).
 
 ## 5. Mercado e planejamento
 

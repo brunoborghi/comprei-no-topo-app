@@ -1524,7 +1524,7 @@ void main() {
               (pending.dy == average.dy && pending.dx < average.dx),
           isTrue,
         );
-        expect(find.text('Fora do total recebido'), findsOneWidget);
+        expect(find.text('Nada anunciado'), findsOneWidget);
         // No estimate exists. An empty series would read as zero income.
         expect(find.text('Estimado'), findsNothing);
         expect(tester.takeException(), isNull);

@@ -452,7 +452,7 @@ class DividendPayersCard extends StatelessWidget {
     final amount = CntMaskedValue(
       AppFormatters.brl(payer.totalBrl),
       placeholder: 'R\$ •••',
-      style: t.tableValue.copyWith(color: announced ? c.accent : c.positive),
+      style: t.tableValue.copyWith(color: c.textPrimary),
       maxLines: null,
     );
     final chevron = Icon(

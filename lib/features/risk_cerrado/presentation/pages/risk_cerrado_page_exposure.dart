@@ -114,18 +114,14 @@ extension _Exposure on _RiskCerradoViewState {
     final matrix = summary.correlationMatrix;
     final isMobile = MediaQuery.sizeOf(context).width < 768;
 
-    final pairs = [
-      for (var i = 0; i < classes.length; i++)
-        for (var j = i + 1; j < classes.length; j++)
-          if (matrix[i][j] != null) (i, j),
-    ];
-    final open = _matrixOpen ?? pairs.isNotEmpty;
+    final closest = summary.closestPair;
+    final open = _matrixOpen;
     return _RiskDetails(
       title: 'Correlação entre classes',
       label: 'matriz',
-      subtitle: pairs.isEmpty
-          ? 'Sem correlações disponíveis entre classes diferentes. São necessários pelo menos 12 meses em comum.'
-          : '${pairs.length} ${pairs.length == 1 ? "par disponível" : "pares disponíveis"} · Retornos mensais em reais.',
+      subtitle: closest == null
+          ? 'Ainda não há duas classes com 12 meses em comum para comparar.'
+          : '${classes[closest.left].label} e ${classes[closest.right].label} foram as classes que mais andaram juntas: ${CntFormat.decimal(closest.value, decimals: 2)}. Em 1,00, subiriam e cairiam sempre juntas.',
       open: open,
       onToggle: classes.isEmpty
           ? null
@@ -143,8 +139,9 @@ extension _Exposure on _RiskCerradoViewState {
 
                 final pair =
                     _pair ??
-                    pairs.firstOrNull ??
-                    (0, classes.length > 1 ? 1 : 0);
+                    (closest == null
+                        ? (0, classes.length > 1 ? 1 : 0)
+                        : (closest.left, closest.right));
                 final coefficient = matrix[pair.$1][pair.$2];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -217,24 +214,21 @@ extension _Exposure on _RiskCerradoViewState {
                                   for (var col = 0; col < classes.length; col++)
                                     () {
                                       final corr = matrix[r][col];
-                                      final Color bg;
-                                      final Color fg;
-                                      if (corr == null || corr >= 0.99) {
-                                        bg = c.elevated;
-                                        fg = c.textSecondary;
-                                      } else if (corr >= 0.70) {
-                                        bg = c.warningSoft;
-                                        fg = c.warning;
-                                      } else if (corr >= 0.40) {
-                                        bg = c.primarySoft;
-                                        fg = c.textPrimary;
-                                      } else if (corr >= 0.10) {
-                                        bg = c.elevated.withValues(alpha: 0.5);
-                                        fg = c.textSecondary;
-                                      } else {
-                                        bg = c.positiveSoft;
-                                        fg = c.positive;
-                                      }
+                                      // Stronger pairs get a denser neutral.
+                                      // The purple outline marks the choice.
+                                      final compared = corr != null && r != col;
+                                      final bg = c.textPrimary.withValues(
+                                        alpha: !compared
+                                            ? .02
+                                            : corr >= .70
+                                            ? .16
+                                            : corr >= .40
+                                            ? .10
+                                            : .05,
+                                      );
+                                      final fg = compared
+                                          ? c.textPrimary
+                                          : c.textSecondary;
                                       return CntPressable(
                                         onTap: () =>
                                             _updateView(() => _pair = (r, col)),

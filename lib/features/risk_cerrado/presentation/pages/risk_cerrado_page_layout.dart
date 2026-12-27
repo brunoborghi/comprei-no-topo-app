@@ -140,11 +140,13 @@ extension _Layout on _RiskCerradoViewState {
                     ),
                   ),
                 ),
-              if (masked)
+              if (masked) ...[
                 const CntNotice(
                   type: CntNoticeType.info,
                   message: 'Composição, metas, notas e simulações protegidas. Selecione “Mostrar valores” para consultar os detalhes.',
                 ),
+                const SizedBox(height: 24),
+              ],
               if (_tab == _Tab.targets &&
                   portfolio.summary == null &&
                   summary != null)

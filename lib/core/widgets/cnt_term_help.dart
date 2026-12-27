@@ -6,32 +6,47 @@ import 'package:material_ui/material_ui.dart';
 
 /// Explains a term without leaving the screen: a sheet on phones, the side
 /// panel elsewhere.
-Future<void> showCntTermHelp(BuildContext context, CntTerm term) =>
-    showCntRightDrawer<void>(
-      context: context,
-      title: term.label,
-      closeLabel: 'Fechar explicação',
-      body: Builder(
-        builder: (context) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(term.help, style: context.cntText.body),
-            const SizedBox(height: 16),
-            Text(
-              'Também chamado de: ${term.technical}',
-              style: context.cntText.label,
-            ),
-          ],
+Future<void> showCntTermHelp(
+  BuildContext context,
+  CntTerm term, {
+  String? detail,
+}) => showCntRightDrawer<void>(
+  context: context,
+  title: term.label,
+  closeLabel: 'Fechar explicação',
+  body: Builder(
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (detail != null) ...[
+          Text(detail, style: context.cntText.bodySemiBold),
+          const SizedBox(height: 12),
+        ],
+        Text(term.help, style: context.cntText.body),
+        const SizedBox(height: 16),
+        Text(
+          'Também chamado de: ${term.technical}',
+          style: context.cntText.label,
         ),
-      ),
-    );
+      ],
+    ),
+  ),
+);
 
 /// The whole metric opens the help, so the target stays large without making
 /// the label row taller.
 class CntTermHelp extends StatelessWidget {
-  const CntTermHelp({super.key, required this.term, required this.child});
+  const CntTermHelp({
+    super.key,
+    required this.term,
+    required this.child,
+    this.detail,
+  });
 
   final CntTerm term;
+
+  /// The number behind a reading in words.
+  final String? detail;
   final Widget child;
 
   @override
@@ -40,7 +55,7 @@ class CntTermHelp extends StatelessWidget {
       button: true,
       hint: 'Abre a explicação',
       child: CntPressable(
-        onTap: () => showCntTermHelp(context, term),
+        onTap: () => showCntTermHelp(context, term, detail: detail),
         child: child,
       ),
     ),

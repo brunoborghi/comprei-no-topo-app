@@ -243,8 +243,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('•••% vs. '), findsOneWidget);
     expect(find.textContaining(RegExp(r'\d% vs\.')), findsNothing);
-    expect(find.textContaining('FIRE'), findsWidgets);
-    expect(find.text('•••% · Progresso FIRE'), findsOneWidget);
 
     await tester.tap(find.text('Mapa anual'));
     await tester.pumpAndSettle();

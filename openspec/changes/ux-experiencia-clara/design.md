@@ -182,7 +182,7 @@ Cabeçalho com ticker, nome, preço, variação do dia e uma ação principal. G
 
 ### Extrato
 
-Resumo só com o que existe no período. "Previstos" vem recolhido acima de "Realizados", com contagem e soma. O filtro de período usa "Escolher período".
+A busca fica acima do resumo, para não mudar de lugar quando o resultado muda. Resumo só com o que existe no período. "Previstos" vem recolhido acima de "Realizados", com contagem e soma. O filtro de período usa "Escolher período".
 
 ### Risco e metas
 
@@ -193,7 +193,7 @@ Diversificada               11,3% em 12 meses           Rendeu acima do CDI
                             Ibovespa (0,69)
 ```
 
-Maiores posições e diferença da meta vêm em seguida. A correlação fica fechada, com uma frase: "Ações e FIIs costumam andar juntos (0,58)". O limiar da frase depende da tarefa 0.4.
+Maiores posições e diferença da meta vêm em seguida. A correlação fica fechada, com uma frase: "Ações e FIIs costumam andar juntos (0,58)". A frase cita só o par que mais andou junto e o valor, sem limiar nem classificação. O relatório de risco não traz a volatilidade do Ibovespa, então a oscilação mostra apenas o número.
 
 ### Mercado
 
