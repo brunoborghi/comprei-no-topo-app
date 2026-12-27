@@ -29,7 +29,7 @@ class AiAssetAnalysisCard extends StatelessWidget {
         asset,
         jsonEncode(valuation),
       )),
-      create: (_) => getIt<AiAnalystBloc>(),
+      create: (_) => ScreenFactory.aiAnalystBloc(),
       child: _AiAssetAnalysisCardBody(asset: asset, valuation: valuation),
     );
   }

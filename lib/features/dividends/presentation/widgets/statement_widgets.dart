@@ -271,7 +271,7 @@ class _StatementListState extends State<StatementList> {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final order = masked ? _Order.date : _order;
     final ascending = _ascending && _order == order;
     // The ledger is already sorted newest first. Keep the cubit's list intact.
@@ -384,7 +384,7 @@ class StatementRecord extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     final ticker = tx.ticker?.trim() ?? '';
     final date = CntFormat.dateBr(tx.date);
     final status = statementStatus(tx.status);

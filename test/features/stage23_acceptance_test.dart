@@ -90,7 +90,7 @@ void main() {
               requestOptions: request,
               statusCode: 200,
               data: request.path == '/api/v1/portfolio'
-                  ? fixture['snapshot']
+                  ? fixture['snapshot'] as Map<String, dynamic>
                   : <String, dynamic>{},
             ),
           );
@@ -101,10 +101,9 @@ void main() {
     expect(portfolio.assets.single.quantity, 2);
     expect(portfolio.revision, revisao);
     expect(portfolio.transactions.length, 2);
-    final rows = ledgerCsv(decodeLedgerPage(fixture['ledger']))
-        .split('\r\n')
-        .skip(1)
-        .toList();
+    final rows = ledgerCsv(
+      decodeLedgerPage(fixture['ledger'] as Map<String, Object?>),
+    ).split('\r\n').skip(1).toList();
     expect(rows.length, 2);
     for (final date in ['2025-01-01', '2025-02-03']) {
       expect(

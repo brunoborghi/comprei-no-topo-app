@@ -6,10 +6,11 @@ class _Appearance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.watch<ThemeCubit>().isDark;
-    final privacy = context.watch<PrivacyCubit>();
-    final a11y = context.watch<A11yCubit>();
-    final prefs = a11y.state;
+    final dark = context.select((ThemeCubit c) => c.isDark);
+    final privacy = context.read<PrivacyCubit>();
+    final masked = context.select((PrivacyCubit c) => c.state);
+    final a11y = context.read<A11yCubit>();
+    final prefs = context.select((A11yCubit c) => c.state);
     final auth = context.read<AuthBloc>();
     final title = context.cntText.bodySemiBold;
     final compact = context.cntDensity.compact;
@@ -93,7 +94,7 @@ class _Appearance extends StatelessWidget {
           icon: LucideIcons.eyeOff,
           title: 'Modo de privacidade',
           subtitle: 'Oculta seus dados pessoais e saldos.',
-          value: privacy.state,
+          value: masked,
           onChanged: privacy.setMasked,
         ),
       ],

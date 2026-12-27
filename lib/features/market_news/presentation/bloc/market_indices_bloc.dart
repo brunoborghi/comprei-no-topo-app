@@ -176,18 +176,39 @@ final class MarketIndicesState extends Equatable {
 class MarketIndicesBloc extends Bloc<MarketIndicesEvent, MarketIndicesState> {
   MarketIndicesBloc(this._quotes, this._prefs)
     : super(const MarketIndicesState()) {
-    on<MarketIndicesStarted>((event, emit) => _load(_prefs.read(), emit));
+    on<MarketIndicesStarted>((event, emit) async {
+      final version = _version;
+      final saved = await _prefs.read();
+      if (isClosed || emit.isDone || version != _version) return;
+      await _load(
+        saved.dataOrNull ?? MacroStripPreferences.defaultSymbols,
+        emit,
+      );
+    });
     on<LiveMarketIndicesRequested>(
       (event, emit) => _load(state.macroStripSymbols, emit),
     );
     on<LiveMarketMacroStripChanged>((event, emit) async {
       if (isClosed) return;
-      await _prefs.write(event.symbols);
+      _version++;
+      final saved = await _prefs.write(event.symbols);
+      if (isClosed || emit.isDone) return;
+      if (saved.isErr) {
+        emit(
+          MarketIndicesState(
+            macroStripSymbols: state.macroStripSymbols,
+            indexQuotes: state.indexQuotes,
+            indicesFailed: true,
+          ),
+        );
+        return;
+      }
       if (!isClosed && !emit.isDone) add(_SavedStrip(event.symbols));
     }, transformer: sequential());
     on<_SavedStrip>((event, emit) => _load(event.symbols, emit));
   }
   final MarketQuotesRepository _quotes;
+  int _version = 0;
   final MacroStripPreferences _prefs;
   final _reads = LatestMarketRead();
   Future<void> _load(

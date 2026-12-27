@@ -118,7 +118,7 @@ void main() {
     }
     final metrics = _MockFinancials();
     when(() => metrics.getCvmFinancials(any(), read: any(named: 'read')))
-        .thenAnswer((_) async => null);
+        .thenAnswer((_) async => const Success(null));
     getIt.registerFactory<ExploreComparisonBloc>(
       () => ExploreComparisonBloc(
         CompareSecurities(LoadExploreProfiles(repo), metrics),
@@ -581,7 +581,7 @@ void main() {
                 'fromExclusive': '2024-12-31',
                 'through': '2025-12-31',
                 'origins': ['fixture'],
-                'fxReferences': [],
+                'fxReferences': <Object?>[],
                 'estimatedTaxCount': 0,
                 'unresolved': 1,
               },

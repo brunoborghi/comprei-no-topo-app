@@ -10,7 +10,7 @@ import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_ass
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_transaction_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
-import 'package:excel/excel.dart';
+import 'package:excel_community/excel_community.dart';
 import 'package:injectable/injectable.dart';
 
 /// Local parser for `.xlsx`, `.xls`, `.csv`, `.json` and multi-format exporter
@@ -251,7 +251,9 @@ class LocalFileParserAndExporter {
               (tx['currency'] != null &&
                   !const ['BRL', 'USD'].contains(tx['currency'])) ||
               ['quantity', 'totalBrl', 'feesBrl', 'unitPrice'].any(
-                (key) => tx[key] != null && (tx[key] is! num || tx[key] < 0),
+                (key) =>
+                    tx[key] != null &&
+                    (tx[key] is! num || (tx[key] as num) < 0),
               )) {
             throw const FormatException(
               'Há lançamentos sem tipo ou com data inválida no backup.',

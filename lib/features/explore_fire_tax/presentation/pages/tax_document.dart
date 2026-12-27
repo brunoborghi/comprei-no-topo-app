@@ -24,8 +24,8 @@ class _Book {
   _Book(this.report, this.theme);
   final TaxData report;
   final pw.ThemeData theme;
-  late final int year = report['year'];
-  late final int exercise = report['exercise'];
+  late final int year = report['year'] as int;
+  late final int exercise = report['exercise'] as int;
   late final String cut =
       report['asOf']?.toString().split('-').reversed.join('/') ?? '31/12/$year';
   late final bool partial = cut != '31/12/$year';
@@ -323,7 +323,7 @@ class _Book {
           hint(
             'Ganho isento estimado em ações à vista   /   R\$ ${sum(common, "exempt")}. A faixa mensal considera apenas as alienações elegíveis até R\$ 20 mil. As operações intradiárias ficam separadas.',
           ),
-          if (common.any((r) => (r['exempt'] ?? 0) > 0)) ...[
+          if (common.any((r) => (r['exempt'] as num? ?? 0) > 0)) ...[
             heading('Ganhos isentos em bolsa'),
             table(
               [
@@ -336,9 +336,9 @@ class _Book {
               [
                 for (final p in periods)
                   for (final b in [mode(p, 'common')])
-                    if ((b['exempt'] ?? 0) > 0)
+                    if ((b['exempt'] as num? ?? 0) > 0)
                       [
-                        months[p['month'] - 1],
+                        months[(p['month'] as int) - 1],
                         money(b['sales']),
                         money(b['result']),
                         money(b['exempt']),
@@ -359,7 +359,8 @@ class _Book {
               ['Evento', 'Custo de aquisição a conferir no aviso da empresa'],
               [2, 6],
               [
-                for (final r in bonus) [r['title'], r['detail']],
+                for (final r in bonus)
+                  [r['title'] as String, r['detail'] as String],
               ],
             ),
             space(4),
@@ -418,9 +419,9 @@ class _Book {
                           .reversed
                           .join('/') ??
                       '—',
-                  r['origin']['ticker'] ?? '—',
-                  r['origin']['payer'] ??
-                      r['origin']['institution'] ??
+                  r['origin']['ticker'] as String? ?? '—',
+                  r['origin']['payer'] as String? ??
+                      r['origin']['institution'] as String? ??
                       'Conferir informe',
                   money(r['recordedIncome']),
                 ],
@@ -465,8 +466,8 @@ class _Book {
           [
             for (final h in holdings)
               [
-                h['ticker'],
-                h['product'],
+                h['ticker'] as String,
+                h['product'] as String,
                 h['units'] == null ? '—' : quantity.format(h['units']),
                 h['average'] == null ? '—' : quantity.format(h['average']),
                 money(h['opening']),
@@ -551,7 +552,7 @@ class _Book {
               for (final p in periods)
                 for (final b in [mode(p, modeId)])
                   [
-                    months[p['month'] - 1],
+                    months[(p['month'] as int) - 1],
                     money(b['sales']),
                     money(b['cost']),
                     money(b['fees']),
@@ -584,7 +585,7 @@ class _Book {
                 for (final b in [mode(p, 'common')])
                   for (final dt in [mode(p, 'day_trade')])
                     [
-                      months[p['month'] - 1],
+                      months[(p['month'] as int) - 1],
                       money(b['sales']),
                       money(b['exempt']),
                       net(b),
@@ -656,7 +657,7 @@ class _Book {
           [
             for (final p in periods)
               [
-                months[p['month'] - 1],
+                months[(p['month'] as int) - 1],
                 money(p['estimate']),
                 for (final k in [
                   'withheld',
@@ -696,7 +697,7 @@ class _Book {
                   (r) => r['year'] == year && r['month'] == p['month'],
                 ))
                   [
-                    months[p['month'] - 1],
+                    months[(p['month'] as int) - 1],
                     money(r['common']),
                     money(r['dayTrade']),
                     money(r['fii']),
@@ -887,7 +888,7 @@ class _Book {
     final warnings = [
       for (final p in periods)
         for (final message in p['warnings'] as List)
-          [months[p['month'] - 1], message.toString()],
+          [months[(p['month'] as int) - 1], message.toString()],
     ];
     if (warnings.isNotEmpty || section('Eventos').isNotEmpty) {
       chapter(
@@ -901,7 +902,7 @@ class _Book {
             heading('Eventos societários e direitos'),
             table(['Evento', 'Memória'], [2.2, 6.8], [
               for (final row in section('Eventos'))
-                [row['title'], row['detail']],
+                [row['title'] as String, row['detail'] as String],
             ]),
           ],
         ],
@@ -926,11 +927,11 @@ class _Book {
       }
       chapter(
         'ANEXO  /  CARTEIRA',
-        s['title'],
+        s['title'] as String,
         '${rows.length} registros para conferência. Considere o documento de origem antes de preencher a declaração.',
         [
           table(['Registro', 'Detalhes'], [2.8, 6.2], [
-            for (final r in rows) [r['title'], r['detail']],
+            for (final r in rows) [r['title'] as String, r['detail'] as String],
           ]),
         ],
       );

@@ -398,7 +398,7 @@ class _LedgerPanelState extends State<_History> {
                   onPressed: busy || state.number < 2
                       ? null
                       : () => bloc.add(const LedgerPrevious()),
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(LucideIcons.chevronLeft),
                 ),
                 Text('Página ${state.number}'),
                 IconButton(
@@ -406,7 +406,7 @@ class _LedgerPanelState extends State<_History> {
                   onPressed: busy || result.nextCursor == null
                       ? null
                       : () => bloc.add(const LedgerNext()),
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(LucideIcons.chevronRight),
                 ),
               ],
               TextButton(

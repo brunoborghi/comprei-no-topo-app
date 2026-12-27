@@ -6,7 +6,9 @@ import 'dart:ui' as ui;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
-import 'package:comprei_no_topo_app/widgetbook/main.dart' as catalog;
+
+import '../../widgetbook/main.dart' as catalog;
+
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

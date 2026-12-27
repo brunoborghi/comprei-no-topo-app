@@ -104,7 +104,7 @@ final class PortfolioOperations {
         final data = (await send(_options(owner, id, base))).data!;
         final receipt = data['receipt'];
         _validate(receipt, id, action, base: base, subject: subject);
-        await _remember(prefs, slot, receipt);
+        await _remember(prefs, slot, Map<String, Object?>.from(receipt as Map));
         return data;
       } on DioException catch (error) {
         final status = error.response?.statusCode;
@@ -214,8 +214,8 @@ final class PortfolioOperations {
       throw const FormatException('O recibo pertence a outro ajuste.');
     }
     if (prefs.getString(slot) != value) throw StateError('Tentativa alterada.');
-    await _remember(prefs, slot, receipt);
-    return Map<String, dynamic>.from(receipt as Map);
+    await _remember(prefs, slot, Map<String, Object?>.from(receipt as Map));
+    return Map<String, dynamic>.from(receipt);
   }
 
   Future<String?> settle(

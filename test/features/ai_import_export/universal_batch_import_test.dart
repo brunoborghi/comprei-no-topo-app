@@ -354,6 +354,74 @@ void main() {
   });
 
   group('SmartImportBloc chunked batch commit', () {
+    for (final (label, progress, expected)
+        in <(String, Result<ImportCheckpoint?>, SmartImportState)>[
+          (
+            'falha de consulta',
+            const Err(ServerFailure(message: 'detalhe interno')),
+            const SmartImportError.fromFailure(
+              NetworkFailure(
+                message: 'Não foi possível consultar a importação. Nenhum lote enviado.',
+              ),
+            ),
+          ),
+          (
+            'lote já concluído',
+            const Success(ImportCheckpoint(400, 399, 1, 2)),
+            const SmartImportCompleted(importedCount: 399, ignoredCount: 1),
+          ),
+          (
+            'revisão alterada',
+            const Success(ImportCheckpoint(450, 400, 0, 2)),
+            SmartImportError(
+              'Carteira alterada. 400 confirmados e 50 não enviados. Confira o extrato antes de continuar.',
+              refresh: true,
+            ),
+          ),
+        ]) {
+      test('$label impede a prévia e o envio de novos lotes', () async {
+        final preview = _MockAiImportExportRepository();
+        final portfolio = _MockPortfolioRepository();
+        when(
+          () => portfolio.importProgress(
+            'A',
+            any(),
+            cancellation: any(named: 'cancellation'),
+          ),
+        ).thenAnswer((_) async => progress);
+        final bloc = SmartImportBloc(
+          preview,
+          const ImportDeduplicationService(),
+          _MockRecordTransactionUseCase(),
+          portfolio,
+          PortfolioCommandCoordinator(),
+          DeviceTransferFiles(),
+        );
+        addTearDown(bloc.close);
+        bloc.add(
+          SmartImportFileSelected(
+            fileName: 'sample.csv',
+            bytes: Uint8List(0),
+            ownerId: 'A',
+            existingSnapshot: const PortfolioSnapshot(revision: 1),
+          ),
+        );
+        await expectLater(
+          bloc.stream,
+          emitsInOrder([isA<SmartImportReadingFile>(), expected]),
+        );
+        verifyZeroInteractions(preview);
+        verify(
+          () => portfolio.importProgress(
+            'A',
+            any(),
+            cancellation: any(named: 'cancellation'),
+          ),
+        ).called(1);
+        verifyNoMoreInteractions(portfolio);
+      });
+    }
+
     test('cancelamento descarta erro tardio da leitura', () async {
       final repo = _MockAiImportExportRepository();
       final pending = Completer<Result<ParsedFileOutcome>>();
@@ -476,7 +544,8 @@ void main() {
               cancellation: any(named: 'cancellation'),
             ),
           ).thenAnswer(
-            (_) async => resume ? const ImportCheckpoint(850, 800, 0, 2) : null,
+            (_) async =>
+                Success(resume ? const ImportCheckpoint(850, 800, 0, 2) : null),
           );
           when(
             () => portfolioRepo.importTransactionsBatch(

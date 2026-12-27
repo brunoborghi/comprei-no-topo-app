@@ -247,7 +247,9 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
 
   Future<void> _openPicker(BuildContext context) async {
     final selected = {...widget.symbols};
-    widget.onPickerVisibilityChanged?.call(true);
+    final notifyVisibility = widget.onPickerVisibilityChanged;
+    final bloc = context.read<MarketIndicesBloc>();
+    notifyVisibility?.call(true);
     try {
       await showCntRightDrawer<void>(
         context: context,
@@ -287,9 +289,8 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                     for (final spec in GlobalIndexSpec.catalog)
                       if (selected.contains(spec.symbol)) spec.symbol,
                   ];
-                  context.read<MarketIndicesBloc>().add(
-                    LiveMarketMacroStripChanged(next),
-                  );
+                  if (!mounted || bloc.isClosed) return;
+                  bloc.add(LiveMarketMacroStripChanged(next));
                   Navigator.of(sheetCtx).pop();
                 },
                 icon: const Icon(LucideIcons.check),
@@ -300,7 +301,7 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
         ),
       );
     } finally {
-      widget.onPickerVisibilityChanged?.call(false);
+      notifyVisibility?.call(false);
     }
   }
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -42,7 +45,9 @@ class CntTradingViewChartImpl extends StatefulWidget {
 }
 
 class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
+  static const _channel = 'CntChartBridge';
   WebViewController? _controller;
+  bool _bridgeAttached = false;
   bool _isReady = false;
   bool _unsupportedPlatform = false;
 
@@ -54,25 +59,61 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
 
   void _initController() {
     try {
-      final controller = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(Colors.transparent)
-        ..addJavaScriptChannel(
-          'CntChartBridge',
-          onMessageReceived: (JavaScriptMessage message) {
-            _handleBridgeMessage(message.message);
-          },
-        )
-        ..loadFlutterAsset('assets/charts/tv_chart.html');
-
+      final controller = WebViewController();
       _controller = controller;
+      unawaited(_configure(controller));
     } catch (_) {
       // Fallback safely on test/desktop environments without WebViewPlatform.
       _unsupportedPlatform = true;
     }
   }
 
+  Future<void> _configure(WebViewController controller) async {
+    try {
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      if (!mounted) return;
+      await controller.setBackgroundColor(Colors.transparent);
+      if (!mounted) return;
+      await controller.addJavaScriptChannel(
+        _channel,
+        onMessageReceived: (message) => _handleBridgeMessage(message.message),
+      );
+      _bridgeAttached = true;
+      // Registration can finish after dispose. Remove that channel as well.
+      if (!mounted) {
+        await _detachBridge(controller);
+        return;
+      }
+      await controller.loadFlutterAsset('assets/charts/tv_chart.html');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _unsupportedPlatform = true);
+      await _detachBridge(controller);
+    }
+  }
+
+  Future<void> _detachBridge(WebViewController controller) async {
+    if (!_bridgeAttached) return;
+    _bridgeAttached = false;
+    try {
+      await controller.removeJavaScriptChannel(_channel);
+    } on MissingPluginException {
+      // The platform view may already have been torn down.
+    } on PlatformException {
+      // A queued native callback is also guarded by _bridgeAttached.
+    }
+  }
+
+  @override
+  void dispose() {
+    final controller = _controller;
+    _controller = null;
+    if (controller != null) unawaited(_detachBridge(controller));
+    super.dispose();
+  }
+
   void _handleBridgeMessage(String raw) {
+    if (!mounted || !_bridgeAttached) return;
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return;

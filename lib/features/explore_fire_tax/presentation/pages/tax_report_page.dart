@@ -107,8 +107,12 @@ class TaxPeriodCard extends StatelessWidget {
                     )
                   : CntSelectField<int>(
                       label: 'Ano-calendário',
-                      value: report['year'],
-                      options: {for (final y in report['years']) y: '$y'},
+                      value: report['year'] as int,
+                      options: {
+                        for (final y
+                            in (report['years'] as List<Object?>).cast<int>())
+                          y: '$y',
+                      },
                       onChanged: onChanged,
                     ),
             ),
@@ -118,7 +122,7 @@ class TaxPeriodCard extends StatelessWidget {
         if (report == null)
           const CntBone(1, 76)
         else if (report['calendar'] == null)
-          Text(report['notice'], style: t.label),
+          Text(report['notice'] as String, style: t.label),
       ],
     );
   }
@@ -132,7 +136,7 @@ class TaxReportPage extends StatelessWidget {
         selector: (state) => state.ownerId,
         builder: (context, owner) => BlocProvider<TaxReportBloc>(
           key: ValueKey(owner),
-          create: (_) => getIt<TaxReportBloc>()
+          create: (_) => ScreenFactory.taxReportBloc()
             ..add(
               TaxReportRequested(
                 revision: context.read<PortfolioFeed>().state.snapshot.revision,
@@ -309,13 +313,20 @@ class _ReportState extends State<_Report> {
 
   @override
   Widget build(BuildContext context) {
-    final bloc = context.watch<TaxReportBloc>();
-    final masked = context.watch<PrivacyCubit>().state;
-    final data = bloc.state.report?.fields;
+    final bloc = context.read<TaxReportBloc>();
+    final current = context.select(
+      (TaxReportBloc b) => (
+        report: b.state.report,
+        failed: b.state.failed,
+        failure: b.state.failure,
+      ),
+    );
+    final masked = context.select((PrivacyCubit c) => c.state);
+    final data = current.report?.fields;
     final revision = context.read<PortfolioFeed>().state.snapshot.revision;
     void refresh([int? year]) =>
         bloc.add(TaxReportRequested(year: year, revision: revision));
-    if (bloc.state.failed) {
+    if (current.failed) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -325,7 +336,7 @@ class _ReportState extends State<_Report> {
               const Icon(LucideIcons.fileWarning, size: 32),
               const SizedBox(height: 12),
               Text(
-                bloc.state.failure!.message,
+                current.failure!.message,
                 style: context.cntText.body,
                 textAlign: TextAlign.center,
               ),
@@ -356,7 +367,7 @@ class _ReportState extends State<_Report> {
         if (data != null)
           _Workspace(
             key: ObjectKey(data),
-            basis: bloc.state.report!,
+            basis: current.report!,
             masked: masked,
             onDocuments: data['reconciliationTemplate'] is String
                 ? () => documents(data)
@@ -499,7 +510,7 @@ class _WorkspaceState extends State<_Workspace> {
                               state.report?.fields != widget.report
                           ? const Text('Consulta indisponível.')
                           : _Scenario(
-                              year: widget.report['year'],
+                              year: widget.report['year'] as int,
                               last: periods.length,
                               initial: month == 0 ? periods.length : month,
                               simulate: (scenario) async {
@@ -557,7 +568,7 @@ class _WorkspaceState extends State<_Workspace> {
           ),
         if (!modern && rows.isNotEmpty)
           TextButton(
-            onPressed: () => widget.onCsv(tab, section['csv']),
+            onPressed: () => widget.onCsv(tab, section['csv'] as String),
             child: const Text('Exportar CSV'),
           ),
       ],
@@ -569,7 +580,7 @@ class _WorkspaceState extends State<_Workspace> {
           _Dashboard(
             periods: periods,
             hasDocuments: widget.onDocuments != null,
-            annualSales: widget.report['annualSalesBrl'],
+            annualSales: widget.report['annualSalesBrl'] as num?,
             month: month,
             choose: chooseMonth,
             reviewed: reviewed.length,
@@ -622,10 +633,10 @@ class _WorkspaceState extends State<_Workspace> {
             }),
             clearMonth: () => chooseMonth(0),
             modern: modern,
-            export: () => widget.onCsv(tab, section['csv']),
+            export: () => widget.onCsv(tab, section['csv'] as String),
           ),
           const SizedBox(height: 16),
-          _Resources(notice: modern ? widget.report['notice'] : null),
+          _Resources(notice: modern ? widget.report['notice'] as String : null),
         ],
       ],
     );

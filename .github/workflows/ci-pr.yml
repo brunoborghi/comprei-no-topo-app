@@ -53,6 +53,12 @@ jobs:
           flutter test --no-pub --tags integration --file-reporter json:integration.json test/features/e01_contract_test.dart test/features/stage23_acceptance_test.dart
           node tool/contracts/check-reports.cjs unit.json integration.json
 
+      - name: Verify Web chart lifecycle in Chrome
+        run: flutter test --platform chrome --no-pub -r expanded test/tradingview_web_lifecycle_test.dart
+
+      - name: Verify production Web bundle
+        run: flutter build web --release --no-pub
+
       - name: Test reports
         if: always()
         uses: actions/upload-artifact@v4

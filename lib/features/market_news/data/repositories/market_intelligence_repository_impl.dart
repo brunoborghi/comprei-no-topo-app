@@ -60,10 +60,10 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
   );
 
   @override
-  Future<CvmFinancialsEntity?> getCvmFinancials(
+  Future<Result<CvmFinancialsEntity?>> getCvmFinancials(
     String ticker, {
     MarketRead? read,
-  }) => withMarketRead(
+  }) => _series(
     read,
     (token) => _remoteDataSource.getCvmFinancials(ticker, cancelToken: token),
   );
@@ -105,7 +105,7 @@ class MarketIntelligenceRepositoryImpl implements MarketIntelligenceRepository {
         );
       }
     } finally {
-      sink.close();
+      await sink.close();
     }
   });
 }

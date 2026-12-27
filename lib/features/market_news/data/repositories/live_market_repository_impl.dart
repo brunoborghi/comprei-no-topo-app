@@ -13,12 +13,13 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:get_it/get_it.dart' show Disposable;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'market_transport.dart';
 
 @LazySingleton(as: LiveMarketRepository)
-class LiveMarketRepositoryImpl implements LiveMarketRepository {
+class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
   LiveMarketRepositoryImpl(this._dio, this._firestore, this._prefs);
 
   static const String _alertsLocalKey = 'comprei_no_topo_price_alerts_v1';
@@ -461,5 +462,10 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository {
     if (!_localAlertsController.isClosed) {
       _localAlertsController.add(alerts);
     }
+  }
+
+  @override
+  Future<void> onDispose() async {
+    await _localAlertsController.close();
   }
 }

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/error/result.dart';
+
 /// Symbols displayed on this device, in the order selected by the user.
 abstract interface class MacroStripPreferences {
   static const defaultSymbols = <String>[
@@ -17,6 +19,6 @@ abstract interface class MacroStripPreferences {
     return clean.isEmpty ? defaultSymbols : clean;
   }
 
-  List<String> read();
-  Future<void> write(List<String> symbols);
+  Future<Result<List<String>>> read();
+  Future<Result<void>> write(List<String> symbols);
 }

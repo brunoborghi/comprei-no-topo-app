@@ -10,13 +10,14 @@ import 'package:injectable/injectable.dart';
 /// Selic do snapshot macro já carregado. Ausente quando o BLoC não está no
 /// ancestral ou a fonte ainda não trouxe a taxa.
 double? macroSelicPctOf(BuildContext context) {
-  final MarketSeriesState state;
+  final double? selic;
   try {
-    state = context.watch<MarketSeriesBloc>().state;
+    selic = context.select(
+      (MarketSeriesBloc b) => b.state.macro?.currentRates.selicPct,
+    );
   } catch (_) {
     return null;
   }
-  final selic = state.macro?.currentRates.selicPct;
   if (selic == null || selic <= 0) return null;
   return selic;
 }

@@ -2,21 +2,21 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 
-import 'loading_page_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/loading_page_preview.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
-import 'analysis_preview.dart';
-import 'management_preview.dart';
-import 'chart_gallery.dart';
-import 'component_library.dart';
-import 'skeleton_preview.dart';
-import 'design_system_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/analysis_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/management_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
+import 'package:comprei_no_topo_app/widgetbook/component_library.dart';
+import 'package:comprei_no_topo_app/widgetbook/skeleton_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/design_system_preview.dart';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_filters.dart';
 
-import 'portfolio_filter_preview.dart';
-import 'portfolio_journey_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/portfolio_filter_preview.dart';
+import 'package:comprei_no_topo_app/widgetbook/portfolio_journey_preview.dart';
 
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';

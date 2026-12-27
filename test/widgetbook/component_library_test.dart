@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/component_library.dart';
-import 'package:comprei_no_topo_app/widgetbook/main.dart' as catalog;
+
+import '../../widgetbook/main.dart' as catalog;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';

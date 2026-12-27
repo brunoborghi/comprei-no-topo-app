@@ -43,7 +43,7 @@ class CatalogIncomePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     return _preview(
       context,
       children: [

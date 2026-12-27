@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/error/result.dart';
+import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/macro_strip_preferences.dart';
 import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,18 +12,35 @@ final class MacroStripStore implements MacroStripPreferences {
   static const _key = 'live_market_macro_strip_v1';
 
   @override
-  List<String> read() {
-    final value = _preferences.get(_key);
-    return MacroStripPreferences.normalize(
-      value is List ? value.whereType<String>() : const <String>[],
-    );
+  Future<Result<List<String>>> read() async {
+    try {
+      final value = _preferences.get(_key);
+      return Success(
+        MacroStripPreferences.normalize(
+          value is List ? value.whereType<String>() : const <String>[],
+        ),
+      );
+    } catch (_) {
+      return const Err(
+        PreferencesFailure(message: 'Falha ao ler os índices salvos.'),
+      );
+    }
   }
 
   @override
-  Future<void> write(List<String> symbols) async {
-    await _preferences.setStringList(
-      _key,
-      MacroStripPreferences.normalize(symbols),
+  Future<Result<void>> write(List<String> symbols) async {
+    try {
+      if (await _preferences.setStringList(
+        _key,
+        MacroStripPreferences.normalize(symbols),
+      )) {
+        return const Success(null);
+      }
+    } catch (_) {
+      // The platform may throw or report false for an unsuccessful write.
+    }
+    return const Err(
+      PreferencesFailure(message: 'Falha ao salvar os índices.'),
     );
   }
 }

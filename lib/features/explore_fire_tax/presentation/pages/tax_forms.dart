@@ -223,7 +223,7 @@ class _DocumentsState extends State<_Documents> {
             'previousBrl': 'Saldo anterior declarado (R\$)',
             'openingBrl': 'Abertura do informe (R\$)',
             'closingBrl': widget.report['asOf'] is String
-                ? 'Saldo em ${_date(widget.report["asOf"])} (R\$)'
+                ? 'Saldo em ${_date(widget.report["asOf"] as String)} (R\$)'
                 : 'Saldo em 31/12 (R\$)',
             'incomeBrl': 'Rendimentos do informe (R\$)',
             'withheldBrl': 'IRRF do informe (R\$)',
@@ -241,7 +241,7 @@ class _DocumentsState extends State<_Documents> {
               value: entry,
               options: {
                 for (final (i, e) in folder.entries.indexed)
-                  i: '${e["_included"] == true ? "✓ " : ""}${i + 1} · ${_date(e["day"])} · ${e["kind"]}',
+                  i: '${e["_included"] == true ? "✓ " : ""}${i + 1} · ${_date(e["day"] as String)} · ${e["kind"]}',
               },
               onChanged: (i) => setState(() => entry = i),
             ),
@@ -256,7 +256,7 @@ class _DocumentsState extends State<_Documents> {
             const Divider(height: 24),
             CntSelectField<int>(
               label: 'Competência',
-              value: credit['month'],
+              value: credit['month'] as int,
               options: {for (var m = 1; m <= 12; m++) m: _months[m - 1]},
               onChanged: (m) => setState(() => credit['month'] = m),
             ),
@@ -296,7 +296,7 @@ class _DocumentsState extends State<_Documents> {
   Widget modality(TaxData data, Map<String, String> options) =>
       CntSelectField<String>(
         label: 'Modalidade',
-        value: data['mode'] ?? '',
+        value: data['mode'] as String? ?? '',
         options: {'': 'Selecione', ...options},
         onChanged: (v) => setState(() => data['mode'] = v.isEmpty ? null : v),
       );

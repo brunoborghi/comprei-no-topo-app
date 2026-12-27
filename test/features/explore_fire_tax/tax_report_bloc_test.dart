@@ -72,7 +72,7 @@ void main() {
     'exercício': {'exercise': 2027},
     'revisão': {'revision': 8},
     'corte': {'asOf': '2025-02-29'},
-    'seções': {'sections': []},
+    'seções': {'sections': <Object?>[]},
     'modelo': {
       'reconciliationTemplate': taxPayload(2024)['reconciliationTemplate'],
     },
@@ -80,8 +80,8 @@ void main() {
     'períodos': {
       'asOf': '2025-02-01',
       'assessment': {
-        'inputs': {},
-        'choices': [],
+        'inputs': <String, Object?>{},
+        'choices': <Object?>[],
         'periods': [
           {'month': 1},
         ],

@@ -96,7 +96,7 @@ final class MarketSearchItemModel {
     final symbol = (json['symbol'] as String?) ?? '';
     return MarketSearchItemModel(
       trace: json["trace"] is Map<String, dynamic>
-          ? MarketTrace(json["trace"])
+          ? MarketTrace(json["trace"] as Map<String, dynamic>)
           : null,
       symbol: symbol,
       displayTicker: (json['displayTicker'] as String?) ?? symbol,

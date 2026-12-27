@@ -183,13 +183,14 @@ class NewsFocusPage extends StatelessWidget {
                 .assets
                 .map((a) => a.ticker)
                 .toList(growable: false);
-            return getIt<NewsFocusBloc>()
+            return ScreenFactory.newsFocusBloc()
               ..add(NewsFocusLoaded(portfolioTickers: tickers));
           },
         ),
         BlocProvider<MarketSeriesBloc>(
           create: (_) =>
-              getIt<MarketSeriesBloc>()..add(const MarketSeriesRequested.all()),
+              ScreenFactory.marketSeriesBloc()
+                ..add(const MarketSeriesRequested.all()),
         ),
       ],
       child: _NewsFocusView(initialSection: initialSection),

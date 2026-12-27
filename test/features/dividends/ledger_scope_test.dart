@@ -48,8 +48,8 @@ void main() {
                   'unpriced': 0,
                   'omitted': 0,
                   'knownAmountBrl': 0,
-                  'rows': [],
-                  'months': [],
+                  'rows': <Object?>[],
+                  'months': <Object?>[],
                 },
               ),
             );

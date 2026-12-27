@@ -1,9 +1,9 @@
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
-import '../../domain/entities/benchmark_history.dart';
 import '../widgets/portfolio_return_comparison.dart';
 
 import '../widgets/allocation_goals_card.dart';
@@ -46,8 +46,10 @@ class PortfolioOverviewPage extends StatefulWidget {
     super.key,
     required this.activeAlertTickersFor,
     required this.marketPanel,
+    this.benchmark = ScreenFactory.loadBenchmarkHistory,
   });
 
+  final LoadBenchmarkHistory? Function() benchmark;
   final List<String> Function(String ownerId) activeAlertTickersFor;
   final Widget Function({
     required PortfolioState state,
@@ -72,6 +74,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
     final pulse = PortfolioQuotePulse(
       child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
+          final loadHistory = state.isAuthenticated ? widget.benchmark() : null;
           final summary = state.snapshot.assets.isEmpty ? null : state.summary;
           final bloc = context.read<PortfolioBloc>();
           Future<void> refresh() async {
@@ -227,12 +230,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           snapshot: state.snapshot,
                           height: height,
                           limit: _horizon.points,
-                          load:
-                              state.isAuthenticated &&
-                                  getIt.isRegistered<LoadBenchmarkHistory>()
-                              ? () =>
-                                    getIt<LoadBenchmarkHistory>()(state.ownerId)
-                              : null,
+                          load: loadHistory == null
+                              ? null
+                              : () => loadHistory(state.ownerId),
                           indices: _indices,
                           toggle: (b) => setState(() {
                             if (!_indices.add(b)) _indices.remove(b);

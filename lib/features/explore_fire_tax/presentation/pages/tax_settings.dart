@@ -272,7 +272,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(choice['label'], style: t.bodySemiBold),
+                Text(choice['label'] as String, style: t.bodySemiBold),
                 Text(
                   'Despesa registrada · ${_money(choice["recordedFee"])}',
                   style: t.label,
@@ -378,7 +378,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
         CntSelectField<String>(
           label: 'Natureza',
           options: TaxBookDraft.kinds,
-          value: r['kind'],
+          value: r['kind'] as String,
           onChanged: (v) => setState(() {
             r['kind'] = v;
             if (v == 'grant' || v == 'expire') {

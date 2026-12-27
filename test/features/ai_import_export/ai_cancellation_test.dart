@@ -10,6 +10,8 @@ import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/po
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/smart_import_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_local_datasource.dart';
+import 'package:comprei_no_topo_app/features/portfolio/data/repositories/portfolio_repository_impl.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -23,6 +25,8 @@ import 'package:mocktail/mocktail.dart';
 class _Preview extends Mock implements AiImportExportRepository {}
 
 class _Portfolio extends Mock implements PortfolioRepository {}
+
+class _Local extends Mock implements PortfolioLocalDataSource {}
 
 class _Record extends Mock implements RecordTransactionUseCase {}
 
@@ -90,26 +94,28 @@ void main() {
     await stopped;
     expect(requests.single.cancelToken?.isCancelled, isTrue);
   });
+  test('E10 · cancelamento do progresso retorna uma falha tipada', () async {
+    final op = CancellationSignal();
+    final portfolio = PortfolioRepositoryImpl(
+      _Local(),
+      PortfolioApiDataSourceImpl(dio),
+    );
+    final work = portfolio.importProgress('A', 'test', cancellation: op);
+    await received(1);
+    op.cancel();
+    final result = await work;
+    expect(result.failureOrNull?.code, 'cancelled');
+    expect(requests.single.cancelToken?.isCancelled, isTrue);
+  });
   test(
     'E07 · cancelar o progresso no BLoC impede a leitura da prévia',
     () async {
-      final portfolio = _Portfolio();
-      final preview = _Preview();
-      final api = PortfolioApiDataSourceImpl(dio);
-      when(
-        () => portfolio.importProgress(
-          'A',
-          any(),
-          cancellation: any(named: 'cancellation'),
-        ),
-      ).thenAnswer(
-        (call) => api.importProgress(
-          'A',
-          call.positionalArguments[1] as String,
-          cancellation:
-              call.namedArguments[#cancellation] as CancellationSignal?,
-        ),
+      final local = _Local();
+      final portfolio = PortfolioRepositoryImpl(
+        local,
+        PortfolioApiDataSourceImpl(dio),
       );
+      final preview = _Preview();
       final bloc = SmartImportBloc(
         preview,
         const ImportDeduplicationService(),
@@ -129,6 +135,8 @@ void main() {
       );
       await received(1);
       expect(requests.single.method, 'GET');
+      expect(requests.single.extra['expectedOwnerId'], 'A');
+      expect(requests.single.path, startsWith('/api/v1/portfolio/imports/'));
       final idle = bloc.stream.firstWhere((s) => s is SmartImportIdle);
       bloc.add(const SmartImportReset());
       await idle;
@@ -136,14 +144,7 @@ void main() {
       expect(requests.single.cancelToken?.isCancelled, isTrue);
       expect(bloc.state, isA<SmartImportIdle>());
       verifyZeroInteractions(preview);
-      verify(
-        () => portfolio.importProgress(
-          'A',
-          any(),
-          cancellation: any(named: 'cancellation'),
-        ),
-      ).called(1);
-      verifyNoMoreInteractions(portfolio);
+      verifyZeroInteractions(local);
     },
   );
   const briefing = AiMarketBriefingRequested(

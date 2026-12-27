@@ -25,7 +25,14 @@ class AiMarketBriefingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final portfolio = context.watch<PortfolioFeed>().state;
+    final portfolio = context.select(
+      (PortfolioFeed b) => (
+        ownerId: b.state.ownerId,
+        isAuthenticated: b.state.isAuthenticated,
+        snapshot: b.state.snapshot,
+        summary: b.state.summary,
+      ),
+    );
     return BlocProvider<AiAnalystBloc>(
       key: ValueKey((
         portfolio.ownerId,
@@ -35,7 +42,7 @@ class AiMarketBriefingCard extends StatelessWidget {
         Object.hashAll(headlines),
         Object.hashAll(focusIndicators),
       )),
-      create: (_) => getIt<AiAnalystBloc>(),
+      create: (_) => ScreenFactory.aiAnalystBloc(),
       child: _AiMarketBriefingBody(
         headlines: headlines,
         focusIndicators: focusIndicators,
@@ -61,7 +68,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
         .toList(growable: false);
     final allocation = <String, double>{
       for (final a in (pState.summary?.allocations ?? const []))
-        a.assetClass.label: a.actualPct,
+        a.assetClass.label as String: a.actualPct as double,
     };
     final focusJson = focusIndicators
         .map(

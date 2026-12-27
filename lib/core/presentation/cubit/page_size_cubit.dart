@@ -21,7 +21,7 @@ class PageSizeCubit extends Cubit<int> {
 
 int watchPageSize(BuildContext context) {
   try {
-    return context.watch<PageSizeCubit>().state;
+    return context.select((PageSizeCubit c) => c.state);
   } catch (_) {
     return 10;
   }

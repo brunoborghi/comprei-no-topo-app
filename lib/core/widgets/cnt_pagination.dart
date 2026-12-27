@@ -415,7 +415,9 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
     }
 
     final resolvedSize =
-        widget.pageSize ?? context.watch<PageSizeCubit?>()?.state ?? _localSize;
+        widget.pageSize ??
+        context.select((PageSizeCubit? c) => c?.state) ??
+        _localSize;
     if (_collection.pageSize != resolvedSize) {
       _collection = CntPagedCollection<T>(
         items: widget.items,

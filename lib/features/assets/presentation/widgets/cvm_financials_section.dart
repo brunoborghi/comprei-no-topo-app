@@ -16,7 +16,12 @@ enum _CvmSubTab { dre, balanco, dfc, docs }
 /// Seção `Demonstrativos CVM 10 Anos` embutida no Raio-X do Ativo para tickers B3
 /// (`^[A-Z]{4}\d{1,2}$`).
 class CvmFinancialsSection extends StatefulWidget {
-  const CvmFinancialsSection({super.key, required this.ticker});
+  const CvmFinancialsSection({
+    super.key,
+    required this.ticker,
+    this.createBloc = ScreenFactory.cvmFinancialsBloc,
+  });
+  final CvmFinancialsBloc Function() createBloc;
 
   final String ticker;
 
@@ -31,7 +36,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
   @override
   void initState() {
     super.initState();
-    _bloc = getIt<CvmFinancialsBloc>()..add(CvmTickerChanged(widget.ticker));
+    _bloc = widget.createBloc()..add(CvmTickerChanged(widget.ticker));
   }
 
   @override

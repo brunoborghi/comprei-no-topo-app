@@ -192,7 +192,7 @@ class CatalogFinancialPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
-    final masked = context.watch<PrivacyCubit>().state;
+    final masked = context.select((PrivacyCubit c) => c.state);
     return _catalogPage(context, [
       CntSectionCard(
         title: 'Patrimônio pessoal',

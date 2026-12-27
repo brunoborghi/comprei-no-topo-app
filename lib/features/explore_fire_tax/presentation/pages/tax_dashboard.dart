@@ -30,7 +30,7 @@ class _Dashboard extends StatelessWidget {
     final sales = periods.fold<int>(0, (n, p) => n + (p['sales'] as int));
     final maxSales = periods.fold<int>(
       1,
-      (n, p) => p['sales'] > n ? p['sales'] as int : n,
+      (n, p) => (p['sales'] as int) > n ? p['sales'] as int : n,
     );
     final selectedSales = selected?['sales'] as int? ?? 0;
     final reviewCount = pending < 0

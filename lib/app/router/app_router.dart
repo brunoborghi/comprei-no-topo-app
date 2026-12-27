@@ -3,7 +3,8 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/app/admin_panel.dart';
-import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart' show AdminAccess;
+import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart'
+    show AdminAccess;
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -82,22 +83,33 @@ final class AppRouter {
             );
           },
           builder: (context, state, navigationShell) {
-            final authState = context.watch<AuthBloc>().state;
-            final portfolioState = context.watch<PortfolioBloc>().state;
+            final authState = context.select(
+              (AuthBloc b) => (
+                profile: b.state.session.profile,
+                allowed: adminAccess(b.state) == AdminAccess.allowed,
+                authenticated: b.state.isAuthenticated && !b.state.isForbidden,
+              ),
+            );
+            final portfolioState = context.select(
+              (PortfolioBloc b) => (
+                liveCount: b.state.liveQuotes.length,
+                readInProgress: b.state.readInProgress,
+                status: b.state.status,
+              ),
+            );
             final triggeredAlertsCount = context.select(
               (PriceAlertsBloc b) => b.state.triggeredCount,
             );
 
-            final canAdmin = adminAccess(authState) == AdminAccess.allowed;
+            final canAdmin = authState.allowed;
             return AppShell(
               currentIndex: navigationShell.currentIndex,
-              profileName: authState.session.profile.displayName,
-              profileInitials: authState.session.profile.initials,
-              profilePhotoUrl: authState.session.profile.photoUrl,
-              isAccountConnected:
-                  authState.isAuthenticated && !authState.isForbidden,
+              profileName: authState.profile.displayName,
+              profileInitials: authState.profile.initials,
+              profilePhotoUrl: authState.profile.photoUrl,
+              isAccountConnected: authState.authenticated,
               isAdmin: canAdmin,
-              liveQuotesCount: portfolioState.liveQuotes.length,
+              liveQuotesCount: portfolioState.liveCount,
               loading:
                   portfolioState.readInProgress ||
                   portfolioState.status == PortfolioLoadStatus.loading,

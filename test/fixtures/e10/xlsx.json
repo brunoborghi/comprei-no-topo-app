@@ -1,0 +1,134 @@
+[
+  [
+    "Posicoes",
+    [
+      "Ticker",
+      "Nome",
+      "Classe",
+      "Setor",
+      "Moeda",
+      "Quantidade",
+      "Preco Medio",
+      "Preco Atual",
+      "Investido BRL",
+      "Saldo BRL",
+      "Peso %"
+    ],
+    [
+      {
+        "Ticker": "ITUB4",
+        "Nome": "Itaú Unibanco PN",
+        "Classe": "Ações BR",
+        "Setor": "Bancos",
+        "Moeda": "BRL",
+        "Quantidade": "100",
+        "Preco Medio": "31.5",
+        "Preco Atual": "35.8",
+        "Investido BRL": "3150",
+        "Saldo BRL": "3580",
+        "Peso %": "0"
+      }
+    ]
+  ],
+  [
+    "Extrato",
+    [
+      "Data",
+      "Grupo",
+      "Tipo",
+      "Ticker",
+      "Classe",
+      "Quantidade",
+      "Preco Unitario",
+      "Total BRL",
+      "Taxas BRL",
+      "Observacoes",
+      "Moeda"
+    ],
+    [
+      {
+        "Data": "2026-08-15",
+        "Grupo": "Negociação",
+        "Tipo": "Compra",
+        "Ticker": "ITUB4",
+        "Classe": "Ações BR",
+        "Quantidade": "100",
+        "Preco Unitario": "31.5",
+        "Total BRL": "3150",
+        "Taxas BRL": "4.5",
+        "Observacoes": "Aporte inicial Itaú",
+        "Moeda": "BRL"
+      }
+    ]
+  ],
+  [
+    "Proventos",
+    [
+      "Data",
+      "Tipo",
+      "Ticker",
+      "Classe",
+      "Total BRL",
+      "Observacoes"
+    ],
+    []
+  ],
+  [
+    "Previdencia_Outros",
+    [
+      "Codigo",
+      "Nome",
+      "Categoria",
+      "Instituicao",
+      "Curva",
+      "Taxa",
+      "Regime IR"
+    ],
+    []
+  ],
+  [
+    "Metas_e_IR",
+    [
+      "Classe",
+      "Meta Alocacao %"
+    ],
+    [
+      {
+        "Classe": "Ações BR",
+        "Meta Alocacao %": "25"
+      },
+      {
+        "Classe": "FIIs",
+        "Meta Alocacao %": "25"
+      },
+      {
+        "Classe": "ETFs",
+        "Meta Alocacao %": "0"
+      },
+      {
+        "Classe": "BDRs",
+        "Meta Alocacao %": "5"
+      },
+      {
+        "Classe": "Stocks EUA",
+        "Meta Alocacao %": "15"
+      },
+      {
+        "Classe": "Cripto",
+        "Meta Alocacao %": "5"
+      },
+      {
+        "Classe": "Tesouro",
+        "Meta Alocacao %": "10"
+      },
+      {
+        "Classe": "Renda Fixa",
+        "Meta Alocacao %": "10"
+      },
+      {
+        "Classe": "Previdência / Outros",
+        "Meta Alocacao %": "5"
+      }
+    ]
+  ]
+]

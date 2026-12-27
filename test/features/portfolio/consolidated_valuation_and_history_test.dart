@@ -167,8 +167,8 @@ void main() {
           requestOptions: RequestOptions(path: ''),
           data: {
             'ownerId': 'fixture',
-            'assets': [],
-            'transactions': [],
+            'assets': <Object?>[],
+            'transactions': <Object?>[],
             'coverage': {
               'complete': true,
               'rejected': 0,

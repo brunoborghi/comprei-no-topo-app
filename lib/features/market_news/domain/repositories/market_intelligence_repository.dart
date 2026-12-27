@@ -13,7 +13,9 @@ abstract interface class MarketIntelligenceRepository {
     String range, {
     MarketRead? read,
   });
-  Future<CvmFinancialsEntity?> getCvmFinancials(
+
+  /// A missing statement is a successful lookup with no data.
+  Future<Result<CvmFinancialsEntity?>> getCvmFinancials(
     String ticker, {
     MarketRead? read,
   });

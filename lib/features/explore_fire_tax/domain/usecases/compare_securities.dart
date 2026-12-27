@@ -27,48 +27,46 @@ final class CompareSecurities {
           !RegExp(r'^[A-Z]{4}\d{1,2}$').hasMatch(security.ticker)) {
         return;
       }
-      try {
-        final data = await _intelligence.getCvmFinancials(
-          security.ticker,
-          read: read,
-        );
-        if (read.cancelled ||
-            data == null ||
-            data.ticker != security.ticker ||
-            !const {'dump', 'dadosdemercado_api'}.contains(data.source)) {
-          return;
-        }
-        final r = data.ratios;
-        if (r.fiscalYear != null) {
-          ratios[security.ticker] = r;
-          return;
-        }
-        final rows = data.incomes.reversed.take(6).toList();
-        final fullPeriod =
-            rows.length == 6 &&
-            rows.asMap().entries.every(
-              (e) => e.value.year == rows.first.year - e.key,
-            );
-        // Old dumps have no independent ROIC observation.
-        ratios[security.ticker] = CvmRatiosEntity(
-          fiscalYear: r.fiscalYear,
-          reasons: r.reasons,
-          roePct: r.roePct,
-          roicPct: data.source == 'dump' ? null : r.roicPct,
-          netMarginPct: r.netMarginPct,
-          ebitdaMarginPct: r.ebitdaMarginPct,
-          netDebtToEbitda: r.netDebtToEbitda,
-          currentLiquidity: r.currentLiquidity,
-          cagrRevenue5yPct: fullPeriod && rows.every((r) => r.revenueBn > 0)
-              ? r.cagrRevenue5yPct
-              : null,
-          cagrNetIncome5yPct: fullPeriod && rows.every((r) => r.netIncomeBn > 0)
-              ? r.cagrNetIncome5yPct
-              : null,
-        );
-      } on Exception {
-        // CVM is optional. Preserve the quote and allow an explicit retry.
+      final result = await _intelligence.getCvmFinancials(
+        security.ticker,
+        read: read,
+      );
+      // CVM is optional. A missing or failed lookup must preserve the quote.
+      final data = result.dataOrNull;
+      if (read.cancelled ||
+          data == null ||
+          data.ticker != security.ticker ||
+          !const {'dump', 'dadosdemercado_api'}.contains(data.source)) {
+        return;
       }
+      final r = data.ratios;
+      if (r.fiscalYear != null) {
+        ratios[security.ticker] = r;
+        return;
+      }
+      final rows = data.incomes.reversed.take(6).toList();
+      final fullPeriod =
+          rows.length == 6 &&
+          rows.asMap().entries.every(
+            (e) => e.value.year == rows.first.year - e.key,
+          );
+      // Old dumps have no independent ROIC observation.
+      ratios[security.ticker] = CvmRatiosEntity(
+        fiscalYear: r.fiscalYear,
+        reasons: r.reasons,
+        roePct: r.roePct,
+        roicPct: data.source == 'dump' ? null : r.roicPct,
+        netMarginPct: r.netMarginPct,
+        ebitdaMarginPct: r.ebitdaMarginPct,
+        netDebtToEbitda: r.netDebtToEbitda,
+        currentLiquidity: r.currentLiquidity,
+        cagrRevenue5yPct: fullPeriod && rows.every((r) => r.revenueBn > 0)
+            ? r.cagrRevenue5yPct
+            : null,
+        cagrNetIncome5yPct: fullPeriod && rows.every((r) => r.netIncomeBn > 0)
+            ? r.cagrNetIncome5yPct
+            : null,
+      );
     }
 
     final profiles = _profiles(read, selected, force: force);

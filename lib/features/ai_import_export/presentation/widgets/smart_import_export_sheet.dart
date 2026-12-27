@@ -42,7 +42,7 @@ class SmartImportExportSheet extends StatelessWidget {
 
     final content = CntModalEscape(
       child: SmartImportExportSheet(
-        importFactory: () => getIt<SmartImportBloc>(),
+        importFactory: ScreenFactory.smartImportBloc,
       ),
     );
 
@@ -93,7 +93,7 @@ class SmartImportExportSheet extends StatelessWidget {
       length: 2,
       child: _TransferPanel(
         factory: importFactory,
-        exportFactory: exportFactory,
+        exportFactory: exportFactory ?? ScreenFactory.fileExportBloc,
       ),
     );
   }
@@ -101,7 +101,7 @@ class SmartImportExportSheet extends StatelessWidget {
 
 class _TransferPanel extends StatefulWidget {
   const _TransferPanel({required this.factory, required this.exportFactory});
-  final FileExportBloc Function()? exportFactory;
+  final FileExportBloc Function() exportFactory;
   final SmartImportBloc Function()? factory;
   @override
   State<_TransferPanel> createState() => _TransferPanelState();
@@ -115,7 +115,7 @@ class _TransferPanelState extends State<_TransferPanel> {
   @override
   void initState() {
     super.initState();
-    _exports = widget.exportFactory?.call() ?? getIt<FileExportBloc>();
+    _exports = widget.exportFactory();
     _initialize();
   }
 
@@ -336,11 +336,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.upload_file_rounded,
-                    size: 44,
-                    color: semantic.primary,
-                  ),
+                  Icon(LucideIcons.fileUp, size: 44, color: semantic.primary),
                   const SizedBox(height: 12),
                   Text(
                     'Importar movimentações',
@@ -421,7 +417,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.warning_amber_rounded,
+                    LucideIcons.triangleAlert,
                     size: 40,
                     color: semantic.warning,
                   ),
@@ -448,7 +444,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                             SmartImportRetryAiRequested(existingSnapshot: snap),
                           );
                         },
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        icon: const Icon(LucideIcons.refreshCw, size: 18),
                         label: const Text('Tentar novamente com IA'),
                       ),
                       FilledButton.icon(
@@ -463,7 +459,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                             ),
                           );
                         },
-                        icon: const Icon(Icons.offline_bolt_outlined, size: 18),
+                        icon: const Icon(LucideIcons.zap, size: 18),
                         label: const Text('Mapear localmente (offline)'),
                       ),
                     ],
@@ -506,7 +502,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.check_circle_outline_rounded,
+                      LucideIcons.circleCheck,
                       size: 44,
                       color: semantic.positive,
                     ),
@@ -570,7 +566,13 @@ class _SmartImportTabState extends State<_SmartImportTab>
   ) {
     final semantic = context.semanticColors;
 
-    final portfolio = context.watch<PortfolioFeed>().state;
+    final portfolio = context.select(
+      (PortfolioFeed b) => (
+        readInProgress: b.state.readInProgress,
+        readFailed: b.state.readFailed,
+        transactionStatus: b.state.transactionStatus,
+      ),
+    );
     final blocked =
         portfolio.readInProgress ||
         portfolio.readFailed ||
@@ -703,9 +705,16 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
   Widget build(BuildContext context) {
     super.build(context);
     final semantic = context.semanticColors;
-    final portfolio = context.watch<PortfolioFeed>().state;
-    final bloc = context.watch<FileExportBloc>();
-    final export = bloc.state;
+    final portfolio = context.select(
+      (PortfolioFeed b) => (
+        readInProgress: b.state.readInProgress,
+        readFailed: b.state.readFailed,
+        snapshot: b.state.snapshot,
+        ownerId: b.state.ownerId,
+      ),
+    );
+    final bloc = context.read<FileExportBloc>();
+    final export = context.select((FileExportBloc b) => b.state);
     final disabled =
         export.busy || portfolio.readInProgress || portfolio.readFailed;
     final message = switch (export.status) {
