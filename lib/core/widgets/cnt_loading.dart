@@ -102,8 +102,11 @@ class _CntLoadingLoopState extends State<CntLoadingLoop>
   void initState() {
     super.initState();
     final period = widget.period.inMicroseconds;
-    // The frame clock is the same for every loop, and steady under test.
-    final now = SchedulerBinding.instance.currentFrameTimeStamp.inMicroseconds;
+    // The frame clock is the same for every loop, and steady under test. The
+    // raw stamp is zero before the first frame, where the adjusted one throws:
+    // the startup loader mounts exactly then.
+    final now =
+        SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
     _loop
       ..value = (now % period) / period
       ..repeat();
