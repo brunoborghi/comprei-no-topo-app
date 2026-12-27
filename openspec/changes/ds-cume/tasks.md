@@ -305,20 +305,28 @@ Contradições entre documentos, encontradas nesta onda e **não** resolvidas:
 
 ### Onda 1, PR 1A (27/12/2026)
 
-Valores de [tokens.md](tokens.md) que não passam no verificador. Foram mantidos como estão e registrados em `_known`, em `test/tool/palette_check_test.dart`. A lista só pode diminuir.
+**Cores abaixo do contraste, corrigidas em 27/12/2026 por autorização do planejador.** Só a luminosidade mudou, no menor passo que dá folga de 0,05. Matiz e croma foram mantidos; onde a cor sairia do sRGB, o croma caiu até caber (no máximo 0,010). A lista `_known` de `test/tool/palette_check_test.dart` ficou vazia.
 
-| Par | Medido | Mínimo | Efeito hoje |
+| Valor | Antes | Depois | Contraste no pior par |
 |---|---|---|---|
-| `borderControl` claro (tinta 46%) sobre as superfícies | 2,87 a 2,95 | 3 | Nenhum: ainda sem uso. Decidir antes da onda 3 |
-| `dangerButtonHover` escuro (`#D9485F`) com texto branco | 4,16 | 4,5 | Nenhum: ainda sem uso. Decidir antes da 1.11 |
-| `chromeFaint` claro (`#6D6E77`) sobre `chrome` | 4,11 | 4,5 | Nenhum: os rótulos de grupo da barra lateral usam `chromeMuted`. Decidir antes da onda 4 |
-| `gainLoss` escuro, passo 6 (`#248860`), com qualquer tinta | 4,37 | 4,5 | Nenhum: ainda sem uso. Decidir antes da 6.9 |
-| `warning` sobre `warningSoft` a 16%, claro em alto contraste, em `card` | 4,45 | 4,5 | Em uso nos avisos. A tabela 3.4 escurece ganho e perda e não escurece o aviso |
-| Passo 7 com branco: `green` e `teal` no escuro, `amber` e `yellow` no claro | 4,37, 4,43, 4,31 e 3,96 | 4,5 | Nenhum: nenhum botão usa esses passos |
+| `borderControl` claro | tinta 46% | tinta 48% | 2,87 → 3,06 |
+| `dangerButtonHover` escuro (`rose` 8), com branco | `#D9485F` | `#D14059` | 4,16 → 4,58 |
+| `chromeFaint` claro, sobre `chrome`. Deixa de ser igual a `textTertiary` | `#6D6E77` | `#666770` | 4,11 → 4,56 |
+| `gainLoss` escuro, passo 6, com a tinta escura | `#248860` | `#288B63` | 4,37 → 4,55 |
+| `green` escuro, passo 7, com branco | `#048A5E` | `#00865B` | 4,37 → 4,60 |
+| `teal` escuro, passo 7, com branco | `#098777` | `#028575` | 4,43 → 4,55 |
+| `amber` claro, passo 7, com branco. A tinta escura daria 4,47 | `#9A7403` | `#957000` | 4,31 → 4,57 |
+| `yellow` claro, passo 7 | texto branco | texto em tinta `#0E0E12`, cor igual | 3,96 → 4,86 |
+| `positive` claro (`green` 9) sobre `positiveSoft` em `chrome` | `#00764F` | `#006D49` | 4,09 → 4,58 |
+| `warning` claro (`amber` 9) sobre `warningSoft` em `chrome` | `#856302` | `#795A00` | 3,98 → 4,56 |
+| `info` claro (`sky` 9) sobre `infoSoft` em `chrome` | `#006C97` | `#00668E` | 4,20 → 4,56 |
+| `negative` e `pin` escuros (`rose` 9) sobre `negativeSoft` em `overlay` | `#FC7182` | `#FF7686` | 4,40 → 4,56 |
+| `warning` claro em alto contraste, novo em 3.4 | `#856302` | `#715400` | 3,68 → 4,56 |
+| `info` claro em alto contraste, novo em 3.4 | `#006C97` | `#005E85` | 3,80 → 4,57 |
+
+As pontas de `gainLoss` acompanham `negative` (escuro) e `positive` (claro), como antes. O passo 7 claro de `green` e `sky` continua `#00764F` e `#006C97`. O verificador passou a conferir os fundos suaves sobre todas as superfícies e sobre `chrome`, nos quatro temas, e não só sobre `card`.
 
 As cores de classe da tabela 4.1 passam nos dois temas. O mínimo medido em Dart é de 0,098 em OKLab e de 0,064 nas duas simulações.
-
-O verificador confere os fundos suaves sobre `card`. Fora dele, no tema claro, há pares abaixo de 4,5: aviso sobre `canvas` (4,46), ganho e aviso sobre `elevated` (4,40 e 4,29) e ganho, aviso e informação sobre `chrome` (4,09, 3,98 e 4,20). No escuro, perda sobre `overlay` dá 4,40.
 
 | Tarefa | Desvio | Encaminhamento |
 |---|---|---|

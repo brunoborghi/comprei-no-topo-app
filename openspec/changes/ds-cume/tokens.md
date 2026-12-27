@@ -32,15 +32,15 @@ Na rampa `neutral` os passos têm nome próprio. Escuro: 1 `chrome`, 2 `fieldWel
 | `neutral` | Claro | `#FAFAFC` | `#F5F5F8` | `#F0F0F3` | `#E7E7EC` | `#DDDDE3` | `#D0D0D6` | `#B6B7BE` | `#919199` | `#6D6E77` | `#54545E` | `#34343D` | `#1A1A21` |
 | `violet` (293°) | Escuro | `#171225` | `#1E1832` | `#281F44` | `#332656` | `#40316B` | `#54408B` | `#7B3AEC` | `#8852F7` | `#AF97FF` | `#C6B9FE` | `#DFD8FE` | `#EFECFE` |
 | `violet` | Claro | `#FAF9FE` | `#F4F3FE` | `#EBE8FF` | `#E0DAFF` | `#D4CAFE` | `#C0B0FE` | `#6725CC` | `#5D0FBE` | `#5D25B8` | `#4B089C` | `#401384` | `#270D52` |
-| `green` (162°) | Escuro | `#041B11` | `#012416` | `#002F1D` | `#003B25` | `#004A30` | `#015F3F` | `#048A5E` | `#049B6A` | `#4BDBA0` | `#93EEC2` | `#B7EDD0` | `#DCF6E8` |
-| `green` | Claro | `#F5FCF8` | `#EAF9F0` | `#D8F3E4` | `#C3EBD6` | `#AAE1C5` | `#84D1AB` | `#00764F` | `#036946` | `#00764F` | `#015F3F` | `#01432C` | `#002A19` |
-| `rose` (15°) | Escuro | `#260D10` | `#321014` | `#44131A` | `#561621` | `#6B1D2A` | `#8A2537` | `#CB304F` | `#D9485F` | `#FC7182` | `#FE9FA6` | `#FED1D3` | `#FEE9E9` |
+| `green` (162°) | Escuro | `#041B11` | `#012416` | `#002F1D` | `#003B25` | `#004A30` | `#015F3F` | `#00865B` | `#049B6A` | `#4BDBA0` | `#93EEC2` | `#B7EDD0` | `#DCF6E8` |
+| `green` | Claro | `#F5FCF8` | `#EAF9F0` | `#D8F3E4` | `#C3EBD6` | `#AAE1C5` | `#84D1AB` | `#00764F` | `#036946` | `#006D49` | `#015F3F` | `#01432C` | `#002A19` |
+| `rose` (15°) | Escuro | `#260D10` | `#321014` | `#44131A` | `#561621` | `#6B1D2A` | `#8A2537` | `#CB304F` | `#D14059` | `#FF7686` | `#FE9FA6` | `#FED1D3` | `#FEE9E9` |
 | `rose` | Claro | `#FFF8F8` | `#FEF1F1` | `#FEE4E5` | `#FED3D5` | `#FEC0C3` | `#FE9FA6` | `#C01242` | `#AF0039` | `#B6143F` | `#970030` | `#6D0020` | `#470011` |
 | `amber` (85°) | Escuro | `#1E1402` | `#271B00` | `#332400` | `#3F2D00` | `#4F3900` | `#664B00` | `#C79608` | `#D7A629` | `#F7C243` | `#FEE1A4` | `#F3DBAB` | `#F9EDD6` |
-| `amber` | Claro | `#FDFAF3` | `#FAF4E6` | `#F6EAD2` | `#EFDEBA` | `#E8D09F` | `#D9B976` | `#9A7403` | `#8C6802` | `#856302` | `#6D5001` | `#483400` | `#2D1F00` |
+| `amber` | Claro | `#FDFAF3` | `#FAF4E6` | `#F6EAD2` | `#EFDEBA` | `#E8D09F` | `#D9B976` | `#957000` | `#8C6802` | `#795A00` | `#6D5001` | `#483400` | `#2D1F00` |
 | `sky` (235°) | Escuro | `#061823` | `#04202E` | `#002A3F` | `#00354C` | `#00435F` | `#03577A` | `#037EAF` | `#028EC5` | `#55C4FE` | `#9DDAFE` | `#BBE5FF` | `#DEF2FE` |
-| `sky` | Claro | `#F5FBFF` | `#EAF7FF` | `#D7EFFF` | `#C0E6FD` | `#A6DBFA` | `#7FC8F2` | `#006C97` | `#006086` | `#006C97` | `#03577A` | `#003D58` | `#002538` |
-| `teal` (180°) | Escuro | `#011B17` | `#00231E` | `#002E27` | `#013931` | `#00483E` | `#005D51` | `#098777` | `#1D9785` | `#2BDAC1` | `#89EDDA` | `#B1ECDF` | `#DAF6EF` |
+| `sky` | Claro | `#F5FBFF` | `#EAF7FF` | `#D7EFFF` | `#C0E6FD` | `#A6DBFA` | `#7FC8F2` | `#006C97` | `#006086` | `#00668E` | `#03577A` | `#003D58` | `#002538` |
+| `teal` (180°) | Escuro | `#011B17` | `#00231E` | `#002E27` | `#013931` | `#00483E` | `#005D51` | `#028575` | `#1D9785` | `#2BDAC1` | `#89EDDA` | `#B1ECDF` | `#DAF6EF` |
 | `teal` | Claro | `#F4FCFA` | `#E7F9F5` | `#D4F3EC` | `#BCEBE1` | `#9FE2D4` | `#72D2C0` | `#046D5F` | `#006154` | `#046D5F` | `#01574C` | `#004239` | `#002822` |
 | `blue` (255°) | Escuro | `#0F1720` | `#131E2B` | `#18273A` | `#1E3149` | `#273E5C` | `#335177` | `#2D74CA` | `#4284D6` | `#93BEF5` | `#B9D7FE` | `#CCE0F9` | `#E6EFFC` |
 | `blue` | Claro | `#F7FAFE` | `#EEF5FF` | `#DFEDFF` | `#CBE2FF` | `#B5D5FF` | `#91C1FE` | `#1762B6` | `#0256A9` | `#2E69B2` | `#1C5598` | `#07376C` | `#052143` |
@@ -55,7 +55,7 @@ Na rampa `neutral` os passos têm nome próprio. Escuro: 1 `chrome`, 2 `fieldWel
 | `lime` (128°) | Escuro | `#13180C` | `#18200F` | `#202A12` | `#283517` | `#33431D` | `#435827` | `#658732` | `#759647` | `#B2D18C` | `#D1E8B6` | `#D6E4C6` | `#EAF1E2` |
 | `lime` | Claro | `#F9FBF6` | `#F2F6EC` | `#E6EFDD` | `#D8E5CA` | `#C9DAB5` | `#B1C797` | `#567428` | `#4B691A` | `#657F43` | `#526A32` | `#2D3F11` | `#1B260A` |
 
-Texto sobre o preenchimento sólido (passo 7): branco em `violet`, `rose`, `magenta`, `blue`, `green`, `teal`, `sky`. Tinta `#0E0E12` em `amber`, `yellow`, `cyan`, `orange` e `lime` no escuro. O verificador confere 4,5:1 em cada par usado.
+Texto sobre o preenchimento sólido (passo 7): branco em `violet`, `rose`, `magenta`, `blue`, `green`, `teal`, `sky`. Tinta `#0E0E12` em `amber`, `yellow`, `cyan`, `orange` e `lime` no escuro e em `yellow` no claro. O verificador confere 4,5:1 em cada par usado.
 
 ## 3. Cores semânticas (`CntColors`)
 
@@ -81,7 +81,7 @@ Campos novos marcados com **N**. Campos removidos no fim.
 | `borderFaint` **N** | branco 7% | tinta 8% | Divisor interno, grade |
 | `borderSubtle` | branco 12% | tinta 14% | Contorno de card |
 | `borderStrong` | branco 22% | tinta 26% | Contorno de campo e camada |
-| `borderControl` **N** | branco 34% | tinta 46% | Controle que precisa de 3:1 |
+| `borderControl` **N** | branco 34% | tinta 48% | Controle que precisa de 3:1 |
 | `hover` **N** | branco 5% | tinta 4% | Véu de hover em linha e item |
 | `pressed` **N** | branco 9% | tinta 8% | Véu de pressão |
 
@@ -101,18 +101,18 @@ Contraste medido (texto sobre `card`): primário 15,5 e 17,3. Secundário 9,1 e 
 | `primarySoft` | primary 14% | primary 9% | |
 | `primarySoftHover` **N** | primary 20% | primary 14% | |
 | `primaryBorder` **N** | primary 32% | primary 32% | Borda do card em destaque |
-| `pin` **N** | `#FC7182` | `#B6143F` | Alfinete de compra perto da máxima. Sobre o chrome, sempre o valor do tema escuro |
+| `pin` **N** | `#FF7686` | `#B6143F` | Alfinete de compra perto da máxima. Sobre o chrome, sempre o valor do tema escuro |
 | `pinHalo` **N** | pin 18% | pin 18% | Halo do alfinete |
 | `topLevel` **N** | texto 24% | tinta 30% | Nível do topo tracejado |
-| `positive` | `#4BDBA0` | `#00764F` | green 9 |
+| `positive` | `#4BDBA0` | `#006D49` | green 9 |
 | `positiveSoft` | 14% | 9% | |
-| `negative` | `#FC7182` | `#B6143F` | rose 9 |
+| `negative` | `#FF7686` | `#B6143F` | rose 9 |
 | `negativeSoft` | 14% | 9% | |
 | `dangerButtonBg` **N** | `#CB304F` | `#C01242` | rose 7 |
-| `dangerButtonHover` **N** | `#D9485F` | `#AF0039` | rose 8 |
-| `warning` | `#F7C243` | `#856302` | amber 9 |
+| `dangerButtonHover` **N** | `#D14059` | `#AF0039` | rose 8 |
+| `warning` | `#F7C243` | `#795A00` | amber 9 |
 | `warningSoft` | 14% | 10% | |
-| `info` | `#55C4FE` | `#006C97` | sky 9 |
+| `info` | `#55C4FE` | `#00668E` | sky 9 |
 | `infoSoft` | 14% | 9% | |
 | `focus` | `#C6B9FE` | `#5D25B8` | |
 | `focusOnChrome` **N** | `#C6B9FE` | `#5D25B8` | Substitui `chromeAccent` no anel |
@@ -124,7 +124,7 @@ Contraste medido (texto sobre `card`): primário 15,5 e 17,3. Secundário 9,1 e 
 |---|---|---|
 | `chromeText` | `#F1F1F4` | `#1A1A21` |
 | `chromeMuted` | `#B9BAC2` | `#54545E` |
-| `chromeFaint` **N** | `#91919B` | `#6D6E77` |
+| `chromeFaint` **N** | `#91919B` | `#666770` |
 | `chromeBorder` | branco 7% | tinta 10% |
 | `chromeActiveBg` **N** | primary 14% | primary 10% |
 | `chromeActiveBar` **N** | `#AF97FF` | `#5D25B8` |
@@ -145,6 +145,7 @@ Mesma estrutura, com estas trocas:
 | `borderStrong`, `borderControl` | branco 60% | tinta 72% |
 | `primary` | `#C6B9FE` | `#4B089C` |
 | `positive` / `negative` | `#93EEC2` / `#FE9FA6` | `#015F3F` / `#970030` |
+| `warning` / `info` | sem troca | `#715400` / `#005E85` |
 | Fundos suaves | 22% | 16% |
 | Hachura e traço | sempre ligados em gráficos | idem |
 
@@ -191,7 +192,7 @@ No máximo quatro séries coloridas por gráfico. A quinta em diante usa `textSe
 |---|---|---|---|
 | `sequential` | Proventos por mês, peso | `#252036 #3A3059 #534381 #705AAF #8E73E0 #AF97FF #D2C9FE` | `#EFECFF #D8D1FC #BCB0F0 #9E8CDF #7F65CA #633CB4 #480099` |
 | `diverging` | Correlação, desvio da meta | `#4CD7C8 #38988D #305C56 #2D2D34 #584987 #8667DB #BAA8FE` | `#005A52 #26998E #9ED8CF #EBEBEE #CCC3F5 #9176E3 #581CB1` |
-| `gainLoss` | Variação no mapa de posições | `#FC7182 #97464F #4F2D2F #28282F #204C38 #248860 #4BDBA0` | `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #00764F` |
+| `gainLoss` | Variação no mapa de posições | `#FF7686 #97464F #4F2D2F #28282F #204C38 #288B63 #4BDBA0` | `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #006D49` |
 
 Texto sobre uma célula: `textPrimary` se der 4,5:1, senão a tinta oposta. A função é `CntChartTheme.inkOn(Color)`. Com valores ocultos, toda célula usa `elevated`.
 

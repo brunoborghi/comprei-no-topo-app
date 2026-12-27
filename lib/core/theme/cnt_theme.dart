@@ -344,12 +344,12 @@ class CntColors extends ThemeExtension<CntColors> {
         Color(0xFFBAA8FE),
       ],
       gainLoss: const [
-        Color(0xFFFC7182),
+        Color(0xFFFF7686),
         Color(0xFF97464F),
         Color(0xFF4F2D2F),
         Color(0xFF28282F),
         Color(0xFF204C38),
-        Color(0xFF248860),
+        Color(0xFF288B63),
         Color(0xFF4BDBA0),
       ],
     );
@@ -385,7 +385,8 @@ class CntColors extends ThemeExtension<CntColors> {
       chrome: CntPalette.neutral.light[3],
       chromeText: CntPalette.neutral.light[11],
       chromeMuted: CntPalette.neutral.light[9],
-      chromeFaint: CntPalette.neutral.light[8],
+      // Mais escuro que `textTertiary`: a moldura clara é mais escura que o card.
+      chromeFaint: const Color(0xFF666770),
       chromeElevated: CntPalette.neutral.light[1],
       chromeBorder: ink.withValues(alpha: .10),
       chromeActiveBg: primary.withValues(alpha: .10),
@@ -399,7 +400,7 @@ class CntColors extends ThemeExtension<CntColors> {
       borderFaint: ink.withValues(alpha: .08),
       borderSubtle: ink.withValues(alpha: .14),
       borderStrong: ink.withValues(alpha: .26),
-      borderControl: ink.withValues(alpha: .46),
+      borderControl: ink.withValues(alpha: .48),
       hover: ink.withValues(alpha: .04),
       pressed: ink.withValues(alpha: .08),
       primary: primary,
@@ -453,7 +454,7 @@ class CntColors extends ThemeExtension<CntColors> {
         Color(0xFFEBEBEE),
         Color(0xFFC2E9D4),
         Color(0xFF5DBA8F),
-        Color(0xFF00764F),
+        Color(0xFF006D49),
       ],
     );
   }
@@ -465,6 +466,8 @@ class CntColors extends ThemeExtension<CntColors> {
     primary: CntPalette.violet.dark[9],
     positive: CntPalette.green.dark[9],
     negative: CntPalette.rose.dark[9],
+    warning: dark.warning,
+    info: dark.info,
     soft: .22,
   );
 
@@ -475,6 +478,8 @@ class CntColors extends ThemeExtension<CntColors> {
     primary: CntPalette.violet.light[9],
     positive: CntPalette.green.light[9],
     negative: CntPalette.rose.light[9],
+    warning: const Color(0xFF715400),
+    info: const Color(0xFF005E85),
     soft: .16,
   );
 
@@ -485,6 +490,8 @@ class CntColors extends ThemeExtension<CntColors> {
     required Color primary,
     required Color positive,
     required Color negative,
+    required Color warning,
+    required Color info,
     required double soft,
   }) => copyWith(
     textSecondary: support,
@@ -502,6 +509,8 @@ class CntColors extends ThemeExtension<CntColors> {
     selection: primary.withValues(alpha: selection.a),
     positive: positive,
     negative: negative,
+    warning: warning,
+    info: info,
     primarySoft: primary.withValues(alpha: soft),
     primarySoftHover: primary.withValues(alpha: soft),
     chromeActiveBg: primary.withValues(alpha: soft),

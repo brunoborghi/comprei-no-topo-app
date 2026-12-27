@@ -91,7 +91,7 @@ abstract final class CntPalette {
       Color(0xFF003B25), // 0.311 0.069 161
       Color(0xFF004A30), // 0.361 0.080 162
       Color(0xFF015F3F), // 0.429 0.094 162
-      Color(0xFF048A5E), // 0.560 0.122 162
+      Color(0xFF00865B), // 0.548 0.120 162
       Color(0xFF049B6A), // 0.610 0.133 162
       Color(0xFF4BDBA0), // 0.800 0.150 162
       Color(0xFF93EEC2), // 0.880 0.108 162
@@ -107,7 +107,7 @@ abstract final class CntPalette {
       Color(0xFF84D1AB), // 0.800 0.094 162
       Color(0xFF00764F), // 0.500 0.110 162
       Color(0xFF036946), // 0.461 0.101 162
-      Color(0xFF00764F), // 0.500 0.110 162
+      Color(0xFF006D49), // 0.473 0.104 162
       Color(0xFF015F3F), // 0.429 0.094 162
       Color(0xFF01432C), // 0.339 0.073 162
       Color(0xFF002A19), // 0.252 0.056 161
@@ -124,8 +124,8 @@ abstract final class CntPalette {
       Color(0xFF6B1D2A), // 0.361 0.110 15
       Color(0xFF8A2537), // 0.429 0.135 15
       Color(0xFFCB304F), // 0.560 0.190 15
-      Color(0xFFD9485F), // 0.610 0.180 15
-      Color(0xFFFC7182), // 0.720 0.170 15
+      Color(0xFFD14059), // 0.587 0.181 15
+      Color(0xFFFF7686), // 0.732 0.167 15
       Color(0xFFFE9FA6), // 0.800 0.113 15
       Color(0xFFFED1D3), // 0.900 0.051 15
       Color(0xFFFEE9E9), // 0.951 0.023 18
@@ -169,9 +169,9 @@ abstract final class CntPalette {
       Color(0xFFEFDEBA), // 0.905 0.051 86
       Color(0xFFE8D09F), // 0.866 0.069 85
       Color(0xFFD9B976), // 0.799 0.093 85
-      Color(0xFF9A7403), // 0.581 0.118 85
+      Color(0xFF957000), // 0.567 0.116 86
       Color(0xFF8C6802), // 0.539 0.110 84
-      Color(0xFF856302), // 0.520 0.106 85
+      Color(0xFF795A00), // 0.487 0.100 85
       Color(0xFF6D5001), // 0.450 0.092 84
       Color(0xFF483400), // 0.339 0.069 85
       Color(0xFF2D1F00), // 0.250 0.051 84
@@ -203,7 +203,7 @@ abstract final class CntPalette {
       Color(0xFF7FC8F2), // 0.800 0.094 235
       Color(0xFF006C97), // 0.501 0.106 235
       Color(0xFF006086), // 0.461 0.097 234
-      Color(0xFF006C97), // 0.501 0.106 235
+      Color(0xFF00668E), // 0.481 0.101 234
       Color(0xFF03577A), // 0.431 0.090 235
       Color(0xFF003D58), // 0.340 0.073 235
       Color(0xFF002538), // 0.250 0.054 236
@@ -219,7 +219,7 @@ abstract final class CntPalette {
       Color(0xFF013931), // 0.309 0.056 180
       Color(0xFF00483E), // 0.360 0.065 180
       Color(0xFF005D51), // 0.429 0.078 180
-      Color(0xFF098777), // 0.560 0.100 180
+      Color(0xFF028575), // 0.553 0.100 180
       Color(0xFF1D9785), // 0.609 0.104 180
       Color(0xFF2BDAC1), // 0.800 0.138 180
       Color(0xFF89EDDA), // 0.879 0.099 180

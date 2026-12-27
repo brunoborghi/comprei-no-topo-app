@@ -104,7 +104,7 @@ Neutros com matiz 285 e croma entre 0,004 e 0,015. Contraste medido sobre `card`
 | `borderFaint` | branco 7% | tinta 8% | Divisor interno. **Novo** |
 | `borderSubtle` | branco 12% | tinta 14% | Contorno de card |
 | `borderStrong` | branco 22% | tinta 26% | Contorno de campo e de camada |
-| `borderControl` | branco 34% (3,1) | tinta 46% | Contorno de controle que precisa de 3:1. **Novo** |
+| `borderControl` | branco 34% (3,1) | tinta 48% (3,1) | Contorno de controle que precisa de 3:1. **Novo** |
 
 `textTertiary` cai para 4,45 sobre `elevated` no claro. Sobre `elevated`, usar `textSecondary`.
 
@@ -117,11 +117,11 @@ Neutros com matiz 285 e croma entre 0,004 e 0,015. Contraste medido sobre `card`
 | `primaryButtonBg` | `#7B3AEC` | `#6725CC` | Fundo do botão principal. Branco em 5,7 e 7,7 |
 | `primaryButtonHover` | `#8853F6` (4,55) | `#5D25B8` | **Novo**, substitui o véu preto |
 | `primarySoft` | `primary` 14% | `primary` 9% | Fundo de seleção |
-| `pin` | `#FC7182` | `#B6143F` | Alfinete de compra perto da máxima. Igual a `negative`; sobre o chrome, sempre o valor do tema escuro. **Novo** |
-| `positive` | `#4BDBA0` (10,0) | `#00764F` (5,7) | Ganho |
-| `negative` | `#FC7182` (6,5) | `#B6143F` (6,6) | Perda e erro |
-| `warning` | `#F7C243` (10,6) | `#856302` (5,6) | Atenção |
-| `info` | `#55C4FE` (8,9) | `#006C97` (5,8) | Informação |
+| `pin` | `#FF7686` | `#B6143F` | Alfinete de compra perto da máxima. Igual a `negative`; sobre o chrome, sempre o valor do tema escuro. **Novo** |
+| `positive` | `#4BDBA0` (10,0) | `#006D49` (6,4) | Ganho |
+| `negative` | `#FF7686` (6,8) | `#B6143F` (6,6) | Perda e erro |
+| `warning` | `#F7C243` (10,6) | `#795A00` (6,4) | Atenção |
+| `info` | `#55C4FE` (8,9) | `#00668E` (6,4) | Informação |
 | `focus` | `#C6B9FE` | `#5D25B8` | Anel de foco |
 
 Os fundos suaves (`*Soft`) seguem a regra de `primarySoft`: 14% no escuro e 9% no claro.
@@ -166,8 +166,8 @@ No escuro, o passo mais claro marca o maior valor. O texto sobre cada passo é e
 
 **Divergente de resultado** (variação do dia no mapa de posições): rosa, neutro, verde, sempre com o número visível.
 
-- Escuro: `#FC7182 #97464F #4F2D2F #28282F #204C38 #248860 #4BDBA0`
-- Claro: `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #00764F`
+- Escuro: `#FF7686 #97464F #4F2D2F #28282F #204C38 #288B63 #4BDBA0`
+- Claro: `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #006D49`
 
 ### D3. Tipografia em duas vozes
 

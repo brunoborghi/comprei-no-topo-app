@@ -10,24 +10,7 @@ import '../../tool/design/palette_check.dart';
 /// Pares abaixo do limite com os valores de `tokens.md`, registrados em
 /// "Desvios" de `ds-cume`. A lista só pode diminuir: um par corrigido que
 /// continue aqui também falha.
-const _known = <String>{
-  'escuro: textOnPrimary / dangerButtonHover',
-  'escuro AC: textOnPrimary / dangerButtonHover',
-  'escuro: tinta / gainLoss 6',
-  'escuro AC: tinta / gainLoss 6',
-  'claro: chromeFaint / chrome',
-  'claro: borderControl / canvas',
-  'claro: borderControl / surface',
-  'claro: borderControl / card',
-  'claro: borderControl / elevated',
-  'claro: borderControl / overlay',
-  'claro: borderControl / fieldWell',
-  'claro AC em card: warning / warningSoft',
-  'escuro, passo 7: texto / green',
-  'escuro, passo 7: texto / teal',
-  'claro, passo 7: texto / amber',
-  'claro, passo 7: texto / yellow',
-};
+const _known = <String>{};
 
 Map<String, int> _argb(Map<String, Color> colors) => {
   for (final MapEntry(:key, :value) in colors.entries) key: value.toARGB32(),
@@ -77,14 +60,18 @@ List<PaletteIssue> _theme(String name, CntColors c) {
       {...surfaces}..remove('elevated'),
       minimum: textContrast,
     ),
-    for (final MapEntry(:key, :value) in tones.entries)
-      ...checkContrast(
-        '$name em card',
-        _argb({key: value}),
-        _argb({'${key}Soft': soft[key]!}),
-        minimum: textContrast,
-        base: card,
-      ),
+    for (final MapEntry(key: ground, value: base) in {
+      ...surfaces,
+      'chrome': c.chrome.toARGB32(),
+    }.entries)
+      for (final MapEntry(:key, :value) in tones.entries)
+        ...checkContrast(
+          '$name em $ground',
+          _argb({key: value}),
+          _argb({'${key}Soft': soft[key]!}),
+          minimum: textContrast,
+          base: base,
+        ),
     ...checkContrast(
       '$name em card',
       _argb({'primary': c.primary}),
@@ -185,6 +172,7 @@ List<PaletteIssue> _theme(String name, CntColors c) {
 /// Texto sobre o passo 7 de cada rampa, pela regra de tokens.md 2.
 List<PaletteIssue> _solids() {
   const inkInDark = {'amber', 'yellow', 'cyan', 'orange', 'lime'};
+  const inkInLight = {'yellow'};
   const white = 0xFFFFFFFF, ink = 0xFF0E0E12;
   return [
     for (final MapEntry(:key, :value) in CntPalette.ramps.entries)
@@ -196,7 +184,8 @@ List<PaletteIssue> _solids() {
           ...checkContrast(
             '$theme, passo 7',
             {
-              'texto': theme == 'escuro' && inkInDark.contains(key)
+              'texto':
+                  (theme == 'escuro' ? inkInDark : inkInLight).contains(key)
                   ? ink
                   : white,
             },
