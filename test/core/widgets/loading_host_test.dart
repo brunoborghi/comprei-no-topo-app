@@ -9,6 +9,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/pump_loading.dart';
+
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -195,7 +197,7 @@ void main() {
     final rect = tester.getRect(find.byType(CntSectionCard));
     for (final step in [0, 1, 2]) {
       stage.value = step;
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
       expect(tester.element(find.byType(CntSectionCard)), same(card));
       expect(tester.getRect(find.byType(CntSectionCard)), rect);
       expect(find.text('Ativo confirmado'), findsOneWidget);
@@ -210,5 +212,120 @@ void main() {
       expect(find.byType(CntBone), findsNWidgets(2 - step));
       expect(progress, step < 2 ? findsOneWidget : findsNothing);
     }
+  });
+  testWidgets('A barra monta fora de um quadro, como na abertura do app', (
+    tester,
+  ) async {
+    // runApp builds the first tree before any frame has begun, and that tree
+    // is the startup loader. Here the build is forced between two frames.
+    final shown = ValueNotifier(false);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: ValueListenableBuilder<bool>(
+            valueListenable: shown,
+            builder: (_, show, _) =>
+                show ? const CntTopProgress() : const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    shown.value = true;
+    tester.binding.buildOwner!.buildScope(tester.binding.rootElement!);
+    expect(tester.takeException(), isNull);
+    expect(progress, findsOneWidget);
+  });
+  testWidgets('A barra e os skeletons seguem em movimento enquanto há carga', (
+    tester,
+  ) async {
+    final late = ValueNotifier(false);
+    addTearDown(late.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              const CntTopProgress(),
+              const CntSkeleton(key: Key('first'), width: 80),
+              ValueListenableBuilder<bool>(
+                valueListenable: late,
+                builder: (_, show, _) => show
+                    ? const CntSkeleton(key: Key('second'), width: 80)
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final rail = find.descendant(
+      of: progress,
+      matching: find.byType(FractionalTranslation),
+    );
+    double x() => tester.widget<FractionalTranslation>(rail).translation.dx;
+    double alpha(String key) =>
+        ((tester
+                        .widget<Container>(
+                          find.descendant(
+                            of: find.byKey(Key(key)),
+                            matching: find.byType(Container),
+                          ),
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .color!)
+            .a;
+
+    // Well past the old 4.8 s cut-off the segment is still crossing.
+    await tester.pump(const Duration(seconds: 30));
+    final before = x();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(x(), isNot(before));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+
+    // It leaves by one edge and returns by the other, never turning around.
+    var previous = x();
+    var wraps = 0;
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final now = x();
+      if (now < previous) wraps++;
+      previous = now;
+    }
+    expect(wraps, 2);
+
+    // A placeholder that arrives later breathes with the one already there.
+    await tester.pump(const Duration(milliseconds: 730));
+    late.value = true;
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(alpha('second'), closeTo(alpha('first'), 1e-6));
+    }
+    final dimmed = alpha('first');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(alpha('first'), isNot(dimmed));
+  });
+
+  testWidgets('Movimento reduzido mantém barra e skeleton imóveis', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Scaffold(
+            body: Column(children: [CntTopProgress(), CntSkeleton(width: 80)]),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(CntLoadingLoop), findsNothing);
+    expect(tester.binding.transientCallbackCount, 0);
   });
 }

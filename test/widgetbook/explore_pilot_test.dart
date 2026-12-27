@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../support/pump_loading.dart';
 
 void main() {
   setUpAll(() {
@@ -42,7 +43,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
     } else {
-      await tester.pumpAndSettle();
+      await pumpLoading(tester);
     }
     expect(tester.takeException(), isNull);
   }

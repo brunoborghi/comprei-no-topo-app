@@ -1,9 +1,12 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
 /// Placeholder block used while the first response of a surface is pending.
+/// On its own it breathes with every other placeholder on screen; inside a
+/// [CntBonePulse] it follows that scope instead.
 class CntSkeleton extends StatelessWidget {
   const CntSkeleton({
     super.key,
@@ -16,26 +19,116 @@ class CntSkeleton extends StatelessWidget {
   final double? width;
   final double radius;
 
+  static const pulsePeriod = Duration(milliseconds: 2400);
+
   /// Keep placeholders quiet on both surfaces, including the dark header.
   static Color fill(CntColors c, {double opacity = 1}) =>
       c.textSecondary.withValues(alpha: (c.highContrast ? .36 : .21) * opacity);
 
+  /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
+  static double pulse(CntColors c, double phase) =>
+      1 -
+      (c.highContrast ? .15 : .34) *
+          Curves.easeInOut.transform(1 - (phase * 2 - 1).abs());
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    return Container(
+    Widget box(double opacity) => Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: fill(c),
+        color: fill(c, opacity: opacity),
         borderRadius: BorderRadius.circular(radius),
       ),
+    );
+    final scoped = CntBonePulse.maybeOf(context);
+    if (scoped != null) return box(scoped);
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
+      return box(1);
+    }
+    return CntLoadingLoop(
+      period: pulsePeriod,
+      builder: (context, phase, _) => box(pulse(c, phase)),
     );
   }
 }
 
-/// A single flat rail at the leading edge of a page or panel. The indeterminate
-/// pulse settles, like the skeleton, to respect reduced motion on long reads.
+/// Shares one pulse with every placeholder below it. An opacity of 1 holds
+/// them still, for a parent that is paused or already fades as a whole.
+class CntBonePulse extends InheritedWidget {
+  const CntBonePulse({super.key, required this.opacity, required super.child});
+  final double opacity;
+
+  static double? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CntBonePulse>()?.opacity;
+
+  @override
+  bool updateShouldNotify(CntBonePulse oldWidget) =>
+      opacity != oldWidget.opacity;
+}
+
+/// Drives a loading cue for as long as it is mounted, so a slow response never
+/// leaves a frozen placeholder on screen. Every loop reads the same clock:
+/// cues that appear at different moments still move together.
+class CntLoadingLoop extends StatefulWidget {
+  const CntLoadingLoop({
+    super.key,
+    required this.period,
+    required this.builder,
+    this.child,
+  });
+
+  final Duration period;
+
+  /// [phase] runs from 0 to 1 once per [period].
+  final Widget Function(BuildContext context, double phase, Widget? child)
+  builder;
+  final Widget? child;
+
+  @override
+  State<CntLoadingLoop> createState() => _CntLoadingLoopState();
+}
+
+class _CntLoadingLoopState extends State<CntLoadingLoop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _loop = AnimationController(
+    vsync: this,
+    duration: widget.period,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final period = widget.period.inMicroseconds;
+    // The frame clock is the same for every loop, and steady under test. The
+    // raw stamp is zero before the first frame, where the adjusted one throws:
+    // the startup loader mounts exactly then.
+    final now =
+        SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
+    _loop
+      ..value = (now % period) / period
+      ..repeat();
+  }
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _loop,
+    child: widget.child,
+    builder: (context, child) => widget.builder(context, _loop.value, child),
+  );
+}
+
+/// A single flat rail at the leading edge of a page or panel. While the work
+/// is pending the segment keeps crossing the rail at a steady pace; it only
+/// rests when motion is reduced, paused, or a real fraction is known.
 class CntTopProgress extends StatelessWidget {
   const CntTopProgress({
     super.key,
@@ -48,11 +141,16 @@ class CntTopProgress extends StatelessWidget {
   final String label;
   final bool paused;
 
+  static const _segment = .32;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final fraction = value?.isFinite == true ? value!.clamp(0.0, 1.0) : null;
-    final reduced = paused || MediaQuery.disableAnimationsOf(context);
+    final still =
+        paused ||
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
     final pulse = fraction == null && !c.highContrast;
     final fill = BoxDecoration(
       color: pulse ? null : c.primary,
@@ -69,11 +167,12 @@ class CntTopProgress extends StatelessWidget {
             )
           : null,
     );
+    final bar = DecoratedBox(decoration: fill, child: const SizedBox.expand());
     Widget segment(double alignment) => Align(
       alignment: AlignmentDirectional(alignment, 0),
       child: FractionallySizedBox(
-        widthFactor: fraction ?? .32,
-        child: DecoratedBox(decoration: fill, child: const SizedBox.expand()),
+        widthFactor: fraction ?? _segment,
+        child: bar,
       ),
     );
     return IgnorePointer(
@@ -84,19 +183,35 @@ class CntTopProgress extends StatelessWidget {
           child: SizedBox(
             height: 3,
             width: double.infinity,
-            child: ColoredBox(
-              color: c.highContrast ? c.card : c.primarySoft,
-              child: fraction != null || reduced
-                  ? segment(fraction == null ? 0 : -1)
-                  : TweenAnimationBuilder<double>(
-                      duration: const Duration(milliseconds: 4800),
-                      tween: Tween(begin: 0, end: 4.5),
-                      builder: (_, v, _) => segment(
-                        Curves.easeInOut.transform(1 - ((v % 2) - 1).abs()) *
-                                2 -
-                            1,
+            child: ClipRect(
+              child: ColoredBox(
+                color: c.highContrast ? c.card : c.primarySoft,
+                child: fraction != null || still
+                    ? segment(fraction == null ? 0 : -1)
+                    : CntLoadingLoop(
+                        period: const Duration(milliseconds: 1500),
+                        child: bar,
+                        // Enters from one edge and leaves by the other: no
+                        // turn-around, so it never seems to stall.
+                        builder: (context, phase, child) =>
+                            FractionalTranslation(
+                              translation: Offset(
+                                (Directionality.of(context) == TextDirection.rtl
+                                        ? -1
+                                        : 1) *
+                                    (phase * (1 + _segment) - _segment),
+                                0,
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FractionallySizedBox(
+                                  widthFactor: _segment,
+                                  child: child,
+                                ),
+                              ),
+                            ),
                       ),
-                    ),
+              ),
             ),
           ),
         ),
