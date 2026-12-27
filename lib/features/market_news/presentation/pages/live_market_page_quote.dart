@@ -176,11 +176,28 @@ extension _Quote on _LiveMarketViewState {
     final source =
         clock?['source']?.toString().trim() ??
         (useLive ? liveQuote?.source : null);
-    final stamp = [
-      if (source != null && source.isNotEmpty && source != 'undefined') source,
-      if (traded != null && DateTime.tryParse(traded) != null)
-        'Negócio em ${CntFormat.dateTimeBr(traded)}',
-    ].map((part) => ' · $part').join();
+    final tradedAt = DateTime.tryParse(traded ?? '');
+    final fetchedAt = useLive ? liveQuote?.updatedAt : series?.fetchedAt;
+    final exchange = series?.exchange.trim() ?? '';
+    String amount(double value, {required bool usd}) =>
+        BrazilReference.bySymbol[state.symbol]?.format(value) ??
+        (usd
+            ? AppFormatters.usd(value)
+            : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, value));
+    // The header keeps one time. Everything else about the origin is here.
+    void openOptions() => _openChartOptions(context, state, [
+      if (source != null && source.isNotEmpty && source != 'undefined')
+        ('Fonte', source),
+      if (tradedAt != null) ('Último negócio', CntFormat.dateTimeBr(traded)),
+      if (fetchedAt != null)
+        ('Consulta', CntFormat.dateTimeBr(fetchedAt.toIso8601String())),
+      if (series != null && series.bars.isNotEmpty)
+        (
+          'Última vela',
+          '${amount(series.bars.last.close, usd: series.currency == 'USD')} · ${_barTimeLabel(series)}',
+        ),
+      ('Intervalo das velas', state.timeframe.detail),
+    ]);
     final change = useLive ? liveQuote?.changePct : series?.changePct;
     final isLoading = state.status == LiveMarketStatus.loading;
 
@@ -204,10 +221,7 @@ extension _Quote on _LiveMarketViewState {
                       state.displayTicker,
                   style: t.kpiValueSm.copyWith(fontWeight: FontWeight.w700),
                 ),
-                Text(
-                  '${[if (series != null && series.exchange.trim().isNotEmpty) series.exchange, state.timeframe.label].join(' · ')}$stamp',
-                  style: t.label,
-                ),
+                if (exchange.isNotEmpty) Text(exchange, style: t.label),
               ],
             ),
             if (isLoading && series != null && series.bars.isNotEmpty)
@@ -241,14 +255,12 @@ extension _Quote on _LiveMarketViewState {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    BrazilReference.bySymbol[state.symbol]?.format(price) ??
-                        ((useLive ? liveQuote?.currency : series?.currency) ==
-                                'USD'
-                            ? AppFormatters.usd(price)
-                            : CntLiveMarketHelpers.formatBenchmarkPrice(
-                                state.symbol,
-                                price,
-                              )),
+                    amount(
+                      price,
+                      usd:
+                          (useLive ? liveQuote?.currency : series?.currency) ==
+                          'USD',
+                    ),
                     style: t.kpiValue.copyWith(
                       fontSize: isMobile ? 24 : 28,
                       letterSpacing: -.6,
@@ -264,20 +276,14 @@ extension _Quote on _LiveMarketViewState {
                     validity,
                     key: const Key('live-quote-validity'),
                   ),
-                  Text(
-                    useLive
-                        ? "Cotação consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(liveQuote!.updatedAt.toLocal())} local"
-                        : "Série consultada em ${DateFormat('dd/MM HH:mm', 'pt_BR').format(series!.fetchedAt.toLocal())} local",
-                    style: t.label,
-                  ),
+                  if (tradedAt ?? fetchedAt case final at?)
+                    Text(
+                      '${tradedAt == null ? 'Consultado' : 'Preço'} em ${CntFormat.dateTimeBr(at.toIso8601String())}',
+                      key: const Key('live-quote-time'),
+                      style: t.label,
+                    ),
                 ],
               ),
-              if (series != null && series.bars.isNotEmpty)
-                Text(
-                  'Último fechamento do gráfico · ${BrazilReference.bySymbol[state.symbol]?.format(series.bars.last.close) ?? (series.currency == 'USD' ? AppFormatters.usd(series.bars.last.close) : CntLiveMarketHelpers.formatBenchmarkPrice(state.symbol, series.bars.last.close))}'
-                  ' · ${_barTimeLabel(series)}',
-                  style: t.micro,
-                ),
             ],
           ],
         ),
@@ -299,16 +305,12 @@ extension _Quote on _LiveMarketViewState {
                 label: const Text('Registrar'),
               );
               final more = IconButton(
-                tooltip: 'Mais opções do gráfico',
+                tooltip: 'Opções do gráfico',
                 style: CntActionStyles.of(context, CntActionKind.secondary)
                     .copyWith(
                       padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
                     ),
-                onPressed: () => _openMobileChartOptionsSheet(
-                  context,
-                  context.read<LiveMarketBloc>(),
-                  state,
-                ),
+                onPressed: openOptions,
                 icon: const Icon(LucideIcons.ellipsis),
               );
               if (box.maxWidth < MediaQuery.textScalerOf(context).scale(310)) {
@@ -343,19 +345,7 @@ extension _Quote on _LiveMarketViewState {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (_isFullscreen) ...[_cadenceSelector(), _countdown(context)],
-              TextButton.icon(
-                onPressed: isLoading
-                    ? null
-                    : () => context.read<LiveMarketBloc>().add(
-                        LiveMarketSymbolRequested(
-                          symbol: state.symbol,
-                          timeframe: state.timeframe,
-                        ),
-                      ),
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
-                label: Text(isLoading ? 'Atualizando...' : 'Atualizar'),
-              ),
+              if (_isFullscreen) _countdown(context),
               OutlinedButton.icon(
                 onPressed: () {
                   CntHaptics.light();
@@ -378,6 +368,11 @@ extension _Quote on _LiveMarketViewState {
                   size: 14,
                 ),
                 label: Text(_isFullscreen ? 'Sair' : 'Tela cheia'),
+              ),
+              IconButton(
+                tooltip: 'Opções do gráfico',
+                onPressed: openOptions,
+                icon: const Icon(LucideIcons.settings2, size: 18),
               ),
             ],
           ),

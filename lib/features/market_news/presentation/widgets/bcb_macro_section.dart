@@ -53,7 +53,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             accent: c.primary,
           ),
           _MacroRateTile(
-            label: 'CDI Anualizado',
+            label: 'CDI ao ano',
             source: macro?.rateSources['cdiPct'],
             value: rates == null
                 ? null
@@ -73,7 +73,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
             accent: c.benchmarkColor('ipca'),
           ),
           _MacroRateTile(
-            label: 'Dólar PTAX',
+            label: 'Dólar (Banco Central)',
             source: macro?.rateSources['usdBrl'],
             value: rates == null
                 ? null

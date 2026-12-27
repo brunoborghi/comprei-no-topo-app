@@ -173,7 +173,7 @@ class _ComparisonMetrics {
       ),
       _CompareMetricSpec(
         group: 'Proventos e rentabilidade',
-        label: 'Dividend Yield (12m)',
+        label: 'Rendimento em 12 meses',
         higherIsBetter: true,
         extract: (s) => s.metric(ScreenerMetric.dy),
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}%',
@@ -277,7 +277,7 @@ class _ComparisonMetrics {
         _ => false,
       };
       return fromCvm && ratios?.fiscalYear != null
-          ? 'Exercício ${ratios!.fiscalYear}'
+          ? 'Balanço de ${ratios!.fiscalYear}'
           : null;
     }
 

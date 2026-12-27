@@ -4,7 +4,13 @@ extension _Headers on _ExploreViewState {
   Widget _buildTableHeader(
     BuildContext context, {
     required List<
-      ({int flex, String label, bool alignRight, _SortColumn? sort})
+      ({
+        int flex,
+        String label,
+        bool alignRight,
+        _SortColumn? sort,
+        CntTerm? term,
+      })
     >
     columns,
     required double trailingWidth,
@@ -17,19 +23,27 @@ extension _Headers on _ExploreViewState {
             Expanded(
               flex: col.flex,
               child: col.sort == null
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        col.label,
-                        textAlign: col.alignRight
-                            ? TextAlign.right
-                            : TextAlign.left,
-                        style: style,
-                      ),
+                  ? Row(
+                      children: [
+                        if (col.term case final term?) CntTermHelpButton(term),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              col.label,
+                              textAlign: col.alignRight
+                                  ? TextAlign.right
+                                  : TextAlign.left,
+                              style: style,
+                            ),
+                          ),
+                        ),
+                      ],
                     )
                   : CntSortHeading(
                       inset: 10,
                       label: col.label,
+                      term: col.term,
                       active: _sortColumn == col.sort,
                       ascending: _sortAsc,
                       right: col.alignRight,

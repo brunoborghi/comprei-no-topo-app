@@ -33,6 +33,61 @@ Future<void> showCntTermHelp(
   ),
 );
 
+/// Explains the indicators of a list together, where a help icon on each value
+/// would repeat on every row.
+Future<void> showCntTermsHelp(
+  BuildContext context,
+  String title,
+  List<CntTerm> terms,
+) => showCntRightDrawer<void>(
+  context: context,
+  title: title,
+  closeLabel: 'Fechar explicação',
+  body: Builder(
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, term) in terms.indexed) ...[
+          if (i > 0) const SizedBox(height: 20),
+          Text(
+            term.shortLabel == term.technical
+                ? '${term.label} (${term.technical})'
+                : term.label,
+            style: context.cntText.bodySemiBold,
+          ),
+          const SizedBox(height: 4),
+          Text(term.help, style: context.cntText.body),
+        ],
+      ],
+    ),
+  ),
+);
+
+/// Help target for a table header. The label beside it keeps its own action.
+class CntTermHelpButton extends StatelessWidget {
+  const CntTermHelpButton(this.term, {super.key});
+
+  final CntTerm term;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Entenda ${term.label}',
+    child: CntPressable(
+      borderRadius: CntRadius.controls,
+      onTap: () => showCntTermHelp(context, term),
+      child: SizedBox(
+        width: 26,
+        height: 48,
+        child: Icon(
+          LucideIcons.circleQuestionMark,
+          size: 14,
+          color: context.cnt.textSecondary,
+        ),
+      ),
+    ),
+  );
+}
+
 /// The whole metric opens the help, so the target stays large without making
 /// the label row taller.
 class CntTermHelp extends StatelessWidget {

@@ -291,7 +291,7 @@ void main() {
       await tap(find.text('Ver cálculo'));
       expect(find.text('Operações comuns'), findsOneWidget);
       await tap(find.text('Recolher cálculo'));
-      await tap(find.text('Copia e Cola'));
+      await tap(find.text('Copiar textos'));
       expect(find.text('Modelos por classe'), findsOneWidget);
       expect(find.text('Copiar descrição'), findsOneWidget);
       expect(
@@ -340,14 +340,14 @@ void main() {
       expect(find.text('Units'), findsOneWidget);
       Navigator.of(tester.element(find.text('Modelos por classe'))).pop();
       await tester.pumpAndSettle();
-      await tap(find.text('Relatório PDF'));
+      await tap(find.text('Gerar resumo em PDF'));
       expect(find.text('Gerar PDF'), findsOneWidget);
       Navigator.of(tester.element(find.text('Gerar PDF'))).pop();
       await tester.pumpAndSettle();
       await tap(find.text('Ajustes fiscais'));
       await tap(find.text('Despesas'));
       expect(find.text('Estimar taxas ausentes'), findsOneWidget);
-      await tap(find.text('IRRF e DARF'));
+      await tap(find.text('Retido e pago'));
       expect(find.text('Retenções e pagamentos'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, '0,57');
       await tap(find.text('Direitos'));
@@ -357,13 +357,10 @@ void main() {
       await tap(find.text('Prejuízos'));
       await tester.enterText(find.byType(TextFormField).first, '123,45');
       await tap(find.text('Salvar e recalcular'));
-      expect(
-        find.text('Ajustes salvos e apuração atualizada.'),
-        findsOneWidget,
-      );
+      expect(find.text('Ajustes salvos e cálculo atualizado.'), findsOneWidget);
       await tap(find.text('Revisar Jan'));
       expect(find.text('Ver ano inteiro'), findsOneWidget);
-      await tap(find.text('Simular IR'));
+      await tap(find.text('Simular um mês'));
       for (final (i, value) in ['200', '100', '0', '0'].indexed) {
         await tester.enterText(find.byType(TextFormField).at(i), value);
       }
@@ -372,7 +369,7 @@ void main() {
       Navigator.of(tester.element(find.text('Calcular cenário'))).pop();
       await tester.pumpAndSettle();
       await tap(find.text('Marcar revisão').first);
-      expect(find.text('1 de 18'), findsOneWidget);
+      expect(find.text('1 de 18 registros revisados'), findsOneWidget);
       expect(find.text('TEST11'), findsNothing);
       await tap(find.byTooltip('Ver detalhes').first);
       expect(find.text('Confira notas, custos e IRRF.'), findsOneWidget);
@@ -386,8 +383,8 @@ void main() {
       await privacy.setMasked(true);
       await tester.pumpAndSettle();
       expect(find.text('Conferir dados'), findsNothing);
-      expect(find.text('Relatório PDF'), findsNothing);
-      expect(find.text('Copia e Cola'), findsNothing);
+      expect(find.text('Gerar resumo em PDF'), findsNothing);
+      expect(find.text('Copiar textos'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

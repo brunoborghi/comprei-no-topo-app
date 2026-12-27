@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -36,7 +37,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-part 'live_market_page_mobile.dart';
+part 'live_market_page_panels.dart';
 part 'live_market_page_layout.dart';
 part 'live_market_page_quote.dart';
 part 'live_market_page_toolbar.dart';
@@ -79,12 +80,12 @@ String resolveLiveMarketStartSymbol({
 /// - 5 Global Indices strip (`IBOV`, `S&P 500`, `Dólar`, `IFIX`, `BTC`) via `CntLiveMarketHelpers.formatBenchmarkPrice`
 /// - Instant live autocomplete search (zero manual "Carregar" button) + Web Overlay Guard (`disablePointerEvents`)
 /// - Exchange-only `Carteira:` quick chips (`CntLiveMarketHelpers.isExchangeTradedAsset`)
-/// - Isolated `15s | 30s` live countdown (`CntIsolatedLiveCountdown`) that NEVER rebuilds the chart
-/// - Ticker actions: `Atualizar`, `Raio-X`, `Registrar`, `Tela cheia` (with ESC support)
-/// - 8 Indicators with exact colored dots (`CntColors.tvIndicatorDotColors`)
+/// - Isolated live countdown (`CntIsolatedLiveCountdown`) that NEVER rebuilds the chart
+/// - Ticker actions: `Raio-X`, `Registrar`, `Tela cheia` (with ESC support). Source, times and
+///   refresh interval stay in `Opções do gráfico`
+/// - 8 Indicators by full name in one panel (`CntColors.tvIndicatorDotColors`)
 /// - Isolated `ValueNotifier<CandleBarEntity?>` OHLCV + timestamp + `RSI(14)` hover readout
-/// - Interactive Drawings (`Suporte / Resist.`, `Tendência`, `Limpar (N)`)
-/// - Mobile (`< 768px`) Bottom Sheets (`24px` radius) for Indicators & Drawings
+/// - Interactive Drawings (`Linha horizontal`, `Linha de tendência`, `Limpar (N)`)
 class LiveMarketPage extends StatelessWidget {
   const LiveMarketPage({super.key, this.initialSymbol});
 
@@ -191,15 +192,48 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   bool _isAutoRefreshPaused = false;
   bool _modalOverlayOpen = false;
 
-  static const List<({String key, String label})> _indicatorDefs = [
-    (key: 'volume', label: 'Vol'),
-    (key: 'ema9', label: 'EMA 9'),
-    (key: 'ema21', label: 'EMA 21'),
-    (key: 'sma50', label: 'SMA 50'),
-    (key: 'sma200', label: 'SMA 200'),
-    (key: 'bollinger', label: 'BB'),
-    (key: 'rsi', label: 'RSI'),
-    (key: 'macd', label: 'MACD'),
+  static const List<({String key, String label, String detail})>
+  _indicatorDefs = [
+    (
+      key: 'volume',
+      label: 'Volume',
+      detail: 'Quanto foi negociado em cada vela',
+    ),
+    (
+      key: 'ema9',
+      label: 'Média móvel exponencial de 9 velas (EMA 9)',
+      detail: 'Preço médio recente, com mais peso nas últimas velas',
+    ),
+    (
+      key: 'ema21',
+      label: 'Média móvel exponencial de 21 velas (EMA 21)',
+      detail: 'A mesma média, em um prazo um pouco maior',
+    ),
+    (
+      key: 'sma50',
+      label: 'Média móvel simples de 50 velas (SMA 50)',
+      detail: 'Preço médio, com o mesmo peso para cada vela',
+    ),
+    (
+      key: 'sma200',
+      label: 'Média móvel simples de 200 velas (SMA 200)',
+      detail: 'Direção do preço em um prazo longo',
+    ),
+    (
+      key: 'bollinger',
+      label: 'Bandas de Bollinger (BB)',
+      detail: 'Faixa em que o preço costuma variar em torno da média',
+    ),
+    (
+      key: 'rsi',
+      label: 'Força relativa (RSI)',
+      detail: 'De 0 a 100, compara a força das altas e das quedas recentes',
+    ),
+    (
+      key: 'macd',
+      label: 'Convergência de médias (MACD)',
+      detail: 'Diferença entre duas médias móveis do preço',
+    ),
   ];
 
   @override

@@ -6,22 +6,13 @@ class _Dashboard extends StatelessWidget {
     required this.annualSales,
     required this.month,
     required this.choose,
-    required this.sections,
-    required this.pending,
-    required this.switchTab,
-    required this.reviewed,
-    required this.total,
-    required this.actions,
     this.balance,
-    required this.hasDocuments,
   });
   final num? annualSales;
-  final List<TaxData> periods, sections;
-  final int month, pending, reviewed, total;
-  final ValueChanged<int> choose, switchTab;
-  final Widget actions;
+  final List<TaxData> periods;
+  final int month;
+  final ValueChanged<int> choose;
   final Widget? balance;
-  final bool hasDocuments;
 
   @override
   Widget build(BuildContext context) {
@@ -33,20 +24,9 @@ class _Dashboard extends StatelessWidget {
       (n, p) => (p['sales'] as int) > n ? p['sales'] as int : n,
     );
     final selectedSales = selected?['sales'] as int? ?? 0;
-    final reviewCount = pending < 0
-        ? 0
-        : _list(sections[pending]['rows']).length;
-    final matches = pending < 0
-        ? 0
-        : _list(sections.first['rows'])
-              .where((r) => r['status'] == 'matched')
-              .length;
-
     return LayoutBuilder(
       builder: (context, box) {
-        final contentWidth =
-            (box.maxWidth >= 900 ? (box.maxWidth - 16) * .6 : box.maxWidth) -
-            40;
+        final contentWidth = box.maxWidth - 40;
         final cols = contentWidth >= 490
             ? 12
             : contentWidth >= 222
@@ -129,93 +109,105 @@ class _Dashboard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Selecione um mês para conferir as vendas e a apuração. Os eventos societários identificados ficam separados.',
-                style: t.label,
-              ),
-            ],
-          ),
-        );
-        final workflow = CntCardSurface(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text('Revisão anual', style: t.sectionTitle),
-                  Text(
-                    '$reviewed de $total',
-                    style: t.bodySemiBold.copyWith(color: c.primary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _Meter(
-                ratio: total == 0 ? 0 : reviewed / total,
-                color: c.primary,
-              ),
-              const SizedBox(height: 12),
-              if (pending >= 0) ...[
-                Text(
-                  '$matches saldos sem diferença documental',
-                  style: t.bodySemiBold,
-                ),
-                if (reviewCount > 0)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => switchTab(pending),
-                      icon: Icon(
-                        LucideIcons.circleAlert,
-                        color: c.warning,
-                        size: 16,
-                      ),
-                      label: Text('Resolver pendências ($reviewCount)'),
-                    ),
-                  ),
-              ] else
-                Text(
-                  hasDocuments
-                      ? 'Confira os saldos com os informes oficiais. As marcações de revisão valem para esta consulta.'
-                      : 'Conferência de informes indisponível neste ano. Revise os registros com os documentos das instituições.',
-                  style: t.body,
-                ),
-              const SizedBox(height: 12),
-              actions,
-              const SizedBox(height: 8),
-              Text(
-                'Conferência auxiliar  ·  Sem emissão de DARF',
-                style: t.label,
-              ),
             ],
           ),
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (box.maxWidth >= 900)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(flex: 3, child: calendar),
-                    const SizedBox(width: 16),
-                    Expanded(flex: 2, child: workflow),
-                  ],
-                ),
-              )
-            else
-              calendar,
+            calendar,
             if (balance != null) ...[const SizedBox(height: 14), balance!],
-            if (box.maxWidth < 900) ...[const SizedBox(height: 14), workflow],
           ],
         );
       },
+    );
+  }
+}
+
+/// One part of the yearly review, with at most one main action.
+class _TaxStep {
+  const _TaxStep({
+    required this.title,
+    required this.text,
+    this.primary,
+    this.others = const [],
+    this.child,
+  });
+  final String title, text;
+  final Widget? primary, child;
+  final List<Widget> others;
+}
+
+class _TaxStepHeading extends StatelessWidget {
+  const _TaxStepHeading({required this.number, required this.step});
+  final int number;
+  final _TaxStep step;
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text('$number. ${step.title}', style: t.sectionTitle),
+        ),
+        const SizedBox(height: 4),
+        Text(step.text, style: t.label),
+        if (step.primary != null || step.others.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [?step.primary, ...step.others],
+          ),
+        ],
+        if (step.child != null) ...[const SizedBox(height: 14), step.child!],
+      ],
+    );
+  }
+}
+
+class _ReviewProgress extends StatelessWidget {
+  const _ReviewProgress({
+    required this.reviewed,
+    required this.total,
+    required this.matches,
+    required this.issues,
+    required this.onIssues,
+  });
+  final int reviewed, total, issues;
+
+  /// Null until the statements are checked.
+  final int? matches;
+  final VoidCallback onIssues;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cnt, t = context.cntText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('$reviewed de $total registros revisados', style: t.labelSemiBold),
+        const SizedBox(height: 6),
+        _Meter(ratio: total == 0 ? 0 : reviewed / total, color: c.primary),
+        if (matches case final count?) ...[
+          const SizedBox(height: 8),
+          Text(
+            '${CntFormat.plural(count, 'saldo confere', 'saldos conferem')} com os informes',
+            style: t.label,
+          ),
+        ],
+        if (issues > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onIssues,
+              icon: Icon(LucideIcons.circleAlert, color: c.warning, size: 16),
+              label: Text('Resolver pendências ($issues)'),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -258,7 +250,7 @@ class _MonthTile extends StatelessWidget {
     final month = _months[number - 1];
     final active = count != null;
     final info = !active
-        ? 'Fora do período'
+        ? 'Ainda sem dados'
         : count == 0
         ? 'Sem vendas registradas'
         : '$count ${count == 1 ? "venda" : "vendas"} · ${_money(period?["recordedBrl"])}';
@@ -323,7 +315,7 @@ class _Resources extends StatelessWidget {
   final String? notice;
   static const links = {
     'Manual do ReVar': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual',
-    'Apurar com o ReVar':
+    'Calcular com o ReVar':
         'https://www.gov.br/pt-br/servicos/apurar-imposto-sobre-renda-variavel',
     'Emitir DARF na Receita': 'https://www.gov.br/pt-br/servicos/emitir-darf-para-pagamento-de-tributos-federais',
     'Declaração pré-preenchida': 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/preenchimento/declaracao-pre-preenchida',

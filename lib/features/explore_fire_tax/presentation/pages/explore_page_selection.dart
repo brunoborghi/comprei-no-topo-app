@@ -55,7 +55,9 @@ class _ScreenerMobileCard extends StatelessWidget {
     required this.isCompared,
     required this.onToggleCompare,
     required this.onOpen,
+    required this.others,
   });
+  final Map<ExploreAction, VoidCallback> others;
   final Security sec;
   final bool isCompared;
   final VoidCallback? onToggleCompare;
@@ -152,31 +154,11 @@ class _ScreenerMobileCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              OutlinedButton(
-                onPressed: onToggleCompare,
-                child: Text(
-                  isCompared
-                      ? 'Remover da comparação'
-                      : onToggleCompare == null
-                      ? 'Limite de 4'
-                      : 'Comparar',
-                ),
-              ),
-              TextButton(onPressed: onOpen, child: const Text('Raio-X')),
-              IconButton(
-                tooltip: 'Registrar compra',
-                icon: const Icon(LucideIcons.plus, size: 18),
-                onPressed: () => context.read<AssetDestinations>().compose(
-                  context,
-                  initialTicker: sec.ticker,
-                  initialAssetClass: sec.assetClass,
-                ),
-              ),
-            ],
+          ExploreAssetActions(
+            ticker: sec.ticker,
+            compared: isCompared,
+            onCompare: onToggleCompare,
+            others: others,
           ),
         ],
       ),

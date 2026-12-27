@@ -12,7 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum CntTvChartStyle {
-  candlestick('candlestick', 'Candles'),
+  candlestick('candlestick', 'Velas'),
   line('line', 'Linha'),
   area('area', 'Área');
 
@@ -23,8 +23,8 @@ enum CntTvChartStyle {
 
 enum CntTvDrawTool {
   cursor('Cursor'),
-  horizontal('S/R Horizontal'),
-  trendline('Tendência (2 pts)');
+  horizontal('Linha horizontal'),
+  trendline('Linha de tendência');
 
   const CntTvDrawTool(this.label);
   final String label;

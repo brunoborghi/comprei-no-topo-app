@@ -54,11 +54,11 @@ Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 
 ## 5. Mercado e planejamento
 
-- [ ] 5.1 Reduzir o cabeçalho do Mercado a um horário e agrupar indicadores e intervalo (V14, V15).
-- [ ] 5.2 Renomear o resumo por IA e mover modelo e dados enviados para "Sobre este resumo" (L09, L15).
-- [ ] 5.3 Nomear a ação principal em Explorar, reunir as demais em menu e abrir a ajuda no cabeçalho (V17).
-- [ ] 5.4 Reescrever a independência financeira a partir da resposta e corrigir os espaços (V16, L07).
-- [ ] 5.5 Organizar o Imposto de Renda por ano e etapa, com o aviso junto do valor (V18, L08).
+- [x] 5.1 Reduzir o cabeçalho do Mercado a um horário e agrupar indicadores e intervalo (V14, V15).
+- [x] 5.2 Renomear o resumo por IA e mover modelo e dados enviados para "Sobre este resumo" (L09, L15).
+- [x] 5.3 Nomear a ação principal em Explorar, reunir as demais em menu e abrir a ajuda no cabeçalho (V17).
+- [x] 5.4 Reescrever a independência financeira a partir da resposta e corrigir os espaços (V16, L07).
+- [x] 5.5 Organizar o Imposto de Renda por ano e etapa, com o aviso junto do valor (V18, L08).
 
 ## 6. Acabamento e aceite
 

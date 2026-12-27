@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 
 import 'tax_copy.dart';
@@ -71,16 +72,24 @@ class TaxPeriodCard extends StatelessWidget {
                   header: true,
                   child: Text(
                     report == null
-                        ? 'Consultando exercício…'
-                        : "Exercício ${report['exercise']}",
+                        ? 'Consultando o imposto…'
+                        : "Imposto de ${report['year']}",
                     style: t.headerTitle,
                   ),
                 ),
+                if (report != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    "Declaração em ${report['exercise']}",
+                    style: t.bodySemiBold,
+                  ),
+                ],
                 if (report != null && report['version'] != null) ...[
                   const SizedBox(height: 4),
                   Text(
                     [
-                      if (report['asOf'] case String day) 'Até ${_date(day)}',
+                      if (report['asOf'] case String day)
+                        'Dados até ${_date(day)}',
                       if (report['calendar'] == null) report['version'],
                     ].join('  ·  '),
                     style: t.label,
@@ -96,9 +105,9 @@ class TaxPeriodCard extends StatelessWidget {
                   : 188,
               child: report == null
                   ? const CntFieldWell(
-                      label: 'Ano-calendário',
+                      label: 'Ano',
                       child: CntAreaSkeleton.custom(
-                        label: 'Carregando exercício',
+                        label: 'Carregando o ano',
                         child: SizedBox(
                           height: 48,
                           child: Center(child: CntBone(.5, 14)),
@@ -106,7 +115,7 @@ class TaxPeriodCard extends StatelessWidget {
                       ),
                     )
                   : CntSelectField<int>(
-                      label: 'Ano-calendário',
+                      label: 'Ano',
                       value: report['year'] as int,
                       options: {
                         for (final y
@@ -170,6 +179,12 @@ class _Report extends StatefulWidget {
   State<_Report> createState() => _ReportState();
 }
 
+String _yearLabel(TaxData report) =>
+    'Imposto de ${report['year']} · declaração em ${report['exercise']}';
+
+/// Section titles are keys of the API contract. Only the display changes.
+String _sectionLabel(String title) =>
+    title == 'Apuração' ? 'Cálculo do mês' : title;
 String _date(String day) => day.split('-').reversed.join('/');
 String _money(Object? value) =>
     value is num ? AppFormatters.brl(value.toDouble()) : 'A conferir';
@@ -230,9 +245,8 @@ class _ReportState extends State<_Report> {
     final bloc = context.read<TaxReportBloc>();
     showCntRightDrawer<void>(
       context: context,
-      title: 'Relatório PDF',
-      subtitle:
-          'IRPF ${report["exercise"]}  ·  Ano-calendário ${report["year"]}',
+      title: 'Resumo em PDF',
+      subtitle: _yearLabel(report),
       body: BlocBuilder<PrivacyCubit, bool>(
         bloc: context.read<PrivacyCubit>(),
         builder: (_, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
@@ -273,8 +287,7 @@ class _ReportState extends State<_Report> {
       context: context,
       title: 'Conferir informes',
       width: 540,
-      subtitle:
-          'Ano-calendário ${report["year"]}  ·  Exercício ${report["exercise"]}',
+      subtitle: _yearLabel(report),
       body: BlocBuilder<PrivacyCubit, bool>(
         bloc: privacy,
         builder: (context, hidden) => BlocBuilder<TaxReportBloc, TaxReportState>(
@@ -364,6 +377,7 @@ class _ReportState extends State<_Report> {
             refresh(year);
           },
         ),
+        if (data != null) const SizedBox(height: 20),
         if (data != null)
           _Workspace(
             key: ObjectKey(data),
@@ -479,69 +493,66 @@ class _WorkspaceState extends State<_Workspace> {
     final modern = periods.isNotEmpty;
     final bloc = context.read<TaxReportBloc>();
     final privacy = context.read<PrivacyCubit>();
-    final actions = Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (widget.onDocuments != null)
-          FilledButton.icon(
-            onPressed: widget.onDocuments,
-            icon: const Icon(LucideIcons.files, size: 16),
-            label: const Text('Conferir informes'),
-          ),
-        if (modern &&
-            (widget.report['year'] == 2025 || widget.report['year'] == 2026))
-          TextButton.icon(
-            icon: const Icon(LucideIcons.calculator, size: 16),
-            label: const Text('Simular IR'),
-            onPressed: () => showCntRightDrawer<void>(
-              context: context,
-              title: 'Simulação mensal',
-              subtitle: 'Cenário independente  ·  ${widget.report["year"]}',
-              body: BlocBuilder<PrivacyCubit, bool>(
-                bloc: privacy,
-                builder: (_, hidden) =>
-                    BlocBuilder<TaxReportBloc, TaxReportState>(
-                      bloc: bloc,
-                      builder: (_, state) =>
-                          hidden ||
-                              !mounted ||
-                              state.report?.fields != widget.report
-                          ? const Text('Consulta indisponível.')
-                          : _Scenario(
-                              year: widget.report['year'] as int,
-                              last: periods.length,
-                              initial: month == 0 ? periods.length : month,
-                              simulate: (scenario) async {
-                                final result = await bloc.simulate(
-                                  widget.basis,
-                                  scenario,
-                                );
-                                if (result.failureOrNull case final error?) {
-                                  throw FormatException(error.message);
-                                }
-                                return result.dataOrNull!;
-                              },
-                            ),
-                    ),
-              ),
+    final report = widget.report;
+    final canSimulate =
+        modern && (report['year'] == 2025 || report['year'] == 2026);
+    final reviewStep = _TaxStep(
+      title: 'Confira bens e rendimentos',
+      text: widget.onDocuments != null
+          ? 'Compare os registros da carteira com os informes das instituições.'
+          : 'Neste ano, compare os registros com os documentos das instituições.',
+      primary: widget.onDocuments == null
+          ? null
+          : FilledButton.icon(
+              onPressed: widget.onDocuments,
+              icon: const Icon(LucideIcons.files, size: 16),
+              label: const Text('Conferir informes'),
             ),
-          ),
+      others: [
         if (reconciled)
           TextButton.icon(
             onPressed: widget.onReset,
             icon: const Icon(LucideIcons.undo2, size: 16),
             label: const Text('Voltar à carteira'),
           ),
+        if (!modern && rows.isNotEmpty)
+          TextButton(
+            onPressed: () => widget.onCsv(tab, section['csv'] as String),
+            child: const Text('Baixar planilha'),
+          ),
+      ],
+      child: _ReviewProgress(
+        reviewed: reviewed.length,
+        total: total,
+        matches: reconciled
+            ? _list(sections.first['rows'])
+                  .where((r) => r['status'] == 'matched')
+                  .length
+            : null,
+        issues: reconciled ? _list(sections[pending]['rows']).length : 0,
+        onIssues: () => switchTab(pending),
+      ),
+    );
+    final summaryStep = _TaxStep(
+      title: 'Gere o resumo',
+      text: 'Leve para a declaração os valores conferidos e os textos de cada bem.',
+      primary: total == 0
+          ? null
+          : FilledButton.icon(
+              onPressed: widget.onPdf,
+              icon: const Icon(LucideIcons.fileText, size: 16),
+              label: Text(
+                widget.onPdf == null ? 'Gerando…' : 'Gerar resumo em PDF',
+              ),
+            ),
+      others: [
         TextButton.icon(
           icon: const Icon(LucideIcons.copy, size: 16),
-          label: const Text('Copia e Cola'),
+          label: const Text('Copiar textos'),
           onPressed: () => showCntRightDrawer<void>(
             context: context,
-            title: 'Copia e Cola',
-            subtitle:
-                'IRPF ${widget.report["exercise"]}  ·  Ano-calendário ${widget.report["year"]}',
+            title: 'Textos para a declaração',
+            subtitle: _yearLabel(widget.report),
             width: 520,
             body: BlocProvider<PrivacyCubit>.value(
               value: privacy,
@@ -560,84 +571,126 @@ class _WorkspaceState extends State<_Workspace> {
             ),
           ),
         ),
-        if (total > 0)
-          TextButton.icon(
-            onPressed: widget.onPdf,
-            icon: const Icon(LucideIcons.fileText, size: 16),
-            label: Text(widget.onPdf == null ? 'Gerando…' : 'Relatório PDF'),
-          ),
-        if (!modern && rows.isNotEmpty)
-          TextButton(
-            onPressed: () => widget.onCsv(tab, section['csv'] as String),
-            child: const Text('Exportar CSV'),
+      ],
+    );
+    final tabs = CntUnderlineTabs<int>(
+      wrap: true,
+      expand: false,
+      selected: tab,
+      onChanged: switchTab,
+      items: [
+        for (var i = 0; i < sections.length; i++)
+          (
+            id: i,
+            label: _sectionLabel(sections[i]['title'] as String),
+            count: masked ? null : _list(sections[i]['rows']).length,
           ),
       ],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!masked && modern) ...[
-          _Dashboard(
+    if (masked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          tabs,
+          const SizedBox(height: 12),
+          const CntNotice(
+            type: CntNoticeType.info,
+            message: 'Dados ocultos. Mostre os valores para consultar os registros e gerar arquivos.',
+          ),
+        ],
+      );
+    }
+    final steps = [
+      if (modern)
+        _TaxStep(
+          title: 'Confira os meses',
+          text: 'Escolha um mês para ver as vendas e o cálculo. Eventos como desdobramentos ficam separados.',
+          others: [
+            if (canSimulate)
+              TextButton.icon(
+                icon: const Icon(LucideIcons.calculator, size: 16),
+                label: const Text('Simular um mês'),
+                onPressed: () => showCntRightDrawer<void>(
+                  context: context,
+                  title: 'Simulação mensal',
+                  subtitle: 'Não altera a carteira · ${widget.report["year"]}',
+                  body: BlocBuilder<PrivacyCubit, bool>(
+                    bloc: privacy,
+                    builder: (_, hidden) =>
+                        BlocBuilder<TaxReportBloc, TaxReportState>(
+                          bloc: bloc,
+                          builder: (_, state) =>
+                              hidden ||
+                                  !mounted ||
+                                  state.report?.fields != widget.report
+                              ? const Text('Consulta indisponível.')
+                              : _Scenario(
+                                  year: widget.report['year'] as int,
+                                  last: periods.length,
+                                  initial: month == 0 ? periods.length : month,
+                                  simulate: (scenario) async {
+                                    final result = await bloc.simulate(
+                                      widget.basis,
+                                      scenario,
+                                    );
+                                    if (result.failureOrNull
+                                        case final error?) {
+                                      throw FormatException(error.message);
+                                    }
+                                    return result.dataOrNull!;
+                                  },
+                                ),
+                        ),
+                  ),
+                ),
+              ),
+          ],
+          child: _Dashboard(
             periods: periods,
-            hasDocuments: widget.onDocuments != null,
-            annualSales: widget.report['annualSalesBrl'] as num?,
+            annualSales: report['annualSalesBrl'] as num?,
             month: month,
             choose: chooseMonth,
-            reviewed: reviewed.length,
-            total: total,
-            sections: sections,
-            pending: pending,
-            switchTab: switchTab,
-            actions: actions,
-            balance: !reconciled && widget.report['assessment'] is TaxData
+            balance: !reconciled && report['assessment'] is TaxData
                 ? _TaxBalancePanel(
-                    report: widget.report,
+                    report: report,
                     month: month,
                     edit: adjust,
                     selectMonth: chooseMonth,
                   )
                 : null,
           ),
-          const SizedBox(height: 16),
-        ],
-        CntUnderlineTabs<int>(
-          wrap: true,
-          expand: false,
-          selected: tab,
-          onChanged: switchTab,
-          items: [
-            for (var i = 0; i < sections.length; i++)
-              (
-                id: i,
-                label: sections[i]['title'] as String,
-                count: masked ? null : _list(sections[i]['rows']).length,
-              ),
-          ],
         ),
-        const SizedBox(height: 12),
-        if (masked)
-          const CntNotice(
-            type: CntNoticeType.info,
-            message: 'Dados ocultos · Desative a privacidade para consultar os registros e exportar arquivos.',
-          )
-        else ...[
-          if (!modern) actions,
-          _Ledger(
-            key: ValueKey((tab, month)),
-            rows: rows,
-            section: section,
-            month: month,
-            reviewed: reviewed,
-            onReview: (row) => setState(() {
-              if (!reviewed.add(row)) reviewed.remove(row);
-            }),
-            clearMonth: () => chooseMonth(0),
-            modern: modern,
-            export: () => widget.onCsv(tab, section['csv'] as String),
-          ),
-          const SizedBox(height: 16),
-          _Resources(notice: modern ? widget.report['notice'] as String : null),
+      reviewStep,
+      summaryStep,
+    ];
+    final ledger = [
+      const SizedBox(height: 16),
+      tabs,
+      const SizedBox(height: 12),
+      _Ledger(
+        key: ValueKey((tab, month)),
+        rows: rows,
+        section: section,
+        month: month,
+        reviewed: reviewed,
+        onReview: (row) => setState(() {
+          if (!reviewed.add(row)) reviewed.remove(row);
+        }),
+        clearMonth: () => chooseMonth(0),
+        modern: modern,
+        export: () => widget.onCsv(tab, section['csv'] as String),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, step) in steps.indexed) ...[
+          if (i > 0) Divider(height: 48, color: context.cnt.borderSubtle),
+          _TaxStepHeading(number: i + 1, step: step),
+          if (step == reviewStep) ...ledger,
         ],
+        const SizedBox(height: 16),
+        _Resources(notice: modern ? report['notice'] as String : null),
       ],
     );
   }

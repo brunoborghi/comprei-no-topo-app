@@ -17,6 +17,8 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import '../widgets/explore_filters.dart';
 
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/explore_screener.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -55,7 +57,7 @@ enum _SortColumn { ticker, price, pvp, dy }
 
 /// Explorar Mercado (`explorar`) aligned 1:1 with `ExplorarView.tsx` (Onda 4):
 /// - Full-width left-aligned Screener & FIIs tables with explicit clickable sort headers
-/// - Full-width Comparador table + comparative DY/ROE bar chart
+/// - Full-width Comparador table + comparative yield/ROE bar chart
 /// - Clean Alertas form with fixed labels and zero field truncation
 class ExplorePage extends StatelessWidget {
   const ExplorePage({super.key, this.initialTab, this.initialTicker});

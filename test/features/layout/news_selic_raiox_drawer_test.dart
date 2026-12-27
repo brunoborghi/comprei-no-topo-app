@@ -150,7 +150,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
 
     final headline = tester.getTopLeft(find.text('Ibovespa fecha em alta'));
-    final briefing = tester.getTopLeft(find.text('Resumo do dia com IA'));
+    final briefing = tester.getTopLeft(find.text('Resumo do dia'));
     expect(headline.dy, lessThan(briefing.dy));
     expect(find.text('Gerar resumo'), findsOneWidget);
   });

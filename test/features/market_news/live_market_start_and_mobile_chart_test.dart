@@ -610,7 +610,7 @@ void main() {
     expect(chart.bottom, lessThanOrEqualTo(844));
     expect(chart.height, greaterThan(200));
 
-    final style = tester.getRect(find.text('Candles'));
+    final style = tester.getRect(find.text('Velas'));
     final indicators = tester.getRect(find.textContaining('Indicadores ('));
     expect(indicators.top, greaterThan(style.bottom));
     final search = tester.getRect(find.byType(TextField));
@@ -625,4 +625,57 @@ void main() {
     await tester.pump();
     expect(refresh, findsOneWidget);
   });
+
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('cabeçalho tem um horário e as opções guardam o resto $width', (
+      tester,
+    ) async {
+      final now = time_source.clock.now().toUtc().toIso8601String();
+      await registerMarket(
+        clock: {
+          'session': 'REGULAR',
+          'operational': true,
+          'source': 'brapi',
+          'tradedAt': now,
+          'collectedAt': now,
+        },
+      );
+      final market = await pumpMarket(
+        tester,
+        assets: [listed(ticker: 'VALE3', weightPct: 100)],
+        size: Size(width, 900),
+      );
+      expect(find.byKey(const Key('live-quote-time')), findsOneWidget);
+      expect(find.textContaining('brapi'), findsNothing);
+      expect(find.textContaining('consultada em'), findsNothing);
+      expect(find.text('15s'), findsNothing);
+      expect(find.text('EMA 9'), findsNothing);
+      await tester.tap(find.byTooltip('Opções do gráfico'));
+      await tester.pumpAndSettle();
+      expect(find.text('Atualizar o preço a cada'), findsOneWidget);
+      expect(find.text('Sobre esta cotação'), findsOneWidget);
+      expect(find.text('brapi'), findsOneWidget);
+      await tester.tap(find.text('30 segundos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Fechar painel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Atualiza a cada 30 s'), findsOneWidget);
+
+      final series = market.state.series;
+      final indicators = find.textContaining('Indicadores (');
+      await tester.ensureVisible(indicators);
+      await tester.pumpAndSettle();
+      await tester.tap(indicators);
+      await tester.pumpAndSettle();
+      final rsi = find.text('Força relativa (RSI)');
+      await tester.ensureVisible(rsi);
+      final before = market.state.indicators.rsi;
+      await tester.tap(rsi);
+      await tester.pumpAndSettle();
+      expect(market.state.indicators.rsi, !before);
+      expect(market.state.status, LiveMarketStatus.ready);
+      expect(market.state.series, same(series));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

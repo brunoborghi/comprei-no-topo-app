@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/domain/entities/ai_import_entities.dart';
 
 import 'ai_report_loading.dart';
 
@@ -12,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 
-/// Resumo do dia com IA card embedded in `Notícias e Focus`.
+/// Resumo do dia card embedded in `Notícias e Focus`.
 class AiMarketBriefingCard extends StatelessWidget {
   const AiMarketBriefingCard({
     super.key,
@@ -103,7 +106,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
 
         return CntSectionCard(
           embedded: true,
-          title: 'Resumo do dia com IA',
+          title: 'Resumo do dia',
           action: OutlinedButton.icon(
             onPressed: isLoading
                 ? null
@@ -136,60 +139,104 @@ class _AiMarketBriefingBody extends StatelessWidget {
                 ),
               ] else if (briefing == null)
                 Text(
-                  'Ao gerar o resumo, a IA recebe até 12 códigos de ativos, a alocação por classe, manchetes e projeções Focus.',
+                  'Uma IA resume as manchetes do dia e o que elas podem mudar na sua carteira. $_sentToAi',
                   style: Theme.of(context).textTheme.bodySmall,
                 )
-              else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        briefing.headline,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Text(
-                      briefing.sentiment,
-                      style: AppTypography.mono(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: semantic.info,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(briefing.summary),
-                if (briefing.portfolioImpact.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Impacto na carteira: ${briefing.portfolioImpact}',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: semantic.textPrimary),
-                  ),
-                ],
-                if (briefing.watchToday.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  for (final item in briefing.watchToday)
-                    Text(
-                      '• $item',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
-                const SizedBox(height: 10),
-                Text(
-                  'Modelo: ${briefing.model}${briefing.usedFallback ? ' (fallback)' : ''}${briefing.cached ? ' • cache' : ''}',
-                  style: AppTypography.mono(
-                    fontSize: 12,
-                    color: semantic.textSecondary,
-                  ),
-                ),
-              ],
+              else
+                AiBriefingContent(briefing),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+const _sentToAi =
+    'Ela recebe até 12 códigos de ativos, o peso de cada classe, as manchetes e '
+    'as projeções do Boletim Focus. Quantidades e valores em reais não são enviados.';
+
+/// The finished summary. Model and data sent open in "Sobre este resumo".
+class AiBriefingContent extends StatelessWidget {
+  const AiBriefingContent(this.briefing, {super.key});
+
+  final AiMarketBriefingEntity briefing;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    Widget section(String title, List<String> lines) => Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(title, style: t.labelSemiBold),
+          for (final line in lines) Text(line, style: t.body),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(briefing.headline, style: t.bodySemiBold),
+        if (briefing.sentiment.trim().isNotEmpty)
+          Text('Tom do dia: ${briefing.sentiment}', style: t.label),
+        const SizedBox(height: 6),
+        Text(briefing.summary, style: t.body),
+        if (briefing.portfolioImpact.isNotEmpty)
+          section('Impacto na carteira', [briefing.portfolioImpact]),
+        if (briefing.watchToday.isNotEmpty)
+          section('O que acompanhar', [
+            for (final item in briefing.watchToday) '• $item',
+          ]),
+        if (briefing.macroHighlights.isNotEmpty)
+          section('Na economia', [
+            for (final item in briefing.macroHighlights) '• $item',
+          ]),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          icon: const Icon(LucideIcons.info, size: 16),
+          label: const Text('Sobre este resumo'),
+          onPressed: () => showCntRightDrawer<void>(
+            context: context,
+            title: 'Sobre este resumo',
+            body: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (name, value) in [
+                    (
+                      'Gerado em',
+                      CntFormat.dateTimeBr(
+                        briefing.generatedAt.toIso8601String(),
+                      ),
+                    ),
+                    ('Modelo de IA', briefing.model),
+                    if (briefing.usedFallback)
+                      (
+                        'Modelo alternativo',
+                        'O principal não respondeu a tempo.',
+                      ),
+                    if (briefing.cached)
+                      ('Reaproveitado', 'É a resposta de um pedido recente.'),
+                    ('Dados enviados', _sentToAi),
+                  ]) ...[
+                    Text(name, style: context.cntText.label),
+                    const SizedBox(height: 2),
+                    Text(value, style: context.cntText.body),
+                    const SizedBox(height: 14),
+                  ],
+                  Text(
+                    'A IA pode errar. Confira as manchetes antes de decidir.',
+                    style: context.cntText.label,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

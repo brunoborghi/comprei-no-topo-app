@@ -1,5 +1,8 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -16,12 +19,15 @@ typedef Security = ScreenerSecurityEntity;
 enum MarketColumn {
   ticker('Ativo', null),
   price('Preço', ScreenerMetric.price),
-  pl('P/L', ScreenerMetric.pl),
-  pvp('P/VP', ScreenerMetric.pvp),
-  dy('DY 12M', ScreenerMetric.dy),
-  roe('ROE', ScreenerMetric.roe);
+  pl('P/L', ScreenerMetric.pl, CntTerm.precoLucro),
+  pvp('P/VP', ScreenerMetric.pvp, CntTerm.precoPatrimonio),
+  dy('Rend. 12m', ScreenerMetric.dy, CntTerm.rendimento12m),
+  roe('ROE', ScreenerMetric.roe, CntTerm.retornoPatrimonio);
 
-  const MarketColumn(this.label, this.metric);
+  const MarketColumn(this.label, this.metric, [this.term]);
+
+  /// Explains the short name used in the table.
+  final CntTerm? term;
   final String label;
   final ScreenerMetric? metric;
 
@@ -52,6 +58,67 @@ enum MarketColumn {
       _ => CntMarketUnit.percent,
     },
     decimals: this == pvp ? 2 : 1,
+  );
+}
+
+enum ExploreAction {
+  details('Abrir Raio-X', LucideIcons.scanSearch),
+  chart('Ver gráfico', LucideIcons.chartCandlestick),
+  alert('Criar alerta', LucideIcons.bell),
+  record('Registrar compra', LucideIcons.plus);
+
+  const ExploreAction(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
+/// One named action per asset. The others stay in a menu, also by name.
+class ExploreAssetActions extends StatelessWidget {
+  const ExploreAssetActions({
+    super.key,
+    required this.ticker,
+    required this.compared,
+    required this.onCompare,
+    required this.others,
+    this.alignment = WrapAlignment.end,
+  });
+
+  final String ticker;
+  final bool compared;
+
+  /// Null when the comparison is full.
+  final VoidCallback? onCompare;
+  final Map<ExploreAction, VoidCallback> others;
+  final WrapAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: alignment,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 4,
+    children: [
+      Semantics(
+        selected: compared,
+        child: Tooltip(
+          message: onCompare == null ? 'A comparação aceita até 4 ativos' : '',
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              backgroundColor: compared ? context.cnt.primarySoft : null,
+              foregroundColor: compared ? context.cnt.primary : null,
+            ),
+            onPressed: onCompare,
+            child: Text(compared ? 'Remover' : 'Comparar'),
+          ),
+        ),
+      ),
+      CntActionMenu<ExploreAction>(
+        label: 'Mais ações de $ticker',
+        actions: {for (final a in others.keys) a: a.label},
+        icons: {for (final a in others.keys) a: a.icon},
+        onSelected: (action) => others[action]!(),
+      ),
+    ],
   );
 }
 
@@ -108,6 +175,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
   Widget heading(MarketColumn col) => CntSortHeading(
     inset: 10,
     label: col.label,
+    term: col.term,
     active: col == sort,
     ascending: asc,
     right: col != MarketColumn.ticker,
@@ -120,8 +188,8 @@ class _ExploreScreenerState extends State<ExploreScreener> {
           flex: col == MarketColumn.ticker
               ? 5
               : col == MarketColumn.price
-              ? 3
-              : 2,
+              ? 4
+              : 3,
           child: waiting
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -155,7 +223,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
         ),
       const SizedBox(width: 12),
       SizedBox(
-        width: 264,
+        width: 188,
         child: waiting
             ? const CntBone(.85, 32)
             : asset == null
@@ -164,7 +232,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                 textAlign: TextAlign.center,
                 style: CntTableHeader.style(context),
               )
-            : actions(asset, table: true),
+            : actions(asset, center: true),
       ),
     ],
   );
@@ -226,45 +294,22 @@ class _ExploreScreenerState extends State<ExploreScreener> {
     );
   }
 
-  Widget actions(Security asset, {bool table = false}) {
-    final selected = widget.compared.contains(asset.ticker);
-    Widget action(
-      String name,
-      IconData icon,
-      ValueChanged<Security> callback,
-    ) => IconButton(
-      style: icon == LucideIcons.plus
-          ? CntActionStyles.of(context, CntActionKind.shortcut)
-          : null,
-      constraints: const BoxConstraints.tightFor(height: 44, width: 44),
-      tooltip: name,
-      icon: Icon(icon, size: 18),
-      onPressed: () => callback(asset),
-    );
-    return Wrap(
-      alignment: table ? WrapAlignment.center : WrapAlignment.end,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Semantics(
-          selected: selected,
-          child: TextButton(
-            style: TextButton.styleFrom(
-              textStyle: context.cntText.labelSemiBold,
-              maximumSize: table ? const Size(132, double.infinity) : null,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              backgroundColor: selected ? context.cnt.primarySoft : null,
-              foregroundColor: selected ? context.cnt.primary : null,
-            ),
-            onPressed: !selected && widget.compared.length >= 4
-                ? null
-                : () => widget.onCompare(asset),
-            child: Text(selected ? 'Remover' : 'Comparar'),
-          ),
-        ),
-        action('Ver gráfico', LucideIcons.chartCandlestick, widget.onChart),
-        action('Criar alerta', LucideIcons.bell, widget.onAlert),
-        action('Registrar compra', LucideIcons.plus, widget.onRecord),
-      ],
+  Widget actions(Security asset, {bool center = false}) {
+    final compared = widget.compared.contains(asset.ticker);
+    return ExploreAssetActions(
+      ticker: asset.ticker,
+      compared: compared,
+      alignment: center ? WrapAlignment.center : WrapAlignment.end,
+      onCompare: !compared && widget.compared.length >= 4
+          ? null
+          : () => widget.onCompare(asset),
+      others: {
+        if (widget.onDetail case final open?)
+          ExploreAction.details: () => open(asset),
+        ExploreAction.chart: () => widget.onChart(asset),
+        ExploreAction.alert: () => widget.onAlert(asset),
+        ExploreAction.record: () => widget.onRecord(asset),
+      },
     );
   }
 
@@ -355,6 +400,18 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                             onPressed: () => order(sort),
                             icon: Icon(
                               asc ? LucideIcons.arrowUp : LucideIcons.arrowDown,
+                              size: 18,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Entenda os indicadores',
+                            onPressed: () =>
+                                showCntTermsHelp(context, 'Indicadores', [
+                                  for (final col in MarketColumn.values)
+                                    ?col.term,
+                                ]),
+                            icon: const Icon(
+                              LucideIcons.circleQuestionMark,
                               size: 18,
                             ),
                           ),
@@ -451,7 +508,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
                       ),
                     const SizedBox(height: 8),
                     Text(
-                      'N/D = indicador indisponível. A ordenação usa os dados carregados.',
+                      'N/D: indicador indisponível. A ordenação considera só os ativos já carregados.',
                       style: context.cntText.micro,
                     ),
                   ],

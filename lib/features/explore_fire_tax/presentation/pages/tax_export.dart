@@ -22,10 +22,10 @@ class _ExportGuide extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Guia de preenchimento', style: t.sectionTitle),
+        Text('O que vai no resumo', style: t.sectionTitle),
         const SizedBox(height: 8),
         Text(
-          'O Comprei no Topo calcula os resultados a partir do extrato e dos ajustes fiscais da carteira. O PDF inclui Copia e Cola, fichas do ano, memória dos cálculos e documentos para revisão.',
+          'Valores do ano por ficha da declaração, textos para copiar, cálculo de cada mês e o que falta conferir. Tudo vem do extrato e dos ajustes fiscais da carteira.',
           style: t.body,
         ),
         const Divider(height: 26),
@@ -34,10 +34,9 @@ class _ExportGuide extends StatelessWidget {
             'Bens e direitos',
             '${holdings.length} ativos com histórico em bolsa',
           ),
-          ('Apuração', '${periods.length} meses'),
+          ('Meses calculados', '${periods.length}'),
           if (months.isNotEmpty) ('Meses com alertas', names),
-          if (pending.isNotEmpty)
-            ('Fechamento pendente', '${pending.length} meses'),
+          if (pending.isNotEmpty) ('Meses sem fechamento', '${pending.length}'),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -56,14 +55,14 @@ class _ExportGuide extends StatelessWidget {
           ),
         if (periods.isEmpty)
           Text(
-            'Este ano tem apenas conferência de registros. A apuração está disponível em 2025 e 2026.',
+            'Este ano tem apenas a conferência de registros. O cálculo do imposto está disponível em 2025 e 2026.',
             style: t.label,
           ),
         const Divider(height: 26),
         Text('Antes de declarar', style: t.bodySemiBold),
         const SizedBox(height: 6),
         Text(
-          'Confira os CNPJs e rendimentos nos informes das instituições. Use as notas para validar taxas e IRRF. O arquivo contém dados financeiros e fica sem senha.',
+          'Confira os CNPJs e rendimentos nos informes das instituições. Use as notas para validar taxas e imposto retido. O arquivo tem dados financeiros e não tem senha.',
           style: t.label,
         ),
         const SizedBox(height: 8),

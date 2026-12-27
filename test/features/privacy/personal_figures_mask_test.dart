@@ -263,7 +263,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('R\$ •••'), findsWidgets);
-    expect(find.textContaining('Progresso FIRE •••%'), findsOneWidget);
+    expect(find.textContaining('Você já tem •••%'), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
     expect(find.bySemanticsLabel('Prazo protegido'), findsWidgets);
     expect(find.textContaining('Projeção protegida'), findsOneWidget);

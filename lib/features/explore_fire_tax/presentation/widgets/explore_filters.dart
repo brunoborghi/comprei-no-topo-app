@@ -41,7 +41,7 @@ class ExploreFilters extends StatelessWidget {
     final tags = <String, ExploreState>{
       if (a.selectedClass != null)
         a.selectedClass!.label: a.copyWith(clearClass: true),
-      if (a.minDy > 0) 'DY ≥ ${pct(a.minDy)}': a.copyWith(minDy: 0),
+      if (a.minDy > 0) 'Rendimento ≥ ${pct(a.minDy)}': a.copyWith(minDy: 0),
       if (a.maxPvp < 50)
         'P/VP ≤ ${CntFormat.multiple(a.maxPvp, decimals: 1)}': a.copyWith(
           maxPvp: 50,
@@ -76,7 +76,7 @@ class ExploreFilters extends StatelessWidget {
     final t = context.cntText;
     final metrics = <Widget>[
       _ExploreMetricSlider(
-        label: 'DY mínimo',
+        label: 'Rendimento mínimo em 12 meses',
         displayValue: CntFormat.percent(
           state.minDy,
           decimals: 1,
