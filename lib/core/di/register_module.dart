@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/domain/services/import_preset_detector.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -106,6 +109,11 @@ abstract class RegisterModule {
   @lazySingleton
   DividendsAnalyticsService provideDividendsAnalyticsService() =>
       const DividendsAnalyticsService();
+
+  @lazySingleton
+  LoadSecurityProfile provideLoadSecurityProfile(
+    MarketQuotesRepository repository,
+  ) => LoadSecurityProfile(repository);
 
   @lazySingleton
   ComputeValuationUseCase provideComputeValuationUseCase(

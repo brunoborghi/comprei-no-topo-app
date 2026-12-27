@@ -59,6 +59,8 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/accrue_yield
     as _i473;
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart'
     as _i300;
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart'
+    as _i1051;
 import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart'
     as _i120;
 import 'package:comprei_no_topo_app/features/auth/data/datasources/auth_local_datasource.dart'
@@ -362,6 +364,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i227.PortfolioRepositoryImpl(
         gh<_i312.PortfolioLocalDataSource>(),
         gh<_i941.PortfolioApiDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i1051.LoadSecurityProfile>(
+      () => registerModule.provideLoadSecurityProfile(
+        gh<_i18.MarketQuotesRepository>(),
       ),
     );
     gh.factory<_i120.CvmFinancialsBloc>(

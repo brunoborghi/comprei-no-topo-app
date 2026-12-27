@@ -19,7 +19,10 @@ import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valu
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
-import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+
+import '../../domain/usecases/load_security_profile.dart';
+import '../bloc/security_profile_bloc.dart';
+
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -60,82 +63,53 @@ class SecurityRaioXPane extends StatefulWidget {
 
 class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   _RaioXTab _subTab = _RaioXTab.valuation;
-  int _desiredDyPct = 6;
-  DynamicAssetProfileEntity? _marketProfile;
-  bool _pending = false, _failed = false;
-  int _generation = 0;
+  late final SecurityProfileBloc _bloc;
+  bool get _pending => _bloc.state.loading;
+  bool get _failed => _bloc.state.failure != null;
+  int get _desiredDyPct => _bloc.state.desiredDyPct;
+  DynamicAssetProfileEntity? get _marketProfile => _bloc.state.profile;
 
   @override
   void initState() {
     super.initState();
-    _loadMarketProfile();
+    // Isolated previews have no network binding.
+    _bloc = SecurityProfileBloc(
+      widget.asset,
+      getIt.isRegistered<ComputeValuationUseCase>()
+          ? getIt<ComputeValuationUseCase>()
+          : const ComputeValuationUseCase(SecurityValuationService()),
+      getIt.isRegistered<LoadSecurityProfile>()
+          ? getIt<LoadSecurityProfile>()
+          : null,
+    );
   }
 
   @override
   void didUpdateWidget(covariant SecurityRaioXPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset.ticker != widget.asset.ticker) {
-      _marketProfile = null;
-      _loadMarketProfile();
+      _bloc.add(ProfileRequested(widget.asset));
+    } else if (oldWidget.asset != widget.asset) {
+      _bloc.add(PositionUpdated(widget.asset));
     }
-  }
-
-  Future<void> _loadMarketProfile() async {
-    if (!getIt.isRegistered<MarketQuotesRepository>()) return;
-    final ticker = widget.asset.ticker;
-    final generation = ++_generation;
-    _pending = true;
-    _failed = false;
-    final result = await getIt<MarketQuotesRepository>().fetchAssetProfile(
-      ticker,
-    );
-    if (!mounted || generation != _generation) return;
-    setState(() {
-      _pending = false;
-      _failed = result.dataOrNull == null;
-      _marketProfile = result.dataOrNull;
-    });
-  }
-
-  double? get _resolvedPrice {
-    if (!widget.asset.lacksValuation && widget.asset.currentPrice > 0) {
-      return widget.asset.currentPrice;
-    }
-    final profilePrice = _marketProfile?.price;
-    if (profilePrice != null && profilePrice > 0) return profilePrice;
-    return null;
-  }
-
-  double? get _resolvedDy {
-    final assetDy = widget.asset.dy12m;
-    if (assetDy != null && assetDy > 0) return assetDy;
-    final profileDy =
-        _marketProfile?.dy12m ?? _marketProfile?.fundamentals.dividendYieldPct;
-    if (profileDy != null && profileDy > 0) return profileDy;
-    return null;
-  }
-
-  double? get _resolvedLpa {
-    final lpa = _marketProfile?.fundamentals.lpa;
-    if (lpa != null && lpa > 0) return lpa;
-    return null;
-  }
-
-  double? get _resolvedVpa {
-    final vpa = _marketProfile?.fundamentals.vpa;
-    if (vpa != null && vpa > 0) return vpa;
-    return null;
-  }
-
-  double? get _resolvedAvgDps5y {
-    final series = _marketProfile?.annualDps5y ?? const <double>[];
-    final positive = series.where((value) => value > 0).toList();
-    if (positive.isEmpty) return null;
-    return positive.reduce((a, b) => a + b) / positive.length;
   }
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _bloc.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<SecurityProfileBloc, SecurityProfileState>(
+        bloc: _bloc,
+        builder: (context, state) => state.asset.ticker == widget.asset.ticker
+            ? _buildPane(context, state.assessment)
+            : const SizedBox.shrink(),
+      );
+
+  Widget _buildPane(BuildContext context, SecurityAssessment analysis) {
     final c = context.cnt;
     final asset = widget.asset;
     final profile = asset.effectiveDisplayProfile;
@@ -143,33 +117,22 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
         CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
     final isFii = profile.isFii;
 
-    final price = _resolvedPrice;
-    final dy = _resolvedDy;
-    final lpa = _resolvedLpa;
-    final vpa = _resolvedVpa;
-    final avgDps5y = _resolvedAvgDps5y;
-
-    final valuation = profile.hasValuation && price != null
-        ? getIt<ComputeValuationUseCase>()(
-            currentPrice: price,
-            lpa: lpa,
-            vpa: vpa,
-            avgDps5y: avgDps5y,
-            desiredDyPct: _desiredDyPct.toDouble(),
-          )
-        : null;
-
+    final price = analysis.price,
+        dy = analysis.dy,
+        lpa = analysis.lpa,
+        vpa = analysis.vpa,
+        avgDps5y = analysis.avgDps5y;
+    final valuation = analysis.valuation;
     final privatePosition =
         !widget.marketOnly && context.watch<PrivacyCubit>().state;
+    final checks = analysis.checklist;
     final checklist =
         !privatePosition &&
             !widget.marketOnly &&
-            profile.hasScore &&
+            checks != null &&
             valuation != null &&
-            valuation.bazinMarginPct != null &&
-            valuation.grahamMarginPct != null &&
             dy != null
-        ? _buildChecklist(asset, valuation, dy)
+        ? _buildChecklist(asset, valuation, dy, checks)
         : null;
     final scoreColor = checklist == null
         ? c.textSecondary
@@ -500,10 +463,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                   children: [
                     const Text('Não foi possível atualizar o perfil.'),
                     TextButton(
-                      onPressed: () {
-                        _loadMarketProfile();
-                        setState(() {});
-                      },
+                      onPressed: () =>
+                          _bloc.add(ProfileRequested(widget.asset)),
                       child: const Text('Tentar novamente'),
                     ),
                   ],
@@ -1385,7 +1346,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
                       CntPressable(
                         borderRadius: BorderRadius.circular(6),
                         haptic: CntHapticLevel.selection,
-                        onTap: () => setState(() => _desiredDyPct = dy),
+                        onTap: () => _bloc.add(DesiredYieldChanged(dy)),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 7,
@@ -1470,8 +1431,8 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 2),
           Text(
-            isFii && vpa != null && price != null
-                ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(price / vpa, decimals: 2)}'
+            isFii && vpa != null && _bloc.state.assessment.pvp != null
+                ? 'VP/cota ${AppFormatters.brl(vpa)} · P/VP ${CntFormat.decimal(_bloc.state.assessment.pvp!, decimals: 2)}'
                 : '√(22,5 × LPA × VPA)',
             style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
@@ -1655,7 +1616,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   }) {
     final c = context.cnt;
     final fundamentals = _marketProfile?.fundamentals;
-    final dy = _resolvedDy;
+    final dy = _bloc.state.assessment.dy;
 
     String multipleOrDash(double? value, {int decimals = 2}) {
       if (value == null || !value.isFinite) return '—';
@@ -1919,41 +1880,41 @@ _ChecklistResult _buildChecklist(
   PortfolioAssetEntity asset,
   SecurityValuationResult valuation,
   double dy,
+  SecurityChecklist checks,
 ) {
   final items = <_ChecklistItem>[
     _ChecklistItem(
       label: 'Dividend Yield 12m >= 5%',
       metric: CntFormat.percent(dy, decimals: 1),
-      passed: dy >= 5.0,
+      passed: checks.yieldOk,
     ),
     _ChecklistItem(
       label: 'Margem de segurança Bazin positiva',
       metric: valuation.bazinMarginPct != null
           ? AppFormatters.percent(valuation.bazinMarginPct!)
           : '—',
-      passed: (valuation.bazinMarginPct ?? 0) > 0,
+      passed: checks.bazinOk,
     ),
     _ChecklistItem(
       label: 'Preço abaixo do valor intrínseco Graham',
       metric: valuation.grahamMarginPct != null
           ? AppFormatters.percent(valuation.grahamMarginPct!)
           : '—',
-      passed: (valuation.grahamMarginPct ?? 0) > 0,
+      passed: checks.grahamOk,
     ),
     _ChecklistItem(
       label: 'Rentabilidade acumulada positiva',
       metric: AppFormatters.percent(asset.profitPct),
-      passed: asset.profitPct >= 0,
+      passed: checks.profitOk,
     ),
     _ChecklistItem(
       label: 'Concentração controlada (peso <= 15%)',
       metric: CntFormat.percent(asset.weightPct, decimals: 1),
-      passed: asset.weightPct <= 15.0,
+      passed: checks.concentrationOk,
     ),
   ];
 
-  final passed = items.where((i) => i.passed).length;
-  final score = ((passed / items.length) * 100).round().clamp(45, 96);
+  final passed = checks.passed, score = checks.score;
   final label = score >= 82
       ? 'Sólido'
       : score >= 62

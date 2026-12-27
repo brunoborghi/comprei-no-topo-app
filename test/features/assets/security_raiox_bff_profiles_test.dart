@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
@@ -364,10 +366,8 @@ void main() {
       final pending = Completer<Result<DynamicAssetProfileEntity>>();
       when(() => market.fetchAssetProfile('BBAS3'))
           .thenAnswer((_) => pending.future);
-      if (getIt.isRegistered<MarketQuotesRepository>()) {
-        getIt.unregister<MarketQuotesRepository>();
-      }
-      getIt.registerSingleton<MarketQuotesRepository>(market);
+      getIt.registerSingleton<LoadSecurityProfile>(LoadSecurityProfile(market));
+      addTearDown(() => getIt.unregister<LoadSecurityProfile>());
 
       final cvm = _MockCvmFinancialsBloc();
       when(
@@ -382,9 +382,6 @@ void main() {
       getIt.registerFactory<CvmFinancialsBloc>(() => cvm);
 
       addTearDown(() {
-        if (getIt.isRegistered<MarketQuotesRepository>()) {
-          getIt.unregister<MarketQuotesRepository>();
-        }
         if (getIt.isRegistered<CvmFinancialsBloc>()) {
           getIt.unregister<CvmFinancialsBloc>();
         }

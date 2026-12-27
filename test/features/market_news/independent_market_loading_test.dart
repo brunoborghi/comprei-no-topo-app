@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/di/injection.config.dart';
@@ -44,6 +46,7 @@ void main() {
     expect(services.isRegistered<MarketIntelligenceRepository>(), isTrue);
     // Resolve the real graph with a local transport. No Firebase credentials are needed.
     services.pushNewScope(init: (scope) => scope.registerSingleton<Dio>(dio));
+    expect(services<LoadSecurityProfile>(), isA<LoadSecurityProfile>());
     final cubit = services<MarketIntelligenceCubit>();
     addTearDown(cubit.close);
     await cubit.loadAll();

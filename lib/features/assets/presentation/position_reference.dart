@@ -1,8 +1,6 @@
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 
 extension PositionReference on PortfolioAssetEntity {
-  bool get lacksValuation => pricing != null && pricing!['valueBrl'] == null;
-
   bool get showPricingContext =>
       hasPricingGap ||
       pricing?['asOf'] != null ||

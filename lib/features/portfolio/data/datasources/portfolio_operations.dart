@@ -5,6 +5,11 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A later read must never rebase a previously reviewed transaction.
+final class StaleOrderRevision implements Exception {
+  const StaleOrderRevision();
+}
+
 /// One outstanding financial write per account. Never store the request body.
 final class PortfolioOperations {
   PortfolioOperations(this._dio);
@@ -65,8 +70,12 @@ final class PortfolioOperations {
     String action,
     Future<Response<Map<String, dynamic>>> Function(Options) send, {
     String? subject,
+    int? expectedRevision,
   }) async {
     final base = _revisions[owner];
+    if (expectedRevision != null && base != expectedRevision) {
+      throw const StaleOrderRevision();
+    }
     if (base == null || _awaitingRead.containsKey(owner)) {
       throw StateError('Atualize a carteira antes de gravar.');
     }

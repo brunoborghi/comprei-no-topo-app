@@ -100,6 +100,7 @@ final class PortfolioAssetEntity extends Equatable {
   final double? profitabilityPct;
   final double? totalDividendsBrl;
   final Map<String, dynamic>? pricing;
+  bool get lacksValuation => pricing != null && pricing!['valueBrl'] == null;
   final String? profitabilityMethod;
   final DateTime createdAt;
   final DateTime updatedAt;

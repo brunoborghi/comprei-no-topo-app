@@ -20,6 +20,7 @@ abstract interface class PortfolioRepository {
     required PortfolioTransactionEntity transaction,
     required List<PortfolioAssetEntity> updatedAssets,
     String? deletedAssetId,
+    int? expectedRevision,
   });
 
   /// Restores a previous snapshot (used by the Undo action after recording a transaction).
@@ -28,6 +29,7 @@ abstract interface class PortfolioRepository {
     required bool isAuthenticated,
     required PortfolioSnapshot previousSnapshot,
     required String transactionIdToRemove,
+    int? expectedRevision,
   });
 
   /// Persists target allocation percentages across the 6 asset classes.

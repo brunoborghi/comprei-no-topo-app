@@ -21,6 +21,7 @@ final class TransactionDraft extends Equatable {
     this.customProductId,
     this.yieldCurve,
     this.attemptId,
+    this.expectedRevision,
     this.originOwnerId,
     this.originAuthenticated,
     this.newCustomProduct,
@@ -42,6 +43,9 @@ final class TransactionDraft extends Equatable {
   final String? customProductId;
   final YieldCurveConfig? yieldCurve;
   final String? attemptId;
+
+  /// Ledger revision reviewed by the investor, independent of quotes and targets.
+  final int? expectedRevision;
   final String? originOwnerId;
   final bool? originAuthenticated;
   final CustomProductEntity? newCustomProduct;
@@ -64,6 +68,7 @@ final class TransactionDraft extends Equatable {
     customProductId,
     yieldCurve,
     attemptId,
+    expectedRevision,
     originOwnerId,
     originAuthenticated,
     newCustomProduct,

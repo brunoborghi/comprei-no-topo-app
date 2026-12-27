@@ -74,7 +74,10 @@ final class PortfolioCommands {
         return;
       }
       await switch (event) {
-        PortfolioTransactionRecorded() => _onTransactionRecorded(event.draft, emit),
+        PortfolioTransactionRecorded() => _onTransactionRecorded(
+          event.draft,
+          emit,
+        ),
         PortfolioUndoLastTransactionRequested() => _onUndoLastTransaction(
           event,
           emit,
@@ -107,6 +110,19 @@ final class PortfolioCommands {
     final attempt = event.attemptId ?? newAttemptId();
     final seen = _attemptIds.putIfAbsent(owner, () => <String>{});
     if (session.activeOwners.contains(owner) || seen.contains(attempt)) return;
+    if (event.expectedRevision != null &&
+        event.expectedRevision != session.state.snapshot.revision) {
+      seen.add(attempt);
+      session.drafts[owner] = event;
+      emit(
+        session.state.copyWith(
+          transactionAttemptId: attempt,
+          transactionStatus: PortfolioTransactionStatus.rejected,
+          transactionError: 'A carteira mudou. Revise o lançamento novamente.',
+        ),
+      );
+      return;
+    }
     if (session.unresolvedOwners.contains(owner) ||
         session.state.readFailed ||
         session.state.summary == null) {
@@ -254,6 +270,9 @@ final class PortfolioCommands {
                   ? PortfolioTransactionStatus.rejected
                   : PortfolioTransactionStatus.uncertain,
               transactionError: failure.message,
+              readFailed:
+                  session.state.readFailed ||
+                  (failure is ServerFailure && failure.statusCode == 409),
             ),
           );
         },
@@ -313,6 +332,7 @@ final class PortfolioCommands {
       isAuthenticated: authenticated,
       previousSnapshot: prev,
       transactionIdToRemove: txId,
+      expectedRevision: session.state.snapshot.revision,
     );
     session.activeOwners.remove(owner);
     if (epoch != session.epoch || emit.isDone) {

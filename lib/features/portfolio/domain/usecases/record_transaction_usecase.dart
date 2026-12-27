@@ -211,6 +211,7 @@ class RecordTransactionUseCase {
       transaction: transaction,
       updatedAssets: reweightedAssets,
       deletedAssetId: deletedAssetId,
+      expectedRevision: params.currentSnapshot.revision,
     );
 
     return saveResult.fold(

@@ -57,11 +57,13 @@ abstract interface class PortfolioApiDataSource {
     bool forSubscription = false,
   });
   Future<PortfolioTransactionEntity> addTransaction(
-    PortfolioTransactionEntity transaction,
-  );
+    PortfolioTransactionEntity transaction, {
+    int? expectedRevision,
+  });
   Future<void> deleteTransaction(
     String transactionId, {
     required String ownerId,
+    int? expectedRevision,
   });
   Future<void> saveCustomProduct(String ownerId, CustomProductEntity product);
   Future<Map<AssetClass, double>> updateClassTargets(
@@ -240,8 +242,9 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
 
   @override
   Future<PortfolioTransactionEntity> addTransaction(
-    PortfolioTransactionEntity tx,
-  ) async {
+    PortfolioTransactionEntity tx, {
+    int? expectedRevision,
+  }) async {
     final payload = transactionPayload(tx);
     final data = await _operations.write(
       tx.ownerId,
@@ -251,6 +254,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
         data: payload,
         options: options,
       ),
+      expectedRevision: expectedRevision,
     );
     final receipt = data['receipt'];
     final raw =
@@ -280,6 +284,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
   Future<void> deleteTransaction(
     String transactionId, {
     required String ownerId,
+    int? expectedRevision,
   }) async {
     final path =
         '/api/v1/portfolio/transactions/${Uri.encodeComponent(transactionId)}';
@@ -288,6 +293,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
       'delete',
       (options) => _dio.delete<Map<String, dynamic>>(path, options: options),
       subject: transactionId,
+      expectedRevision: expectedRevision,
     );
   }
 
