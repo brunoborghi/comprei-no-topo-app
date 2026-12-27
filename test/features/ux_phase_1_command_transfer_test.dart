@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Importar');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Importar / Exportar Carteira'));
+      await tester.tap(find.text('Importar ou exportar carteira'));
       await tester.pumpAndSettle();
       tester.view.physicalSize = const Size(432, 532);
       await tester.pumpAndSettle();

@@ -327,7 +327,7 @@ void main() {
             find.byKey(const Key('composer_unit_price')),
             '10',
           );
-          final submit = find.text('Registrar Lançamento');
+          final submit = find.text('Registrar compra').last;
           await tester.ensureVisible(submit);
           await tester.pumpAndSettle();
           await tester.tap(submit);
@@ -385,7 +385,7 @@ void main() {
         },
       );
       testWidgets(
-        'Meus Ativos · pesquisa, retorno e vazio · $width dark=$dark',
+        'Meus ativos · pesquisa, retorno e vazio · $width dark=$dark',
         (tester) async {
           tester.view.physicalSize = Size(width, 844);
           tester.view.devicePixelRatio = 1;
@@ -427,11 +427,14 @@ void main() {
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
           expect(find.text('Lista (1)'), findsOneWidget);
           if (width < 768) {
-            expect(find.byTooltip('Lançar operação · ITUB4'), findsNothing);
+            expect(
+              find.byTooltip('Registrar movimentação · ITUB4'),
+              findsNothing,
+            );
             await tester.tap(find.byTooltip('Detalhes · ITUB4'));
             await tester.pumpAndSettle();
           }
-          final launch = find.byTooltip('Lançar operação · ITUB4');
+          final launch = find.byTooltip('Registrar movimentação · ITUB4');
           expect(launch, findsOneWidget);
           final search = _FlowSearch();
           when(() => search.state).thenReturn(const MarketSearchState());
@@ -460,7 +463,7 @@ void main() {
                       find.byWidgetPredicate(
                         (w) =>
                             w is IconButton &&
-                            w.tooltip == 'Lançar operação · ITUB4',
+                            w.tooltip == 'Registrar movimentação · ITUB4',
                       ),
                     )
                     .focusNode;
@@ -579,13 +582,13 @@ void main() {
               } else {
                 expect(find.text('Mapa anual'), findsOneWidget);
                 expect(
-                  find.textContaining('Evolução Mensal de Proventos'),
+                  find.textContaining('Evolução mensal dos proventos'),
                   findsOneWidget,
                 );
                 expect(find.textContaining('Média mensal'), findsOneWidget);
               }
             } else {
-              expect(find.text('Por Classe'), findsOneWidget);
+              expect(find.text('Por classe'), findsOneWidget);
               expect(find.text('Lista'), findsOneWidget);
               expect(find.textContaining('0 de 0'), findsNothing);
             }
@@ -617,9 +620,7 @@ void main() {
             }
             final content = ledger
                 ? find.textContaining(
-                    statement
-                        ? 'Todos os períodos'
-                        : 'Top Pagadores de Proventos',
+                    statement ? 'Todos os períodos' : 'Quem mais pagou',
                   )
                 : find.text('ITUB4');
             expect(content, findsWidgets);
@@ -750,7 +751,7 @@ void main() {
     expect(find.text('ITUB4'), findsWidgets);
   });
 
-  testWidgets('Meus Ativos · uma rolagem até a última classe e posição', (
+  testWidgets('Meus ativos · uma rolagem até a última classe e posição', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 580);
@@ -821,12 +822,12 @@ void main() {
     expect(find.text('2,6% da carteira'), findsOneWidget);
     expect(find.text('Pregão'), findsNothing);
     expect(find.text('Rentabilidade'), findsNothing);
-    expect(find.text('Lançar operação'), findsNothing);
+    expect(find.text('Registrar movimentação'), findsNothing);
     await tester.tap(find.byTooltip('Detalhes · HGLG11'));
     await tester.pumpAndSettle();
     expect(find.text('Pregão'), findsOneWidget);
     expect(find.text('Rentabilidade'), findsOneWidget);
-    expect(find.text('Lançar operação').hitTestable(), findsOneWidget);
+    expect(find.text('Registrar movimentação').hitTestable(), findsOneWidget);
     await privacy.setMasked(true);
     await tester.pumpAndSettle();
     expect(find.text('2,6% da carteira'), findsNothing);
@@ -1014,7 +1015,7 @@ void main() {
     expect(find.textContaining('Movimentações em ITUB4 (35)'), findsNothing);
 
     // Movements live on the Proventos tab.
-    await tester.tap(find.text('Proventos & Extrato'));
+    await tester.tap(find.text('Proventos e extrato'));
     await tester.pumpAndSettle();
     expect(find.text('Movimentações em ITUB4 (35)'), findsOneWidget);
     expect(find.text('Página 1 de 4'), findsOneWidget);
@@ -1185,7 +1186,7 @@ void main() {
     await tester.tap(find.text('Análise'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Evolução Mensal de Proventos · 2023'),
+      find.textContaining('Evolução mensal dos proventos · 2023'),
       findsOneWidget,
     );
   });
@@ -1244,7 +1245,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpLedger(tester, openLedger: true);
-    final menu = find.byTooltip('Grupo do lançamento');
+    final menu = find.byTooltip('Grupo da movimentação');
     Future<void> choose(String option) async {
       await tester.tap(menu);
       await tester.pumpAndSettle();
@@ -1266,7 +1267,7 @@ void main() {
     expect(find.textContaining('1 movimentação'), findsOneWidget);
     await choose('Negociação');
     expect(
-      find.textContaining('Nenhum lançamento corresponde'),
+      find.textContaining('Nenhuma movimentação corresponde'),
       findsOneWidget,
     );
     await choose('Todos');
@@ -1463,7 +1464,7 @@ void main() {
             await privacy.setMasked(true);
             await tester.pumpAndSettle();
             expect(find.text('200'), findsNothing);
-            expect(find.text('Escala Global'), findsNothing);
+            expect(find.text('Escala geral'), findsNothing);
             expect(
               find.textContaining('Modo privacidade ativo.'),
               findsOneWidget,
@@ -1541,7 +1542,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('HGLG11').last);
         await tester.pumpAndSettle();
-        expect(find.text('Valor do lançamento'), findsOneWidget);
+        expect(find.text('Valor do registro'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
       testWidgets('Extrato · limpeza rápida $width dark=$dark', (tester) async {
@@ -1552,7 +1553,7 @@ void main() {
         await checkRapidClear(
           tester,
           find.textContaining('47 movimentações'),
-          find.textContaining('Nenhum lançamento corresponde'),
+          find.textContaining('Nenhuma movimentação corresponde'),
         );
       });
     }

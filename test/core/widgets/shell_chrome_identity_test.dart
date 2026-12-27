@@ -82,7 +82,7 @@ void main() {
                     .decoration!
                 as BoxDecoration;
         final title = tester.widget<Text>(
-          find.descendant(of: header, matching: find.text('Visão Geral')),
+          find.descendant(of: header, matching: find.text('Visão geral')),
         );
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
         expect(scaffold.backgroundColor, dark ? c.canvas : Colors.white);
@@ -182,7 +182,7 @@ void main() {
     await tester.tap(find.text('Mais'));
     await tester.pumpAndSettle();
     expect(find.text('3'), findsOneWidget);
-    final explore = find.text('Explorar Ativos');
+    final explore = find.text('Explorar ativos');
     await tester.ensureVisible(explore);
     await tester.tap(explore);
     await tester.pumpAndSettle();

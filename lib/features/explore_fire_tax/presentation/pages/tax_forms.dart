@@ -124,7 +124,7 @@ class _DocumentsState extends State<_Documents> {
             child: const Text('Conferir JSON preenchido'),
           ),
           Text(
-            'Os dados enviados à API são usados apenas nesta consulta. A conferência não altera a carteira. Guarde os arquivos em local seguro.',
+            'Os dados enviados são usados apenas nesta consulta. A conferência não altera a carteira. Guarde os arquivos em local seguro.',
             style: t.label,
           ),
         ] else ...[
@@ -174,7 +174,7 @@ class _DocumentsState extends State<_Documents> {
             children: [
               FilledButton(
                 onPressed: () => process(true),
-                child: const Text('Conferir na API'),
+                child: const Text('Conferir dados'),
               ),
               TextButton(
                 onPressed: () => process(false),
@@ -234,10 +234,10 @@ class _DocumentsState extends State<_Documents> {
           }),
         ] else if (step == 1) ...[
           if (folder.entries.isEmpty)
-            const Text('Sem lançamentos deste ativo no ano.')
+            const Text('Sem movimentações deste ativo no ano.')
           else ...[
             CntSelectField<int>(
-              label: 'Lançamento da carteira',
+              label: 'Movimentação da carteira',
               value: entry,
               options: {
                 for (final (i, e) in folder.entries.indexed)

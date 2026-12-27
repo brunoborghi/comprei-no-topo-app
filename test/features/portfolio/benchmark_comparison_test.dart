@@ -64,7 +64,7 @@ void main() {
       history: history,
     );
     expect(chart.available, all);
-    expect(chart.points.map((p) => p.label), ['2026-01', '2026-02']);
+    expect(chart.points.map((p) => p.label), ['jan/2026', 'fev/2026']);
     final last = chart.points.last;
     expect(last.personalPct, closeTo(4.5, 1e-8));
     expect(last.cdiPct, closeTo(4.04, 1e-8));

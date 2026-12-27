@@ -135,7 +135,7 @@ class _ExplorePilotState extends State<ExplorePilot> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Explorar Ativos',
+              'Explorar ativos',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 4),
@@ -177,7 +177,7 @@ class _ExplorePilotState extends State<ExplorePilot> {
               }),
               onChart: (s) => preview('Gráfico', s),
               onAlert: (s) => preview('Alerta', s),
-              onRecord: (s) => preview('Lançamento', s),
+              onRecord: (s) => preview('Registro', s),
             ),
           ],
         ),

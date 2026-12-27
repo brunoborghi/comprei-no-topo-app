@@ -27,11 +27,8 @@ void main() {
     expect(summary.weightedVolatilityPct, 6.6);
     expect(summary.estimatedSharpe, -0.4);
     expect(summary.weightedBeta, 0);
-    expect(
-      summary.caption('sharpe'),
-      'Excesso sobre CDI · Estimado · TWR com RDB · 34 meses',
-    );
-    expect(summary.caption('beta'), 'Estimado · TWR com RDB · 12 meses');
+    expect(summary.caption('sharpe'), 'Estimado · 34 meses analisados');
+    expect(summary.caption('beta'), 'Estimado · 12 meses analisados');
   });
 
   final now = DateTime.utc(2026, 12, 18);
@@ -63,7 +60,7 @@ void main() {
     );
   }
 
-  test('Visão Geral e Risco compartilham volatilidade, Sharpe e beta', () {
+  test('Visão geral e Risco compartilham volatilidade, Sharpe e beta', () {
     final assets = [
       asset(
         ticker: 'ITUB4',

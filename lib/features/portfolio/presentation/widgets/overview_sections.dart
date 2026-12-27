@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
@@ -47,7 +49,7 @@ class OverviewReviewLink extends StatelessWidget {
       ),
     );
     final issue = uncertain
-        ? 'Confirme o último lançamento'
+        ? 'Confirme a última movimentação'
         : PortfolioIssues(snapshot).groups.keys
               .where((kind) => !kind.automatic)
               .firstOrNull
@@ -164,6 +166,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
     this.totalProfitabilityPct,
     this.qualityLabel,
     this.incomeComplete = false,
+    this.announcedOnly = false,
     this.partial = false,
     this.unpricedCount = 0,
     this.estimated = false,
@@ -178,6 +181,9 @@ class ExecutiveKpiStrip extends StatelessWidget {
   final String? qualityLabel;
   final double? totalProfitabilityPct;
   final bool incomeComplete;
+
+  /// The income amount covers announced payments, not a full year.
+  final bool announcedOnly;
   final bool partial;
 
   /// Positions without a price. They are left out of the balance.
@@ -197,8 +203,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
     final reference = [
       if (partial) 'Parcial · $count de $assetCount ativos',
       if (ptax > 0)
-        'Custo estimado pela PTAX em ${CntFormat.plural(ptax, "ativo", "ativos")}',
-      if (!partial && ptax == 0) 'Var.',
+        'Custo estimado pelo dólar oficial em ${CntFormat.plural(ptax, "ativo", "ativos")}',
     ].join(' · ');
     final isPositive = summary != null && summary.totalProfitBrl >= 0;
     final profitColor = masked
@@ -248,8 +253,8 @@ class ExecutiveKpiStrip extends StatelessWidget {
                     '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
                   ),
                   CntMaskedValue(
-                    'Aplicado ${AppFormatters.brl(summary.totalInvestedBrl)}',
-                    placeholder: 'Aplicado R\$ •••',
+                    'Investido ${AppFormatters.brl(summary.totalInvestedBrl)}',
+                    placeholder: 'Investido R\$ •••',
                     maxLines: null,
                     overflow: TextOverflow.visible,
                   ),
@@ -258,7 +263,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
       ),
       CntMetric(
         loadingArea: SkeletonArea.overview,
-        label: 'Resultado sobre custo',
+        term: CntTerm.resultadoSobreCusto,
         icon: summary == null || !hasResult
             ? LucideIcons.info
             : masked
@@ -288,7 +293,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
             : CntMetricChange(
                 change: masked ? null : summary.totalProfitPct,
                 child: CntMaskedValue(
-                  '$reference${partial || ptax > 0 ? " ·" : ""} ${AppFormatters.percent(summary.totalProfitPct)}',
+                  '${reference.isEmpty ? '' : '$reference · '}${AppFormatters.percent(summary.totalProfitPct)}',
                   placeholder: '$reference •••',
                   maxLines: null,
                   overflow: TextOverflow.visible,
@@ -297,7 +302,9 @@ class ExecutiveKpiStrip extends StatelessWidget {
       ),
       CntMetric(
         loadingArea: SkeletonArea.overview,
-        label: 'Proventos projetados / ano',
+        term: announcedOnly
+            ? CntTerm.proventosAnunciados
+            : CntTerm.proventosEstimados,
         icon: compact ? null : LucideIcons.coins,
         value: summary == null
             ? null
@@ -311,14 +318,16 @@ class ExecutiveKpiStrip extends StatelessWidget {
             ? null
             : noProjection
             ? const Text('Projeção indisponível')
+            : announcedOnly
+            ? const Text('Já anunciados, ainda não pagos')
             : Wrap(
                 spacing: 8,
                 runSpacing: 2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   CntMaskedValue(
-                    'DY 12M ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)}',
-                    placeholder: 'DY 12M •••',
+                    '${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
+                    placeholder: '•••% do patrimônio',
                     maxLines: null,
                     overflow: TextOverflow.visible,
                     style: secondary,
@@ -334,7 +343,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
       ),
       CntMetric(
         loadingArea: SkeletonArea.overview,
-        label: 'Rentabilidade acumulada',
+        term: CntTerm.rentabilidade,
         icon: compact ? null : LucideIcons.chartLine,
         value: summary == null
             ? null

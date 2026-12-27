@@ -379,7 +379,7 @@ void main() {
 
           await tester.pump(const Duration(seconds: 6));
           expect(find.byType(CntAreaSkeleton), findsWidgets);
-          expect(find.text('Índice de Sharpe'), findsOneWidget);
+          expect(find.text('Retorno pelo risco'), findsOneWidget);
           current = const PortfolioState(
             status: PortfolioLoadStatus.failure,
             readFailed: true,
@@ -427,7 +427,7 @@ void main() {
           );
           changes.add(current);
           await tester.pumpAndSettle();
-          expect(find.text('Índice HHI'), findsOneWidget);
+          expect(find.text('Diversificação'), findsOneWidget);
           expect(find.text('Maiores exposições'), findsOneWidget);
           expect(find.text('Desvios por classe'), findsOneWidget);
           expect(find.text('+75,0 p.p.'), findsOneWidget);
@@ -440,7 +440,7 @@ void main() {
           expect(find.textContaining('Selecione um par'), findsOneWidget);
           await tester.tap(find.text('Ocultar matriz'));
           await tester.pumpAndSettle();
-          expect(find.textContaining('01/2025 a 12/2025'), findsOneWidget);
+          expect(find.textContaining('jan/2025 a dez/2025'), findsOneWidget);
           expect(find.textContaining('rev-1'), findsNothing);
           await tester.ensureVisible(find.text('Ver amostras'));
           await tester.pumpAndSettle();
@@ -460,16 +460,16 @@ void main() {
           );
           await tester.pump();
           expect(find.text('Use 1.000,00 ou 0.'), findsNothing);
-          expect(find.byTooltip('Aportar em B'), findsOneWidget);
+          expect(find.byTooltip('Registrar compra de B'), findsOneWidget);
           await tester.enterText(find.byType(TextField).last, 'a');
           await tester.pumpAndSettle();
-          expect(find.byTooltip('Aportar em A'), findsOneWidget);
-          expect(find.byTooltip('Aportar em B'), findsNothing);
+          expect(find.byTooltip('Registrar compra de A'), findsOneWidget);
+          expect(find.byTooltip('Registrar compra de B'), findsNothing);
           getIt.registerFactory<MarketSearchBloc>(
             () => MarketSearchBloc(_Quotes()),
           );
           addTearDown(() => getIt.unregister<MarketSearchBloc>());
-          final contribute = find.byTooltip('Aportar em A');
+          final contribute = find.byTooltip('Registrar compra de A');
           await tester.ensureVisible(contribute);
           await tester.tap(contribute);
           await tester.pumpAndSettle();
@@ -483,12 +483,12 @@ void main() {
           expect(find.byType(QuickComposerSheet), findsNothing);
           await tester.tap(find.byTooltip('Limpar busca'));
           await tester.pumpAndSettle();
-          expect(find.byTooltip('Aportar em B'), findsOneWidget);
+          expect(find.byTooltip('Registrar compra de B'), findsOneWidget);
           await tester.tap(find.text('Simulações'));
           await tester.pumpAndSettle();
           expect(find.text('Impacto estimado'), findsOneWidget);
           expect(find.text('Patrimônio pós-choque'), findsOneWidget);
-          await tester.tap(find.text('Selic +2 pp'));
+          await tester.tap(find.text('Selic +2 p.p.'));
           await tester.pumpAndSettle();
           expect(find.textContaining('Duração assumida'), findsOneWidget);
           expect(

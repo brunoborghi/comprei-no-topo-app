@@ -1,6 +1,6 @@
 part of 'overview_sections.dart';
 
-/// Section 3: Maiores Altas e Baixas + Principais Posições (Top 5)
+/// Section 3: Maiores Altas e Baixas + 5 maiores posições
 /// (1:1 with `MoversAndTopPositionsGrid` in `OverviewWidgets.tsx`).
 class MoversAndTopPositionsGrid extends StatelessWidget {
   const MoversAndTopPositionsGrid({
@@ -21,13 +21,13 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
     final c = context.cnt;
     const movers = CntSectionCard(
       embedded: true,
-      title: 'Maiores Altas e Baixas da Carteira',
+      title: 'Maiores altas e quedas da carteira',
       subtitle: 'Variação desde o último fechamento, na moeda do ativo.',
       child: SizedBox.shrink(),
     );
     const positions = CntSectionCard(
       embedded: true,
-      title: 'Principais Posições (Top 5)',
+      title: '5 maiores posições',
       subtitle: 'Maior representatividade patrimonial',
       child: SizedBox.shrink(),
     );

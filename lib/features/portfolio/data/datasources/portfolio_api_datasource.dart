@@ -430,7 +430,7 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
     ImportWindow window,
   ) async {
     if (transactions.any((tx) => tx.ownerId != ownerId)) {
-      throw const FormatException('Lote de outra conta.');
+      throw const FormatException('Esta importação é de outra conta.');
     }
     await _operations.checkPending(ownerId, expectedRevision: window.revision);
     final id = window.id;

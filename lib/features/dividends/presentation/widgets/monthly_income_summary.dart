@@ -58,7 +58,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
                   child: Text(
                     coverage == DividendCoverage.partial
                         ? 'Cobertura parcial. Alguns pagamentos podem faltar.'
-                        : 'Cobertura não confirmada. Confira os lançamentos disponíveis.',
+                        : 'Cobertura não confirmada. Confira os registros disponíveis.',
                     style: t.label.copyWith(color: c.textPrimary),
                   ),
                 ),
@@ -69,8 +69,8 @@ class MonthlyIncomeSummary extends StatelessWidget {
         if (receivedCount == 0 && expectedCount == 0)
           Text(
             coverage.canConfirmAbsence
-                ? 'Sem lançamentos neste mês.'
-                : 'Nenhum lançamento disponível para conferir.',
+                ? 'Sem registros neste mês.'
+                : 'Nenhum registro disponível para conferir.',
             style: t.body,
           )
         else

@@ -415,7 +415,8 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         emit(
           const SmartImportError.fromFailure(
             NetworkFailure(
-              message: 'Não foi possível consultar a importação. Nenhum lote enviado.',
+              message:
+                  'Não foi possível consultar a importação. Nada foi enviado.',
             ),
           ),
         );
@@ -641,7 +642,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
           (!row.type.isCorporateEvent && row.totalBrl <= 0)) {
         emit(
           SmartImportError(
-            'Linha ${(current.checkpoint?.processed ?? 0) + index + 1} rejeitada. Confira data, moeda, valor, sinais e taxas. Nenhum lote enviado.',
+            'Linha ${(current.checkpoint?.processed ?? 0) + index + 1} rejeitada. Confira data, moeda, valor, sinais e taxas. Nada foi enviado.',
           ),
         );
         return;
@@ -743,7 +744,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         if (chunkError != null) {
           emit(
             SmartImportError(
-              'Lote ${chunkIndex + 1} de $totalChunks sem confirmação. $imported registros confirmados e $skippedByServer ignorados nos lotes anteriores. Selecione o mesmo arquivo para consultar o progresso. $chunkError',
+              'Não recebemos a confirmação da parte ${chunkIndex + 1} de $totalChunks. Antes dela, $imported registros foram confirmados e $skippedByServer ignorados. Selecione o mesmo arquivo para consultar o progresso. $chunkError',
               refresh: true,
             ),
           );

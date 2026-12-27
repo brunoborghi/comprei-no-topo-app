@@ -16,6 +16,7 @@ import '../bloc/portfolio_bloc.dart';
 import '../bloc/portfolio_state.dart';
 import '../widgets/management_returns_table.dart';
 import '../widgets/portfolio_issue_details.dart';
+
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_read_status.dart';
 
 class IssuesLoading extends StatelessWidget {
@@ -142,20 +143,20 @@ class IssuesView extends StatelessWidget {
         : empty
         ? _StatusCard(
             title: 'Sua carteira ainda está vazia',
-            detail: 'Depois do primeiro lançamento, você verá aqui o que precisa de conferência.',
+            detail: 'Depois do primeiro registro, você verá aqui o que precisa de conferência.',
             icon: LucideIcons.wallet,
             color: c.primary,
             action: OutlinedButton.icon(
               onPressed: () => context.go(AppDestination.ativos.path),
               icon: const Icon(LucideIcons.layers),
-              label: const Text('Ir para Meus Ativos'),
+              label: const Text('Ir para Meus ativos'),
             ),
           )
         : _StatusCard(
             title: 'Nada para conferir agora',
             detail: automatic.isEmpty
                 ? 'Na última atualização, não encontramos pendências na carteira.'
-                : 'Os avisos desta tela dependem de dados externos. Você pode acompanhar as atualizações sem fazer novos lançamentos.',
+                : 'Os avisos desta tela dependem de dados externos. Você pode acompanhar as atualizações sem fazer novos registros.',
             icon: LucideIcons.circleCheck,
             color: c.positive,
           );

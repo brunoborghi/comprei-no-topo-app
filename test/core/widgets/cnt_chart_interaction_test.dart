@@ -64,7 +64,7 @@ void main() {
               heading: true,
               selected: returns,
               items: const [
-                (id: false, label: 'Evolução Patrimonial'),
+                (id: false, label: 'Evolução do patrimônio'),
                 (id: true, label: 'Rentabilidade'),
               ],
               onChanged: (value) => refresh(() => returns = value),

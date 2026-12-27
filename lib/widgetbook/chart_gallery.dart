@@ -10,7 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum ChartCase {
-  wealth('Patrimônio', 'Patrimônio e capital aplicado em reais'),
+  wealth('Patrimônio', 'Patrimônio e valor investido em reais'),
   returns('Retorno', 'Retorno acumulado e referências em %'),
   allocation('Alocação', 'Composição por classe de ativo'),
   monthly('Renda mensal', 'Recebimentos, anúncios e estimativas em reais'),

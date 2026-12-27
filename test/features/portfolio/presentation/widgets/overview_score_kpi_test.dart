@@ -119,7 +119,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Rentabilidade acumulada'), findsOneWidget);
+      expect(find.text('Rentabilidade'), findsOneWidget);
       expect(find.text('Acumulado indisponível'), findsOneWidget);
       expect(find.text('Score Cerrado'), findsNothing);
       expect(find.text('—'), findsOneWidget);

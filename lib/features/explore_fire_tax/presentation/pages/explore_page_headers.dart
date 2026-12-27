@@ -90,7 +90,7 @@ class _ExploreTabs extends StatelessWidget {
         ),
         (
           id: _ExploreSubTab.fiis,
-          label: width < 768 ? 'FIIs' : 'Fundos Imobiliários',
+          label: width < 768 ? 'FIIs' : 'Fundos imobiliários',
           count: null,
         ),
         (
@@ -100,7 +100,7 @@ class _ExploreTabs extends StatelessWidget {
         ),
         (
           id: _ExploreSubTab.alertas,
-          label: width < 768 ? 'Alertas' : 'Alertas de Preço',
+          label: width < 768 ? 'Alertas' : 'Alertas de preço',
           count: alertsBadge,
         ),
       ],

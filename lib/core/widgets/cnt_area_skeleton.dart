@@ -23,10 +23,10 @@ class CntPending extends StatelessWidget {
 }
 
 enum SkeletonArea {
-  overview('Visão Geral'),
-  explore('Explorar Ativos'),
-  assets('Meus Ativos'),
-  ledger('Proventos e Extrato'),
+  overview('Visão geral'),
+  explore('Explorar ativos'),
+  assets('Meus ativos'),
+  ledger('Proventos e extrato'),
   news('Notícias'),
   calendar('Calendário');
 

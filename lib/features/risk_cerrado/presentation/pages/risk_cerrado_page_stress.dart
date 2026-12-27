@@ -14,12 +14,7 @@ class _RiskObservations extends StatelessWidget {
   Widget build(BuildContext context) {
     final report = summary.report;
     final rows = report?.rows ?? const <RiskRow>[];
-    String period(String? value) {
-      final month = RegExp(r'^(\d{4})-(\d{2})$').firstMatch('$value');
-      return month == null
-          ? value?.toString() ?? '—'
-          : '${month[2]}/${month[1]}';
-    }
+    String period(String? value) => CntFormat.monthKey(value ?? '—');
 
     String metric(RiskMetric? m, {bool percent = false}) {
       final value = PortfolioRiskMetrics.read(m);
@@ -46,7 +41,7 @@ class _RiskObservations extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Volatilidade anual em % · Sharpe com CDI · Beta com IBOV. Cada indicador exige pelo menos 12 meses comuns.',
+                  'Oscilação anual, retorno pelo risco (comparado ao CDI) e reação à bolsa (comparada ao Ibovespa). Cada indicador precisa de pelo menos 12 meses em comum.',
                 ),
                 for (final row in rows)
                   CntDataRow(
@@ -54,14 +49,16 @@ class _RiskObservations extends StatelessWidget {
                       context: context,
                       title: row.key.toString(),
                       subtitle:
-                          'Volatilidade · ${metric(row.volatility, percent: true)}',
+                          'Oscilação anual · ${metric(row.volatility, percent: true)}',
                       body: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final k in ['sharpe', 'beta'])
                             ListTile(
                               title: Text(
-                                (k == 'beta' ? 'Beta · ' : 'Sharpe · ') +
+                                (k == 'beta'
+                                        ? 'Reação à bolsa · '
+                                        : 'Retorno pelo risco · ') +
                                     metric(row.metric(k)),
                               ),
                               subtitle: Text(
@@ -100,7 +97,7 @@ class _RiskObservations extends StatelessWidget {
                                 style: context.cntText.labelSemiBold,
                               ),
                               Text(
-                                'Volatilidade · ${metric(row.volatility, percent: true)}',
+                                'Oscilação anual · ${metric(row.volatility, percent: true)}',
                                 style: context.cntText.label,
                               ),
                             ],

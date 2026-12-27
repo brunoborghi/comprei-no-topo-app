@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+
 import '../bloc/ledger_bloc.dart';
 
 import 'dart:math' as math;

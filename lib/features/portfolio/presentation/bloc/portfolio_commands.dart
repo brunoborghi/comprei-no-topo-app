@@ -118,7 +118,8 @@ final class PortfolioCommands {
         session.state.copyWith(
           transactionAttemptId: attempt,
           transactionStatus: PortfolioTransactionStatus.rejected,
-          transactionError: 'A carteira mudou. Revise o lançamento novamente.',
+          transactionError:
+              'A carteira mudou. Revise a movimentação novamente.',
         ),
       );
       return;
@@ -359,7 +360,7 @@ final class PortfolioCommands {
             summary: summary,
             clearUndo: true,
             transactionStatus: PortfolioTransactionStatus.idle,
-            feedbackMessage: 'Lançamento desfeito com sucesso.',
+            feedbackMessage: 'Movimentação desfeita.',
             clearError: true,
           ),
         );

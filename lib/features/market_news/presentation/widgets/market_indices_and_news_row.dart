@@ -17,7 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Section 4: Pulso de Mercado & Focus BCB (5 cols) + Últimas Notícias e Fatos Relevantes (7 cols)
+/// Section 4: Mercado hoje e Boletim Focus (5 cols) + Últimas notícias (7 cols)
 /// (1:1 with `MarketIndicesAndNewsRow` in `OverviewWidgets.tsx`).
 class MarketIndicesAndNewsRow extends StatefulWidget {
   const MarketIndicesAndNewsRow({
@@ -178,7 +178,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
 
     return CntSectionCard(
       embedded: true,
-      title: 'Pulso de Mercado & Focus BCB',
+      title: 'Mercado hoje e Boletim Focus',
       subtitle: 'Referências macro e índices globais',
       action: CntActionLink(
         label: 'Gráficos',
@@ -226,7 +226,7 @@ class _MarketPulseFocusCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Boletim Focus BCB',
+                          'Boletim Focus',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -348,7 +348,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
 
     return CntSectionCard(
       embedded: true,
-      title: 'Últimas Notícias e Fatos Relevantes',
+      title: 'Últimas notícias',
       subtitle: 'Monitoramento contínuo da sua carteira e macroeconomia',
       action: CntActionLink(
         label: 'Notícias',

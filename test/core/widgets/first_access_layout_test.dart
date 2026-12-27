@@ -41,7 +41,7 @@ void main() {
         find.byType(CntSummitPanel),
         width >= 920 ? findsOneWidget : findsNothing,
       );
-      expect(find.text('Lançar'), findsOneWidget);
+      expect(find.text('Registrar'), findsOneWidget);
       expect(find.text('Importar'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.text('Explorar'));

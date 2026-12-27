@@ -30,15 +30,15 @@ String _reason(String code) => switch (code) {
   'invalid_snapshot' => 'Saldo informado inválido',
   'negative_nav' => 'Patrimônio negativo',
   'missing_basis' => 'Sem saldo de referência',
-  'investidor10_balance' => 'Saldo informado pelo Investidor 10',
-  'investidor10_payments' => 'Pagamentos do Investidor 10',
+  'investidor10_balance' => 'Saldo informado pelo arquivo importado',
+  'investidor10_payments' => 'Pagamentos do arquivo importado',
   'conversion_mark' => 'Valor estimado na conversão',
   'price_older_than_week' => 'Cotação com mais de uma semana',
   'rdb_gross_cdi' => 'RDB estimado pelo CDI bruto',
   'rdb_excess_redemption' => 'Resgate acima do saldo de RDB',
   'no_exposure' => 'Sem posição no período',
   'invalid_opening' => 'Saldo inicial inválido',
-  'ptax' => 'Conversão pela PTAX',
+  'ptax' => 'Conversão pelo dólar oficial',
   'nonpositive_base' => 'Base nula ou negativa',
   'income_coverage' || 'income_review' => 'Proventos pendentes de revisão',
   'known_payments_only' => 'Apenas proventos conhecidos',
@@ -50,7 +50,7 @@ String _reason(String code) => switch (code) {
   _ => 'Outros dados do cálculo',
 };
 
-String _period(String key) => '${key.substring(5)}/${key.substring(0, 4)}';
+String _period(String key) => CntFormat.monthKey(key);
 
 class ManagementReturnsTable extends StatefulWidget {
   const ManagementReturnsTable({
@@ -102,8 +102,8 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
     }
     final labels = [
       annual ? 'Ano' : 'Mês',
-      w.daily ? 'TWR' : 'Dietz',
-      if (w.daily) 'Dietz com RDB',
+      w.daily ? 'Rentabilidade' : 'Método mensal',
+      if (w.daily) 'Método mensal',
       'Acumulado',
     ];
     return Column(
@@ -142,7 +142,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              'Conferência com o Nubank pendente. O Investidor 10 informou os fluxos dos RDBs. O saldo pode ser o valor informado ou uma estimativa pelo CDI.',
+              'Conferência com a instituição pendente. As aplicações e os resgates dos RDBs vieram do arquivo importado. O saldo pode ser o valor informado ou uma estimativa pelo CDI.',
               style: t.labelSemiBold,
             ),
           ),
@@ -255,7 +255,7 @@ class _ManagementReturnsTableState extends State<ManagementReturnsTable> {
                         if (comparisons.isNotEmpty)
                           'Proventos por ativo e data de pagamento · '
                               '${count((p) => p.matched)} iguais, '
-                              '${count((p) => p.referenceOnly)} só no Investidor 10, '
+                              '${count((p) => p.referenceOnly)} só no arquivo importado, '
                               '${count((p) => p.bookOnly)} só na carteira e '
                               '${count((p) => p.differentAmount)} com valor diferente',
                         if (dates.isNotEmpty)
@@ -414,7 +414,7 @@ class _ReadingGuide extends StatelessWidget {
     final dates = [
       ('Última cotação usada', window.lastQuoteDate),
       ('Último CDI disponível', window.lastCdiDate),
-      ('Última PTAX usada nos fluxos', window.lastPtaxDate),
+      ('Último dólar oficial usado', window.lastPtaxDate),
       ('Pagamentos de referência até', window.referencePaymentsThrough),
     ];
     return Padding(
@@ -434,7 +434,7 @@ class _ReadingGuide extends StatelessWidget {
           ),
           if (window.daily)
             Text(
-              'O TWR combina os retornos diários. O método Dietz considera quanto tempo cada aporte ou resgate afetou o saldo. Os dois incluem os RDBs.',
+              'A rentabilidade combina os retornos de cada dia. O método mensal considera quanto tempo cada aporte ou resgate afetou o saldo. Os dois incluem os RDBs.',
               style: t.label,
             ),
           Text('Como ler as estimativas', style: t.bodySemiBold),

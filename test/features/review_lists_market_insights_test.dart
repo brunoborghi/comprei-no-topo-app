@@ -47,7 +47,7 @@ void main() {
   }
 
   testWidgets(
-    'Meus Ativos mostra 39 posições sem pager nem faixas duplicadas',
+    'Meus ativos mostra 39 posições sem pager nem faixas duplicadas',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 2400);
       tester.view.devicePixelRatio = 1;
@@ -89,7 +89,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(CntPager), findsNothing);
-      expect(find.text('Outros Ativos'), findsNothing);
+      expect(find.text('Outros ativos'), findsNothing);
       expect(find.text('Importar / Exportar'), findsNothing);
       expect(find.text('T013'), findsWidgets);
       expect(find.text('T393'), findsWidgets);
@@ -99,7 +99,7 @@ void main() {
     },
   );
 
-  testWidgets('Risco e Metas em viewport médio mantém dois KPIs lado a lado', (
+  testWidgets('Risco e metas em viewport médio mantém dois KPIs lado a lado', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1400);
@@ -146,8 +146,8 @@ void main() {
     );
     await tester.pump();
 
-    final sharpe = tester.getTopLeft(find.text('Índice de Sharpe'));
-    final vol = tester.getTopLeft(find.text('Volatilidade Anual'));
+    final sharpe = tester.getTopLeft(find.text('Retorno pelo risco'));
+    final vol = tester.getTopLeft(find.text('Oscilação anual'));
     expect((sharpe.dy - vol.dy).abs(), lessThan(8));
     expect(vol.dx, greaterThan(sharpe.dx + 40));
   });

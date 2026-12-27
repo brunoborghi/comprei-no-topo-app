@@ -37,7 +37,7 @@ void main() {
           MaterialApp(
             theme: dark ? CntTheme.dark() : CntTheme.light(),
             home: PortfolioEntryActions(
-              compose: (context) => accept(context, 'Lançar'),
+              compose: (context) => accept(context, 'Registrar'),
               importData: (context) => accept(context, 'Importar'),
               child: Builder(
                 builder: (context) {
@@ -50,7 +50,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         for (final dialog in [false, true]) {
-          for (final label in ['Lançar', 'Importar']) {
+          for (final label in ['Registrar', 'Importar']) {
             if (dialog) {
               CntEmptyPortfolioState.showGuide(origin);
               await tester.pumpAndSettle();
@@ -69,7 +69,7 @@ void main() {
             expect(tester.takeException(), isNull);
           }
         }
-        expect(received, ['Lançar', 'Importar', 'Lançar', 'Importar']);
+        expect(received, ['Registrar', 'Importar', 'Registrar', 'Importar']);
       });
     }
   }

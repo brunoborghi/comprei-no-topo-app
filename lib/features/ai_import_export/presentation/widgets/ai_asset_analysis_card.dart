@@ -51,7 +51,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
         final isLoading = state.assetStatus == AiLoadStatus.loading;
 
         return CntSectionCard(
-          title: 'Análise Fundamentalista com IA',
+          title: 'Análise fundamentalista com IA',
           action: OutlinedButton.icon(
             onPressed: isLoading
                 ? null
@@ -100,7 +100,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                 ),
               ] else if (analysis == null)
                 Text(
-                  'Solicite uma leitura educacional via Cloud Run (custo zero com failover automático).',
+                  'Peça uma leitura educativa deste ativo.',
                   style: Theme.of(context).textTheme.bodySmall,
                 )
               else ...[

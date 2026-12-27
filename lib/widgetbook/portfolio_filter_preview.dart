@@ -120,7 +120,7 @@ class _PortfolioFilterPreviewState extends State<PortfolioFilterPreview> {
             CntSectionCard(
               title: switch (area) {
                 FilterArea.assets => 'Posições',
-                FilterArea.ledger => 'Extrato de lançamentos',
+                FilterArea.ledger => 'Extrato de movimentações',
                 FilterArea.news => 'Feed de notícias',
                 FilterArea.calendar => 'Eventos de mercado',
               },

@@ -46,7 +46,7 @@ class CntPortfolioBackLinks extends StatelessWidget {
             spacing: 4,
             runSpacing: 4,
             children: [
-              link('Visão Geral', AppDestination.visaoGeral),
+              link('Visão geral', AppDestination.visaoGeral),
               link('Ativos', AppDestination.ativos),
               link('Proventos', AppDestination.proventos),
             ],

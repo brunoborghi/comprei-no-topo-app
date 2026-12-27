@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -66,10 +67,13 @@ final class DioClientFactory {
         e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
       if (isAiRoute) {
-        return const AiQuotaOrTimeoutFailure(code: 'timeout');
+        return const AiQuotaOrTimeoutFailure(
+          message: CntFailureCopy.aiTimeout,
+          code: 'timeout',
+        );
       }
       return const NetworkFailure(
-        message: 'Tempo limite excedido ao comunicar com o servidor.',
+        message: CntFailureCopy.timeout,
         code: 'timeout',
       );
     }
@@ -80,14 +84,11 @@ final class DioClientFactory {
 
     final statusCode = e.response?.statusCode;
     final data = e.response?.data;
-    String? serverMessage;
+    Object? serverText;
     String? serverCode;
     String? serverEmail;
     if (data is Map<String, dynamic>) {
-      final raw = data['error'] ?? data['message'];
-      if (raw is String && raw.trim().isNotEmpty) {
-        serverMessage = raw.trim();
-      }
+      serverText = data['error'];
       if (data['code'] is String) {
         serverCode = (data['code'] as String).trim();
       }
@@ -98,9 +99,7 @@ final class DioClientFactory {
 
     if (statusCode == 401) {
       return AuthFailure(
-        message:
-            serverMessage ??
-            'Sessão não autenticada ou expirada. Faça login novamente.',
+        message: CntFailureCopy.sessionEnded,
         code: serverCode ?? '401',
       );
     }
@@ -112,13 +111,12 @@ final class DioClientFactory {
         'EMAIL_NOT_ALLOWLISTED',
       }.contains(serverCode)) {
         return PermissionFailure(
-          message: serverMessage ?? 'Sem permissão para esta ação.',
+          message: CntFailureCopy.noPermission,
           code: serverCode ?? 'INSUFFICIENT_PERMISSION',
         );
       }
       return AuthFailure(
-        message:
-            serverMessage ?? 'Conta não autorizada na allowlist do servidor.',
+        message: CntFailureCopy.access(serverCode),
         isForbidden: true,
         email: serverEmail,
         code: serverCode ?? 'EMAIL_NOT_ALLOWLISTED',
@@ -127,14 +125,16 @@ final class DioClientFactory {
 
     if (isAiRoute && (statusCode == 429 || statusCode == 503)) {
       return AiQuotaOrTimeoutFailure(
-        message: serverMessage ?? 'O serviço de IA está temporariamente indisponível ou atingiu o limite de cota.',
+        message: statusCode == 429
+            ? CntFailureCopy.aiLimit
+            : CntFailureCopy.unavailable,
         code: '$statusCode',
       );
     }
 
     if (statusCode != null) {
       return ServerFailure(
-        message: serverMessage ?? 'Erro no servidor (HTTP $statusCode).',
+        message: CntFailureCopy.response(statusCode, serverText: serverText),
         statusCode: statusCode,
         code: serverCode ?? '$statusCode',
       );
@@ -236,7 +236,7 @@ class AuthBearerInterceptor extends Interceptor {
           DioException(
             requestOptions: options,
             error: const AuthFailure(
-              message: 'Sessão indisponível.',
+              message: CntFailureCopy.sessionEnded,
               code: 'UNAUTHENTICATED',
             ),
           ),
@@ -303,7 +303,10 @@ class AuthBearerInterceptor extends Interceptor {
 
     if (statusCode == 401) {
       _session.revoke();
-      onForbidden?.call(firebaseAuth?.currentUser?.email, 'Sessão expirada.');
+      onForbidden?.call(
+        firebaseAuth?.currentUser?.email,
+        CntFailureCopy.sessionEnded,
+      );
     }
     if (statusCode == 403) {
       final data = err.response?.data;
@@ -315,7 +318,7 @@ class AuthBearerInterceptor extends Interceptor {
           _session.revoke();
           onForbidden?.call(
             data['email']?.toString() ?? firebaseAuth?.currentUser?.email,
-            (data['error'] ?? 'Conta sem permissão de acesso.').toString(),
+            CntFailureCopy.access(code),
           );
         }
       }

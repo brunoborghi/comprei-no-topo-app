@@ -53,7 +53,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
         return Success(CandleSeriesModel.fromJson(response.data!).entity);
       }
       return const Err(
-        ServerFailure(message: 'Resposta vazia ao buscar velas OHLCV.'),
+        ServerFailure(message: 'Resposta vazia ao buscar velas.'),
       );
     } on DioException catch (e) {
       return Err(DioClientFactory.mapDioException(e));
@@ -373,7 +373,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
     } on FirebaseException catch (e) {
       return Err(
         FirestoreFailure(
-          message: e.message ?? 'Erro ao salvar alerta de preço.',
+          message: 'Não foi possível salvar o alerta. Tente de novo.',
           code: e.code,
         ),
       );
@@ -409,7 +409,7 @@ class LiveMarketRepositoryImpl implements LiveMarketRepository, Disposable {
     } on FirebaseException catch (e) {
       return Err(
         FirestoreFailure(
-          message: e.message ?? 'Erro ao remover alerta de preço.',
+          message: 'Não foi possível remover o alerta. Tente de novo.',
           code: e.code,
         ),
       );

@@ -80,7 +80,7 @@ extension _Toolbar on _LiveMarketViewState {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Opções do Gráfico', style: t.sectionTitle),
+                        Text('Opções do gráfico', style: t.sectionTitle),
                         IconButton(
                           onPressed: () => Navigator.of(sheetCtx).pop(),
                           icon: Icon(

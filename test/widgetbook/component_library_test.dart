@@ -33,10 +33,10 @@ void main() {
     expect(
       folders[6].children!.last.children!.map((entry) => entry.name),
       containsAll([
-        "Visão Geral",
-        "Explorar Ativos",
-        "Meus Ativos",
-        "Proventos e Extrato",
+        "Visão geral",
+        "Explorar ativos",
+        "Meus ativos",
+        "Proventos e extrato",
         "Notícias",
         "Calendário",
       ]),
@@ -101,7 +101,7 @@ void main() {
               );
             case LibraryCase.paths:
               await tap(find.text('Carteira').first);
-              expect(find.text('Abrir Meus Ativos'), findsOneWidget);
+              expect(find.text('Abrir Meus ativos'), findsOneWidget);
             case LibraryCase.layers:
               await tap(find.text('Abrir diálogo'));
               await tap(find.text('Cancelar'));

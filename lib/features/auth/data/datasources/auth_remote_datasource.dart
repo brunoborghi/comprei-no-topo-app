@@ -87,7 +87,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     if (idToken == null || idToken.isEmpty) {
       throw FirebaseAuthException(
         code: 'missing-id-token',
-        message: 'Token de autenticação Google indisponível.',
+        message: 'Não foi possível entrar com o Google. Tente novamente.',
       );
     }
 
@@ -97,7 +97,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     if (user == null) {
       throw FirebaseAuthException(
         code: 'null-user',
-        message: 'Não foi possível concluir a autenticação com o Firebase.',
+        message: 'Não foi possível entrar com o Google. Tente novamente.',
       );
     }
     return user;

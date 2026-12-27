@@ -10,7 +10,7 @@ void main() {
     expect(returnQualityLabel('unavailable'), 'Indisponível');
     expect(
       fxDescription('2026-05-01|2026-04-30|4.9886'),
-      'Operação em 01/05/2026 · PTAX anterior de 30/04/2026 · R\$ 4,9886',
+      'Operação em 01/05/2026 · dólar oficial de 30/04/2026 · R\$ 4,9886',
     );
   });
   for (final width in [360, 390, 1200, 1440]) {
@@ -61,7 +61,10 @@ void main() {
         expect(find.textContaining('0,00% · CDI —'), findsOneWidget);
         expect(find.textContaining('Sem saldo de fechamento'), findsOneWidget);
         expect(find.textContaining('Comprovada'), findsOneWidget);
-        expect(find.textContaining('não entram no IRPF'), findsOneWidget);
+        expect(
+          find.textContaining('não entram no Imposto de Renda'),
+          findsOneWidget,
+        );
         expect(find.textContaining('9.876'), findsNothing);
         expect(find.textContaining('••••'), findsOneWidget);
       });

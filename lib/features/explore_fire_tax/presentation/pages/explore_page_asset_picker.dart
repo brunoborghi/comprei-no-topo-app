@@ -59,7 +59,7 @@ extension _AssetPicker on _ExploreViewState {
                       const Padding(
                         padding: EdgeInsets.all(12),
                         child: Text(
-                          'Tente outro ticker ou pesquise no Buscador.',
+                          'Tente outro ticker ou pesquise em Explorar ativos.',
                         ),
                       ),
                     Expanded(

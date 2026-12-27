@@ -21,8 +21,8 @@ enum PayerSort {
   valor('Valor'),
   participacao('Participação'),
   meses('Meses'),
-  dy('DY 12m'),
-  yoc('YoC 12m');
+  dy('Rend. 12m'),
+  yoc('Sobre o custo');
 
   const PayerSort(this.label);
   final String label;
@@ -78,7 +78,7 @@ class DividendPayersCard extends StatelessWidget {
     if (data == null) {
       return const CntSectionCard(
         embedded: true,
-        title: 'Top Pagadores de Proventos',
+        title: 'Quem mais pagou',
         loadingPlaceholder: CntBone(1, 186),
         child: SizedBox.shrink(),
       );
@@ -156,7 +156,7 @@ class DividendPayersCard extends StatelessWidget {
           final title = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Top Pagadores de Proventos', style: t.sectionTitle),
+              Text('Quem mais pagou', style: t.sectionTitle),
               const SizedBox(height: 3),
               Text(
                 subtitle,
@@ -361,7 +361,7 @@ class DividendPayersCard extends StatelessWidget {
       final active = order == key;
       final months = key == PayerSort.meses;
       final description = switch (key) {
-        PayerSort.meses => 'Meses com lançamentos de janeiro a dezembro',
+        PayerSort.meses => 'Meses com registros de janeiro a dezembro',
         PayerSort.dy => 'Dividend yield dos últimos 12 meses',
         PayerSort.yoc =>
           'Rendimento sobre o custo da posição nos últimos 12 meses',
@@ -425,7 +425,7 @@ class DividendPayersCard extends StatelessWidget {
         : events.isEmpty
         ? '—'
         : CntFormat.dateBr(announced ? events.last.date : events.first.date);
-    final count = CntFormat.plural(events.length, 'lançamento', 'lançamentos');
+    final count = CntFormat.plural(events.length, 'registro', 'registros');
     final style = t.tableValue.copyWith(
       fontSize: 14,
       fontWeight: FontWeight.w500,
@@ -573,8 +573,9 @@ class DividendPayersCard extends StatelessWidget {
                   '${announced ? "Próximo" : "Último"} em $date',
                   style: t.micro,
                 ),
-              if (asset?.dy12m != null) Text('DY 12m  $dy', style: t.micro),
-              if (asset?.yoc12m != null) Text('YoC 12m  $yoc', style: t.micro),
+              if (asset?.dy12m != null) Text('Rend. 12m  $dy', style: t.micro),
+              if (asset?.yoc12m != null)
+                Text('Sobre o custo  $yoc', style: t.micro),
             ],
           ),
         ],

@@ -121,7 +121,7 @@ void main() {
     final client = PortfolioApiDataSourceImpl(dio);
     final data = await client.fetchPortfolio();
     final summary = const PortfolioValuationService().computeSummary(data);
-    expect(data.assets.single.pricingLabel, contains('PTAX'));
+    expect(data.assets.single.pricingLabel, contains('dólar oficial'));
     expect(data.assets.single.hasPricingGap, isFalse);
     expect(summary.totalProfitBrl, 30);
     expect(summary.totalProfitPct, 10);

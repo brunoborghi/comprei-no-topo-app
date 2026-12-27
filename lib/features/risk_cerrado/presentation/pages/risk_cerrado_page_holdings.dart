@@ -273,7 +273,7 @@ class _ContributeButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 44,
     child: IconButton(
-      tooltip: 'Aportar em ${item.ticker}',
+      tooltip: 'Registrar compra de ${item.ticker}',
       icon: Icon(LucideIcons.plus, size: 18, color: context.cnt.primary),
       onPressed: () => context.read<AssetDestinations>().compose(
         context,

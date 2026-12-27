@@ -98,7 +98,7 @@ void main() {
                     items: const [
                       (id: 0, label: 'Valuation, Checklist & IA', count: null),
                       (id: 1, label: 'Raio-X FII', count: null),
-                      (id: 2, label: 'Proventos & Extrato', count: 19),
+                      (id: 2, label: 'Proventos e extrato', count: 19),
                     ],
                     selected: selected,
                     onChanged: (v) => update(() => selected = v),

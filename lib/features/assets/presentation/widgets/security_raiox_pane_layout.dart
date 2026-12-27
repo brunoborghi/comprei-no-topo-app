@@ -61,8 +61,8 @@ extension _Layout on _SecurityRaioXPaneState {
       (
         id: _RaioXTab.proventos,
         label: profile.hasDividends
-            ? 'Proventos & Extrato'
-            : 'Extrato de Movimentações',
+            ? 'Proventos e extrato'
+            : 'Extrato de movimentações',
         count: transactions.length,
       ),
     ];
@@ -186,7 +186,7 @@ extension _Layout on _SecurityRaioXPaneState {
                                 if (asset.currency == CurrencyCode.usd &&
                                     asset.fxRate > 0)
                                   Text(
-                                    '· USD/BRL ${asset.fxRate.toStringAsFixed(2)}',
+                                    '· USD/BRL ${CntFormat.decimal(asset.fxRate)}',
                                     style: CntTheme.monoNum(
                                       fontSize: 12,
                                       color: c.textSecondary,
@@ -227,7 +227,7 @@ extension _Layout on _SecurityRaioXPaneState {
                                   ),
                                 if (profile.hasDividends && asset.dy12m != null)
                                   Text(
-                                    '· DY 12m: ${CntFormat.percent(asset.dy12m!, decimals: 2)}',
+                                    '· Rend. 12m: ${CntFormat.percent(asset.dy12m!, decimals: 2)}',
                                     style: CntTheme.monoNum(
                                       fontSize: 12,
                                       color: c.textSecondary,
@@ -248,7 +248,7 @@ extension _Layout on _SecurityRaioXPaneState {
                         initialAssetClass: asset.assetClass,
                       ),
                       icon: const Icon(LucideIcons.plus),
-                      label: const Text('Lançar'),
+                      label: const Text('Registrar'),
                     ),
                     secondary: [
                       if (profile.isFixedIncome || profile.isTreasury)
@@ -261,8 +261,8 @@ extension _Layout on _SecurityRaioXPaneState {
                           ),
                           label: Text(
                             profile.isFixedIncome
-                                ? 'Configurar Curva'
-                                : 'Curva / Saldo',
+                                ? 'Configurar curva'
+                                : 'Curva ou saldo',
                           ),
                         ),
                       if (profile.hasLiveChart)
@@ -279,7 +279,7 @@ extension _Layout on _SecurityRaioXPaneState {
                             LucideIcons.chartCandlestick,
                             size: 15,
                           ),
-                          label: const Text('Gráfico ao Vivo'),
+                          label: const Text('Ver gráfico'),
                         ),
                       if (profile.hasUnitPrice)
                         OutlinedButton.icon(

@@ -1,10 +1,12 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+
 import 'portfolio_snapshot.dart';
 
 enum ReviewArea { position, ledger, income }
 
 enum IssueKind {
   unconfirmed(
-    'Confirme o último lançamento',
+    'Confirme a última movimentação',
     'Ainda não recebemos a confirmação de que a operação foi salva.',
     'Procure a operação no extrato da carteira pela data, pelo ativo e pelo valor.',
     ReviewArea.ledger,
@@ -12,10 +14,10 @@ enum IssueKind {
   ),
   rdb(
     'Confira o saldo do RDB',
-    'As aplicações e os resgates vieram do Investidor 10. O saldo estimado pode diferir do extrato do Nubank.',
+    'As aplicações e os resgates vieram do arquivo importado. O saldo estimado pode diferir do extrato da instituição.',
     'Localize a aplicação no extrato do banco e anote o saldo na mesma data.',
     ReviewArea.ledger,
-    secondStep: 'Compare as aplicações e os resgates com os da carteira. Verifique se falta algum lançamento.',
+    secondStep: 'Compare as aplicações e os resgates com os da carteira. Verifique se falta alguma movimentação.',
   ),
   quoteDate(
     'Último preço disponível',
@@ -61,10 +63,11 @@ enum IssueKind {
   ),
   transaction(
     'Confira a movimentação pendente',
-    'A carteira ainda não confirmou a operação. Repetir o lançamento pode duplicar o valor.',
-    'Compare a data e o valor do lançamento com o extrato da instituição.',
+    'A carteira ainda não confirmou a operação. Repetir o registro pode duplicar o valor.',
+    'Compare a data e o valor da movimentação com o extrato da instituição.',
     ReviewArea.ledger,
-    secondStep: 'Se o lançamento já estiver registrado, não o envie novamente.',
+    secondStep:
+        'Se a movimentação já estiver registrada, não a envie novamente.',
   ),
   paymentReview(
     'Confira o pagamento de proventos',
@@ -110,7 +113,7 @@ enum IssueKind {
   ),
   payments(
     'Diferenças nos proventos',
-    'Alguns créditos aparecem só na carteira ou só no Investidor 10. Em outros casos, os valores divergem.',
+    'Alguns créditos aparecem só na carteira ou só no arquivo importado. Em outros casos, os valores divergem.',
     'As fontes podem registrar o mesmo crédito em datas diferentes. Não some os dois valores.',
     ReviewArea.income,
     automatic: true,
@@ -134,7 +137,7 @@ enum IssueKind {
     'A carteira ainda não tem todas as informações para calcular o saldo deste ativo.',
     'Localize o ativo no extrato da instituição e confira a quantidade e o saldo.',
     ReviewArea.position,
-    secondStep: 'Compare as operações da carteira com o extrato antes de corrigir algum lançamento.',
+    secondStep: 'Compare as operações da carteira com o extrato antes de corrigir alguma movimentação.',
   );
 
   const IssueKind(
@@ -256,7 +259,7 @@ class PortfolioIssues {
     }
     for (final m in daily.months.reversed) {
       final month = m.month;
-      final label = _date(month);
+      final label = CntFormat.monthKey(month);
       final estimates = m.estimates;
       if (!m.available) {
         final k = m.blockers.containsKey('unpaired_conversion')
@@ -285,7 +288,8 @@ class PortfolioIssues {
           IssueKind.payments,
           [
             label,
-            if (p.referenceOnly > 0) 'Só no Investidor 10: ${p.referenceOnly}',
+            if (p.referenceOnly > 0)
+              'Só no arquivo importado: ${p.referenceOnly}',
             if (p.bookOnly > 0) 'Só na carteira: ${p.bookOnly}',
             if (p.differentAmount > 0)
               'Valores diferentes: ${p.differentAmount}',

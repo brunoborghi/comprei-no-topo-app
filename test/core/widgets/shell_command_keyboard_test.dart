@@ -128,7 +128,7 @@ void main() {
     expect(find.text('Pendências').hitTestable(), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'ativos');
     await tester.pumpAndSettle();
-    expect(find.text('Meus Ativos').hitTestable(), findsOneWidget);
+    expect(find.text('Meus ativos').hitTestable(), findsOneWidget);
   });
 
   testWidgets(
@@ -152,7 +152,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      expect(find.text('Destino: Meus Ativos'), findsOneWidget);
+      expect(find.text('Destino: Meus ativos'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -189,7 +189,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.text('Mais')).hint,
-        contains('3 alertas de preço em Explorar Ativos'),
+        contains('3 alertas de preço em Explorar ativos'),
       );
       await tester.tap(find.text('Mais'));
       await tester.pump();
@@ -205,9 +205,9 @@ void main() {
       await tester.tap(refresh);
       await tester.pump();
       expect(find.text('Mais seções'), findsOneWidget);
-      await tester.ensureVisible(find.text('Explorar Ativos'));
+      await tester.ensureVisible(find.text('Explorar ativos'));
       await tester.pump();
-      await tester.tap(find.text('Explorar Ativos'));
+      await tester.tap(find.text('Explorar ativos'));
       await tester.pump(const Duration(seconds: 1));
       expect(selected, AppDestination.explorar.index);
     },

@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 
-/// Resumo Diário Inteligente com IA card embedded in `Notícias e Focus`.
+/// Resumo do dia com IA card embedded in `Notícias e Focus`.
 class AiMarketBriefingCard extends StatelessWidget {
   const AiMarketBriefingCard({
     super.key,
@@ -103,7 +103,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
 
         return CntSectionCard(
           embedded: true,
-          title: 'Resumo Diário Inteligente com IA',
+          title: 'Resumo do dia com IA',
           action: OutlinedButton.icon(
             onPressed: isLoading
                 ? null
@@ -112,7 +112,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
             label: Text(
               isLoading
                   ? 'Gerando...'
-                  : (briefing == null ? 'Gerar Briefing' : 'Atualizar'),
+                  : (briefing == null ? 'Gerar resumo' : 'Atualizar'),
             ),
           ),
           child: Column(

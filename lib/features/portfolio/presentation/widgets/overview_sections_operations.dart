@@ -173,7 +173,7 @@ class OperationalTriad extends StatelessWidget {
                     ? 'Média recebida nos últimos 12 meses'
                     : income == null || income <= 0
                     ? 'Sem previsão de recebimentos'
-                    : 'Estimativa mensal com base no DY da carteira',
+                    : 'Estimativa mensal com base nos proventos dos últimos 12 meses',
                 style: context.cntText.label,
               ),
             if (credit != null) ...[
@@ -226,7 +226,7 @@ class OperationalTriad extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               activeAlertTickers.isEmpty
-                  ? 'Defina um preço-alvo em Explorar Ativos'
+                  ? 'Defina um preço-alvo em Explorar ativos'
                   : tickersPreview,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

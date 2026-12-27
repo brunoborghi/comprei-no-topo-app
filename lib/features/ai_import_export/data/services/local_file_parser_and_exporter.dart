@@ -256,7 +256,7 @@ class LocalFileParserAndExporter {
                     (tx[key] is! num || (tx[key] as num) < 0),
               )) {
             throw const FormatException(
-              'Há lançamentos sem tipo ou com data inválida no backup.',
+              'Há movimentações sem tipo ou com data inválida no backup.',
             );
           }
         }

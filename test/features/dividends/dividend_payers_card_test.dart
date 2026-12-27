@@ -150,15 +150,15 @@ void main() {
       await render(tester);
       double top(String ticker) => tester.getTopLeft(find.text(ticker)).dy;
       expect(find.text('2 meses'), findsOneWidget);
-      expect(find.text('3 lançamentos'), findsOneWidget);
+      expect(find.text('3 registros'), findsOneWidget);
       expect(find.text('01/04/2026'), findsOneWidget);
       expect(find.textContaining('3 pagadores'), findsOneWidget);
       expect(find.text('60,0%'), findsOneWidget);
       expect(top('FUND11'), lessThan(top('ACAO3')));
-      await tap(tester, 'DY 12m');
+      await tap(tester, 'Rend. 12m');
       expect(top('ACAO3'), lessThan(top('FUND11')));
       expect(top('FUND11'), lessThan(top('EXEMP4')));
-      await tap(tester, 'DY 12m');
+      await tap(tester, 'Rend. 12m');
       expect(top('FUND11'), lessThan(top('ACAO3')));
       expect(top('ACAO3'), lessThan(top('EXEMP4')));
       await tap(tester, 'EXEMP4');
@@ -171,7 +171,7 @@ void main() {
         '4,20%',
         '2 meses',
         '01/04/2026',
-        '3 lançamentos',
+        '3 registros',
         AppFormatters.brl(60),
         AppFormatters.brl(100),
       ]) {
@@ -207,9 +207,9 @@ void main() {
     'sem indicadores, mostra o histórico e ordena por meses com renda',
     (tester) async {
       await render(tester, withIndicators: false);
-      expect(find.text('DY 12m'), findsNothing);
-      expect(find.text('YoC 12m'), findsNothing);
-      expect(find.text('3 lançamentos'), findsOneWidget);
+      expect(find.text('Rend. 12m'), findsNothing);
+      expect(find.text('Sobre o custo'), findsNothing);
+      expect(find.text('3 registros'), findsOneWidget);
       await tap(tester, 'Meses com renda');
       await tap(tester, 'Meses com renda');
       expect(
@@ -224,8 +224,8 @@ void main() {
   ) async {
     await render(tester, width: 390);
     await tap(tester, 'Valor');
-    await tap(tester, 'YoC 12m');
-    expect(find.textContaining('YoC 12m  4,20%'), findsOneWidget);
+    await tap(tester, 'Sobre o custo');
+    expect(find.textContaining('Sobre o custo  4,20%'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await render(tester, width: 320, scale: 1.6);
     expect(find.text('FUND11'), findsOneWidget);

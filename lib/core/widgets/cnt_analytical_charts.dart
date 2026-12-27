@@ -112,7 +112,7 @@ class CntWealthEvolutionChart extends StatelessWidget {
       series: [
         CntSeries('Patrimônio', c.primary, (i) => data[i].wealth),
         CntSeries(
-          'Capital aplicado',
+          'Valor investido',
           c.textSecondary,
           (i) => data[i].invested,
           dash: const [6, 4],
@@ -484,7 +484,7 @@ class CntAssetMonogram extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Bar & Stacked Bar Charts (Proventos & Meus Ativos Raio-X)
+// Bar & Stacked Bar Charts (Proventos & Meus ativos Raio-X)
 // ---------------------------------------------------------------------------
 
 /// Monthly stacked dividend point for [CntStackedDividendsChart].
@@ -795,13 +795,13 @@ class CntFireProjectionChart extends StatelessWidget {
         CntSeries('Base', c.primary, (i) => data[i].baseBrl),
         if (showScenarios) ...[
           CntSeries(
-            'Otimista (+2 pp)',
+            'Otimista (+2 p.p.)',
             c.positive,
             (i) => data[i].optimisticBrl,
             dash: const [7, 4],
           ),
           CntSeries(
-            'Conservador (-2 pp)',
+            'Conservador (-2 p.p.)',
             c.textSecondary,
             (i) => data[i].conservativeBrl,
             dash: const [3, 4],

@@ -60,7 +60,7 @@ void main() {
     getIt.registerFactory<TaxReportBloc>(() => taxResponse());
   }
 
-  testWidgets('Risco, FIRE e IR voltam para Visão Geral e IR usa cntText', (
+  testWidgets('Risco, FIRE e IR voltam para Visão geral e IR usa cntText', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 1600);
@@ -155,7 +155,7 @@ void main() {
 
     await pumpFrom(AppDestination.risco.path, const AppRiskCerradoPage());
     expect(find.text('Voltar para'), findsOneWidget);
-    await tester.tap(find.text('Visão Geral'));
+    await tester.tap(find.text('Visão geral'));
     await tester.pumpAndSettle();
     expect(find.text('destino-visao'), findsOneWidget);
 

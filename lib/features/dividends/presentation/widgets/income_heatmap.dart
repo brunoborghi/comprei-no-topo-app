@@ -93,7 +93,7 @@ class IncomeHeatmap extends StatelessWidget {
     final detail = masked
         ? 'Valor protegido'
         : month == null
-        ? (complete ? 'Sem lançamentos' : 'Cobertura não confirmada')
+        ? (complete ? 'Sem registros' : 'Cobertura não confirmada')
         : [
             if (month.received.isNotEmpty)
               'Recebido ${AppFormatters.brl(value)}',

@@ -3,7 +3,8 @@ part of 'dividends_ledger_page.dart';
 class DividendKpiCard extends StatelessWidget {
   const DividendKpiCard({
     super.key,
-    required this.topLeft,
+    this.topLeft,
+    this.term,
     this.topRight,
     this.mainWidget,
     this.bottomWidget,
@@ -12,7 +13,8 @@ class DividendKpiCard extends StatelessWidget {
     this.featured = false,
   });
 
-  final String topLeft;
+  final String? topLeft;
+  final CntTerm? term;
   final Widget? topRight;
   final Widget? mainWidget;
   final Widget? bottomWidget;
@@ -24,6 +26,7 @@ class DividendKpiCard extends StatelessWidget {
   Widget build(BuildContext context) => CntMetric(
     loadingArea: SkeletonArea.ledger,
     label: topLeft,
+    term: term,
     icon: icon,
     tone: featured ? CntCardTone.featured : CntCardTone.standard,
     value: mainWidget,

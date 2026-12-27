@@ -116,7 +116,7 @@ class CntColors extends ThemeExtension<CntColors> {
     'Tesouro': Color(0xFFF59E0B),
     'Renda Fixa': Color(0xFF818CF8),
     'Previdência / Outros': Color(0xFFFB7185),
-    'Outros Ativos': Color(0xFFFB7185),
+    'Outros ativos': Color(0xFFFB7185),
   };
 
   /// Harmonized asset class palette calibrated for Editorial Light surfaces.
@@ -129,7 +129,7 @@ class CntColors extends ThemeExtension<CntColors> {
     'Tesouro': Color(0xFFD97706),
     'Renda Fixa': Color(0xFF4F46E5),
     'Previdência / Outros': Color(0xFFE11D48),
-    'Outros Ativos': Color(0xFFE11D48),
+    'Outros ativos': Color(0xFFE11D48),
   };
 
   /// Chart benchmark palette calibrated for Obsidian Dark.

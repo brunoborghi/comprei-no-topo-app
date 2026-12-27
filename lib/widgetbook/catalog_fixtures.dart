@@ -72,13 +72,13 @@ class CatalogShellPreview extends StatelessWidget {
 enum CatalogSectionState { empty, populated, privacy }
 
 enum CatalogSection {
-  visaoGeral('Visão Geral', 'KPIs, patrimônio e alocação fictícios'),
-  meusAtivos('Meus Ativos', 'Posições, filtros e pesos da carteira'),
-  proventos('Proventos e Extrato', 'Agenda, pagadores e renda fictícios'),
-  risco('Risco e Metas', 'Sharpe, volatilidade e Cerrado fictícios'),
-  mercado('Mercado ao Vivo', 'Cotações, faixa e busca com fixtures'),
+  visaoGeral('Visão geral', 'KPIs, patrimônio e alocação fictícios'),
+  meusAtivos('Meus ativos', 'Posições, filtros e pesos da carteira'),
+  proventos('Proventos e extrato', 'Agenda, pagadores e renda fictícios'),
+  risco('Risco e metas', 'Sharpe, volatilidade e Cerrado fictícios'),
+  mercado('Mercado', 'Cotações, faixa e busca com fixtures'),
   noticias('Notícias', 'Feed, Focus e calendário fictícios'),
-  explorar('Explorar Ativos', 'Screener, P/L, ROE e FIIs fictícios'),
+  explorar('Explorar ativos', 'Screener, P/L, ROE e FIIs fictícios'),
   fire('Simulador FIRE', 'Projeção de independência com dados fictícios'),
   ir('Imposto de Renda', 'Conferência de bens e rendimentos');
 
@@ -280,7 +280,7 @@ class CatalogKpiPreview extends StatelessWidget {
                   : 1,
               totalProfitabilityPct: 21.31,
               monthlyReturn: -.64,
-              monthLabel: '12/2026',
+              monthLabel: 'dez/2026',
             ),
           ),
           const SizedBox(height: 24),
@@ -789,7 +789,7 @@ class _NewsFixture extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         CntSectionCard(
-          title: 'Boletim Focus BCB',
+          title: 'Boletim Focus',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -880,7 +880,7 @@ class _FireFixture extends StatelessWidget {
               ),
             ),
             _CatalogKpi(
-              label: 'Prazo Base',
+              label: 'Prazo base',
               value: Text('11a 4m', style: t.kpiValueSm),
               caption: Text(
                 'Juro real ${CntFormat.percent(5.0, decimals: 1)} a.a.',

@@ -81,7 +81,7 @@ void main() {
       }),
     );
     expect(summary.weightedVolatilityPct, 0);
-    expect(summary.caption('beta'), contains('sem variância'));
+    expect(summary.caption('beta'), contains('sem variação'));
     expect(summary.correlationMatrix[0][1], isNull);
     expect(summary.pair(1, 0)?.n, 11);
     final result = RiskCerradoService.simulate(

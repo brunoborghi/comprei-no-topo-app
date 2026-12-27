@@ -164,7 +164,7 @@ final class PortfolioAssetEntity extends Equatable {
     String two(int n) => n.toString().padLeft(2, '0');
     return [
       reason,
-      if (estimatedCost) 'Custo estimado pela PTAX de venda',
+      if (estimatedCost) 'Custo estimado pelo dólar oficial de venda',
       if (date != null)
         '${two(date.day)}/${two(date.month)}/${date.year}${raw.contains('T') ? ' às ${two(date.hour)}:${two(date.minute)} (local)' : ''}',
       'BRL',

@@ -168,7 +168,7 @@ class _ScreenerMobileCard extends StatelessWidget {
               ),
               TextButton(onPressed: onOpen, child: const Text('Raio-X')),
               IconButton(
-                tooltip: 'Lançar na carteira',
+                tooltip: 'Registrar compra',
                 icon: const Icon(LucideIcons.plus, size: 18),
                 onPressed: () => context.read<AssetDestinations>().compose(
                   context,

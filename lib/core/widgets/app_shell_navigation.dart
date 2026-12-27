@@ -155,7 +155,7 @@ class _MobileBarTab extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Semantics(
                     hint: alertCount > 0
-                        ? '${_alertLabel(alertCount)} em Explorar Ativos'
+                        ? '${_alertLabel(alertCount)} em Explorar ativos'
                         : null,
                     child: Text(
                       label,

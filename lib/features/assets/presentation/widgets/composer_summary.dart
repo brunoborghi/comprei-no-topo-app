@@ -36,7 +36,7 @@ class ComposerSummary extends StatelessWidget {
             Semantics(
               header: true,
               child: Text(
-                sale ? 'Resumo da venda' : 'Resumo do lançamento',
+                sale ? 'Resumo da venda' : 'Resumo da movimentação',
                 style: t.sectionTitle,
               ),
             ),

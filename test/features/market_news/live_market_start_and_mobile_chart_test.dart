@@ -333,7 +333,7 @@ void main() {
     );
     await tester.tap(find.text('Raio-X'));
     await tester.pump();
-    await tester.tap(find.text('Lançar'));
+    await tester.tap(find.text('Registrar'));
     await tester.pump();
     expect(symbol, 'VALE3');
     expect(opened, same(asset));

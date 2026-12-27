@@ -57,7 +57,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
           tilePadding: EdgeInsets.zero,
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
           title: Text(
-            'Conciliação com o Investidor10 · ${all ? "Histórico" : widget.year}',
+            'Conferência com o arquivo importado · ${all ? "Histórico" : widget.year}',
             style: context.cntText.tableValue,
           ),
           subtitle: Text(
@@ -66,7 +66,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
           ),
           children: [
             Text(
-              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o líquido do Investidor10 para a análise gerencial. O extrato original fica preservado.',
+              'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o valor líquido do arquivo importado. O extrato original fica preservado.',
               style: style,
             ),
             if (adjusted.isNotEmpty)
@@ -108,7 +108,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
             ),
             if (selected == PaymentResult.outside)
               Text(
-                'O resumo limita a lista a 500 lançamentos. Nestes dias usamos a referência sem presumir que o pagamento está ausente da carteira.',
+                'O resumo limita a lista a 500 registros. Nestes dias usamos a referência sem presumir que o pagamento está ausente da carteira.',
                 style: style,
               ),
             if (selected == PaymentResult.principal)
@@ -142,7 +142,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
                       '${CntFormat.dateBr(r.day)} · ${r.ticker} · ${r.result.label}',
                     ),
                     Text(
-                      'Carteira ${money(r.wallet)}   ·   Investidor10 ${money(r.reference)}${r.count > 1 ? " (${r.count} parcelas)" : ""}',
+                      'Carteira ${money(r.wallet)}   ·   Arquivo ${money(r.reference)}${r.count > 1 ? " (${r.count} parcelas)" : ""}',
                       style: style,
                     ),
                     if (r.parts.length > 1)

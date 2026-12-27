@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_read.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -302,7 +303,7 @@ class LiveMarketBloc extends Bloc<LiveMarketEvent, LiveMarketState> {
         CntTvDrawing.horizontal(
           id: 'hl_${DateTime.now().millisecondsSinceEpoch}',
           price: price,
-          label: 'S/R ${price.toStringAsFixed(2)}',
+          label: 'S/R ${CntFormat.decimal(price)}',
         ),
       );
       emit(

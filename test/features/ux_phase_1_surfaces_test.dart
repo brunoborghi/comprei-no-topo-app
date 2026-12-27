@@ -167,7 +167,7 @@ void main() {
         find.byKey(const Key('composer_unit_price')),
         '12,346',
       );
-      await tester.enterText(field('Taxas / Emolumentos'), '0,125');
+      await tester.enterText(field('Taxas'), '0,125');
       await tap('Revisar venda');
       if (scenario == 'revisão') {
         stream.add(book(19));
@@ -528,7 +528,7 @@ void main() {
     );
     await host(tester, bloc, const CustomProductsOverlay());
     await tester.enterText(field('Nome do produto'), 'Outro produto');
-    final code = field('Código / Apelido');
+    final code = field('Código ou apelido');
     await tester.enterText(code, 'abc');
     await tester.pumpAndSettle();
     final save = find.text('Salvar produto no catálogo');

@@ -176,8 +176,8 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                 ..showSnackBar(
                   cntSnackBar(
                     state.readFailed
-                        ? 'Lançamento confirmado. Atualize a carteira para conferir os saldos.'
-                        : 'Lançamento registrado com sucesso.',
+                        ? 'Movimentação confirmada. Atualize a carteira para conferir os saldos.'
+                        : 'Movimentação registrada.',
                     type: state.readFailed
                         ? CntNoticeType.warning
                         : CntNoticeType.success,

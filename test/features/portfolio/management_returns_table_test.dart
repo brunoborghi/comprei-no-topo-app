@@ -110,7 +110,7 @@ void main() {
         expect(find.textContaining('Dias sem CDI'), findsNothing);
         expect(find.text('Detalhes do cálculo'), findsNothing);
         expect(find.text('Datas de referência'), findsNothing);
-        await toggle('01/2026');
+        await toggle('jan/2026');
         expect(
           find.textContaining('CDI diário estimado pela taxa anual (1)'),
           findsOneWidget,
@@ -134,7 +134,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('Última PTAX usada nos fluxos 08/03/2026'),
+          find.textContaining('Último dólar oficial usado 08/03/2026'),
           findsOneWidget,
         );
         expect(
@@ -142,10 +142,10 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('-10,00%'), findsOneWidget);
-        expect(find.textContaining('fluxos dos RDBs'), findsOneWidget);
+        expect(find.textContaining('resgates dos RDBs'), findsOneWidget);
         expect(
           find.textContaining(
-            '3 iguais, 0 só no Investidor 10, 1 só na carteira e 2 com valor diferente',
+            '3 iguais, 0 só no arquivo importado, 1 só na carteira e 2 com valor diferente',
           ),
           findsOneWidget,
         );
@@ -158,21 +158,21 @@ void main() {
         expect(find.text('+0,75%'), findsOneWidget);
         expect(
           find.textContaining(
-            '7 iguais, 1 só no Investidor 10, 2 só na carteira e 3 com valor diferente',
+            '7 iguais, 1 só no arquivo importado, 2 só na carteira e 3 com valor diferente',
           ),
           findsOneWidget,
         );
-        expect(find.textContaining('01/2026 a 03/2026'), findsOneWidget);
+        expect(find.textContaining('jan/2026 a mar/2026'), findsOneWidget);
         expect(find.textContaining('Mês em andamento'), findsOneWidget);
         await show(window(gap: true, withSource: false));
         // Keeping the same year and revision updates the open row in place.
         expect(find.text('Detalhes do cálculo'), findsOneWidget);
-        expect(find.textContaining('Investidor 10'), findsNothing);
+        expect(find.textContaining('arquivo importado'), findsNothing);
         expect(find.textContaining('Competência ausente (1)'), findsOneWidget);
         expect(find.text('—'), findsNWidgets(3));
         await show(window(), masked: true);
         expect(find.textContaining('%'), findsNothing);
-        expect(find.textContaining('Nubank'), findsNothing);
+        expect(find.textContaining('instituição'), findsNothing);
         expect(find.textContaining('Proventos por ativo'), findsNothing);
         expect(
           find.bySemanticsLabel(RegExp('Proventos por ativo')),

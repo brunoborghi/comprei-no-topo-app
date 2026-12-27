@@ -133,6 +133,14 @@ final class CntFormat {
   static String month(DateTime date) =>
       '${const ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][date.month - 1]}/${date.year}';
 
+  /// Turns a `2025-11` key into `nov/2025`. Other labels stay as they are.
+  static String monthKey(String key) {
+    final date = RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(key)
+        ? DateTime.tryParse('$key-01')
+        : null;
+    return date == null ? key : month(date);
+  }
+
   /// Grammatically correct pt-BR singular/plural label (never `1 alerta(s)`).
   static String plural(int count, String singular, String pluralForm) {
     return '$count ${count == 1 ? singular : pluralForm}';

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
@@ -204,7 +205,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             heading: true,
                             selected: _returns,
                             items: const [
-                              (id: false, label: 'Evolução Patrimonial'),
+                              (id: false, label: 'Evolução do patrimônio'),
                               (id: true, label: 'Rentabilidade'),
                             ],
                             onChanged: (v) => setState(() => _returns = v),
@@ -255,8 +256,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         const SizedBox(height: 8),
                         Text(
                           balances.any((p) => p.wealth == null)
-                              ? 'Capital aplicado em linha tracejada. Patrimônio apenas onde há saldo disponível.'
-                              : 'Patrimônio e capital aplicado em R\$ · ${balances.length} meses${window?.daily == true ? " · Estimado" : ""}',
+                              ? 'Valor investido em linha tracejada. Patrimônio apenas onde há saldo disponível.'
+                              : 'Patrimônio e valor investido em R\$ · ${balances.length} meses${window?.daily == true ? " · Estimado" : ""}',
                           style: context.cntText.label,
                         ),
                         if (unpriced > 0)
@@ -315,6 +316,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                                 ?.incomeBook
                                 ?.complete ==
                             true,
+                        announcedOnly:
+                            state.snapshot.dividendsSummary?.announcedOnly ??
+                            false,
                         summary: summary,
                         assetCount: state.snapshot.assets.length,
 
@@ -334,7 +338,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                             : null,
                         monthLabel: month == null
                             ? null
-                            : '${month.month.substring(5)}/${month.month.substring(0, 4)}',
+                            : CntFormat.monthKey(month.month),
                       ),
                       if (!isMasked && summary != null && !state.readFailed)
                         const OverviewReviewLink(),

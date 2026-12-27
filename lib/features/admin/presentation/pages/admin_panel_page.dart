@@ -43,7 +43,7 @@ class _AdminRestrictedView extends StatelessWidget {
           child: CntSectionCard(
             key: const Key('admin_page_restricted'),
             embedded: true,
-            title: 'Acesso Restrito',
+            title: 'Acesso restrito',
             subtitle: 'Área exclusiva para administradores da plataforma',
             child: Row(
               children: [

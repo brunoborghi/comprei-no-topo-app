@@ -354,7 +354,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Acesso Restrito'), findsOneWidget);
+      expect(find.text('Acesso restrito'), findsOneWidget);
       expect(find.text('blocked@example.com'), findsOneWidget);
 
       await tester.tap(find.text('Sair e trocar de conta'));

@@ -88,8 +88,8 @@ extension _Statement on _DividendsLedgerViewState {
                 padding: const EdgeInsets.symmetric(vertical: 28),
                 child: Text(
                   allTransactions.isEmpty
-                      ? 'Seu extrato ainda não tem lançamentos.'
-                      : 'Nenhum lançamento corresponde aos filtros selecionados.',
+                      ? 'Seu extrato ainda não tem movimentações.'
+                      : 'Nenhuma movimentação corresponde aos filtros selecionados.',
                   textAlign: TextAlign.center,
                   style: context.cntText.label,
                 ),
@@ -164,8 +164,8 @@ extension _Statement on _DividendsLedgerViewState {
           selected: _heatmapScale,
           onChanged: (value) => _updateView(() => _heatmapScale = value),
           items: const [
-            (id: _HeatmapScale.global, label: 'Escala Global'),
-            (id: _HeatmapScale.row, label: 'Por Ativo'),
+            (id: _HeatmapScale.global, label: 'Escala geral'),
+            (id: _HeatmapScale.row, label: 'Por ativo'),
           ],
         );
         if (width >= 930 || (masked && !compact)) {

@@ -272,7 +272,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                             const SizedBox(height: 12),
                             CntFieldPair(
                               first: CntFieldWell(
-                                label: 'Código / Apelido',
+                                label: 'Código ou apelido',
                                 errorText: _duplicate
                                     ? 'Código já cadastrado. Use um código diferente para cada contrato.'
                                     : null,
@@ -597,7 +597,7 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
                                               AssetClass.previdenciaOutros,
                                         );
                                       },
-                                      label: const Text('Lançar aporte'),
+                                      label: const Text('Registrar aporte'),
                                     ),
                                 ],
                               ),

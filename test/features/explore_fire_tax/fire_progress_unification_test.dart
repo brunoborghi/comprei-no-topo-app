@@ -36,7 +36,7 @@ void main() {
     registerFallbackValue(const PortfolioLiveQuotesRequested());
   });
 
-  testWidgets('Visão Geral, Proventos e Simulador mostram o mesmo 35,5%', (
+  testWidgets('Visão geral, Proventos e Simulador mostram o mesmo 35,5%', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 2200);

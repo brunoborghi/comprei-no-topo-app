@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/contracts/api_health.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -51,7 +52,7 @@ class ApiHealthService implements ApiHealthProbe {
       if (data == null) {
         return const Err(
           ServerFailure(
-            message: 'Resposta vazia ao verificar saúde da API.',
+            message: CntFailureCopy.unavailable,
             code: 'empty_response',
           ),
         );
@@ -67,9 +68,6 @@ class ApiHealthService implements ApiHealthProbe {
   }
 
   static const _invalidFormat = Err<ApiHealthStatus>(
-    ServerFailure(
-      message: 'Formato inválido na resposta de saúde da API.',
-      code: 'invalid_format',
-    ),
+    ServerFailure(message: CntFailureCopy.unavailable, code: 'invalid_format'),
   );
 }

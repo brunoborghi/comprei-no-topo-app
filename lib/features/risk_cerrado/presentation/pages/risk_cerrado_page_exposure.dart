@@ -125,7 +125,7 @@ extension _Exposure on _RiskCerradoViewState {
       label: 'matriz',
       subtitle: pairs.isEmpty
           ? 'Sem correlações disponíveis entre classes diferentes. São necessários pelo menos 12 meses em comum.'
-          : '${pairs.length} ${pairs.length == 1 ? "par disponível" : "pares disponíveis"} · Retornos mensais em reais pelo método Dietz modificado.',
+          : '${pairs.length} ${pairs.length == 1 ? "par disponível" : "pares disponíveis"} · Retornos mensais em reais.',
       open: open,
       onToggle: classes.isEmpty
           ? null
@@ -159,7 +159,7 @@ extension _Exposure on _RiskCerradoViewState {
                       ),
                     ),
                     Text(
-                      'Selecione um par para ver a amostra de retornos mensais em reais (Dietz modificado).',
+                      'Selecione um par para ver quantos meses foram comparados.',
                       style: t.label,
                     ),
                     const SizedBox(height: 14),

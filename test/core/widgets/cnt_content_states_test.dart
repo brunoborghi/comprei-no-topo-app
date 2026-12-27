@@ -81,7 +81,7 @@ void main() {
       await tester.pumpWidget(
         page(const CntEmptyPortfolioState.start(), compact: compact),
       );
-      for (final title in ['Lançar', 'Importar', 'Explorar']) {
+      for (final title in ['Registrar', 'Importar', 'Explorar']) {
         await tester.ensureVisible(find.text(title));
         await tester.pumpAndSettle();
         expect(find.text(title).hitTestable(), findsOneWidget);
@@ -91,7 +91,7 @@ void main() {
         page(const CntClosedPortfolioState(), compact: compact),
       );
       expect(find.text('Consultar extrato'), findsOneWidget);
-      expect(find.text('Lançar'), findsNothing);
+      expect(find.text('Registrar'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

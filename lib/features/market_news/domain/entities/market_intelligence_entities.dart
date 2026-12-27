@@ -251,8 +251,8 @@ final class MarketEventEntity extends Equatable {
 enum AlertRuleType {
   belowPrice('below_price', 'Preço abaixo de'),
   abovePrice('above_price', 'Preço acima de'),
-  belowBazin('below_bazin', 'Abaixo do Preço Bazin'),
-  belowGraham('below_graham', 'Abaixo do Preço Graham'),
+  belowBazin('below_bazin', 'Abaixo do preço Bazin'),
+  belowGraham('below_graham', 'Abaixo do preço Graham'),
   pvpBelow('pvp_below', 'P/VP abaixo de');
 
   const AlertRuleType(this.contractValue, this.label);

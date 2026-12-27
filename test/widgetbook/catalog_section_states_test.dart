@@ -33,7 +33,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('Meus Ativos populado não reutiliza a faixa da Visão Geral', (
+  testWidgets('Meus ativos populado não reutiliza a faixa da Visão geral', (
     tester,
   ) async {
     await _pumpSection(
@@ -42,9 +42,9 @@ void main() {
       state: CatalogSectionState.populated,
     );
 
-    expect(find.text('Meus Ativos'), findsWidgets);
+    expect(find.text('Meus ativos'), findsWidgets);
     expect(find.text('Patrimônio total'), findsNothing);
-    expect(find.text('Score Fundamentalista'), findsNothing);
+    expect(find.text('Nota fundamentalista'), findsNothing);
     expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
     expect(find.text('Rent. 22,40%'), findsOneWidget);
     expect(find.byType(CntAssetLogo), findsWidgets);
@@ -70,7 +70,7 @@ void main() {
       CatalogSection.proventos: 'Agenda de pagadores',
       CatalogSection.risco: 'Índice de Sharpe',
       CatalogSection.mercado: 'Faixa de referência',
-      CatalogSection.noticias: 'Boletim Focus BCB',
+      CatalogSection.noticias: 'Boletim Focus',
       CatalogSection.explorar: 'ROE mín. 15%',
       CatalogSection.fire: 'Patrimônio FIRE',
       CatalogSection.ir: 'Imposto de Renda · Revisão necessária',
@@ -123,7 +123,7 @@ void main() {
     expect(find.text('WEGE3 · •••%'), findsNothing);
   });
 
-  testWidgets('privacidade de Meus Ativos mascara peso e Rent. e mantém DY', (
+  testWidgets('privacidade de Meus ativos mascara peso e Rent. e mantém DY', (
     tester,
   ) async {
     await _pumpSection(

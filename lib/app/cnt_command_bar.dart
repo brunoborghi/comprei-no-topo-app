@@ -57,7 +57,7 @@ class CntCommandBar extends StatefulWidget {
             backgroundColor: ctx.cnt.canvas,
             appBar: AppBar(
               title: Text(
-                calendar ? AppDestination.noticias.label : 'Explorar Ativos',
+                calendar ? AppDestination.noticias.label : 'Explorar ativos',
               ),
               leading: IconButton(
                 tooltip: 'Voltar à origem',
@@ -169,6 +169,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
               _searchKey(d.mobileLabel).contains(q) ||
               d.id == q ||
               _searchKey(d.subtitle).contains(q) ||
+              d.searchTerms.any((term) => _searchKey(term).contains(q)) ||
               _searchKey(d.group.label).contains(q);
         })
         .toList(growable: false);
@@ -181,6 +182,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
                 d.id,
                 _searchKey(d.label),
                 _searchKey(d.mobileLabel),
+                for (final term in d.searchTerms) _searchKey(term),
               ].contains(q),
         )
         .firstOrNull;
@@ -200,39 +202,39 @@ class _CntCommandBarState extends State<CntCommandBar> {
         <({IconData icon, String title, String subtitle, VoidCallback onTap})>[
               (
                 icon: LucideIcons.plus,
-                title: 'Novo lançamento (+ Lançar)',
-                subtitle: 'Registrar compra, venda, aporte ou provento',
+                title: 'Registrar movimentação',
+                subtitle: 'Lançar compra, venda, aporte ou provento',
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.record);
                 },
               ),
               (
                 icon: LucideIcons.fileSpreadsheet,
-                title: 'Importar / Exportar Carteira',
-                subtitle: 'Planilha XLSX, CSV PT-BR ou Backup JSON',
+                title: 'Importar ou exportar carteira',
+                subtitle: 'Planilha ou cópia de segurança',
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.importExport);
                 },
               ),
               (
                 icon: LucideIcons.calendar,
-                title: 'Calendário de Mercado',
-                subtitle: 'Abrir agenda de eventos, balanços e datas-com',
+                title: 'Calendário de mercado',
+                subtitle: 'Agenda de resultados, proventos e economia',
                 onTap: () =>
                     Navigator.of(context).pop(_CommandTransfer.calendar),
               ),
               (
                 icon: LucideIcons.landmark,
-                title: 'Outros Ativos',
-                subtitle: 'Previdência e curvas CDI, IPCA+ ou Prefixado',
+                title: 'Outros ativos',
+                subtitle: 'Previdência e curvas CDI, IPCA+ ou prefixado',
                 onTap: () {
                   Navigator.of(context).pop(_CommandTransfer.products);
                 },
               ),
               (
                 icon: LucideIcons.eyeOff,
-                title: 'Alternar modo de privacidade',
-                subtitle: 'Ocultar ou revelar valores pessoais',
+                title: 'Ocultar ou mostrar valores',
+                subtitle: 'Esconde saldos e resultados na tela',
                 onTap: () {
                   context.read<PrivacyCubit>().toggle();
                   Navigator.of(context).pop();
@@ -351,7 +353,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
           group: 'MERCADO',
           leading: icon(LucideIcons.search),
           title: 'Buscar $marketQuery no mercado',
-          subtitle: 'Explorar Ativos · consultar catálogo',
+          subtitle: 'Explorar ativos · consultar catálogo',
           onTap: () => Navigator.of(context).pop(_MarketLookup(marketQuery)),
         ),
     ];

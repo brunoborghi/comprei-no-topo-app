@@ -172,7 +172,7 @@ class FireKpiStrip extends StatelessWidget {
               ),
       ),
       CntMetric(
-        label: 'Prazo Base',
+        label: 'Prazo base',
 
         value: data == null ? null : _FireDeadline(data.baseTimeLabel),
         caption: data == null
@@ -182,11 +182,11 @@ class FireKpiStrip extends StatelessWidget {
               ),
       ),
       CntMetric(
-        label: 'Cenário Otimista',
+        label: 'Cenário otimista',
         valueColor: c.positive,
 
         value: data == null ? null : _FireDeadline(data.optimisticTimeLabel),
-        caption: const Text('+2,0 pp retorno real'),
+        caption: const Text('+2,0 p.p. de retorno real'),
       ),
       CntMetric(
         label: 'Retirada mensal',
@@ -634,13 +634,13 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               if (!widget.loading)
                 CntSectionCard(
                   embedded: true,
-                  title: 'Número Mágico — Efeito Bola de Neve',
-                  subtitle: 'Estimativa para comprar uma unidade por mês ao preço atual. Extrapolação pelo DY anual informado e pela posição atual. Sem reinvestimento automático.',
+                  title: 'Número mágico: cotas para comprar mais uma por mês',
+                  subtitle: 'Quantas cotas você precisa para que os proventos comprem mais uma por mês, ao preço e ao rendimento atuais. Sem reinvestir automaticamente.',
                   child: isMasked
                       ? const Text('Valores ocultos')
                       : magicAssets.isEmpty
                       ? Text(
-                          'Faltam pagadores elegíveis. O Número Mágico exige DY positivo.',
+                          'Faltam pagadores elegíveis. O cálculo precisa de um ativo que pague proventos.',
                           style: t.label,
                         )
                       : _buildMagicNumberGrid(
@@ -712,7 +712,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 ),
                 if (!unverified)
                   Text(
-                    '${pct.toStringAsFixed(0)}%',
+                    CntFormat.percent(pct, decimals: 0),
                     style: t.tableValue.copyWith(
                       color: pct >= 100 ? c.positive : c.primary,
                     ),
@@ -741,13 +741,13 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
               children: [
                 Text(
                   unverified
-                      ? 'DY ou preço indisponível'
-                      : 'Hipótese de DY ${a.dy12m!.toStringAsFixed(2)}% a.a. · data do DY não informada',
+                      ? 'Rendimento ou preço indisponível'
+                      : 'Rendimento de ${CntFormat.percent(a.dy12m!)} ao ano · data não informada',
                   style: t.micro,
                 ),
                 if (!unverified)
                   Text(
-                    'Posição atual anualizada · ${AppFormatters.brl(magic.monthlyIncomePerUnit(a, transactions) * a.quantity * 12)} · Preço · ${a.pricing?["method"] ?? "carteira"} · ${a.pricing?["asOf"] ?? "sem data"} · Câmbio · ${a.fxRate} (posição atual)',
+                    'Posição atual anualizada · ${AppFormatters.brl(magic.monthlyIncomePerUnit(a, transactions) * a.quantity * 12)} · Preço · ${a.pricing?["method"] ?? "carteira"} · ${a.pricing?["asOf"] ?? "sem data"} · Câmbio · ${CntFormat.decimal(a.fxRate)} (posição atual)',
                     style: t.micro,
                   ),
                 CntPressable(
@@ -764,7 +764,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                       vertical: 2,
                     ),
                     child: Text(
-                      '+ Aportar',
+                      'Registrar compra',
                       style: t.micro.copyWith(
                         fontWeight: FontWeight.w600,
                         color: c.primary,
@@ -951,7 +951,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
 
     return CntSectionCard(
       embedded: true,
-      title: 'Parâmetros da Simulação',
+      title: 'Parâmetros da simulação',
       subtitle: 'Alterações locais, válidas enquanto esta tela estiver aberta.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1122,7 +1122,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
   }) {
     return CntSectionCard(
       embedded: true,
-      title: 'Projeção Patrimonial FIRE',
+      title: 'Projeção do patrimônio',
       subtitle: 'Escolha o prazo para comparar o saldo projetado com a meta.',
       child: Column(
         children: [

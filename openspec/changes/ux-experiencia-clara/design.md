@@ -64,9 +64,9 @@ O selo deriva do horário da última resposta válida e da regra de validade exi
 
 A contagem regressiva sai do texto. Ela muda a cada segundo e não ajuda a decidir nada.
 
-### D6. Erro traduzido na borda da apresentação
+### D6. Erro traduzido em um só lugar
 
-`Failure` mantém o código. Uma função única converte tipo e código em texto. `serverMessage` só aparece se o código estiver na lista de mensagens próprias para o usuário. O texto original segue para o diagnóstico, sem dados pessoais.
+`Failure` mantém o código e já nasce com o texto de `CntFailureCopy`. A tradução fica na origem da falha, e não em cada tela, porque muitas telas leem `failure.message` diretamente. O texto do servidor nunca é exibido. A venda acima da posição volta da API com o mesmo código de carteira alterada, por isso é reconhecida pelo texto até a API enviar um código próprio. O texto original segue para o diagnóstico, sem dados pessoais.
 
 ### D7. Cor com significado
 
@@ -87,7 +87,7 @@ Volatilidade, Sharpe e Beta usam texto principal. Só a diversificação tem fai
 | Primeira tela | 1 resposta, até 2 apoios e o aviso | 1 resposta e 3 apoios | 1 resposta, 3 apoios e gráfico |
 | Indicadores | 2 colunas a partir de 360 px, com texto normal | 2 ou 3 colunas | 4 ou 5 colunas |
 | Abas | Uma linha. Rolagem se não couber | Alinhadas à esquerda | Alinhadas à esquerda |
-| Ajuda | Folha inferior | Balão ancorado | Balão ancorado, também por teclado |
+| Ajuda | Folha inferior | Painel lateral | Painel lateral, também por teclado |
 | Ações por item | 1 nomeada e menu | 1 nomeada e menu | Até 2 nomeadas e menu |
 | Título | Nome curto | Nome completo | Nome completo e subtítulo |
 

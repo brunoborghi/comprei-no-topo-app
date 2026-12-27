@@ -261,9 +261,9 @@ class _ExploreScreenerState extends State<ExploreScreener> {
             child: Text(selected ? 'Remover' : 'Comparar'),
           ),
         ),
-        action('Gráfico ao Vivo', LucideIcons.chartCandlestick, widget.onChart),
-        action('Criar Alerta', LucideIcons.bell, widget.onAlert),
-        action('Lançar na carteira', LucideIcons.plus, widget.onRecord),
+        action('Ver gráfico', LucideIcons.chartCandlestick, widget.onChart),
+        action('Criar alerta', LucideIcons.bell, widget.onAlert),
+        action('Registrar compra', LucideIcons.plus, widget.onRecord),
       ],
     );
   }

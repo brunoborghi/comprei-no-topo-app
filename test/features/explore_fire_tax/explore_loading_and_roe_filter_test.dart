@@ -489,7 +489,7 @@ void main() {
 
           await tap(width < 768 ? 'Comparar' : 'Comparador');
           expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
-          await tap(width < 768 ? 'FIIs' : 'Fundos Imobiliários');
+          await tap(width < 768 ? 'FIIs' : 'Fundos imobiliários');
           await tester.pump(const Duration(seconds: 6));
           expect(find.byKey(const Key('cnt-list-skeleton')), findsOneWidget);
           funds.complete(const Err(NetworkFailure()));
@@ -506,7 +506,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Escolher ticker...'), findsOneWidget);
           expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
-          await tap(width < 768 ? 'Alertas' : 'Alertas de Preço');
+          await tap(width < 768 ? 'Alertas' : 'Alertas de preço');
           await tap('Criar alerta');
           expect(find.text('Informe um ticker sem espaços.'), findsOneWidget);
           await tap(width < 768 ? 'Buscar' : 'Buscar ativos');

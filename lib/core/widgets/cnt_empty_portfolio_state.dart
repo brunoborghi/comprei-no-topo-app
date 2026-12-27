@@ -22,7 +22,8 @@ class PortfolioEntryActions extends InheritedWidget {
   final ValueChanged<BuildContext> importData;
 
   static PortfolioEntryActions of(BuildContext context) {
-    final actions = context.getInheritedWidgetOfExactType<PortfolioEntryActions>();
+    final actions = context
+        .getInheritedWidgetOfExactType<PortfolioEntryActions>();
     if (actions == null) {
       throw FlutterError('PortfolioEntryActions ausente na composição.');
     }
@@ -132,16 +133,18 @@ class CntEmptyPortfolioState extends StatelessWidget {
             _EmptyAction(
               primary: true,
               icon: LucideIcons.plus,
-              label: 'Lançar',
+              label: 'Registrar',
               description: 'Registre uma operação por vez. Confira o ativo, a data e os valores antes de salvar.',
-              onTap: () => open((ctx) => PortfolioEntryActions.of(ctx).compose(ctx)),
+              onTap: () =>
+                  open((ctx) => PortfolioEntryActions.of(ctx).compose(ctx)),
             ),
             Divider(height: 1, color: c.borderSubtle),
             _EmptyAction(
               icon: LucideIcons.upload,
               label: 'Importar',
               description: 'Use Excel, CSV ou backup JSON. Revise os registros e as duplicatas antes de confirmar.',
-              onTap: () => open((ctx) => PortfolioEntryActions.of(ctx).importData(ctx)),
+              onTap: () =>
+                  open((ctx) => PortfolioEntryActions.of(ctx).importData(ctx)),
             ),
             Divider(height: 1, color: c.borderSubtle),
             _EmptyAction(

@@ -1,6 +1,6 @@
 part of 'overview_sections.dart';
 
-/// Section 2 (Right): Saúde e Risco da Carteira (1:1 with `PortfolioHealthRiskCard`).
+/// Section 2 (Right): Saúde e risco da carteira (1:1 with `PortfolioHealthRiskCard`).
 class PortfolioHealthRiskCard extends StatelessWidget {
   final RiskReport? report;
   final ReturnReport? returnReport;
@@ -19,8 +19,8 @@ class PortfolioHealthRiskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return CntSectionCard(
       embedded: true,
-      title: 'Saúde e Risco da Carteira',
-      subtitle: 'Risco e concentração · N/D indica dados insuficientes',
+      title: 'Saúde e risco da carteira',
+      subtitle: 'Como o dinheiro está distribuído e quanto costuma variar',
       action: CntActionLink(
         label: 'Risco',
         onTap: () => context.go(AppDestination.risco.path),
@@ -45,29 +45,24 @@ class PortfolioHealthRiskCard extends StatelessWidget {
         : metrics.hhi < 2500
         ? c.warning
         : c.negative;
-    final hhiLabel = metrics.hhi < 1500
-        ? 'Diversificada'
-        : metrics.hhi < 2500
-        ? 'Moderada'
-        : 'Concentrada';
 
     final cells = [
       _RiskMetricCell(
         loading: summary == null,
-        label: 'Volatilidade anual',
+        term: CntTerm.oscilacao,
         value: metrics.volatilityPct == null
-            ? 'N/D'
+            ? '—'
             : CntFormat.percent(metrics.volatilityPct!, decimals: 1),
         caption: estimate == null
             ? PortfolioRiskMetrics.portfolioCaption(report, 'volatility')
-            : 'Estimado · TWR com RDB · ${estimate.months} meses',
+            : 'Estimado · ${estimate.months} meses analisados',
         valueColor: c.textPrimary,
       ),
       _RiskMetricCell(
         loading: summary == null,
-        label: 'Índice de Sharpe',
+        term: CntTerm.retornoPeloRisco,
         value: metrics.sharpe == null
-            ? 'N/D'
+            ? '—'
             : CntFormat.decimal(metrics.sharpe!, decimals: 2),
         caption: PortfolioRiskMetrics.portfolioCaption(report, 'sharpe'),
         valueColor: metrics.sharpe == null
@@ -80,29 +75,31 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       ),
       _RiskMetricCell(
         loading: summary == null,
-        label: 'Beta vs IBOV',
+        term: CntTerm.reacaoBolsa,
         value: metrics.beta == null
-            ? 'N/D'
+            ? '—'
             : CntFormat.decimal(metrics.beta!, decimals: 2),
         caption: PortfolioRiskMetrics.portfolioCaption(report, 'beta'),
         valueColor: metrics.beta == null ? c.textSecondary : c.info,
       ),
       _RiskMetricCell(
         loading: summary == null,
-        label: 'Índice HHI',
-        value: metrics.hhi <= 0
-            ? "N/D"
-            : CntFormat.decimal(metrics.hhi, decimals: 0),
-        caption: metrics.hhi <= 0 ? "Sem posição positiva" : hhiLabel,
+        term: CntTerm.diversificacao,
+        value: PortfolioRiskMetrics.diversification(metrics.hhi),
+        caption: metrics.hhi <= 0
+            ? 'Sem saldo para calcular'
+            : 'Índice ${CntFormat.decimal(metrics.hhi, decimals: 0)} de 10.000',
         valueColor: metrics.hhi <= 0 ? c.textSecondary : hhiColor,
       ),
       _RiskMetricCell(
         loading: summary == null,
-        label: 'VaR mensal (95%)',
+        term: CntTerm.perdaMesRuim,
         value: metrics.volatilityPct == null
-            ? 'N/D'
+            ? '—'
             : '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
-        caption: 'Perda mensal estimada a 95% de confiança',
+        caption: metrics.volatilityPct == null
+            ? 'Depende da oscilação anual'
+            : 'Pode passar em 5 de cada 100 meses',
         maskedPlaceholder: r'R$ •••',
         valueColor: metrics.volatilityPct == null
             ? c.textSecondary
@@ -110,9 +107,9 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       ),
       _RiskMetricCell(
         loading: summary == null,
-        label: 'Maior posição individual',
+        label: 'Maior posição',
         value: metrics.topAssetTicker == null
-            ? 'N/D'
+            ? '—'
             : CntFormat.percent(metrics.topAssetWeightPct, decimals: 1),
         maskedPlaceholder: '•••%',
         caption: metrics.topAssetTicker ?? 'Sem posição disponível',
@@ -171,7 +168,8 @@ class PortfolioHealthRiskCard extends StatelessWidget {
 
 class _RiskMetricCell extends StatelessWidget {
   const _RiskMetricCell({
-    required this.label,
+    this.label,
+    this.term,
     required this.loading,
     required this.value,
     required this.caption,
@@ -179,7 +177,8 @@ class _RiskMetricCell extends StatelessWidget {
     this.maskedPlaceholder,
   });
 
-  final String label;
+  final String? label;
+  final CntTerm? term;
   final bool loading;
   final String value;
   final String caption;
@@ -190,6 +189,7 @@ class _RiskMetricCell extends StatelessWidget {
   Widget build(BuildContext context) => CntMetric(
     tone: CntCardTone.inset,
     label: label,
+    term: term,
     valueColor: valueColor,
     value: loading
         ? null

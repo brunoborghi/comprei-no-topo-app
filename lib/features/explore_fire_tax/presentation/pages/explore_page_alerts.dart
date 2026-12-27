@@ -203,8 +203,8 @@ extension _Alerts on _ExploreViewState {
           CntSectionCard(
             embedded: true,
             title: waitingForAlerts
-                ? 'Alertas Monitorados'
-                : 'Alertas Monitorados (${alertsState.evaluated.length})',
+                ? 'Alertas monitorados'
+                : 'Alertas monitorados (${alertsState.evaluated.length})',
             subtitle: waitingForAlerts
                 ? 'Consultando condições de preço…'
                 : alertsState.triggeredCount > 0

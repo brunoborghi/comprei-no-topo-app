@@ -352,7 +352,7 @@ final class DividendLedgerService {
               paymentDate: date,
               asOf: asOf,
             ),
-            notes: ev.label.isNotEmpty ? ev.label : 'Provento via API .NET 10',
+            notes: ev.label.isNotEmpty ? ev.label : 'Provento',
             createdAt: asOf,
             updatedAt: asOf,
           ),

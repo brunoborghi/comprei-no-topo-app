@@ -22,14 +22,14 @@ Quem lê investe por conta própria e quer saber quanto tem, quanto ganhou e o q
 
 ## Vocabulário
 
-"Técnico" aparece na ajuda e responde à busca. As definições precisam ser conferidas com o cálculo vigente antes da publicação (tarefa 2.2).
+"Técnico" aparece na ajuda e responde à busca. As definições de resultado, proventos e risco foram conferidas com o cálculo na onda 2 e ficam em `lib/core/copy/cnt_terms.dart`.
 
 ### Resultado
 
 | Hoje | Passa a ser | Forma curta | Ajuda | Técnico |
 |---|---|---|---|---|
 | Resultado sobre custo, Var. | Resultado sobre o custo | Sobre o custo | Diferença entre o que seus ativos valem hoje e o que você pagou por eles. Não inclui proventos recebidos. | Variação sobre custo médio |
-| Rent., Rentabilidade acumulada, TWR | Rentabilidade | Rentabilidade | Quanto a carteira rendeu no período, incluindo proventos. Aportes e retiradas não contam como ganho ou perda. | TWR |
+| Rent., Rentabilidade acumulada, TWR | Rentabilidade | Rentabilidade | Quanto a carteira rendeu no período, incluindo proventos pagos. Aportes e retiradas não contam como ganho ou perda. | TWR |
 | Dietz | Rentabilidade (método mensal) | Método mensal | Estimativa que considera quando cada aporte entrou no mês. | Dietz modificado |
 | Capital aplicado, Aplicado, Custo | Valor investido | Investido | Soma do que você pagou pelas posições que ainda tem. | Custo de aquisição |
 | Estimado | Estimado | Estimado | Parte do valor foi calculada porque falta um preço ou uma taxa confirmada. | — |
@@ -40,8 +40,9 @@ Quem lê investe por conta própria e quer saber quanto tem, quanto ganhou e o q
 | Hoje | Passa a ser | Forma curta | Ajuda | Técnico |
 |---|---|---|---|---|
 | DY 12M | Rendimento em 12 meses | Rend. 12m | Proventos dos últimos 12 meses divididos pelo preço atual. | Dividend yield (DY) |
-| Yield on Cost, YoC | Rendimento sobre o custo | Sobre o custo | Proventos dos últimos 12 meses divididos pelo que você pagou. | Yield on cost (YoC) |
-| Proventos projetados / ano | Proventos estimados em 12 meses | Estimados 12m | Projeção com base nos pagamentos anteriores. Não é garantia. | — |
+| Yield on Cost, YoC | Rendimento sobre o custo | Rend. sobre custo | Proventos dos últimos 12 meses divididos pelo que você pagou nas posições atuais. | Yield on cost (YoC) |
+| Proventos projetados / ano, com projeção | Proventos estimados em 12 meses | Estimados 12m | Projeção com base no que cada ativo pagou nos últimos 12 meses. Não é garantia. | Projeção |
+| Proventos projetados / ano, só com anunciados | Proventos a receber | A receber | Pagamentos já anunciados e ainda não feitos. Não é uma previsão para o ano inteiro. | Provisionado |
 | +x% YoY | +x% em relação ao mesmo período de 2025 | vs. 2025 | Compara os mesmos meses dos dois anos. | Variação anual (YoY) |
 | Sem base | Sem comparação | Sem comparação | O motivo aparece junto: carteira mais nova que o período, dados parciais ou nenhum provento no ano anterior. | — |
 | Anunciado | A receber | A receber | A empresa já anunciou, mas ainda não pagou. | Provisionado |
@@ -52,12 +53,12 @@ Quem lê investe por conta própria e quer saber quanto tem, quanto ganhou e o q
 
 | Hoje | Passa a ser | Leitura em palavras | Ajuda | Técnico |
 |---|---|---|---|---|
-| Índice HHI | Diversificação | Diversificada, Moderada ou Concentrada, nas faixas que a Visão Geral já usa | Mostra se o dinheiro está espalhado ou em poucas posições. | HHI |
+| Índice HHI | Diversificação | Diversificada, Moderada ou Concentrada, abaixo de 1.500, abaixo de 2.500 e a partir de 2.500 | Mostra se o dinheiro está espalhado ou em poucas posições. | HHI |
 | Concentração Top 3 | Peso das 3 maiores | — | Quanto da carteira está nas três maiores posições. | — |
-| Volatilidade anual | Oscilação em 12 meses | Valor do Ibovespa ao lado, quando houver | Quanto o valor costuma variar. Número maior indica mais sobe e desce. | Volatilidade anualizada |
+| Volatilidade anual | Oscilação anual | Valor do Ibovespa ao lado, quando houver | Quanto o valor costuma variar em um ano. Número maior indica mais sobe e desce. Usa de 12 a 36 meses. | Volatilidade anualizada |
 | Beta vs IBOV | Reação à bolsa | "Oscila menos que", "como" ou "mais que o Ibovespa" | 1,00 acompanha o Ibovespa. Abaixo disso tende a oscilar menos. | Beta |
-| Índice de Sharpe | Retorno pelo risco | "Rendeu acima", "igual" ou "abaixo do CDI" | Quanto a carteira rendeu acima do CDI para cada unidade de risco. Maior é melhor. | Sharpe |
-| VaR mensal (95%) | Perda estimada em um mês ruim | — | Em 95 de cada 100 meses, a perda estimada não passa deste valor. Pode passar. | VaR 95% |
+| Índice de Sharpe | Retorno pelo risco | "Rendeu acima", "igual" ou "abaixo do CDI" | Quanto a carteira rendeu acima do CDI para cada unidade de risco. Zero equivale ao CDI. | Sharpe |
+| VaR mensal (95%) | Perda em mês ruim | — | Em 95 de cada 100 meses, a perda estimada não passa deste valor. Pode passar. | VaR 95% |
 | n=22 | 22 meses analisados | — | — | Amostra |
 | Correlação entre classes | O que costuma subir e cair junto | — | Perto de 1, as classes andam juntas. Perto de 0, andam separadas. | Correlação |
 | Desvio | Diferença da meta | "4,5 p.p. acima" ou "abaixo" | — | — |
@@ -78,8 +79,8 @@ Quem lê investe por conta própria e quer saber quanto tem, quanto ganhou e o q
 | BB, RSI | Bandas de Bollinger, Força relativa | BB, RSI |
 | A, F, Vol | Abertura, Fechamento, Volume | — |
 | Suporte / Resist. | Linha horizontal | Suporte e resistência |
-| Pulso de Mercado & Focus BCB | Mercado hoje | Boletim Focus |
-| Boletim Focus BCB | Projeções do mercado (Focus) | Boletim Focus, Banco Central |
+| Pulso de Mercado & Focus BCB | Mercado hoje e Boletim Focus | Boletim Focus |
+| Boletim Focus BCB | Boletim Focus | Projeções do mercado, Banco Central |
 
 Em tabelas de Explorar, as siglas P/L, P/VP e ROE podem ficar no cabeçalho, desde que a ajuda abra ali.
 
@@ -118,7 +119,7 @@ Em tabelas de Explorar, as siglas P/L, P/VP e ROE podem ficar no cabeçalho, des
 | Meus Ativos | Meus ativos |
 | Risco e Metas | Risco e metas |
 | Mercado ao Vivo | Mercado |
-| Panorama de Mercado | Notícias e economia (celular: Notícias) |
+| Panorama de Mercado | Notícias e economia (celular: Notícias), depois do teste 0.3. Até lá, Panorama de mercado |
 | Explorar Ativos | Explorar ativos |
 
 Antes de renomear "Bolsa / Padrão", conferir quais classes cada aba aceita.
@@ -131,7 +132,7 @@ Antes de renomear "Bolsa / Padrão", conferir quais classes cada aba aceita.
 | Meus ativos | O que você tem, quanto vale e quanto rendeu |
 | Proventos | O que você recebeu e o que ainda vai cair |
 | Extrato | Compras, vendas, aportes e proventos |
-| Risco e metas | Onde sua carteira está concentrada e quanto falta para a meta |
+| Risco e metas | Concentração da carteira e distância das metas |
 | Pendências | O que conferir e o que está em atualização |
 | Mercado | Cotações e gráficos |
 | Notícias e economia | Manchetes, juros, inflação e agenda |

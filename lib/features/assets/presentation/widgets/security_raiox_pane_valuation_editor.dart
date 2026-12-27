@@ -8,7 +8,7 @@ Future<void> _openValuationEditor(
   final products = context.read<PortfolioProducts>();
   return showCntRightDrawer<void>(
     context: context,
-    title: 'Curva / Saldo · ${asset.ticker}',
+    title: 'Curva ou saldo · ${asset.ticker}',
     useRootNavigator: false,
     body: _ValuationEditor(
       asset: asset,
@@ -187,7 +187,7 @@ class _ValuationEditorState extends State<_ValuationEditor> {
             Navigator.of(context).pop();
           },
           icon: const Icon(LucideIcons.check, size: 16),
-          label: const Text('Salvar e Recalcular'),
+          label: const Text('Salvar e recalcular'),
         ),
       ],
     );

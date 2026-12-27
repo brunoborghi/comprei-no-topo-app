@@ -385,7 +385,7 @@ void main() {
       expect(find.text('Competência'), findsOneWidget);
       await privacy.setMasked(true);
       await tester.pumpAndSettle();
-      expect(find.text('Conferir na API'), findsNothing);
+      expect(find.text('Conferir dados'), findsNothing);
       expect(find.text('Relatório PDF'), findsNothing);
       expect(find.text('Copia e Cola'), findsNothing);
       expect(tester.takeException(), isNull);

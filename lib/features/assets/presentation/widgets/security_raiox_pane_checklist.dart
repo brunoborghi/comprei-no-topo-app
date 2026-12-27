@@ -34,7 +34,7 @@ _ChecklistResult _buildChecklist(
 ) {
   final items = <_ChecklistItem>[
     _ChecklistItem(
-      label: 'Dividend Yield 12m >= 5%',
+      label: 'Rendimento em 12 meses de 5% ou mais',
       metric: CntFormat.percent(dy, decimals: 1),
       passed: checks.yieldOk,
     ),

@@ -51,7 +51,7 @@ void main() {
       1081,
     );
     expect(points.length, 12);
-    expect(points.last.label, '2026-12');
+    expect(points.last.label, 'dez/2026');
     expect(points.last.wealth, 975.50);
     expect(points.last.invested, 890);
     expect(points[10].wealth, 1080);
@@ -100,6 +100,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2026-12'), findsWidgets);
+    expect(find.text('dez/2026'), findsWidgets);
   });
 }

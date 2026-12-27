@@ -1113,7 +1113,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Tesouro Selic 2029'), findsNothing);
-    expect(find.textContaining('Fluxo de Investidores B3'), findsOneWidget);
+    expect(find.textContaining('Fluxo de investidores na B3'), findsOneWidget);
     expect(find.text('Atualizar'), findsOneWidget);
     expect(find.text('30D'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -1137,7 +1137,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('+ Aportar'), findsNothing);
+    expect(find.text('Registrar compra'), findsNothing);
     expect(find.textContaining('Dados ilustrativos'), findsOneWidget);
     await tester.tap(find.text('Tesouro Selic 2029'));
     await tester.pumpAndSettle();

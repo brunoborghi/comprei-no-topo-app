@@ -172,7 +172,7 @@ void main() {
         current: current,
         omitCurrent: true,
       ).map((p) => p.label),
-      ['2026-11'],
+      ['nov/2026'],
     );
     expect(
       OverviewHistory.balances(history, null, null, current: current),

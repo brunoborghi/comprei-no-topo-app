@@ -214,7 +214,7 @@ void main() {
         expect(find.text('05/01/2099'), findsOneWidget);
         expect(find.text('HGLG11'), findsNothing);
         expect(find.textContaining('1.250,00'), findsNothing);
-        expect(find.text('Confirme o último lançamento'), findsNothing);
+        expect(find.text('Confirme a última movimentação'), findsNothing);
         if (width < 600) {
           expect(
             tester.getTopLeft(agenda).dy,
@@ -255,7 +255,7 @@ void main() {
       expect(find.text('Média recebida nos últimos 12 meses'), findsOneWidget);
       expect(find.textContaining('1.250,00'), findsOneWidget);
       expect(find.text('Próximos proventos'), findsNothing);
-      final review = find.text('Confirme o último lançamento');
+      final review = find.text('Confirme a última movimentação');
       expect(review, findsOneWidget);
       await privacy.setMasked(true);
       await tester.pumpAndSettle();

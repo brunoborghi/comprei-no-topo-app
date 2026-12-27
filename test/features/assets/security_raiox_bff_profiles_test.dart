@@ -170,25 +170,25 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Saldo bruto'), findsOneWidget);
-        expect(find.text('Valor aplicado'), findsOneWidget);
-        expect(find.text('Rentabilidade (TWR)'), findsOneWidget);
+        expect(find.text('Valor investido'), findsOneWidget);
+        expect(find.text('Rentabilidade'), findsOneWidget);
         expect(
           find.byKey(const Key('raiox_twr_profitability')),
           findsOneWidget,
         );
         expect(find.textContaining('+68,42%'), findsOneWidget);
         expect(find.text('Rendimento líquido'), findsOneWidget);
-        expect(find.text('Extrato de Movimentações'), findsOneWidget);
+        expect(find.text('Extrato de movimentações'), findsOneWidget);
         expect(find.text('Valuation, Checklist & IA'), findsNothing);
         expect(find.text('Múltiplos & DRE 5 Anos'), findsNothing);
         expect(find.textContaining('Score '), findsNothing);
         expect(find.textContaining('Qtd.'), findsNothing);
-        expect(find.text('Preço médio vs Atual'), findsNothing);
+        expect(find.text('Preço médio e atual'), findsNothing);
       },
     );
 
     testWidgets(
-      'Tesouro Direto shows PU médio vs Atual and hides equity valuation tabs',
+      'Tesouro Direto shows PU médio e atual and hides equity valuation tabs',
       (tester) async {
         final ipca45 = PortfolioAssetEntity(
           id: 'TESOURO-IPCA45',
@@ -220,8 +220,8 @@ void main() {
         await tester.pumpWidget(wrap(SecurityRaioXPane(asset: ipca45)));
         await tester.pumpAndSettle();
 
-        expect(find.text('PU médio vs Atual'), findsOneWidget);
-        expect(find.text('Extrato de Movimentações'), findsOneWidget);
+        expect(find.text('PU médio e atual'), findsOneWidget);
+        expect(find.text('Extrato de movimentações'), findsOneWidget);
         expect(find.text('Valuation, Checklist & IA'), findsNothing);
         expect(find.textContaining('Score '), findsNothing);
       },
@@ -260,10 +260,10 @@ void main() {
               wrap(SecurityRaioXPane(asset: btc), dark: dark),
             );
             await tester.pumpAndSettle();
-            expect(find.text('Preço médio vs Atual'), findsOneWidget);
+            expect(find.text('Preço médio e atual'), findsOneWidget);
             await privacyCubit.toggle();
             await tester.pumpAndSettle();
-            expect(find.text('Preço médio vs Atual'), findsNothing);
+            expect(find.text('Preço médio e atual'), findsNothing);
             expect(find.textContaining('400.000'), findsNothing);
             expect(find.textContaining('Var.'), findsNothing);
             expect(find.textContaining('Histórico oculto'), findsOneWidget);
@@ -273,7 +273,7 @@ void main() {
             );
             await privacyCubit.toggle();
             await tester.pumpAndSettle();
-            expect(find.text('Preço médio vs Atual'), findsOneWidget);
+            expect(find.text('Preço médio e atual'), findsOneWidget);
           },
         );
       }
@@ -311,7 +311,7 @@ void main() {
         find.byKey(const Key('raiox_header_daily_change')),
         findsOneWidget,
       );
-      expect(find.text('Extrato de Movimentações'), findsOneWidget);
+      expect(find.text('Extrato de movimentações'), findsOneWidget);
       expect(find.text('Valuation, Checklist & IA'), findsNothing);
       expect(find.textContaining('Score '), findsNothing);
     });
@@ -411,8 +411,8 @@ void main() {
       await tester.pumpWidget(wrap(SecurityRaioXPane(asset: bbas)));
       await tester.pump(const Duration(seconds: 6));
       expect(find.byKey(const Key('cnt-list-skeleton')), findsNWidgets(2));
-      expect(find.text('Preço Teto — Método Décio Bazin'), findsOneWidget);
-      expect(find.text('Valor Intrínseco — Benjamin Graham'), findsOneWidget);
+      expect(find.text('Preço-teto pelo método de Bazin'), findsOneWidget);
+      expect(find.text('Valor justo pelo método de Graham'), findsOneWidget);
       expect(find.textContaining('Valuation indisponível'), findsNothing);
       pending.complete(const Err(NetworkFailure(message: 'perfil ausente')));
       await tester.pumpAndSettle();
@@ -434,7 +434,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('—'), findsWidgets);
       expect(find.textContaining('8,5x'), findsNothing);
-      expect(find.textContaining('Sem série de DRE'), findsOneWidget);
+      expect(
+        find.textContaining('Sem histórico de resultados'),
+        findsOneWidget,
+      );
     });
   });
 }
