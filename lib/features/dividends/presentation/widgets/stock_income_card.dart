@@ -47,7 +47,7 @@ class StockIncomeCard extends StatelessWidget {
               ),
               for (final p in paid)
                 Text(
-                  '${CntFormat.dateBr(p.date)} · ${p.ticker} · ${CntFormat.brl(p.totalBrl)}${p.id.startsWith("ref-stock:") ? " · Investidor10" : ""}',
+                  '${CntFormat.dateBr(p.date)} · ${p.ticker} · ${CntFormat.brl(p.totalBrl)}${p.id.startsWith("ref-stock:") ? " · Arquivo importado" : ""}',
                 ),
             ],
             if (gross.isNotEmpty) ...[
@@ -57,7 +57,7 @@ class StockIncomeCard extends StatelessWidget {
                 style: context.cntText.tableValue,
               ),
               Text(
-                'Estimativa pela posição anterior à data ex. Pode corresponder aos mesmos pagamentos acima. Não soma ao recebido. Conversão pela PTAX de venda quando disponível.',
+                'Estimativa pela posição anterior à data ex. Pode corresponder aos mesmos pagamentos acima. Não soma ao recebido. Conversão pelo dólar oficial de venda quando disponível.',
                 style: style,
               ),
               for (final g in gross)

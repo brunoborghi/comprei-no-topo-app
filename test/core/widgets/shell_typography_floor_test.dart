@@ -55,7 +55,7 @@ void main() {
         ),
       );
 
-      final headerTitle = tester.widget<Text>(find.text('Visão Geral'));
+      final headerTitle = tester.widget<Text>(find.text('Visão geral'));
       expect(headerTitle.style?.fontSize, greaterThanOrEqualTo(20));
 
       final bottomLabel = tester.widget<Text>(find.text('Início'));

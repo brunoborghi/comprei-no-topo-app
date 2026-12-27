@@ -80,7 +80,7 @@ String resolveLiveMarketStartSymbol({
 /// - Instant live autocomplete search (zero manual "Carregar" button) + Web Overlay Guard (`disablePointerEvents`)
 /// - Exchange-only `Carteira:` quick chips (`CntLiveMarketHelpers.isExchangeTradedAsset`)
 /// - Isolated `15s | 30s` live countdown (`CntIsolatedLiveCountdown`) that NEVER rebuilds the chart
-/// - Ticker actions: `Atualizar`, `Raio-X`, `+ Lançar`, `Tela cheia` (with ESC support)
+/// - Ticker actions: `Atualizar`, `Raio-X`, `Registrar`, `Tela cheia` (with ESC support)
 /// - 8 Indicators with exact colored dots (`CntColors.tvIndicatorDotColors`)
 /// - Isolated `ValueNotifier<CandleBarEntity?>` OHLCV + timestamp + `RSI(14)` hover readout
 /// - Interactive Drawings (`Suporte / Resist.`, `Tendência`, `Limpar (N)`)

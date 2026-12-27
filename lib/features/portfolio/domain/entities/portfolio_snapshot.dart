@@ -195,6 +195,10 @@ final class DividendsConsolidatedSummaryEntity extends Equatable {
   final double upcomingTotalBrl;
   final IncomeBook? incomeBook;
 
+  /// The API then reports the announced payments as the annual amount.
+  bool get announcedOnly =>
+      projectedAnnualBrl > 0 && incomeBook?.projectionMethod == 'announced';
+
   @override
   List<Object?> get props => [
     totalAllTimeBrl,

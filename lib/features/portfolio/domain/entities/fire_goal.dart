@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// Single source of truth for default FIRE target parameters shared across
-/// `Visão Geral`, `Proventos e Extrato`, and `Simulador FIRE`.
+/// `Visão geral`, `Proventos e extrato`, and `Simulador FIRE`.
 final class FireTargetDefaults {
   const FireTargetDefaults._();
 

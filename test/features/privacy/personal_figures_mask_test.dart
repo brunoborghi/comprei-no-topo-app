@@ -138,7 +138,7 @@ void main() {
       expect(find.textContaining('31.3%'), findsNothing);
       expect(find.textContaining('•••%'), findsWidgets);
       expect(find.textContaining('Var.'), findsWidgets);
-      expect(find.textContaining('DY'), findsWidgets);
+      expect(find.textContaining('do patrimônio'), findsWidgets);
       expect(find.text('•••%'), findsWidgets);
       expect(find.textContaining('da meta'), findsNothing);
     },
@@ -240,8 +240,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('••• YoY'), findsOneWidget);
-    expect(find.textContaining('% YoY'), findsNothing);
+    expect(find.textContaining('•••% vs. '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d% vs\.')), findsNothing);
     expect(find.textContaining('FIRE'), findsWidgets);
     expect(find.text('•••% · Progresso FIRE'), findsOneWidget);
 

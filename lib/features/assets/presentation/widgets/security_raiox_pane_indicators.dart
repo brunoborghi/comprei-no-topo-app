@@ -46,7 +46,7 @@ class _SecurityIndicators extends StatelessWidget {
         ),
 
       (
-        label: 'DY 12m',
+        label: 'Rend. 12m',
         value: dy == null ? '—' : CntFormat.percent(dy, decimals: 2),
       ),
     ];
@@ -71,7 +71,7 @@ class _SecurityIndicators extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Curva de Juros Anualizada (Produto Customizado)',
+                        'Curva de juros anualizada',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -117,7 +117,7 @@ class _SecurityIndicators extends StatelessWidget {
         if (!isFii) ...[
           const SizedBox(height: 20),
           Text(
-            'DRE 5 Anos — Receita vs Lucro Líquido (R\$ bi)',
+            'Receita e lucro em 5 anos (R\$ bi)',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -129,7 +129,7 @@ class _SecurityIndicators extends StatelessWidget {
             const CntBone(.8, 14)
           else
             Text(
-              'Sem série de DRE neste perfil. Os demonstrativos CVM aparecem abaixo quando existirem.',
+              'Sem histórico de resultados deste ativo. Os demonstrativos CVM aparecem abaixo quando existirem.',
               style: TextStyle(fontSize: 13, color: c.textSecondary),
             ),
         ],
@@ -170,7 +170,7 @@ class _SecurityIncome extends StatelessWidget {
       children: [
         if (showDividendChart) ...[
           Text(
-            'Histórico de Proventos por Ação/Cota (DPA 5 Anos)',
+            'Proventos por ação ou cota em 5 anos',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -191,7 +191,7 @@ class _SecurityIncome extends StatelessWidget {
           else
             CntFundamentalsBarChart(
               data: dpsBars,
-              primaryLabel: 'DPA (R\$)',
+              primaryLabel: 'Por ação ou cota (R\$)',
               height: 190,
             ),
           const SizedBox(height: 20),
@@ -213,7 +213,7 @@ class _SecurityIncome extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
-              'Nenhum lançamento registrado para ${asset.ticker}.',
+              'Nenhuma movimentação registrada para ${asset.ticker}.',
               style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
           )

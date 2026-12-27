@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/features/dividends/domain/usecases/load_dividend_events.dart';
@@ -282,7 +284,7 @@ void main() {
         throwsA(isA<DioException>()),
       );
       expect(forbiddenEmail, 'intruder@example.com');
-      expect(forbiddenMsg, 'E-mail fora da allowlist.');
+      expect(forbiddenMsg, CntFailureCopy.noAccess);
     });
   });
 

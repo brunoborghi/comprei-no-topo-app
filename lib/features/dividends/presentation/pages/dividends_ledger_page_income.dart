@@ -69,8 +69,8 @@ class _DividendMetrics extends StatelessWidget {
                       ? 'Sem comparação'
                       : isMobile || compareYear != year - 1
                       ? AppFormatters.percent(growth, decimals: 1)
-                      : '${AppFormatters.percent(growth)} YoY',
-                  placeholder: '••• YoY',
+                      : '${AppFormatters.percent(growth)} vs. ${year - 1}',
+                  placeholder: '•••% vs. ${year - 1}',
                   maxLines: null,
                   overflow: TextOverflow.visible,
                 ),
@@ -103,7 +103,7 @@ class _DividendMetrics extends StatelessWidget {
         bottomWidget: CntMaskedValue(
           bestMonth == null || bestMonth.received <= 0
               ? 'Melhor mês · —'
-              : 'Recorde em ${bestMonth.monthLabel} · ${AppFormatters.brl(bestMonth.received)}',
+              : 'Recorde em ${bestMonth.monthLabel.toLowerCase()} · ${AppFormatters.brl(bestMonth.received)}',
           placeholder: 'Melhor mês · R\$ •••',
           maxLines: null,
           overflow: TextOverflow.visible,
@@ -112,7 +112,7 @@ class _DividendMetrics extends StatelessWidget {
       ),
       DividendKpiCard(
         icon: LucideIcons.chartLine,
-        topLeft: isMobile ? 'YoC' : 'Yield on Cost (YoC)',
+        term: CntTerm.rendimentoSobreCusto,
         mainWidget: summary == null
             ? null
             : CntMaskedValue(
@@ -123,13 +123,13 @@ class _DividendMetrics extends StatelessWidget {
         topRight: summary == null
             ? null
             : CntMaskedValue(
-                'DY ${CntFormat.percent(summary.averageDyPct, decimals: 2)}',
-                placeholder: 'DY •••%',
+                '${CntFormat.percent(summary.averageDyPct, decimals: 2)} do preço atual',
+                placeholder: '•••% do preço atual',
                 style: note,
                 maxLines: null,
                 overflow: TextOverflow.visible,
               ),
-        bottomWidget: const Text('Base de custo · 12 meses'),
+        bottomWidget: const Text('Últimos 12 meses'),
       ),
       DividendKpiCard(
         icon: LucideIcons.coins,
@@ -225,8 +225,8 @@ class _MonthlyIncomeChart extends StatelessWidget {
     return CntSectionCard(
       embedded: true,
       loadingPlaceholder: loading ? const CntBone(1, 255) : null,
-      title: 'Evolução Mensal de Proventos · $year',
-      subtitle: 'Selecione um mês para conferir os lançamentos.',
+      title: 'Evolução mensal dos proventos · $year',
+      subtitle: 'Selecione um mês para conferir os registros.',
       child: CntStackedDividendsChart(
         data: monthlyBars,
         isMasked: isMasked,
@@ -261,7 +261,7 @@ extension _Income on _DividendsLedgerViewState {
       embedded: true,
       loadingPlaceholder: summary == null ? const CntBone(1, 250) : null,
       title: _yoyMode == _YoyChartMode.anual
-          ? 'Evolução Anual de Proventos'
+          ? 'Evolução anual dos proventos'
           : 'Comparativo mensal · $_year',
       subtitle: _yoyMode == _YoyChartMode.anual
           ? 'Valores recebidos por classe em $_compareYear e $_year.'

@@ -161,7 +161,7 @@ void main() {
                     CntActionGroup(
                       primary: FilledButton(
                         onPressed: () => events.add('launch'),
-                        child: const Text('Lançar operação'),
+                        child: const Text('Registrar movimentação'),
                       ),
                       secondary: [
                         OutlinedButton(
@@ -197,7 +197,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final launch = find.widgetWithText(FilledButton, 'Lançar operação');
+      final launch = find.widgetWithText(
+        FilledButton,
+        'Registrar movimentação',
+      );
       final save = find.widgetWithText(FilledButton, 'Salvar');
       final export = find.byType(OutlinedButton);
       if (width < 500) {

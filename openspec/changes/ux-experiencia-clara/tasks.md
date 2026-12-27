@@ -27,14 +27,14 @@ Decisões do responsável registradas em [design.md](design.md) em 27/12/2026.
 
 ## 2. Vocabulário e mensagens
 
-- [ ] 2.1 Criar o catálogo `CntTerm`, `CntTermLabel` e `CntTermHelp`. Testar que cada termo tem forma curta e explicação e cabe em 320 px.
-- [ ] 2.2 Conferir cada definição de [linguagem.md](linguagem.md) com o cálculo correspondente e corrigir o guia onde divergir (L01).
-- [ ] 2.3 Centralizar a tradução de falhas e testar que nenhum texto contém termo interno ou código (L04, L05).
-- [ ] 2.4 Criar `CntFormat.month` e aplicar em gráficos, seletores e tabelas. Trocar `toStringAsFixed` por formatador em textos exibidos (L06, L12).
-- [ ] 2.5 Unificar "Registrar" em cabeçalho, busca, Raio-X, Explorar, Tesouro e independência financeira (L03).
-- [ ] 2.6 Atualizar nomes e subtítulos dos destinos. Manter rotas e aceitar os nomes antigos na busca (L10, L14, V23).
-- [ ] 2.7 Padronizar maiúsculas e "p.p." e retirar nomes de instituições fixos (L10, L11, L13).
-- [ ] 2.8 Criar teste que falha se um termo proibido voltar aos textos exibidos.
+- [x] 2.1 Criar o catálogo `CntTerm`, `CntTermLabel` e `CntTermHelp`. Testar que cada termo tem forma curta e explicação e cabe em 320 px.
+- [x] 2.2 Conferir cada definição de [linguagem.md](linguagem.md) com o cálculo correspondente e corrigir o guia onde divergir (L01).
+- [x] 2.3 Centralizar a tradução de falhas e testar que nenhum texto contém termo interno ou código (L04, L05).
+- [x] 2.4 Criar `CntFormat.month` e aplicar em gráficos, seletores e tabelas. Trocar `toStringAsFixed` por formatador em textos exibidos (L06, L12).
+- [x] 2.5 Unificar "Registrar" em cabeçalho, busca, Raio-X, Explorar, Tesouro e independência financeira (L03).
+- [x] 2.6 Atualizar nomes e subtítulos dos destinos. Manter rotas e aceitar os nomes antigos na busca (L10, L14, V23). "Independência financeira" e "Notícias e economia" aguardam a tarefa 0.3.
+- [x] 2.7 Padronizar maiúsculas e "p.p." e retirar nomes de instituições fixos (L10, L11, L13).
+- [x] 2.8 Criar teste que falha se um termo proibido voltar aos textos exibidos.
 
 ## 3. Carteira
 

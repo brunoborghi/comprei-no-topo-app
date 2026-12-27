@@ -116,8 +116,8 @@ final class ImportDeduplicationService {
         .toList(growable: false);
 
     return ImportProposalEntity(
-      detectedSource: 'Mapeamento Local Determinístico',
-      summary: 'Colunas mapeadas localmente sem dependência da API de IA.',
+      detectedSource: 'Colunas identificadas neste aparelho',
+      summary: 'Colunas identificadas neste aparelho, sem usar IA.',
       sheets: mappings,
       model: 'local-heuristic',
       usedFallback: true,
@@ -370,7 +370,7 @@ final class ImportDeduplicationService {
       return (
         ImportMatchStatus.novo,
         ImportRowAction.importar,
-        'Novo lançamento pronto para importação.',
+        'Nova movimentação pronta para importar.',
       );
     }
 
@@ -381,14 +381,14 @@ final class ImportDeduplicationService {
       return (
         ImportMatchStatus.duplicado,
         ImportRowAction.ignorar,
-        'Lançamento idêntico (data, ativo, tipo e valor) já existe.',
+        'Movimentação idêntica (data, ativo, tipo e valor) já existe.',
       );
     }
 
     return (
       ImportMatchStatus.conflito,
       ImportRowAction.ignorar,
-      'Existe lançamento na mesma data e tipo com valor divergente.',
+      'Existe movimentação na mesma data e tipo com valor divergente.',
     );
   }
 

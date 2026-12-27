@@ -253,7 +253,7 @@ class _Book {
         ),
         space(15),
         hint(
-          'Apuração própria com os lançamentos disponíveis. Confira as perdas iniciais, taxas, retenções e informes. Um traço indica dado indisponível. O IR calculado é uma estimativa e não indica o valor a pagar.',
+          'Apuração própria com as movimentações disponíveis. Confira as perdas iniciais, taxas, retenções e informes. Um traço indica dado indisponível. O IR calculado é uma estimativa e não indica o valor a pagar.',
         ),
         heading('Roteiro de preenchimento'),
         table(['Ficha', 'O que conferir'], [2.1, 5.9], [
@@ -404,7 +404,7 @@ class _Book {
         ),
         if (rows.isEmpty)
           hint(
-            'Sem proventos identificados nesta categoria. Confira os informes de todas as instituições. A ausência de lançamentos não confirma um rendimento de zero.',
+            'Sem proventos identificados nesta categoria. Confira os informes de todas as instituições. A ausência de registros não confirma um rendimento de zero.',
           )
         else
           table(

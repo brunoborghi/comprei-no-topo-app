@@ -33,7 +33,7 @@ part 'quick_composer_sheet_layout.dart';
 part 'quick_composer_sheet_standard.dart';
 part 'quick_composer_sheet_custom.dart';
 
-/// Quick Composer modal supporting both Exchange Assets (`Bolsa / Padrão`) and
+/// Quick Composer modal supporting both Exchange Assets (`Bolsa e cripto`) and
 /// `Outros / Previdência` with mandatory annualized `YieldCurveConfig`.
 /// Built with editorial [CntFieldWell] inputs, real [CntAssetLogo] preview card,
 /// and tactile quick-quantity / quick-amount chips.

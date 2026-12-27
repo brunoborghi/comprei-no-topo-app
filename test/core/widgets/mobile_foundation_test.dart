@@ -235,7 +235,7 @@ void main() {
                         (id: 'q10', label: 'Queda -10%'),
                         (id: 'q20', label: 'Queda -20%'),
                         (id: 'c30', label: 'Crise -30%'),
-                        (id: 's2', label: 'Selic +2 pp'),
+                        (id: 's2', label: 'Selic +2 p.p.'),
                       ],
                     ),
                     const SizedBox(height: 16),

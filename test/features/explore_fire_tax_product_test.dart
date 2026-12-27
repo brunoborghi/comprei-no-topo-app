@@ -516,8 +516,8 @@ void main() {
             if (load == PortfolioLoadStatus.loading) {
               expect(find.byType(CntAreaSkeleton), findsWidgets);
               expect(find.text('Patrimônio FIRE'), findsOneWidget);
-              expect(find.text('Projeção Patrimonial FIRE'), findsOneWidget);
-              expect(find.text('Parâmetros da Simulação'), findsOneWidget);
+              expect(find.text('Projeção do patrimônio'), findsOneWidget);
+              expect(find.text('Parâmetros da simulação'), findsOneWidget);
               expect(find.textContaining('Progresso FIRE'), findsNothing);
             }
             if (load == PortfolioLoadStatus.failure) {
@@ -634,7 +634,7 @@ void main() {
     );
 
     expect(find.text('HGLG11'), findsWidgets);
-    expect(find.text('DY ou preço indisponível'), findsOneWidget);
+    expect(find.text('Rendimento ou preço indisponível'), findsOneWidget);
     expect(
       find.text('Sem período confirmado para estimar a meta'),
       findsOneWidget,

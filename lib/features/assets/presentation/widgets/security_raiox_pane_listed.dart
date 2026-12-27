@@ -62,7 +62,7 @@ extension _Listed on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Preço médio vs Atual',
+            'Preço médio e atual',
             style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 4),
@@ -139,7 +139,7 @@ extension _Listed on _OwnedPositionStrip {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Yield on Cost (YoC)',
+              'Rendimento sobre o custo',
               style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             const SizedBox(height: 4),

@@ -121,7 +121,7 @@ final class PortfolioReader {
               : null,
           clearTransactionError: recovered,
           transactionError: !recovered && rejected
-              ? 'Extrato atualizado. Confira os lançamentos antes de uma nova tentativa.'
+              ? 'Extrato atualizado. Confira as movimentações antes de uma nova tentativa.'
               : null,
           clearError: true,
         );

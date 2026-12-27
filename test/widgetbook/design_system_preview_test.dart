@@ -86,7 +86,7 @@ void main() {
       expect(find.text('Saldo negativo'), findsNothing);
       expect(find.text('Previsto'), findsOneWidget);
       expect(find.text('Recebido'), findsWidgets);
-      expect(find.text('Sem lançamentos neste mês.'), findsOneWidget);
+      expect(find.text('Sem registros neste mês.'), findsOneWidget);
       expect(find.text(r'R$ •••••'), findsNWidgets(4));
       await tester.tap(find.text('Mostrar valores'));
       await tester.pumpAndSettle();

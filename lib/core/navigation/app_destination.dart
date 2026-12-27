@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppNavGroup {
   carteira('Carteira'),
-  mercadoENoticias('Mercado e Notícias'),
+  mercadoENoticias('Mercado e notícias'),
   planejamento('Planejamento'),
   administracao('Administração');
 
@@ -15,7 +15,7 @@ enum AppNavGroup {
 /// Stable addresses keep the original news and calendar links working.
 enum PanoramaSection {
   noticias('Notícias'),
-  focus('Boletim Focus BCB'),
+  focus('Boletim Focus'),
   indicadores('Indicadores e juros'),
   tesouro('Tesouro'),
   fluxo('Fluxo B3'),
@@ -37,9 +37,10 @@ enum AppDestination {
   visaoGeral(
     id: 'visao-geral',
     path: '/visao-geral',
-    label: 'Visão Geral',
+    label: 'Visão geral',
     mobileLabel: 'Início',
-    subtitle: 'Patrimônio, rentabilidade e principais posições',
+    subtitle: 'Quanto você tem e como está indo',
+    searchTerms: ['patrimonio'],
     group: AppNavGroup.carteira,
     icon: LucideIcons.layoutDashboard,
     isMobilePrimary: true,
@@ -47,9 +48,10 @@ enum AppDestination {
   ativos(
     id: 'ativos',
     path: '/ativos',
-    label: 'Meus Ativos',
+    label: 'Meus ativos',
     mobileLabel: 'Ativos',
-    subtitle: 'Cotações, variação do pregão, posições e Raio-X',
+    subtitle: 'O que você tem, quanto vale e quanto rendeu',
+    searchTerms: ['Raio-X'],
     group: AppNavGroup.carteira,
     icon: LucideIcons.layers,
     isMobilePrimary: true,
@@ -59,7 +61,15 @@ enum AppDestination {
     path: '/proventos',
     label: 'Proventos',
     mobileLabel: 'Proventos',
-    subtitle: 'Renda por ativo, mapa anual, pagadores e previsões',
+    subtitle: 'O que você recebeu e o que ainda vai cair',
+    searchTerms: [
+      'Dividendos',
+      'JCP',
+      'Dividend yield',
+      'DY',
+      'Yield on cost',
+      'YoC',
+    ],
     group: AppNavGroup.carteira,
     icon: LucideIcons.coins,
     isMobilePrimary: true,
@@ -69,7 +79,8 @@ enum AppDestination {
     path: '/extrato',
     label: 'Extrato',
     mobileLabel: 'Extrato',
-    subtitle: 'Operações, aportes e proventos da carteira',
+    subtitle: 'Compras, vendas, aportes e proventos',
+    searchTerms: ['Lançamentos', 'Operações'],
     group: AppNavGroup.carteira,
     icon: LucideIcons.listOrdered,
     isMobilePrimary: false,
@@ -77,9 +88,20 @@ enum AppDestination {
   risco(
     id: 'risco',
     path: '/risco',
-    label: 'Risco e Metas',
+    label: 'Risco e metas',
     mobileLabel: 'Risco',
-    subtitle: 'Concentração, desvios de alocação e impacto de cenários',
+    subtitle: 'Concentração da carteira e distância das metas',
+    searchTerms: [
+      'HHI',
+      'Sharpe',
+      'Beta',
+      'Volatilidade',
+      'VaR',
+      'Concentração',
+      'Alocação',
+      'Correlação',
+      'Cerrado',
+    ],
     group: AppNavGroup.carteira,
     icon: LucideIcons.shieldCheck,
     isMobilePrimary: false,
@@ -87,9 +109,16 @@ enum AppDestination {
   mercado(
     id: 'mercado',
     path: '/mercado',
-    label: 'Mercado ao Vivo',
+    label: 'Mercado',
     mobileLabel: 'Mercado',
-    subtitle: 'Índices globais, gráficos candlestick e indicadores técnicos',
+    subtitle: 'Cotações e gráficos',
+    searchTerms: [
+      'Mercado ao Vivo',
+      'Candlestick',
+      'TradingView',
+      'RSI',
+      'Índices',
+    ],
     group: AppNavGroup.mercadoENoticias,
     icon: LucideIcons.chartCandlestick,
     isMobilePrimary: true,
@@ -97,9 +126,10 @@ enum AppDestination {
   noticias(
     id: 'noticias',
     path: '/noticias',
-    label: 'Panorama de Mercado',
+    label: 'Panorama de mercado',
     mobileLabel: 'Panorama',
-    subtitle: 'Notícias, economia e agenda do investidor',
+    subtitle: 'Manchetes, juros, inflação e agenda',
+    searchTerms: ['Notícias', 'Economia', 'Pulso de Mercado'],
     group: AppNavGroup.mercadoENoticias,
     icon: LucideIcons.newspaper,
     isMobilePrimary: false,
@@ -107,9 +137,10 @@ enum AppDestination {
   explorar(
     id: 'explorar',
     path: '/explorar',
-    label: 'Explorar Ativos',
+    label: 'Explorar ativos',
     mobileLabel: 'Explorar',
-    subtitle: 'Buscador fundamentalista, FIIs, comparador e alertas de preço',
+    subtitle: 'Pesquise, compare e crie alertas de preço',
+    searchTerms: ['Buscador', 'FIIs', 'Comparador', 'Fundamentos'],
     group: AppNavGroup.mercadoENoticias,
     icon: LucideIcons.compass,
     isMobilePrimary: false,
@@ -119,7 +150,13 @@ enum AppDestination {
     path: '/fire',
     label: 'Simulador FIRE',
     mobileLabel: 'FIRE',
-    subtitle: 'Independência financeira, cenários comparativos e Bola de Neve',
+    subtitle: 'Quanto juntar para viver de renda e em quanto tempo',
+    searchTerms: [
+      'Independência financeira',
+      'Número mágico',
+      'Bola de Neve',
+      'SWR',
+    ],
     group: AppNavGroup.planejamento,
     icon: LucideIcons.flame,
     isMobilePrimary: false,
@@ -129,7 +166,8 @@ enum AppDestination {
     path: '/ir',
     label: 'Imposto de Renda',
     mobileLabel: 'IR',
-    subtitle: 'Conferência de operações, bens e rendimentos',
+    subtitle: 'Confira vendas, bens e rendimentos antes de declarar',
+    searchTerms: ['DARF', 'IRRF', 'IRPF', 'Declaração'],
     group: AppNavGroup.planejamento,
     icon: LucideIcons.receiptText,
     isMobilePrimary: false,
@@ -139,7 +177,7 @@ enum AppDestination {
     path: '/pendencias',
     label: 'Pendências',
     mobileLabel: 'Pendências',
-    subtitle: 'O que conferir na carteira e o que depende de atualização',
+    subtitle: 'O que conferir e o que está em atualização',
     group: AppNavGroup.carteira,
     icon: LucideIcons.listChecks,
     isMobilePrimary: false,
@@ -149,7 +187,7 @@ enum AppDestination {
     path: '/admin',
     label: 'Administração',
     mobileLabel: 'Admin',
-    subtitle: 'Disponibilidade da API e perfil de acesso',
+    subtitle: 'Situação do serviço e perfil de acesso',
     group: AppNavGroup.administracao,
     icon: LucideIcons.shield,
     isMobilePrimary: false,
@@ -166,6 +204,7 @@ enum AppDestination {
     required this.icon,
     required this.isMobilePrimary,
     this.adminOnly = false,
+    this.searchTerms = const [],
   });
 
   final String id;
@@ -177,6 +216,13 @@ enum AppDestination {
   final IconData icon;
   final bool isMobilePrimary;
   final bool adminOnly;
+
+  /// Former names and technical terms that must still find this screen.
+  final List<String> searchTerms;
+
+  /// Long names would wrap in the phone header.
+  String titleFor({required bool compact}) =>
+      compact && label.length > 17 ? mobileLabel : label;
 
   /// Alias kept for any screen referencing `selectedIcon`.
   IconData get selectedIcon => icon;

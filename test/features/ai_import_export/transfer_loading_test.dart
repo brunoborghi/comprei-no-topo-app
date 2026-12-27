@@ -89,7 +89,7 @@ void main() {
         );
         if (state is SmartImportApplyingBatch) {
           expect(tester.widget<CntTopProgress>(bar).value, .25);
-          expect(find.text('Parar após este lote'), findsOneWidget);
+          expect(find.text('Parar após esta parte'), findsOneWidget);
         } else if (state is SmartImportReadingFile) {
           expect(find.byType(ImportReviewRow), findsNWidgets(3));
           expect(find.textContaining('dados.csv'), findsOneWidget);

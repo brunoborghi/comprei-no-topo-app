@@ -74,7 +74,10 @@ void main() {
     expect(groups[IssueKind.quoteDate]!.single.label, contains('22/12/2026'));
     expect(groups[IssueKind.incomeDate]!.single.label, contains('ABC1'));
     expect(groups[IssueKind.paymentReview]!.single.month, '2026-12');
-    expect(groups[IssueKind.payments]!.single.label, contains('Investidor 10'));
+    expect(
+      groups[IssueKind.payments]!.single.label,
+      contains('arquivo importado'),
+    );
     expect(groups.containsKey(IssueKind.returnGap), isFalse);
     expect(groups.length, 5);
     expect(PortfolioIssues(const PortfolioSnapshot()).groups, isEmpty);
@@ -205,7 +208,7 @@ void main() {
       MaterialApp.router(theme: CntTheme.dark(), routerConfig: router),
     );
     await tester.pumpAndSettle();
-    expect(find.text('RDB · 10/2022'), findsOneWidget);
+    expect(find.text('RDB · out/2022'), findsOneWidget);
     expect(
       find.textContaining('resgates aparecem como vendas'),
       findsOneWidget,
@@ -230,13 +233,13 @@ void main() {
       }
 
       await show(const IssuesView(data: PortfolioSnapshot()));
-      expect(find.text('Ir para Meus Ativos'), findsOneWidget);
+      expect(find.text('Ir para Meus ativos'), findsOneWidget);
       await show(const IssuesView(data: PortfolioSnapshot(), failed: true));
       expect(find.text('Tentar novamente'), findsOneWidget);
-      expect(find.text('Ir para Meus Ativos'), findsNothing);
+      expect(find.text('Ir para Meus ativos'), findsNothing);
       expect(find.text('Nada para conferir agora'), findsNothing);
       await show(const IssuesView(data: PortfolioSnapshot(), uncertain: true));
-      expect(find.text('Confirme o último lançamento'), findsOneWidget);
+      expect(find.text('Confirme a última movimentação'), findsOneWidget);
       expect(find.text('Abrir extrato'), findsOneWidget);
       expect(find.textContaining('não envie de novo'), findsOneWidget);
       await show(

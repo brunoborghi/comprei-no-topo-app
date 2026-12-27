@@ -114,7 +114,7 @@ void main() {
     await tester.pumpWidget(card(false));
     await tester.tap(find.textContaining('Proventos de stocks'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Investidor10'), findsOneWidget);
+    expect(find.textContaining('Arquivo importado'), findsOneWidget);
     expect(find.textContaining('Sem PTAX'), findsOneWidget);
     await tester.pumpWidget(card(true));
     expect(find.textContaining('XYZ'), findsNothing);

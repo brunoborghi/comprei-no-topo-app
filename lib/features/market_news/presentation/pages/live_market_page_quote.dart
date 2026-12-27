@@ -296,7 +296,7 @@ extension _Quote on _LiveMarketViewState {
                 onPressed: () =>
                     _openComposerGuarded(context, state.displayTicker),
                 icon: const Icon(LucideIcons.plus),
-                label: const Text('Lançar'),
+                label: const Text('Registrar'),
               );
               final more = IconButton(
                 tooltip: 'Mais opções do gráfico',
@@ -368,7 +368,7 @@ extension _Quote on _LiveMarketViewState {
                 onPressed: () =>
                     _openComposerGuarded(context, state.displayTicker),
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Lançar'),
+                label: const Text('Registrar'),
               ),
               TextButton.icon(
                 onPressed: () =>

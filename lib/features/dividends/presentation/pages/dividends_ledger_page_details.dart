@@ -26,7 +26,7 @@ extension _Details on _DividendsLedgerViewState {
 
     return CntSectionCard(
       embedded: true,
-      title: 'Proventos por Classe',
+      title: 'Proventos por classe',
       subtitle: 'Renda recebida no ano selecionado',
       loadingPlaceholder: summary == null ? const CntBone(1, 150) : null,
       child: entries.isEmpty
@@ -142,7 +142,7 @@ extension _Details on _DividendsLedgerViewState {
           ),
           const SizedBox(height: 18),
           Text(
-            CntFormat.plural(events.length, 'lançamento', 'lançamentos'),
+            CntFormat.plural(events.length, 'registro', 'registros'),
             style: t.labelSemiBold,
           ),
           for (final tx in events) ...[
@@ -246,7 +246,7 @@ extension _Details on _DividendsLedgerViewState {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Valor do lançamento', style: t.micro),
+          Text('Valor do registro', style: t.micro),
           CntMaskedValue(AppFormatters.brl(tx.totalBrl), style: t.kpiValueSm),
           const SizedBox(height: 12),
           Divider(height: 16, color: context.cnt.borderSubtle),

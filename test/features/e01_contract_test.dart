@@ -175,11 +175,11 @@ void main() {
         final risk = report.risk!;
         expect(
           RiskMetricsSummary.portfolioCaption(risk, 'volatility'),
-          contains('Estimado · TWR com RDB'),
+          contains('meses analisados'),
         );
         expect(
           RiskMetricsSummary.portfolioCaption(risk, 'beta'),
-          contains('n=11'),
+          contains('Há 11'),
         );
         expect(risk.portfolio!.beta!.value, isNull);
       }, tags: 'integration');

@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/contracts/api_health.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -141,7 +142,7 @@ void main() {
       expect(result, isA<Err<ApiHealthStatus>>());
       final failure = result.failureOrNull as ServerFailure;
       expect(failure.statusCode, 503);
-      expect(failure.message, 'Service unavailable');
+      expect(failure.message, CntFailureCopy.unavailable);
     });
   });
 }

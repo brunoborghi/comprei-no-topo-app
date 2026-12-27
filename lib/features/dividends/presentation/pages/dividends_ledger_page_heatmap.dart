@@ -146,7 +146,7 @@ extension _Heatmap on _DividendsLedgerViewState {
             ),
             const SizedBox(height: 6),
             Text(
-              'Valores em reais, arredondados. Selecione um mês para ver os lançamentos. Prev. indica previsão e * indica previsão além do recebido. O traço indica um mês sem lançamentos. N/D indica cobertura incompleta ou não confirmada.',
+              'Valores em reais, arredondados. Selecione um mês para ver os registros. Prev. indica previsão e * indica previsão além do recebido. O traço indica um mês sem registros. N/D indica cobertura incompleta ou não confirmada.',
               style: t.micro,
             ),
           ],

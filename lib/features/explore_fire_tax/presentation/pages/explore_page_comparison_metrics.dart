@@ -120,8 +120,8 @@ class _ComparisonMetrics {
         format: (v) => CntFormat.decimal(v),
       ),
       _CompareMetricSpec(
-        group: 'Qualidade & Valuation',
-        label: 'Score Fundamentalista (0–100)',
+        group: 'Qualidade e preço',
+        label: 'Nota fundamentalista (0–100)',
         higherIsBetter: true,
         extract: (s) =>
             [
@@ -135,16 +135,16 @@ class _ComparisonMetrics {
         format: (v) => '${v.round()} pts',
       ),
       _CompareMetricSpec(
-        group: 'Qualidade & Valuation',
-        label: 'Margem Preço Teto Bazin (6%)',
+        group: 'Qualidade e preço',
+        label: 'Margem do preço-teto de Bazin (6%)',
         higherIsBetter: true,
         extract: (s) => s.bazinMarginPct,
         format: (v) =>
             '${v > 0 ? '+' : ''}${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
-        group: 'Qualidade & Valuation',
-        label: 'Margem Valor Justo Graham',
+        group: 'Qualidade e preço',
+        label: 'Margem do valor justo de Graham',
         higherIsBetter: true,
         extract: (s) => s.grahamMarginPct,
         format: (v) =>
@@ -172,44 +172,44 @@ class _ComparisonMetrics {
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}x',
       ),
       _CompareMetricSpec(
-        group: 'Proventos & Rentabilidade',
+        group: 'Proventos e rentabilidade',
         label: 'Dividend Yield (12m)',
         higherIsBetter: true,
         extract: (s) => s.metric(ScreenerMetric.dy),
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}%',
       ),
       _CompareMetricSpec(
-        group: 'Proventos & Rentabilidade',
+        group: 'Proventos e rentabilidade',
         label: 'ROE',
         higherIsBetter: true,
         extract: roe,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
-        group: 'Proventos & Rentabilidade',
+        group: 'Proventos e rentabilidade',
         label: 'ROIC',
         higherIsBetter: true,
         extract: (s) => s.roicPct ?? comparison.ratios[s.ticker]?.roicPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
-        group: 'Proventos & Rentabilidade',
-        label: 'Margem Líquida',
+        group: 'Proventos e rentabilidade',
+        label: 'Margem líquida',
         higherIsBetter: true,
         extract: (s) =>
             s.netMarginPct ?? comparison.ratios[s.ticker]?.netMarginPct,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
-        group: 'Endividamento & Crescimento',
-        label: 'Dívida Líq. / EBITDA',
+        group: 'Endividamento e crescimento',
+        label: 'Dívida líq. / EBITDA',
         higherIsBetter: false,
         extract: (s) =>
             s.debtEbitda ?? comparison.ratios[s.ticker]?.netDebtToEbitda,
         format: (v) => '${CntFormat.decimal(v, decimals: 2)}x',
       ),
       _CompareMetricSpec(
-        group: 'Endividamento & Crescimento',
+        group: 'Endividamento e crescimento',
         label: 'CAGR Receitas (5a)',
         higherIsBetter: true,
         extract: (s) =>
@@ -217,7 +217,7 @@ class _ComparisonMetrics {
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
-        group: 'Endividamento & Crescimento',
+        group: 'Endividamento e crescimento',
         label: 'CAGR Lucros (5a)',
         higherIsBetter: true,
         extract: (s) =>
@@ -226,14 +226,14 @@ class _ComparisonMetrics {
       ),
       _CompareMetricSpec(
         group: 'Risco',
-        label: 'Volatilidade Anualizada',
+        label: 'Oscilação anual',
         higherIsBetter: false,
         extract: (s) => null,
         format: (v) => '${CntFormat.decimal(v, decimals: 1)}%',
       ),
       _CompareMetricSpec(
         group: 'Risco',
-        label: 'Beta vs IBOV',
+        label: 'Reação à bolsa',
         higherIsBetter: false,
         extract: (s) => null,
         format: (v) => CntFormat.decimal(v, decimals: 2),
@@ -251,8 +251,8 @@ class _ComparisonMetrics {
     const fiscalLabels = {
       'ROE',
       'ROIC',
-      'Margem Líquida',
-      'Dívida Líq. / EBITDA',
+      'Margem líquida',
+      'Dívida líq. / EBITDA',
       'CAGR Receitas (5a)',
       'CAGR Lucros (5a)',
       'Margem EBITDA',
@@ -264,9 +264,9 @@ class _ComparisonMetrics {
       final fromCvm = switch (label) {
         'ROE' => ratios?.roePct != null,
         'ROIC' => item.roicPct == null && ratios?.roicPct != null,
-        'Margem Líquida' =>
+        'Margem líquida' =>
           item.netMarginPct == null && ratios?.netMarginPct != null,
-        'Dívida Líq. / EBITDA' =>
+        'Dívida líq. / EBITDA' =>
           item.debtEbitda == null && ratios?.netDebtToEbitda != null,
         'CAGR Receitas (5a)' =>
           item.cagrRev5yPct == null && ratios?.cagrRevenue5yPct != null,

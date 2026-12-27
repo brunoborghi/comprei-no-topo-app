@@ -72,7 +72,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
 
-      expect(find.text('Visão Geral'), findsWidgets);
+      expect(find.text('Visão geral'), findsWidgets);
       expect(find.text('Patrimônio total'), findsOneWidget);
       expect(find.byType(CntAssetLogo), findsWidgets);
       expect(find.text('WEGE3'), findsWidgets);

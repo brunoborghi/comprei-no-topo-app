@@ -288,9 +288,9 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
           group('Carteira', [
             CntActionGroup(
               primary: FilledButton.icon(
-                onPressed: () => announce('Lançamento de exemplo.'),
+                onPressed: () => announce('Movimentação de exemplo.'),
                 icon: const Icon(LucideIcons.plus),
-                label: const Text('Lançar operação'),
+                label: const Text('Registrar movimentação'),
               ),
               secondary: [
                 OutlinedButton.icon(
@@ -345,13 +345,13 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                       icon: const Icon(LucideIcons.bell),
                     ),
                     IconButton(
-                      tooltip: 'Lançar na carteira',
+                      tooltip: 'Registrar compra',
                       style: CntActionStyles.of(
                         context,
                         CntActionKind.shortcut,
                       ),
                       onPressed: () =>
-                          announce('Lançamento de ALFA3 selecionado.'),
+                          announce('Registro de ALFA3 selecionado.'),
                       icon: const Icon(LucideIcons.plus),
                     ),
                     CntActionMenu<String>(
@@ -463,7 +463,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
         ];
       case LibraryCase.paths:
         final path = [
-          [destinations[0], 'Meus Ativos', 'ALFA3'],
+          [destinations[0], 'Meus ativos', 'ALFA3'],
           [destinations[1], 'Notícias', 'Calendário'],
           [destinations[2], 'Preferências', 'Tema'],
         ][destination];

@@ -221,7 +221,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.textContaining('Conciliação com'));
+    await tester.tap(find.textContaining('Conferência com'));
     await tester.pumpAndSettle();
     expect(find.textContaining('XYZ11'), findsOneWidget);
     await tester.tap(find.text('Todo o histórico'));

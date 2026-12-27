@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/contracts/cancellation_signal.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
@@ -91,10 +92,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       );
     } on StaleOrderRevision {
       return const Err(
-        ServerFailure(
-          message: 'Carteira alterada. Atualize o extrato antes de registrar.',
-          statusCode: 409,
-        ),
+        ServerFailure(message: CntFailureCopy.changed, statusCode: 409),
       );
     } on DioException catch (error) {
       // Only an explicit rejection is safe to correct and resubmit. A timeout
@@ -107,9 +105,12 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
           status == 422) {
         return Err(
           ServerFailure(
-            message: status == 409
-                ? 'Carteira alterada. Atualize o extrato antes de registrar.'
-                : 'O servidor rejeitou o lançamento. Revise os dados.',
+            message: CntFailureCopy.response(
+              status,
+              serverText: error.response?.data is Map
+                  ? error.response!.data['error']
+                  : null,
+            ),
             statusCode: status,
           ),
         );
@@ -117,14 +118,14 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       return const Err(
         NetworkFailure(
           code: 'transaction_uncertain',
-          message: 'Resultado inconclusivo. Confira o extrato antes de registrar novamente.',
+          message: CntFailureCopy.uncertain,
         ),
       );
     } catch (_) {
       return const Err(
         NetworkFailure(
           code: 'transaction_uncertain',
-          message: 'Resultado inconclusivo. Confira o extrato antes de registrar novamente.',
+          message: CntFailureCopy.uncertain,
         ),
       );
     }
@@ -151,7 +152,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
           return const Err(
             ServerFailure(
               code: 'undo_confirmed_refresh_failed',
-              message: 'Lançamento removido. Atualize o extrato para conferir a carteira.',
+              message: 'Movimentação removida. Atualize o extrato para conferir a carteira.',
             ),
           );
         }
@@ -190,8 +191,8 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       return Err(
         ServerFailure(
           message: e.response?.statusCode == 409
-              ? 'Metas alteradas em outra sessão. Atualize a carteira antes de editar novamente.'
-              : 'Sem confirmação da API. Atualize a carteira para conferir as metas.',
+              ? 'Suas metas mudaram em outro acesso. Atualize a carteira antes de editar de novo.'
+              : 'Não recebemos a confirmação. Atualize a carteira para conferir as metas.',
         ),
       );
     } catch (_) {
@@ -287,15 +288,16 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       }
 
       return const Err(
-        ValidationFailure(message: 'Confirme sua conta e a conexão com a API.'),
+        ValidationFailure(
+          message: 'Confirme sua conta e sua conexão e tente de novo.',
+        ),
       );
     } on DioException catch (e) {
-      final msg = e.response?.data is Map
-          ? (e.response!.data['error']?.toString() ??
-                'Falha ao zerar a carteira na API.')
-          : 'Confirmação indisponível. Atualize a carteira antes de tentar novamente.';
       return Err(
-        ServerFailure(message: msg, statusCode: e.response?.statusCode),
+        _rejected(
+          e,
+          unconfirmed: 'Não recebemos a confirmação. Atualize a carteira antes de tentar de novo.',
+        ),
       );
     } catch (_) {
       return const Err(
@@ -362,22 +364,12 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
         );
       }
 
-      return const Err(
-        ServerFailure(
-          message: 'Autenticação necessária para importação em lote na API.',
-        ),
-      );
+      return const Err(ServerFailure(message: CntFailureCopy.sessionEnded));
     } on DioException catch (e) {
-      final msg = e.response?.data is Map
-          ? (e.response!.data['error']?.toString() ??
-                'Falha ao importar lote de transações na API.')
-          : 'Falha de conexão ao importar lote de transações.';
-      return Err(
-        ServerFailure(message: msg, statusCode: e.response?.statusCode),
-      );
+      return Err(_rejected(e, unconfirmed: CntFailureCopy.uncertain));
     } catch (_) {
       return const Err(
-        ServerFailure(message: 'Não foi possível importar o lote agora.'),
+        ServerFailure(message: 'Não foi possível importar agora.'),
       );
     }
   }
@@ -395,13 +387,7 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       }
       return Success(_localDataSource.readSnapshot());
     } on DioException catch (e) {
-      final msg = e.response?.data is Map
-          ? (e.response!.data['error']?.toString() ??
-                'Falha ao recalcular a consolidação da carteira.')
-          : 'Falha de conexão ao recalcular a carteira.';
-      return Err(
-        ServerFailure(message: msg, statusCode: e.response?.statusCode),
-      );
+      return Err(_rejected(e, unconfirmed: CntFailureCopy.offline));
     } catch (_) {
       return const Err(
         ServerFailure(message: 'Não foi possível recalcular a carteira agora.'),
@@ -432,23 +418,32 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
         final snapshot = await _apiDataSource.fetchPortfolio(ownerId: ownerId);
         return Success(snapshot);
       }
-      return const Err(
-        ServerFailure(
-          message: 'Autenticação necessária para atualizar valuation na API.',
-        ),
-      );
+      return const Err(ServerFailure(message: CntFailureCopy.sessionEnded));
     } on DioException catch (e) {
-      final msg = e.response?.data is Map
-          ? (e.response!.data['error']?.toString() ??
-                'Falha ao atualizar valuation do ativo.')
-          : 'Falha de conexão ao atualizar valuation.';
       return Err(
-        ServerFailure(message: msg, statusCode: e.response?.statusCode),
+        _rejected(
+          e,
+          unconfirmed: 'Não recebemos a confirmação. Atualize a carteira antes de tentar de novo.',
+        ),
       );
     } catch (_) {
       return const Err(
         ServerFailure(message: 'Não foi possível atualizar o ativo agora.'),
       );
     }
+  }
+
+  ServerFailure _rejected(DioException error, {required String unconfirmed}) {
+    final status = error.response?.statusCode;
+    final data = error.response?.data;
+    return ServerFailure(
+      message: status == null
+          ? unconfirmed
+          : CntFailureCopy.response(
+              status,
+              serverText: data is Map ? data['error'] : null,
+            ),
+      statusCode: status,
+    );
   }
 }

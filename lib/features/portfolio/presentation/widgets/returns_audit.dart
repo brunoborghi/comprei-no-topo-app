@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -22,8 +23,8 @@ String fxDescription(String entry) {
   final trade = fields[0].split('-').reversed.join('/');
   final quote = fields[1].split('-').reversed.join('/');
   return trade == quote
-      ? 'PTAX de venda em $trade · R\$ $rate'
-      : 'Operação em $trade · PTAX anterior de $quote · R\$ $rate';
+      ? 'Dólar oficial de venda em $trade · R\$ $rate'
+      : 'Operação em $trade · dólar oficial de $quote · R\$ $rate';
 }
 
 class ReturnsAudit extends StatelessWidget {
@@ -70,7 +71,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
     'missing_flow' => 'Fluxo sem conversão',
     'income_coverage' => 'Proventos sem cobertura confirmada',
     'unsupported_book' => 'Movimentos inconsistentes ou sem classificação',
-    'unmatched_withdrawal' => 'Resgate acima do saldo calculado dos lotes',
+    'unmatched_withdrawal' => 'Resgate acima do saldo calculado das aplicações',
     'conversion_basis' => 'Conversão sem preço de transferência confirmado',
     'split_basis' => 'Ajuste de preço não confirmado',
     'unknown_basis' => 'Base do preço não confirmada',
@@ -105,7 +106,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
       children: [
         if (management != null) ...[management, const Divider()],
         Text(
-          'Série de referência · Dietz modificado mensal',
+          'Série de referência · método mensal',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         CntSelectField<int>(
@@ -131,7 +132,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
           ),
         ),
         const Text(
-          'Estimativas são gerenciais e não entram no IRPF. Em feriados e fins de semana, usamos a última PTAX anterior.',
+          'Estimativas são gerenciais e não entram no Imposto de Renda. Em feriados e fins de semana, usamos a última cotação oficial do dólar.',
         ),
         if (r.incomeEvidenceUnavailable == true)
           const CntNotice(
@@ -152,7 +153,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
         ),
         if (estimated > 0)
           Text(
-            'Meses com proventos estimados · $estimated. Conferência por ISIN, Fundos.NET, dois calendários e fechamento B3. A cobertura integral ainda depende de confirmação.',
+            'Meses com proventos estimados · $estimated. Conferimos comunicados, calendários e o fechamento da B3. Ainda falta confirmar todos os pagamentos.',
           ),
         if (points.isNotEmpty)
           SizedBox(
@@ -166,7 +167,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
                 return CntDataRow(
                   child: CntRecord(
                     title: Text(
-                      '${input.month} · ${pct(p.returnPct)} · CDI ${pct(input.cdiPct)}',
+                      '${CntFormat.monthKey(input.month ?? '—')} · ${pct(p.returnPct)} · CDI ${pct(input.cdiPct)}',
                     ),
                     subtitle: Text(
                       [
@@ -175,7 +176,7 @@ class _ReturnsAuditState extends State<_AuditBody> {
                               (p.returnPct == null ? 'unavailable' : null),
                         ),
                         if (input.estimate == 'ptax')
-                          'Custo estimado pela PTAX de venda',
+                          'Custo estimado pelo dólar oficial de venda',
                         if (input.estimate == 'distribution' &&
                             p.returnPct != null)
                           'Renda estimada por eventos conferidos',
@@ -238,12 +239,14 @@ class _Evidence extends StatelessWidget {
             subtitle: '${gross.length} estimativas mensais por ativo',
             children: () => [
               const Text(
-                'Inclui variação do ativo e proventos brutos convertidos pela PTAX. Não desconta retenções sobre os proventos e não integra o retorno líquido da carteira.',
+                'Inclui variação do ativo e proventos brutos convertidos pelo dólar oficial. Não desconta retenções sobre os proventos e não integra o retorno líquido da carteira.',
               ),
               for (final item in gross)
                 CntDataRow(
                   child: CntRecord(
-                    title: Text('${item.ticker} · ${item.month}'),
+                    title: Text(
+                      '${item.ticker} · ${CntFormat.monthKey(item.month ?? 'Sem data')}',
+                    ),
                     subtitle: Text(
                       'Retorno bruto estimado · ${value(item.returnPct)}%\nProventos brutos · R\$ ${value(item.grossBrl)}',
                     ),
@@ -257,7 +260,7 @@ class _Evidence extends StatelessWidget {
               child: CntRecord(
                 title: const Text('IRDM11 · Leilão de frações'),
                 subtitle: Text(
-                  'Reembolso estimado · R\$ ${value(item.estimatedFractionBrl)}\nPagamento previsto · ${item.fractionPaymentDay}\nCrédito individual não confirmado · Fundos.NET ${item.fractionDocument}',
+                  'Reembolso estimado · R\$ ${value(item.estimatedFractionBrl)}\nPagamento previsto · ${item.fractionPaymentDay}\nCrédito individual não confirmado · comunicado ${item.fractionDocument}',
                 ),
               ),
             ),
@@ -292,7 +295,7 @@ class _Evidence extends StatelessWidget {
                       if (row.isin != null) 'ISIN ${row.isin}',
                       if (c != null) 'Em reais · R\$ ${value(c.grossBrl)}',
                       if (c?.fxDay != null)
-                        'PTAX ${c!.fxDay} · ${value(c.fxRate)}',
+                        'Dólar oficial ${c!.fxDay} · ${value(c.fxRate)}',
                       if (c != null)
                         c.percentagePoints != null
                             ? 'Contribuição · ${value(c.percentagePoints)} p.p.'

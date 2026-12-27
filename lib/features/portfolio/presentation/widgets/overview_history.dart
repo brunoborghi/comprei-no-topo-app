@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 
 import '../../domain/entities/benchmark_history.dart';
@@ -85,7 +86,7 @@ class OverviewHistory {
 
       result.add(
         BenchmarkReturnPoint(
-          label: m.month,
+          label: CntFormat.monthKey(m.month),
           personalPct: value,
           cdiPct: link(BenchmarkSeriesKey.cdi),
           ipcaPct: link(BenchmarkSeriesKey.ipca),
@@ -116,7 +117,7 @@ class OverviewHistory {
     final byMonth = {
       for (final p in history)
         p.month: WealthPoint(
-          label: p.label,
+          label: CntFormat.monthKey(p.label),
           wealth: p.wealthBrl,
           invested: p.investedBrl,
         ),
@@ -131,8 +132,11 @@ class OverviewHistory {
       }
       byMonth.putIfAbsent(
         month,
-        () =>
-            WealthPoint(label: month, wealth: input.balance, invested: capital),
+        () => WealthPoint(
+          label: CntFormat.monthKey(month),
+          wealth: input.balance,
+          invested: capital,
+        ),
       );
     }
     // A position without a price would draw a loss that never happened.
@@ -180,7 +184,7 @@ class OverviewHistory {
     final period = '${labels.first} – ${labels.last}';
     final base = performance
         ? 'Série legada · retorno em % no período'
-        : 'Histórico mensal de patrimônio e capital aplicado em R\$';
+        : 'Histórico mensal de patrimônio e valor investido em R\$';
     final note = labels.length < months
         ? ' · Cobertura parcial (${labels.length} de $months meses)'
         : '';
@@ -235,7 +239,7 @@ class OverviewHistory {
     final wealth = [
       for (final p in latest(amounts))
         WealthPoint(
-          label: p.label,
+          label: CntFormat.monthKey(p.label),
           wealth: p.wealthBrl,
           invested: p.investedBrl,
         ),
@@ -259,7 +263,7 @@ class OverviewHistory {
         for (final p in points) {
           returns.add(
             BenchmarkReturnPoint(
-              label: p.label,
+              label: CntFormat.monthKey(p.label),
               personalPct: rebase(p.portfolioTwrPct, previous?.portfolioTwrPct),
               cdiPct: rebase(p.cdiTwrPct, previous?.cdiTwrPct),
               ipcaPct: double.nan,

@@ -13,7 +13,9 @@ final class LoadDividendEvents {
   Future<Result<DividendEvents>> call(List<String> tickers) async {
     if (tickers.isEmpty || tickers.length > batchSize) {
       return const Err(
-        ValidationFailure(message: 'Lote de proventos inválido.'),
+        ValidationFailure(
+          message: 'Não foi possível conferir estes proventos.',
+        ),
       );
     }
     try {
@@ -32,7 +34,9 @@ final class LoadDividendEvents {
               (event) => event.ticker.trim().toUpperCase() != key,
             )) {
           return const Err(
-            ServerFailure(message: 'O lote de proventos contém outro ativo.'),
+            ServerFailure(
+              message: 'Os proventos recebidos são de outro ativo.',
+            ),
           );
         }
         events[key] = List.unmodifiable(item.value);

@@ -111,13 +111,13 @@ void main() {
           expect(other.bottom, closeTo(reference.bottom, .5));
         }
       }
-      final y = tester.getTopLeft(find.text('Volatilidade anual')).dy;
+      final y = tester.getTopLeft(find.text('Oscilação anual')).dy;
       for (final label in [
-        'Índice de Sharpe',
-        'Beta vs IBOV',
-        'Índice HHI',
-        'VaR mensal (95%)',
-        'Maior posição individual',
+        'Retorno pelo risco',
+        'Reação à bolsa',
+        'Diversificação',
+        'Perda em mês ruim',
+        'Maior posição',
       ]) {
         expect(tester.getTopLeft(find.text(label)).dy, closeTo(y, .5));
       }
@@ -220,8 +220,7 @@ void main() {
       expect(tester.takeException(), isNull);
       for (final label in [
         'Patrimônio total',
-        'Evolução Patrimonial',
-        'Rentabilidade acumulada',
+        'Evolução do patrimônio',
         'Maiores altas',
       ]) {
         expect(find.text(label), findsOneWidget);
@@ -297,10 +296,10 @@ void main() {
             );
             if (!assets) {
               expect(find.text('Resumo da carteira'), findsOneWidget);
-              expect(find.text('Evolução Patrimonial'), findsOneWidget);
-              expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
+              expect(find.text('Evolução do patrimônio'), findsOneWidget);
+              expect(find.text('Saúde e risco da carteira'), findsOneWidget);
               expect(find.text('Patrimônio total'), findsOneWidget);
-              expect(find.text('Rentabilidade acumulada'), findsOneWidget);
+              expect(find.text('Rentabilidade'), findsWidgets);
               expect(find.byType(LinearProgressIndicator), findsNothing);
             }
             expect(find.text('Importar'), findsNothing);
@@ -367,7 +366,7 @@ void main() {
           );
           for (final assets in [true, false]) {
             await pump(UniqueKey(), assets: assets);
-            for (final action in ['Lançar', 'Importar', 'Explorar']) {
+            for (final action in ['Registrar', 'Importar', 'Explorar']) {
               expect(find.text(action), findsOneWidget);
             }
             expect(find.byType(TextField), findsNothing);
@@ -442,7 +441,7 @@ void main() {
 
     expect(find.text('Carregando carteira...'), findsNothing);
     expect(find.text('Importar'), findsOneWidget);
-    expect(find.text('Lançar'), findsOneWidget);
+    expect(find.text('Registrar'), findsOneWidget);
     expect(find.text('Explorar'), findsOneWidget);
 
     await tester.pumpWidget(
@@ -461,7 +460,7 @@ void main() {
 
     expect(find.text('Nenhum ativo encontrado.'), findsNothing);
     expect(find.text('Importar'), findsOneWidget);
-    expect(find.text('Lançar'), findsOneWidget);
+    expect(find.text('Registrar'), findsOneWidget);
     expect(find.text('Explorar'), findsOneWidget);
   });
 }

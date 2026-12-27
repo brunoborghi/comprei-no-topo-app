@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -54,7 +55,10 @@ class AuthLoginGate extends StatelessWidget {
           activeView = _ForbiddenGateScreen(
             key: const ValueKey<String>('auth_forbidden'),
             email: state.session.forbiddenEmail,
-            reason: state.session.forbiddenReason ?? state.errorMessage ?? 'Esta conta Google não está autorizada a acessar esta carteira.',
+            reason:
+                state.session.forbiddenReason ??
+                state.errorMessage ??
+                CntFailureCopy.noAccess,
             isBusy: state.isBusy,
           );
         } else {
@@ -429,7 +433,7 @@ class _ForbiddenGateScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Acesso Restrito',
+                                    'Acesso restrito',
                                     style: t.sectionTitle.copyWith(
                                       fontSize: 19,
                                     ),

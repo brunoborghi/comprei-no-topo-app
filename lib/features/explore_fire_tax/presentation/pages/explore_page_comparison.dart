@@ -140,10 +140,7 @@ class _ComparisonTab extends StatelessWidget {
                       onMetricChanged: onMetricChanged,
                     ),
                   const SizedBox(height: 20),
-                  Text(
-                    'Comparativo Visual — DY 12m vs ROE (%)',
-                    style: t.bodySemiBold,
-                  ),
+                  Text('Comparação — DY 12m vs ROE (%)', style: t.bodySemiBold),
                   const SizedBox(height: 8),
                   if (metrics.chart.length < 2 ||
                       metrics.chart.length != items.length)

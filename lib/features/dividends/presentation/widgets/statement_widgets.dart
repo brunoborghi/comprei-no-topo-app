@@ -212,7 +212,7 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
       final groups = ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: CntFilterMenu<TransactionGroup?>(
-          tooltip: 'Grupo do lançamento',
+          tooltip: 'Grupo da movimentação',
           icon: LucideIcons.slidersHorizontal,
           selected: widget.group,
           active: widget.group != null,

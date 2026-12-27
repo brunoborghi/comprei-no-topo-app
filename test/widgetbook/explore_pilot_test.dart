@@ -160,9 +160,7 @@ void main() {
           final first = tester.getRect(
             find.widgetWithText(TextButton, 'Comparar').first,
           );
-          final last = tester.getRect(
-            find.byTooltip('Lançar na carteira').first,
-          );
+          final last = tester.getRect(find.byTooltip('Registrar compra').first);
           expect(
             tester.getCenter(find.text('Ações')).dx,
             closeTo((first.left + last.right) / 2, 2),

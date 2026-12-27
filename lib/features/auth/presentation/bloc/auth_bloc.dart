@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
@@ -51,9 +52,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           return state.copyWith(
             status: AuthStatus.forbidden,
             session: session,
-            errorMessage:
-                session.forbiddenReason ??
-                'Conta não autorizada na allowlist do servidor.',
+            errorMessage: session.forbiddenReason ?? CntFailureCopy.noAccess,
           );
         }
         return state.copyWith(

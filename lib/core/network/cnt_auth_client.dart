@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/network/session_access.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:dio/dio.dart';
@@ -192,7 +193,7 @@ class CntApiAuthClient {
     if (token == null || token.isEmpty) {
       return const CntAuthVerificationResult(
         status: CntAuthGateStatus.unauthenticated,
-        errorMessage: 'Não foi possível obter o token da conta Google.',
+        errorMessage: CntFailureCopy.sessionEnded,
       );
     }
 
@@ -235,11 +236,9 @@ class CntApiAuthClient {
 
       session.invalidate();
       if (res.statusCode == 403) {
-        final msg =
-            (body['error'] ?? 'Conta não autorizada na allowlist do servidor.')
-                .toString();
         final email = (body['email'] ?? user.email)?.toString();
         final code = (body['code'] ?? 'EMAIL_NOT_ALLOWLISTED').toString();
+        final msg = CntFailureCopy.access(code);
         onForbidden?.call(email, msg);
         return CntAuthVerificationResult(
           status: CntAuthGateStatus.forbidden,
@@ -251,14 +250,13 @@ class CntApiAuthClient {
 
       return CntAuthVerificationResult(
         status: CntAuthGateStatus.unauthenticated,
-        errorMessage: (body['error'] ?? 'Sessão expirada ou inválida.')
-            .toString(),
+        errorMessage: CntFailureCopy.sessionEnded,
         code: body['code']?.toString(),
       );
     } catch (_) {
       return const CntAuthVerificationResult(
         status: CntAuthGateStatus.unauthenticated,
-        errorMessage: 'Falha de conexão com o backend de autenticação.',
+        errorMessage: CntFailureCopy.offline,
         code: 'network_error',
       );
     }

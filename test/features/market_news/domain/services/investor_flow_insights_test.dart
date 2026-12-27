@@ -50,7 +50,7 @@ void main() {
       (item) => item.profile == 'Institucional',
     );
     final individual = insights.firstWhere(
-      (item) => item.profile == 'Pessoa Física',
+      (item) => item.profile == 'Pessoa física',
     );
 
     expect(foreign.netMn, 12);

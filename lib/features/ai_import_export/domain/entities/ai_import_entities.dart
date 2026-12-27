@@ -358,7 +358,7 @@ final class ImportPreviewRowEntity extends Equatable {
 }
 
 enum ExportFormat {
-  xlsxMultiSheet('Excel Multi-Abas (.xlsx)'),
+  xlsxMultiSheet('Planilha Excel (.xlsx)'),
   csvPosicoes('CSV PT-BR — Posições'),
   csvExtrato('CSV PT-BR — Extrato'),
   csvProventos('CSV PT-BR — Proventos'),

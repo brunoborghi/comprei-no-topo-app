@@ -192,7 +192,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('admin_page_restricted')), findsOneWidget);
-    expect(find.text('Acesso Restrito'), findsOneWidget);
+    expect(find.text('Acesso restrito'), findsOneWidget);
     expect(
       find.byKey(const Key('admin_dividend_reconciliation_card')),
       findsNothing,
@@ -335,29 +335,30 @@ void main() {
       for (final size in [const Size(390, 844), const Size(1200, 900)]) {
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpOverview(size);
-        expect(find.text('Evolução Patrimonial'), findsOneWidget);
-        expect(find.text('Rentabilidade acumulada'), findsOneWidget);
+        expect(find.text('Evolução do patrimônio'), findsOneWidget);
+        expect(find.text('Rentabilidade'), findsWidgets);
         expect(find.text('Acumulado indisponível'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpOverview(size, withManagement: true);
-        expect(find.text('Rentabilidade'), findsOneWidget);
-        await tester.ensureVisible(find.text('Rentabilidade'));
-        await tester.tap(find.text('Rentabilidade'));
+        expect(find.text('Rentabilidade'), findsNWidgets(2));
+        // The first one is the KPI; the second opens the history.
+        await tester.ensureVisible(find.text('Rentabilidade').last);
+        await tester.tap(find.text('Rentabilidade').last);
         await tester.pumpAndSettle();
         expect(find.text('Comparar com'), findsOneWidget);
         await tester.ensureVisible(find.text('CDI').first);
         await tester.tap(find.text('CDI').first);
         await tester.pumpAndSettle();
         expect(find.textContaining('Período comum'), findsOneWidget);
-        await tester.ensureVisible(find.text('Evolução Patrimonial'));
-        await tester.tap(find.text('Evolução Patrimonial'));
+        await tester.ensureVisible(find.text('Evolução do patrimônio'));
+        await tester.tap(find.text('Evolução do patrimônio'));
         await tester.pumpAndSettle();
         expect(find.text('Comparar com'), findsNothing);
-        expect(find.text('Saúde e Risco da Carteira'), findsOneWidget);
+        expect(find.text('Saúde e risco da carteira'), findsOneWidget);
         expect(find.text('Metas e rebalanceamento'), findsOneWidget);
         expect(find.text('-2,25%'), findsWidgets);
         expect(
-          find.textContaining('TWR diário · com RDB · Estimado'),
+          find.textContaining('Cálculo diário · Estimado'),
           findsOneWidget,
         );
         for (final text in [

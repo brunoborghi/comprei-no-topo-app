@@ -81,7 +81,7 @@ class CntDesktopSidebar extends StatelessWidget {
                   onTap: () =>
                       onSelectDestination(AppDestination.visaoGeral.index),
                   child: Semantics(
-                    label: 'Comprei no Topo, ir à Visão Geral',
+                    label: 'Comprei no Topo, ir à Visão geral',
                     excludeSemantics: true,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(

@@ -16,10 +16,7 @@ class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
 
 Widget _wrapWithTheme(Widget child, {ThemeData? theme}) {
-  return MaterialApp(
-    theme: theme ?? CntTheme.dark(),
-    home: child,
-  );
+  return MaterialApp(theme: theme ?? CntTheme.dark(), home: child);
 }
 
 void main() {
@@ -34,9 +31,7 @@ void main() {
       await tester.pumpWidget(
         _wrapWithTheme(
           const Scaffold(
-            body: Center(
-              child: CntUserAvatar(initials: 'BB', size: 42),
-            ),
+            body: Center(child: CntUserAvatar(initials: 'BB', size: 42)),
           ),
         ),
       );
@@ -132,9 +127,8 @@ void main() {
         await tester.tap(find.text('Continuar com Google'));
         await tester.pump();
 
-        verify(
-          () => authBloc.add(const AuthSignInWithGoogleRequested()),
-        ).called(1);
+        verify(() => authBloc.add(const AuthSignInWithGoogleRequested()))
+            .called(1);
       },
     );
 
@@ -169,47 +163,48 @@ void main() {
       expect(find.text('Continuar com Google'), findsOneWidget);
     });
 
-    testWidgets('Google aparece no primeiro viewport no mobile e no split 768', (
-      tester,
-    ) async {
-      Future<void> pumpAt(Size size) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        final state = AuthState(
-          status: AuthStatus.guest,
-          session: AuthSessionEntity.guest(UserProfileEntity.guest()),
-        );
-        whenListen(
-          authBloc,
-          Stream<AuthState>.value(state),
-          initialState: state,
-        );
-        await tester.pumpWidget(
-          _wrapWithTheme(
-            BlocProvider<AuthBloc>.value(
-              value: authBloc,
-              child: const AuthLoginGate(child: Text('Workspace')),
+    testWidgets(
+      'Google aparece no primeiro viewport no mobile e no split 768',
+      (tester) async {
+        Future<void> pumpAt(Size size) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+          final state = AuthState(
+            status: AuthStatus.guest,
+            session: AuthSessionEntity.guest(UserProfileEntity.guest()),
+          );
+          whenListen(
+            authBloc,
+            Stream<AuthState>.value(state),
+            initialState: state,
+          );
+          await tester.pumpWidget(
+            _wrapWithTheme(
+              BlocProvider<AuthBloc>.value(
+                value: authBloc,
+                child: const AuthLoginGate(child: Text('Workspace')),
+              ),
             ),
-          ),
+          );
+          await tester.pumpAndSettle();
+          final google = tester.getRect(find.text('Continuar com Google'));
+          expect(google.top, greaterThanOrEqualTo(0));
+          expect(google.bottom, lessThanOrEqualTo(size.height));
+          expect(find.text('Continuar com Google'), findsOneWidget);
+        }
+
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await pumpAt(const Size(390, 844));
+        await pumpAt(const Size(800, 900));
+        expect(
+          find.text('Patrimônio, risco e proventos sob controle.'),
+          findsOneWidget,
         );
-        await tester.pumpAndSettle();
-        final google = tester.getRect(find.text('Continuar com Google'));
-        expect(google.top, greaterThanOrEqualTo(0));
-        expect(google.bottom, lessThanOrEqualTo(size.height));
-        expect(find.text('Continuar com Google'), findsOneWidget);
-      }
-
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await pumpAt(const Size(390, 844));
-      await pumpAt(const Size(800, 900));
-      expect(
-        find.text('Patrimônio, risco e proventos sob controle.'),
-        findsOneWidget,
-      );
-      expect(find.text('Acesse sua carteira'), findsOneWidget);
-    });
+        expect(find.text('Acesse sua carteira'), findsOneWidget);
+      },
+    );
 
     testWidgets('login gate não mostra retorno nem curva de vitrine', (
       tester,
@@ -264,7 +259,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Acesso Restrito'), findsOneWidget);
+      expect(find.text('Acesso restrito'), findsOneWidget);
       expect(find.text('blocked@example.com'), findsOneWidget);
 
       await tester.tap(find.text('Sair e trocar de conta'));

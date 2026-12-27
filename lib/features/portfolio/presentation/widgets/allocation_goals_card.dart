@@ -827,7 +827,7 @@ class _RebalanceClassCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '(${item.diffPp > 0 ? '+' : ''}${CntFormat.decimal(item.diffPp, decimals: 1)} pp)',
+                      '(${item.diffPp > 0 ? '+' : ''}${CntFormat.decimal(item.diffPp, decimals: 1)} p.p.)',
                       style: CntTheme.monoNum(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -841,7 +841,7 @@ class _RebalanceClassCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Aportar ',
+                        'Falta ',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,

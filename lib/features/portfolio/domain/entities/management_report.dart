@@ -180,7 +180,7 @@ final class ManagementWindow extends Equatable {
       : estimated
       ? 'Estimado'
       : 'Atualizado';
-  String get label => daily ? 'TWR diário · com RDB' : 'Dietz mensal · sem RDB';
+  String get label => daily ? 'Cálculo diário' : 'Método mensal, sem RDB';
   bool get estimated => months.any(
     (m) => m.estimated || (fromOrigin && m.linkedQuality == 'estimated'),
   );

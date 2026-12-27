@@ -1,6 +1,6 @@
 part of 'dados_de_mercado_widgets.dart';
 
-/// 4 taxas ao vivo BCB SGS + Curva de Juros ETTJ (`Pré`, `IPCA+`, `Inflação Implícita`)
+/// 4 taxas ao vivo BCB SGS + Curva de juros (`Pré`, `IPCA+`, `Inflação Implícita`)
 /// para a aba Boletim Focus BCB.
 class BcbMacroAndEttjSection extends StatelessWidget {
   const BcbMacroAndEttjSection({super.key});
@@ -120,7 +120,7 @@ class BcbMacroAndEttjSection extends StatelessWidget {
               const SizedBox(height: 28),
               CntSectionCard(
                 embedded: true,
-                title: 'Curva de Juros ETTJ',
+                title: 'Curva de juros',
                 subtitle: 'Prefixado, juro real e inflação implícita por prazo. A curva pode incluir valores de referência.',
                 loadingPlaceholder: macro == null
                     ? const CntBone(1, 260)

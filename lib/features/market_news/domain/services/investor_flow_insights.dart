@@ -54,7 +54,7 @@ final class InvestorFlowInsights {
         (p) => p.institutionalMn,
       ),
       _profile(
-        'Pessoa Física',
+        'Pessoa física',
         windows.current,
         windows.previous,
         (p) => p.individualMn,

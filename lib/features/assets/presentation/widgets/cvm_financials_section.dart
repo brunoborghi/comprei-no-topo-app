@@ -81,7 +81,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
           title: 'Demonstrativos CVM 10 Anos',
           subtitle: state.data != null
               ? '${state.data!.companyName} · Série histórica contábil CVM'
-              : 'DRE, Balanço Patrimonial, Fluxo de Caixa e documentos CVM',
+              : 'DRE, Balanço patrimonial, Fluxo de caixa e documentos CVM',
           child: state.loading && state.data == null
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,7 +89,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
                     ..._metricsAndTabs([
                       for (final label in [
                         'ROE',
-                        'Margem Líq.',
+                        'Margem líq.',
                         'Dív. Líq./EBITDA',
                         'CAGR Rec. 5a',
                       ])
@@ -171,7 +171,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
 
     final ratioCards = [
       _RatioMiniCard(label: 'ROE', value: fmtPct(r.roePct)),
-      _RatioMiniCard(label: 'Margem Líq.', value: fmtPct(r.netMarginPct)),
+      _RatioMiniCard(label: 'Margem líq.', value: fmtPct(r.netMarginPct)),
       _RatioMiniCard(label: 'Dív. Líq./EBITDA', value: fmtX(r.netDebtToEbitda)),
       _RatioMiniCard(label: 'CAGR Rec. 5a', value: fmtPct(r.cagrRevenue5yPct)),
     ];
@@ -190,7 +190,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
         if (_tab == _CvmSubTab.dre)
           _buildTable(
             context,
-            headers: const ['Ano', 'Receita', 'EBITDA', 'Lucro Líq.', 'Margem'],
+            headers: const ['Ano', 'Receita', 'EBITDA', 'Lucro líq.', 'Margem'],
             rows: [
               for (final row in data.incomes)
                 [
@@ -205,7 +205,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
         else if (_tab == _CvmSubTab.balanco)
           _buildTable(
             context,
-            headers: const ['Ano', 'Ativo Total', 'Caixa', 'Dív. Líq.', 'PL'],
+            headers: const ['Ano', 'Ativo total', 'Caixa', 'Dív. Líq.', 'PL'],
             rows: [
               for (final row in data.balances)
                 [
@@ -319,7 +319,7 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
       items: const [
         (id: _CvmSubTab.dre, label: 'DRE 10a'),
         (id: _CvmSubTab.balanco, label: 'Balanço'),
-        (id: _CvmSubTab.dfc, label: 'Fluxo de Caixa'),
+        (id: _CvmSubTab.dfc, label: 'Fluxo de caixa'),
         (id: _CvmSubTab.docs, label: 'Docs CVM'),
       ],
     ),

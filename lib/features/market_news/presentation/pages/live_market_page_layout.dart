@@ -78,10 +78,10 @@ extension _Layout on _LiveMarketViewState {
                     ),
                     child: Text(
                       state.drawTool == CntTvDrawTool.horizontal
-                          ? 'Clique no gráfico para traçar linha horizontal de Suporte/Resistência.'
+                          ? 'Clique no gráfico para traçar uma linha horizontal.'
                           : (state.pendingTrendStart == null
                                 ? 'Clique no 1º ponto da linha de tendência.'
-                                : '1º ponto marcado em ${state.pendingTrendStart!.price.toStringAsFixed(2)}. Clique no 2º ponto.'),
+                                : '1º ponto marcado em ${CntFormat.decimal(state.pendingTrendStart!.price)}. Clique no 2º ponto.'),
                       style: t.label.copyWith(color: c.textPrimary),
                     ),
                   ),

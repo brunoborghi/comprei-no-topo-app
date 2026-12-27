@@ -34,7 +34,7 @@ class CntTopHeader extends StatelessWidget {
     final title = Semantics(
       header: true,
       child: Text(
-        destination.label,
+        destination.titleFor(compact: isMobile),
         maxLines: isMobile || textScale > 1.3 ? null : 1,
         overflow: isMobile || textScale > 1.3
             ? TextOverflow.clip
@@ -182,7 +182,7 @@ class CntTopHeader extends StatelessWidget {
             ],
             SizedBox(width: isMobile ? 6 : 12),
             Tooltip(
-              message: 'Lançar operação',
+              message: 'Registrar movimentação',
               excludeFromSemantics: true,
               child: FilledButton(
                 style: ButtonStyle(
@@ -202,12 +202,12 @@ class CntTopHeader extends StatelessWidget {
                   children: [
                     Icon(
                       LucideIcons.plus,
-                      semanticLabel: isMobile ? 'Lançar' : null,
+                      semanticLabel: isMobile ? 'Registrar' : null,
                       size: 19,
                     ),
                     if (!isMobile) ...[
                       const SizedBox(width: 6),
-                      const Text('Lançar'),
+                      const Text('Registrar'),
                     ],
                   ],
                 ),

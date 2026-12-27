@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/router/missing_page.dart';
 import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -37,6 +38,7 @@ final class AppRouter {
     return GoRouter(
       navigatorKey: navKey,
       initialLocation: AppDestination.visaoGeral.path,
+      errorBuilder: (_, _) => const MissingPage(),
       routes: [
         // English deep-link aliases preserving query params (Rule 08)
         GoRoute(

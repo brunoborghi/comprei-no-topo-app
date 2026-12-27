@@ -99,17 +99,16 @@ extension _Layout on _QuickComposerSheetState {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              _txType == TransactionType.venda
-                                  ? 'Registrar venda'
-                                  : 'Lançamento Rápido',
-                              style: t.pageTitle,
-                            ),
+                            Text(switch (_txType) {
+                              TransactionType.compra => 'Registrar compra',
+                              TransactionType.venda => 'Registrar venda',
+                              _ => 'Registrar movimentação',
+                            }, style: t.pageTitle),
                             const SizedBox(height: 2),
                             Text(
                               _txType == TransactionType.venda
                                   ? 'O registro reduz a quantidade do ativo na sua carteira.'
-                                  : 'Registre compras, vendas, proventos ou aportes customizados',
+                                  : 'Registre compras, vendas, proventos ou aportes',
                               style: t.label,
                             ),
                           ],
@@ -139,7 +138,7 @@ extension _Layout on _QuickComposerSheetState {
                           CntUnderlineTabs<bool>.labels(
                             selected: _isCustomMode,
                             items: const [
-                              (id: false, label: 'Bolsa / Padrão'),
+                              (id: false, label: 'Bolsa e cripto'),
                               (id: true, label: 'Outros / Previdência'),
                             ],
                             onChanged: (isCustom) {
@@ -179,7 +178,7 @@ extension _Layout on _QuickComposerSheetState {
                                       DateTime.now();
                                   final picked = await showCntCalendar(
                                     context: context,
-                                    helpText: 'Lançamento',
+                                    helpText: 'Data da movimentação',
                                     confirmText: 'Confirmar',
                                     initialDate: current,
                                     firstDate: DateTime(2000),
@@ -217,7 +216,7 @@ extension _Layout on _QuickComposerSheetState {
                               ),
                             ),
                             second: CntFieldWell(
-                              label: 'Taxas / Emolumentos',
+                              label: 'Taxas',
                               prefixText: 'R\$',
 
                               errorText: _showErrors
@@ -315,7 +314,9 @@ extension _Layout on _QuickComposerSheetState {
                             ? (_reviewing
                                   ? 'Registrar venda no extrato'
                                   : 'Revisar venda')
-                            : 'Registrar Lançamento',
+                            : _txType == TransactionType.compra
+                            ? 'Registrar compra'
+                            : 'Registrar',
                       ),
                     ),
                   ),

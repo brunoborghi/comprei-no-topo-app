@@ -73,7 +73,7 @@ void main() {
       decodeReturnReport(data),
       selected,
     ).points;
-    expect(values.map((v) => v.label), ['2026-02', '2026-03']);
+    expect(values.map((v) => v.label), ['fev/2026', 'mar/2026']);
     expect(values.last.personalPct, closeTo(14, 1e-8));
     expect(values.last.ipcaPct, closeTo(0.495, 1e-8));
     expect(values.last.cdiPct, closeTo(4.04, 1e-8));
@@ -92,7 +92,7 @@ void main() {
         decodeReturnReport(data),
         selected,
       ).points.single.label,
-      '2026-03',
+      'mar/2026',
     );
   });
   test('Uses the declared scope and compares exactly the same months', () {
@@ -273,16 +273,16 @@ void main() {
         expect(chart().data.first.personalPct, 10);
         expect(chart().activeBenchmarks, isEmpty);
         expect(chart().data.last.cdiPct.isNaN, isTrue);
-        expect(find.textContaining('03/2026 · em andamento'), findsOneWidget);
+        expect(find.textContaining('mar/2026 · em andamento'), findsOneWidget);
         expect(find.textContaining('19,75%'), findsWidgets);
-        expect(find.textContaining('Nubank pendente'), findsNothing);
+        expect(find.textContaining('instituição pendente'), findsNothing);
         expect(find.textContaining('Revisão r1'), findsNothing);
         expect(find.textContaining('Estimado · Até'), findsOneWidget);
-        await tester.tap(find.text('Dietz mensal · sem RDB'));
+        await tester.tap(find.text('Método mensal, sem RDB'));
         await tester.pumpAndSettle();
         expect(chart().data.last.personalPct, -1.02);
-        expect(find.textContaining('Nubank pendente'), findsNothing);
-        await tester.tap(find.text('TWR diário · com RDB'));
+        expect(find.textContaining('instituição pendente'), findsNothing);
+        await tester.tap(find.text('Cálculo diário'));
         await tester.pumpAndSettle();
         await pump(
           _report(
@@ -296,7 +296,7 @@ void main() {
         await tester.tap(find.text('Histórico mensal e anual'));
         await tester.pumpAndSettle();
         expect(find.text('Anual'), findsOneWidget);
-        expect(find.textContaining('Nubank pendente'), findsOneWidget);
+        expect(find.textContaining('instituição pendente'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await pump(
           _report(
@@ -313,10 +313,13 @@ void main() {
         expect(find.textContaining('Acumulado interrompido'), findsOneWidget);
         await pump(_report(daily: false, revision: 'r3'));
         expect(find.byType(CntBenchmarkReturnChart), findsNothing);
-        await tester.ensureVisible(find.text('Ver Dietz mensal · sem RDB'));
-        await tester.tap(find.text('Ver Dietz mensal · sem RDB'));
+        await tester.ensureVisible(find.text('Ver método mensal, sem RDB'));
+        await tester.tap(find.text('Ver método mensal, sem RDB'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Modo legado'), findsOneWidget);
+        expect(
+          find.textContaining('Cálculo diário indisponível'),
+          findsOneWidget,
+        );
         await pump(_report(), masked: true);
         expect(find.byType(CntBenchmarkReturnChart), findsNothing);
         expect(find.textContaining('Rentabilidade protegida'), findsOneWidget);
@@ -339,7 +342,7 @@ void main() {
       );
       await tester.tap(find.text('Memória da rentabilidade'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('TWR diário · com RDB'), findsOneWidget);
+      expect(find.textContaining('Cálculo diário'), findsOneWidget);
       expect(find.textContaining('18/03/2026'), findsOneWidget);
       expect(find.textContaining('19,75%'), findsWidgets);
       expect(tester.takeException(), isNull);

@@ -361,7 +361,7 @@ void main() {
             const Err(ServerFailure(message: 'detalhe interno')),
             const SmartImportError.fromFailure(
               NetworkFailure(
-                message: 'Não foi possível consultar a importação. Nenhum lote enviado.',
+                message: 'Não foi possível consultar a importação. Nada foi enviado.',
               ),
             ),
           ),
@@ -632,7 +632,7 @@ void main() {
                         .having(
                           (e) => e.message,
                           'message',
-                          contains('Lote 2 de 3 sem confirmação. 400'),
+                          contains('parte 2 de 3. Antes dela, 400'),
                         )
                   : const SmartImportCompleted(
                       importedCount: 850,

@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,16 +73,22 @@ class CntCardSurface extends StatelessWidget {
 class CntMetric extends StatelessWidget {
   const CntMetric({
     super.key,
-    required this.label,
+    String? label,
+    this.term,
     required this.value,
     this.caption,
     this.icon,
     this.loadingArea,
     this.tone = CntCardTone.standard,
     this.valueColor,
-  });
+  }) : assert(label != null || term != null),
+       _label = label;
 
-  final String label;
+  final String? _label;
+
+  /// Names the metric and opens its explanation.
+  final CntTerm? term;
+  String get label => _label ?? term!.label;
   final IconData? icon;
   final SkeletonArea? loadingArea;
   final Widget? value;
@@ -108,15 +116,16 @@ class CntMetric extends StatelessWidget {
             : narrow || dense
             ? 22.0
             : 26.0;
-        final title = Text(
-          label,
-          style: t.labelSemiBold.copyWith(
-            color: featured ? c.primary : c.textSecondary,
-            fontSize: titleSize,
-            fontWeight: featured ? FontWeight.w600 : FontWeight.w500,
-            height: 1.25,
-          ),
+        final titleStyle = t.labelSemiBold.copyWith(
+          color: featured ? c.primary : c.textSecondary,
+          fontSize: titleSize,
+          fontWeight: featured ? FontWeight.w600 : FontWeight.w500,
+          height: 1.25,
         );
+        final text = _label ?? (narrow ? term!.shortLabel : term!.label);
+        final title = term == null
+            ? Text(text, style: titleStyle)
+            : CntTermLabel(text, style: titleStyle);
         final showIcon = icon != null && box.maxWidth >= scale.scale(112);
         final titleHeight = scale.scale(titleSize) * 1.25;
         final iconSize = narrow ? 22.0 : 26.0;
@@ -124,8 +133,8 @@ class CntMetric extends StatelessWidget {
         final titleInset = showIcon
             ? ((iconSize - titleHeight) / 2).clamp(0.0, iconSize)
             : 0.0;
-        return Semantics(
-          container: true,
+        final metric = Semantics(
+          container: term == null,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,6 +223,10 @@ class CntMetric extends StatelessWidget {
             ],
           ),
         );
+        final metricTerm = term;
+        return metricTerm == null || value == null
+            ? metric
+            : CntTermHelp(term: metricTerm, child: metric);
       },
     );
   }

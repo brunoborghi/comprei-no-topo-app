@@ -51,7 +51,7 @@ extension _Bonds on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Valor aplicado',
+            'Valor investido',
             style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
@@ -78,7 +78,7 @@ extension _Bonds on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Rentabilidade (TWR)',
+            'Rentabilidade',
             style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
@@ -186,7 +186,7 @@ extension _Bonds on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'PU médio vs Atual',
+            'PU médio e atual',
             style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
@@ -228,7 +228,7 @@ extension _Bonds on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Rentabilidade (TWR)',
+            'Rentabilidade',
             style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),
@@ -261,7 +261,7 @@ extension _Bonds on _OwnedPositionStrip {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Valor aplicado',
+            'Valor investido',
             style: context.cntText.label.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 4),

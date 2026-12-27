@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
@@ -49,7 +51,7 @@ enum _StressScenario {
   mild('Queda -10%', -0.10),
   moderate('Queda -20%', -0.20),
   severe('Crise -30%', -0.30),
-  selicShock('Selic +2 pp', 0);
+  selicShock('Selic +2 p.p.', 0);
 
   const _StressScenario(this.label, this.equityShock);
   final String label;
@@ -76,14 +78,14 @@ class RiskKpiStrip extends StatelessWidget {
     final masked =
         summary != null && context.select<PrivacyCubit, bool>((c) => c.state);
     Widget metric({
-      required String label,
+      required CntTerm term,
       required String? value,
       required String caption,
       required Color valueColor,
       bool percentage = false,
       bool featured = false,
     }) => CntMetric(
-      label: label,
+      term: term,
       tone: featured ? CntCardTone.featured : CntCardTone.standard,
       valueColor: masked ? c.textSecondary : valueColor,
       value: value == null
@@ -97,7 +99,7 @@ class RiskKpiStrip extends StatelessWidget {
     );
     final cards = [
       metric(
-        label: 'Índice de Sharpe',
+        term: CntTerm.retornoPeloRisco,
         value: summary == null
             ? null
             : summary.estimatedSharpe == null
@@ -112,7 +114,7 @@ class RiskKpiStrip extends StatelessWidget {
             : c.textPrimary,
       ),
       metric(
-        label: 'Volatilidade Anual',
+        term: CntTerm.oscilacao,
         percentage: true,
         value: summary == null
             ? null
@@ -122,12 +124,12 @@ class RiskKpiStrip extends StatelessWidget {
         caption: summary == null
             ? ''
             : fallback != null
-            ? 'Estimado · TWR com RDB · ${fallback.months} meses'
+            ? 'Estimado · ${fallback.months} meses analisados'
             : summary.caption('volatility'),
         valueColor: c.textPrimary,
       ),
       metric(
-        label: 'Beta vs IBOV',
+        term: CntTerm.reacaoBolsa,
         value: summary == null
             ? null
             : summary.weightedBeta == null
@@ -137,25 +139,25 @@ class RiskKpiStrip extends StatelessWidget {
         valueColor: c.textPrimary,
       ),
       metric(
-        label: 'Concentração Top 3',
+        term: CntTerm.pesoTresMaiores,
         featured: true,
         percentage: true,
         value: summary == null
             ? null
             : CntFormat.percent(summary.top3ConcentrationPct, decimals: 1),
-        caption: 'Peso das 3 maiores posições',
+        caption: 'Soma das três maiores posições',
         valueColor: summary != null && summary.top3ConcentrationPct > 55
             ? c.warning
             : c.positive,
       ),
       metric(
-        label: 'Índice HHI',
+        term: CntTerm.diversificacao,
         value: summary == null
             ? null
-            : summary.hhi > 0
-            ? CntFormat.decimal(summary.hhi, decimals: 0)
-            : '—',
-        caption: 'Maior índice indica maior concentração',
+            : PortfolioRiskMetrics.diversification(summary.hhi),
+        caption: summary == null || summary.hhi <= 0
+            ? 'Sem saldo para calcular'
+            : 'Índice ${CntFormat.decimal(summary.hhi, decimals: 0)} de 10.000',
         valueColor: summary != null && summary.hhi >= 2500
             ? c.warning
             : c.textPrimary,

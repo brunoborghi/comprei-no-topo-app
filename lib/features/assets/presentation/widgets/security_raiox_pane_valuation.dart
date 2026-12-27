@@ -30,7 +30,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Preço Teto — Método Décio Bazin',
+                      'Preço-teto pelo método de Bazin',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -39,7 +39,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'DPA 5a (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : '—'}) ÷ DY desejado',
+                      'DPA 5a (${avgDps5y != null ? AppFormatters.brl(avgDps5y) : '—'}) ÷ rendimento desejado',
                       style: TextStyle(fontSize: 12, color: c.textSecondary),
                     ),
                   ],
@@ -134,8 +134,8 @@ extension _Valuation on _SecurityRaioXPaneState {
         children: [
           Text(
             isFii
-                ? 'Valor Patrimonial (P/VP Justo 1,00)'
-                : 'Valor Intrínseco — Benjamin Graham',
+                ? 'Valor patrimonial (P/VP de 1,00)'
+                : 'Valor justo pelo método de Graham',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -224,7 +224,7 @@ extension _Valuation on _SecurityRaioXPaneState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Checklist Fundamentalista Automático',
+                      'Checklist fundamentalista',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

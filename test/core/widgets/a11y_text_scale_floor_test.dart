@@ -75,12 +75,12 @@ void main() {
         ),
       );
 
-      expect(find.text('Visão Geral'), findsOneWidget);
+      expect(find.text('Visão geral'), findsOneWidget);
       expect(find.text('Início'), findsOneWidget);
       expect(find.text('R\$ 128.450,90'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      final header = tester.getRect(find.text('Visão Geral'));
+      final header = tester.getRect(find.text('Visão geral'));
       final tab = tester.getRect(find.text('Início'));
       final kpi = tester.getRect(find.text('R\$ 128.450,90'));
       expect(header.height, greaterThan(0));

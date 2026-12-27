@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:equatable/equatable.dart';
 
 /// Base typed failure hierarchy shared across Domain, Data, and Presentation.
@@ -12,11 +13,7 @@ sealed class Failure extends Equatable {
 }
 
 final class NetworkFailure extends Failure {
-  const NetworkFailure({
-    super.message =
-        'Não foi possível conectar ao servidor. Verifique sua conexão.',
-    super.code,
-  });
+  const NetworkFailure({super.message = CntFailureCopy.offline, super.code});
 }
 
 final class ServerFailure extends Failure {
@@ -30,7 +27,7 @@ final class ServerFailure extends Failure {
 
 final class AiQuotaOrTimeoutFailure extends Failure {
   const AiQuotaOrTimeoutFailure({
-    super.message = 'A análise de IA demorou mais que o esperado ou atingiu a cota temporária.',
+    super.message = CntFailureCopy.aiLimit,
     super.code,
   });
 }

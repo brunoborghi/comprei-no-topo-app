@@ -32,7 +32,7 @@ extension _Mobile on _LiveMarketViewState {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Indicadores Técnicos', style: t.sectionTitle),
+                          Text('Indicadores técnicos', style: t.sectionTitle),
                           IconButton(
                             onPressed: () => Navigator.of(sheetCtx).pop(),
                             icon: Icon(
@@ -107,7 +107,7 @@ extension _Mobile on _LiveMarketViewState {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Ferramentas de Desenho', style: t.sectionTitle),
+                          Text('Ferramentas de desenho', style: t.sectionTitle),
                           IconButton(
                             onPressed: () => Navigator.of(sheetCtx).pop(),
                             icon: Icon(

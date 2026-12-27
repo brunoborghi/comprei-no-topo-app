@@ -95,7 +95,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
               if (chart)
                 CntSectionCard(
                   title: area == SkeletonArea.overview
-                      ? 'Evolução Patrimonial'
+                      ? 'Evolução do patrimônio'
                       : 'Evolução mensal de proventos',
                   child: SizedBox(
                     height: 256,

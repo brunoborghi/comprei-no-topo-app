@@ -34,8 +34,7 @@ class _ManagementReturnsState extends State<ManagementReturns> {
   late bool expanded = widget.initiallyExpanded;
   static String _pct(double? n) =>
       n == null ? 'Indisponível' : CntFormat.percent(n, showPlusSign: true);
-  static String _month(String key) =>
-      '${key.substring(5)}/${key.substring(0, 4)}';
+  static String _month(String key) => CntFormat.monthKey(key);
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +60,9 @@ class _ManagementReturnsState extends State<ManagementReturns> {
           if (alternative != null)
             OutlinedButton(
               onPressed: () => setState(() => selectedDaily = !daily),
-              child: Text('Ver ${alternative.label}'),
+              child: Text(
+                'Ver ${alternative.daily ? 'cálculo diário' : 'método mensal, sem RDB'}',
+              ),
             ),
         ],
       );
@@ -104,7 +105,7 @@ class _ManagementReturnsState extends State<ManagementReturns> {
           Text(window.label, style: t.bodySemiBold),
         if (!daily && report.daily == null)
           Text(
-            'Modo legado · TWR diário com RDB indisponível nesta revisão.',
+            'Cálculo diário indisponível agora. Mostrando o método mensal.',
             style: t.label,
           ),
         Text(
@@ -135,12 +136,12 @@ class _ManagementReturnsState extends State<ManagementReturns> {
                 if (daily) ...[
                   _figure(
                     context,
-                    'Dietz no período · com RDB',
+                    'Método mensal no período',
                     window.dietzAccumulated.lastOrNull,
                   ),
                   _figure(
                     context,
-                    'Dietz no mês · com RDB',
+                    'Método mensal no mês',
                     last.available ? last.dietzPct : null,
                   ),
                 ],

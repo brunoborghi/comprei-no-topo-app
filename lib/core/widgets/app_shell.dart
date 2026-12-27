@@ -393,7 +393,7 @@ class _AppShellState extends State<AppShell> {
                         const SizedBox(height: 8),
                         CntActionGroup(
                           primary: _QuickActionTile(
-                            label: 'Lançar operação',
+                            label: 'Registrar movimentação',
                             icon: LucideIcons.plus,
                             isPrimary: true,
                             onTap: afterClosing(widget.onOpenComposer),

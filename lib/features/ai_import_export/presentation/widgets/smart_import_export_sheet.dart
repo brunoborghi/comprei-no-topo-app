@@ -256,7 +256,7 @@ class _TransferProgress extends StatelessWidget {
         if (state is SmartImportApplyingBatch) {
           return CntTopProgress(
             label:
-                'Gravando lote ${state.currentChunk} de ${state.totalChunks}',
+                'Enviando parte ${state.currentChunk} de ${state.totalChunks}',
             value: state.totalChunks > 1
                 ? (state.currentChunk - 1) / state.totalChunks
                 : null,
@@ -481,15 +481,15 @@ class _SmartImportTabState extends State<_SmartImportTab>
                   const SizedBox(height: 14),
                   Text(
                     totalChunks > 1
-                        ? 'Gravando $totalRows registros (Lote $currentChunk/$totalChunks)...'
-                        : 'Gravando $totalRows registros em lote...',
+                        ? 'Gravando $totalRows registros (parte $currentChunk de $totalChunks)...'
+                        : 'Gravando $totalRows registros...',
                   ),
                   if (currentChunk < totalChunks)
                     TextButton(
                       onPressed: () => context.read<SmartImportBloc>().add(
                         const SmartImportStopRequested(),
                       ),
-                      child: const Text('Parar após este lote'),
+                      child: const Text('Parar após esta parte'),
                     ),
                 ],
               ),
@@ -730,10 +730,11 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
     final descriptions = <ExportFormat, String>{
       ExportFormat.xlsxMultiSheet:
           'Cinco abas com posições, extrato, proventos, produtos e metas.',
-      ExportFormat.jsonBackup: 'Dados da carteira em JSON. A importação exige revisão dos lançamentos.',
+      ExportFormat.jsonBackup: 'Dados da carteira em JSON. A importação exige revisão das movimentações.',
       ExportFormat.csvPosicoes: 'Posições e custo médio.',
-      ExportFormat.csvExtrato: 'Lançamentos registrados, taxas e observações.',
-      ExportFormat.csvProventos: 'Lançamentos de renda registrados.',
+      ExportFormat.csvExtrato:
+          'Movimentações registradas, taxas e observações.',
+      ExportFormat.csvProventos: 'Proventos registrados.',
     };
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -924,7 +925,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
               Text(
                 restore
                     ? 'A cópia privada só pode ser restaurada enquanto a carteira continuar vazia e dentro do prazo. Digite RESTAURAR.'
-                    : 'Se quiser uma cópia local, exporte o backup JSON antes de continuar. A cópia privada será verificada antes de remover posições, lançamentos, produtos e ajustes. Metas, notas e alertas serão mantidos. Digite ZERAR.',
+                    : 'Se quiser uma cópia local, exporte o backup JSON antes de continuar. A cópia privada será verificada antes de remover posições, movimentações, produtos e ajustes. Metas, notas e alertas serão mantidos. Digite ZERAR.',
                 style: t.micro.copyWith(color: c.textSecondary),
               ),
               if (state.snapshot.revision != null)
@@ -1013,7 +1014,7 @@ class _PortfolioResetDangerCardState extends State<PortfolioResetDangerCard> {
                                 ? 'Aguarde…'
                                 : restore
                                 ? 'Restaurar'
-                                : 'Zerar Carteira',
+                                : 'Zerar carteira',
                           ),
                         ),
                       ),

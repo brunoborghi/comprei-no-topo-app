@@ -5,7 +5,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:material_ui/material_ui.dart';
 
 enum FilterArea {
-  assets('Meus Ativos', 'Ticker, empresa ou setor'),
+  assets('Meus ativos', 'Ticker, empresa ou setor'),
   ledger('Extrato', 'Ticker, tipo ou observação'),
   news('Notícias', 'Manchete, veículo ou ticker'),
   calendar('Calendário', 'Evento, categoria ou ticker');
@@ -159,7 +159,7 @@ class PortfolioFilters extends StatelessWidget {
         ]),
       ],
       FilterArea.ledger => [
-        group('Grupo do lançamento', [
+        group('Grupo da movimentação', [
           choice('Todos', draft.group == null, draft.select()),
           for (final g in TransactionGroup.values)
             choice(g.label, draft.group == g, draft.select(group: g)),

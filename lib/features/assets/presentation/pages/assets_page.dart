@@ -315,7 +315,7 @@ class _AssetsPageState extends State<AssetsPage> {
       items: [
         (
           id: _AssetsViewMode.byClass,
-          label: loading ? 'Por Classe' : 'Por Classe (${classGroups.length})',
+          label: loading ? 'Por classe' : 'Por classe (${classGroups.length})',
         ),
         (
           id: _AssetsViewMode.flat,
@@ -1006,7 +1006,7 @@ class _PositionLaunchButtonState extends State<_PositionLaunchButton> {
   @override
   Widget build(BuildContext context) {
     final asset = widget.asset;
-    final tooltip = 'Lançar operação · ${asset.ticker}';
+    final tooltip = 'Registrar movimentação · ${asset.ticker}';
     Future<void> launch() async {
       await QuickComposerSheet.show(
         context,
@@ -1025,7 +1025,7 @@ class _PositionLaunchButtonState extends State<_PositionLaunchButton> {
           focusNode: _focus,
           onPressed: launch,
           icon: const Icon(LucideIcons.plus, size: 16),
-          label: const Text('Lançar operação'),
+          label: const Text('Registrar movimentação'),
         ),
       );
     }

@@ -99,11 +99,11 @@ void main() {
         );
         await tester.enterText(field, 'focus');
         await tester.pumpAndSettle();
-        expect(find.text('Boletim Focus BCB'), findsOneWidget);
+        expect(find.text('Boletim Focus'), findsOneWidget);
         expect(find.text('Buscar FOCUS no mercado'), findsNothing);
         await tester.enterText(field, 'calendario');
         await tester.pumpAndSettle();
-        expect(find.text('Calendário de Mercado'), findsOneWidget);
+        expect(find.text('Calendário de mercado'), findsOneWidget);
         expect(find.text('Buscar CALENDARIO no mercado'), findsNothing);
         await tester.enterText(field, 'IR');
         await tester.pumpAndSettle();
@@ -140,9 +140,9 @@ void main() {
         for (final name in [
           'Buscar ativo ou seção',
           'Ocultar valores pessoais',
-          'Lançar',
+          'Registrar',
           if (mobile) 'Mais',
-          if (!mobile) 'Comprei no Topo, ir à Visão Geral',
+          if (!mobile) 'Comprei no Topo, ir à Visão geral',
           if (width >= 1200) 'Recolher menu lateral',
         ]) {
           final item = find.bySemanticsLabel(name);
@@ -194,11 +194,11 @@ void main() {
         );
         expect(
           tester.getTopLeft(find.text('Conta e preferências')).dy,
-          lessThan(tester.getTopLeft(find.text('Risco e Metas')).dy),
+          lessThan(tester.getTopLeft(find.text('Risco e metas')).dy),
         );
         final close = find.bySemanticsLabel('Fechar');
         final top = tester.getTopLeft(close);
-        await tester.ensureVisible(find.text('Lançar operação'));
+        await tester.ensureVisible(find.text('Registrar movimentação'));
         await tester.pumpAndSettle();
         expect(tester.getTopLeft(close), top);
         await tester.tap(close);

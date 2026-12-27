@@ -40,7 +40,7 @@ extension _Funds on _ExploreViewState {
     );
     return CntSectionCard(
       embedded: true,
-      title: 'Radar de Fundos Imobiliários (FIIs)',
+      title: 'Radar de fundos imobiliários (FIIs)',
       subtitle: state.loadingFiis && allFiis.isEmpty
           ? 'Buscando fundos…'
           : state.failedFiis && allFiis.isEmpty
@@ -388,7 +388,7 @@ extension _Funds on _ExploreViewState {
                                 child: Text(compared ? 'Remover' : 'Comparar'),
                               ),
                               IconButton(
-                                tooltip: 'Lançar na carteira',
+                                tooltip: 'Registrar compra',
                                 onPressed: () =>
                                     context.read<AssetDestinations>().compose(
                                       context,

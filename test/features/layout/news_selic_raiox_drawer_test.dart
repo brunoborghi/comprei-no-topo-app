@@ -149,11 +149,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
 
     final headline = tester.getTopLeft(find.text('Ibovespa fecha em alta'));
-    final briefing = tester.getTopLeft(
-      find.text('Resumo Diário Inteligente com IA'),
-    );
+    final briefing = tester.getTopLeft(find.text('Resumo do dia com IA'));
     expect(headline.dy, lessThan(briefing.dy));
-    expect(find.text('Gerar Briefing'), findsOneWidget);
+    expect(find.text('Gerar resumo'), findsOneWidget);
   });
 
   testWidgets('Risco exige CDI mensal e ignora Selic pontual', (tester) async {
@@ -230,7 +228,7 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('13,25%'), findsNothing);
-    expect(find.textContaining('Excesso sobre CDI'), findsWidgets);
+    expect(find.text('Retorno pelo risco'), findsWidgets);
     expect(find.textContaining('11,75%'), findsNothing);
   });
 

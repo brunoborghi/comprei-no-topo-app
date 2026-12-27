@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_failures.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
@@ -24,7 +25,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
   // The Firebase event and the sign-in result can overlap at either I/O step.
   // Share only the pending operation, never a completed profile or authorization.
-  ({String uid, int generation, Future<Result<AuthSessionEntity>> result})? _pending;
+  ({String uid, int generation, Future<Result<AuthSessionEntity>> result})?
+  _pending;
 
   void _invalidateSession() {
     _pending = null;
@@ -156,9 +158,7 @@ class AuthRepositoryImpl implements AuthRepository {
     if (verification.status == CntAuthGateStatus.forbidden) {
       return Err(
         AuthFailure(
-          message:
-              verification.errorMessage ??
-              'Conta não autorizada na allowlist do servidor.',
+          message: verification.errorMessage ?? CntFailureCopy.noAccess,
           isForbidden: true,
           email: verification.email ?? user.email,
           code: verification.code ?? 'EMAIL_NOT_ALLOWLISTED',
@@ -168,8 +168,7 @@ class AuthRepositoryImpl implements AuthRepository {
     if (verification.status != CntAuthGateStatus.authorized) {
       return Err(
         AuthFailure(
-          message:
-              verification.errorMessage ?? 'Sessão expirada ou inválida.',
+          message: verification.errorMessage ?? 'Sessão expirada ou inválida.',
           code: verification.code ?? 'UNAUTHENTICATED',
         ),
       );
@@ -323,20 +322,14 @@ class AuthRepositoryImpl implements AuthRepository {
   Failure _mapFirebaseException(FirebaseException e) {
     if (e.code == 'permission-denied') {
       return FirestoreFailure(
-        message: 'Permissão negada ao acessar o Firestore. Verifique sua autenticação.',
+        message: CntFailureCopy.noPermission,
         code: e.code,
       );
     }
     if (e.code == 'unavailable') {
-      return NetworkFailure(
-        message: 'Serviço temporariamente indisponível. Seus dados locais foram preservados.',
-        code: e.code,
-      );
+      return NetworkFailure(message: CntFailureCopy.unavailable, code: e.code);
     }
-    return FirestoreFailure(
-      message: e.message ?? 'Erro ao sincronizar dados com o Firestore.',
-      code: e.code,
-    );
+    return FirestoreFailure(message: CntFailureCopy.unknown, code: e.code);
   }
 
   String _friendlyFirebaseAuthMessage(String code) {
@@ -346,7 +339,7 @@ class AuthRepositoryImpl implements AuthRepository {
       'popup-blocked' => 'O navegador bloqueou a janela de login. Permita pop-ups e tente novamente.',
       'account-exists-with-different-credential' =>
         'Esta conta já está associada a outro método de login.',
-      _ => 'Não foi possível concluir o login com o Google ($code).',
+      _ => 'Não foi possível concluir o login com o Google. Tente novamente.',
     };
   }
 }

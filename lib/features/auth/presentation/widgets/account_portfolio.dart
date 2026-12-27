@@ -218,7 +218,7 @@ class _PortfolioTools extends StatelessWidget {
           key: const Key('account_recalculate_portfolio_button'),
           icon: LucideIcons.calculator,
           label: 'Recalcular carteira',
-          hint: 'Revisar saldos pelo histórico e pelas curvas de renda fixa, sem criar lançamentos.',
+          hint: 'Revisar saldos pelo histórico e pelas curvas de renda fixa, sem criar movimentações.',
           onTap: blocked
               ? null
               : () {

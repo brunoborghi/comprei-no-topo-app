@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
@@ -76,7 +77,7 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Metas de Alocação por Classe', style: t.sectionTitle),
+                Text('Metas por classe', style: t.sectionTitle),
                 const SizedBox(height: 16),
                 LayoutBuilder(
                   builder: (context, box) {
@@ -129,7 +130,7 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
                   children: [
                     Text('Total das metas', style: t.bodySemiBold),
                     Text(
-                      '${total.toStringAsFixed(2)}%',
+                      CntFormat.percent(total),
                       style: t.tableValue.copyWith(
                         fontSize: 15,
                         color: isValid ? c.positive : c.negative,
@@ -159,7 +160,7 @@ class _AllocationTargetsDialogState extends State<AllocationTargetsDialog> {
                             Navigator.of(context).pop();
                           }
                         : null,
-                    child: const Text('Salvar Metas'),
+                    child: const Text('Salvar metas'),
                   ),
                 ),
               ],

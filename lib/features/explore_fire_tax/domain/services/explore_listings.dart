@@ -76,7 +76,7 @@ abstract final class ExploreListings {
           ]),
       name: item.name.isNotEmpty ? item.name : ticker,
       assetClass: _parseAssetClass(item),
-      sector: item.sector.isNotEmpty ? item.sector : 'Mercado Geral',
+      sector: item.sector.isNotEmpty ? item.sector : 'Mercado geral',
       price: price ?? 0.0,
       change: trace == null ? item.changePct : trace.value('changePct', now),
       unavailable: {

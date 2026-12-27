@@ -222,7 +222,7 @@ class _TreasuryAndInvestorFlowTabState
                 if (widget.section == TreasuryFlowSection.flow)
                   CntSectionCard(
                     embedded: true,
-                    title: 'Fluxo de Investidores B3 (R\$ Milhões)',
+                    title: 'Fluxo de investidores na B3 (R\$ milhões)',
                     subtitle:
                         flow != null &&
                             flow.range == state.flowRange &&
@@ -356,7 +356,7 @@ class _TreasuryAndInvestorFlowTabState
     final totals = {
       'Estrangeiro': flow?.totalsMn.foreignMn,
       'Institucional': flow?.totalsMn.institutionalMn,
-      'Pessoa Física': flow?.totalsMn.individualMn,
+      'Pessoa física': flow?.totalsMn.individualMn,
     };
     final insights = {
       if (flow != null)
@@ -504,7 +504,7 @@ class _TreasuryBondRow extends StatelessWidget {
               initialTicker: bond.id.toUpperCase(),
               initialAssetClass: AssetClass.tesouro,
             ),
-            child: const Text('+ Aportar'),
+            child: const Text('Registrar compra'),
           );
     final maturity = CntFormat.dateBr(bond.maturityDate);
     final minimum = AppFormatters.brl(bond.minInvestmentBrl);

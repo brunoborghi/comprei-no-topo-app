@@ -59,7 +59,7 @@ const DIV = () => {
   if (scenario !== 'vazio') { const d = new Date(now); d.setDate(d.getDate()+12); const f = d.toISOString().slice(0,10);
     entries.push({id:'f1',date:f,exDate:today,ticker:'HGLG11',assetClass:'FIIs',type:'Rendimento',quantity:85,unitAmountNative:1.1,currency:'BRL',fxRate:1,netTotalBrl:93.5,source:'market',label:'Rendimento',status:'Previsto'}); }
   const paid = entries.filter(e=>e.status==='Pago'), sum = (l)=>round(l.reduce((s,e)=>s+e.netTotalBrl,0)), total = sum(paid);
-  return { totalAllTimeBrl:total,total12mBrl:total,monthlyAverage12mBrl:round(total/12),yoyGrowthPct:14.2,projectedAnnualBrl:round(total*1.05),
+  return { totalAllTimeBrl:total,total12mBrl:total,monthlyAverage12mBrl:round(total/12),yoyGrowthPct:14.2,projectedAnnualBrl:scenario==='vazio'?0:93.5,
     monthlySeries:scenario==='vazio'?[]:Array.from({length:12},(_,i)=>month(11-i)).map(m=>{const l=paid.filter(e=>e.date.startsWith(m));const by={};l.forEach(e=>by[e.assetClass]=round((by[e.assetClass]||0)+e.netTotalBrl));return{month:m,label:m,totalBrl:sum(l),byClass:by}}),
     byTicker:[...new Set(paid.map(e=>e.ticker))].map(t=>{const l=paid.filter(e=>e.ticker===t);return{ticker:t,assetClass:l[0].assetClass,totalAllTimeBrl:sum(l),total12mBrl:sum(l),sharePct:round(sum(l)/total*100),eventsCount:l.length}}).sort((a,b)=>b.total12mBrl-a.total12mBrl),
     entries,upcomingTotalBrl:scenario==='vazio'?0:93.5,incomeBook:{version:'income.v1',fromExclusive:month(12)+'-27',through:today,complete:scenario!=='parcial',projectionMethod:'announced',rights:[]} };

@@ -118,7 +118,7 @@ void main() {
 
         await tester.tap(find.text('Mais'));
         await tester.pumpAndSettle();
-        expect(find.text('Explorar Ativos'), findsOneWidget);
+        expect(find.text('Explorar ativos'), findsOneWidget);
       },
     );
 
@@ -158,12 +158,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Mais seções'), findsOneWidget);
-        expect(find.text('Explorar Ativos'), findsOneWidget);
-        expect(find.text('Risco e Metas'), findsOneWidget);
-        expect(find.text('Panorama de Mercado'), findsWidgets);
+        expect(find.text('Explorar ativos'), findsOneWidget);
+        expect(find.text('Risco e metas'), findsOneWidget);
+        expect(find.text('Panorama de mercado'), findsWidgets);
         expect(find.text('Simulador FIRE'), findsOneWidget);
         expect(find.text('Imposto de Renda'), findsOneWidget);
-        expect(find.text('Lançar operação'), findsOneWidget);
+        expect(find.text('Registrar movimentação'), findsOneWidget);
       },
     );
 
@@ -241,11 +241,11 @@ void main() {
         expect(find.byType(CntMobileBottomBar), findsNothing);
         expect(find.text('Comprei no Topo'), findsOneWidget);
         expect(find.text('Carteira'), findsOneWidget);
-        expect(find.text('Mercado e Notícias'), findsOneWidget);
+        expect(find.text('Mercado e notícias'), findsOneWidget);
         expect(find.text('Planejamento'), findsOneWidget);
         expect(find.text('Simulador FIRE'), findsOneWidget);
         expect(find.text('Imposto de Renda'), findsOneWidget);
-        expect(find.text('Lançar'), findsOneWidget);
+        expect(find.text('Registrar'), findsOneWidget);
       },
     );
   });

@@ -302,7 +302,7 @@ class _LedgerPanelState extends State<_History> {
         ),
         if (busy && result == null)
           CntAreaSkeleton.custom(
-            label: 'Consultando lançamentos',
+            label: 'Consultando movimentações',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -346,7 +346,7 @@ class _LedgerPanelState extends State<_History> {
             ),
           Text(
             view == 'transactions'
-                ? 'Valores por lançamento, sem compensar saídas.'
+                ? 'Valores por movimentação, sem compensar saídas.'
                 : view == 'rights'
                 ? 'Por data-base. Direitos não se somam à renda.'
                 : 'Por data de pagamento.',
@@ -369,7 +369,7 @@ class _LedgerPanelState extends State<_History> {
             for (final m in result.months)
               CntDataRow(
                 child: CntRecord(
-                  title: Text(m.month.split('-').reversed.join('/')),
+                  title: Text(CntFormat.monthKey(m.month)),
                   trailing: Text(amount(m.amountBrl)),
                 ),
               )

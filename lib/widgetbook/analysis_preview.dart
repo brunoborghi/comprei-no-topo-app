@@ -98,7 +98,7 @@ class CatalogAdaptiveDrawer extends StatelessWidget {
               context: context,
               useRootNavigator: false,
               title: 'Filtrar extrato',
-              subtitle: 'Selecione o período dos lançamentos.',
+              subtitle: 'Selecione o período das movimentações.',
               body: const _PeriodEditor(),
             ),
             child: const Text('Abrir filtros'),

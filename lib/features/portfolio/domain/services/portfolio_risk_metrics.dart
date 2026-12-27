@@ -24,28 +24,36 @@ final class PortfolioRiskMetrics {
         metric?.value == null &&
         (metric?.n ?? 0) == 0 &&
         report?.benchmarkSource == null) {
-      return 'Sem histórico do IBOV';
+      return 'Sem histórico do Ibovespa';
     }
-    final prefix = key == 'sharpe' ? 'Excesso sobre CDI · ' : '';
     final source = metric?.estimate == 'daily_twr_with_rdb'
-        ? 'Estimado · TWR com RDB · '
+        ? 'Estimado · '
         : '';
     final sample = metric?.value == null
         ? sampleCaption(metric)
-        : "${metric?.n} meses";
-    return '$prefix$source$sample';
+        : '${metric?.n} meses analisados';
+    return '$source$sample';
   }
 
   static String sampleCaption(RiskMetric? metric) {
     final n = metric?.n ?? 0;
-    final reason = switch (metric?.reason) {
-      'constant_benchmark' => 'IBOV sem variância',
-      'constant_series' => 'Série constante',
-      'constant_excess' => 'Excesso constante',
-      _ => metric?.value == null ? 'Mínimo de 12 meses' : 'Meses comuns',
+    return switch (metric?.reason) {
+      'constant_benchmark' => 'Ibovespa sem variação no período',
+      'constant_series' ||
+      'constant_excess' => 'Resultado sem variação no período',
+      _ when metric?.value == null => 'Precisa de 12 meses. Há $n',
+      _ => '$n meses em comum',
     };
-    return '$reason · n=$n';
   }
+
+  /// Same bands wherever the diversification is shown.
+  static String diversification(double hhi) => hhi <= 0
+      ? 'Sem posição'
+      : hhi < 1500
+      ? 'Diversificada'
+      : hhi < 2500
+      ? 'Moderada'
+      : 'Concentrada';
 
   static double positiveBalance(List<PortfolioAssetEntity> assets) =>
       assets.fold<double>(
