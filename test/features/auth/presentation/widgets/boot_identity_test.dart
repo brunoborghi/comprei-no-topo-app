@@ -32,12 +32,13 @@ void main() {
     final manifest = File('web/manifest.json').readAsStringSync();
     expect(index.contains('#120E20'), isFalse);
     expect(manifest.contains('#120E20'), isFalse);
-    expect(index.contains('#101114'), isTrue);
+    expect(index.contains('#0E0E12'), isTrue);
+    expect(index, contains('#F5F5F8'));
     expect(index, contains('prefers-reduced-motion: no-preference'));
     expect(index, contains('flutter.comprei_no_topo_reduce_motion'));
     expect(index, contains('flutter-first-frame'));
     expect(index, isNot(contains('infinite')));
-    expect(manifest.contains('#101114'), isTrue);
+    expect(manifest.contains('#0E0E12'), isTrue);
   });
 
   Finder markPaint() => find.descendant(

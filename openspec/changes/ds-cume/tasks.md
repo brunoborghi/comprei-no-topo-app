@@ -77,11 +77,11 @@ Muda valores e preserva nomes. Depois desta onda o app inteiro já tem a cor, a 
 
 **PR 1C. Publicação e travas**
 
-- [ ] 1.13 Criar `tool/design/publish_tokens.dart` e publicar `design-tokens.json` 4.0.0 ([tokens.md](tokens.md) 13). Trocar `design_tokens_identity_test.dart` por `design_tokens_publication_test.dart` (Q3).
-- [ ] 1.14 Criar `tool/design/literals_check.cjs` com o inventário inicial e ligar ao CI ao lado do verificador de arquitetura.
-- [ ] 1.15 Atualizar `AGENTS.md` (seções 1, 2 e 4.5), `.agents/rules/03`, `05` e `06`, `openspec/antigravity/VISUAL_BLUEPRINT.md` e `docs/arquitetura-e-design.md`. Retirar `golden_toolkit` e Syncfusion desses textos (Q1, Q2). Absorve a tarefa 0.2 de `ux-experiencia-clara`.
-- [ ] 1.16 Atualizar `test/core/theme/*` e os testes que comparam cor ou tamanho exato. Trocar os fundos de `web/index.html`, do manifesto e dos recursos nativos de abertura para `#0E0E12` e `#F5F5F8`.
-- [ ] 1.17 Medir o tamanho do pacote Web antes e depois e registrar em `evidencias/medidas.md`.
+- [x] 1.13 Criar `tool/design/publish_tokens.dart` e publicar `design-tokens.json` 4.0.0 ([tokens.md](tokens.md) 13). Trocar `design_tokens_identity_test.dart` por `design_tokens_publication_test.dart` (Q3).
+- [x] 1.14 Criar `tool/design/literals_check.cjs` com o inventário inicial e ligar ao CI ao lado do verificador de arquitetura.
+- [x] 1.15 Atualizar `AGENTS.md` (seções 1, 2 e 4.5), `.agents/rules/03`, `05` e `06`, `openspec/antigravity/VISUAL_BLUEPRINT.md` e `docs/arquitetura-e-design.md`. Retirar `golden_toolkit` e Syncfusion desses textos (Q1, Q2). Absorve a tarefa 0.2 de `ux-experiencia-clara`.
+- [x] 1.16 Atualizar `test/core/theme/*` e os testes que comparam cor ou tamanho exato. Trocar os fundos de `web/index.html`, do manifesto e dos recursos nativos de abertura para `#0E0E12` e `#F5F5F8`.
+- [x] 1.17 Medir o tamanho do pacote Web antes e depois e registrar em `evidencias/medidas.md`.
 
 ## 2. Catálogo e teste de imagem
 
@@ -330,7 +330,7 @@ As cores de classe da tabela 4.1 passam nos dois temas. O mínimo medido em Dart
 
 | Tarefa | Desvio | Encaminhamento |
 |---|---|---|
-| 1.2 | `palette_check.dart` não roda com `dart run`: o tema usa `Color`, que depende do motor do Flutter. O arquivo tem a conta e as regras em Dart puro, e o teste lê o tema. Comando: `flutter test test/tool/palette_check_test.dart`, que já faz parte do conjunto do CI | A 1.13 tem o mesmo limite: `dart run tool/design/publish_tokens.dart` não consegue ler o tema. Publicar por `flutter test` |
+| 1.2 | `palette_check.dart` não roda com `dart run`: o tema usa `Color`, que depende do motor do Flutter. O arquivo tem a conta e as regras em Dart puro, e o teste lê o tema. Comando: `flutter test test/tool/palette_check_test.dart`, que já faz parte do conjunto do CI | Feito na 1.13: `flutter test tool/design/publish_tokens.dart` |
 | 1.1, 1.3 | O OKLCH de cada comentário foi calculado a partir do valor em sRGB. `CntColors.dark` e `light` passaram de `const` a `static final`, porque leem as rampas | Nenhum |
 | 1.3 | `textOnPrimary` não existia. `primaryButtonFg`, `accent` e `sidebar` continuam como apelidos de leitura | Remover na onda 9 |
 | 1.3 | O painel da marca na entrada, as boas-vindas e `CntPinChart` leem `CntColors.graphite`, para continuarem grafite no tema claro. O desenho não mudou, só o violeta e o rosa da paleta nova | Usar o mesmo recurso em `CntPinArt` sobre a moldura |
@@ -340,7 +340,7 @@ As cores de classe da tabela 4.1 passam nos dois temas. O mínimo medido em Dart
 | 1.5 | O mapa de proventos passou de cinco níveis com limites próprios para os sete passos de `sequential`, em faixas iguais | Nenhum |
 | 1.6 | A contagem de alertas na barra lateral usa `chromeText`, porque o verde não alcança 4,5:1 na moldura clara. O item ativo tem só o fundo suave | A barra de 2 px entra na 4.1 |
 
-`design-tokens.json` ainda publica as cores antigas até a 1.13.
+`design-tokens.json` publica as cores novas desde a 1.13.
 
 Conferência visual parcial: só a moldura e a entrada, por captura de teste em 390 e 1440 px, nos dois temas. Faltam 768 e 1200 px, alto contraste, densidade compacta, 200%, valores ocultos e a medida de quadros em `--profile`.
 
@@ -355,7 +355,7 @@ Conferência visual parcial: só a moldura e a entrada, por captura de teste em 
 | 1.8 | Textos que leem `Theme.of(context).textTheme` (importação, análise por IA, auditoria de retornos, velas) continuam nos tamanhos do Material, em Plex. Já era assim | Migrar com cada tela, ondas 6 a 8 |
 | 1.8 | O título do cabeçalho no celular usa altura de linha 1,08: duas linhas de 22 px não cabem em 56 px com a altura do token | 4.2 |
 | 1.9 | `CntRadius.compact`, `smallCorners` e `fields` ficaram como apelidos. Os métodos de `CntElevation` recebem `CntColors` | Remover os apelidos na onda 9 |
-| 1.9 | `layout.radii` de `design-tokens.json` já foi atualizado, porque `design_tokens_identity_test.dart` compara os raios. O restante continua antigo | 1.13 |
+| 1.9 | `layout.radii` de `design-tokens.json` já foi atualizado, porque `design_tokens_identity_test.dart` compara os raios. O restante continua antigo | Feito na 1.13 |
 | 1.10 | `CntMetric` e a altura dos botões ainda não leem a densidade nova. O texto dos botões continua em 14 e a altura em 44 | 3.1 e 3.11 |
 | 1.11 | O tooltip usa raio `control`, de componentes.md. A seção 7 de tokens.md diz `panel` | **Resolvido pelo planejador em 27/12/2026:** vale `control`; a seção 7 de tokens.md foi corrigida |
 | 1.11 | Não há token de pressão para o botão de perigo. Hover e pressão usam `dangerButtonHover` | **Resolvido pelo planejador em 27/12/2026:** criado `dangerButtonPressed`, 0,05 em luminosidade abaixo do hover. Com branco: 5,66 no escuro e 8,90 no claro. No claro o croma caiu de 0,192 para 0,172, para caber no sRGB |
@@ -369,3 +369,20 @@ A prova da onda 0 lê os estilos reais, e as dez capturas de `evidencias/` foram
 Testes ajustados por mudança intencional: cor do botão de perigo, foco por anel, cor do tooltip, 11 px permitido só na tecla de atalho, altura do título de seção no celular (limite de 80 para 85 px) e altura da janela em `review_lists_market_insights_test.dart` (2400 para 2800 px, porque as 39 linhas ficaram mais altas).
 
 Conferência visual parcial, por captura de teste: a prova e parte do catálogo, em 390 e 1200 ou 1440 px, nos dois temas. Não foram vistos as telas reais, 768 px, alto contraste, densidade compacta, valores ocultos nem aparelhos Android e iOS. A medida de quadros em `--profile` não foi feita.
+
+### Onda 1, PR 1C (27/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| Decisões | O tooltip passou a `control` só na seção 7 de tokens.md. A seção 12 de tokens.md e graficos.md ainda pedem `panel` no tooltip dos gráficos | Dizer se o tooltip de gráfico também muda, antes da 5.1 |
+| 1.13 | `identity` ganhou o arquivo, o tamanho e os eixos da fonte. `elevation` traz a ordem das camadas e `size`, a fração do painel lateral. Os blocos `accessibility`, `brand` e `layout` da versão 3 saíram, como pede a seção 13 | Nenhum |
+| 1.13 | `chart` só tem as duas tintas, porque o restante de `CntChartTheme` ainda não existe. `data.assetClass` e `data.benchmark` não trazem traço nem padrão de área | 5.1: acrescentar em `publish_tokens.dart` e publicar |
+| 1.14 | Inventário inicial, em todo o `lib` fora do tema: 99 `fontSize:`, 82 raios, 25 durações, 20 cores, 110 transparências, 162 `EdgeInsets` e 264 `SizedBox` fora da escala, 243 `Icon` com tamanho numérico, nenhuma seta em texto e 10 hifens como sinal de menos. O total inclui `lib/widgetbook`. A contagem difere da de padroes.md 9, que é anterior aos PRs 1A e 1B | Zerar nas ondas 3 a 9 |
+| 1.14 | O verificador falha também quando o inventário diminui sem ser regravado, como o de arquitetura. `--update` aceita mover código entre arquivos, mas recusa aumento no total de uma regra | PRs em paralelo que mexam no mesmo arquivo podem ter conflito em `literals-baseline.json`: juntar e rodar `--update` |
+| 1.14 | O hífen que `NumberFormat` produz em valores negativos não aparece no código e não é contado | 3.10, em `CntFormat` |
+| 1.15 | A regra 06 mandava ler o protótipo React antes de cada tela, contra a seção 1 de `AGENTS.md`. Passou a pedir a página Flutter, a especificação e o catálogo | Nenhum |
+| 1.15 | Fora da lista da tarefa e sem mudança: as regras 07 e 08, os roteiros de `.agents/workflows` e as cópias em `openspec/antigravity` ainda citam Syncfusion e `GoogleFonts`. A seção 4.6 de `AGENTS.md` diz que o painel lateral tem 460 px; o código usa metade da janela, de 560 a 960 | Atualizar na 9, ou antes se o responsável quiser |
+| 1.16 | A abertura nativa usa `#0E0E12` nos dois modos do Android, como antes, e também no iOS, que era branco: o tema do app não segue o do sistema e o padrão é o escuro. `#F5F5F8` vale na Web, quando o tema claro está salvo | Conferir em aparelhos na 9.7 |
+| 1.17 | O pacote Web cresceu 251.974 bytes sem compressão e 142.412 com gzip. O alvo de padroes.md 11 é "até +150 KB" e não diz qual das medidas vale | Definir a medida. Com gzip, passa |
+
+Não foi feita conferência visual nesta parte: a única mudança no app é a cor de pressão do botão de perigo e o fundo da abertura.

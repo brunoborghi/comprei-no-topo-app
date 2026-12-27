@@ -411,4 +411,4 @@ Estrutura de primeiro nível:
 }
 ```
 
-O teste `design_tokens_publication_test.dart` monta esse mapa a partir das classes de tema e compara com o arquivo. Para regenerar: `dart run tool/design/publish_tokens.dart`.
+O teste `design_tokens_publication_test.dart` monta esse mapa a partir das classes de tema e compara com o arquivo. Para regenerar: `flutter test tool/design/publish_tokens.dart`, porque `dart run` não carrega `Color`. `identity` traz também o arquivo, o tamanho e os eixos da fonte embarcada, lidos do próprio arquivo: 238.928 bytes, `wght` 400 a 800, `wdth` 96 a 100 e `opsz` 12 a 96.

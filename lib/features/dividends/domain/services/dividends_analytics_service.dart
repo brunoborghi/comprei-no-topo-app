@@ -49,7 +49,7 @@ final class DividendHeatmapRow extends Equatable {
   /// Length 12 (index 0 = Jan .. index 11 = Dec).
   final List<double> monthlyValues;
 
-  /// Intensity level 0..5 matching `heat0..heat5` from `design-tokens.json`.
+  /// Intensity level, from 0 (none) to 5.
   final List<int> monthlyLevels;
 
   final double annualTotalBrl;

@@ -1,246 +1,800 @@
 {
-  "$schema": "https://compreinotopo.app/schemas/design-tokens.v1.json",
-  "version": "3.0.0",
-  "sourceOfTruth": "flutter",
-  "brand": {
-    "name": "Comprei no Topo",
-    "defaultTheme": "dark",
-    "markGradient": {
-      "start": "#8B5CF6",
-      "end": "#5B21B6",
-      "peakDot": "#E9D5FF",
-      "radius": 9
+  "version": "4.0.0",
+  "identity": {
+    "name": "Cume",
+    "displayFamily": "Bricolage Grotesque",
+    "displayAsset": "assets/fonts/BricolageGrotesque-Variable.ttf",
+    "displayBytes": 238928,
+    "displayAxes": {
+      "opsz": [12, 96],
+      "wght": [400, 800],
+      "wdth": [96, 100]
     },
-    "assetClassColors": {
-      "Ações BR": "#A78BFA",
-      "FIIs": "#2DD4BF",
-      "BDRs": "#38BDF8",
-      "Stocks EUA": "#60A5FA",
-      "Cripto": "#F97316",
-      "Tesouro": "#F59E0B",
-      "Renda Fixa": "#818CF8",
-      "Previdência / Outros": "#FB7185"
+    "displayMinPx": 16,
+    "textFamily": "IBM Plex Sans",
+    "monoFamily": "IBM Plex Mono",
+    "monoUsagePolicy": "kbd-and-tradingview-axis-only"
+  },
+  "palette": {
+    "neutral": {
+      "dark": ["#08080B", "#0B0B0E", "#0E0E12", "#131318", "#19191E", "#212127", "#28282F", "#3C3C44", "#62626B", "#91919B", "#B9BAC2", "#F1F1F4"],
+      "light": ["#FAFAFC", "#F5F5F8", "#F0F0F3", "#E7E7EC", "#DDDDE3", "#D0D0D6", "#B6B7BE", "#919199", "#6D6E77", "#54545E", "#34343D", "#1A1A21"]
     },
-    "benchmarkColors": {
-      "portfolio": "#A78BFA",
-      "portfolioFillStart": "rgba(167, 139, 250, 0.18)",
-      "portfolioFillEnd": "rgba(167, 139, 250, 0.0)",
-      "CDI": "#2DD4BF",
-      "IPCA": "#F59E0B",
-      "IBOV": "#FFA579",
-      "IFIX": "#FB7185",
-      "SP500": "#60A5FA",
-      "NASDAQ": "#E879F9",
-      "DOW": "#A3E635",
-      "FTSE": "#22D3EE",
-      "NIKKEI": "#FDE047",
-      "DAX": "#B9C7DC"
+    "violet": {
+      "dark": ["#171225", "#1E1832", "#281F44", "#332656", "#40316B", "#54408B", "#7B3AEC", "#8852F7", "#AF97FF", "#C6B9FE", "#DFD8FE", "#EFECFE"],
+      "light": ["#FAF9FE", "#F4F3FE", "#EBE8FF", "#E0DAFF", "#D4CAFE", "#C0B0FE", "#6725CC", "#5D0FBE", "#5D25B8", "#4B089C", "#401384", "#270D52"]
     },
-    "themes": {
+    "green": {
+      "dark": ["#041B11", "#012416", "#002F1D", "#003B25", "#004A30", "#015F3F", "#00865B", "#049B6A", "#4BDBA0", "#93EEC2", "#B7EDD0", "#DCF6E8"],
+      "light": ["#F5FCF8", "#EAF9F0", "#D8F3E4", "#C3EBD6", "#AAE1C5", "#84D1AB", "#00764F", "#036946", "#006D49", "#015F3F", "#01432C", "#002A19"]
+    },
+    "rose": {
+      "dark": ["#260D10", "#321014", "#44131A", "#561621", "#6B1D2A", "#8A2537", "#CB304F", "#D14059", "#FF7686", "#FE9FA6", "#FED1D3", "#FEE9E9"],
+      "light": ["#FFF8F8", "#FEF1F1", "#FEE4E5", "#FED3D5", "#FEC0C3", "#FE9FA6", "#C01242", "#AF0039", "#B6143F", "#970030", "#6D0020", "#470011"]
+    },
+    "amber": {
+      "dark": ["#1E1402", "#271B00", "#332400", "#3F2D00", "#4F3900", "#664B00", "#C79608", "#D7A629", "#F7C243", "#FEE1A4", "#F3DBAB", "#F9EDD6"],
+      "light": ["#FDFAF3", "#FAF4E6", "#F6EAD2", "#EFDEBA", "#E8D09F", "#D9B976", "#957000", "#8C6802", "#795A00", "#6D5001", "#483400", "#2D1F00"]
+    },
+    "sky": {
+      "dark": ["#061823", "#04202E", "#002A3F", "#00354C", "#00435F", "#03577A", "#037EAF", "#028EC5", "#55C4FE", "#9DDAFE", "#BBE5FF", "#DEF2FE"],
+      "light": ["#F5FBFF", "#EAF7FF", "#D7EFFF", "#C0E6FD", "#A6DBFA", "#7FC8F2", "#006C97", "#006086", "#00668E", "#03577A", "#003D58", "#002538"]
+    },
+    "teal": {
+      "dark": ["#011B17", "#00231E", "#002E27", "#013931", "#00483E", "#005D51", "#028575", "#1D9785", "#2BDAC1", "#89EDDA", "#B1ECDF", "#DAF6EF"],
+      "light": ["#F4FCFA", "#E7F9F5", "#D4F3EC", "#BCEBE1", "#9FE2D4", "#72D2C0", "#046D5F", "#006154", "#046D5F", "#01574C", "#004239", "#002822"]
+    },
+    "blue": {
+      "dark": ["#0F1720", "#131E2B", "#18273A", "#1E3149", "#273E5C", "#335177", "#2D74CA", "#4284D6", "#93BEF5", "#B9D7FE", "#CCE0F9", "#E6EFFC"],
+      "light": ["#F7FAFE", "#EEF5FF", "#DFEDFF", "#CBE2FF", "#B5D5FF", "#91C1FE", "#1762B6", "#0256A9", "#2E69B2", "#1C5598", "#07376C", "#052143"]
+    },
+    "cyan": {
+      "dark": ["#04191E", "#012128", "#002C35", "#013741", "#004552", "#005A6A", "#0389A0", "#1F99B0", "#6EE4FF", "#BFF2FF", "#B6E8F5", "#DCF3FA"],
+      "light": ["#F4FCFE", "#E7F8FC", "#D4F1F9", "#BCE9F4", "#A0DEEE", "#75CDE2", "#00768A", "#03697B", "#08899F", "#047386", "#003F4B", "#00272F"]
+    },
+    "magenta": {
+      "dark": ["#1F111C", "#281524", "#371B31", "#45223E", "#562C4D", "#703965", "#AD459B", "#BC58A9", "#D789C6", "#E5ACD8", "#F6D1ED", "#FBE8F6"],
+      "light": ["#FEF8FD", "#FFEFFB", "#FFE1F7", "#FECFF3", "#FEB9EE", "#F897E4", "#9F268D", "#921581", "#A0258D", "#860D76", "#620056", "#3D0335"]
+    },
+    "orange": {
+      "dark": ["#231006", "#2F1505", "#401A02", "#502100", "#632A00", "#7F3800", "#C85D02", "#D66F2A", "#FC9252", "#FFB891", "#FFD4BD", "#FEEADF"],
+      "light": ["#FEF9F6", "#FEF2EB", "#FFE5D8", "#FFD6C0", "#FEC4A4", "#FCA675", "#B65400", "#A54B00", "#BA5702", "#9C4700", "#5C2600", "#3A1500"]
+    },
+    "yellow": {
+      "dark": ["#1D1500", "#261B00", "#312500", "#3D2E00", "#4C3B00", "#634D00", "#C09910", "#CFA939", "#F8C829", "#FFE6A3", "#F1DDA6", "#F8EED4"],
+      "light": ["#FDFAF1", "#FBF4E2", "#F7EBCA", "#F1DEAD", "#EAD08B", "#DDBA56", "#9C7C03", "#8E7002", "#AB8704", "#927302", "#463600", "#2B2000"]
+    },
+    "lime": {
+      "dark": ["#13180C", "#18200F", "#202A12", "#283517", "#33431D", "#435827", "#658732", "#759647", "#B2D18C", "#D1E8B6", "#D6E4C6", "#EAF1E2"],
+      "light": ["#F9FBF6", "#F2F6EC", "#E6EFDD", "#D8E5CA", "#C9DAB5", "#B1C797", "#567428", "#4B691A", "#657F43", "#526A32", "#2D3F11", "#1B260A"]
+    }
+  },
+  "color": {
+    "dark": {
+      "canvas": "#0E0E12",
+      "surface": "#131318",
+      "card": "#19191E",
+      "elevated": "#212127",
+      "overlay": "#28282F",
+      "fieldWell": "#0B0B0E",
+      "scrim": "rgba(0, 0, 0, 0.55)",
+      "chrome": "#08080B",
+      "chromeText": "#F1F1F4",
+      "chromeMuted": "#B9BAC2",
+      "chromeFaint": "#91919B",
+      "chromeElevated": "#131318",
+      "chromeBorder": "rgba(255, 255, 255, 0.07)",
+      "chromeActiveBg": "rgba(175, 151, 255, 0.14)",
+      "chromeActiveBar": "#AF97FF",
+      "textPrimary": "#F1F1F4",
+      "textSecondary": "#B9BAC2",
+      "textTertiary": "#91919B",
+      "textDisabled": "#62626B",
+      "textOnPrimary": "#FFFFFF",
+      "onPrimary": "#0E0E12",
+      "borderFaint": "rgba(255, 255, 255, 0.07)",
+      "borderSubtle": "rgba(255, 255, 255, 0.12)",
+      "borderStrong": "rgba(255, 255, 255, 0.22)",
+      "borderControl": "rgba(255, 255, 255, 0.34)",
+      "hover": "rgba(255, 255, 255, 0.05)",
+      "pressed": "rgba(255, 255, 255, 0.09)",
+      "primary": "#AF97FF",
+      "primaryHover": "#C6B9FE",
+      "primaryButtonBg": "#7B3AEC",
+      "primaryButtonHover": "#8852F7",
+      "primaryButtonPressed": "#6A2FD0",
+      "primarySoft": "rgba(175, 151, 255, 0.14)",
+      "primarySoftHover": "rgba(175, 151, 255, 0.2)",
+      "primaryBorder": "rgba(175, 151, 255, 0.32)",
+      "pin": "#FF7686",
+      "pinHalo": "rgba(255, 118, 134, 0.18)",
+      "topLevel": "rgba(241, 241, 244, 0.24)",
+      "positive": "#4BDBA0",
+      "positiveSoft": "rgba(75, 219, 160, 0.14)",
+      "negative": "#FF7686",
+      "negativeSoft": "rgba(255, 118, 134, 0.14)",
+      "dangerButtonBg": "#CB304F",
+      "dangerButtonHover": "#D14059",
+      "dangerButtonPressed": "#BF2E4B",
+      "warning": "#F7C243",
+      "warningSoft": "rgba(247, 194, 67, 0.14)",
+      "info": "#55C4FE",
+      "infoSoft": "rgba(85, 196, 254, 0.14)",
+      "focus": "#C6B9FE",
+      "focusOnChrome": "#C6B9FE",
+      "selection": "rgba(175, 151, 255, 0.28)"
+    },
+    "light": {
+      "canvas": "#F5F5F8",
+      "surface": "#FFFFFF",
+      "card": "#FFFFFF",
+      "elevated": "#F0F0F3",
+      "overlay": "#FFFFFF",
+      "fieldWell": "#FAFAFC",
+      "scrim": "rgba(26, 26, 33, 0.28)",
+      "chrome": "#E7E7EC",
+      "chromeText": "#1A1A21",
+      "chromeMuted": "#54545E",
+      "chromeFaint": "#666770",
+      "chromeElevated": "#F5F5F8",
+      "chromeBorder": "rgba(26, 26, 33, 0.1)",
+      "chromeActiveBg": "rgba(93, 37, 184, 0.1)",
+      "chromeActiveBar": "#5D25B8",
+      "textPrimary": "#1A1A21",
+      "textSecondary": "#54545E",
+      "textTertiary": "#6D6E77",
+      "textDisabled": "#B6B7BE",
+      "textOnPrimary": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "borderFaint": "rgba(26, 26, 33, 0.08)",
+      "borderSubtle": "rgba(26, 26, 33, 0.14)",
+      "borderStrong": "rgba(26, 26, 33, 0.26)",
+      "borderControl": "rgba(26, 26, 33, 0.48)",
+      "hover": "rgba(26, 26, 33, 0.04)",
+      "pressed": "rgba(26, 26, 33, 0.08)",
+      "primary": "#5D25B8",
+      "primaryHover": "#4B089C",
+      "primaryButtonBg": "#6725CC",
+      "primaryButtonHover": "#5D0FBE",
+      "primaryButtonPressed": "#4B089C",
+      "primarySoft": "rgba(93, 37, 184, 0.09)",
+      "primarySoftHover": "rgba(93, 37, 184, 0.14)",
+      "primaryBorder": "rgba(93, 37, 184, 0.32)",
+      "pin": "#B6143F",
+      "pinHalo": "rgba(182, 20, 63, 0.18)",
+      "topLevel": "rgba(26, 26, 33, 0.3)",
+      "positive": "#006D49",
+      "positiveSoft": "rgba(0, 109, 73, 0.09)",
+      "negative": "#B6143F",
+      "negativeSoft": "rgba(182, 20, 63, 0.09)",
+      "dangerButtonBg": "#C01242",
+      "dangerButtonHover": "#AF0039",
+      "dangerButtonPressed": "#970030",
+      "warning": "#795A00",
+      "warningSoft": "rgba(121, 90, 0, 0.1)",
+      "info": "#00668E",
+      "infoSoft": "rgba(0, 102, 142, 0.09)",
+      "focus": "#5D25B8",
+      "focusOnChrome": "#5D25B8",
+      "selection": "rgba(93, 37, 184, 0.2)"
+    },
+    "darkHighContrast": {
+      "canvas": "#0E0E12",
+      "surface": "#131318",
+      "card": "#19191E",
+      "elevated": "#212127",
+      "overlay": "#28282F",
+      "fieldWell": "#0B0B0E",
+      "scrim": "rgba(0, 0, 0, 0.55)",
+      "chrome": "#08080B",
+      "chromeText": "#F1F1F4",
+      "chromeMuted": "#E4E4E9",
+      "chromeFaint": "#E4E4E9",
+      "chromeElevated": "#131318",
+      "chromeBorder": "rgba(255, 255, 255, 0.34)",
+      "chromeActiveBg": "rgba(198, 185, 254, 0.22)",
+      "chromeActiveBar": "#C6B9FE",
+      "textPrimary": "#F1F1F4",
+      "textSecondary": "#E4E4E9",
+      "textTertiary": "#E4E4E9",
+      "textDisabled": "#62626B",
+      "textOnPrimary": "#FFFFFF",
+      "onPrimary": "#0E0E12",
+      "borderFaint": "rgba(255, 255, 255, 0.34)",
+      "borderSubtle": "rgba(255, 255, 255, 0.34)",
+      "borderStrong": "rgba(255, 255, 255, 0.6)",
+      "borderControl": "rgba(255, 255, 255, 0.6)",
+      "hover": "rgba(255, 255, 255, 0.05)",
+      "pressed": "rgba(255, 255, 255, 0.09)",
+      "primary": "#C6B9FE",
+      "primaryHover": "#C6B9FE",
+      "primaryButtonBg": "#7B3AEC",
+      "primaryButtonHover": "#8852F7",
+      "primaryButtonPressed": "#6A2FD0",
+      "primarySoft": "rgba(198, 185, 254, 0.22)",
+      "primarySoftHover": "rgba(198, 185, 254, 0.22)",
+      "primaryBorder": "rgba(198, 185, 254, 0.32)",
+      "pin": "#FF7686",
+      "pinHalo": "rgba(255, 118, 134, 0.18)",
+      "topLevel": "rgba(241, 241, 244, 0.24)",
+      "positive": "#93EEC2",
+      "positiveSoft": "rgba(147, 238, 194, 0.22)",
+      "negative": "#FE9FA6",
+      "negativeSoft": "rgba(254, 159, 166, 0.22)",
+      "dangerButtonBg": "#CB304F",
+      "dangerButtonHover": "#D14059",
+      "dangerButtonPressed": "#BF2E4B",
+      "warning": "#F7C243",
+      "warningSoft": "rgba(247, 194, 67, 0.22)",
+      "info": "#55C4FE",
+      "infoSoft": "rgba(85, 196, 254, 0.22)",
+      "focus": "#C6B9FE",
+      "focusOnChrome": "#C6B9FE",
+      "selection": "rgba(198, 185, 254, 0.28)"
+    },
+    "lightHighContrast": {
+      "canvas": "#F5F5F8",
+      "surface": "#FFFFFF",
+      "card": "#FFFFFF",
+      "elevated": "#F0F0F3",
+      "overlay": "#FFFFFF",
+      "fieldWell": "#FAFAFC",
+      "scrim": "rgba(26, 26, 33, 0.28)",
+      "chrome": "#E7E7EC",
+      "chromeText": "#1A1A21",
+      "chromeMuted": "#2A2A32",
+      "chromeFaint": "#2A2A32",
+      "chromeElevated": "#F5F5F8",
+      "chromeBorder": "rgba(26, 26, 33, 0.46)",
+      "chromeActiveBg": "rgba(75, 8, 156, 0.16)",
+      "chromeActiveBar": "#4B089C",
+      "textPrimary": "#1A1A21",
+      "textSecondary": "#2A2A32",
+      "textTertiary": "#2A2A32",
+      "textDisabled": "#B6B7BE",
+      "textOnPrimary": "#FFFFFF",
+      "onPrimary": "#FFFFFF",
+      "borderFaint": "rgba(26, 26, 33, 0.46)",
+      "borderSubtle": "rgba(26, 26, 33, 0.46)",
+      "borderStrong": "rgba(26, 26, 33, 0.72)",
+      "borderControl": "rgba(26, 26, 33, 0.72)",
+      "hover": "rgba(26, 26, 33, 0.04)",
+      "pressed": "rgba(26, 26, 33, 0.08)",
+      "primary": "#4B089C",
+      "primaryHover": "#4B089C",
+      "primaryButtonBg": "#6725CC",
+      "primaryButtonHover": "#5D0FBE",
+      "primaryButtonPressed": "#4B089C",
+      "primarySoft": "rgba(75, 8, 156, 0.16)",
+      "primarySoftHover": "rgba(75, 8, 156, 0.16)",
+      "primaryBorder": "rgba(75, 8, 156, 0.32)",
+      "pin": "#B6143F",
+      "pinHalo": "rgba(182, 20, 63, 0.18)",
+      "topLevel": "rgba(26, 26, 33, 0.3)",
+      "positive": "#015F3F",
+      "positiveSoft": "rgba(1, 95, 63, 0.16)",
+      "negative": "#970030",
+      "negativeSoft": "rgba(151, 0, 48, 0.16)",
+      "dangerButtonBg": "#C01242",
+      "dangerButtonHover": "#AF0039",
+      "dangerButtonPressed": "#970030",
+      "warning": "#715400",
+      "warningSoft": "rgba(113, 84, 0, 0.16)",
+      "info": "#005E85",
+      "infoSoft": "rgba(0, 94, 133, 0.16)",
+      "focus": "#5D25B8",
+      "focusOnChrome": "#5D25B8",
+      "selection": "rgba(75, 8, 156, 0.2)"
+    }
+  },
+  "data": {
+    "assetClass": {
       "dark": {
-        "label": "Grafite Sóbrio",
-        "colors": {
-          "canvas": "#101114",
-          "bg": "#101114",
-          "surface": "#16171C",
-          "card": "#1C1D24",
-          "elevated": "#20212A",
-          "fieldWell": "#0C0D10",
-          "sidebar": "#0C0D10",
-          "sidebarElevated": "#1C1D24",
-          "sidebarText": "#F4F4F5",
-          "sidebarMuted": "#B4B4BE",
-          "sidebarBorder": "rgba(255, 255, 255, 0.08)",
-          "chrome": "#0C0D10",
-          "chromeText": "#F4F4F5",
-          "chromeMuted": "#B4B4BE",
-          "chromeAccent": "#C4B5FD",
-          "chromeElevated": "#1C1D24",
-          "chromeBorder": "rgba(255, 255, 255, 0.08)",
-          "chromeButtonBg": "#7C3AED",
-          "primary": "#A78BFA",
-          "primaryButtonBg": "#7C3AED",
-          "primaryButtonFg": "#FFFFFF",
-          "primaryHover": "#C4B5FD",
-          "primarySoft": "rgba(167, 139, 250, 0.16)",
-          "onPrimary": "#101114",
-          "accent": "#C4B5FD",
-          "info": "#38BDF8",
-          "infoSoft": "rgba(56, 189, 248, 0.13)",
-          "positive": "#34D399",
-          "positiveSoft": "rgba(52, 211, 153, 0.12)",
-          "negative": "#FB7185",
-          "negativeSoft": "rgba(251, 113, 133, 0.12)",
-          "warning": "#FBBF24",
-          "warningSoft": "rgba(251, 191, 36, 0.12)",
-          "textPrimary": "#F4F4F5",
-          "textSecondary": "#B4B4BE",
-          "borderSubtle": "rgba(255, 255, 255, 0.10)",
-          "borderStrong": "rgba(255, 255, 255, 0.22)",
-          "focus": "#C4B5FD"
-        },
-        "heatmap": {
-          "heat0": "#16171C",
-          "heat1": "#24252E",
-          "heat2": "#3A2A5C",
-          "heat3": "#5B3A9A",
-          "heat4": "#7C4FD4",
-          "heat5": "#C4B5FD",
-          "heat1Text": "#F4F4F5",
-          "heat2Text": "#F4F4F5",
-          "heat3Text": "#F4F4F5",
-          "heat4Text": "#FFFFFF",
-          "heat5Text": "#101114"
-        }
+        "Ações BR": "#AF97FF",
+        "FIIs": "#2BDAC1",
+        "Stocks EUA": "#93BEF5",
+        "BDRs": "#6EE4FF",
+        "ETFs": "#D789C6",
+        "Cripto": "#FC9252",
+        "Tesouro": "#F8C829",
+        "Renda Fixa": "#B2D18C",
+        "Previdência / Outros": "#91919B"
       },
       "light": {
-        "label": "Claro",
-        "colors": {
-          "canvas": "#FFFFFF",
-          "bg": "#FFFFFF",
-          "surface": "#FFFFFF",
-          "card": "#FFFFFF",
-          "elevated": "#F8F8FB",
-          "fieldWell": "#FAFAFC",
-          "sidebar": "#16141A",
-          "sidebarElevated": "#221F28",
-          "sidebarText": "#F4F4F5",
-          "sidebarMuted": "#B4B4BE",
-          "sidebarBorder": "rgba(255, 255, 255, 0.08)",
-          "chrome": "#16141A",
-          "chromeText": "#F4F4F5",
-          "chromeMuted": "#B4B4BE",
-          "chromeAccent": "#C4B5FD",
-          "chromeElevated": "#221F28",
-          "chromeBorder": "rgba(255, 255, 255, 0.08)",
-          "chromeButtonBg": "#7C3AED",
-          "primary": "#5B2BB8",
-          "primaryButtonBg": "#5B2BB8",
-          "primaryButtonFg": "#FFFFFF",
-          "primaryHover": "#4C2399",
-          "primarySoft": "rgba(91, 43, 184, 0.10)",
-          "onPrimary": "#FFFFFF",
-          "accent": "#5B2BB8",
-          "info": "#0369A1",
-          "infoSoft": "rgba(3, 105, 161, 0.09)",
-          "positive": "#047857",
-          "positiveSoft": "rgba(4, 120, 87, 0.09)",
-          "negative": "#BE123C",
-          "negativeSoft": "rgba(190, 18, 60, 0.09)",
-          "warning": "#B45309",
-          "warningSoft": "rgba(180, 83, 9, 0.10)",
-          "textPrimary": "#1C1915",
-          "textSecondary": "#5C564E",
-          "borderSubtle": "rgba(28, 25, 21, 0.12)",
-          "borderStrong": "rgba(28, 25, 21, 0.24)",
-          "focus": "#5B2BB8"
-        },
-        "heatmap": {
-          "heat0": "#EBE6DC",
-          "heat1": "#DDD4F0",
-          "heat2": "#C4B5FD",
-          "heat3": "#A78BFA",
-          "heat4": "#7C3AED",
-          "heat5": "#5B2BB8",
-          "heat1Text": "#1C1915",
-          "heat2Text": "#1C1915",
-          "heat3Text": "#1C1915",
-          "heat4Text": "#FFFFFF",
-          "heat5Text": "#FFFFFF"
-        }
+        "Ações BR": "#5D25B8",
+        "FIIs": "#056D5F",
+        "Stocks EUA": "#3069B2",
+        "BDRs": "#2C8396",
+        "ETFs": "#9D268C",
+        "Cripto": "#B24B02",
+        "Tesouro": "#AB8704",
+        "Renda Fixa": "#5E7F50",
+        "Previdência / Outros": "#8F9098"
       }
     },
-    "highContrast": {
+    "benchmark": {
       "dark": {
-        "textSecondary": "#E8E8EE",
-        "chromeMuted": "#E8E8EE",
-        "borderSubtle": "rgba(255, 255, 255, 0.32)",
-        "borderStrong": "rgba(255, 255, 255, 0.52)",
-        "chromeBorder": "rgba(255, 255, 255, 0.32)",
-        "focus": "#E9D5FF"
+        "cdi": "#2BDAC1",
+        "ipca": "#F8C829",
+        "ibov": "#FC9252",
+        "ifix": "#D789C6",
+        "sp500": "#93BEF5"
       },
       "light": {
-        "textSecondary": "#2F2B26",
-        "chromeMuted": "#E8E8EE",
-        "borderSubtle": "rgba(28, 25, 21, 0.36)",
-        "borderStrong": "rgba(28, 25, 21, 0.56)",
-        "chromeBorder": "rgba(255, 255, 255, 0.32)",
-        "focus": "#3B1A7A"
+        "cdi": "#056D5F",
+        "ipca": "#AB8704",
+        "ibov": "#B24B02",
+        "ifix": "#9D268C",
+        "sp500": "#3069B2"
+      }
+    },
+    "sequential": {
+      "dark": ["#252036", "#3A3059", "#534381", "#705AAF", "#8E73E0", "#AF97FF", "#D2C9FE"],
+      "light": ["#EFECFF", "#D8D1FC", "#BCB0F0", "#9E8CDF", "#7F65CA", "#633CB4", "#480099"]
+    },
+    "diverging": {
+      "dark": ["#4CD7C8", "#38988D", "#305C56", "#2D2D34", "#584987", "#8667DB", "#BAA8FE"],
+      "light": ["#005A52", "#26998E", "#9ED8CF", "#EBEBEE", "#CCC3F5", "#9176E3", "#581CB1"]
+    },
+    "gainLoss": {
+      "dark": ["#FF7686", "#97464F", "#4F2D2F", "#28282F", "#204C38", "#288B63", "#4BDBA0"],
+      "light": ["#B6143F", "#E37A84", "#F7CBCD", "#EBEBEE", "#C2E9D4", "#5DBA8F", "#006D49"]
+    },
+    "indicators": {
+      "dark": {
+        "up": "#4BDBA0",
+        "down": "#FF7686",
+        "volume": "rgba(75, 219, 160, 0.34)",
+        "volumeDown": "rgba(255, 118, 134, 0.34)",
+        "ema9": "#6EE4FF",
+        "ema21": "#F8C829",
+        "sma50": "#AF97FF",
+        "sma200": "#D789C6",
+        "bollinger": "rgba(147, 190, 245, 0.65)",
+        "bollingerSoft": "rgba(147, 190, 245, 0.45)",
+        "rsi": "#AF97FF",
+        "rsiUpper": "rgba(255, 118, 134, 0.45)",
+        "rsiLower": "rgba(75, 219, 160, 0.45)",
+        "macd": "#6EE4FF",
+        "macdSignal": "#F8C829",
+        "macdUp": "rgba(75, 219, 160, 0.55)",
+        "macdDown": "rgba(255, 118, 134, 0.55)",
+        "horizontalLine": "#F8C829",
+        "trendLine": "#6EE4FF"
+      },
+      "light": {
+        "up": "#006D49",
+        "down": "#B6143F",
+        "volume": "rgba(0, 109, 73, 0.34)",
+        "volumeDown": "rgba(182, 20, 63, 0.34)",
+        "ema9": "#2C8396",
+        "ema21": "#AB8704",
+        "sma50": "#5D25B8",
+        "sma200": "#9D268C",
+        "bollinger": "rgba(48, 105, 178, 0.65)",
+        "bollingerSoft": "rgba(48, 105, 178, 0.45)",
+        "rsi": "#5D25B8",
+        "rsiUpper": "rgba(182, 20, 63, 0.45)",
+        "rsiLower": "rgba(0, 109, 73, 0.45)",
+        "macd": "#2C8396",
+        "macdSignal": "#AB8704",
+        "macdUp": "rgba(0, 109, 73, 0.55)",
+        "macdDown": "rgba(182, 20, 63, 0.55)",
+        "horizontalLine": "#AB8704",
+        "trendLine": "#2C8396"
+      },
+      "darkHighContrast": {
+        "up": "#93EEC2",
+        "down": "#FE9FA6",
+        "volume": "rgba(147, 238, 194, 0.34)",
+        "volumeDown": "rgba(254, 159, 166, 0.34)",
+        "ema9": "#6EE4FF",
+        "ema21": "#F8C829",
+        "sma50": "#AF97FF",
+        "sma200": "#D789C6",
+        "bollinger": "rgba(147, 190, 245, 0.65)",
+        "bollingerSoft": "rgba(147, 190, 245, 0.45)",
+        "rsi": "#AF97FF",
+        "rsiUpper": "rgba(254, 159, 166, 0.45)",
+        "rsiLower": "rgba(147, 238, 194, 0.45)",
+        "macd": "#6EE4FF",
+        "macdSignal": "#F8C829",
+        "macdUp": "rgba(147, 238, 194, 0.55)",
+        "macdDown": "rgba(254, 159, 166, 0.55)",
+        "horizontalLine": "#F8C829",
+        "trendLine": "#6EE4FF"
+      },
+      "lightHighContrast": {
+        "up": "#015F3F",
+        "down": "#970030",
+        "volume": "rgba(1, 95, 63, 0.34)",
+        "volumeDown": "rgba(151, 0, 48, 0.34)",
+        "ema9": "#2C8396",
+        "ema21": "#AB8704",
+        "sma50": "#5D25B8",
+        "sma200": "#9D268C",
+        "bollinger": "rgba(48, 105, 178, 0.65)",
+        "bollingerSoft": "rgba(48, 105, 178, 0.45)",
+        "rsi": "#5D25B8",
+        "rsiUpper": "rgba(151, 0, 48, 0.45)",
+        "rsiLower": "rgba(1, 95, 63, 0.45)",
+        "macd": "#2C8396",
+        "macdSignal": "#AB8704",
+        "macdUp": "rgba(1, 95, 63, 0.55)",
+        "macdDown": "rgba(151, 0, 48, 0.55)",
+        "horizontalLine": "#AB8704",
+        "trendLine": "#2C8396"
       }
     }
   },
   "typography": {
-    "sansFamily": "IBM Plex Sans",
-    "monoFamily": "IBM Plex Mono",
-    "monoUsagePolicy": "RESTRICTED: Use IBM Plex Mono ONLY for keyboard shortcut hints (⌘K) and TradingView internal chart axis. NEVER use IBM Plex Mono for KPIs, currency amounts, percentages, legends, or tables — ALL UI text and numbers MUST use IBM Plex Sans with FontFeature.tabularFigures() (.tnum).",
-    "iconFamily": "Lucide (strokeWidth 1.75 inactive / 2.0 active)",
-    "tabularNumbersRequired": true,
-    "uiMinPx": 12,
-    "chartAxisPx": 11,
-    "scale": {
-      "heroAmount": { "minPx": 32, "maxPx": 44, "weight": 700, "lineHeight": 1.12, "letterSpacing": -0.03 },
-      "kpiValue": { "px": 28, "mobilePx": 24, "weight": 600, "lineHeight": 1.2, "letterSpacing": -0.02 },
-      "pageTitle": { "px": 22, "mobilePx": 22, "weight": 600, "lineHeight": 1.3, "letterSpacing": -0.015 },
-      "headerTitle": { "px": 22, "mobilePx": 20, "weight": 600, "lineHeight": 1.25, "letterSpacing": -0.02 },
-      "sectionTitle": { "px": 16, "mobilePx": 16, "weight": 600, "lineHeight": 1.35, "letterSpacing": -0.01 },
-      "body": { "px": 15, "mobilePx": 16, "weight": 400, "lineHeight": 1.45 },
-      "navItem": { "px": 13, "mobilePx": 14, "weight": 500, "activeWeight": 600 },
-      "bottomBar": { "px": 13, "mobilePx": 13, "weight": 500, "activeWeight": 600 },
-      "label": { "px": 13, "mobilePx": 14, "weight": 500, "lineHeight": 1.35 },
-      "secondary": { "px": 13, "mobilePx": 14, "weight": 400, "lineHeight": 1.4 },
-      "micro": { "px": 12, "mobilePx": 14, "weight": 500, "lineHeight": 1.3, "usage": "uiSupportingOnly" },
-      "chartAxis": { "px": 11, "mobilePx": 11, "weight": 500, "lineHeight": 1.2, "usage": "chartAxesOnly" }
+    "hero": {
+      "family": "Bricolage Grotesque",
+      "size": 48,
+      "sizeCompact": 36,
+      "weight": 600,
+      "lineHeight": 1.02,
+      "letterSpacing": -0.02,
+      "variations": {
+        "opsz": 48,
+        "wdth": 96
+      }
+    },
+    "display": {
+      "family": "Bricolage Grotesque",
+      "size": 32,
+      "sizeCompact": 28,
+      "weight": 600,
+      "lineHeight": 1.12,
+      "letterSpacing": -0.015,
+      "variations": {
+        "opsz": 32,
+        "wdth": 100
+      }
+    },
+    "pageTitle": {
+      "family": "Bricolage Grotesque",
+      "size": 24,
+      "sizeCompact": 22,
+      "weight": 650,
+      "lineHeight": 1.2,
+      "letterSpacing": -0.01,
+      "variations": {
+        "opsz": 24,
+        "wdth": 100
+      }
+    },
+    "sectionTitle": {
+      "family": "Bricolage Grotesque",
+      "size": 17,
+      "sizeCompact": 16,
+      "weight": 650,
+      "lineHeight": 1.3,
+      "letterSpacing": 0,
+      "variations": {
+        "opsz": 17,
+        "wdth": 100
+      }
+    },
+    "kpi": {
+      "family": "IBM Plex Sans",
+      "size": 26,
+      "sizeCompact": 22,
+      "weight": 600,
+      "lineHeight": 1.1,
+      "letterSpacing": -0.01,
+      "variations": {}
+    },
+    "kpiSm": {
+      "family": "IBM Plex Sans",
+      "size": 20,
+      "sizeCompact": 18,
+      "weight": 600,
+      "lineHeight": 1.15,
+      "letterSpacing": 0,
+      "variations": {}
+    },
+    "body": {
+      "family": "IBM Plex Sans",
+      "size": 15,
+      "sizeCompact": 16,
+      "weight": 400,
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "variations": {}
+    },
+    "bodyStrong": {
+      "family": "IBM Plex Sans",
+      "size": 15,
+      "sizeCompact": 16,
+      "weight": 600,
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
+      "variations": {}
+    },
+    "label": {
+      "family": "IBM Plex Sans",
+      "size": 13,
+      "sizeCompact": 14,
+      "weight": 500,
+      "lineHeight": 1.35,
+      "letterSpacing": 0,
+      "variations": {}
+    },
+    "labelStrong": {
+      "family": "IBM Plex Sans",
+      "size": 13,
+      "sizeCompact": 14,
+      "weight": 600,
+      "lineHeight": 1.35,
+      "letterSpacing": 0,
+      "variations": {}
+    },
+    "caption": {
+      "family": "IBM Plex Sans",
+      "size": 12,
+      "sizeCompact": 13,
+      "weight": 500,
+      "lineHeight": 1.35,
+      "letterSpacing": 0.005,
+      "variations": {}
+    },
+    "overline": {
+      "family": "IBM Plex Sans",
+      "size": 11,
+      "sizeCompact": 12,
+      "weight": 600,
+      "lineHeight": 1.3,
+      "letterSpacing": 0.06,
+      "variations": {}
+    },
+    "axis": {
+      "family": "IBM Plex Sans",
+      "size": 11,
+      "sizeCompact": 11,
+      "weight": 500,
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "variations": {}
+    },
+    "kbd": {
+      "family": "IBM Plex Mono",
+      "size": 11,
+      "sizeCompact": 11,
+      "weight": 500,
+      "lineHeight": 1.2,
+      "letterSpacing": 0,
+      "variations": {}
     }
   },
-  "accessibility": {
-    "textScaleSteps": [100, 115, 130, 150, 200],
-    "effectiveTextScale": "max(system, user/100)",
-    "touchTargetMinDp": 44,
-    "densityModes": ["confortavel", "compacta"]
+  "space": {
+    "x0_5": 2,
+    "x1": 4,
+    "x1_5": 6,
+    "x2": 8,
+    "x3": 12,
+    "x4": 16,
+    "x5": 20,
+    "x6": 24,
+    "x8": 32,
+    "x10": 40,
+    "x12": 48,
+    "x16": 64
   },
-  "layout": {
-    "breakpoints": {
-      "mobileMaxPx": 767,
-      "tabletMinPx": 768,
-      "tabletMaxPx": 1199,
-      "desktopMinPx": 1200,
-      "wideDesktopMinPx": 1441
+  "radius": {
+    "tag": 4,
+    "control": 10,
+    "panel": 12,
+    "card": 16,
+    "overlay": 24,
+    "pill": 999
+  },
+  "stroke": {
+    "hairline": 1,
+    "emphasis": 1.5,
+    "focus": 2,
+    "icon": 1.75,
+    "iconActive": 2,
+    "focusOffset": 2
+  },
+  "size": {
+    "touch": 44,
+    "controlSm": 32,
+    "controlMd": 40,
+    "controlLg": 48,
+    "iconXs": 14,
+    "iconSm": 16,
+    "iconMd": 18,
+    "iconLg": 20,
+    "iconXl": 24,
+    "logoSm": 24,
+    "logoMd": 32,
+    "logoLg": 44,
+    "avatarSm": 28,
+    "avatarMd": 36,
+    "dot": 8,
+    "pin": 10,
+    "pinHalo": 22,
+    "endDot": 9,
+    "progress": 6,
+    "sidebar": 252,
+    "sidebarRail": 76,
+    "header": 64,
+    "headerMobile": 56,
+    "bottomBar": 64,
+    "drawerMin": 560,
+    "drawerMax": 960,
+    "dialog": 440,
+    "dialogWide": 580,
+    "contentMax": 1680,
+    "readingMax": 680,
+    "drawerFraction": 0.5
+  },
+  "breakpoint": {
+    "compact": 0,
+    "medium": 600,
+    "tablet": 768,
+    "desktop": 1200,
+    "wide": 1441
+  },
+  "elevation": {
+    "flat": {
+      "dark": {
+        "surface": "#19191E",
+        "border": "rgba(255, 255, 255, 0.12)",
+        "shadows": []
+      },
+      "light": {
+        "surface": "#FFFFFF",
+        "border": "rgba(26, 26, 33, 0.14)",
+        "shadows": []
+      }
     },
-    "shell": {
-      "sidebarExpandedWidthPx": 252,
-      "sidebarCollapsedWidthPx": 76,
-      "desktopHeaderHeightPx": 64,
-      "mobileHeaderHeightPx": 56,
-      "mobileBottomNavHeightPx": 64,
-      "desktopContentPaddingH": 24,
-      "wideContentPaddingH": 40,
-      "mobileContentPaddingH": 12,
-      "detailDrawerWidthFraction": 0.5,
-      "detailDrawerMinWidthPx": 560,
-      "detailDrawerMaxWidthPx": 960
+    "raised": {
+      "dark": {
+        "surface": "#28282F",
+        "border": "rgba(255, 255, 255, 0.22)",
+        "shadows": [
+          {
+            "x": 0,
+            "y": 8,
+            "blur": 24,
+            "spread": -6,
+            "color": "rgba(0, 0, 0, 0.5)"
+          }
+        ]
+      },
+      "light": {
+        "surface": "#FFFFFF",
+        "border": "rgba(26, 26, 33, 0.26)",
+        "shadows": [
+          {
+            "x": 0,
+            "y": 6,
+            "blur": 20,
+            "spread": -4,
+            "color": "rgba(26, 26, 33, 0.14)"
+          },
+          {
+            "x": 0,
+            "y": 1,
+            "blur": 3,
+            "spread": 0,
+            "color": "rgba(26, 26, 33, 0.06)"
+          }
+        ]
+      }
     },
-    "touchTargetMinDp": 44,
-    "desktopTableRowHeightPx": { "comfortable": 44, "compact": 36 },
-    "radii": {
-      "compact": 4,
-      "control": 10,
-      "sm": 10,
-      "md": 12,
-      "lg": 16,
-      "kpiCard": 16,
-      "sectionCard": 16,
-      "modal": 24,
-      "bottomSheet": 24
+    "floating": {
+      "dark": {
+        "surface": "#28282F",
+        "border": "rgba(255, 255, 255, 0.22)",
+        "shadows": [
+          {
+            "x": 0,
+            "y": 24,
+            "blur": 64,
+            "spread": -16,
+            "color": "rgba(0, 0, 0, 0.6)"
+          }
+        ]
+      },
+      "light": {
+        "surface": "#FFFFFF",
+        "border": "rgba(26, 26, 33, 0.26)",
+        "shadows": [
+          {
+            "x": 0,
+            "y": 16,
+            "blur": 48,
+            "spread": -12,
+            "color": "rgba(26, 26, 33, 0.18)"
+          },
+          {
+            "x": 0,
+            "y": 2,
+            "blur": 6,
+            "spread": 0,
+            "color": "rgba(26, 26, 33, 0.06)"
+          }
+        ]
+      }
     },
-    "spacingUnitPx": 4,
-    "rules": {
-      "flatBorderedSurfacesZeroElevation": true,
-      "singleElevationDepth": true,
-      "avoidMaterial3DefaultPillsAndTint": true,
-      "fullWidthAbove1440": true,
-      "adaptiveMobileUxOverLiteralDesktopParity": true,
-      "mobileSafeAreaRequired": true,
-      "flutterPublishesVisualTokens": true
+    "layer": {
+      "content": 0,
+      "stickyHeader": 10,
+      "chrome": 20,
+      "menu": 30,
+      "drawer": 40,
+      "dialog": 50,
+      "toast": 60,
+      "topProgress": 70
+    }
+  },
+  "motion": {
+    "duration": {
+      "instant": 90,
+      "fast": 140,
+      "base": 220,
+      "slow": 320,
+      "deliberate": 480,
+      "ripple": 600,
+      "story": 2600,
+      "skeleton": 1600,
+      "debounce": 300,
+      "tooltipWait": 380
+    },
+    "curve": {
+      "standard": [0.2, 0, 0.38, 0.9],
+      "enter": [0, 0, 0.38, 0.9],
+      "exit": [0.2, 0, 1, 0.9],
+      "expressive": [0.4, 0.14, 0.3, 1]
+    }
+  },
+  "opacity": {
+    "disabled": 0.4,
+    "dimmed": 0.35,
+    "hatch": 0.5,
+    "areaTop": 0.2,
+    "areaTopLight": 0.14,
+    "glow": 0.18
+  },
+  "chart": {
+    "dark": {
+      "ink": "#F1F1F4",
+      "oppositeInk": "#0E0E12"
+    },
+    "light": {
+      "ink": "#1A1A21",
+      "oppositeInk": "#FFFFFF"
+    },
+    "darkHighContrast": {
+      "ink": "#F1F1F4",
+      "oppositeInk": "#0E0E12"
+    },
+    "lightHighContrast": {
+      "ink": "#1A1A21",
+      "oppositeInk": "#FFFFFF"
+    }
+  },
+  "density": {
+    "comfortable": {
+      "cardPadding": 20,
+      "sectionGap": 32,
+      "titleGap": 16,
+      "labelGap": 6,
+      "rowMinHeight": 52,
+      "listGap": 12,
+      "controlHeight": 40
+    },
+    "compact": {
+      "cardPadding": 16,
+      "sectionGap": 24,
+      "titleGap": 12,
+      "labelGap": 4,
+      "rowMinHeight": 44,
+      "listGap": 8,
+      "controlHeight": 36
     }
   }
 }

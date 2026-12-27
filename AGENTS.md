@@ -14,7 +14,7 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 **Regra de Ouro:** Nunca implemente ou altere regras de negócio, schemas Firestore, rotas HTTP ou tokens visuais por adivinhação. A fonte de verdade é, em ordem de precedência:
 1. `openspec/contracts/firestore-contract.json` (coleções, campos, limites e `databaseId` nomeado)
 2. `openspec/contracts/openapi.yaml` (contratos HTTP 1:1 do backend **.NET 10 Cloud Run**)
-3. `openspec/contracts/design-tokens.json` (identidade grafite sóbrio / claro publicada pelo Flutter, tipografia, chrome e breakpoints)
+3. `openspec/contracts/design-tokens.json` (contrato visual 4.0.0, gerado do tema Flutter: paleta, cores por papel, tipografia, medidas e movimento)
 4. `openspec/specs/<capability>/spec.md` (requisitos e cenários Given/When/Then, incluindo `auth-and-security`)
 5. `openspec/flutter-baseline.md` e `openspec/flutter-overrides.md` (baseline real do Flutter e customizações Categoria A protegidas)
 6. `openspec/changes/<change-id>/` (mudanças ativas do app e da API)
@@ -36,9 +36,9 @@ Leia [Arquitetura, design e revisão de entregas](docs/arquitetura-e-design.md) 
 | Gráficos Analíticos & SVG | `fl_chart` + `flutter_svg` (logos via `/api/market/logo/{ticker}` com header `Authorization: Bearer`) |
 | Gráfico TradingView (Mercado ao Vivo) | **TradingView `lightweight-charts` v5.4.0 local** em `assets/charts/` via `webview_flutter` (Android/iOS) + `HtmlElementView` `srcdoc` (`package:web` na Web) |
 | Importação / Exportação & Links | `file_picker`, `excel_community`, CSV local, `share_plus`, `url_launcher`, `web` |
-| Tipografia & Ícones | `google_fonts` pré-computado em `CntTextStyles` (**`IBM Plex Sans` + `FontFeature.tabularFigures()`** em TODOS os KPIs, tabelas, moedas e legendas; `IBM Plex Mono` APENAS no badge `⌘K` e eixo interno do TradingView — **NUNCA** chamar `GoogleFonts.*()` dentro de `build()`) + `lucide_icons_flutter` |
+| Tipografia & Ícones | Fontes embarcadas em `assets/fonts`, com estilos em cache em `CntTextStyles`: **`Bricolage Grotesque`** (display, a partir de `16px`; arquivo recortado de 239 KB, eixos `wght` 400–800, `wdth` 96–100, `opsz` 12–96) e **`IBM Plex Sans` + `FontFeature.tabularFigures()`** em todo o restante. `IBM Plex Mono` APENAS no badge `⌘K` e no eixo interno do TradingView. Sem `google_fonts` e sem busca de fonte em execução + `lucide_icons_flutter` |
 | Internacionalização / Moeda | `intl` (`pt_BR`, `R$ #,##0.00`, `fontFeatures: [FontFeature.tabularFigures()]`) |
-| Testes | `flutter_test`, `bloc_test`, `mocktail`, `golden_toolkit` (opcional para design tokens) |
+| Testes | `flutter_test`, `bloc_test`, `mocktail`. Contrato visual, paleta e literais: `design_tokens_publication_test.dart`, `palette_check_test.dart` e `tool/design/literals_check.cjs` |
 
 ---
 
@@ -52,7 +52,7 @@ lib/
 │   ├── di/                      # GetIt + Injectable setup
 │   ├── error/                   # Failure (sealed class) e AppException
 │   ├── network/                 # Dio client, interceptors, ApiHealthService
-│   ├── theme/                   # CntColors, CntTextStyles (ThemeExtension), CntTheme (baseado em openspec/antigravity/reference/cnt_design_system.dart)
+│   ├── theme/                   # CntColors, CntTextStyles (ThemeExtension), CntTheme, CntPalette, CntChartTheme e medidas (CntSpace, CntRadius, CntMotion...)
 │   ├── utils/                   # Formatters BRL/USD/%, Calculadoras financeiras puras, Debouncer
 │   └── widgets/                 # CntBrandMark, CntMaskedValue, CntSectionCard, CntSegmentedTabs, showCntRightDrawer, CntShell
 └── features/
@@ -99,10 +99,12 @@ features/<feature>/
 3. **Login Gate Obrigatório (Zero Modo Visitante):** Toda sessão deve autenticar via Google/Firebase Auth e validar `GET /api/auth/me` (`200 OK`) na allowlist do servidor antes de disparar chamadas `/api/*` ou leituras Firestore. Contas fora da allowlist (`403`) devem permanecer bloqueadas na tela de Acesso Restrito.
 4. **Preservação de Overrides Manuais do Flutter (Categoria A):** Melhorias manuais de UI/UX, responsividade mobile/tablet/desktop, gestos e animações registradas em `openspec/flutter-overrides.md` (`lib/features/**/presentation/pages/`, `lib/features/**/presentation/widgets/`, `lib/core/widgets/app_shell.dart`, `lib/core/theme/`) **DEVEM** ser preservadas durante reconciliações de contrato/rede.
 5. **Identidade visual Flutter e tipografia**
-   - Consulte `openspec/contracts/design-tokens.json`, o tema, a especificação da área e o catálogo Widgetbook. Verifique no Flutter o comportamento existente e preserve os overrides aprovados.
-   - **Tipografia Unificada:** `IBM Plex Sans` + `FontFeature.tabularFigures()` em 100% dos KPIs, tabelas, moedas, porcentagens e legendas (via `context.cntText` pré-computado). **`IBM Plex Mono` é PROIBIDA** em KPIs, tabelas e legendas — usada APENAS no atalho `⌘K` e no eixo interno do TradingView.
-   - Paleta **Grafite Sóbrio** (`#101114`, `#16171C`, `#1C1D24`, CTA `#7C3AED` + texto `#FFFFFF`, acento `#A78BFA`) e **Claro** (`#FFFFFF`, apoio `#F8F8FB`, CTA `#5B2BB8`), com chrome grafite `#16141A` no tema claro.
-   - Superfícies flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`), ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
+   - Consulte `openspec/contracts/design-tokens.json`, o tema, a especificação da área e o catálogo Widgetbook. Verifique no Flutter o comportamento existente e preserve os overrides aprovados. O contrato é gerado do tema (`flutter test tool/design/publish_tokens.dart`): nunca o edite à mão.
+   - **A linha e o alfinete:** o grafismo da marca é o de `CntPinChart`: a linha do patrimônio, o alfinete da compra, o nível do topo tracejado e o ponto de chegada. O gradiente fica restrito ao logotipo.
+   - **Tipografia em duas vozes:** `Bricolage Grotesque` (display, a partir de `16px`) no valor principal da tela e nos títulos de página, painel, seção, vazio e entrada. `IBM Plex Sans` em todo o restante, com `FontFeature.tabularFigures()` em KPIs, tabelas, moedas, porcentagens e legendas. As duas vêm de `context.cntText`. **`IBM Plex Mono`** só no atalho `⌘K` e no eixo interno do TradingView.
+   - Paleta **Grafite Sóbrio** (canvas `#0E0E12`, card `#19191E`, CTA `#7B3AEC`, acento `#AF97FF`) e **Claro** (canvas `#F5F5F8`, card `#FFFFFF`, CTA `#6725CC`), com moldura clara `#E7E7EC` no tema claro. O painel da marca na entrada é grafite nos dois temas.
+   - Fora de `lib/core/theme`, zero cor, tamanho de fonte, raio, espaço fora da escala ou duração escritos à mão. `tool/design/literals_check.cjs` mantém um inventário que só diminui.
+   - Card, seção, tabela e moldura são flat com borda `1px` (`elevation: 0`, `surfaceTintColor: Colors.transparent`). Só camadas flutuantes têm sombra, por `CntElevation`. Ícones `lucide_icons_flutter` e zero widgets Material 3 genéricos (`SegmentedButton`, `FilterChip`, `AlertDialog`).
    - Gráficos: **TradingView `lightweight-charts` v5 local** (`assets/charts/tv_chart.html`) em Mercado ao Vivo + **`fl_chart`** (sem animação adicional em gráficos reativos, com `RepaintBoundary`).
 6. **Performance 60 FPS (Web + Mobile) & Responsividade 3 Plataformas:**
    - Cumprir rigorosamente as 6 Leis de Performance em `.agents/rules/07-performance-and-functional-parity.md` (zero `GoogleFonts.*()` em `build()`, `BlocSelector` / `ValueNotifier` isolando timers e hover, sliders locais com `onChangeEnd`, `pointer-events: none` no iframe Web quando houver overlay aberto, `ListView.builder` e lazy tabs).
@@ -121,10 +123,10 @@ features/<feature>/
 Consulte as regras detalhadas em `.agents/rules/`:
 - `01-clean-architecture.md` — Fronteiras de dependência, Result/Failure e organização feature-first.
 - `02-bloc-state-management.md` — Convenções de `Bloc` vs `Cubit`, estados selados e reatividade Firestore.
-- `03-responsive-design-tokens.md` — Identidade Flutter (Grafite Sóbrio / Claro), `design-tokens.json` publicado pelo Flutter, política `IBM Plex Sans` tabular, contraste WCAG AA e anti-Material genérico.
+- `03-responsive-design-tokens.md` — Identidade Flutter (Grafite Sóbrio / Claro), `design-tokens.json` publicado pelo Flutter, tipografia em duas vozes, contraste WCAG AA e anti-Material genérico.
 - `04-firebase-and-cloudrun-api.md` — Contratos Firestore, `databaseId` nomeado, `Dio` e resiliência IA.
 - `05-testing-and-quality.md` — Pirâmide de testes (`domain`, `bloc_test`, widget) e critérios de aceite.
-- `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, Syncfusion Charts e catálogo de telas do Flutter.
+- `06-charts-and-screen-parity.md` — TradingView Lightweight Charts v5 local, gráficos analíticos em `fl_chart` e catálogo de telas do Flutter.
 - `07-performance-and-functional-parity.md` — 6 Leis de Performance 60 FPS (Web + Mobile), tabelas full-width alinhadas à esquerda e matriz funcional completa sem botões mortos.
 - `08-ux-motion-logos-and-deeplinks.md` — `CntPressable` isolado (sem vazamento de clique), `CntHaptics`, formulários editoriais (`CntFieldWell`), logos via `/api/market/logo/:ticker`, favicon, gráficos magnéticos, tempo da vela no candlestick, Heatmap & Comparador full-width, links cruzados `GoRouter` e abertura de notícias (`url_launcher`).
 - `09-universal-search-and-corporate-events.md` — Busca universal B3/EUA/Cripto (`/api/market/catalog`, `/api/market/search`, `/api/market/profile/:ticker`), motor determinístico de proventos + splits/bonificações (`/api/market/events`), ajustes manuais (`corporateEventOverrides`) e importação apenas por transações.
@@ -132,9 +134,9 @@ Consulte as regras detalhadas em `.agents/rules/`:
 Referências prontas em `openspec/antigravity/`:
 - `VISUAL_BLUEPRINT.md` — Anatomia pixel-a-pixel do Shell, Header, Cards, Gráficos e Telas.
 - `assets/branding/favicon.svg` — Favicon oficial do Comprei no Topo (copiar para `web/favicon.svg`).
-- `reference/cnt_design_system.dart` — `CntColors`, `CntTextStyles`, `CntTheme` cacheado, `CntHaptics`, `CntPressable` isolado, `CntAssetLogo`, `CntFieldWell`, `CntBrandMark`, `CntSectionCard`, `CntSegmentedTabs` e `showCntRightDrawer`.
+- `reference/cnt_design_system.dart` — Histórico, com valores antigos; a fonte é `lib/core/theme` e `lib/core/widgets`. `CntColors`, `CntTextStyles`, `CntTheme` cacheado, `CntHaptics`, `CntPressable` isolado, `CntAssetLogo`, `CntFieldWell`, `CntBrandMark`, `CntSectionCard`, `CntSegmentedTabs` e `showCntRightDrawer`.
 - `reference/cnt_tradingview_chart.dart` — Bridge multiplataforma do TradingView v5 local (`webview_flutter` + Web `srcdoc`, Overlay Guard, contador de tempo da vela, `hover` com RSI/`click`, filtro de bolsa e `IBOV`/`IFIX`).
-- `reference/cnt_analytical_charts.dart` — Gráficos analíticos Syncfusion (`RepaintBoundary`, `animationDuration: 0`, hover contínuo magnético via `MouseRegion` + haptic scrub, eixo Y em 1 linha, barras mensais `width: 0.58`).
+- `reference/cnt_analytical_charts.dart` — Histórico, de outra biblioteca de gráficos. Não usar: os gráficos vigentes estão em `lib/core/widgets/cnt_analytical_charts.dart`, em `fl_chart`.
 - `reference/cnt_auth_client.dart` — Camada `Dio` + Bearer JWT Firebase Auth + Allowlist Gate (`GET /api/auth/me`) + headers de logo (`/api/market/logo/{ticker}`) compatível com o backend `.NET 10` Cloud Run.
 - `reference/cnt_corporate_events_engine.dart` — Motor puro Dart (`CntCorporateEventsEngine.consolidate`) espelhando 1:1 `src/utils/corporateEventsEngine.ts` (replay cronológico de compras/vendas, splits/bonificações preservando custo, proventos/JCP e overrides manuais).
 

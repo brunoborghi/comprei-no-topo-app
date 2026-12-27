@@ -33,3 +33,16 @@ Para repetir: `flutter test --update-goldens test/widgetbook/direcao_cume_captur
 | Recortado, sem o eixo `wdth` (não adotado) | 162.072 |
 
 Comando: `fonttools subset` com as faixas de latim e latim estendido e os recursos `kern,liga,tnum,lnum,pnum,ccmp,locl,mark,mkmk,calt,case`, seguido de `fonttools varLib.instancer wdth=96:100 wght=400:800`.
+
+## Pacote Web (tarefa 1.17)
+
+`flutter build web --release`, Flutter 3.50.3, no Windows, em 27/12/2026. A soma exclui a pasta `canvaskit` (38.037.100 bytes, igual nas duas). O gzip é a soma dos arquivos comprimidos um a um, no nível 9.
+
+| Item | Antes (`817e738`) | Depois (PR 1C) | Diferença |
+|---|---|---|---|
+| Total, em bytes | 10.665.957 | 10.917.931 | +251.974 |
+| Total com gzip | 3.071.923 | 3.214.335 | +142.412 |
+| `main.dart.js` | 7.498.026 | 7.506.034 | +8.008 |
+| `main.dart.js` com gzip | 2.236.100 | 2.239.646 | +3.546 |
+| Bricolage Grotesque | — | 238.928 | +238.928 |
+| Bricolage Grotesque com gzip | — | 136.723 | +136.723 |
