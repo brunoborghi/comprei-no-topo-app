@@ -187,7 +187,7 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
           label: item.assetClass.label,
           valueBrl: item.currentBrl,
           percentage: item.currentPct,
-          color: item.color,
+          color: c.assetClassColor(item.assetClass.label),
         ),
     ];
 
@@ -305,7 +305,9 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
                       onExit: (_) => setState(() => _selectedDonutIndex = null),
                       child: ColoredBox(
                         color: _selectedDonutIndex == i
-                            ? item.color.withValues(alpha: .07)
+                            ? c
+                                  .assetClassColor(item.assetClass.label)
+                                  .withValues(alpha: .07)
                             : c.card,
                         child: _GoalColumns(
                           item: item,
@@ -582,7 +584,10 @@ Widget _className(BuildContext context, _RebalanceClassItem item) => Row(
     Container(
       width: 8,
       height: 8,
-      decoration: BoxDecoration(color: item.color, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: context.cnt.assetClassColor(item.assetClass.label),
+        shape: BoxShape.circle,
+      ),
     ),
     const SizedBox(width: 8),
     Expanded(
@@ -746,7 +751,6 @@ class _GoalColumns extends StatelessWidget {
 class _RebalanceClassItem {
   const _RebalanceClassItem({
     required this.assetClass,
-    required this.color,
     required this.currentBrl,
     required this.currentPct,
     required this.targetPct,
@@ -755,7 +759,6 @@ class _RebalanceClassItem {
   });
 
   final AssetClass assetClass;
-  final Color color;
   final double currentBrl;
   final double currentPct;
   final double targetPct;
@@ -809,7 +812,7 @@ class _RebalanceClassCard extends StatelessWidget {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: item.color,
+                        color: c.assetClassColor(item.assetClass.label),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -950,8 +953,6 @@ List<_RebalanceClassItem> _computeRebalanceBreakdown({
 
         return _RebalanceClassItem(
           assetClass: cls,
-          color:
-              CntColors.assetClassColors[cls.label] ?? CntColors.dark.primary,
           currentBrl: currentBrl,
           currentPct: currentPct,
           targetPct: targetPct,

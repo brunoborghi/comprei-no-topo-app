@@ -36,7 +36,7 @@ extension _Panels on _LiveMarketViewState {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color:
-                            CntColors.tvIndicatorDotColors[def.key] ??
+                            context.cntChart.indicatorDot(def.key) ??
                             context.cnt.primary,
                       ),
                       child: const SizedBox.square(dimension: 10),

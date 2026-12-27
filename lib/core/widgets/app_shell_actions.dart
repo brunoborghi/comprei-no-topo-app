@@ -11,7 +11,7 @@ class _AlertCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = chrome ? CntColors.dark : context.cnt;
+    final colors = context.cnt;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
@@ -22,7 +22,8 @@ class _AlertCount extends StatelessWidget {
         count > 99 ? '99+' : '$count',
         semanticsLabel: _alertLabel(count),
         style: context.cntText.micro.copyWith(
-          color: colors.positive,
+          // O verde não alcança 4,5:1 sobre o fundo suave na moldura clara.
+          color: chrome ? colors.chromeText : colors.positive,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -281,7 +282,7 @@ class _FlatSquareButton extends StatelessWidget {
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(radius),
       child: CntPressable(
-        focusColor: focusColor ?? context.cnt.chromeAccent,
+        focusColor: focusColor ?? context.cnt.focusOnChrome,
         borderRadius: BorderRadius.circular(radius),
         haptic: CntHapticLevel.light,
         onTap: onTap,

@@ -223,7 +223,7 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
       children: [
         Expanded(
           child: ColoredBox(
-            color: c.chrome,
+            color: c.graphite.chrome,
             child: SafeArea(
               right: false,
               child: _FillOrScroll(
@@ -282,7 +282,7 @@ class _SignInGateScreenState extends State<_SignInGateScreen>
     final textScale = MediaQuery.textScalerOf(context).scale(1);
 
     return ColoredBox(
-      color: c.chrome,
+      color: c.graphite.chrome,
       child: CustomMultiChildLayout(
         delegate: _PhoneStack(),
         children: [
@@ -443,7 +443,7 @@ class _HeroCopy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final c = context.cnt.graphite;
     final t = context.cntText;
     final phone = size == _GateSize.phone;
     final headline = t.pageTitle.copyWith(
@@ -509,7 +509,7 @@ class _HeroCopy extends StatelessWidget {
                   child: Text(
                     'CARTEIRA INTELIGENTE',
                     style: t.micro.copyWith(
-                      color: c.chromeAccent,
+                      color: c.primaryHover,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.4,
@@ -538,7 +538,7 @@ class _HeroCopy extends StatelessWidget {
                           mask: true,
                           child: Text(
                             'comprou no topo.',
-                            style: headline.copyWith(color: c.chromeAccent),
+                            style: headline.copyWith(color: c.primaryHover),
                           ),
                         ),
                       ],
@@ -654,9 +654,9 @@ class _FeatureNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final c = context.cnt.graphite;
     final t = context.cntText;
-    final mark = Icon(icon, size: 18, color: c.chromeAccent);
+    final mark = Icon(icon, size: 18, color: c.primaryHover);
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -697,7 +697,7 @@ class _FeaturePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final c = context.cnt.graphite;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -708,7 +708,7 @@ class _FeaturePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: c.chromeAccent),
+          Icon(icon, size: 13, color: c.primaryHover),
           const SizedBox(width: 6),
           Text(
             label,

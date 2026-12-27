@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// The story behind the name, told once: the price climbs, the purchase is
 /// pinned at the very top, it falls, and with time it passes the old top.
 ///
-/// It is an illustration for the graphite chrome. It carries no axis, ticker
+/// It is an illustration for the graphite brand panel. It carries no axis, ticker
 /// or figure, and never stands for anyone's real position.
 class CntPinChart extends StatefulWidget {
   const CntPinChart({
@@ -71,7 +71,7 @@ class _CntPinChartState extends State<CntPinChart>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final c = context.cnt.graphite;
     final t = context.cntText;
     final label = t.micro.copyWith(
       color: c.chromeText,
@@ -88,10 +88,10 @@ class _CntPinChartState extends State<CntPinChart>
           pinLabel: widget.pinLabel,
           labelStyle: label,
           textScaler: MediaQuery.textScalerOf(context),
-          line: c.highContrast ? c.chromeText : CntColors.chartPortfolioLine,
-          // The chrome is graphite in both themes, so the dark-theme loss
+          line: c.highContrast ? c.chromeText : CntColors.dark.primary,
+          // The brand panel is graphite in both themes, so the dark-theme loss
           // tone is the one that reads on it.
-          pin: CntColors.dark.negative,
+          pin: CntColors.dark.pin,
           guide: c.chromeText,
           tagFill: c.chromeElevated,
           tagBorder: c.highContrast ? c.chromeText : c.chromeBorder,

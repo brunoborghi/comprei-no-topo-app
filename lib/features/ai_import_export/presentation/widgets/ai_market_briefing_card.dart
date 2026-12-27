@@ -1,6 +1,5 @@
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -97,7 +96,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     return BlocBuilder<AiAnalystBloc, AiAnalystState>(
       builder: (context, state) {
@@ -130,7 +129,7 @@ class _AiMarketBriefingBody extends StatelessWidget {
                 Text(
                   state.briefingError!.message,
                   style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: semantic.negative),
+                      ?.copyWith(color: c.negative),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(

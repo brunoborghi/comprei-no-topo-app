@@ -8,8 +8,7 @@ extension _Standard on _QuickComposerSheetState {
     final c = context.cnt;
     final t = context.cntText;
     final typedTicker = _tickerCtrl.text.trim().toUpperCase();
-    final classColor =
-        CntColors.assetClassColors[_assetClass.label] ?? c.primary;
+    final classColor = c.assetClassColor(_assetClass.label);
     final currencyPrefix = _currency == CurrencyCode.usd ? 'US\$' : 'R\$';
 
     return Column(

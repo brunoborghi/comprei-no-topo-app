@@ -124,9 +124,9 @@ extension _Heatmap on _DividendsLedgerViewState {
                   spacing: 4,
                   children: [
                     Text('Menor', style: t.micro),
-                    for (final color in c.heatLevels.skip(1))
+                    for (final color in c.sequential)
                       Container(
-                        width: 17,
+                        width: 12,
                         height: 12,
                         decoration: BoxDecoration(
                           color: color,

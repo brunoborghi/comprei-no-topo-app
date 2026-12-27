@@ -1,30 +1,31 @@
 part of 'direcao_cume.dart';
 
-/// Tema local da prova de direção. Os valores vêm de
-/// `openspec/changes/ds-cume/tokens.md` e não passam por [CntTheme].
+/// Recorte do tema do app usado na prova de direção, com a moldura grafite
+/// como alternativa.
 class _CumeColors {
-  const _CumeColors({
-    required this.dark,
-    required this.canvas,
-    required this.card,
-    required this.elevated,
-    required this.textPrimary,
-    required this.textSecondary,
-    required this.textTertiary,
-    required this.borderFaint,
-    required this.borderSubtle,
-    required this.borderStrong,
-    required this.primary,
-    required this.primaryButton,
-    required this.primarySoft,
-    required this.positive,
-    required this.negative,
-    required this.focus,
-    required this.topLevel,
-    required this.areaTop,
-    required this.chrome,
-    required this.classes,
-  });
+  _CumeColors(CntColors c, {required bool graphiteChrome})
+    : dark = c.isDarkPalette,
+      canvas = c.canvas,
+      card = c.card,
+      elevated = c.elevated,
+      textPrimary = c.textPrimary,
+      textSecondary = c.textSecondary,
+      textTertiary = c.textTertiary,
+      borderFaint = c.borderFaint,
+      borderSubtle = c.borderSubtle,
+      borderStrong = c.borderStrong,
+      primary = c.primary,
+      primaryButton = c.primaryButtonBg,
+      primarySoft = c.primarySoft,
+      positive = c.positive,
+      negative = c.negative,
+      focus = c.focus,
+      topLevel = c.topLevel,
+      areaTop = c.isDarkPalette ? .20 : .14,
+      chrome = !c.isDarkPalette && graphiteChrome
+          ? _CumeChrome(c.graphite, background: CntColors.dark.surface)
+          : _CumeChrome(c, background: c.chrome),
+      classes = c.assetClass;
 
   final bool dark;
   final Color canvas, card, elevated;
@@ -36,167 +37,44 @@ class _CumeColors {
   final _CumeChrome chrome;
   final Map<String, Color> classes;
 
-  static const darkTheme = _CumeColors(
-    dark: true,
-    canvas: Color(0xFF0E0E12),
-    card: Color(0xFF19191E),
-    elevated: Color(0xFF212127),
-    textPrimary: Color(0xFFF1F1F4),
-    textSecondary: Color(0xFFB9BAC2),
-    textTertiary: Color(0xFF91919B),
-    borderFaint: Color(0x12FFFFFF),
-    borderSubtle: Color(0x1FFFFFFF),
-    borderStrong: Color(0x38FFFFFF),
-    primary: Color(0xFFAF97FF),
-    primaryButton: Color(0xFF7B3AEC),
-    primarySoft: Color(0x24AF97FF),
-    positive: Color(0xFF4BDBA0),
-    negative: Color(0xFFFC7182),
-    focus: Color(0xFFC6B9FE),
-    topLevel: Color(0x3DF1F1F4),
-    areaTop: .20,
-    chrome: _CumeChrome.dark,
-    classes: {
-      'Ações BR': Color(0xFFAF97FF),
-      'FIIs': Color(0xFF2BDAC1),
-      'Stocks EUA': Color(0xFF93BEF5),
-      'BDRs': Color(0xFF6EE4FF),
-      'ETFs': Color(0xFFD789C6),
-      'Cripto': Color(0xFFFC9252),
-      'Tesouro': Color(0xFFF8C829),
-      'Renda Fixa': Color(0xFFB2D18C),
-      'Previdência / Outros': Color(0xFF91919B),
-    },
-  );
-
-  static const lightTheme = _CumeColors(
-    dark: false,
-    canvas: Color(0xFFF5F5F8),
-    card: Color(0xFFFFFFFF),
-    elevated: Color(0xFFF0F0F3),
-    textPrimary: Color(0xFF1A1A21),
-    textSecondary: Color(0xFF54545E),
-    textTertiary: Color(0xFF6D6E77),
-    borderFaint: Color(0x141A1A21),
-    borderSubtle: Color(0x241A1A21),
-    borderStrong: Color(0x421A1A21),
-    primary: Color(0xFF5D25B8),
-    primaryButton: Color(0xFF6725CC),
-    primarySoft: Color(0x175D25B8),
-    positive: Color(0xFF00764F),
-    negative: Color(0xFFB6143F),
-    focus: Color(0xFF5D25B8),
-    topLevel: Color(0x4D1A1A21),
-    areaTop: .14,
-    chrome: _CumeChrome.light,
-    classes: {
-      'Ações BR': Color(0xFF5D25B8),
-      'FIIs': Color(0xFF056D5F),
-      'Stocks EUA': Color(0xFF3069B2),
-      'BDRs': Color(0xFF2C8396),
-      'ETFs': Color(0xFF9D268C),
-      'Cripto': Color(0xFFB24B02),
-      'Tesouro': Color(0xFFAB8704),
-      'Renda Fixa': Color(0xFF5E7F50),
-      'Previdência / Outros': Color(0xFF8F9098),
-    },
-  );
-
-  _CumeColors resolve({
-    required bool graphiteChrome,
-    required bool highContrast,
-  }) {
-    final chrome = !dark && graphiteChrome ? _CumeChrome.graphite : this.chrome;
-    if (!highContrast) {
-      return chrome == this.chrome ? this : _with(chrome: chrome);
-    }
-    return _with(
-      chrome: chrome,
-      support: dark ? const Color(0xFFE4E4E9) : const Color(0xFF2A2A32),
-      line: dark ? const Color(0x57FFFFFF) : const Color(0x751A1A21),
-      strongLine: dark ? const Color(0x99FFFFFF) : const Color(0xB81A1A21),
-      primary: dark ? const Color(0xFFC6B9FE) : const Color(0xFF4B089C),
-      positive: dark ? const Color(0xFF93EEC2) : const Color(0xFF015F3F),
-      negative: dark ? const Color(0xFFFE9FA6) : const Color(0xFF970030),
-    );
-  }
-
-  _CumeColors _with({
-    required _CumeChrome chrome,
-    Color? support,
-    Color? line,
-    Color? strongLine,
-    Color? primary,
-    Color? positive,
-    Color? negative,
-  }) => _CumeColors(
-    dark: dark,
-    canvas: canvas,
-    card: card,
-    elevated: elevated,
-    textPrimary: textPrimary,
-    textSecondary: support ?? textSecondary,
-    textTertiary: support ?? textTertiary,
-    borderFaint: line ?? borderFaint,
-    borderSubtle: line ?? borderSubtle,
-    borderStrong: strongLine ?? borderStrong,
-    primary: primary ?? this.primary,
-    primaryButton: primaryButton,
-    primarySoft: primarySoft,
-    positive: positive ?? this.positive,
-    negative: negative ?? this.negative,
-    focus: focus,
-    topLevel: topLevel,
-    areaTop: areaTop,
-    chrome: chrome,
-    classes: classes,
-  );
+  /// Cores de classe anteriores à onda 1, só para a comparação. ETFs não
+  /// tinham cor própria e usavam o violeta da marca.
+  Map<String, Color> get previousClasses => dark
+      ? const {
+          'Ações BR': Color(0xFFA78BFA),
+          'FIIs': Color(0xFF2DD4BF),
+          'BDRs': Color(0xFF38BDF8),
+          'Stocks EUA': Color(0xFF60A5FA),
+          'ETFs': Color(0xFFA78BFA),
+          'Cripto': Color(0xFFF97316),
+          'Tesouro': Color(0xFFF59E0B),
+          'Renda Fixa': Color(0xFF818CF8),
+          'Previdência / Outros': Color(0xFFFB7185),
+        }
+      : const {
+          'Ações BR': Color(0xFF6D28D9),
+          'FIIs': Color(0xFF0D9488),
+          'BDRs': Color(0xFF0284C7),
+          'Stocks EUA': Color(0xFF2563EB),
+          'ETFs': Color(0xFF5B2BB8),
+          'Cripto': Color(0xFFEA580C),
+          'Tesouro': Color(0xFFD97706),
+          'Renda Fixa': Color(0xFF4F46E5),
+          'Previdência / Outros': Color(0xFFE11D48),
+        };
 }
 
 /// Moldura: barra lateral e barra inferior.
 class _CumeChrome {
-  const _CumeChrome({
-    required this.background,
-    required this.text,
-    required this.muted,
-    required this.faint,
-    required this.border,
-    required this.activeBackground,
-    required this.accent,
-  });
+  _CumeChrome(CntColors c, {required this.background})
+    : text = c.chromeText,
+      muted = c.chromeMuted,
+      faint = c.chromeFaint,
+      border = c.chromeBorder,
+      activeBackground = c.chromeActiveBg,
+      accent = c.chromeActiveBar;
 
   final Color background, text, muted, faint, border, activeBackground, accent;
-
-  static const dark = _CumeChrome(
-    background: Color(0xFF08080B),
-    text: Color(0xFFF1F1F4),
-    muted: Color(0xFFB9BAC2),
-    faint: Color(0xFF91919B),
-    border: Color(0x12FFFFFF),
-    activeBackground: Color(0x24AF97FF),
-    accent: Color(0xFFAF97FF),
-  );
-
-  static const light = _CumeChrome(
-    background: Color(0xFFE7E7EC),
-    text: Color(0xFF1A1A21),
-    muted: Color(0xFF54545E),
-    faint: Color(0xFF6D6E77),
-    border: Color(0x1A1A1A21),
-    activeBackground: Color(0x1A5D25B8),
-    accent: Color(0xFF5D25B8),
-  );
-
-  /// A alternativa comparada na onda 0: grafite também no tema claro.
-  static const graphite = _CumeChrome(
-    background: Color(0xFF131318),
-    text: Color(0xFFF1F1F4),
-    muted: Color(0xFFB9BAC2),
-    faint: Color(0xFF91919B),
-    border: Color(0x12FFFFFF),
-    activeBackground: Color(0x24AF97FF),
-    accent: Color(0xFFAF97FF),
-  );
 }
 
 /// Os papéis tipográficos usados na prova, montados uma vez por tema.

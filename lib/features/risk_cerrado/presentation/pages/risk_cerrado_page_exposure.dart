@@ -39,8 +39,7 @@ extension _Exposure on _RiskCerradoViewState {
         for (final row in largest.take(5))
           Builder(
             builder: (context) {
-              final color =
-                  CntColors.assetClassColors[row.assetClass.label] ?? c.primary;
+              final color = c.assetClassColor(row.assetClass.label);
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(

@@ -66,7 +66,7 @@ void main() {
     expect(paints(tester, light), isFalse);
     expect(paints(tester, graphite), isTrue);
 
-    final current = CntColors.lightAssetClassColors['FIIs']!;
+    const current = Color(0xFF0D9488);
     expect(paints(tester, current), isFalse);
     await tester.tap(find.text('Atual'));
     await tester.pumpAndSettle();

@@ -289,7 +289,7 @@ class CntMobileBottomBar extends StatelessWidget {
     final split = mq.size.width < 310 * textScale;
     return Container(
       padding: EdgeInsets.only(left: 4, right: 4, bottom: bottomInset),
-      decoration: BoxDecoration(gradient: _menuGradient(c, horizontal: true)),
+      decoration: BoxDecoration(color: c.chrome),
       child: split
           ? Column(
               mainAxisSize: MainAxisSize.min,

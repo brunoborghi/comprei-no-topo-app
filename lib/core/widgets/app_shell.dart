@@ -118,7 +118,7 @@ class _AppShellState extends State<AppShell> {
               .copyWith(
                 statusBarColor: Colors.transparent,
                 systemNavigationBarColor: isMobile ? c.chrome : c.canvas,
-                systemNavigationBarIconBrightness: isMobile || c.isDarkPalette
+                systemNavigationBarIconBrightness: c.isDarkPalette
                     ? Brightness.light
                     : Brightness.dark,
               ),
@@ -423,16 +423,4 @@ class _AppShellState extends State<AppShell> {
       },
     );
   }
-}
-
-/// Both menu layouts use the same brand tint over the theme's graphite.
-LinearGradient _menuGradient(CntColors c, {bool horizontal = false}) {
-  Color tint(double alpha) =>
-      Color.alphaBlend(c.chromeButtonBg.withValues(alpha: alpha), c.chrome);
-  return LinearGradient(
-    begin: horizontal ? Alignment.centerLeft : Alignment.topLeft,
-    end: horizontal ? Alignment.centerRight : Alignment.bottomRight,
-    colors: [tint(0.21), tint(0.05), c.chrome, tint(0.09)],
-    stops: const [0, 0.38, 0.72, 1],
-  );
 }

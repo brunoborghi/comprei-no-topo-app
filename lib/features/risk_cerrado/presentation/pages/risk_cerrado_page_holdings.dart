@@ -157,8 +157,7 @@ class _CerradoDesktopRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final classColor =
-        CntColors.assetClassColors[item.assetClass.label] ?? c.primary;
+    final classColor = c.assetClassColor(item.assetClass.label);
     final gap = item.gapPp.abs() < .05 ? 0.0 : item.gapPp;
     final gapColor = gap.abs() > .5 ? c.textPrimary : c.textSecondary;
 
@@ -295,8 +294,7 @@ class _CerradoMobileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final classColor =
-        CntColors.assetClassColors[item.assetClass.label] ?? c.primary;
+    final classColor = c.assetClassColor(item.assetClass.label);
     final hasSuggestion = item.suggestedContributionBrl > 0;
 
     return Column(

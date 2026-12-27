@@ -117,7 +117,7 @@ void main() {
     );
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, const Color(0xFF101114));
+    expect(scaffold.backgroundColor, CntColors.dark.canvas);
     expect(find.text('Preparando sua carteira...'), findsOneWidget);
     expect(find.text('#120E20'), findsNothing);
     expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));

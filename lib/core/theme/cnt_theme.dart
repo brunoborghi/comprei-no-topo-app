@@ -1,4 +1,5 @@
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_palette.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'cnt_action_styles.dart';
@@ -27,276 +28,487 @@ abstract final class CntRadius {
 ///    prices, percentages, and legends. `IBM Plex Mono` is ONLY for `kbdShortcut` (`⌘K`).
 /// 2. Zero `GoogleFonts.*()` calls inside `Widget.build()` — all themes and
 ///    `CntTextStyles` are statically cached.
-/// 3. Primary CTA contrast WCAG AA: `#7C3AED` + `#FFFFFF` in Dark (`#5B2BB8` in Light).
+/// 3. Todo par de texto e fundo é conferido por `tool/design/palette_check.dart`.
 @immutable
 class CntColors extends ThemeExtension<CntColors> {
-  static const summitGlow = Color(0xFFFFF6DA);
   const CntColors({
     required this.canvas,
     required this.surface,
     required this.card,
     required this.elevated,
+    required this.overlay,
     required this.fieldWell,
-    required this.sidebar,
+    required this.scrim,
     required this.chrome,
     required this.chromeText,
     required this.chromeMuted,
-    required this.chromeAccent,
+    required this.chromeFaint,
     required this.chromeElevated,
     required this.chromeBorder,
-    required this.chromeButtonBg,
-    required this.primary,
-    required this.primaryButtonBg,
-    required this.primaryButtonFg,
-    required this.primaryHover,
-    required this.primarySoft,
+    required this.chromeActiveBg,
+    required this.chromeActiveBar,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textTertiary,
+    required this.textDisabled,
+    required this.textOnPrimary,
     required this.onPrimary,
-    required this.accent,
-    required this.info,
-    required this.infoSoft,
+    required this.borderFaint,
+    required this.borderSubtle,
+    required this.borderStrong,
+    required this.borderControl,
+    required this.hover,
+    required this.pressed,
+    required this.primary,
+    required this.primaryHover,
+    required this.primaryButtonBg,
+    required this.primaryButtonHover,
+    required this.primaryButtonPressed,
+    required this.primarySoft,
+    required this.primarySoftHover,
+    required this.primaryBorder,
+    required this.pin,
+    required this.pinHalo,
+    required this.topLevel,
     required this.positive,
     required this.positiveSoft,
     required this.negative,
     required this.negativeSoft,
+    required this.dangerButtonBg,
+    required this.dangerButtonHover,
     required this.warning,
     required this.warningSoft,
-    required this.textPrimary,
-    required this.textSecondary,
-    required this.borderSubtle,
-    required this.borderStrong,
+    required this.info,
+    required this.infoSoft,
     required this.focus,
-    required this.heatLevels,
+    required this.focusOnChrome,
+    required this.selection,
+    required this.assetClass,
+    required this.benchmark,
+    required this.sequential,
+    required this.diverging,
+    required this.gainLoss,
     this.highContrast = false,
   });
 
+  /// Fundo da página e do cabeçalho.
   final Color canvas;
+
+  /// Faixa agrupadora.
   final Color surface;
+
+  /// Card e seção.
   final Color card;
+
+  /// Card interno, trilho e linha em hover.
   final Color elevated;
+
+  /// Camada flutuante.
+  final Color overlay;
+
+  /// Fundo de campo.
   final Color fieldWell;
-  final Color sidebar;
+
+  /// Véu atrás de camada.
+  final Color scrim;
+
+  /// Barra lateral e barra inferior.
   final Color chrome;
   final Color chromeText;
   final Color chromeMuted;
-  final Color chromeAccent;
+  final Color chromeFaint;
   final Color chromeElevated;
   final Color chromeBorder;
-  final Color chromeButtonBg;
-  final Color primary;
-  final Color primaryButtonBg;
-  final Color primaryButtonFg;
-  final Color primaryHover;
-  final Color primarySoft;
+
+  /// Item ativo da moldura.
+  final Color chromeActiveBg;
+
+  /// Marca e ícone do item ativo da moldura.
+  final Color chromeActiveBar;
+
+  /// Valor e título.
+  final Color textPrimary;
+
+  /// Rótulo e apoio.
+  final Color textSecondary;
+
+  /// Data, unidade e eixo. Sobre [elevated], use [textSecondary].
+  final Color textTertiary;
+
+  /// Controle desabilitado, isento de contraste.
+  final Color textDisabled;
+
+  /// Texto no botão principal.
+  final Color textOnPrimary;
+
+  /// Tinta sobre [primary] e sobre cores de texto usadas como fundo.
   final Color onPrimary;
-  final Color accent;
-  final Color info;
-  final Color infoSoft;
+
+  /// Divisor interno e grade.
+  final Color borderFaint;
+
+  /// Contorno de card.
+  final Color borderSubtle;
+
+  /// Contorno de campo e de camada.
+  final Color borderStrong;
+
+  /// Contorno de controle que precisa de 3:1.
+  final Color borderControl;
+
+  /// Véu de hover em linha e item.
+  final Color hover;
+
+  /// Véu de pressão.
+  final Color pressed;
+  final Color primary;
+  final Color primaryHover;
+  final Color primaryButtonBg;
+  final Color primaryButtonHover;
+  final Color primaryButtonPressed;
+  final Color primarySoft;
+  final Color primarySoftHover;
+
+  /// Borda do card em destaque.
+  final Color primaryBorder;
+
+  /// Alfinete de compra perto da máxima.
+  final Color pin;
+  final Color pinHalo;
+
+  /// Nível do topo, tracejado.
+  final Color topLevel;
   final Color positive;
   final Color positiveSoft;
   final Color negative;
   final Color negativeSoft;
+  final Color dangerButtonBg;
+  final Color dangerButtonHover;
   final Color warning;
   final Color warningSoft;
-  final Color textPrimary;
-  final Color textSecondary;
-  final Color borderSubtle;
-  final Color borderStrong;
+  final Color info;
+  final Color infoSoft;
   final Color focus;
-  final List<Color> heatLevels;
+  final Color focusOnChrome;
+
+  /// Seleção de texto.
+  final Color selection;
+
+  /// Cor de cada classe de ativo, pela ordem fixa de atribuição.
+  final Map<String, Color> assetClass;
+
+  /// Referências de mercado com cor própria. As demais usam [textSecondary].
+  final Map<String, Color> benchmark;
+
+  /// Intensidade, do menor para o maior.
+  final List<Color> sequential;
+
+  /// Desvio sem julgamento: turquesa, neutro, violeta.
+  final List<Color> diverging;
+
+  /// Resultado: rosa, neutro, verde. O número fica sempre visível.
+  final List<Color> gainLoss;
   final bool highContrast;
 
-  /// Harmonized asset class palette (Obsidian Dark default).
-  /// For theme-aware charts, prefer `context.cnt.assetClassColor(label)`.
-  static const Map<String, Color> assetClassColors = {
-    'Ações BR': Color(0xFFA78BFA),
-    'FIIs': Color(0xFF2DD4BF),
-    'BDRs': Color(0xFF38BDF8),
-    'Stocks EUA': Color(0xFF60A5FA),
-    'Cripto': Color(0xFFF97316),
-    'Tesouro': Color(0xFFF59E0B),
-    'Renda Fixa': Color(0xFF818CF8),
-    'Previdência / Outros': Color(0xFFFB7185),
-    'Outros ativos': Color(0xFFFB7185),
-  };
+  static const _otherClasses = 'Previdência / Outros';
 
-  /// Harmonized asset class palette calibrated for Editorial Light surfaces.
-  static const Map<String, Color> lightAssetClassColors = {
-    'Ações BR': Color(0xFF6D28D9),
-    'FIIs': Color(0xFF0D9488),
-    'BDRs': Color(0xFF0284C7),
-    'Stocks EUA': Color(0xFF2563EB),
-    'Cripto': Color(0xFFEA580C),
-    'Tesouro': Color(0xFFD97706),
-    'Renda Fixa': Color(0xFF4F46E5),
-    'Previdência / Outros': Color(0xFFE11D48),
-    'Outros ativos': Color(0xFFE11D48),
-  };
+  /// Brilho da arte de entrada, fora das rampas.
+  static const summitGlow = Color(0xFFFFF6DA);
 
-  /// Chart benchmark palette calibrated for Obsidian Dark.
-  static const Color chartPortfolioLine = Color(0xFFA78BFA);
-  static const Color chartPortfolioFill = chartPortfolioLine;
-  static const Color benchmarkCdi = Color(0xFF2DD4BF);
-  static const Color benchmarkIpca = Color(0xFFF59E0B);
-  static const Color benchmarkIbov = Color(0xFFFFA579);
-  static const Color benchmarkIfix = Color(0xFFFB7185);
-  static const Color benchmarkSp500 = Color(0xFF60A5FA);
-  static const Color benchmarkNasdaq = Color(0xFFE879F9);
-  static const Color benchmarkDow = Color(0xFFA3E635);
-  static const Color benchmarkFtse = Color(0xFF22D3EE);
-  static const Color benchmarkNikkei = Color(0xFFFDE047);
-  static const Color benchmarkDax = Color(0xFFB9C7DC);
-
-  /// Returns whether this token set represents the sober graphite dark theme.
-  bool get isDarkPalette => canvas.computeLuminance() < 0.25;
-
-  /// Theme-calibrated asset class color harmonized with Obsidian Violet.
-  Color assetClassColor(String label) {
-    final map = isDarkPalette ? assetClassColors : lightAssetClassColors;
-    return map[label] ?? primary;
-  }
-
-  /// Theme-calibrated benchmark series color harmonized with Obsidian Violet.
-  Color benchmarkColor(String key) {
-    final dark = isDarkPalette;
-    return switch (key.toLowerCase()) {
-      'cdi' => dark ? benchmarkCdi : const Color(0xFF0D9488),
-      'ipca' => dark ? benchmarkIpca : const Color(0xFFD97706),
-      'ibov' => dark ? benchmarkIbov : const Color(0xFF9F4800),
-      'ifix' => dark ? benchmarkIfix : const Color(0xFFE11D48),
-      'sp500' || 's&p 500' => dark ? benchmarkSp500 : const Color(0xFF2563EB),
-      'nasdaq' => dark ? benchmarkNasdaq : const Color(0xFFA21CAF),
-      'dow' => dark ? benchmarkDow : const Color(0xFF4D7C0F),
-      'ftse' => dark ? benchmarkFtse : const Color(0xFF0E7490),
-      'nikkei' => dark ? benchmarkNikkei : const Color(0xFF927000),
-      'dax' => dark ? benchmarkDax : const Color(0xFF475569),
-      _ => primary,
-    };
-  }
-
-  /// BrandMark gradient & peak dot tokens matching `DesignSystem.tsx`.
+  /// Gradiente e ponto do logotipo. Não são usados fora da marca.
   static const Color brandGradStart = Color(0xFF8B5CF6);
   static const Color brandGradEnd = Color(0xFF5B21B6);
   static const Color brandPeakDot = Color(0xFFE9D5FF);
 
-  /// TradingView indicator dot colors matching `LiveMarketView.tsx`.
-  static const Map<String, Color> tvIndicatorDotColors = {
-    'volume': Color(0xFF94A3B8),
-    'ema9': Color(0xFFF59E0B),
-    'ema21': Color(0xFF38BDF8),
-    'sma50': Color(0xFFA855F7),
-    'sma200': Color(0xFFFB7185),
-    'bollinger': Color(0xFF6366F1),
-    'rsi': Color(0xFF9D7BFF),
-    'macd': Color(0xFF34D399),
+  Color get sidebar => chrome;
+  Color get primaryButtonFg => textOnPrimary;
+  Color get accent => focus;
+
+  /// Returns whether this token set represents the dark theme.
+  bool get isDarkPalette => canvas.computeLuminance() < 0.25;
+
+  /// Cores do painel da marca e de `CntPinChart`, que são grafite nos dois
+  /// temas.
+  CntColors get graphite => isDarkPalette
+      ? this
+      : highContrast
+      ? darkHighContrast
+      : dark;
+
+  /// Classe desconhecida recebe o cinza de "Previdência e outros".
+  Color assetClassColor(String label) =>
+      assetClass[label] ?? assetClass[_otherClasses]!;
+
+  /// Cor da série de referência, pela chave ou pelo nome exibido.
+  Color benchmarkColor(String key) {
+    final id = key.toLowerCase();
+    return benchmark[id == 's&p 500' ? 'sp500' : id] ?? textSecondary;
+  }
+
+  static Map<String, Color> _benchmarks(Map<String, Color> classes) => {
+    'cdi': classes['FIIs']!,
+    'ipca': classes['Tesouro']!,
+    'ibov': classes['Cripto']!,
+    'ifix': classes['ETFs']!,
+    'sp500': classes['Stocks EUA']!,
   };
 
-  /// Grafite Sóbrio — default dark theme.
-  static const CntColors dark = CntColors(
-    canvas: Color(0xFF101114),
-    surface: Color(0xFF16171C),
-    card: Color(0xFF1C1D24),
-    elevated: Color(0xFF20212A),
-    fieldWell: Color(0xFF0C0D10),
-    sidebar: Color(0xFF0C0D10),
-    chrome: Color(0xFF0C0D10),
-    chromeText: Color(0xFFF4F4F5),
-    chromeMuted: Color(0xFFB4B4BE),
-    chromeAccent: Color(0xFFC4B5FD),
-    chromeElevated: Color(0xFF1C1D24),
-    chromeBorder: Color(0x14FFFFFF),
-    chromeButtonBg: Color(0xFF7C3AED),
-    primary: Color(0xFFA78BFA),
-    primaryButtonBg: Color(0xFF7C3AED),
-    primaryButtonFg: Color(0xFFFFFFFF),
-    primaryHover: Color(0xFFC4B5FD),
-    primarySoft: Color(0x29A78BFA),
-    onPrimary: Color(0xFF101114),
-    accent: Color(0xFFC4B5FD),
-    info: Color(0xFF38BDF8),
-    infoSoft: Color(0x2138BDF8),
-    positive: Color(0xFF34D399),
-    positiveSoft: Color(0x1F34D399),
-    negative: Color(0xFFFB7185),
-    negativeSoft: Color(0x1FFB7185),
-    warning: Color(0xFFFBBF24),
-    warningSoft: Color(0x1FFBBF24),
-    textPrimary: Color(0xFFF4F4F5),
-    textSecondary: Color(0xFFB4B4BE),
-    borderSubtle: Color(0x1AFFFFFF),
-    borderStrong: Color(0x38FFFFFF),
-    focus: Color(0xFFC4B5FD),
-    heatLevels: [
-      Color(0xFF16171C),
-      Color(0xFF24252E),
-      Color(0xFF3A2A5C),
-      Color(0xFF5B3A9A),
-      Color(0xFF7C4FD4),
-      Color(0xFFC4B5FD),
-    ],
+  static const Map<String, Color> _darkClasses = {
+    'Ações BR': Color(0xFFAF97FF),
+    'FIIs': Color(0xFF2BDAC1),
+    'Stocks EUA': Color(0xFF93BEF5),
+    'BDRs': Color(0xFF6EE4FF),
+    'ETFs': Color(0xFFD789C6),
+    'Cripto': Color(0xFFFC9252),
+    'Tesouro': Color(0xFFF8C829),
+    'Renda Fixa': Color(0xFFB2D18C),
+    _otherClasses: Color(0xFF91919B),
+  };
+
+  static final CntColors dark = _dark();
+  static CntColors _dark() {
+    final primary = CntPalette.violet.dark[8],
+        positive = CntPalette.green.dark[8],
+        negative = CntPalette.rose.dark[8];
+    final warning = CntPalette.amber.dark[8], info = CntPalette.sky.dark[8];
+    return CntColors(
+      canvas: CntPalette.neutral.dark[2],
+      surface: CntPalette.neutral.dark[3],
+      card: CntPalette.neutral.dark[4],
+      elevated: CntPalette.neutral.dark[5],
+      overlay: CntPalette.neutral.dark[6],
+      fieldWell: CntPalette.neutral.dark[1],
+      scrim: Colors.black.withValues(alpha: .55),
+      chrome: CntPalette.neutral.dark[0],
+      chromeText: CntPalette.neutral.dark[11],
+      chromeMuted: CntPalette.neutral.dark[10],
+      chromeFaint: CntPalette.neutral.dark[9],
+      chromeElevated: CntPalette.neutral.dark[3],
+      chromeBorder: Colors.white.withValues(alpha: .07),
+      chromeActiveBg: primary.withValues(alpha: .14),
+      chromeActiveBar: primary,
+      textPrimary: CntPalette.neutral.dark[11],
+      textSecondary: CntPalette.neutral.dark[10],
+      textTertiary: CntPalette.neutral.dark[9],
+      textDisabled: CntPalette.neutral.dark[8],
+      textOnPrimary: Colors.white,
+      onPrimary: CntPalette.neutral.dark[2],
+      borderFaint: Colors.white.withValues(alpha: .07),
+      borderSubtle: Colors.white.withValues(alpha: .12),
+      borderStrong: Colors.white.withValues(alpha: .22),
+      borderControl: Colors.white.withValues(alpha: .34),
+      hover: Colors.white.withValues(alpha: .05),
+      pressed: Colors.white.withValues(alpha: .09),
+      primary: primary,
+      primaryHover: CntPalette.violet.dark[9],
+      primaryButtonBg: CntPalette.violet.dark[6],
+      primaryButtonHover: CntPalette.violet.dark[7],
+      primaryButtonPressed: const Color(0xFF6A2FD0),
+      primarySoft: primary.withValues(alpha: .14),
+      primarySoftHover: primary.withValues(alpha: .20),
+      primaryBorder: primary.withValues(alpha: .32),
+      pin: negative,
+      pinHalo: negative.withValues(alpha: .18),
+      topLevel: CntPalette.neutral.dark[11].withValues(alpha: .24),
+      positive: positive,
+      positiveSoft: positive.withValues(alpha: .14),
+      negative: negative,
+      negativeSoft: negative.withValues(alpha: .14),
+      dangerButtonBg: CntPalette.rose.dark[6],
+      dangerButtonHover: CntPalette.rose.dark[7],
+      warning: warning,
+      warningSoft: warning.withValues(alpha: .14),
+      info: info,
+      infoSoft: info.withValues(alpha: .14),
+      focus: CntPalette.violet.dark[9],
+      focusOnChrome: CntPalette.violet.dark[9],
+      selection: primary.withValues(alpha: .28),
+      assetClass: _darkClasses,
+      benchmark: _benchmarks(_darkClasses),
+      sequential: const [
+        Color(0xFF252036),
+        Color(0xFF3A3059),
+        Color(0xFF534381),
+        Color(0xFF705AAF),
+        Color(0xFF8E73E0),
+        Color(0xFFAF97FF),
+        Color(0xFFD2C9FE),
+      ],
+      diverging: const [
+        Color(0xFF4CD7C8),
+        Color(0xFF38988D),
+        Color(0xFF305C56),
+        Color(0xFF2D2D34),
+        Color(0xFF584987),
+        Color(0xFF8667DB),
+        Color(0xFFBAA8FE),
+      ],
+      gainLoss: const [
+        Color(0xFFFC7182),
+        Color(0xFF97464F),
+        Color(0xFF4F2D2F),
+        Color(0xFF28282F),
+        Color(0xFF204C38),
+        Color(0xFF248860),
+        Color(0xFF4BDBA0),
+      ],
+    );
+  }
+
+  static const Map<String, Color> _lightClasses = {
+    'Ações BR': Color(0xFF5D25B8),
+    'FIIs': Color(0xFF056D5F),
+    'Stocks EUA': Color(0xFF3069B2),
+    'BDRs': Color(0xFF2C8396),
+    'ETFs': Color(0xFF9D268C),
+    'Cripto': Color(0xFFB24B02),
+    'Tesouro': Color(0xFFAB8704),
+    'Renda Fixa': Color(0xFF5E7F50),
+    _otherClasses: Color(0xFF8F9098),
+  };
+
+  static final CntColors light = _light();
+  static CntColors _light() {
+    final ink = CntPalette.neutral.light[11];
+    final primary = CntPalette.violet.light[8],
+        positive = CntPalette.green.light[8],
+        negative = CntPalette.rose.light[8];
+    final warning = CntPalette.amber.light[8], info = CntPalette.sky.light[8];
+    return CntColors(
+      canvas: CntPalette.neutral.light[1],
+      surface: Colors.white,
+      card: Colors.white,
+      elevated: CntPalette.neutral.light[2],
+      overlay: Colors.white,
+      fieldWell: CntPalette.neutral.light[0],
+      scrim: ink.withValues(alpha: .28),
+      chrome: CntPalette.neutral.light[3],
+      chromeText: CntPalette.neutral.light[11],
+      chromeMuted: CntPalette.neutral.light[9],
+      chromeFaint: CntPalette.neutral.light[8],
+      chromeElevated: CntPalette.neutral.light[1],
+      chromeBorder: ink.withValues(alpha: .10),
+      chromeActiveBg: primary.withValues(alpha: .10),
+      chromeActiveBar: primary,
+      textPrimary: CntPalette.neutral.light[11],
+      textSecondary: CntPalette.neutral.light[9],
+      textTertiary: CntPalette.neutral.light[8],
+      textDisabled: CntPalette.neutral.light[6],
+      textOnPrimary: Colors.white,
+      onPrimary: Colors.white,
+      borderFaint: ink.withValues(alpha: .08),
+      borderSubtle: ink.withValues(alpha: .14),
+      borderStrong: ink.withValues(alpha: .26),
+      borderControl: ink.withValues(alpha: .46),
+      hover: ink.withValues(alpha: .04),
+      pressed: ink.withValues(alpha: .08),
+      primary: primary,
+      primaryHover: CntPalette.violet.light[9],
+      primaryButtonBg: CntPalette.violet.light[6],
+      primaryButtonHover: CntPalette.violet.light[7],
+      primaryButtonPressed: CntPalette.violet.light[9],
+      primarySoft: primary.withValues(alpha: .09),
+      primarySoftHover: primary.withValues(alpha: .14),
+      primaryBorder: primary.withValues(alpha: .32),
+      pin: negative,
+      pinHalo: negative.withValues(alpha: .18),
+      topLevel: ink.withValues(alpha: .30),
+      positive: positive,
+      positiveSoft: positive.withValues(alpha: .09),
+      negative: negative,
+      negativeSoft: negative.withValues(alpha: .09),
+      dangerButtonBg: CntPalette.rose.light[6],
+      dangerButtonHover: CntPalette.rose.light[7],
+      warning: warning,
+      warningSoft: warning.withValues(alpha: .10),
+      info: info,
+      infoSoft: info.withValues(alpha: .09),
+      focus: CntPalette.violet.light[8],
+      focusOnChrome: CntPalette.violet.light[8],
+      selection: primary.withValues(alpha: .20),
+      assetClass: _lightClasses,
+      benchmark: _benchmarks(_lightClasses),
+      sequential: const [
+        Color(0xFFEFECFF),
+        Color(0xFFD8D1FC),
+        Color(0xFFBCB0F0),
+        Color(0xFF9E8CDF),
+        Color(0xFF7F65CA),
+        Color(0xFF633CB4),
+        Color(0xFF480099),
+      ],
+      diverging: const [
+        Color(0xFF005A52),
+        Color(0xFF26998E),
+        Color(0xFF9ED8CF),
+        Color(0xFFEBEBEE),
+        Color(0xFFCCC3F5),
+        Color(0xFF9176E3),
+        Color(0xFF581CB1),
+      ],
+      gainLoss: const [
+        Color(0xFFB6143F),
+        Color(0xFFE37A84),
+        Color(0xFFF7CBCD),
+        Color(0xFFEBEBEE),
+        Color(0xFFC2E9D4),
+        Color(0xFF5DBA8F),
+        Color(0xFF00764F),
+      ],
+    );
+  }
+
+  static final CntColors darkHighContrast = dark._highContrast(
+    support: const Color(0xFFE4E4E9),
+    line: Colors.white.withValues(alpha: .34),
+    strongLine: Colors.white.withValues(alpha: .60),
+    primary: CntPalette.violet.dark[9],
+    positive: CntPalette.green.dark[9],
+    negative: CntPalette.rose.dark[9],
+    soft: .22,
   );
 
-  /// Claro — white page and header with graphite navigation.
-  static const CntColors light = CntColors(
-    canvas: Color(0xFFFFFFFF),
-    surface: Color(0xFFFFFFFF),
-    card: Color(0xFFFFFFFF),
-    elevated: Color(0xFFF8F8FB),
-    fieldWell: Color(0xFFFAFAFC),
-    sidebar: Color(0xFF16141A),
-    chrome: Color(0xFF16141A),
-    chromeText: Color(0xFFF4F4F5),
-    chromeMuted: Color(0xFFB4B4BE),
-    chromeAccent: Color(0xFFC4B5FD),
-    chromeElevated: Color(0xFF221F28),
-    chromeBorder: Color(0x14FFFFFF),
-    chromeButtonBg: Color(0xFF7C3AED),
-    primary: Color(0xFF5B2BB8),
-    primaryButtonBg: Color(0xFF5B2BB8),
-    primaryButtonFg: Color(0xFFFFFFFF),
-    primaryHover: Color(0xFF4C2399),
-    primarySoft: Color(0x1A5B2BB8),
-    onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFF5B2BB8),
-    info: Color(0xFF0369A1),
-    infoSoft: Color(0x170369A1),
-    positive: Color(0xFF047857),
-    positiveSoft: Color(0x17047857),
-    negative: Color(0xFFBE123C),
-    negativeSoft: Color(0x17BE123C),
-    warning: Color(0xFFB45309),
-    warningSoft: Color(0x1AB45309),
-    textPrimary: Color(0xFF1C1915),
-    textSecondary: Color(0xFF5C564E),
-    borderSubtle: Color(0x1F1C1915),
-    borderStrong: Color(0x3D1C1915),
-    focus: Color(0xFF5B2BB8),
-    heatLevels: [
-      Color(0xFFEBE6DC),
-      Color(0xFFDDD4F0),
-      Color(0xFFC4B5FD),
-      Color(0xFFA78BFA),
-      Color(0xFF7C3AED),
-      Color(0xFF5B2BB8),
-    ],
+  static final CntColors lightHighContrast = light._highContrast(
+    support: const Color(0xFF2A2A32),
+    line: light.textPrimary.withValues(alpha: .46),
+    strongLine: light.textPrimary.withValues(alpha: .72),
+    primary: CntPalette.violet.light[9],
+    positive: CntPalette.green.light[9],
+    negative: CntPalette.rose.light[9],
+    soft: .16,
   );
 
-  static final CntColors darkHighContrast = dark.copyWith(
-    textSecondary: const Color(0xFFE8E8EE),
-    chromeMuted: const Color(0xFFE8E8EE),
-    borderSubtle: const Color(0x52FFFFFF),
-    borderStrong: const Color(0x85FFFFFF),
-    chromeBorder: const Color(0x52FFFFFF),
-    focus: const Color(0xFFE9D5FF),
-    highContrast: true,
-  );
-
-  static final CntColors lightHighContrast = light.copyWith(
-    textSecondary: const Color(0xFF2F2B26),
-    chromeMuted: const Color(0xFFE8E8EE),
-    borderSubtle: const Color(0x5C1C1915),
-    borderStrong: const Color(0x8F1C1915),
-    chromeBorder: const Color(0x52FFFFFF),
-    focus: const Color(0xFF3B1A7A),
+  CntColors _highContrast({
+    required Color support,
+    required Color line,
+    required Color strongLine,
+    required Color primary,
+    required Color positive,
+    required Color negative,
+    required double soft,
+  }) => copyWith(
+    textSecondary: support,
+    textTertiary: support,
+    chromeMuted: support,
+    chromeFaint: support,
+    borderFaint: line,
+    borderSubtle: line,
+    chromeBorder: line,
+    borderStrong: strongLine,
+    borderControl: strongLine,
+    primary: primary,
+    chromeActiveBar: primary,
+    primaryBorder: primary.withValues(alpha: primaryBorder.a),
+    selection: primary.withValues(alpha: selection.a),
+    positive: positive,
+    negative: negative,
+    primarySoft: primary.withValues(alpha: soft),
+    primarySoftHover: primary.withValues(alpha: soft),
+    chromeActiveBg: primary.withValues(alpha: soft),
+    positiveSoft: positive.withValues(alpha: soft),
+    negativeSoft: negative.withValues(alpha: soft),
+    warningSoft: warning.withValues(alpha: soft),
+    infoSoft: info.withValues(alpha: soft),
     highContrast: true,
   );
 
@@ -306,36 +518,58 @@ class CntColors extends ThemeExtension<CntColors> {
     Color? surface,
     Color? card,
     Color? elevated,
+    Color? overlay,
     Color? fieldWell,
-    Color? sidebar,
+    Color? scrim,
     Color? chrome,
     Color? chromeText,
     Color? chromeMuted,
-    Color? chromeAccent,
+    Color? chromeFaint,
     Color? chromeElevated,
     Color? chromeBorder,
-    Color? chromeButtonBg,
-    Color? primary,
-    Color? primaryButtonBg,
-    Color? primaryButtonFg,
-    Color? primaryHover,
-    Color? primarySoft,
+    Color? chromeActiveBg,
+    Color? chromeActiveBar,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textTertiary,
+    Color? textDisabled,
+    Color? textOnPrimary,
     Color? onPrimary,
-    Color? accent,
-    Color? info,
-    Color? infoSoft,
+    Color? borderFaint,
+    Color? borderSubtle,
+    Color? borderStrong,
+    Color? borderControl,
+    Color? hover,
+    Color? pressed,
+    Color? primary,
+    Color? primaryHover,
+    Color? primaryButtonBg,
+    Color? primaryButtonHover,
+    Color? primaryButtonPressed,
+    Color? primarySoft,
+    Color? primarySoftHover,
+    Color? primaryBorder,
+    Color? pin,
+    Color? pinHalo,
+    Color? topLevel,
     Color? positive,
     Color? positiveSoft,
     Color? negative,
     Color? negativeSoft,
+    Color? dangerButtonBg,
+    Color? dangerButtonHover,
     Color? warning,
     Color? warningSoft,
-    Color? textPrimary,
-    Color? textSecondary,
-    Color? borderSubtle,
-    Color? borderStrong,
+    Color? info,
+    Color? infoSoft,
     Color? focus,
-    List<Color>? heatLevels,
+    Color? focusOnChrome,
+    Color? selection,
+    Map<String, Color>? assetClass,
+    Map<String, Color>? benchmark,
+    List<Color>? sequential,
+    List<Color>? diverging,
+    List<Color>? gainLoss,
     bool? highContrast,
   }) {
     return CntColors(
@@ -343,36 +577,58 @@ class CntColors extends ThemeExtension<CntColors> {
       surface: surface ?? this.surface,
       card: card ?? this.card,
       elevated: elevated ?? this.elevated,
+      overlay: overlay ?? this.overlay,
       fieldWell: fieldWell ?? this.fieldWell,
-      sidebar: sidebar ?? this.sidebar,
+      scrim: scrim ?? this.scrim,
       chrome: chrome ?? this.chrome,
       chromeText: chromeText ?? this.chromeText,
       chromeMuted: chromeMuted ?? this.chromeMuted,
-      chromeAccent: chromeAccent ?? this.chromeAccent,
+      chromeFaint: chromeFaint ?? this.chromeFaint,
       chromeElevated: chromeElevated ?? this.chromeElevated,
       chromeBorder: chromeBorder ?? this.chromeBorder,
-      chromeButtonBg: chromeButtonBg ?? this.chromeButtonBg,
-      primary: primary ?? this.primary,
-      primaryButtonBg: primaryButtonBg ?? this.primaryButtonBg,
-      primaryButtonFg: primaryButtonFg ?? this.primaryButtonFg,
-      primaryHover: primaryHover ?? this.primaryHover,
-      primarySoft: primarySoft ?? this.primarySoft,
+      chromeActiveBg: chromeActiveBg ?? this.chromeActiveBg,
+      chromeActiveBar: chromeActiveBar ?? this.chromeActiveBar,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textTertiary: textTertiary ?? this.textTertiary,
+      textDisabled: textDisabled ?? this.textDisabled,
+      textOnPrimary: textOnPrimary ?? this.textOnPrimary,
       onPrimary: onPrimary ?? this.onPrimary,
-      accent: accent ?? this.accent,
-      info: info ?? this.info,
-      infoSoft: infoSoft ?? this.infoSoft,
+      borderFaint: borderFaint ?? this.borderFaint,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+      borderStrong: borderStrong ?? this.borderStrong,
+      borderControl: borderControl ?? this.borderControl,
+      hover: hover ?? this.hover,
+      pressed: pressed ?? this.pressed,
+      primary: primary ?? this.primary,
+      primaryHover: primaryHover ?? this.primaryHover,
+      primaryButtonBg: primaryButtonBg ?? this.primaryButtonBg,
+      primaryButtonHover: primaryButtonHover ?? this.primaryButtonHover,
+      primaryButtonPressed: primaryButtonPressed ?? this.primaryButtonPressed,
+      primarySoft: primarySoft ?? this.primarySoft,
+      primarySoftHover: primarySoftHover ?? this.primarySoftHover,
+      primaryBorder: primaryBorder ?? this.primaryBorder,
+      pin: pin ?? this.pin,
+      pinHalo: pinHalo ?? this.pinHalo,
+      topLevel: topLevel ?? this.topLevel,
       positive: positive ?? this.positive,
       positiveSoft: positiveSoft ?? this.positiveSoft,
       negative: negative ?? this.negative,
       negativeSoft: negativeSoft ?? this.negativeSoft,
+      dangerButtonBg: dangerButtonBg ?? this.dangerButtonBg,
+      dangerButtonHover: dangerButtonHover ?? this.dangerButtonHover,
       warning: warning ?? this.warning,
       warningSoft: warningSoft ?? this.warningSoft,
-      textPrimary: textPrimary ?? this.textPrimary,
-      textSecondary: textSecondary ?? this.textSecondary,
-      borderSubtle: borderSubtle ?? this.borderSubtle,
-      borderStrong: borderStrong ?? this.borderStrong,
+      info: info ?? this.info,
+      infoSoft: infoSoft ?? this.infoSoft,
       focus: focus ?? this.focus,
-      heatLevels: heatLevels ?? this.heatLevels,
+      focusOnChrome: focusOnChrome ?? this.focusOnChrome,
+      selection: selection ?? this.selection,
+      assetClass: assetClass ?? this.assetClass,
+      benchmark: benchmark ?? this.benchmark,
+      sequential: sequential ?? this.sequential,
+      diverging: diverging ?? this.diverging,
+      gainLoss: gainLoss ?? this.gainLoss,
       highContrast: highContrast ?? this.highContrast,
     );
   }
@@ -380,45 +636,72 @@ class CntColors extends ThemeExtension<CntColors> {
   @override
   CntColors lerp(ThemeExtension<CntColors>? other, double t) {
     if (other is! CntColors) return this;
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
+    List<Color> scale(List<Color> a, List<Color> b) => [
+      for (final (i, color) in a.indexed) mix(color, b[i]),
+    ];
+    final late = t >= 0.5;
     return CntColors(
-      canvas: Color.lerp(canvas, other.canvas, t)!,
-      surface: Color.lerp(surface, other.surface, t)!,
-      card: Color.lerp(card, other.card, t)!,
-      elevated: Color.lerp(elevated, other.elevated, t)!,
-      fieldWell: Color.lerp(fieldWell, other.fieldWell, t)!,
-      sidebar: Color.lerp(sidebar, other.sidebar, t)!,
-      chrome: Color.lerp(chrome, other.chrome, t)!,
-      chromeText: Color.lerp(chromeText, other.chromeText, t)!,
-      chromeMuted: Color.lerp(chromeMuted, other.chromeMuted, t)!,
-      chromeAccent: Color.lerp(chromeAccent, other.chromeAccent, t)!,
-      chromeElevated: Color.lerp(chromeElevated, other.chromeElevated, t)!,
-      chromeBorder: Color.lerp(chromeBorder, other.chromeBorder, t)!,
-      chromeButtonBg: Color.lerp(chromeButtonBg, other.chromeButtonBg, t)!,
-      primary: Color.lerp(primary, other.primary, t)!,
-      primaryButtonBg: Color.lerp(primaryButtonBg, other.primaryButtonBg, t)!,
-      primaryButtonFg: Color.lerp(primaryButtonFg, other.primaryButtonFg, t)!,
-      primaryHover: Color.lerp(primaryHover, other.primaryHover, t)!,
-      primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
-      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
-      accent: Color.lerp(accent, other.accent, t)!,
-      info: Color.lerp(info, other.info, t)!,
-      infoSoft: Color.lerp(infoSoft, other.infoSoft, t)!,
-      positive: Color.lerp(positive, other.positive, t)!,
-      positiveSoft: Color.lerp(positiveSoft, other.positiveSoft, t)!,
-      negative: Color.lerp(negative, other.negative, t)!,
-      negativeSoft: Color.lerp(negativeSoft, other.negativeSoft, t)!,
-      warning: Color.lerp(warning, other.warning, t)!,
-      warningSoft: Color.lerp(warningSoft, other.warningSoft, t)!,
-      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
-      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
-      borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
-      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
-      focus: Color.lerp(focus, other.focus, t)!,
-      highContrast: t < 0.5 ? highContrast : other.highContrast,
-      heatLevels: [
-        for (var i = 0; i < heatLevels.length; i++)
-          Color.lerp(heatLevels[i], other.heatLevels[i], t)!,
-      ],
+      canvas: mix(canvas, other.canvas),
+      surface: mix(surface, other.surface),
+      card: mix(card, other.card),
+      elevated: mix(elevated, other.elevated),
+      overlay: mix(overlay, other.overlay),
+      fieldWell: mix(fieldWell, other.fieldWell),
+      scrim: mix(scrim, other.scrim),
+      chrome: mix(chrome, other.chrome),
+      chromeText: mix(chromeText, other.chromeText),
+      chromeMuted: mix(chromeMuted, other.chromeMuted),
+      chromeFaint: mix(chromeFaint, other.chromeFaint),
+      chromeElevated: mix(chromeElevated, other.chromeElevated),
+      chromeBorder: mix(chromeBorder, other.chromeBorder),
+      chromeActiveBg: mix(chromeActiveBg, other.chromeActiveBg),
+      chromeActiveBar: mix(chromeActiveBar, other.chromeActiveBar),
+      textPrimary: mix(textPrimary, other.textPrimary),
+      textSecondary: mix(textSecondary, other.textSecondary),
+      textTertiary: mix(textTertiary, other.textTertiary),
+      textDisabled: mix(textDisabled, other.textDisabled),
+      textOnPrimary: mix(textOnPrimary, other.textOnPrimary),
+      onPrimary: mix(onPrimary, other.onPrimary),
+      borderFaint: mix(borderFaint, other.borderFaint),
+      borderSubtle: mix(borderSubtle, other.borderSubtle),
+      borderStrong: mix(borderStrong, other.borderStrong),
+      borderControl: mix(borderControl, other.borderControl),
+      hover: mix(hover, other.hover),
+      pressed: mix(pressed, other.pressed),
+      primary: mix(primary, other.primary),
+      primaryHover: mix(primaryHover, other.primaryHover),
+      primaryButtonBg: mix(primaryButtonBg, other.primaryButtonBg),
+      primaryButtonHover: mix(primaryButtonHover, other.primaryButtonHover),
+      primaryButtonPressed: mix(
+        primaryButtonPressed,
+        other.primaryButtonPressed,
+      ),
+      primarySoft: mix(primarySoft, other.primarySoft),
+      primarySoftHover: mix(primarySoftHover, other.primarySoftHover),
+      primaryBorder: mix(primaryBorder, other.primaryBorder),
+      pin: mix(pin, other.pin),
+      pinHalo: mix(pinHalo, other.pinHalo),
+      topLevel: mix(topLevel, other.topLevel),
+      positive: mix(positive, other.positive),
+      positiveSoft: mix(positiveSoft, other.positiveSoft),
+      negative: mix(negative, other.negative),
+      negativeSoft: mix(negativeSoft, other.negativeSoft),
+      dangerButtonBg: mix(dangerButtonBg, other.dangerButtonBg),
+      dangerButtonHover: mix(dangerButtonHover, other.dangerButtonHover),
+      warning: mix(warning, other.warning),
+      warningSoft: mix(warningSoft, other.warningSoft),
+      info: mix(info, other.info),
+      infoSoft: mix(infoSoft, other.infoSoft),
+      focus: mix(focus, other.focus),
+      focusOnChrome: mix(focusOnChrome, other.focusOnChrome),
+      selection: mix(selection, other.selection),
+      assetClass: late ? other.assetClass : assetClass,
+      benchmark: late ? other.benchmark : benchmark,
+      sequential: scale(sequential, other.sequential),
+      diverging: scale(diverging, other.diverging),
+      gainLoss: scale(gainLoss, other.gainLoss),
+      highContrast: late ? other.highContrast : highContrast,
     );
   }
 }
@@ -602,6 +885,11 @@ class CntDensity extends ThemeExtension<CntDensity> {
 extension CntThemeContext on BuildContext {
   CntColors get cnt => Theme.of(this).extension<CntColors>() ?? CntColors.dark;
 
+  /// Tema dos gráficos, montado uma vez por tema.
+  CntChartTheme get cntChart =>
+      Theme.of(this).extension<CntChartTheme>() ??
+      CntChartTheme.fromColors(cnt);
+
   CntDensity get cntDensity =>
       Theme.of(this).extension<CntDensity>() ?? const CntDensity();
 
@@ -748,14 +1036,12 @@ final class CntTheme {
       return _darkHighContrastCache ??= _build(
         Brightness.dark,
         CntColors.darkHighContrast,
-        AppSemanticColors.darkHighContrast,
         darkHighContrastTextStyles,
       );
     }
     return _darkCache ??= _build(
       Brightness.dark,
       CntColors.dark,
-      AppSemanticColors.dark,
       darkTextStyles,
     );
   }
@@ -765,14 +1051,12 @@ final class CntTheme {
       return _lightHighContrastCache ??= _build(
         Brightness.light,
         CntColors.lightHighContrast,
-        AppSemanticColors.lightHighContrast,
         lightHighContrastTextStyles,
       );
     }
     return _lightCache ??= _build(
       Brightness.light,
       CntColors.light,
-      AppSemanticColors.light,
       lightTextStyles,
     );
   }
@@ -821,7 +1105,6 @@ final class CntTheme {
   static ThemeData _build(
     Brightness brightness,
     CntColors c,
-    AppSemanticColors semantic,
     CntTextStyles texts,
   ) {
     final baseText =
@@ -892,7 +1175,7 @@ final class CntTheme {
         outlineVariant: c.borderStrong,
       ),
       textTheme: baseText,
-      extensions: [c, semantic, texts, const CntDensity()],
+      extensions: [c, texts, CntChartTheme.fromColors(c), const CntDensity()],
       // Neutralize generic Material 3 elevation & surfaceTint washes
       appBarTheme: AppBarTheme(
         elevation: 0,
@@ -976,9 +1259,7 @@ final class CntTheme {
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: c.focus,
-        selectionColor: c.primary.withValues(
-          alpha: c.isDarkPalette ? .32 : .18,
-        ),
+        selectionColor: c.selection,
         selectionHandleColor: c.primary,
       ),
       inputDecorationTheme: InputDecorationTheme(

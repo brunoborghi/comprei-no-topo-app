@@ -26,19 +26,12 @@ class _SidebarNavItem extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: active && c.highContrast
-              ? Border.all(color: c.chromeAccent)
+              ? Border.all(color: c.chromeActiveBar)
               : null,
-          gradient: active
-              ? LinearGradient(
-                  colors: [
-                    c.chromeButtonBg.withValues(alpha: 0.62),
-                    c.chromeButtonBg.withValues(alpha: 0.25),
-                  ],
-                )
-              : null,
+          color: active ? c.chromeActiveBg : null,
         ),
         child: CntPressable(
-          focusColor: c.chromeAccent,
+          focusColor: c.focusOnChrome,
           borderRadius: BorderRadius.circular(12),
           haptic: CntHapticLevel.selection,
           onTap: onTap,
@@ -145,7 +138,7 @@ class _MobileBarTab extends StatelessWidget {
             children: [
               _MenuIcon(
                 icon: icon,
-                color: active ? c.chromeAccent : c.chromeMuted,
+                color: active ? c.chromeActiveBar : c.chromeMuted,
                 showDot: alertCount > 0,
               ),
               const SizedBox(height: 4),
@@ -198,7 +191,7 @@ class _MenuIcon extends StatelessWidget {
           right: -4,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: CntColors.dark.positive,
+              color: context.cnt.positive,
               shape: BoxShape.circle,
             ),
             child: const SizedBox.square(dimension: 8),

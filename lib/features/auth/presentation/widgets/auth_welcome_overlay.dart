@@ -109,7 +109,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
+    final c = context.cnt.graphite;
     final t = context.cntText;
     final name = widget.firstName;
     final title = name == null ? '$_greeting.' : '$_greeting, $name.';
@@ -132,9 +132,10 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
                   interactive: false,
                   // The fall is behind them: only the recovery plays here.
                   reveal: _timeline.drive(
-                    Tween<double>(begin: .58, end: 1).chain(
-                      CurveTween(curve: const Interval(.04, .5)),
-                    ),
+                    Tween<double>(
+                      begin: .58,
+                      end: 1,
+                    ).chain(CurveTween(curve: const Interval(.04, .5))),
                   ),
                 ),
               ),
@@ -211,7 +212,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
               foregroundPainter: _HoleRim(
                 open: open,
                 origin: _origin,
-                color: c.chromeAccent,
+                color: c.primaryHover,
               ),
               child: ClipPath(
                 clipper: _Opening(open: open, origin: _origin),

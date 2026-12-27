@@ -48,15 +48,9 @@ class IncomeHeatmap extends StatelessWidget {
   ];
   static const _gap = 6.0;
 
-  int _level(double value, double max) {
-    if (value <= 0 || masked) return 0;
-    final ratio = value / max;
-    if (ratio < .22) return 1;
-    if (ratio < .45) return 2;
-    if (ratio < .72) return 3;
-    if (ratio < .90) return 4;
-    return 5;
-  }
+  /// Passo da escala de intensidade, ou nulo quando não há valor.
+  static int? _level(double value, double max, int steps) =>
+      value > 0 ? (value / max * steps).ceil().clamp(1, steps) - 1 : null;
 
   String get _empty => complete ? '—' : 'N/D';
 
@@ -75,19 +69,20 @@ class IncomeHeatmap extends StatelessWidget {
     BuildContext context,
     DividendHeatmapRow row,
     int index,
-    double max, {
+    double max,
+    List<Color> inks, {
     required bool showMonth,
   }) {
     final c = context.cnt, t = context.cntText;
     final month = summary.incomeMonths[(row.ticker, index + 1)];
     final value = row.monthlyValues[index];
-    final level = _level(value, max);
-    final bg = level == 0 ? c.fieldWell : c.heatLevels[level];
-    final ink = level == 0
-        ? c.textSecondary
-        : Color.alphaBlend(bg, c.card).computeLuminance() > .18
-        ? Colors.black
-        : Colors.white;
+    final level = masked ? null : _level(value, max, inks.length);
+    final bg = masked
+        ? c.elevated
+        : level == null
+        ? c.fieldWell
+        : c.sequential[level];
+    final ink = level == null ? c.textSecondary : inks[level];
     final label = _label(month, value);
     final period = '${row.ticker} · ${months[index]}/${summary.referenceYear}';
     final detail = masked
@@ -134,7 +129,9 @@ class IncomeHeatmap extends StatelessWidget {
                   style: t.labelSemiBold.copyWith(
                     color: ink,
                     fontSize: 13,
-                    fontWeight: level == 0 ? FontWeight.w400 : FontWeight.w600,
+                    fontWeight: level == null
+                        ? FontWeight.w400
+                        : FontWeight.w600,
                   ),
                 ),
               ),
@@ -148,6 +145,8 @@ class IncomeHeatmap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
+    final chart = context.cntChart;
+    final inks = [for (final step in c.sequential) chart.inkOn(step)];
     final paid = {for (final row in summary.heatmapRows) row.ticker};
     // A page change must not alter the intensity of a given payment.
     final globalMax = report.rows
@@ -264,7 +263,7 @@ class IncomeHeatmap extends StatelessWidget {
             ),
           );
           Widget cell(int index) =>
-              _cell(context, row, index, max, showMonth: !wide);
+              _cell(context, row, index, max, inks, showMonth: !wide);
           if (wide) {
             return line(
               identity,

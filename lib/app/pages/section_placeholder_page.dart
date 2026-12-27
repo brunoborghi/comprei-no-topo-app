@@ -1,5 +1,5 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Clean responsive placeholder for sections scheduled in Waves 1–3.
@@ -17,7 +17,7 @@ class SectionPlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     return Center(
       child: Padding(
@@ -35,7 +35,7 @@ class SectionPlaceholderPage extends StatelessWidget {
                     children: [
                       Icon(
                         destination.selectedIcon,
-                        color: semantic.primary,
+                        color: c.primary,
                         size: 24,
                       ),
                       const SizedBox(width: 12),
@@ -50,9 +50,8 @@ class SectionPlaceholderPage extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     description,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: semantic.textSecondary,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: c.textSecondary),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -61,15 +60,16 @@ class SectionPlaceholderPage extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: semantic.info,
+                          color: c.info,
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'Planejado para $waveLabel',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: semantic.info,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: c.info,
                               fontWeight: FontWeight.w600,
                             ),
                       ),

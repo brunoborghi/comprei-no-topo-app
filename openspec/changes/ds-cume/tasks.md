@@ -59,12 +59,12 @@ Muda valores e preserva nomes. Depois desta onda o app inteiro já tem a cor, a 
 
 **PR 1A. Cor**
 
-- [ ] 1.1 Criar `cnt_palette.dart` com as 13 rampas de [tokens.md](tokens.md) 2, em constantes, com o OKLCH de origem no comentário de cada uma.
-- [ ] 1.2 Criar `tool/design/palette_check.dart`: conversão para OKLab, contraste da WCAG, simulação de protanopia e deuteranopia (matrizes de Machado, 2009) e as regras de [padroes.md](padroes.md) 9. Teste do próprio verificador com casos conhecidos.
-- [ ] 1.3 Reescrever `CntColors` com as tabelas 3.1 a 3.4. Atualizar `copyWith`, `lerp` e as quatro variantes (escuro, claro e os dois em alto contraste).
-- [ ] 1.4 Cores de dados: `assetClass` com ETFs e "Previdência e outros" em cinza, `benchmark` reduzido a cinco cores, as escalas `sequential`, `diverging` e `gainLoss`, e `CntChartTheme.indicators`. Rodar o verificador. Se alguma cor da tabela 4.1 não passar na implementação em Dart, registrar em "Desvios" (M8, M9, C1, C2).
-- [ ] 1.5 Remover `AppSemanticColors`, `heatLevels` e `tvIndicatorDotColors`. Migrar os leitores (`income_heatmap.dart`, `dividends_ledger_page_heatmap.dart`, `candlestick_chart_widget.dart`, `live_market_page_panels.dart`) (T1).
-- [ ] 1.6 Remover `_menuGradient`, `chromeButtonBg` e `chromeAccent`. A barra lateral fica com fundo `chrome` liso até a onda 4.
+- [x] 1.1 Criar `cnt_palette.dart` com as 13 rampas de [tokens.md](tokens.md) 2, em constantes, com o OKLCH de origem no comentário de cada uma.
+- [x] 1.2 Criar `tool/design/palette_check.dart`: conversão para OKLab, contraste da WCAG, simulação de protanopia e deuteranopia (matrizes de Machado, 2009) e as regras de [padroes.md](padroes.md) 9. Teste do próprio verificador com casos conhecidos.
+- [x] 1.3 Reescrever `CntColors` com as tabelas 3.1 a 3.4. Atualizar `copyWith`, `lerp` e as quatro variantes (escuro, claro e os dois em alto contraste).
+- [x] 1.4 Cores de dados: `assetClass` com ETFs e "Previdência e outros" em cinza, `benchmark` reduzido a cinco cores, as escalas `sequential`, `diverging` e `gainLoss`, e `CntChartTheme.indicators`. Rodar o verificador. Se alguma cor da tabela 4.1 não passar na implementação em Dart, registrar em "Desvios" (M8, M9, C1, C2).
+- [x] 1.5 Remover `AppSemanticColors`, `heatLevels` e `tvIndicatorDotColors`. Migrar os leitores (`income_heatmap.dart`, `dividends_ledger_page_heatmap.dart`, `candlestick_chart_widget.dart`, `live_market_page_panels.dart`) (T1).
+- [x] 1.6 Remover `_menuGradient`, `chromeButtonBg` e `chromeAccent`. A barra lateral fica com fundo `chrome` liso até a onda 4.
 
 **PR 1B. Tipografia e medidas**
 
@@ -302,3 +302,36 @@ Contradições entre documentos, encontradas nesta onda e **não** resolvidas:
 
 - **Display abaixo de 20 px.** O delta proibia a fonte de display abaixo de 20 px e [tokens.md](tokens.md) usa `sectionTitle` em 17 e 16. **Resolvido pelo planejador em 27/12/2026:** vale tokens.md; o delta passou a 16 px e inclui título de seção.
 - **Trilho `elevated` sobre `canvas` no tema claro.** `#F0F0F3` sobre `#F5F5F8` quase some. **Resolvido pelo planejador:** controle segmentado e trilhos que ficam direto sobre o `canvas` ganham borda `borderSubtle` de 1 px; os valores de cor não mudam.
+
+### Onda 1, PR 1A (27/12/2026)
+
+Valores de [tokens.md](tokens.md) que não passam no verificador. Foram mantidos como estão e registrados em `_known`, em `test/tool/palette_check_test.dart`. A lista só pode diminuir.
+
+| Par | Medido | Mínimo | Efeito hoje |
+|---|---|---|---|
+| `borderControl` claro (tinta 46%) sobre as superfícies | 2,87 a 2,95 | 3 | Nenhum: ainda sem uso. Decidir antes da onda 3 |
+| `dangerButtonHover` escuro (`#D9485F`) com texto branco | 4,16 | 4,5 | Nenhum: ainda sem uso. Decidir antes da 1.11 |
+| `chromeFaint` claro (`#6D6E77`) sobre `chrome` | 4,11 | 4,5 | Nenhum: os rótulos de grupo da barra lateral usam `chromeMuted`. Decidir antes da onda 4 |
+| `gainLoss` escuro, passo 6 (`#248860`), com qualquer tinta | 4,37 | 4,5 | Nenhum: ainda sem uso. Decidir antes da 6.9 |
+| `warning` sobre `warningSoft` a 16%, claro em alto contraste, em `card` | 4,45 | 4,5 | Em uso nos avisos. A tabela 3.4 escurece ganho e perda e não escurece o aviso |
+| Passo 7 com branco: `green` e `teal` no escuro, `amber` e `yellow` no claro | 4,37, 4,43, 4,31 e 3,96 | 4,5 | Nenhum: nenhum botão usa esses passos |
+
+As cores de classe da tabela 4.1 passam nos dois temas. O mínimo medido em Dart é de 0,098 em OKLab e de 0,064 nas duas simulações.
+
+O verificador confere os fundos suaves sobre `card`. Fora dele, no tema claro, há pares abaixo de 4,5: aviso sobre `canvas` (4,46), ganho e aviso sobre `elevated` (4,40 e 4,29) e ganho, aviso e informação sobre `chrome` (4,09, 3,98 e 4,20). No escuro, perda sobre `overlay` dá 4,40.
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 1.2 | `palette_check.dart` não roda com `dart run`: o tema usa `Color`, que depende do motor do Flutter. O arquivo tem a conta e as regras em Dart puro, e o teste lê o tema. Comando: `flutter test test/tool/palette_check_test.dart`, que já faz parte do conjunto do CI | A 1.13 tem o mesmo limite: `dart run tool/design/publish_tokens.dart` não consegue ler o tema. Publicar por `flutter test` |
+| 1.1, 1.3 | O OKLCH de cada comentário foi calculado a partir do valor em sRGB. `CntColors.dark` e `light` passaram de `const` a `static final`, porque leem as rampas | Nenhum |
+| 1.3 | `textOnPrimary` não existia. `primaryButtonFg`, `accent` e `sidebar` continuam como apelidos de leitura | Remover na onda 9 |
+| 1.3 | O painel da marca na entrada, as boas-vindas e `CntPinChart` leem `CntColors.graphite`, para continuarem grafite no tema claro. O desenho não mudou, só o violeta e o rosa da paleta nova | Usar o mesmo recurso em `CntPinArt` sobre a moldura |
+| 1.4 | Os cinco índices sem cor própria usam `textSecondary` e se distinguem só pelo traço, que já existia. Nos seletores de índice eles aparecem com a mesma cor | O traço na legenda entra na 5.3 |
+| 1.4 | `CntChartTheme` só tem indicadores e tinta. O restante da seção 12 de tokens.md fica para a 5.1. O ponto de Volume na legenda usa a cor de alta, sem transparência | Onda 5 |
+| 1.5 | A tarefa cita quatro leitores. Foram migrados também os outros seis de `AppSemanticColors` e os sete de `assetClassColors`, que mostravam as cores do tema escuro no tema claro | Nenhum |
+| 1.5 | O mapa de proventos passou de cinco níveis com limites próprios para os sete passos de `sequential`, em faixas iguais | Nenhum |
+| 1.6 | A contagem de alertas na barra lateral usa `chromeText`, porque o verde não alcança 4,5:1 na moldura clara. O item ativo tem só o fundo suave | A barra de 2 px entra na 4.1 |
+
+`design-tokens.json` ainda publica as cores antigas até a 1.13.
+
+Conferência visual parcial: só a moldura e a entrada, por captura de teste em 390 e 1440 px, nos dois temas. Faltam 768 e 1200 px, alto contraste, densidade compacta, 200%, valores ocultos e a medida de quadros em `--profile`.

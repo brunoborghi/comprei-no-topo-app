@@ -262,9 +262,7 @@ class _ExploreScreenerState extends State<ExploreScreener> {
         CntAssetMonogram(
           ticker: asset.ticker,
           size: 32,
-          accentColor:
-              CntColors.assetClassColors[asset.assetClass.label] ??
-              context.cnt.primary,
+          accentColor: context.cnt.assetClassColor(asset.assetClass.label),
         ),
         const SizedBox(width: 10),
         Expanded(

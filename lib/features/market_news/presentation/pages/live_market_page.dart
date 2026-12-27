@@ -83,7 +83,7 @@ String resolveLiveMarketStartSymbol({
 /// - Isolated live countdown (`CntIsolatedLiveCountdown`) that NEVER rebuilds the chart
 /// - Ticker actions: `Raio-X`, `Registrar`, `Tela cheia` (with ESC support). Source, times and
 ///   refresh interval stay in `Opções do gráfico`
-/// - 8 Indicators by full name in one panel (`CntColors.tvIndicatorDotColors`)
+/// - 8 Indicators by full name in one panel (`CntChartTheme.indicators`)
 /// - Isolated `ValueNotifier<CandleBarEntity?>` OHLCV + timestamp + `RSI(14)` hover readout
 /// - Interactive Drawings (`Linha horizontal`, `Linha de tendência`, `Limpar (N)`)
 class LiveMarketPage extends StatelessWidget {

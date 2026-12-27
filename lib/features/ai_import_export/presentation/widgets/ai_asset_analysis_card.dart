@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 
 import 'ai_report_loading.dart';
@@ -43,7 +43,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     return BlocBuilder<AiAnalystBloc, AiAnalystState>(
       builder: (context, state) {
@@ -83,7 +83,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                 Text(
                   state.assetError!.message,
                   style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: semantic.negative),
+                      ?.copyWith(color: c.negative),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
@@ -106,10 +106,8 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
               else ...[
                 Text(
                   analysis.verdictLabel,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: semantic.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: c.primary, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -121,7 +119,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                   Text(
                     'PONTOS FORTES',
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: semantic.positive),
+                        ?.copyWith(color: c.positive),
                   ),
                   for (final s in analysis.strengths)
                     Padding(
@@ -137,7 +135,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                   Text(
                     'RISCOS',
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: semantic.negative),
+                        ?.copyWith(color: c.negative),
                   ),
                   for (final r in analysis.risks)
                     Padding(
@@ -153,7 +151,7 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
                   'Modelo: ${analysis.model}${analysis.usedFallback ? ' (fallback rápido)' : ''}${analysis.cached ? ' • cache' : ''}',
                   style: AppTypography.mono(
                     fontSize: 12,
-                    color: semantic.textSecondary,
+                    color: c.textSecondary,
                   ),
                 ),
               ],

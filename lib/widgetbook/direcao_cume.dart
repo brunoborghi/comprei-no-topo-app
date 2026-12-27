@@ -18,7 +18,8 @@ part 'direcao_cume_theme.dart';
 /// Portão de direção da mudança `ds-cume`: a primeira dobra da Visão geral
 /// com a paleta, a tipografia e a moldura propostas.
 ///
-/// É uma prova do catálogo. O tema é local e o app não muda.
+/// É uma prova do catálogo. As cores vêm do tema do app. A tipografia ainda é
+/// local.
 class DirecaoCume extends StatefulWidget {
   const DirecaoCume({
     super.key,
@@ -30,7 +31,7 @@ class DirecaoCume extends StatefulWidget {
   /// Moldura grafite no tema claro, a alternativa comparada.
   final bool graphiteChrome;
 
-  /// Cores de classe do app de hoje, para comparar com as novas.
+  /// Cores de classe anteriores à onda 1, para comparar com as novas.
   final bool currentClasses;
   final bool showControls;
 
@@ -54,10 +55,7 @@ class _DirecaoCumeState extends State<DirecaoCume> {
     // Estilos só são refeitos quando o tema ou a faixa de largura muda.
     if (next == _resolved) return;
     _resolved = next;
-    _colors = (dark ? _CumeColors.darkTheme : _CumeColors.lightTheme).resolve(
-      graphiteChrome: _graphite,
-      highContrast: current.highContrast,
-    );
+    _colors = _CumeColors(current, graphiteChrome: _graphite);
     _text = _CumeText(_colors, compact: compact);
   }
 
@@ -1263,7 +1261,7 @@ class _Allocation extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = _CumeScope.of(context);
     Color color(String label) => currentClasses
-        ? context.cnt.assetClassColor(label)
+        ? scope.colors.previousClasses[label]!
         : scope.colors.classes[label]!;
     return _Card(
       child: Column(

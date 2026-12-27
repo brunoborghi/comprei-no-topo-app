@@ -82,7 +82,7 @@ class _CatalogScopeState extends State<CatalogScope> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const ColoredBox(color: Color(0xFF101114));
+      return ColoredBox(color: CntColors.dark.canvas);
     }
 
     final inherited = Theme.of(context);

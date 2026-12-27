@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +28,7 @@ class CandlestickChartWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     if (bars.isEmpty) {
       return SizedBox(
@@ -53,12 +53,12 @@ class CandlestickChartWidget extends StatelessWidget {
           showSma20: showSma20,
           showEma9: showEma9,
           showVolume: showVolume,
-          bullColor: semantic.positive,
-          bearColor: semantic.negative,
-          gridColor: semantic.borderSubtle,
-          smaColor: semantic.info,
-          emaColor: semantic.warning,
-          volumeColor: semantic.primarySoft,
+          bullColor: c.positive,
+          bearColor: c.negative,
+          gridColor: c.borderSubtle,
+          smaColor: c.info,
+          emaColor: c.warning,
+          volumeColor: c.primarySoft,
         ),
       ),
     );
@@ -159,12 +159,7 @@ class _CandlestickPainter extends CustomPainter {
       if (showVolume && volumeHeight > 4) {
         final vH = (bar.volume / maxVolume) * volumeHeight;
         canvas.drawRect(
-          Rect.fromLTWH(
-            x - bodyWidth / 2,
-            size.height - vH,
-            bodyWidth,
-            vH,
-          ),
+          Rect.fromLTWH(x - bodyWidth / 2, size.height - vH, bodyWidth, vH),
           volPaint,
         );
       }

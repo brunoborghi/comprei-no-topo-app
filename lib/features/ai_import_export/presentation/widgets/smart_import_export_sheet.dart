@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -310,7 +309,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     final origin = context.read<PortfolioFeed>().state;
     return BlocConsumer<SmartImportBloc, SmartImportState>(
@@ -336,7 +335,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.fileUp, size: 44, color: semantic.primary),
+                  Icon(LucideIcons.fileUp, size: 44, color: c.primary),
                   const SizedBox(height: 12),
                   Text(
                     'Importar movimentações',
@@ -416,11 +415,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    LucideIcons.triangleAlert,
-                    size: 40,
-                    color: semantic.warning,
-                  ),
+                  Icon(LucideIcons.triangleAlert, size: 40, color: c.warning),
                   const SizedBox(height: 10),
                   Text(
                     errorMessage,
@@ -501,11 +496,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      LucideIcons.circleCheck,
-                      size: 44,
-                      color: semantic.positive,
-                    ),
+                    Icon(LucideIcons.circleCheck, size: 44, color: c.positive),
                     const SizedBox(height: 12),
                     Text(
                       'Importação concluída!',
@@ -535,7 +526,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
                 children: [
                   Text(
                     message,
-                    style: TextStyle(color: semantic.negative),
+                    style: TextStyle(color: c.negative),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 14),
@@ -564,7 +555,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
     BuildContext context,
     SmartImportReviewingProposal state,
   ) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     final portfolio = context.select(
       (PortfolioFeed b) => (
@@ -617,15 +608,12 @@ class _SmartImportTabState extends State<_SmartImportTab>
               ),
               Text(
                 'Novos: ${state.newCount} · Duplicados: ${state.duplicateCount} · Conflitos: ${state.conflictCount}',
-                style: AppTypography.mono(
-                  fontSize: 12,
-                  color: semantic.textPrimary,
-                ),
+                style: AppTypography.mono(fontSize: 12, color: c.textPrimary),
               ),
             ],
           ),
         ),
-        Divider(color: semantic.borderSubtle, height: 1),
+        Divider(color: c.borderSubtle, height: 1),
         Expanded(
           child: ListView.separated(
             padding: const EdgeInsets.all(14),
@@ -637,7 +625,7 @@ class _SmartImportTabState extends State<_SmartImportTab>
             ),
           ),
         ),
-        Divider(color: semantic.borderSubtle, height: 1),
+        Divider(color: c.borderSubtle, height: 1),
         Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -704,7 +692,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final semantic = context.semanticColors;
+    final c = context.cnt;
     final portfolio = context.select(
       (PortfolioFeed b) => (
         readInProgress: b.state.readInProgress,
@@ -759,7 +747,7 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              border: Border.all(color: semantic.borderSubtle),
+              border: Border.all(color: c.borderSubtle),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -801,8 +789,8 @@ class _MultiFormatExportTabState extends State<_MultiFormatExportTab>
                       message,
                       style: context.cntText.labelSemiBold.copyWith(
                         color: export.status == FileExportStatus.failed
-                            ? semantic.negative
-                            : semantic.textPrimary,
+                            ? c.negative
+                            : c.textPrimary,
                       ),
                     ),
                   ),
@@ -1063,11 +1051,11 @@ class ImportReviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = this.row;
-    final semantic = context.semanticColors;
+    final c = context.cnt;
     Color statusColor(ImportMatchStatus s) => switch (s) {
-      ImportMatchStatus.novo => semantic.positive,
-      ImportMatchStatus.duplicado => semantic.textSecondary,
-      ImportMatchStatus.conflito => semantic.warning,
+      ImportMatchStatus.novo => c.positive,
+      ImportMatchStatus.duplicado => c.textSecondary,
+      ImportMatchStatus.conflito => c.warning,
     };
 
     return CntDataRow(

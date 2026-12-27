@@ -1,4 +1,3 @@
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +9,7 @@ final class AppTypography {
 
   static const List<FontFeature> tabularFeatures = CntTheme.tabular;
 
-  static TextTheme buildTextTheme(AppSemanticColors colors) {
+  static TextTheme buildTextTheme(CntColors colors) {
     final sans = CntTheme.sansFontFamily;
     return TextTheme(
       displaySmall: TextStyle(

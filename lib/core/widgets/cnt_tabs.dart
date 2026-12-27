@@ -17,7 +17,7 @@ class CntTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final accent = chrome ? c.chromeAccent : c.primary;
+    final accent = chrome ? c.chromeActiveBar : c.primary;
     final divider = chrome ? c.chromeBorder : c.borderSubtle;
     // Straight lower corners keep the baseline continuous, including on press.
     return Semantics(
@@ -26,7 +26,7 @@ class CntTabButton extends StatelessWidget {
         onTap: onTap,
         selected: selected,
         haptic: CntHapticLevel.selection,
-        focusColor: chrome ? c.chromeAccent : c.focus,
+        focusColor: chrome ? c.focusOnChrome : c.focus,
         pressedScale: 1,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(CntRadius.control),

@@ -15,8 +15,7 @@ extension _Layout on _SecurityRaioXPaneState {
     final c = context.cnt;
     final asset = widget.asset;
     final profile = asset.effectiveDisplayProfile;
-    final classColor =
-        CntColors.assetClassColors[asset.assetClass.label] ?? c.primary;
+    final classColor = c.assetClassColor(asset.assetClass.label);
     final isFii = profile.isFii;
 
     final price = analysis.price,

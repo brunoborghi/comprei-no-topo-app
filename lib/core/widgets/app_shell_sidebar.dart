@@ -44,7 +44,7 @@ class CntDesktopSidebar extends StatelessWidget {
           : const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,
       width: targetWidth,
-      decoration: BoxDecoration(gradient: _menuGradient(c)),
+      decoration: BoxDecoration(color: c.chrome),
       child: LayoutBuilder(
         builder: (context, box) => _sidebarContents(
           context,
@@ -75,7 +75,7 @@ class CntDesktopSidebar extends StatelessWidget {
             children: [
               Flexible(
                 child: CntPressable(
-                  focusColor: context.cnt.chromeAccent,
+                  focusColor: c.focusOnChrome,
                   borderRadius: BorderRadius.circular(8),
                   haptic: CntHapticLevel.light,
                   onTap: () =>
@@ -181,7 +181,7 @@ class CntDesktopSidebar extends StatelessWidget {
                         style: context.cntText.micro.copyWith(
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.45,
-                          color: c.chromeAccent,
+                          color: c.chromeMuted,
                         ),
                       ),
                     ),
@@ -206,7 +206,7 @@ class CntDesktopSidebar extends StatelessWidget {
           child: Tooltip(
             message: 'Conta e preferências',
             child: CntPressable(
-              focusColor: context.cnt.chromeAccent,
+              focusColor: c.focusOnChrome,
               borderRadius: CntRadius.panels,
               haptic: CntHapticLevel.light,
               onTap: onOpenAccountSheet,

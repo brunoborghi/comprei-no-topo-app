@@ -212,7 +212,7 @@ class _ThemePreview extends CustomPainter {
       Rect.fromLTWH(0, 0, w * .23, h),
       brush..color = palette.chrome,
     );
-    bar(.05, .20, .13, palette.chromeAccent);
+    bar(.05, .20, .13, palette.chromeActiveBar);
     bar(.05, .41, .09, palette.chromeMuted);
     bar(.05, .61, .11, palette.chromeMuted);
     bar(.30, .18, .22, palette.textPrimary);

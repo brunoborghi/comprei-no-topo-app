@@ -60,7 +60,7 @@ class _SummitLandscape extends CustomPainter {
     final light = CntColors.brandPeakDot;
     final violet = CntColors.brandGradStart;
     final indigo = CntColors.brandGradEnd;
-    final night = colors.chrome;
+    final night = colors.graphite.chrome;
     Color blend(Color a, Color b, double amount) => Color.lerp(a, b, amount)!;
 
     canvas.save();

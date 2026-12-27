@@ -62,7 +62,7 @@ void main() {
 
   for (final dark in [false, true]) {
     for (final width in [390.0, 834.0, 1440.0]) {
-      testWidgets('Cabeçalho integrado e menu em gradiente $width dark=$dark', (
+      testWidgets('Cabeçalho integrado e menu liso $width dark=$dark', (
         tester,
       ) async {
         final mobile = width < 768;
@@ -85,7 +85,7 @@ void main() {
           find.descendant(of: header, matching: find.text('Visão geral')),
         );
         final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-        expect(scaffold.backgroundColor, dark ? c.canvas : Colors.white);
+        expect(scaffold.backgroundColor, c.canvas);
         expect(surface.color, scaffold.backgroundColor);
         expect(surface.border, isNull);
         expect(title.style!.color, c.textPrimary);
@@ -112,15 +112,14 @@ void main() {
                         .first,
                   )
                   .decoration;
-        final gradient = (menu! as BoxDecoration).gradient! as LinearGradient;
-        expect(gradient.colors, contains(c.chrome));
-        expect(gradient.colors.toSet().length, greaterThan(1));
-        for (final tone in gradient.colors) {
-          final contrast =
-              (c.chromeMuted.computeLuminance() + .05) /
-              (tone.computeLuminance() + .05);
-          expect(contrast, greaterThanOrEqualTo(4.5));
-        }
+        final decoration = menu! as BoxDecoration;
+        expect(decoration.gradient, isNull);
+        expect(decoration.color, c.chrome);
+        final tones = [
+          c.chromeMuted.computeLuminance() + .05,
+          c.chrome.computeLuminance() + .05,
+        ]..sort();
+        expect(tones.last / tones.first, greaterThanOrEqualTo(4.5));
         if (!mobile) {
           final brand = tester.widget<Container>(
             find
