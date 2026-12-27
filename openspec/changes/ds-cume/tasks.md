@@ -1,0 +1,284 @@
+# Tarefas
+
+Cada item numerado com dois níveis (1.1, 3.4) é uma tarefa. Cada bloco marcado **PR** é um PR. As decisões (D1 a D13) estão em [design.md](design.md), os achados (T, C, G, Q, F, E, M) em [auditoria.md](auditoria.md) e os valores em [tokens.md](tokens.md).
+
+## Como executar
+
+**Papéis.** O Fable planeja e revisa a direção. O Opus executa, um PR por sessão.
+
+**O que cada sessão lê, nesta ordem:** `AGENTS.md`, `docs/arquitetura-e-design.md`, [proposal.md](proposal.md), [design.md](design.md), [viabilidade-flutter.md](viabilidade-flutter.md), a seção do PR neste arquivo e as especificações que ela cita. Não precisa ler o resto.
+
+**Regras do executor**
+
+1. Não altera valor de [tokens.md](tokens.md) nem regra de [assinatura.md](assinatura.md), [lentes.md](lentes.md), [componentes.md](componentes.md), [graficos.md](graficos.md), [telas.md](telas.md) e [padroes.md](padroes.md). Se um valor não passa no verificador, não cabe ou contradiz o código, ele para, registra em "Desvios" no fim deste arquivo e pede revisão.
+2. Não muda a ordem de leitura de nenhuma tela, a não ser a reordenação por lente da onda 10. O resto pertence a `ux-experiencia-clara`.
+2a. Constrói cada peça com a API indicada em [viabilidade-flutter.md](viabilidade-flutter.md). Os pintores de [prova/](prova/README.md) são a referência de técnica, reescritos sobre os tokens. Não troca de técnica sem registrar em "Desvios".
+2b. Não desenha curva de nível, relevo nem montanha. O grafismo da marca é a linha e o alfinete de `cnt_pin_chart.dart`, que não muda de desenho.
+3. Não toca contrato de API nem esquema do Firestore. As únicas regras de cálculo novas são as quatro da onda 10 (distância do topo, compra perto da máxima, número mágico e fases do cursor), cada uma em função pura com teste, e só depois do aceite do responsável onde a tarefa pede.
+4. Mantém assinaturas públicas até a onda 9, a não ser onde a tarefa diz o contrário.
+5. Cada componente novo vem com história no catálogo, imagem de referência e teste de interação e de leitor de tela.
+6. Marca a tarefa aqui ao concluir.
+
+**Pronto em cada PR**
+
+- `flutter analyze` sem ocorrências e `flutter test` verde.
+- `node tool/architecture/check.cjs` sem violações.
+- Verificadores de `tool/design` verdes, a partir da onda em que cada um é criado, com o inventário igual ou menor.
+- Catálogo atualizado e imagens de referência aprovadas.
+- Conferência manual em 390, 768, 1200 e 1440 px, nos dois temas, em alto contraste, na densidade compacta, a 200% e com valores ocultos. Capturas em `evidencias/`.
+- Nenhum quadro perdido a mais nas telas tocadas, medido na Web em modo `--profile`.
+
+**Ordem e paralelismo**
+
+```
+0 ─ 1 ─ 2 ─ 3A ─ 3B ─ 3C ─ 3D ─┬─ 4 ───────────────┐
+                               ├─ 5A ─ 5B ─ 6A ─ 6B ┼─ 8.1 … 8.9 ─ 10A … 10D ─ 9
+                               └─ 7 ────────────────┘
+```
+
+As ondas 0 a 7 não tocam `features`, a não ser a ponte do TradingView, e podem andar junto com as ondas 5 e 6 de `ux-experiencia-clara`. A onda 8 só começa depois que aquela mudança for integrada e arquivada. Dentro da onda 8, os PRs são independentes entre si e podem andar em paralelo, um por área.
+
+**Tamanho.** 27 PRs. As ondas 3, 8 e 10 concentram o trabalho. A onda 10 pode ser adiada sem prejudicar as anteriores: sem ela o sistema fica completo, com ela o produto ganha a assinatura.
+
+## 0. Portão de direção
+
+**PR 0.** Nada muda fora do catálogo. A fonte já foi escolhida: Bricolage Grotesque.
+
+- [ ] 0.1 Embarcar a Bricolage Grotesque variável do repositório oficial `google/fonts` (`ofl/bricolagegrotesque`), com o `OFL.txt`. Já provado em Flutter em 27/12/2026 com esse arquivo ([prova/fonte_test.dart](prova/fonte_test.dart)): `tnum`, eixos `wght`, `wdth` e `opsz`, acentos, menos tipográfico (U+2212) e espaço fino (U+2009). Setas não existem na fonte e são desenhadas. Todo estilo de display declara `FontVariation('opsz', …)`: o Flutter não ajusta o eixo sozinho. Conferir em um Android e um iOS reais e registrar em `evidencias/medidas.md`.
+- [ ] 0.2 Só se o arquivo recortado da 0.3 perder `tnum`: registrar em "Desvios". O valor principal passa a IBM Plex Sans em peso 600 e a display fica só nos títulos (D3).
+- [ ] 0.3 Recortar para latim e latim estendido, manter os três eixos e medir. O arquivo inteiro tem 408 KB. Rodar `fonte_test.dart` no arquivo recortado: ele precisa passar sem mudança. Alvo: 120 KB. Se passar de 180 KB, testar a remoção do eixo `wdth`, fixando a largura em 100, e registrar.
+- [ ] 0.4 Criar `lib/widgetbook/direcao_cume.dart` com a história "Direção Cume", com tema local, sem tocar `CntTheme`.
+- [ ] 0.5 Montar nela a primeira dobra da Visão geral de [telas.md](telas.md) 1, com dados de `catalog_fixtures.dart`: valor principal, faixa de indicadores, gráfico com Topo, barra lateral nova.
+- [ ] 0.6 Controles: chrome do tema claro (claro e grafite) e paleta de classes (atual e nova).
+- [ ] 0.7 Capturar em 1440 e 390 px, nos dois temas, e anexar em `evidencias/`.
+- [ ] 0.8 **Decisão do responsável:** chrome do tema claro. Registrar na pergunta 2 de `design.md`. Se o chrome claro for aprovado, acrescentar ao delta de `shell-and-design-system` a alteração do requisito "Chrome grafite no tema claro", com os nomes dos cenários vigentes.
+
+## 1. Fundamentos (BREAKING visual)
+
+Muda valores e preserva nomes. Depois desta onda o app inteiro já tem a cor, a tipografia e os raios novos.
+
+**PR 1A. Cor**
+
+- [ ] 1.1 Criar `cnt_palette.dart` com as 13 rampas de [tokens.md](tokens.md) 2, em constantes, com o OKLCH de origem no comentário de cada uma.
+- [ ] 1.2 Criar `tool/design/palette_check.dart`: conversão para OKLab, contraste da WCAG, simulação de protanopia e deuteranopia (matrizes de Machado, 2009) e as regras de [padroes.md](padroes.md) 9. Teste do próprio verificador com casos conhecidos.
+- [ ] 1.3 Reescrever `CntColors` com as tabelas 3.1 a 3.4. Atualizar `copyWith`, `lerp` e as quatro variantes (escuro, claro e os dois em alto contraste).
+- [ ] 1.4 Cores de dados: `assetClass` com ETFs e "Previdência e outros" em cinza, `benchmark` reduzido a cinco cores, as escalas `sequential`, `diverging` e `gainLoss`, e `CntChartTheme.indicators`. Rodar o verificador. Se alguma cor da tabela 4.1 não passar na implementação em Dart, registrar em "Desvios" (M8, M9, C1, C2).
+- [ ] 1.5 Remover `AppSemanticColors`, `heatLevels` e `tvIndicatorDotColors`. Migrar os leitores (`income_heatmap.dart`, `dividends_ledger_page_heatmap.dart`, `candlestick_chart_widget.dart`, `live_market_page_panels.dart`) (T1).
+- [ ] 1.6 Remover `_menuGradient`, `chromeButtonBg` e `chromeAccent`. A barra lateral fica com fundo `chrome` liso até a onda 4.
+
+**PR 1B. Tipografia e medidas**
+
+- [ ] 1.7 Embarcar a Bricolage em `assets/fonts` com a licença e declarar em `pubspec.yaml`. Conferir se `google_fonts` ainda tem uso e remover a dependência se não tiver.
+- [ ] 1.8 Reescrever `CntTextStyles` com os 14 papéis de [tokens.md](tokens.md) 5, com `FontVariation` e os apelidos. Teto de 130% na escala de `hero` e `display`. Remover `app_typography.dart` e `CntTheme.monoNum` (T9).
+- [ ] 1.9 Criar `cnt_tokens.dart`: `CntSpace`, `CntRadius` reescalado, `CntStroke`, `CntSize`, `CntBreakpoint`, `CntLayer`, `CntOpacity`, `CntElevation` e `CntMotion` com `of(context)`.
+- [ ] 1.10 Reescrever `CntDensity` em tokens ([tokens.md](tokens.md) 6).
+- [ ] 1.11 Ajustar `_build` em `cnt_theme.dart` e `cnt_interactive_theme.dart`: anel de foco afastado, cores de hover e pressão, temas de menu, diálogo, folha, tooltip, aviso, caixa, opção e interruptor com os níveis de profundidade.
+- [ ] 1.12 Criar `CntFocusRing` e usá-lo em `CntPressable`. Os demais desenhos de foco migram na onda 3 (E1).
+
+**PR 1C. Publicação e travas**
+
+- [ ] 1.13 Criar `tool/design/publish_tokens.dart` e publicar `design-tokens.json` 4.0.0 ([tokens.md](tokens.md) 13). Trocar `design_tokens_identity_test.dart` por `design_tokens_publication_test.dart` (Q3).
+- [ ] 1.14 Criar `tool/design/literals_check.cjs` com o inventário inicial e ligar ao CI ao lado do verificador de arquitetura.
+- [ ] 1.15 Atualizar `AGENTS.md` (seções 1, 2 e 4.5), `.agents/rules/03`, `05` e `06`, `openspec/antigravity/VISUAL_BLUEPRINT.md` e `docs/arquitetura-e-design.md`. Retirar `golden_toolkit` e Syncfusion desses textos (Q1, Q2). Absorve a tarefa 0.2 de `ux-experiencia-clara`.
+- [ ] 1.16 Atualizar `test/core/theme/*` e os testes que comparam cor ou tamanho exato. Trocar os fundos de `web/index.html`, do manifesto e dos recursos nativos de abertura para `#0E0E12` e `#F5F5F8`.
+- [ ] 1.17 Medir o tamanho do pacote Web antes e depois e registrar em `evidencias/medidas.md`.
+
+## 2. Catálogo e teste de imagem
+
+**PR 2.**
+
+- [ ] 2.1 Acrescentar `alchemist` em `dev_dependencies`. Configurar fontes e temas em `test/flutter_test_config.dart`.
+- [ ] 2.2 Reorganizar o catálogo em Fundamentos, Componentes, Gráficos, Padrões e Telas ([padroes.md](padroes.md) 7). Remover a árvore atrás de `CATALOG_LEGACY`.
+- [ ] 2.3 Páginas de Fundamentos geradas a partir do tema: cores com contraste, rampas, dados com simulação de daltonismo, tipografia, espaço, raio, profundidade, movimento.
+- [ ] 2.4 Controles globais: tema, densidade, escala de texto, valores ocultos, movimento reduzido e largura.
+- [ ] 2.5 Histórias para os 14 componentes que não têm (E11) e imagem de referência de todos os componentes existentes, como linha de base antes da onda 3.
+- [ ] 2.6 Criar `tool/design/catalog_check.cjs` e ligar ao CI.
+- [ ] 2.7 Fila própria no CI (`tool/ci/test-shards.cjs`) e instruções em `tool/contracts/README.md`. Remover `test/widgetbook/phase2_capture.dart`.
+
+## 3. Componentes
+
+Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina o componente, a história, a imagem e os testes. Nenhuma tela é alterada: os componentes ficam prontos para a onda 8.
+
+**PR 3A. Ações e entrada**
+
+- [ ] 3.1 `CntButton`, `CntIconButton`, `CntSpinner` e `CntKbd`. `CntActionStyles` passa a ler os mesmos tokens, para os botões do Material ficarem iguais durante a adoção (F1).
+- [ ] 3.2 `CntActionLink`, `CntActionMenu` (item destrutivo, divisor, grupo, marcado), `CntActionBar` e `CntActionGroup`.
+- [ ] 3.3 `CntTextField`, `CntNumberField` e `CntSearchField` sobre `CntFieldWell` (F2). Testes: formatação ao sair, vírgula e ponto, setas, colar, 200%.
+- [ ] 3.4 `CntCombobox` com `OverlayPortal` (F11). Testes de teclado e dos três estados da lista.
+- [ ] 3.5 `CntSelectField`, `CntDropdown`, `CntDateField`, `CntDateRange` e o calendário.
+- [ ] 3.6 `CntSlider` e `CntSliderField` (F9). Conferir que o cálculo só roda em `onChangeEnd`.
+- [ ] 3.7 `CntCheckbox`, `CntRadio`, `CntSwitch` e `CntPreferenceSwitch`.
+- [ ] 3.8 `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar` e `CntFileDrop`.
+- [ ] 3.9 Criar `tool/design/material_check.cjs` com o inventário inicial.
+
+**PR 3B. Dados**
+
+- [ ] 3.10 `CntAmount`, `CntDelta` e `CntRollingNumber` em `cnt_numbers.dart`. Testes: máscara, leitor de tela, negativo, zero, ausente, valor muito grande, forma curta automática, 200%, e ausência de animação na primeira exibição.
+- [ ] 3.11 `CntMetric` (tom `hero`), `CntKpiCard`, `CntStatStrip` (F7) e `CntKeyValue` (F5). `CntMetricChange` delega a `CntDelta`.
+- [ ] 3.12 Tabela: `CntTableHeader`, `CntSortHeading`, `CntDataRow`, `CntRecord`, `CntPagedList` com `loading` e `error`, `CntPager` com reticências e variante compacta.
+- [ ] 3.13 `CntAssetLogo` e `CntAssetCell`.
+- [ ] 3.14 `CntBadge` com o mapa de estados, `CntCount`, e a retirada de `CntStatusText` (C4, F12).
+- [ ] 3.15 `CntProgress` (F3), `CntSplitBar` e `CntLegend`.
+- [ ] 3.16 `CntQuoteTile` (F6), `CntFreshness`, `CntMaskedValue` com largura estável, `CntUserAvatar` e `CntTermHelp` com popover.
+
+**PR 3C. Superfície, retorno e marca**
+
+- [ ] 3.17 `CntCardSurface` (tons `outline` e `danger`, `onTap`, `selected`), `CntSectionCard` (`collapsible`, rodapé), `CntLinkCard`.
+- [ ] 3.18 `CntDisclosure` e `CntDisclosureGroup` (F4). `CntDivider` (E7).
+- [ ] 3.19 `CntPageScaffold` com a grade de [padroes.md](padroes.md) 1 e as regiões de estado.
+- [ ] 3.20 Extrair `cnt_pin_story.dart` e `cnt_pin_marks.dart` de `cnt_pin_chart.dart`, sem mudar o desenho da ilustração (teste de imagem antes e depois). `CntPin`, `CntEndDot`, `CntPinArt` (quatro variantes, três tamanhos) e `CntIcon` com o vocabulário.
+- [ ] 3.21 `CntNotice` (faixa lateral, título, fechar, tamanho `sm`), `CntBanner` (F8) e o aviso flutuante novo.
+- [ ] 3.22 `CntEmptyState` (F10) e a remontagem de `CntEmptyPortfolioState`, `CntClosedPortfolioState` e `CntPagedEmptyState` sobre ele. `CntLoadFailure` em três tamanhos.
+- [ ] 3.23 Esqueletos: pulso único de 1600 ms, formas por tipo, regra dos 300 ms. `CntTopProgress`.
+- [ ] 3.24 `CntMoment`, com o registro de "já mostrado" e o teste de execução única.
+
+**PR 3D. Camadas e navegação**
+
+- [ ] 3.25 `showCntRightDrawer` com os três tamanhos nomeados, cabeçalho e rodapé presos, foco preso e devolvido, pergunta ao fechar com alteração (E8). Conferir `cnt_panel_interactions_test.dart`.
+- [ ] 3.26 `showCntDialog` e `CntActionDialog` (F13). `showCntSheet` para a folha inferior.
+- [ ] 3.27 `CntTooltip` e `CntPopover`.
+- [ ] 3.28 `CntUnderlineTabs` (indicador que desliza, contagem, desabilitada, rolagem) e `CntSegmentedTabs` (polegar que desliza). Conferir `underline_tabs_test.dart`.
+- [ ] 3.29 `CntStepHeading` e `CntBreadcrumbs`.
+- [ ] 3.30 Migrar todos os desenhos de foco restantes para `CntFocusRing` (E1). Corrigir o estado desabilitado de `CntPressable` (E2).
+
+## 4. Moldura
+
+**PR 4.** Especificação em [componentes.md](componentes.md) C e em [telas.md](telas.md) 16.
+
+- [ ] 4.1 Barra lateral: chrome, item ativo com barra de 2 px que desliza, rótulos de grupo, estado recolhido, cartão da conta. Lembrar o estado recolhido em `shared_preferences` (C3, E10).
+- [ ] 4.2 Cabeçalho: título em `pageTitle`, busca com `CntKbd`, ações em `CntIconButton`, Registrar em `CntButton`.
+- [ ] 4.3 Barra inferior com o traço de 2 px no item ativo. Folha "Mais" com `showCntSheet` e `CntLinkCard`.
+- [ ] 4.4 Barra de comandos. Remover o segundo caminho "Ir para seção".
+- [ ] 4.5 Entrada, boas-vindas, acesso restrito e carregador de abertura: tipografia de display e tokens. `CntPinChart` e a animação de abertura não mudam de desenho.
+- [ ] 4.6 Conferir `shell_chrome_identity_test.dart`, `shell_command_keyboard_test.dart`, `shell_semantics_test.dart`, `navigation_phase4_test.dart` e `mobile_foundation_test.dart`. Atualizar `openspec/specs/app-branding-and-splash`.
+
+## 5. Gráficos: redesenho
+
+Especificação em [graficos.md](graficos.md) 2 e 3.
+
+**PR 5A. Gramática**
+
+- [ ] 5.1 `CntChartTheme` e a ligação de `CntChartFrame` e `cnt_chart_plot.dart`: grade, eixo à direita, linha, área, barra, vão de empilhamento (G1, G2).
+- [ ] 5.2 Linha de leitura acima do desenho, com `CntAmount` e `CntDelta`.
+- [ ] 5.3 Rótulos no fim das séries, com afastamento e a troca com a legenda (G3).
+- [ ] 5.4 Cursor, etiqueta de data presa ao eixo, medição de intervalo e tooltip em camada (G4).
+- [ ] 5.5 Hachura e padrões de área. Traços por série.
+- [ ] 5.6 Estados: esqueleto por tipo, vazio, um ponto, lacuna, parcial, valores ocultos (G5).
+- [ ] 5.7 Regras de tamanho por largura e eixo dentro da área abaixo de 420 px.
+- [ ] 5.8 Entrada única por recorte e `lib/core/utils/cnt_downsample.dart` com teste. Medir quadros na Web com 24, 250 e 1000 pontos.
+- [ ] 5.9 Resumo em frase para o leitor de tela, gerado dos dados.
+
+**PR 5B. Cada gráfico**
+
+- [ ] 5.10 Patrimônio, com Topo, distância do topo e total investido. Testes: série plana, máximo no último ponto, menos de três pontos, lacunas, valores ocultos.
+- [ ] 5.11 Rentabilidade contra índices.
+- [ ] 5.12 Rosca, com centro, lista e marca de meta.
+- [ ] 5.13 Proventos por mês, por ano e comparativo.
+- [ ] 5.14 Indicadores comparados e a variante de série temporal.
+- [ ] 5.15 Projeção de independência, com faixa de cenários e ponto de chegada.
+- [ ] 5.16 Curva de juros, fluxo de investidores e Boletim Focus.
+- [ ] 5.17 `CntSparkline` e a troca de `CntMicroSparkline` e `PositionSparkline` (G6).
+- [ ] 5.18 Atualizar `chart_gallery.dart` com os nove conjuntos de dados de teste por gráfico e as imagens. Conferir `cnt_chart_integrity_test.dart`, `cnt_chart_interaction_test.dart` e `cnt_analytical_charts_language_test.dart`.
+
+## 6. Gráficos: novos
+
+Especificação em [graficos.md](graficos.md) 4. Cada um com tabela de dados, teclado, leitor de tela, máscara, esqueleto, história e imagem.
+
+**PR 6A**
+
+- [ ] 6.1 `CntAllocationBar`, com a variante `withTarget`.
+- [ ] 6.2 `CntDriftChart`.
+- [ ] 6.3 `CntMeter`, com a variante linear.
+- [ ] 6.4 `CntRangeBar`.
+- [ ] 6.5 `CntMonthStrip`.
+
+**PR 6B**
+
+- [ ] 6.6 `CntCorrelationMatrix`, com a frase de leitura e a variante em lista (G7, M6).
+- [ ] 6.7 `CntHeatGrid`.
+- [ ] 6.8 `CntWaterfall`.
+- [ ] 6.9 `CntTreemap` e `lib/core/utils/cnt_treemap_layout.dart`, com teste de proporção e de estabilidade.
+
+## 7. TradingView no tema
+
+**PR 7.** Especificação em [graficos.md](graficos.md) 6.
+
+- [ ] 7.1 Campo `theme` como objeto na mensagem `render`, com os valores atuais como padrão quando ausente (G8, M1).
+- [ ] 7.2 Ações `applyTheme` e `setIndicators`, sem recriar o gráfico (M4).
+- [ ] 7.3 Montar o objeto no Flutter a partir de `CntColors` e `CntChartTheme`, incluindo alto contraste, tamanho de fonte e movimento reduzido.
+- [ ] 7.4 Embutir a IBM Plex Mono na página por `@font-face` (M3).
+- [ ] 7.5 Tirar o contador da vela e o botão de restaurar escala da página (M5).
+- [ ] 7.6 Legenda de indicadores com as mesmas cores enviadas (M2). Teste de igualdade.
+- [ ] 7.7 Conferir `test/tradingview_web_lifecycle_test.dart` e os testes de contrato da ponte. Atualizar `openspec/specs/live-market-and-news-focus`.
+
+## 8. Adoção por tela
+
+Especificação em [telas.md](telas.md). Em cada PR: montar a composição descrita, trocar os padrões feitos à mão pelos componentes, apagar os widgets privados listados em "Sai", zerar o inventário dos três verificadores na área, desenhar os quatro estados e capturar antes e depois.
+
+- [ ] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
+- [ ] 8.2 **PR 8.2** Raio-X e Registro.
+- [ ] 8.3 **PR 8.3** Proventos e Extrato.
+- [ ] 8.4 **PR 8.4** Risco e metas.
+- [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
+- [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
+- [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
+- [ ] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar.
+- [ ] 8.9 Confirmar com o responsável e remover o código sem uso ([telas.md](telas.md), fim).
+
+## 10. Assinatura e lentes
+
+Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md](lentes.md). Técnica em [viabilidade-flutter.md](viabilidade-flutter.md).
+
+**PR 10A. Topo e alfinetes.**
+
+- [ ] 10.1 Avaliar `two_dimensional_scrollables`: licença, peso no pacote Web e 250 linhas com coluna presa a 60 quadros. Registrar em `evidencias/medidas.md`. Recusado, a bancada segue sem coluna presa (pergunta 9).
+- [ ] 10.2 Escrever em [componentes.md](componentes.md) e [graficos.md](graficos.md) a ficha de cada peça de [lentes.md](lentes.md) 5, na forma das demais, e pedir revisão antes do código.
+- [ ] 10.4 `lib/core/utils/cnt_high_water.dart` com os cinco testes de [assinatura.md](assinatura.md) 1.2 e o teste das fases.
+- [ ] 10.5 `CntSummitChart` (variantes padrão e `compact`) sobre `cnt_pin_marks.dart`. Substituir `CntWealthEvolutionChart` na Visão geral. Métrica "Distância do topo" nas três faixas. Imagens de referência: no topo, abaixo, um ponto, lacuna, valores ocultos.
+- [ ] 10.9 **Decisão do responsável:** regra da compra perto da máxima (pergunta 7). Sem aceite, 10.6 a 10.8 entram sem a cor rosa e sem a contagem.
+- [ ] 10.6 Ponte do TradingView: ações `setMarkers` e `setPriceLines`, com teste de contrato. Etiqueta do Flutter sobre o marcador, com o iframe sem eventos de ponteiro enquanto aberta.
+- [ ] 10.7 `purchase_reading.dart` em `features/assets/domain/services`, com testes: compra no terço de cima, no limite do terço, antes do histórico, sem velas, agrupamento acima de 24.
+- [ ] 10.8 Alfinetes no `CntSummitChart` da posição e nas velas. Leitura de compras em `CntStatStrip`.
+
+**PR 10B. Numerais, frase e origem.**
+
+- [ ] 10.10 As dez regras de [assinatura.md](assinatura.md) 2 em `CntAmount`, `CntDelta` e `cnt_format.dart`. Regra em `literals_check.cjs` contra "▲", "▼" e hífen como sinal de menos em texto de interface.
+- [ ] 10.11 `lib/core/utils/cnt_readouts.dart`: uma função por gráfico de [lentes.md](lentes.md) 6, com as três formas e teste por frase. Ligar a frase e o resumo de leitor de tela em todos os gráficos.
+- [ ] 10.12 `CntProvenance` e `CntMetric.withProvenance`, lendo `Indicator.status`, `source`, `period` e `published`. Teste: atual, defasado, estimado, indisponível com motivo.
+- [ ] 10.13 Matéria: `RoundedSuperellipseBorder` em cartão, camada e controle; realce de topo por pintor nas camadas flutuantes do tema escuro. Imagens de referência refeitas.
+- [ ] 10.14 Preferência "Tom descontraído" em Conta e os textos de [assinatura.md](assinatura.md) 7.
+
+**PR 10C. Lentes.**
+
+- [ ] 10.3 **Decisão do responsável:** lente padrão (pergunta 8).
+- [ ] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
+- [ ] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
+- [ ] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
+- [ ] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
+- [ ] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
+
+**PR 10D. Bancada.**
+
+- [ ] 10.20 `CntDataGrid` e o terceiro nível de densidade. Colunas por lente, seletor de colunas e gravação por lente.
+- [ ] 10.21 Teclado ([lentes.md](lentes.md) 4.2) com `Shortcuts` e `Actions`. Teste: nenhuma tecla de uma letra age com campo em foco.
+- [ ] 10.22 Painel lateral do Raio-X a partir de 1440 px.
+- [ ] 10.23 Medir quadros com 250 posições na Web e registrar.
+
+## 9. Movimento, acabamento e aceite
+
+**PR 9.**
+
+- [ ] 9.1 `CntRollingNumber` no patrimônio, na cotação e nos cartões de índice. Conferir que só o número reconstrói.
+- [ ] 9.2 Os quatro momentos de destaque, com `CntPinArt` `novoTopo` e a onda do ponto de chegada, cada um com teste de execução única.
+- [ ] 9.3 Vibração padronizada ([padroes.md](padroes.md) 5.3).
+- [ ] 9.4 Remover os apelidos de `CntTextStyles`, `CntAssetMonogram`, `CntMetricChange`, `CntMicroSparkline` e `CntCancelButton`. Zerar os inventários dos verificadores.
+- [ ] 9.5 Roteiro de acessibilidade por tela ([padroes.md](padroes.md) 6).
+- [ ] 9.6 Medir quadros na Web e em um Android intermediário nas cinco telas principais, e o tamanho do pacote. Registrar antes e depois.
+- [ ] 9.7 Revisar em aparelho Android e iOS: áreas seguras, folhas, teclado aberto e gestos.
+- [ ] 9.8 Nota de versão sobre as cores de classe, na primeira abertura.
+- [ ] 9.9 Teste de reconhecimento com cinco pessoas ([padroes.md](padroes.md) 11).
+- [ ] 9.10 Mover [tokens.md](tokens.md), [componentes.md](componentes.md), [graficos.md](graficos.md) e [padroes.md](padroes.md) para `docs/design-system/`. Atualizar `openspec/flutter-overrides.md`, `openspec/flutter-baseline.md` e `openspec/antigravity/reference/`. Arquivar a mudança.
+
+## Desvios
+
+Nenhum até agora.
