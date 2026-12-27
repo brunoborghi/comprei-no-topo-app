@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:clock/clock.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/live_refresh_status.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:equatable/equatable.dart';
 import 'package:intl/intl.dart';
@@ -407,8 +409,8 @@ final class CntLiveMarketHelpers {
   }
 }
 
-/// Isolated 1s countdown badge for LiveMarketView ("Ao vivo (15s)" / "Pausado · Retomar").
-/// Updates only the counter on local ticks while the chart is visible.
+/// Schedules the chart refresh and states what is known about the price.
+/// The label changes with the condition, not on every tick.
 class CntIsolatedLiveCountdown extends StatefulWidget {
   const CntIsolatedLiveCountdown({
     super.key,
@@ -416,8 +418,16 @@ class CntIsolatedLiveCountdown extends StatefulWidget {
     required this.isPaused,
     required this.onTogglePause,
     required this.onRefreshTick,
+    this.condition = LiveRefreshCondition.unconfirmed,
+    this.reference,
+    this.onRetry,
   });
 
+  final LiveRefreshCondition condition;
+
+  /// Last valid response when stale, last trade when closed.
+  final DateTime? reference;
+  final VoidCallback? onRetry;
   final int intervalSeconds; // 15 or 30
   final bool isPaused;
   final VoidCallback onTogglePause;
@@ -430,8 +440,6 @@ class CntIsolatedLiveCountdown extends StatefulWidget {
 
 class _CntIsolatedLiveCountdownState
     extends VisibleRefreshState<CntIsolatedLiveCountdown> {
-  late final _remaining = ValueNotifier<int>(widget.intervalSeconds);
-
   @override
   Duration get refreshInterval => Duration(seconds: widget.intervalSeconds);
 
@@ -439,15 +447,27 @@ class _CntIsolatedLiveCountdownState
   bool get refreshPaused => widget.isPaused;
 
   @override
-  ValueNotifier<int> get countdown => _remaining;
-
-  @override
   void requestRefresh() => widget.onRefreshTick();
 
-  @override
-  void dispose() {
-    _remaining.dispose();
-    super.dispose();
+  String _day(DateTime d) =>
+      '${'${d.day}'.padLeft(2, '0')}/${'${d.month}'.padLeft(2, '0')}';
+
+  String get _label {
+    final at = widget.reference?.toLocal();
+    switch (widget.condition) {
+      case LiveRefreshCondition.stale:
+        if (at == null) return 'Sem atualização · Tentar';
+        final now = clock.now().toLocal();
+        final time = '${at.hour}h${'${at.minute}'.padLeft(2, '0')}';
+        final sameDay = _day(at) == _day(now) && at.year == now.year;
+        return 'Sem atualização desde ${sameDay ? '' : '${_day(at)} às '}$time · Tentar';
+      case LiveRefreshCondition.closed:
+        return at == null ? 'Fechado' : 'Fechado · último preço de ${_day(at)}';
+      case LiveRefreshCondition.loading:
+        return 'Carregando preço';
+      default:
+        return 'Atualiza a cada ${widget.intervalSeconds} s';
+    }
   }
 
   @override
@@ -455,42 +475,62 @@ class _CntIsolatedLiveCountdownState
     final c = context.cnt;
     final t = context.cntText;
 
-    return CntPressable(
-      borderRadius: BorderRadius.circular(8),
-      haptic: CntHapticLevel.selection,
-      onTap: widget.onTogglePause,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: widget.isPaused ? c.elevated : c.positiveSoft,
-          borderRadius: BorderRadius.circular(8),
-          border: c.highContrast ? Border.all(color: c.borderStrong) : null,
-        ),
-        child: ValueListenableBuilder<int>(
-          valueListenable: _remaining,
-          builder: (_, sec, _) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  widget.isPaused ? LucideIcons.play : LucideIcons.radio,
-                  size: 13,
-                  color: widget.isPaused ? c.textSecondary : c.positive,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    widget.isPaused ? 'Pausado · Retomar' : 'Ao vivo (${sec}s)',
-                    style: t.micro.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: widget.isPaused ? c.textSecondary : c.positive,
-                    ),
+    if (!widget.isPaused && widget.condition == LiveRefreshCondition.absent) {
+      return const SizedBox.shrink();
+    }
+    final stale =
+        !widget.isPaused && widget.condition == LiveRefreshCondition.stale;
+    final current =
+        !widget.isPaused && widget.condition == LiveRefreshCondition.current;
+    final color = stale
+        ? c.warning
+        : current
+        ? c.positive
+        : c.textSecondary;
+    return Tooltip(
+      message: widget.isPaused
+          ? 'Retomar a atualização automática'
+          : stale
+          ? 'Tentar novamente'
+          : 'Pausar a atualização automática',
+      child: CntPressable(
+        borderRadius: BorderRadius.circular(8),
+        haptic: CntHapticLevel.selection,
+        onTap: stale && widget.onRetry != null
+            ? widget.onRetry
+            : widget.onTogglePause,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: current ? c.positiveSoft : c.elevated,
+            borderRadius: BorderRadius.circular(8),
+            border: c.highContrast ? Border.all(color: c.borderStrong) : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                widget.isPaused
+                    ? LucideIcons.play
+                    : stale
+                    ? LucideIcons.refreshCw
+                    : LucideIcons.pause,
+                size: 13,
+                color: color,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  widget.isPaused ? 'Pausado · Retomar' : _label,
+                  style: t.micro.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: color,
                   ),
                 ),
-              ],
-            );
-          },
+              ),
+            ],
+          ),
         ),
       ),
     );

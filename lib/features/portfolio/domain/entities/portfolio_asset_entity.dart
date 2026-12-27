@@ -108,12 +108,10 @@ final class PortfolioAssetEntity extends Equatable {
   /// Simple Variation over remaining cost basis (from BFF or computed fallback).
   double get effectiveVariationPct => variationPct ?? profitPct;
 
-  /// Cumulative Profitability (TWR / Total Return from BFF, fallback to Variation).
-  bool get missingObservedReturn =>
-      profitabilityMethod == 'modified_dietz_monthly' &&
-      profitabilityPct == null;
-  double get effectiveProfitabilityPct =>
-      profitabilityPct ?? effectiveVariationPct;
+  /// Cumulative return from the BFF. The cost variation is another measure and
+  /// must never stand in for a missing return, whatever the method.
+  double? get observedReturn =>
+      profitabilityPct?.isFinite == true ? profitabilityPct : null;
 
   /// Effective BFF display profile (with deterministic fallback for cached docs).
   AssetDisplayProfileEntity get effectiveDisplayProfile =>

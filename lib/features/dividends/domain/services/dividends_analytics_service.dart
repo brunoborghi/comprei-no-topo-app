@@ -74,6 +74,9 @@ final class IncomeMonth extends Equatable {
   List<Object?> get props => [received, expected];
 }
 
+/// Why two years cannot be compared.
+enum AnnualComparisonGap { recordsStartLater, partialIncome, noPreviousIncome }
+
 typedef AnnualClassIncome = ({double acoes, double fiis, double stocks});
 typedef IncomeShare = ({AssetClass key, double value, double percentage});
 
@@ -95,6 +98,9 @@ final class DividendsSummaryEntity extends Equatable {
     this.announcedByMonth = const [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     this.announcedYearBrl = 0,
     this.compareYear,
+    this.comparisonGap,
+    this.recordsFrom,
+    this.comparedThrough,
     this.availableYears = const [],
   });
 
@@ -131,7 +137,9 @@ final class DividendsSummaryEntity extends Equatable {
   final int referenceYear;
   final double total12mBrl;
   final double monthlyAverageBrl;
-  final double yoyGrowthPct;
+
+  /// Same calendar interval in both years. Null whenever [comparisonGap] is set.
+  final double? yoyGrowthPct;
   final double averageDyPct;
   final double averageYocPct;
   final double projectedAnnualBrl;
@@ -161,6 +169,13 @@ final class DividendsSummaryEntity extends Equatable {
   final List<double> announcedByMonth;
   final double announcedYearBrl;
   final int? compareYear;
+  final AnnualComparisonGap? comparisonGap;
+
+  /// Earliest known record of the portfolio.
+  final DateTime? recordsFrom;
+
+  /// Last day compared in [compareYear]. Null when both years are closed.
+  final DateTime? comparedThrough;
   final List<int> availableYears;
 
   @override
@@ -181,6 +196,9 @@ final class DividendsSummaryEntity extends Equatable {
     announcedByMonth,
     announcedYearBrl,
     compareYear,
+    comparisonGap,
+    recordsFrom,
+    comparedThrough,
     availableYears,
   ];
 }
@@ -272,6 +290,8 @@ final class DividendsAnalyticsService {
     DateTime? now,
     int? year,
     int? compareYear,
+    DateTime? recordsFrom,
+    bool partialIncome = false,
   }) {
     final refNow = (now ?? DateTime.now().toUtc());
     final currentYear = year ?? refNow.year;
@@ -293,7 +313,14 @@ final class DividendsAnalyticsService {
 
     var total12m = 0.0;
     var currentYearTotal = 0.0;
-    var previousYearTotal = 0.0;
+    var comparedCurrent = 0.0;
+    var comparedPrevious = 0.0;
+    // An open year is compared up to today, on the same calendar day.
+    final openYear = currentYear == refNow.year || previousYear == refNow.year;
+    bool compared(DateTime day) =>
+        !openYear ||
+        day.month < refNow.month ||
+        (day.month == refNow.month && day.day <= refNow.day);
 
     final currentYearByMonth = List<double>.filled(12, 0.0);
     final previousYearByMonth = List<double>.filled(12, 0.0);
@@ -349,6 +376,7 @@ final class DividendsAnalyticsService {
 
       if (parsed.year == currentYear) {
         currentYearTotal += value;
+        if (compared(parsed)) comparedCurrent += value;
         currentYearByMonth[parsed.month - 1] += value;
 
         final ticker = (tx.ticker ?? 'OUTROS').toUpperCase();
@@ -362,7 +390,7 @@ final class DividendsAnalyticsService {
         );
         row[parsed.month - 1] += value;
       } else if (parsed.year == previousYear) {
-        previousYearTotal += value;
+        if (compared(parsed)) comparedPrevious += value;
         previousYearByMonth[parsed.month - 1] += value;
       }
     }
@@ -373,9 +401,33 @@ final class DividendsAnalyticsService {
     );
 
     final monthlyAvg = total12m / 12.0;
-    final yoyGrowth = previousYearTotal > 0
-        ? ((currentYearTotal - previousYearTotal) / previousYearTotal) * 100.0
-        : (currentYearTotal > 0 ? 100.0 : 0.0);
+    var firstRecord = recordsFrom;
+    for (final tx in transactions) {
+      final day = tx.parsedDate;
+      if (day != null && (firstRecord == null || day.isBefore(firstRecord))) {
+        firstRecord = day;
+      }
+    }
+    final firstYear = currentYear < previousYear ? currentYear : previousYear;
+    final comparisonGap =
+        firstRecord == null || firstRecord.isAfter(DateTime(firstYear))
+        ? AnnualComparisonGap.recordsStartLater
+        : partialIncome
+        ? AnnualComparisonGap.partialIncome
+        : comparedPrevious <= 0
+        ? AnnualComparisonGap.noPreviousIncome
+        : null;
+    final yoyGrowth = comparisonGap == null
+        ? ((comparedCurrent - comparedPrevious) / comparedPrevious) * 100.0
+        : null;
+    final lastDay = DateTime(previousYear, refNow.month + 1, 0).day;
+    final comparedThrough = openYear
+        ? DateTime(
+            previousYear,
+            refNow.month,
+            refNow.day > lastDay ? lastDay : refNow.day,
+          )
+        : null;
 
     final totalBalance = assets.fold<double>(0.0, (s, a) => s + a.balanceBrl);
     final totalInvested = assets.fold<double>(0.0, (s, a) => s + a.investedBrl);
@@ -484,6 +536,9 @@ final class DividendsAnalyticsService {
       announcedByMonth: List.unmodifiable(announcedByMonth),
       announcedYearBrl: announcedYearTotal,
       compareYear: previousYear,
+      comparisonGap: comparisonGap,
+      recordsFrom: firstRecord,
+      comparedThrough: comparedThrough,
       availableYears: List.unmodifiable(availableYears),
     );
   }

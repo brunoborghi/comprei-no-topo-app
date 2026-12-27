@@ -267,6 +267,8 @@ void main() {
       bloc.add(const PortfolioLiveQuotesRequested());
       await tick();
       expect(bloc.state.readFailed, isTrue);
+      // The surface reports a failed read. A message would repeat it.
+      expect(bloc.state.errorMessage, isNull);
       expect(writes, hasLength(1));
     },
   );

@@ -16,6 +16,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/services/live_refresh_status.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';

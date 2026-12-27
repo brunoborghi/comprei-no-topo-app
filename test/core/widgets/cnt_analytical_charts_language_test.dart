@@ -118,7 +118,7 @@ void main() {
                 monthLabel: 'Jan/26',
                 received: 120,
                 announced: 30,
-                estimated: 0,
+                estimated: 10,
               ),
             ],
             isMasked: false,

@@ -584,6 +584,15 @@ void main() {
     expect(market.state.status, LiveMarketStatus.failure);
     expect(find.textContaining('Última vela'), findsNothing);
     expect(find.text('Tentar novamente'), findsOneWidget);
+    expect(market.state.refreshFailed, isTrue);
+    expect(find.textContaining('Atualiza a cada'), findsNothing);
+    expect(find.textContaining('Sem atualização'), findsNothing);
+    expect(find.textContaining('TradingView v5'), findsNothing);
+    // A retry in progress must not look like a recovered connection.
+    market.add(const LiveMarketSymbolRequested(symbol: 'FALHA3'));
+    await tester.pump();
+    expect(market.state.refreshFailed, isTrue);
+    await tester.pump(const Duration(milliseconds: 100));
   });
 
   testWidgets('candlestick mobile aparece sem rolagem longa', (tester) async {
@@ -606,7 +615,7 @@ void main() {
     expect(indicators.top, greaterThan(style.bottom));
     final search = tester.getRect(find.byType(TextField));
     expect(search.top, greaterThan(chart.top));
-    final refresh = find.textContaining('Ao vivo (');
+    final refresh = find.text('Atualiza a cada 15 s');
     await tester.ensureVisible(refresh);
     await tester.pump();
     await tester.tap(refresh);

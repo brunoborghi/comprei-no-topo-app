@@ -87,7 +87,9 @@ class MarketSnapshotHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '$count de $all posições${d.partial ? ' · Parcial' : ''}',
+            d.unpriced > 0
+                ? '${d.unpriced} de $count sem preço, fora do saldo'
+                : '$count de $all posições${d.partial ? ' · Parcial' : ''}',
             style: CntMetric.captionStyle(context),
           ),
         ],
@@ -587,11 +589,21 @@ class MarketColumns extends StatelessWidget {
               const SizedBox(width: 9),
             ],
             Flexible(
-              child: metric(
-                a.referenceBrl == null
-                    ? '—'
-                    : '${a.lacksValuation ? "Custo " : ""}${_money(a.referenceBrl)}',
-              ),
+              child: !masked && a.lacksValuation
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        metric('Sem preço'),
+                        if (a.referenceBrl != null)
+                          Text(
+                            'Custo ${_money(a.referenceBrl)}',
+                            style: t.label,
+                            textAlign: TextAlign.end,
+                          ),
+                      ],
+                    )
+                  : metric(_money(a.referenceBrl)),
             ),
           ],
         ),

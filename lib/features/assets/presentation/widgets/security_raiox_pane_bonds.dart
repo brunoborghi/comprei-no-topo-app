@@ -83,14 +83,16 @@ extension _Bonds on _OwnedPositionStrip {
           ),
           const SizedBox(height: 4),
           Text(
-            (asset.missingObservedReturn
-                ? '—'
-                : AppFormatters.percent(asset.effectiveProfitabilityPct)),
+            asset.observedReturn == null
+                ? 'Indisponível'
+                : AppFormatters.percent(asset.observedReturn!),
             key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: asset.effectiveProfitabilityPct >= 0
+              color: asset.observedReturn == null
+                  ? c.textSecondary
+                  : asset.observedReturn! >= 0
                   ? c.positive
                   : c.negative,
             ),
@@ -231,14 +233,16 @@ extension _Bonds on _OwnedPositionStrip {
           ),
           const SizedBox(height: 4),
           Text(
-            (asset.missingObservedReturn
-                ? '—'
-                : AppFormatters.percent(asset.effectiveProfitabilityPct)),
+            asset.observedReturn == null
+                ? 'Indisponível'
+                : AppFormatters.percent(asset.observedReturn!),
             key: const Key('raiox_twr_profitability'),
             style: CntTheme.monoNum(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: asset.effectiveProfitabilityPct >= 0
+              color: asset.observedReturn == null
+                  ? c.textSecondary
+                  : asset.observedReturn! >= 0
                   ? c.positive
                   : c.negative,
             ),

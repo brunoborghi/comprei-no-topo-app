@@ -10,7 +10,9 @@ class _DividendMetrics extends StatelessWidget {
     required this.goal,
     required this.width,
     required this.masked,
+    this.eventsFailed = false,
   });
+  final bool eventsFailed;
   final int year, compareYear;
   final DividendsSummaryEntity? summary;
   final MonthlyDividendBarPoint? bestMonth;
@@ -24,9 +26,27 @@ class _DividendMetrics extends StatelessWidget {
     final bestMonth = this.bestMonth;
     final c = context.cnt;
     final isMobile = width < 680;
-    final hasBase =
-        summary != null &&
-        summary.monthlyComparison.any((m) => m.previousYearBrl > 0);
+    final gap = eventsFailed
+        ? AnnualComparisonGap.partialIncome
+        : summary?.comparisonGap;
+    final growth = gap == null ? summary?.yoyGrowthPct : null;
+    final through = summary?.comparedThrough;
+    final since = summary?.recordsFrom;
+    final comparison = masked
+        ? 'Comparação com $compareYear'
+        : switch (gap) {
+            AnnualComparisonGap.recordsStartLater =>
+              since == null
+                  ? 'Sem registros anteriores'
+                  : 'Registros desde ${CntFormat.month(since)}',
+            AnnualComparisonGap.partialIncome =>
+              'Dados de proventos incompletos',
+            AnnualComparisonGap.noPreviousIncome =>
+              'Sem proventos no período de $compareYear',
+            null when through != null =>
+              'Mesmo período de $compareYear, até ${CntFormat.dateBr(through).substring(0, 5)}',
+            null => 'Comparação com $compareYear',
+          };
     final note = CntMetric.captionStyle(context)
         .copyWith(fontWeight: FontWeight.w600);
     final cards = [
@@ -43,19 +63,19 @@ class _DividendMetrics extends StatelessWidget {
         topRight: summary == null
             ? null
             : CntMetricChange(
-                change: masked || !hasBase ? null : summary.yoyGrowthPct,
+                change: masked ? null : growth,
                 child: CntMaskedValue(
-                  !hasBase
-                      ? 'Sem base'
+                  growth == null
+                      ? 'Sem comparação'
                       : isMobile || compareYear != year - 1
-                      ? AppFormatters.percent(summary.yoyGrowthPct, decimals: 1)
-                      : '${AppFormatters.percent(summary.yoyGrowthPct)} YoY',
+                      ? AppFormatters.percent(growth, decimals: 1)
+                      : '${AppFormatters.percent(growth)} YoY',
                   placeholder: '••• YoY',
                   maxLines: null,
                   overflow: TextOverflow.visible,
                 ),
               ),
-        bottomWidget: Text('Comparação com $compareYear'),
+        bottomWidget: Text(comparison),
       ),
       DividendKpiCard(
         icon: LucideIcons.calendarClock,
@@ -67,20 +87,7 @@ class _DividendMetrics extends StatelessWidget {
                 placeholder: 'R\$ •••',
                 overflow: TextOverflow.visible,
               ),
-        topRight: Wrap(
-          spacing: 10,
-          runSpacing: 3,
-          children: [
-            Text('Anunciado', style: note.copyWith(color: c.info)),
-            Wrap(
-              spacing: 4,
-              children: [
-                const Text('Estimado'),
-                Text('N/D', style: note),
-              ],
-            ),
-          ],
-        ),
+        topRight: Text('Anunciado', style: note.copyWith(color: c.info)),
         bottomWidget: const Text('Fora do total recebido'),
       ),
       DividendKpiCard(

@@ -911,13 +911,22 @@ class AssetPositionRow extends StatelessWidget {
       spacing: 2,
       children: [
         CntMaskedValue(
-          reference == null
+          asset.lacksValuation
+              ? 'Sem preço'
+              : reference == null
               ? '—'
-              : '${asset.lacksValuation ? "Custo " : ""}${AppFormatters.brl(reference)}',
+              : AppFormatters.brl(reference),
           maxLines: null,
           overflow: TextOverflow.clip,
           style: t.tableValue,
         ),
+        if (asset.lacksValuation && reference != null)
+          CntMaskedValue(
+            'Custo ${AppFormatters.brl(reference)}',
+            placeholder: 'Custo •••',
+            maxLines: null,
+            style: t.label,
+          ),
         if (variation != null)
           CntMaskedValue(
             'Var. ${AppFormatters.percent(variation)}',

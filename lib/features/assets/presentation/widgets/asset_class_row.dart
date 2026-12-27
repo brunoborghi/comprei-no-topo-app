@@ -109,7 +109,15 @@ class AssetClassRow extends StatelessWidget {
           c.textPrimary,
           c.isDarkPalette ? .16 : .25,
         )!;
-        final partial = data.assets.any((a) => a.hasPricingGap);
+        final gaps = data.assets.where((a) => a.hasPricingGap).length;
+        final unpriced = data.unpricedCount;
+        final partial = !data.hasValue
+            ? null
+            : unpriced > 0
+            ? '$unpriced de ${data.assetCount} sem preço'
+            : gaps > 0
+            ? '$gaps de ${data.assetCount} sem custo'
+            : null;
         final dy = !masked && data.weightedDy12mPct > 0
             ? 'DY ${CntFormat.percent(data.weightedDy12mPct, decimals: 1)}'
             : null;
@@ -168,18 +176,15 @@ class AssetClassRow extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (partial || dy != null)
-                    Text(
-                      [if (partial) 'Parcial', ?dy].join(' · '),
-                      style: t.micro,
-                    ),
+                  if (partial != null || dy != null)
+                    Text([?partial, ?dy].join(' · '), style: t.micro),
                 ],
               ),
             ),
           ],
         );
         final balance = CntMaskedValue(
-          AppFormatters.brl(data.totalBalanceBrl),
+          data.hasValue ? AppFormatters.brl(data.totalBalanceBrl) : 'Sem preço',
           maxLines: null,
           overflow: TextOverflow.clip,
           style: t.tableValue.copyWith(color: c.textPrimary),
@@ -206,7 +211,7 @@ class AssetClassRow extends StatelessWidget {
         final weight = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!masked) ...[
+            if (!masked && data.hasValue) ...[
               Flexible(
                 child: SizedBox(
                   width: wide
@@ -234,6 +239,8 @@ class AssetClassRow extends StatelessWidget {
               child: Text(
                 masked
                     ? '•••%'
+                    : !data.hasValue
+                    ? '—'
                     : CntFormat.percent(data.portfolioWeightPct, decimals: 1),
                 textAlign: TextAlign.end,
                 style: t.labelSemiBold.copyWith(fontFeatures: CntTheme.tabular),

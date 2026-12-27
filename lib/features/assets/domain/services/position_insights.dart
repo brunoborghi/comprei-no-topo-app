@@ -35,10 +35,6 @@ extension AssetMarket on PortfolioAssetEntity {
   double? get comparableGain => hasPricingGap ? null : profitBrl;
   double? get observedVariation =>
       hasPricingGap && variationPct == null ? null : effectiveVariationPct;
-  double? get observedReturn =>
-      missingObservedReturn || (hasPricingGap && profitabilityPct == null)
-      ? null
-      : effectiveProfitabilityPct;
   double? get displayCost =>
       pricing != null && pricing!['costBrl'] == null ? null : investedBrl;
 }
@@ -53,6 +49,7 @@ class PositionInsights {
     for (final a in selection) {
       selectedClasses.add(a.assetClass);
       visibleBalance += a.balanceBrl;
+      if (a.lacksValuation) unpriced++;
       if (a.hasPricingGap) {
         partial = true;
       } else {
@@ -107,7 +104,7 @@ class PositionInsights {
   final Map<String, LiveQuoteEntity> quotes;
   final Map<AssetClass, double> classGoals;
   double visibleBalance = 0, cost = 0, result = 0;
-  int comparable = 0, rising = 0, falling = 0, unchanged = 0;
+  int unpriced = 0, comparable = 0, rising = 0, falling = 0, unchanged = 0;
   int get observed => rising + falling + unchanged;
   Asset? leader, laggard;
   bool partial = false, incompleteWeights = false;

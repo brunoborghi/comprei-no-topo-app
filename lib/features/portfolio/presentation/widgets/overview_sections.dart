@@ -104,6 +104,51 @@ class OverviewReviewLink extends StatelessWidget {
   }
 }
 
+/// Names what the partial total leaves out and where to check it.
+class _PartialBalance extends StatelessWidget {
+  const _PartialBalance({
+    required this.unpriced,
+    required this.uncosted,
+    required this.total,
+  });
+  final int unpriced, uncosted, total;
+
+  @override
+  Widget build(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          unpriced > 0
+              ? '$unpriced de $total ativos sem preço, fora deste valor'
+              : uncosted > 0
+              ? '$uncosted de $total ativos sem custo, fora do resultado'
+              : '$total ativos · avaliação parcial',
+        ),
+        if (router != null && (unpriced > 0 || uncosted > 0))
+          CntPressable(
+            onTap: () => router.go(AppDestination.pendencias.path),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              child: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  'Ver quais',
+                  style: context.cntText.labelSemiBold.copyWith(
+                    color: context.cnt.primary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// The balance leads the summary. Cost, expected income and time-weighted
 /// returns retain their distinct references at every screen size.
 class ExecutiveKpiStrip extends StatelessWidget {
@@ -120,6 +165,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
     this.qualityLabel,
     this.incomeComplete = false,
     this.partial = false,
+    this.unpricedCount = 0,
     this.estimated = false,
   });
 
@@ -133,6 +179,9 @@ class ExecutiveKpiStrip extends StatelessWidget {
   final double? totalProfitabilityPct;
   final bool incomeComplete;
   final bool partial;
+
+  /// Positions without a price. They are left out of the balance.
+  final int unpricedCount;
   final bool estimated;
 
   @override
@@ -185,7 +234,11 @@ class ExecutiveKpiStrip extends StatelessWidget {
         caption: summary == null
             ? null
             : partial
-            ? Text('$assetCount ativos · avaliação parcial')
+            ? _PartialBalance(
+                unpriced: unpricedCount,
+                uncosted: assetCount - count - unpricedCount,
+                total: assetCount,
+              )
             : Wrap(
                 spacing: 8,
                 runSpacing: 2,

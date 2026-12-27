@@ -159,6 +159,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final report = state.snapshot.returnReport;
                 final legacy = report?.legacy ?? true;
                 final horizontalPadding = isTablet ? 24.0 : 16.0;
+                final unpriced = state.snapshot.assets
+                    .where((asset) => asset.lacksValuation)
+                    .length;
                 final balances = OverviewHistory.balances(
                   state.snapshot.consolidatedHistory,
                   report,
@@ -174,6 +177,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           balance: summary.totalBalanceBrl,
                           invested: summary.totalInvestedBrl,
                         ),
+                  omitCurrent: unpriced > 0,
                 );
                 final window = primarySeries?.select(_horizon.points);
                 final besideChart =
@@ -254,6 +258,11 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                               : 'Patrimônio e capital aplicado em R\$ · ${balances.length} meses${window?.daily == true ? " · Estimado" : ""}',
                           style: context.cntText.label,
                         ),
+                        if (unpriced > 0)
+                          Text(
+                            'O mês atual entra no gráfico quando todos os ativos tiverem preço.',
+                            style: context.cntText.label,
+                          ),
                       ],
                     ],
                   ),
@@ -297,6 +306,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         partial: state.snapshot.assets.any(
                           (asset) => asset.hasPricingGap,
                         ),
+                        unpricedCount: unpriced,
                         incomeComplete:
                             state
                                 .snapshot

@@ -113,6 +113,7 @@ void main() {
         assets: const [],
         transactions: txs,
         now: now,
+        recordsFrom: DateTime(2024, 5),
       );
 
       expect(summary.total12mBrl, closeTo(450.0, 0.01));

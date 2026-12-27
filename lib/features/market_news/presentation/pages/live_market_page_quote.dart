@@ -205,7 +205,7 @@ extension _Quote on _LiveMarketViewState {
                   style: t.kpiValueSm.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '${series?.exchange ?? 'TradingView v5'} · ${state.timeframe.label}$stamp',
+                  '${[if (series != null && series.exchange.trim().isNotEmpty) series.exchange, state.timeframe.label].join(' · ')}$stamp',
                   style: t.label,
                 ),
               ],

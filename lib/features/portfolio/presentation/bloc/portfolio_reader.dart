@@ -130,7 +130,8 @@ final class PortfolioReader {
         status: PortfolioLoadStatus.failure,
         readFailed: true,
         readInProgress: false,
-        errorMessage: 'Não foi possível carregar os dados da carteira.',
+        // Each surface shows its own failure and retry. A message here would
+        // also open a snack bar over the same screen.
       ),
     );
   }
