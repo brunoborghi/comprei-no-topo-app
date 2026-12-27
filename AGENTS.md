@@ -110,7 +110,7 @@ features/<feature>/
    - Cumprir rigorosamente as 6 Leis de Performance em `.agents/rules/07-performance-and-functional-parity.md` (zero `GoogleFonts.*()` em `build()`, `BlocSelector` / `ValueNotifier` isolando timers e hover, sliders locais com `onChangeEnd`, `pointer-events: none` no iframe Web quando houver overlay aberto, `ListView.builder` e lazy tabs).
    - `< 768px` (Mobile): `CntMobileBottomBar` `64px` (5 abas flat: `Início`, `Ativos`, `Mercado`, `Explorar`, `Mais` -> BottomSheet `24px`) + header `56px`.
    - `768px – 1199px` (Tablet): `CntDesktopSidebar` recolhida (`76px`) + header `64px` + grid 2 colunas.
-   - `>= 1200px` (Desktop/Web): `CntDesktopSidebar` fixa (`252px`, recolhível para `76px`) + header `64px` + conteúdo fluido full-width alinhado à esquerda + drawer lateral direito `460px` (`ControlSheet`).
+   - `>= 1200px` (Desktop/Web): `CntDesktopSidebar` fixa (`252px`, recolhível para `76px`) + header `64px` + conteúdo fluido full-width alinhado à esquerda + painel lateral direito com metade da janela, de `560px` a `960px` (`showCntRightDrawer`).
 7. **Segurança & Qualidade:**
    - Zero `dynamic` não justificado em `domain/` e `presentation/bloc/`.
    - Zero lógica de negócio ou cálculo financeiro dentro de `Widget.build()`.
@@ -136,7 +136,7 @@ Referências prontas em `openspec/antigravity/`:
 - `assets/branding/favicon.svg` — Favicon oficial do Comprei no Topo (copiar para `web/favicon.svg`).
 - `reference/cnt_design_system.dart` — Histórico, com valores antigos; a fonte é `lib/core/theme` e `lib/core/widgets`. `CntColors`, `CntTextStyles`, `CntTheme` cacheado, `CntHaptics`, `CntPressable` isolado, `CntAssetLogo`, `CntFieldWell`, `CntBrandMark`, `CntSectionCard`, `CntSegmentedTabs` e `showCntRightDrawer`.
 - `reference/cnt_tradingview_chart.dart` — Bridge multiplataforma do TradingView v5 local (`webview_flutter` + Web `srcdoc`, Overlay Guard, contador de tempo da vela, `hover` com RSI/`click`, filtro de bolsa e `IBOV`/`IFIX`).
-- `reference/cnt_analytical_charts.dart` — Histórico, de outra biblioteca de gráficos. Não usar: os gráficos vigentes estão em `lib/core/widgets/cnt_analytical_charts.dart`, em `fl_chart`.
+- `reference/cnt_analytical_charts.dart` — Histórico, não usar. Os gráficos analíticos são `fl_chart`, em `lib/core/widgets/cnt_analytical_charts.dart`.
 - `reference/cnt_auth_client.dart` — Camada `Dio` + Bearer JWT Firebase Auth + Allowlist Gate (`GET /api/auth/me`) + headers de logo (`/api/market/logo/{ticker}`) compatível com o backend `.NET 10` Cloud Run.
 - `reference/cnt_corporate_events_engine.dart` — Motor puro Dart (`CntCorporateEventsEngine.consolidate`) espelhando 1:1 `src/utils/corporateEventsEngine.ts` (replay cronológico de compras/vendas, splits/bonificações preservando custo, proventos/JCP e overrides manuais).
 

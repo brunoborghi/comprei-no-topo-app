@@ -386,7 +386,7 @@ Opacidades (`CntOpacity`): `disabled` 0,4, `dimmed` 0,35 (barras não escolhidas
 | `readBand` | tinta ou branco a 6% entre o início e o cursor |
 | `endLabel` | `caption` em peso 600, cor da série, afastamento mínimo de 14 px entre rótulos |
 | `topLabel` | `overline` para "TOPO" e `caption` para o valor |
-| `tooltip` | `CntElevation.raised`, raio `panel`, preenchimento 12, largura de 180 a 280 |
+| `tooltip` | `CntElevation.raised`, raio `control`, preenchimento 12, largura de 180 a 280 |
 | `donutStroke` | 12, vão de 2, pontas redondas |
 | `sparkStroke` | 1,5 |
 | `minHeight` | 190 no celular, 260 no computador |

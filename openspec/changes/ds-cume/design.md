@@ -351,7 +351,7 @@ Tema próprio em `CntChartTheme`, lido por `CntChartFrame` e pelos gráficos nov
 | Topo | Não existe | Nível do topo tracejado a partir do máximo e rótulo "Topo · valor · mês". Opcional por gráfico (`markPeak`). Com máscara, some o valor |
 | Cursor | Linha com gradiente | Linha de 1 px em `textPrimary` a 22%. Ponto de raio 3,5 com halo de 6,5 em cada série, como no cursor de `CntPinChart`. Rótulo da data preso ao eixo |
 | Faixa de leitura | Não existe | Ao arrastar, a área entre o início e o cursor escurece 6% e a leitura mostra a variação desde o início |
-| Tooltip | Card `elevated` com raio 14 | Nível `raised`, raio `panel`. Data em `caption`, séries ordenadas por valor, linha final com a variação |
+| Tooltip | Card `elevated` com raio 14 | Nível `raised`, raio `control`. Data em `caption`, séries ordenadas por valor, linha final com a variação |
 | Seleção de barra | Faixa em gradiente | Barras não escolhidas a 35%. Marca de 2 px sob a barra escolhida |
 | Carregando | Blocos genéricos | Esqueleto com a forma do tipo: curva, colunas ou anel |
 | Vazio | Texto | Arte do alfinete pequena e o texto |

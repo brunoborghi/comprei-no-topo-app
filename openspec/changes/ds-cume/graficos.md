@@ -88,7 +88,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 | Legenda | Clicar isola a série. Passar o mouse destaca e leva as outras a 35% |
 | Barra clicável | Quando leva a outro lugar (mês que abre o Extrato), o cursor vira mão e o tooltip diz "Abrir extrato de março" |
 
-Tooltip: camada `raised`, raio `panel`. Primeira linha, a data em `caption`. Depois uma linha por série, ordenada pelo valor, com a marca, o nome e o valor à direita. Linha final, separada por divisor, com a diferença ou o total. Nunca cobre o ponto em foco: fica do lado com mais espaço. Com valores ocultos, mostra só percentuais.
+Tooltip: camada `raised`, raio `control`. Primeira linha, a data em `caption`. Depois uma linha por série, ordenada pelo valor, com a marca, o nome e o valor à direita. Linha final, separada por divisor, com a diferença ou o total. Nunca cobre o ponto em foco: fica do lado com mais espaço. Com valores ocultos, mostra só percentuais.
 
 ### 2.6 Estados
 

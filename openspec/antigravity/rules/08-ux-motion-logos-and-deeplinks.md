@@ -1,4 +1,4 @@
-# Rule 08 — Motion, Haptic Touch, Logos Reais, Deep Links, Heatmap & Comparador 1:1
+# Rule 08 — Motion, Haptic Touch, Logos Reais, Deep Links, Heatmap & Comparador
 
 > **Objetivo:** Garantir assinatura própria de **Design System Editorial Fintech**, interações táteis sem bugs de clique em botões vizinhos, gráficos magnéticos, tempo da vela no candlestick, logos reais das empresas via proxy, favicon oficial, links cruzados entre módulos e abertura confiável de notícias em Android, iOS e Web.
 
@@ -18,7 +18,7 @@
 ## 2. Motor de Haptic Touch (`CntHaptics`) & Motion Editorial
 
 - Adicionar `CntHaptics` (no-op seguro na Web, nativo em iOS/Android) em **todas** as interações relevantes:
-  - `CntHaptics.selection()` — troca de abas/sub-abas, filtros, *scrub* nos gráficos Syncfusion (somente quando o índice selecionado muda), *detents* de sliders (FIRE / notas Cerrado), clique em barras de proventos e células do Heatmap.
+  - `CntHaptics.selection()` — troca de abas/sub-abas, filtros, *scrub* nos gráficos (somente quando o índice selecionado muda), *detents* de sliders (FIRE / notas Cerrado), clique em barras de proventos e células do Heatmap.
   - `CntHaptics.light()` — clique em cards de ativos, abertura de gavetas (`showCntRightDrawer`) e modais, alternância de tema ou modo privacidade.
   - `CntHaptics.medium()` — CTAs primários (`+ Lançar` / `Registrar`, `Salvar notas`, `Analisar ativo`, `Gerar resumo`, pull-to-refresh).
   - `CntHaptics.heavy()` — ações destrutivas (`Excluir lançamento`, `Excluir alerta`, `Resetar notas`, `Limpar desenhos`).
@@ -43,12 +43,13 @@
 
 ## 4. Logos Reais das Empresas via Proxy (`/api/market/logo/:ticker`)
 
-- **Fonte Oficial:** `GET ${API_BASE_URL}/api/market/logo/{TICKER}` (endpoint pronto e cacheado em 24h no Cloud Run/Express cobrindo B3 via `icons.brapi.dev`, EUA via FMP, cripto via CoinCap e mapa curado de domínios oficiais).
+- **Fonte Oficial:** `GET ${API_BASE_URL}/api/market/logo/{TICKER}` (endpoint pronto e cacheado em 24h no Cloud Run/Express cobrindo B3 e EUA principais via `icons.brapi.dev`, demais EUA via FMP, cripto via CoinCap e mapa curado de domínios oficiais).
+- **REGRA CRÍTICA (NUNCA USAR `brandCode`):** Passar **SEMPRE** o `ticker` real de bolsa (`ITUB4`, `BBAS3`, `HGLG11`, `MXRF11`, `AAPL`, `MSFT`, `VOO`, `SCHD`) na URL `/api/market/logo/{TICKER}` — **NUNCA** fazer fallback para as iniciais `brandCode` de 2 letras (`IT`, `BB`, `MS`, `MX`, `AP`), pois colidem com ações americanas completamente diferentes!
 - **Renderização no Flutter (`CntAssetLogo`):**
-  - Instalar `flutter_svg` (`flutter pub add flutter_svg`) para renderizar respostas `image/svg+xml` (B3) e `Image.network` para `image/png`/`image/webp` (EUA/Cripto), ou usar um pequeno `FutureBuilder`/cache em memória que inspeciona os bytes (`<svg` -> `SvgPicture.memory`, senão `Image.memory`)!
-  - Exibir o logo dentro de um medalhão limpo branco (`#FFFFFF`, `borderRadius: 10`, padding interno `16%`) para garantir alto contraste de logos escuros no tema Obsidian Dark.
+  - Instalar `flutter_svg` (`flutter pub add flutter_svg`) para renderizar respostas `image/svg+xml` (B3, `AAPL`, `MSFT`) e `Image.memory`/`Image.network` para `image/png`/`image/webp` (`VOO`, `SCHD`, `NVDA`, cripto), inspecionando os bytes ou o `Content-Type` (`image/svg+xml` -> `SvgPicture.memory`, senão `Image.memory`).
+  - Exibir dentro de `ClipRRect(borderRadius: BorderRadius.circular(10))` com fundo branco (`#FFFFFF`) e **`EdgeInsets.zero`** (`BoxFit.contain`), pois os SVGs da Brapi já possuem fundo quadrado oficial `56×56` edge-to-edge com `viewBox` garantido pelo backend.
   - **Cache negativo em sessão:** se retornar `404` (ou para prefixos `TD-`, `LFT-`, `CDB-`, `VGBL-`), exibir imediatamente o **monograma estilizado** com a cor da classe sem repetir requisições nem piscar!
-  - Aplicar `CntAssetLogo` com `ticker` real em: `Visão Geral`, `Meus Ativos`, `Proventos/Extrato`, `Heatmap`, `Risco/Cerrado`, `Explorar (Screener, FIIs, Comparador, Alertas)`, `Simulador FIRE (Número Mágico)`, `⌘K CommandBar` e `Lançamento Rápido`.
+  - Aplicar `CntAssetLogo` com `ticker` real obrigatório em: `Visão Geral`, `Meus Ativos`, `Proventos/Extrato`, `Heatmap`, `Risco/Cerrado`, `Explorar (Screener, FIIs, Comparador, Alertas)`, `Simulador FIRE (Número Mágico)`, `⌘K CommandBar` e `Lançamento Rápido`.
 
 ---
 
@@ -65,13 +66,13 @@
 
 ---
 
-## 6. Gráficos Magnéticos (Syncfusion) & Tempo da Vela (TradingView)
+## 6. Gráficos Magnéticos (`fl_chart`) & Tempo da Vela (TradingView)
 
-### A. Syncfusion Charts com Hover Contínuo Magnético
+### A. Gráficos analíticos com leitura contínua
 - **Proibido** exigir que o mouse fique exatamente sobre um ponto de 4px para mostrar o tooltip!
-- Envolver todo `SfCartesianChart` (`Visão Geral`, `Proventos`, `Focus BCB`, `Simulador FIRE`) em **`MouseRegion(onHover: ...)`** disparando `_trackball.show(event.localPosition.dx, event.localPosition.dy, 'pixel')` e `onExit: (_) => _trackball.hide()`.
-- Conectar `onTrackballPositionChanging` para acionar `CntHaptics.selection()` sempre que o `dataPointIndex` mudar (ótimo no mobile ao arrastar o dedo!).
-- Manter `animationDuration: 0` em todas as séries reativas e `RepaintBoundary` ao redor de cada gráfico.
+- Usar `CntChartFrame` (`lib/core/widgets/cnt_chart_frame.dart`), que escolhe o ponto mais próximo do ponteiro em qualquer altura do desenho e limpa a leitura quando o ponteiro sai.
+- Acionar `CntHaptics.selection()` só quando o índice do ponto mudar, ao arrastar o dedo.
+- Manter `Duration.zero` em todos os gráficos reativos e `RepaintBoundary` ao redor de cada gráfico.
 
 ### B. Tempo da Vela no Candlestick (`Mercado ao Vivo`)
 - Passar sempre `intervalSeconds` (`CntLiveMarketHelpers.timeframeIntervalSeconds(tf)`) e `intervalLabel` (`CntLiveMarketHelpers.timeframeIntervalLabel(tf)`) para `buildCntTradingViewPayload(...)` em `assets/charts/tv_chart.html`.
@@ -79,16 +80,16 @@
 
 ---
 
-## 7. Mapa Anual de Proventos (Heatmap) & Comparador 1:1 Full-Width
+## 7. Mapa Anual de Proventos (Heatmap) & Comparador Full-Width
 
-### A. Mapa Anual de Proventos (Heatmap) — `openspec/_web_ref/src/views/FluxoRendaView.tsx`
+### A. Mapa Anual de Proventos (Heatmap)
 - Deve ocupar **100% da largura da tela** (nunca encolhido em um canto) usando `Table` com colunas proporcionais (`Ativo` com logo real à esquerda + 12 meses `Jan`..`Dez` iguais + `Recebido` total à direita; scroll horizontal somente `< 768px`).
 - Controle segmentado **`Escala Global | Por Ativo`** funcional no cabeçalho do card.
 - Células de `42px` de altura com valores arredondados em BRL, gradiente de 5 níveis (`heat0`–`heat4`), padrão hachurado para `N/D`, borda azul para `Anunciado`/`Estimado` e legenda completa no rodapé.
 - Clicar em qualquer célula (via `CntPressable` isolado + `CntHaptics.selection()`) abre a **gaveta `showCntRightDrawer` de Auditoria da Célula** com status, eventos individuais, observações e botão para abrir o Raio-X do ativo.
 
-### B. Comparador de Ativos — `openspec/_web_ref/src/views/ComparatorView.tsx`
-- Deve ocupar **100% da largura da tela** com o mesmo protagonismo visual da versão Web:
+### B. Comparador de Ativos
+- Deve ocupar **100% da largura da tela** com o mesmo protagonismo visual das demais áreas:
   - 3 botões de preset rápido no cabeçalho: **`Bancos & Seguros`** (`ITUB4`, `BBAS3`, `BBSE3`), **`Top FIIs`** (`HGLG11`, `BTLG11`, `XPML11`, `MXRF11`) e **`Exterior EUA`** (`AAPL`, `MSFT`, `VOO`, `SCHD`).
   - Cartões dos ativos selecionados (2 a 4 ativos) mostrando **logo real (`CntAssetLogo`)**, ticker clicável (link cruzado para `Meus Ativos`), **contador automático de vitórias (`N vitórias`)**, botão remover `X` e seletor `+ Adicionar`.
   - Tabela matriz full-width com **todas as 15 métricas** (`Score Fundamentalista 0–100`, `Margem Preço Teto Bazin 6%`, `Margem Valor Justo Graham`, `P/L`, `P/VP`, `EV/EBITDA`, `Dividend Yield 12m`, `ROE`, `ROIC`, `Margem Líquida`, `Dívida Líq./EBITDA`, `CAGR Receitas 5a`, `CAGR Lucros 5a`, `Volatilidade Anualizada`, `Beta vs IBOV`).

@@ -245,6 +245,6 @@ Medidas antes da onda 1 e depois da onda 9.
 | Pares de cor abaixo do contraste | não medido | 0 |
 | Pares de cores de classe abaixo do limite de distinção (normal ou daltonismo) | 5 no escuro, 4 no claro | 0 |
 | Quadros por segundo nas cinco telas principais, Web | medir | sem queda |
-| Tamanho do pacote Web | medir | até +150 KB |
+| Tamanho do pacote Web, medido com gzip | medir | até +150 KB com gzip |
 | Tempo para montar uma tela nova com os componentes | — | sem nenhum widget de apresentação local |
 | Reconhecimento | — | Em teste com cinco pessoas, a captura sem logotipo é atribuída ao produto por quatro |
