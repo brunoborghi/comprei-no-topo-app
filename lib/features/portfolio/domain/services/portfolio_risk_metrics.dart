@@ -55,6 +55,39 @@ final class PortfolioRiskMetrics {
       ? 'Moderada'
       : 'Concentrada';
 
+  /// The number behind [diversification], for the explanation.
+  static String? diversificationDetail(double hhi) =>
+      hhi <= 0 ? null : 'Índice da sua carteira: ${hhi.round()} de 10.000';
+
+  /// Readings compare with a reference and never judge the result.
+  static String? betaReading(double? beta) => beta == null
+      ? null
+      : beta < .95
+      ? 'Oscila menos que o Ibovespa'
+      : beta > 1.05
+      ? 'Oscila mais que o Ibovespa'
+      : 'Oscila como o Ibovespa';
+
+  /// Zero equals the CDI. Anything shown as 0,00 reads as equal.
+  static String? sharpeReading(double? sharpe) => sharpe == null
+      ? null
+      : sharpe >= .005
+      ? 'Rendeu acima do CDI'
+      : sharpe <= -.005
+      ? 'Rendeu abaixo do CDI'
+      : 'Rendeu igual ao CDI';
+
+  static double topThreePct(List<PortfolioAssetEntity> assets) {
+    final total = positiveBalance(assets);
+    final balances = [
+      for (final a in assets)
+        if (a.balanceBrl > 0) a.balanceBrl,
+    ]..sort((a, b) => b.compareTo(a));
+    return balances
+        .take(3)
+        .fold<double>(0, (sum, balance) => sum + weightPct(balance, total));
+  }
+
   static double positiveBalance(List<PortfolioAssetEntity> assets) =>
       assets.fold<double>(
         0.0,

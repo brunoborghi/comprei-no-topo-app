@@ -107,10 +107,24 @@ final class DividendLedgerReport {
       : null;
   PortfolioAssetEntity? assetFor(String? ticker) =>
       _snapshot.assets.where((a) => a.ticker == ticker).firstOrNull;
-  FireGoal get goal => _snapshot.fire.effectiveGoal;
-  double get fireCoveragePct => goal.progress(
-    _snapshot.assets.fold<double>(0, (sum, asset) => sum + asset.balanceBrl),
-  );
+
+  /// Day of the next announced payment, even when it falls after the current
+  /// year. A past year has none.
+  String? get nextPaymentDay {
+    if (summary.referenceYear < asOf.year) return null;
+    final today = asOf.toIso8601String().substring(0, 10);
+    String? next;
+    for (final tx in ledger) {
+      if (!StatementTotals.isForecast(tx, asOf) ||
+          tx.date.compareTo('${summary.referenceYear}') < 0 ||
+          tx.date.compareTo(today) < 0) {
+        continue;
+      }
+      if (next == null || tx.date.compareTo(next) < 0) next = tx.date;
+    }
+    return next;
+  }
+
   StatementTotals statement(Iterable<PortfolioTransactionEntity> items) =>
       StatementTotals.calculate(items, asOf);
 }
@@ -373,7 +387,18 @@ final class StatementTotals {
     this.expected = 0,
     this.payments = 0,
     this.forecasts = 0,
+    this.upcoming = const [],
+    this.settled = const [],
   });
+
+  /// Income still to be paid, soonest first, and everything else in the order
+  /// received.
+  final List<PortfolioTransactionEntity> upcoming, settled;
+
+  static bool isForecast(PortfolioTransactionEntity tx, DateTime asOf) =>
+      (tx.type.isIncome || tx.group == TransactionGroup.renda) &&
+      DividendsAnalyticsService.isUpcoming(tx, asOf);
+
   final Map<TransactionType, double> totals;
   final Map<TransactionType, int> counts;
   final double received, expected;
@@ -386,19 +411,24 @@ final class StatementTotals {
     final counts = <TransactionType, int>{};
     var received = 0.0, expected = 0.0;
     var payments = 0, forecasts = 0;
+    final upcoming = <PortfolioTransactionEntity>[];
+    final settled = <PortfolioTransactionEntity>[];
     for (final tx in items) {
       totals[tx.type] = (totals[tx.type] ?? 0) + tx.totalBrl;
       counts[tx.type] = (counts[tx.type] ?? 0) + 1;
+      if (isForecast(tx, asOf)) {
+        upcoming.add(tx);
+        expected += tx.totalBrl;
+        forecasts++;
+        continue;
+      }
+      settled.add(tx);
       if (tx.type.isIncome || tx.group == TransactionGroup.renda) {
-        if (DividendsAnalyticsService.isUpcoming(tx, asOf)) {
-          expected += tx.totalBrl;
-          forecasts++;
-        } else {
-          received += tx.totalBrl;
-          payments++;
-        }
+        received += tx.totalBrl;
+        payments++;
       }
     }
+    upcoming.sort((a, b) => a.date.compareTo(b.date));
 
     return StatementTotals(
       totals: Map.unmodifiable(totals),
@@ -407,6 +437,8 @@ final class StatementTotals {
       expected: expected,
       payments: payments,
       forecasts: forecasts,
+      upcoming: List.unmodifiable(upcoming),
+      settled: List.unmodifiable(settled),
     );
   }
 }

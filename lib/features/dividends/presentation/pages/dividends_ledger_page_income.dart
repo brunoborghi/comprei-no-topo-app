@@ -6,8 +6,7 @@ class _DividendMetrics extends StatelessWidget {
     required this.compareYear,
     required this.summary,
     required this.bestMonth,
-    required this.fireCoveragePct,
-    required this.goal,
+    required this.nextPaymentDay,
     required this.width,
     required this.masked,
     this.eventsFailed = false,
@@ -16,16 +15,16 @@ class _DividendMetrics extends StatelessWidget {
   final int year, compareYear;
   final DividendsSummaryEntity? summary;
   final MonthlyDividendBarPoint? bestMonth;
-  final double fireCoveragePct, width;
-  final FireGoal goal;
+  final double width;
+  final String? nextPaymentDay;
   final bool masked;
 
   @override
   Widget build(BuildContext context) {
     final summary = this.summary;
     final bestMonth = this.bestMonth;
-    final c = context.cnt;
-    final isMobile = width < 680;
+    final next = nextPaymentDay;
+    final isMobile = width < 600;
     final gap = eventsFailed
         ? AnnualComparisonGap.partialIncome
         : summary?.comparisonGap;
@@ -87,8 +86,21 @@ class _DividendMetrics extends StatelessWidget {
                 placeholder: 'R\$ •••',
                 overflow: TextOverflow.visible,
               ),
-        topRight: Text('Anunciado', style: note.copyWith(color: c.info)),
-        bottomWidget: const Text('Fora do total recebido'),
+        topRight: summary == null
+            ? null
+            : CntMaskedValue(
+                next != null
+                    ? 'Próximo em ${next.startsWith('$year-') ? CntFormat.dateBr(next).substring(0, 5) : CntFormat.dateBr(next)}'
+                    : summary.announcedYearBrl == 0
+                    ? 'Nada anunciado'
+                    : 'Já anunciado',
+                placeholder: 'Anunciado',
+                style: note,
+                maxLines: null,
+              ),
+        bottomWidget: summary == null || summary.announcedYearBrl == 0
+            ? null
+            : const Text('Fora do total recebido'),
       ),
       DividendKpiCard(
         icon: LucideIcons.calendarDays,
@@ -131,32 +143,6 @@ class _DividendMetrics extends StatelessWidget {
               ),
         bottomWidget: const Text('Últimos 12 meses'),
       ),
-      DividendKpiCard(
-        icon: LucideIcons.coins,
-        topLeft: isMobile ? 'Renda diária' : 'Renda diária média',
-        mainWidget: summary == null
-            ? null
-            : CntMaskedValue(
-                '${AppFormatters.brl(summary.averagePerDayBrl)}/dia',
-                placeholder: 'R\$ ••/dia',
-                overflow: TextOverflow.visible,
-              ),
-        topRight: CntMaskedValue(
-          isMobile
-              ? 'FIRE · ${CntFormat.percent(fireCoveragePct, decimals: 1)}'
-              : '${CntFormat.percent(fireCoveragePct, decimals: 1)} · Progresso FIRE',
-          placeholder: '•••% · Progresso FIRE',
-          style: note.copyWith(color: c.accent),
-          maxLines: null,
-          overflow: TextOverflow.visible,
-        ),
-        bottomWidget: CntMaskedValue(
-          '${goal.revision == null ? 'Meta padrão' : 'Meta da carteira'} · ${CntFormat.brlCompact(goal.capital)}',
-          placeholder: 'Meta · R\$ •••',
-          maxLines: null,
-          overflow: TextOverflow.visible,
-        ),
-      ),
     ];
     return _dividendGrid(context, cards, width);
   }
@@ -178,7 +164,11 @@ class _DividendMetrics extends StatelessWidget {
               height: 80,
               color: rule,
               margin: EdgeInsets.symmetric(
-                horizontal: width >= 680 ? 16 : 10,
+                horizontal: width >= 1040
+                    ? 20
+                    : width >= 600
+                    ? 12
+                    : 10,
                 vertical: 8,
               ),
             ),
@@ -186,18 +176,15 @@ class _DividendMetrics extends StatelessWidget {
         ],
       ],
     );
-    if (width >= 1160) return line(metrics);
+    if (width >= 600) return line(metrics);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 22,
       children: [
-        if (width >= 680) ...[
-          line(metrics.take(3).toList()),
-          line(metrics.skip(3).toList()),
-        ] else if (width >= 280) ...[
+        if (width >= 280) ...[
           metrics.first,
           line(metrics.sublist(1, 3)),
-          line(metrics.sublist(3)),
+          metrics.last,
         ] else
           ...metrics,
       ],
@@ -232,6 +219,7 @@ class _MonthlyIncomeChart extends StatelessWidget {
         isMasked: isMasked,
         selectedMonthIndex: selectedMonth,
         onMonthTapped: onMonthTapped,
+        totalLabel: 'Total de $year',
         height: 255,
       ),
     );

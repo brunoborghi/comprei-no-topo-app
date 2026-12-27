@@ -91,15 +91,11 @@ class _LauncherState extends State<LedgerPanel> {
   Widget build(BuildContext context) {
     const icon = Icon(LucideIcons.history, size: 17);
     return widget.compact
-        ? IconButton(
-            tooltip: 'Consultar histórico',
-            onPressed: open,
-            icon: icon,
-          )
+        ? IconButton(tooltip: 'Escolher período', onPressed: open, icon: icon)
         : TextButton.icon(
             onPressed: open,
             icon: icon,
-            label: const Text('Consultar histórico'),
+            label: const Text('Escolher período'),
           );
   }
 }

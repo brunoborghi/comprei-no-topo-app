@@ -602,10 +602,8 @@ Widget _difference(BuildContext context, _RebalanceClassItem item) {
     '${diff > 0 ? '+' : ''}${CntFormat.decimal(diff, decimals: 1)} p.p.',
     textAlign: TextAlign.end,
     style: context.cntText.tableValue.copyWith(
-      color: diff > .5
-          ? context.cnt.warning
-          : diff < -.5
-          ? context.cnt.primary
+      color: diff.abs() > .5
+          ? context.cnt.textPrimary
           : context.cnt.textSecondary,
     ),
   );
@@ -697,7 +695,7 @@ class _GoalColumns extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: Text(
                   'Aporte sugerido · $suggestion',
-                  style: t.labelSemiBold.copyWith(color: c.positive),
+                  style: t.labelSemiBold.copyWith(color: c.textPrimary),
                 ),
               ),
           ],
@@ -735,7 +733,7 @@ class _GoalColumns extends StatelessWidget {
               suggestion,
               textAlign: TextAlign.end,
               style: data != null && data.suggestedBuyBrl > 0
-                  ? style.copyWith(color: c.positive)
+                  ? style.copyWith(color: c.textPrimary)
                   : t.label,
             ),
           ),
@@ -781,11 +779,7 @@ class _RebalanceClassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final diffColor = item.diffPp < -0.5
-        ? c.warning
-        : item.diffPp > 0.5
-        ? c.info
-        : c.positive;
+    final diffColor = item.diffPp.abs() > .5 ? c.textPrimary : c.textSecondary;
 
     return MouseRegion(
       onEnter: (_) => onHoverChanged(true),
@@ -857,7 +851,7 @@ class _RebalanceClassCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: c.positive,
+                          color: c.textPrimary,
                         ),
                       ),
                       CntMaskedValue(
@@ -866,7 +860,7 @@ class _RebalanceClassCard extends StatelessWidget {
                         style: CntTheme.monoNum(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: c.positive,
+                          color: c.textPrimary,
                         ),
                       ),
                     ],
@@ -879,7 +873,7 @@ class _RebalanceClassCard extends StatelessWidget {
                         ? 'Abaixo da meta'
                         : 'Na meta',
                     style: context.cntText.label.copyWith(
-                      color: item.diffPp > 1.5 ? c.warning : c.positive,
+                      color: item.diffPp > 1.5 ? c.warning : c.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

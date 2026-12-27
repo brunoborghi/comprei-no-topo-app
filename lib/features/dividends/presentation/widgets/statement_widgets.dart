@@ -46,25 +46,24 @@ class StatementSummary extends StatelessWidget {
       :expected,
       :payments,
       :forecasts,
+      :settled,
     ) = summary;
     String count(TransactionType type, String one, String many) =>
         statementCount(counts[type] ?? 0, one, many);
-    Widget metric(
-      String title,
-      IconData icon,
-      double amount,
-      Widget caption, {
-      bool featured = false,
-    }) => CntMetric(
-      label: title,
-      loadingArea: SkeletonArea.ledger,
-      icon: icon,
-      tone: featured ? CntCardTone.featured : CntCardTone.standard,
-      value: loading ? null : CntMaskedValue(AppFormatters.brl(amount)),
-      caption: caption,
-    );
+    Widget metric(String title, IconData icon, double amount, Widget caption) =>
+        CntMetric(
+          label: title,
+          loadingArea: SkeletonArea.ledger,
+          icon: icon,
+          value: loading ? null : CntMaskedValue(AppFormatters.brl(amount)),
+          caption: caption,
+        );
     final metrics = [
-      if (!payerOnly)
+      if (loading ||
+          (!payerOnly &&
+              (counts[TransactionType.aporte] ?? 0) +
+                      (counts[TransactionType.retirada] ?? 0) >
+                  0))
         metric(
           'Aportes − retiradas',
           LucideIcons.wallet,
@@ -73,38 +72,24 @@ class StatementSummary extends StatelessWidget {
           Text(
             '${count(TransactionType.aporte, "aporte", "aportes")} · ${count(TransactionType.retirada, "retirada", "retiradas")}',
           ),
-          featured: true,
         ),
-      if (!payerOnly || payments > 0 || forecasts == 0)
+      if (loading || payments > 0)
         metric(
           'Proventos recebidos',
           LucideIcons.coins,
           received,
-          forecasts == 0 || payerOnly
-              ? Text(statementCount(payments, 'pagamento', 'pagamentos'))
-              : Wrap(
-                  spacing: 4,
-                  children: [
-                    CntMaskedValue(
-                      AppFormatters.brl(expected),
-                      style: CntMetric.captionStyle(context)
-                          .copyWith(color: c.info),
-                    ),
-                    const Text('a receber'),
-                  ],
-                ),
-          featured: payerOnly,
+          Text(statementCount(payments, 'pagamento', 'pagamentos')),
         ),
-      if (payerOnly && forecasts > 0)
+      // The list groups the forecasts. They only lead when nothing else exists.
+      if (forecasts > 0 && (payerOnly || settled.isEmpty))
         metric(
           'Proventos previstos',
           LucideIcons.calendarClock,
           expected,
           Text(statementCount(forecasts, 'previsão', 'previsões')),
-          featured: payments == 0,
         ),
-      if (!payerOnly)
-        for (final type in [TransactionType.compra, TransactionType.venda])
+      for (final type in [TransactionType.compra, TransactionType.venda])
+        if (loading || (!payerOnly && (counts[type] ?? 0) > 0))
           metric(
             type == TransactionType.compra ? 'Compras' : 'Vendas',
             type == TransactionType.compra
@@ -114,6 +99,7 @@ class StatementSummary extends StatelessWidget {
             Text(count(type, 'operação', 'operações')),
           ),
     ];
+    if (metrics.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
@@ -246,6 +232,85 @@ class _StatementFiltersState extends VisibleFilterState<StatementFilters> {
   );
 }
 
+/// Announced income, folded above what already happened.
+class StatementForecasts extends StatefulWidget {
+  const StatementForecasts({
+    super.key,
+    required this.summary,
+    required this.filterKey,
+    required this.onOpen,
+  });
+
+  final StatementTotals summary;
+  final String filterKey;
+  final ValueChanged<PortfolioTransactionEntity> onOpen;
+
+  @override
+  State<StatementForecasts> createState() => _StatementForecastsState();
+}
+
+class _StatementForecastsState extends State<StatementForecasts> {
+  bool? _choice;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText, c = context.cnt;
+    final StatementTotals(:upcoming, :settled, :expected, :forecasts) =
+        widget.summary;
+    // With nothing else to show, a folded group would look like an empty page.
+    final open = _choice ?? settled.isEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          child: CntDataRow(
+            onTap: () => setState(() => _choice = !open),
+            inset: 6,
+            divider: !open,
+            child: Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Previstos', style: t.bodySemiBold),
+                      Text(
+                        statementCount(forecasts, 'pagamento', 'pagamentos'),
+                        style: t.label,
+                      ),
+                    ],
+                  ),
+                ),
+                CntMaskedValue(
+                  AppFormatters.brl(expected),
+                  placeholder: 'R\$ •••',
+                  style: t.tableValue.copyWith(color: c.textPrimary),
+                ),
+                Icon(
+                  open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                  size: 16,
+                  color: c.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (open)
+          StatementList(
+            items: upcoming,
+            filterKey: '${widget.filterKey}|previstos',
+            soonestFirst: true,
+            onOpen: widget.onOpen,
+          ),
+      ],
+    );
+  }
+}
+
 enum _Order { date, amount }
 
 class StatementList extends StatefulWidget {
@@ -254,8 +319,11 @@ class StatementList extends StatefulWidget {
     required this.items,
     required this.filterKey,
     required this.onOpen,
+    this.soonestFirst = false,
   });
 
+  /// Matches the order of [items]. The default is newest first.
+  final bool soonestFirst;
   final List<PortfolioTransactionEntity> items;
   final String filterKey;
   final ValueChanged<PortfolioTransactionEntity> onOpen;
@@ -266,7 +334,7 @@ class StatementList extends StatefulWidget {
 
 class _StatementListState extends State<StatementList> {
   _Order _order = _Order.date;
-  bool _ascending = false;
+  late bool _ascending = widget.soonestFirst;
 
   @override
   Widget build(BuildContext context) {
@@ -274,11 +342,10 @@ class _StatementListState extends State<StatementList> {
     final masked = context.select((PrivacyCubit c) => c.state);
     final order = masked ? _Order.date : _order;
     final ascending = _ascending && _order == order;
-    // The ledger is already sorted newest first. Keep the cubit's list intact.
     final items = order == _Order.date
-        ? ascending
-              ? widget.items.reversed.toList()
-              : widget.items
+        ? ascending == widget.soonestFirst
+              ? widget.items
+              : widget.items.reversed.toList()
         : (widget.items.toList()..sort((a, b) {
             final byAmount = a.totalBrl.compareTo(b.totalBrl);
             if (byAmount == 0) return b.date.compareTo(a.date);
@@ -389,9 +456,7 @@ class StatementRecord extends StatelessWidget {
     final date = CntFormat.dateBr(tx.date);
     final status = statementStatus(tx.status);
     final color = switch (status.toLowerCase()) {
-      'pago' || 'recebido' || 'confirmado' => c.positive,
-      'anunciado' || 'a receber' || 'previsto' => c.info,
-      'cancelado' || 'cancelada' => c.negative,
+      'cancelado' || 'cancelada' => c.warning,
       _ => c.textSecondary,
     };
     final note = tx.notes.trim();

@@ -140,6 +140,25 @@ PortfolioSnapshot snapshot({bool complete = true, int evidenceRevision = 7}) =>
       ),
     );
 void main() {
+  test('o próximo pagamento pode cair no ano seguinte', () {
+    String? next(int year) => service
+        .calculate(
+          snapshot: PortfolioSnapshot(
+            transactions: [
+              tx('a', '2027-02-10', 5, type: TransactionType.dividendo),
+              tx('b', '2027-01-15', 5, type: TransactionType.dividendo),
+              tx('c', '2026-01-02', 5, type: TransactionType.dividendo),
+            ],
+          ),
+          ownerId: 'A',
+          asOf: now,
+          year: year,
+        )
+        .nextPaymentDay;
+    expect(next(2026), '2027-01-15');
+    expect(next(2025), isNull);
+  });
+
   test(
     'data-com, pagamento, quantidade fracionária e conciliação sem duplicação',
     () {

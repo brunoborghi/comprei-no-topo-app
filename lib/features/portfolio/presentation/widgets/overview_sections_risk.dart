@@ -41,11 +41,6 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       report: report,
       estimate: estimate,
     );
-    final hhiColor = metrics.hhi < 1500
-        ? c.positive
-        : metrics.hhi < 2500
-        ? c.warning
-        : c.negative;
 
     final cells = [
       _RiskMetricCell(
@@ -54,8 +49,13 @@ class PortfolioHealthRiskCard extends StatelessWidget {
         value: PortfolioRiskMetrics.diversification(metrics.hhi),
         caption: metrics.hhi <= 0
             ? 'Sem saldo para calcular'
-            : 'Índice ${CntFormat.decimal(metrics.hhi, decimals: 0)} de 10.000',
-        valueColor: metrics.hhi <= 0 ? c.textSecondary : hhiColor,
+            : 'As 3 maiores somam ${CntFormat.percent(metrics.topThreePct, decimals: 1)}',
+        detail: PortfolioRiskMetrics.diversificationDetail(metrics.hhi),
+        valueColor: metrics.hhi <= 0
+            ? c.textSecondary
+            : metrics.hhi >= 2500
+            ? c.warning
+            : c.textPrimary,
       ),
       _RiskMetricCell(
         loading: summary == null,
@@ -141,7 +141,8 @@ class _RiskMetricCell extends StatelessWidget {
     required this.value,
     required this.caption,
     required this.valueColor,
-    this.maskedPlaceholder,
+    this.maskedPlaceholder = '•••',
+    this.detail,
   });
 
   final CntTerm term;
@@ -149,31 +150,35 @@ class _RiskMetricCell extends StatelessWidget {
   final String value;
   final String caption;
   final Color valueColor;
-  final String? maskedPlaceholder;
+  final String maskedPlaceholder;
+  final String? detail;
 
   @override
-  Widget build(BuildContext context) => CntMetric(
-    tone: CntCardTone.inset,
-    term: term,
-    valueColor: valueColor,
-    value: loading
-        ? null
-        : maskedPlaceholder == null
-        ? Text(value)
-        : CntMaskedValue(value, placeholder: maskedPlaceholder!),
-    caption: Text(caption),
-  );
+  Widget build(BuildContext context) {
+    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
+    return CntMetric(
+      tone: CntCardTone.inset,
+      term: term,
+      helpDetail: masked ? null : detail,
+      valueColor: valueColor,
+      value: loading
+          ? null
+          : CntMaskedValue(value, placeholder: maskedPlaceholder),
+      caption: masked ? null : Text(caption),
+    );
+  }
 }
 
 class _HealthMetrics {
   const _HealthMetrics({
     required this.volatilityPct,
     required this.hhi,
+    required this.topThreePct,
     required this.varMonthly95Brl,
   });
 
   final double? volatilityPct;
-  final double hhi;
+  final double hhi, topThreePct;
   final double varMonthly95Brl;
 }
 
@@ -187,6 +192,7 @@ _HealthMetrics _computeHealthMetrics(
     return const _HealthMetrics(
       volatilityPct: null,
       hhi: 0,
+      topThreePct: 0,
       varMonthly95Brl: 0,
     );
   }
@@ -201,6 +207,7 @@ _HealthMetrics _computeHealthMetrics(
   return _HealthMetrics(
     volatilityPct: vol,
     hhi: hhi,
+    topThreePct: PortfolioRiskMetrics.topThreePct(assets),
     varMonthly95Brl: var95 ?? 0,
   );
 }

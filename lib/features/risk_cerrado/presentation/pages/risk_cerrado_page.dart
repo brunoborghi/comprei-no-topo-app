@@ -82,13 +82,14 @@ class RiskKpiStrip extends StatelessWidget {
       required CntTerm term,
       required String? value,
       required String caption,
-      required Color valueColor,
+      String? reading,
+      String? detail,
       bool percentage = false,
-      bool featured = false,
+      Color? color,
     }) => CntMetric(
       term: term,
-      tone: featured ? CntCardTone.featured : CntCardTone.standard,
-      valueColor: masked ? c.textSecondary : valueColor,
+      helpDetail: masked ? null : detail,
+      valueColor: masked ? c.textSecondary : color,
       value: value == null
           ? null
           : CntMaskedValue(
@@ -96,88 +97,141 @@ class RiskKpiStrip extends StatelessWidget {
               overflow: TextOverflow.visible,
               placeholder: percentage ? '•••%' : '•••',
             ),
-      caption: masked ? null : Text(caption),
+      caption: masked
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (reading != null)
+                  Text(
+                    reading,
+                    style: CntMetric.captionStyle(context).copyWith(
+                      color: c.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                Text(caption),
+              ],
+            ),
     );
-    final cards = [
-      metric(
-        term: CntTerm.retornoPeloRisco,
-        value: summary == null
-            ? null
-            : summary.estimatedSharpe == null
-            ? '—'
-            : CntFormat.decimal(summary.estimatedSharpe!, decimals: 2),
-        caption: summary == null ? '' : summary.caption('sharpe'),
-        valueColor:
-            summary != null &&
-                summary.estimatedSharpe != null &&
-                summary.estimatedSharpe! >= 0.8
-            ? c.positive
-            : c.textPrimary,
+    String? number(double? value, {bool percent = false}) => summary == null
+        ? null
+        : value == null
+        ? '—'
+        : percent
+        ? CntFormat.percent(value, decimals: 1)
+        : CntFormat.decimal(value, decimals: 2);
+    final hhi = summary?.hhi ?? 0;
+    final groups = [
+      (
+        question: 'Onde está o risco?',
+        metrics: [
+          metric(
+            term: CntTerm.diversificacao,
+            value: summary == null
+                ? null
+                : PortfolioRiskMetrics.diversification(hhi),
+            detail: PortfolioRiskMetrics.diversificationDetail(hhi),
+            caption: hhi <= 0
+                ? 'Sem saldo para calcular'
+                : 'Conforme o peso de cada posição',
+            color: hhi >= 2500 ? c.warning : null,
+          ),
+          metric(
+            term: CntTerm.pesoTresMaiores,
+            percentage: true,
+            value: number(summary?.top3ConcentrationPct, percent: true),
+            caption: 'Soma das três maiores posições',
+          ),
+        ],
       ),
-      metric(
-        term: CntTerm.oscilacao,
-        percentage: true,
-        value: summary == null
-            ? null
-            : volatility == null
-            ? '—'
-            : CntFormat.percent(volatility, decimals: 1),
-        caption: summary == null
-            ? ''
-            : fallback != null
-            ? 'Estimado · ${fallback.months} meses analisados'
-            : summary.caption('volatility'),
-        valueColor: c.textPrimary,
+      (
+        question: 'Quanto oscila?',
+        metrics: [
+          metric(
+            term: CntTerm.oscilacao,
+            percentage: true,
+            value: number(volatility, percent: true),
+            caption: summary == null
+                ? ''
+                : fallback != null
+                ? 'Estimado · ${fallback.months} meses analisados'
+                : summary.caption('volatility'),
+          ),
+          metric(
+            term: CntTerm.reacaoBolsa,
+            value: number(summary?.weightedBeta),
+            reading: PortfolioRiskMetrics.betaReading(summary?.weightedBeta),
+            caption: summary?.caption('beta') ?? '',
+          ),
+        ],
       ),
-      metric(
-        term: CntTerm.reacaoBolsa,
-        value: summary == null
-            ? null
-            : summary.weightedBeta == null
-            ? '—'
-            : CntFormat.decimal(summary.weightedBeta!, decimals: 2),
-        caption: summary == null ? '' : summary.caption('beta'),
-        valueColor: c.textPrimary,
-      ),
-      metric(
-        term: CntTerm.pesoTresMaiores,
-        featured: true,
-        percentage: true,
-        value: summary == null
-            ? null
-            : CntFormat.percent(summary.top3ConcentrationPct, decimals: 1),
-        caption: 'Soma das três maiores posições',
-        valueColor: summary != null && summary.top3ConcentrationPct > 55
-            ? c.warning
-            : c.positive,
-      ),
-      metric(
-        term: CntTerm.diversificacao,
-        value: summary == null
-            ? null
-            : PortfolioRiskMetrics.diversification(summary.hhi),
-        caption: summary == null || summary.hhi <= 0
-            ? 'Sem saldo para calcular'
-            : 'Índice ${CntFormat.decimal(summary.hhi, decimals: 0)} de 10.000',
-        valueColor: summary != null && summary.hhi >= 2500
-            ? c.warning
-            : c.textPrimary,
+      (
+        question: 'Compensa?',
+        metrics: [
+          metric(
+            term: CntTerm.retornoPeloRisco,
+            value: number(summary?.estimatedSharpe),
+            reading: PortfolioRiskMetrics.sharpeReading(
+              summary?.estimatedSharpe,
+            ),
+            caption: summary?.caption('sharpe') ?? '',
+          ),
+        ],
       ),
     ];
-
-    final ordered = [
-      for (final i in const [3, 4, 0, 1, 2]) cards[i],
-    ];
+    Widget group(int index) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            groups[index].question,
+            style: context.cntText.bodySemiBold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        CntMetricGrid(minWidth: 138, children: groups[index].metrics),
+      ],
+    );
     return LayoutBuilder(
       builder: (context, box) {
-        if (box.maxWidth >= MediaQuery.textScalerOf(context).scale(900)) {
-          return CntMetricGrid(minWidth: 165, children: ordered);
+        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+        if (width >= 900) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 32,
+            children: [
+              Expanded(flex: 2, child: group(0)),
+              Expanded(flex: 2, child: group(1)),
+              // Same width as the metrics beside it, so the numbers match.
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: group(2),
+                ),
+              ),
+            ],
+          );
         }
         return Column(
-          spacing: 20,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 28,
           children: [
-            CntMetricGrid(minWidth: 138, children: ordered.take(2).toList()),
-            CntMetricGrid(minWidth: 138, children: ordered.skip(2).toList()),
+            group(0),
+            if (width >= 620)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 24,
+                children: [
+                  Expanded(flex: 2, child: group(1)),
+                  Expanded(child: group(2)),
+                ],
+              )
+            else ...[
+              group(1),
+              group(2),
+            ],
           ],
         );
       },
@@ -266,7 +320,7 @@ class _RiskCerradoViewState extends State<_RiskCerradoView> {
   late _Tab _tab = widget.openTargets ? _Tab.targets : _Tab.risk;
   late bool _goalsOpened = widget.openTargets;
   (int, int)? _pair;
-  bool? _matrixOpen;
+  bool _matrixOpen = false;
   bool _samplesOpen = false;
   final _tickerFilter = TextEditingController();
   final _scroll = ScrollController();
