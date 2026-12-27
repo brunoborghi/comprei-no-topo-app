@@ -49,13 +49,13 @@ function scan(files) {
         }
         if (!names.has(dest)) note('unresolved');
         const to = info(dest);
-        // No barrels outside this presentation. Only app, previews and the
-        // existing DI entry points may compose concrete portfolio widgets/BLoCs.
-        if (to.feature==='portfolio' && to.layer==='presentation' &&
-            !(from.feature==='portfolio' && from.layer==='presentation') &&
-            !((from.layer==='app' || from.layer==='widgetbook' || composition.has(file)) &&
-              directive[0].trimStart().startsWith('import')))
-          note('portfolio-ui');
+        // A feature owns its presentation. Other layers cannot re-export it.
+        // Composition can import concrete types. DI also has stricter limits below.
+        const ownUi = from.feature===to.feature && from.layer==='presentation';
+        const importOnly = directive[0].trimStart().startsWith('import');
+        const composingUi = importOnly && (file.startsWith('lib/app/') ||
+          file.startsWith('lib/widgetbook/') || composition.has(file));
+        if (to.feature && to.layer==='presentation' && !ownUi && !composingUi) note('cross-ui');
         const portfolioApi = to.feature==='portfolio' && ['domain','application'].includes(to.layer);
         if (portfolioContract && !portfolioApi && !/^lib\/core\/(contracts|error)\//.test(dest))
           note('portfolio-contract');
@@ -72,11 +72,10 @@ function scan(files) {
         if (from.feature && dest.startsWith('lib/app/')) note('feature-app');
         if (composition.has(file) && (dest.startsWith('lib/app/') ||
             /\/presentation\/(?:widgets|pages)\//.test(dest) ||
-            directive[0].trimStart().startsWith('export'))) note('di-ui');
+            !importOnly)) note('di-ui');
         if (from.layer==='domain' && ['presentation','data'].includes(to.layer)) note('domain');
         if (from.layer==='presentation' && to.layer==='data') note('ui-data');
         if (from.feature && to.feature && from.feature!==to.feature) {
-          if (from.layer==='presentation' && to.layer==='presentation') note('cross-ui');
           if (!graph.has(from.feature)) graph.set(from.feature, new Set());
           graph.get(from.feature).add(to.feature);
           if (graph.get(to.feature)?.has(from.feature)) {
@@ -128,7 +127,9 @@ for (const [directive, target] of [
   ["import 'dart:async'; export 'dart:math' if (dart.library.io) '../../features/a/data/b.dart';", 'lib/features/a/data/b.dart'],
   ["part '../../features/a/data/b.dart';", 'lib/features/a/data/b.dart'],
 ]) {
-  assert.deepEqual(scan([[control, directive], [target, '']]), ['core | '+control+' -> '+target]);
+  const expected = ['core | '+control+' -> '+target];
+  if (target.includes('/presentation/')) expected.push('cross-ui | '+control+' -> '+target);
+  assert.deepEqual(scan([[control, directive], [target, '']]), expected);
 }
 const sharedCubit = 'lib/core/presentation/cubit/example.dart';
 const port = 'lib/core/contracts/port.dart';
@@ -153,8 +154,22 @@ const bar = 'lib/app/cnt_command_bar.dart';
 const wiring = (target, kind='import') => kind+" 'package:comprei_no_topo_app/"+target.slice(4)+"';";
 assert.deepEqual(scan([[generated, wiring(bloc)], [bloc, '']]), []);
 assert.deepEqual(scan([[generated, wiring(page)], [page, '']]), ['di-ui | '+generated+' -> '+page]);
-assert.deepEqual(scan([[generated, wiring(bloc, 'export')], [bloc, '']]), ['di-ui | '+generated+' -> '+bloc]);
+assert.deepEqual(scan([[generated, wiring(bloc, 'export')], [bloc, '']]), ['cross-ui | '+generated+' -> '+bloc, 'di-ui | '+generated+' -> '+bloc]);
 assert.deepEqual(scan([[page, wiring(bar)], [bar, '']]), ['feature-app | '+page+' -> '+bar]);
+const otherBloc = 'lib/features/market_news/presentation/bloc/search.dart';
+assert.deepEqual(scan([[page, wiring(bloc)], [bloc, '']]), []);
+assert.deepEqual(scan([[bar, wiring(otherBloc)], [otherBloc, '']]), []);
+assert.deepEqual(scan([[generated, wiring(otherBloc, 'part')], [otherBloc, '']]),
+  ['cross-ui | '+generated+' -> '+otherBloc, 'di-ui | '+generated+' -> '+otherBloc]);
+for (const source of [page, 'lib/shared/actions.dart', 'lib/features/auth/application/account.dart',
+  'lib/features/market_news/data/bridge.dart', 'lib/widgetbook/previews.dart']) {
+  for (const kind of ['export', 'part', 'part of']) {
+    assert.deepEqual(scan([[source, wiring(otherBloc, kind)], [otherBloc, '']]),
+      ['cross-ui | '+source+' -> '+otherBloc]);
+  }
+}
+assert.deepEqual(scan([[page, "import 'dart:async' if (dart.library.io) '../../../market_news/presentation/bloc/search.dart';"],
+  [otherBloc, '']]), ['cross-ui | '+page+' -> '+otherBloc]);
 const portfolioView = 'lib/features/portfolio/application/view.dart';
 const portfolioWidget = 'lib/features/portfolio/presentation/widgets/card.dart';
 const portfolioFeed = 'lib/shared/portfolio/feed.dart';
@@ -165,10 +180,10 @@ assert.deepEqual(scan([[page, wiring(portfolioFeed)], [portfolioFeed, wiring(por
   [featureFile('auth'), '']]), ['cycle | auth <-> portfolio']);
 assert.deepEqual(scan([[bar, wiring(portfolioWidget)], [portfolioWidget, '']]), []);
 assert.deepEqual(scan([[bar, wiring(portfolioWidget, 'export')], [portfolioWidget, '']]),
-  ['portfolio-ui | '+bar+' -> '+portfolioWidget]);
+  ['cross-ui | '+bar+' -> '+portfolioWidget]);
 for (const source of [wiring(portfolioWidget), wiring(portfolioWidget, 'part'),
   "export 'dart:async' if (dart.library.io) '../../../portfolio/presentation/widgets/card.dart';"]) {
-  assert.ok(scan([[page, source], [portfolioWidget, '']]).includes('portfolio-ui | '+page+' -> '+portfolioWidget));
+  assert.ok(scan([[page, source], [portfolioWidget, '']]).includes('cross-ui | '+page+' -> '+portfolioWidget));
 }
 for (const [file, target, rule] of [
   [portfolioView, portfolioWidget, 'portfolio-contract'],
@@ -188,6 +203,8 @@ assert.ok(files.some(([p])=>p===generated), 'Verifique a DI gerada');
 assert.ok(files.some(([p])=>p.startsWith('lib/features/')));
 
 const current = scan(files);
+assert.deepEqual(current.filter(x=>x.startsWith('cross-ui | ')), [],
+  'Uma apresentação não pode consumir a de outra funcionalidade. Componha a integração no app.');
 assert.deepEqual(current.filter(x=>x.startsWith('portfolio-')), [],
   'Apenas a composição e a própria apresentação podem conhecer a UI de Carteira. Use os contratos públicos.');
 assert.deepEqual(current.filter(x=>x.startsWith('cycle | ')), [],

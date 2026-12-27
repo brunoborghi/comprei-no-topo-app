@@ -14,7 +14,7 @@ import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_market_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';

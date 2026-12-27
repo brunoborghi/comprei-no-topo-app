@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 
@@ -8,7 +9,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import '../widgets/asset_comparison.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart'
     show parseContribution;
@@ -26,11 +26,10 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -162,7 +161,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
         );
     final desktop = MediaQuery.sizeOf(context).width >= 768;
     final pane = Builder(
-      builder: (inner) => SecurityRaioXPane(
+      builder: (inner) => inner.read<AssetDestinations>().details(
         asset: asset,
         marketOnly: owned == null,
         embedInDrawer: desktop,
@@ -473,7 +472,7 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
       onChart: (asset) => context.go(
         '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
       ),
-      onRecord: (asset) => QuickComposerSheet.show(
+      onRecord: (asset) => context.read<AssetDestinations>().compose(
         context,
         initialTicker: asset.ticker,
         initialAssetClass: asset.assetClass,
@@ -898,11 +897,13 @@ class _ExploreViewState extends VisibleFilterState<_ExploreView> {
                               ),
                               IconButton(
                                 tooltip: 'Lançar na carteira',
-                                onPressed: () => QuickComposerSheet.show(
-                                  context,
-                                  initialTicker: fii.ticker,
-                                  initialAssetClass: fii.assetClass,
-                                ),
+                                onPressed: () => context
+                                    .read<AssetDestinations>()
+                                    .compose(
+                                      context,
+                                      initialTicker: fii.ticker,
+                                      initialAssetClass: fii.assetClass,
+                                    ),
                                 style: CntActionStyles.of(
                                   context,
                                   CntActionKind.shortcut,
@@ -2220,7 +2221,7 @@ class _ScreenerMobileCard extends StatelessWidget {
               IconButton(
                 tooltip: 'Lançar na carteira',
                 icon: const Icon(LucideIcons.plus, size: 18),
-                onPressed: () => QuickComposerSheet.show(
+                onPressed: () => context.read<AssetDestinations>().compose(
                   context,
                   initialTicker: sec.ticker,
                   initialAssetClass: sec.assetClass,

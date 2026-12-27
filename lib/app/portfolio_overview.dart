@@ -1,7 +1,7 @@
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_indices_and_news_row.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_overview_page.dart';
 import 'package:flutter/widgets.dart';

@@ -3,27 +3,24 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+enum AdminAccess { checking, restricted, allowed }
+
 /// Dedicated administrative console (`/admin`), accessible exclusively to
 /// users with `isAdmin == true` (RBAC).
 class AdminPanelPage extends StatelessWidget {
-  const AdminPanelPage({super.key});
+  const AdminPanelPage({super.key, required this.access});
+  final AdminAccess access;
 
   @override
   Widget build(BuildContext context) {
-    final account = context.watch<AuthBloc>().state;
-    if (account.status == AuthStatus.initial ||
-        account.status == AuthStatus.loading) {
+    if (access == AdminAccess.checking) {
       return const _AdminPanelContent(checkingAccess: true);
     }
-    final isAdmin =
-        account.isAdmin && account.isAuthenticated && !account.isForbidden;
-    if (!isAdmin) {
+    if (access == AdminAccess.restricted) {
       return Center(
         child: SingleChildScrollView(child: _AdminRestrictedView()),
       );

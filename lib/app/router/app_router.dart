@@ -1,7 +1,9 @@
+import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
-import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
+import 'package:comprei_no_topo_app/app/admin_panel.dart';
+import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart' show AdminAccess;
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -10,7 +12,7 @@ import 'package:comprei_no_topo_app/features/dividends/presentation/pages/divide
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -86,10 +88,7 @@ final class AppRouter {
               (PriceAlertsBloc b) => b.state.triggeredCount,
             );
 
-            final canAdmin =
-                authState.isAuthenticated &&
-                !authState.isForbidden &&
-                authState.isAdmin;
+            final canAdmin = adminAccess(authState) == AdminAccess.allowed;
             return AppShell(
               currentIndex: navigationShell.currentIndex,
               profileName: authState.session.profile.displayName,
@@ -116,7 +115,7 @@ final class AppRouter {
               ),
               onOpenComposer: () => QuickComposerSheet.show(context),
               onToggleTheme: () => AuthControlSheet.toggleTheme(context),
-              onOpenAccountSheet: () => AuthControlSheet.show(context),
+              onOpenAccountSheet: () => showAccountTools(context),
               onOpenCommandSearch: () =>
                   CntCommandBar.show(context, isAdmin: canAdmin),
               body: navigationShell,
@@ -258,7 +257,7 @@ final class AppRouter {
                 GoRoute(
                   path: AppDestination.administracao.path,
                   name: AppDestination.administracao.id,
-                  builder: (context, state) => const AdminPanelPage(),
+                  builder: (context, state) => const AppAdminPanelPage(),
                 ),
               ],
             ),

@@ -25,6 +25,8 @@ import 'package:comprei_no_topo_app/core/network/asset_logo_service.dart'
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart' as _i722;
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart'
     as _i510;
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart'
+    as _i388;
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart'
     as _i1022;
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart'
@@ -85,6 +87,8 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/ex
     as _i976;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart'
     as _i211;
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart'
+    as _i36;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart'
     as _i635;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart'
@@ -111,12 +115,8 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/live_
     as _i114;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_intelligence_cubit.dart'
     as _i577;
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart'
-    as _i557;
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart'
     as _i1023;
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart'
-    as _i996;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart'
     as _i941;
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_daily_attempts.dart'
@@ -299,8 +299,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i941.PortfolioApiDataSource>(
       () => _i941.PortfolioApiDataSourceImpl(gh<_i361.Dio>()),
     );
-    gh.lazySingleton<_i996.PriceAlertsBloc>(
-      () => _i996.PriceAlertsBloc(
+    gh.lazySingleton<_i36.PriceAlertsBloc>(
+      () => _i36.PriceAlertsBloc(
         gh<_i277.LiveMarketRepository>(),
         gh<_i1067.PriceAlertEvaluatorService>(),
       ),
@@ -346,8 +346,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i494.MacroStripPreferences>(),
       ),
     );
-    gh.factory<_i557.MarketSearchBloc>(
-      () => _i557.MarketSearchBloc(gh<_i18.MarketQuotesRepository>()),
+    gh.factory<_i388.MarketSearchBloc>(
+      () => _i388.MarketSearchBloc(gh<_i18.MarketQuotesRepository>()),
     );
     gh.lazySingleton<_i149.ApiHealthCubit>(
       () => _i149.ApiHealthCubit(gh<_i1065.ApiHealthProbe>()),

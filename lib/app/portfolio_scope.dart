@@ -1,3 +1,6 @@
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/transaction_draft.dart';
@@ -5,6 +8,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_pr
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +23,13 @@ class AppPortfolioScope extends MultiProvider {
   }) : super(
          providers: [
            BlocProvider<PortfolioBloc>.value(value: value),
+           Provider<AssetDestinations>.value(
+             value: const AssetDestinations(
+               compose: QuickComposerSheet.show,
+               details: SecurityRaioXPane.new,
+             ),
+           ),
+           Provider<AssetAnalysisBuilder>.value(value: AiAssetAnalysisCard.new),
            InheritedProvider<PortfolioFeed>.value(
              value: PortfolioFeed(value),
              startListening: (element, feed) {

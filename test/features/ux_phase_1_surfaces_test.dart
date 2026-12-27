@@ -13,7 +13,7 @@ import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widge
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/data/models/live_quote_model.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/custom_product_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';

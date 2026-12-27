@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
@@ -42,7 +43,6 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -1161,8 +1161,9 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
       router.go(destination);
     }
 
-    final pane = SecurityRaioXPane(
+    final pane = context.read<AssetDestinations>().details(
       asset: asset,
+      marketOnly: false,
       embedInDrawer: desktop,
       showBackHeader: !desktop,
       onChart: () => leave('${AppDestination.mercado.path}?symbol=$ticker'),

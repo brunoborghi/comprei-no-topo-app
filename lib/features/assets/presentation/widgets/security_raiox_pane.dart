@@ -14,7 +14,6 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/cvm_financials_section.dart';
@@ -32,6 +31,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _RaioXTab { valuation, indicadores, proventos }
+
+/// Supplied by the app so that the asset pane never owns the analyst BLoC.
+typedef AssetAnalysisBuilder = Widget Function({
+  required PortfolioAssetEntity asset,
+});
 
 /// Full Security Raio-X Pane aligned 1:1 with `SecurityRaioXPane` in `AtivosView.tsx`.
 class SecurityRaioXPane extends StatefulWidget {
@@ -1638,7 +1642,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
           ),
           const SizedBox(height: 20),
 
-          AiAssetAnalysisCard(asset: asset),
+          context.watch<AssetAnalysisBuilder>()(asset: asset),
         ],
       ],
     );

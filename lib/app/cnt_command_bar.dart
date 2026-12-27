@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
@@ -42,7 +43,7 @@ class CntCommandBar extends StatefulWidget {
     // Open the next panel from the original, live route, not from the command
     // dialog that has already been popped and will soon be deactivated.
     if (transfer == _CommandTransfer.account) {
-      await AuthControlSheet.show(context);
+      await showAccountTools(context);
     } else if (transfer == _CommandTransfer.products) {
       await CustomProductsOverlay.show(context);
     } else if (transfer is PortfolioAssetEntity) {

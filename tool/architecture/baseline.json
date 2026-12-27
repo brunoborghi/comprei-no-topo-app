@@ -1,14 +1,1 @@
-[
-  "cross-ui | lib/features/admin/presentation/pages/admin_panel_page.dart -> lib/features/auth/presentation/bloc/auth_bloc.dart",
-  "cross-ui | lib/features/admin/presentation/pages/admin_panel_page.dart -> lib/features/auth/presentation/bloc/auth_state.dart",
-  "cross-ui | lib/features/assets/presentation/widgets/quick_composer_sheet.dart -> lib/features/market_news/presentation/bloc/market_search_bloc.dart",
-  "cross-ui | lib/features/assets/presentation/widgets/security_raiox_pane.dart -> lib/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart",
-  "cross-ui | lib/features/auth/presentation/widgets/auth_account_button.dart -> lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart",
-  "cross-ui | lib/features/auth/presentation/widgets/auth_account_button.dart -> lib/features/assets/presentation/widgets/custom_products_overlay.dart",
-  "cross-ui | lib/features/dividends/presentation/pages/dividends_ledger_page.dart -> lib/features/assets/presentation/widgets/security_raiox_pane.dart",
-  "cross-ui | lib/features/explore_fire_tax/presentation/pages/explore_page.dart -> lib/features/assets/presentation/widgets/quick_composer_sheet.dart",
-  "cross-ui | lib/features/explore_fire_tax/presentation/pages/explore_page.dart -> lib/features/assets/presentation/widgets/security_raiox_pane.dart",
-  "cross-ui | lib/features/explore_fire_tax/presentation/pages/explore_page.dart -> lib/features/market_news/presentation/bloc/price_alerts_bloc.dart",
-  "cross-ui | lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart -> lib/features/assets/presentation/widgets/quick_composer_sheet.dart",
-  "cross-ui | lib/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart -> lib/features/assets/presentation/widgets/quick_composer_sheet.dart"
-]
+[]

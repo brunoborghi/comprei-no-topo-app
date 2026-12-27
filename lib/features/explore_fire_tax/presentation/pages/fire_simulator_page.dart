@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_view.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -13,7 +14,6 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/magic_number_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/fire_simulator_cubit.dart';
@@ -736,7 +736,7 @@ class _FireSimulatorViewState extends State<_FireSimulatorView> {
                 CntPressable(
                   borderRadius: BorderRadius.circular(6),
                   haptic: CntHapticLevel.medium,
-                  onTap: () => QuickComposerSheet.show(
+                  onTap: () => context.read<AssetDestinations>().compose(
                     context,
                     initialTicker: a.ticker,
                     initialAssetClass: a.assetClass,

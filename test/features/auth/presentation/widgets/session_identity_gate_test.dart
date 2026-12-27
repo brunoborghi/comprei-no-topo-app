@@ -12,7 +12,7 @@ import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_e
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
@@ -129,7 +129,7 @@ void main() {
               body: Column(
                 children: [
                   TextButton(
-                    onPressed: () => AuthControlSheet.show(context),
+                    onPressed: () => showAccountTools(context),
                     child: const Text('Abrir conta'),
                   ),
                   TextButton(

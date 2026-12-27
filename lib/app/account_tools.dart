@@ -1,0 +1,27 @@
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+/// Open a follow-up from the live caller, never from the dismissed account route.
+Future<void> showAccountTools(BuildContext context) async {
+  final origin = context.read<AuthBloc>().state;
+  final next = await AuthControlSheet.show(context);
+  if (!context.mounted || next == null) return;
+  final current = context.read<AuthBloc>().state;
+  if (current.isForbidden ||
+      current.isBusy ||
+      origin.isAuthenticated != current.isAuthenticated ||
+      origin.session.profile.ownerId != current.session.profile.ownerId ||
+      origin.session.backendAuth?.uid != current.session.backendAuth?.uid) {
+    return;
+  }
+  switch (next) {
+    case AccountPanel.files:
+      await SmartImportExportSheet.show(context);
+    case AccountPanel.products:
+      await CustomProductsOverlay.show(context);
+  }
+}

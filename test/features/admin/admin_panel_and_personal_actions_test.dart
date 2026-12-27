@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:comprei_no_topo_app/app/admin_panel.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -15,8 +18,8 @@ import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_e
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -89,6 +92,43 @@ void main() {
     ]);
   });
 
+  testWidgets(
+    'admin follows verification and revocation without reopening the route',
+    (tester) async {
+      final auth = _MockAuthBloc();
+      final health = _MockApiHealthCubit();
+      final changes = StreamController<AuthState>();
+      addTearDown(changes.close);
+      whenListen(auth, changes.stream, initialState: AuthState.initial());
+      when(() => health.state)
+          .thenReturn(const ApiHealthState(status: HealthLoadStatus.offline));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.light(),
+          home: Scaffold(
+            body: MultiBlocProvider(
+              providers: [
+                BlocProvider<AuthBloc>.value(value: auth),
+                BlocProvider<ApiHealthCubit>.value(value: health),
+              ],
+              child: const AppAdminPanelPage(),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Verificando acesso à administração'), findsOneWidget);
+      final allowed = _auth(isAdmin: true);
+      changes.add(allowed);
+      await tester.pumpAndSettle();
+      expect(find.text('Verificar conexão'), findsOneWidget);
+      changes.add(allowed.copyWith(status: AuthStatus.forbidden));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('admin_page_restricted')), findsOneWidget);
+      expect(find.byType(AdminStatusCard), findsNothing);
+      verifyNever(() => health.checkHealth());
+    },
+  );
+
   for (final width in [390.0, 768.0, 1200.0, 1440.0]) {
     for (final dark in [false, true]) {
       testWidgets('Administração mostra saúde sem ações manuais $width $dark', (
@@ -113,7 +153,7 @@ void main() {
                   BlocProvider<AuthBloc>.value(value: auth),
                   BlocProvider<ApiHealthCubit>.value(value: health),
                 ],
-                child: const AdminPanelPage(),
+                child: const AppAdminPanelPage(),
               ),
             ),
           ),
@@ -145,7 +185,7 @@ void main() {
         theme: CntTheme.dark(),
         home: BlocProvider<AuthBloc>.value(
           value: authBloc,
-          child: const AdminPanelPage(),
+          child: const AppAdminPanelPage(),
         ),
       ),
     );
@@ -376,7 +416,7 @@ void main() {
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
-                onPressed: () => AuthControlSheet.show(context),
+                onPressed: () => showAccountTools(context),
                 child: const Text('Abrir conta'),
               ),
             ),
@@ -444,7 +484,7 @@ void main() {
               currentIndex: AppDestination.visaoGeral.index,
               onSelectDestination: (_) {},
               body: const SizedBox.shrink(),
-              onOpenAccountSheet: () => AuthControlSheet.show(context),
+              onOpenAccountSheet: () => showAccountTools(context),
             ),
           ),
         ),

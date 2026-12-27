@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/contracts/market/market_quotes_repository.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
+
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/error/failure.dart';
@@ -26,6 +30,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockPortfolioBloc extends Mock implements PortfolioBloc {}
+
+class _Quotes extends Mock implements MarketQuotesRepository {}
 
 class _FakeNotesRepository implements CerradoNotesRepository {
   int calls = 0;
@@ -280,6 +286,22 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byTooltip('Aportar em A'), findsOneWidget);
           expect(find.byTooltip('Aportar em B'), findsNothing);
+          getIt.registerFactory<MarketSearchBloc>(
+            () => MarketSearchBloc(_Quotes()),
+          );
+          addTearDown(() => getIt.unregister<MarketSearchBloc>());
+          final contribute = find.byTooltip('Aportar em A');
+          await tester.ensureVisible(contribute);
+          await tester.tap(contribute);
+          await tester.pumpAndSettle();
+          final sheet = tester.widget<QuickComposerSheet>(
+            find.byType(QuickComposerSheet),
+          );
+          expect(sheet.initialTicker, 'A');
+          expect(sheet.initialAssetClass, AssetClass.acoesBr);
+          Navigator.of(tester.element(find.byType(QuickComposerSheet))).pop();
+          await tester.pumpAndSettle();
+          expect(find.byType(QuickComposerSheet), findsNothing);
           await tester.tap(find.byTooltip('Limpar busca'));
           await tester.pumpAndSettle();
           expect(find.byTooltip('Aportar em B'), findsOneWidget);

@@ -14,7 +14,9 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.da
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/account_preference_status.dart';
-import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_account_button.dart';
+import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
@@ -127,7 +129,7 @@ void main() {
             home: Builder(
               builder: (context) => Scaffold(
                 body: TextButton(
-                  onPressed: () => AuthControlSheet.show(context),
+                  onPressed: () => showAccountTools(context),
                   child: const Text('Abrir conta'),
                 ),
               ),
@@ -139,6 +141,55 @@ void main() {
 
     await tester.tap(find.text('Abrir conta'));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Conta não transfere uma abertura pendente para outro titular',
+    (tester) async {
+      AuthState account(String id) => AuthState(
+        status: AuthStatus.authenticated,
+        session: AuthSessionEntity(
+          mode: AuthSessionMode.authenticated,
+          profile: AuthSessionEntity.guest().profile.copyWith(ownerId: id),
+        ),
+      );
+      when(() => authBloc.state).thenReturn(account('A'));
+      when(() => portfolioBloc.state).thenReturn(
+        const PortfolioState(
+          ownerId: 'A',
+          isAuthenticated: true,
+          status: PortfolioLoadStatus.ready,
+        ),
+      );
+      await openMenu(tester, const Size(1200, 900));
+      await tester.tap(find.text('Carteira'));
+      await tester.pumpAndSettle();
+      // The session has changed but the previous frame is still interactive.
+      when(() => authBloc.state).thenReturn(account('B'));
+      await tester.tap(find.text('Outros ativos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Minha conta'), findsNothing);
+      expect(find.byType(CustomProductsOverlay), findsNothing);
+    },
+  );
+
+  for (final (label, panel) in [
+    ('Importar e exportar', SmartImportExportSheet),
+    ('Outros ativos', CustomProductsOverlay),
+  ]) {
+    testWidgets('Conta fecha antes de abrir $label', (tester) async {
+      when(() => portfolioBloc.state).thenReturn(
+        const PortfolioState(status: PortfolioLoadStatus.ready),
+      );
+      await openMenu(tester, const Size(1200, 900));
+      await tester.tap(find.text('Carteira'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text('Minha conta'), findsNothing);
+      expect(find.byType(panel), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final dark in [false, true]) {

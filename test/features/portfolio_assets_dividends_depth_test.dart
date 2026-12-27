@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/cubit/explore_cubit.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/price_alerts_bloc.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_search_bloc.dart';
+import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import '../widgetbook/rapid_search_checks.dart';
@@ -114,6 +116,44 @@ void main() {
       getIt.registerLazySingleton<AiAnalystBloc>(() => mockAi);
     }
   });
+
+  testWidgets(
+    'a composição mantém posição, referência e ações de cada Raio-X',
+    (tester) async {
+      final bloc = _MockPortfolioBloc();
+      late AssetDestinations actions;
+      late AssetAnalysisBuilder analysis;
+      await tester.pumpWidget(AppPortfolioScope.value(
+        value: bloc,
+        child: Builder(builder: (context) {
+          actions = context.read<AssetDestinations>();
+          analysis = context.read<AssetAnalysisBuilder>();
+          return const SizedBox();
+        }),
+      ));
+      final position = asset(ticker: 'TEST3');
+      final card = analysis(asset: position) as AiAssetAnalysisCard;
+      expect(card.asset, same(position));
+      final calls = <String>[];
+      for (final marketOnly in [true, false]) {
+        final pane = actions.details(
+          asset: position,
+          marketOnly: marketOnly,
+          embedInDrawer: !marketOnly,
+          showBackHeader: marketOnly,
+          onAlert: () => calls.add('alert'),
+          onChart: () => calls.add('chart'),
+        ) as SecurityRaioXPane;
+        expect(pane.asset, same(position));
+        expect(pane.marketOnly, marketOnly);
+        expect(pane.embedInDrawer, !marketOnly);
+        expect(pane.showBackHeader, marketOnly);
+        pane.onChart!();
+        pane.onAlert!();
+      }
+      expect(calls, ['chart', 'alert', 'chart', 'alert']);
+    },
+  );
 
   testWidgets('pulse de cotação reordena o top 5 sem refresh manual', (
     tester,
