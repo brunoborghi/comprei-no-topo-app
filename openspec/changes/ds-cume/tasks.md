@@ -187,11 +187,11 @@ Especificação em [graficos.md](graficos.md) 4. Cada um com tabela de dados, te
 
 **PR 6A**
 
-- [ ] 6.1 `CntAllocationBar`, com a variante `withTarget`.
-- [ ] 6.2 `CntDriftChart`.
-- [ ] 6.3 `CntMeter`, com a variante linear.
-- [ ] 6.4 `CntRangeBar`.
-- [ ] 6.5 `CntMonthStrip`.
+- [x] 6.1 `CntAllocationBar`, com a variante `withTarget`.
+- [x] 6.2 `CntDriftChart`.
+- [x] 6.3 `CntMeter`, com a variante linear.
+- [x] 6.4 `CntRangeBar`.
+- [x] 6.5 `CntMonthStrip`.
 
 **PR 6B**
 
@@ -671,3 +671,30 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2433 testes verd
 - **Tokens `minHeight`.** O PR 5B aplica como piso em cada gráfico ou retira os que não usar.
 - **Intervalo de 22 ms no cursor.** Não explicado. Medir de novo nas telas reais na onda 9.
 - **PRs 6A e 6B.** Rodam em paralelo ao 5B, em árvores próprias.
+
+### Onda 6, PR 6A
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 6.1 a 6.5 | Os arquivos ficam em `lib/core/widgets`, e não em `lib/core/widgets/charts/`, como pede graficos.md 4 | Decidir a pasta para os dez gráficos |
+| 6.1 a 6.5 | Teclado, leitura de tela e tabela são comuns, em `cnt_chart_items.dart` (`CntChartItems` e `CntChartData`). `CntChartFrame` não serve: pede eixo de períodos | 6B pode usar |
+| 6.1 a 6.5 | A legenda e o nome da faixa fazem o papel do tooltip. Só `CntMonthStrip` dentro de uma linha tem tooltip | Confirmar |
+| 6.1 | Não usa `CntSplitBar`, que aceita só de duas a quatro partes, some com valores ocultos e não tem foco. Com valores ocultos, a barra e os percentuais continuam, e só o dinheiro vira cinco pontos, como em graficos.md 2.6 | Nenhum |
+| 6.1 | A parte pequena é desenhada com ao menos 2 px, e não com 2%, para a barra da meta continuar comparável. Metas que somam menos de 100% deixam o fim da barra vazio | Nenhum |
+| 6.1 | Sem largura para as três colunas (com a meta no celular, ou com texto a 200%), o valor e a meta passam para o lado do nome | Nenhum |
+| 6.1 | O padrão por classe aparece na barra em alto contraste, mas não na legenda nem na barra fina da meta | 5.12 |
+| 6.2 | A cor usa o segundo passo de cada ponta da escala `diverging`, e o último em alto contraste. O tamanho já diz a intensidade | Confirmar |
+| 6.2 | Um cabeçalho diz "Abaixo da meta" e "Acima da meta". graficos.md não o pede | Confirmar |
+| 6.2 | A margem compara o desvio já arredondado para uma casa: "2,0 p.p." está na margem de 2. A faixa nunca passa da metade do alcance | Nenhum |
+| 6.2 | Abaixo de 480 px a barra desce para uma linha própria. Com texto a 200% no celular, o desvio fica do outro lado do eixo, e não na ponta da barra | Nenhum |
+| 6.3 | As faixas são obrigatórias, e não opcionais: sem elas a própria ficha manda usar `CntProgress`. Os nomes ficam numa legenda abaixo do arco | Nenhum |
+| 6.3 | Os tons das faixas são mistura de `elevated` com `textTertiary`, de 25% a 80%, sem token próprio. `elevated` puro quase some sobre o card | Criar token ou confirmar |
+| 6.3 | Não há arco preenchido até o valor, que a prova tinha e a ficha não pede | Nenhum |
+| 6.3 | Nota e percentual continuam com valores ocultos. Para esconder, `private: true` | Conferir por tela, onda 8 |
+| 6.4 | O trilho usa `borderStrong`. A ficha não diz a cor, e `elevated` quase some | Confirmar |
+| 6.4 | Com valores ocultos, a marca `private` (preço médio) sai do trilho: entre dois preços públicos, o lugar dela diria o valor. A tabela também esconde a diferença | Nenhum |
+| 6.4 | O valor ou a marca fora da faixa fica na ponta, e o texto diz "acima do máximo" | Nenhum |
+| 6.4, 6.5 | `inline` tira a parada de teclado e o botão da tabela, para uso dentro de uma linha ou de um card que já é um controle | Onda 8 |
+| 6.5 | Não mostra valor, então não há o que mascarar. As iniciais usam `axis`, de 11 px, para caber em 128 px. Sem largura, pulam de dois em dois ou mais | Confirmar os 11 px |
+
+Conferência visual: as cinco histórias com texto real, por captura de teste, em 800 px no escuro, 390 px no claro a 100% e a 200%, 390 px no escuro com alto contraste, densidade compacta e valores ocultos, e três delas em 1200 px no claro com os mesmos ajustes. Hover, foco e tabela só foram conferidos em teste. Não houve conferência no navegador, em aparelhos, em 768 e 1440 px nem medida de quadros.
