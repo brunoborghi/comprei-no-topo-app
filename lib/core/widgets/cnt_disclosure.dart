@@ -122,41 +122,47 @@ class _CntDisclosureState extends State<CntDisclosure> {
           pressedScale: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: CntSize.touch),
-            child: Row(
-              spacing: CntSpace.x2,
-              children: [
-                CntDisclosureArrow(_open),
-                Expanded(
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: CntSpace.x3,
-                    children: [
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (widget.count == null)
-                            title
-                          else
-                            Wrap(
-                              spacing: CntSpace.x2,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [title, CntCount(widget.count!)],
-                            ),
-                          if (widget.subtitle != null)
-                            Text(widget.subtitle!, style: t.caption),
-                        ],
-                      ),
-                      if (widget.summary != null)
-                        DefaultTextStyle.merge(
-                          style: t.label,
-                          child: widget.summary!,
+            // Uma linha cabe no alvo de toque. Com duas, o espaço separa o
+            // resumo da divisória.
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
+              child: Row(
+                spacing: CntSpace.x2,
+                children: [
+                  CntDisclosureArrow(_open),
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: CntSpace.x3,
+                      runSpacing: CntSpace.x0_5,
+                      children: [
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (widget.count == null)
+                              title
+                            else
+                              Wrap(
+                                spacing: CntSpace.x2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [title, CntCount(widget.count!)],
+                              ),
+                            if (widget.subtitle != null)
+                              Text(widget.subtitle!, style: t.caption),
+                          ],
                         ),
-                    ],
+                        if (widget.summary != null)
+                          DefaultTextStyle.merge(
+                            style: t.label,
+                            child: widget.summary!,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

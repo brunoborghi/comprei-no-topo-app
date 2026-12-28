@@ -527,7 +527,11 @@ class _CntChartFrameState extends State<CntChartFrame>
         if (!wide && legend != null)
           Padding(
             padding: const EdgeInsets.only(top: CntSpace.x1),
-            child: width < CntChartTheme.mediumWidth
+            // Em barras, a legenda compara dois ou três valores do mesmo ponto:
+            // quebra a linha, para nenhum ficar fora da vista.
+            child:
+                width < CntChartTheme.mediumWidth &&
+                    widget.kind == CntPlotKind.line
                 ? SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: legend,

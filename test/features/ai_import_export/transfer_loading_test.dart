@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
@@ -155,6 +157,53 @@ void main() {
       }
     });
   }
+
+  testWidgets('Esc fecha depois que o botão focado some', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.reset);
+    final portfolio = _Portfolio();
+    final importer = _Import();
+    final states = StreamController<SmartImportState>.broadcast();
+    addTearDown(states.close);
+    when(() => portfolio.state).thenReturn(const PortfolioState());
+    whenListen(importer, states.stream, initialState: const SmartImportIdle());
+    when(importer.close).thenAnswer((_) async {});
+    getIt
+      ..registerFactory<FileExportBloc>(testFileExportBloc)
+      ..registerFactory<SmartImportBloc>(() => importer);
+    addTearDown(getIt.reset);
+    await tester.pumpWidget(
+      AppPortfolioScope.value(
+        value: portfolio,
+        child: BlocProvider(
+          create: (_) => privacy,
+          child: MaterialApp(
+            theme: CntTheme.light(),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => SmartImportExportSheet.show(context),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    final button = find.text('Escolher arquivo');
+    Focus.of(tester.element(button)).requestFocus();
+    await tester.pump();
+    expect(Focus.of(tester.element(button)).hasFocus, isTrue);
+    states.add(const SmartImportCompleted(importedCount: 1, ignoredCount: 0));
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(SmartImportExportSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final width in [390.0, 1200.0]) {
     testWidgets('Revisão alterada pede confirmação ao fechar · $width', (

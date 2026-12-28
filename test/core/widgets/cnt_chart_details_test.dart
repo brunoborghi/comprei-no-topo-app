@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +48,59 @@ void main() {
         ),
     ],
   );
+
+  testWidgets('A legenda das barras cabe inteira em 390 px', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const width = 326.0;
+    await pump(
+      tester,
+      CntMonthlyComparisonBarChart(
+        previousLabel: 'Proventos de 2025',
+        currentLabel: 'Proventos de 2026',
+        isMasked: false,
+        data: const [
+          MonthlyDividendBarPoint(
+            monthLabel: 'Jan',
+            received: 12345.67,
+            prevYear: 10234.56,
+            announced: 0,
+            estimated: 0,
+          ),
+          MonthlyDividendBarPoint(
+            monthLabel: 'Fev',
+            received: 22345.67,
+            prevYear: 20234.56,
+            announced: 0,
+            estimated: 0,
+          ),
+        ],
+      ),
+      width: width,
+    );
+    final legend = find.byType(CntLegend);
+    expect(tester.getRect(legend).right, lessThanOrEqualTo(width));
+    expect(
+      find.ancestor(
+        of: legend,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        ),
+      ),
+      findsNothing,
+    );
+    for (final text in ['2025', '20.234,56']) {
+      final found = find.descendant(
+        of: legend,
+        matching: find.textContaining(text, findRichText: true),
+      );
+      expect(found, findsWidgets, reason: text);
+      expect(tester.getRect(found.first).right, lessThanOrEqualTo(width));
+    }
+  });
 
   group('Patrimônio', () {
     testWidgets('mostra o topo e a distância até ele', (tester) async {

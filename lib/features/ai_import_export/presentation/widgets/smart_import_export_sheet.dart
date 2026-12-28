@@ -83,14 +83,9 @@ class SmartImportExportSheet extends StatelessWidget {
       builder: (_) => Dialog(
         insetPadding: const EdgeInsets.all(CntSpace.x6),
         constraints: const BoxConstraints(maxWidth: 920, maxHeight: 740),
-        // O botão focado some quando a etapa muda. Com o foco neste escopo, Esc
-        // continua a fechar.
-        child: FocusScope(
-          autofocus: true,
-          child: CntGround(
-            CntGroundTone.surface,
-            child: ClipRRect(borderRadius: CntRadius.dialogs, child: content),
-          ),
+        child: CntGround(
+          CntGroundTone.surface,
+          child: ClipRRect(borderRadius: CntRadius.dialogs, child: content),
         ),
       ),
     );

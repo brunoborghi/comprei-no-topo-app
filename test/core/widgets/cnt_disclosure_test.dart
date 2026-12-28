@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/services.dart';
@@ -63,6 +64,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Detalhe'), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('Resumo em duas linhas não encosta na divisória', (tester) async {
+    Future<void> at(double width) => tester.pumpWidget(
+      cntApp(
+        const CntDisclosure(
+          title: 'Fundos imobiliários',
+          summary: Text('Resultado a compensar R\$ 1.234,56'),
+          child: Text('Detalhe'),
+        ),
+        privacy: privacy,
+        width: width,
+      ),
+    );
+    final summary = find.textContaining('compensar');
+    double bottom() =>
+        tester.getBottomLeft(find.byType(CntDisclosure)).dy -
+        tester.getBottomLeft(summary).dy;
+
+    await at(600);
+    expect(tester.getSize(find.byType(CntDisclosure)).height, CntSize.touch);
+    await at(300);
+    expect(
+      tester.getTopLeft(summary).dy,
+      greaterThanOrEqualTo(
+        tester.getBottomLeft(find.text('Fundos imobiliários')).dy,
+      ),
+    );
+    expect(bottom(), greaterThanOrEqualTo(CntSpace.x2));
   });
 
   testWidgets('Abre pelo teclado, e na hora com o movimento reduzido', (
