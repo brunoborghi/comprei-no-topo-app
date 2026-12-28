@@ -199,7 +199,7 @@ No máximo quatro séries coloridas por gráfico. A quinta em diante usa `textSe
 | `diverging` | Correlação, desvio da meta | `#4CD7C8 #38988D #305C56 #2D2D34 #584987 #8667DB #BAA8FE` | `#005A52 #26998E #9ED8CF #EBEBEE #CCC3F5 #9176E3 #581CB1` |
 | `gainLoss` | Variação no mapa de posições | `#FF7686 #97464F #4F2D2F #28282F #204C38 #288B63 #4BDBA0` | `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #006D49` |
 
-Texto sobre uma célula: `textPrimary` se der 4,5:1, senão a tinta oposta. A função é `CntChartTheme.inkOn(Color)`. Com valores ocultos, toda célula usa `elevated`.
+Texto sobre uma célula: `textPrimary` se der 4,5:1, senão a tinta oposta. A função é `CntChartTheme.inkOn(Color)`. Com valores ocultos, a célula de dinheiro ou quantidade usa `elevated`. A célula de percentual, como a correlação, o desvio da meta e a variação, mantém a cor.
 
 `heatLevels` (cinco níveis) é removido. Os mapas passam a ler `sequential`.
 

@@ -71,8 +71,7 @@ class CntAllocationBar extends StatelessWidget {
   final bool loading;
 
   /// A legenda corre em linha, só com o percentual. Para onde a tela já lista
-  /// as classes com o valor de cada uma. Com os valores ocultos, o percentual
-  /// sai, porque a lista ao lado também esconde o peso.
+  /// as classes com o valor de cada uma.
   final bool compact;
   final bool _target;
 
@@ -169,15 +168,12 @@ class _AllocationBarState extends State<_AllocationBar> {
         masked ? moneyMask(CntCurrency.brl.symbol) : CntFormat.brl(part.value);
     String percent(double value) => CntFormat.percent(value, decimals: 1);
 
-    final hideShare = bar.compact && masked;
     final items = CntChartItems(
-      summary: hideShare
-          ? '${bar.title}. Percentuais ocultos.'
-          : _summary(parts),
+      summary: _summary(parts),
       count: parts.length,
       describe: (i) => [
         parts[i].label,
-        if (!hideShare) percent(parts[i].percent),
+        percent(parts[i].percent),
         if (parts[i].target case final target?) 'meta ${shortPercent(target)}',
       ].join(', '),
       active: active,
@@ -210,7 +206,7 @@ class _AllocationBarState extends State<_AllocationBar> {
                 CntLegendItem(
                   label: part.label,
                   color: part.color,
-                  percent: hideShare ? null : percent(part.percent),
+                  percent: percent(part.percent),
                 ),
             ],
           ),

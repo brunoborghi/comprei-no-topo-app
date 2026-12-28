@@ -78,7 +78,11 @@ void main() {
   _MockPortfolioBloc portfolioBloc(PortfolioSnapshot snapshot) {
     final bloc = _MockPortfolioBloc();
     when(() => bloc.state).thenReturn(
-      PortfolioState(status: PortfolioLoadStatus.ready, snapshot: snapshot),
+      PortfolioState(
+        status: PortfolioLoadStatus.ready,
+        snapshot: snapshot,
+        summary: const PortfolioValuationService().computeSummary(snapshot),
+      ),
     );
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     when(() => bloc.close()).thenAnswer((_) async {});
@@ -86,7 +90,7 @@ void main() {
   }
 
   testWidgets(
-    'privacidade mascara figuras pessoais e mantém métricas públicas',
+    'privacidade mascara dinheiro e quantidade e mantém percentuais',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 1800);
       tester.view.devicePixelRatio = 1;
@@ -134,18 +138,24 @@ void main() {
 
       await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
-      expect(find.text('•••••'), findsWidgets);
-      expect(find.textContaining('20,00%'), findsNothing);
-      expect(find.textContaining('31.3%'), findsNothing);
-      expect(find.textContaining('•••%'), findsWidgets);
+      expect(
+        find.textContaining(RegExp(r'R\$ ?[0-9]'), findRichText: true),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('R\$ •••••', findRichText: true),
+        findsWidgets,
+      );
+      expect(find.textContaining('20,00%'), findsWidgets);
+      expect(find.textContaining('31,3%'), findsWidgets);
+      expect(find.textContaining('•%', findRichText: true), findsNothing);
       expect(find.textContaining('Sobre o custo'), findsWidgets);
       expect(find.textContaining('do patrimônio'), findsWidgets);
-      expect(find.text('•••••%'), findsWidgets);
       expect(find.textContaining('da meta'), findsNothing);
     },
   );
 
-  testWidgets('heatmap, YoY, FIRE, IR e aporte ficam mascarados', (
+  testWidgets('mapa, FIRE, IR e aporte escondem só dinheiro e quantidade', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 2200);
@@ -241,9 +251,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Sem comparação calculada não há variação a esconder, só o motivo.
-    expect(find.text('Comparação com 2025'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'\d%')), findsNothing);
+    expect(find.textContaining(RegExp(r'\d%')), findsWidgets);
+    expect(
+      find.textContaining(RegExp(r'150,00(?!%)'), findRichText: true),
+      findsNothing,
+    );
 
     await tester.tap(find.text('Mapa anual'));
     await tester.pumpAndSettle();
@@ -269,7 +281,7 @@ void main() {
       find.textContaining(RegExp(r'R\$ [0-9]'), findRichText: true),
       findsNothing,
     );
-    expect(find.textContaining('Você já tem •••••%'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'Você já tem \d+,\d%')), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
     expect(find.bySemanticsLabel(RegExp('Prazo protegido')), findsWidgets);
     expect(find.textContaining('Projeção protegida'), findsOneWidget);
@@ -311,18 +323,30 @@ void main() {
       find.byWidgetPredicate((w) => w is CntAmount && w.masked != false),
       findsWidgets,
     );
-    expect(find.textContaining(RegExp(r'\d,\d\d')), findsNothing);
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('•••••%'), findsAtLeastNWidgets(2));
-    expect(find.text(asset.ticker), findsNothing);
-    expect(find.bySemanticsLabel(RegExp(asset.ticker)), findsNothing);
-    expect(find.textContaining('Composição, metas, notas'), findsOneWidget);
-    for (final tab in ['Metas', 'Notas por ativo', 'Simulações']) {
+    final money = RegExp(r'R\$ ?[0-9]');
+    expect(find.textContaining(money, findRichText: true), findsNothing);
+    expect(find.text(asset.ticker), findsWidgets);
+    expect(find.text('100,0%'), findsWidgets);
+    for (final (tab, shown) in [
+      ('Metas', 'Aporte planejado'),
+      ('Notas por ativo', 'Aporte simulado'),
+      ('Simulações', 'Perda'),
+    ]) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
-      expect(find.text(asset.ticker), findsNothing);
-      expect(find.bySemanticsLabel(RegExp(asset.ticker)), findsNothing);
-      expect(find.byType(TextField), findsNothing);
+      expect(find.textContaining(shown), findsWidgets, reason: tab);
+      expect(
+        find.textContaining(money, findRichText: true),
+        findsNothing,
+        reason: tab,
+      );
+      // Os valores de dinheiro não ficam num campo que se possa ler.
+      for (final field in tester.widgetList<EditableText>(
+        find.byType(EditableText),
+      )) {
+        expect(field.controller.text, isNot(contains('.000')), reason: tab);
+      }
+      expect(find.textContaining(RegExp(r'\d%')), findsWidgets, reason: tab);
     }
   });
 }

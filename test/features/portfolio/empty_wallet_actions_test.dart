@@ -125,7 +125,7 @@ void main() {
       await tester.pump();
       expect(find.textContaining('•', findRichText: true), findsWidgets);
       expect(find.textContaining('120,00', findRichText: true), findsNothing);
-      expect(find.textContaining('20,00%'), findsNothing);
+      expect(find.textContaining('20,00%'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );

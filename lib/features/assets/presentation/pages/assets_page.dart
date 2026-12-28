@@ -484,7 +484,6 @@ class _AssetsPageState extends State<AssetsPage> {
                     group: group,
                     readState: readState,
                     expanded: !collapsed,
-                    isMasked: isMasked,
                     onToggle: () => setState(() {
                       final classes = showMatches
                           ? _collapsedMatches
@@ -622,7 +621,6 @@ class _AssetsPageState extends State<AssetsPage> {
     required PortfolioView readState,
     required VoidCallback onToggle,
     required bool expanded,
-    required bool isMasked,
   }) {
     final report = readState.snapshot.returnReport;
     double? classReturn = group.profitabilityPct;
@@ -637,7 +635,6 @@ class _AssetsPageState extends State<AssetsPage> {
     return AssetClassRow(
       group: group,
       classReturn: classReturn,
-      masked: isMasked,
       expanded: expanded,
       onToggle: onToggle,
     );
@@ -685,6 +682,10 @@ class AssetPositionRow extends StatelessWidget {
     this.expanded = false,
     this.onExpand,
   });
+
+  /// Lugar do saldo no esqueleto da linha.
+  static const _balanceBone = 86.0;
+
   final PositionInsights? insights;
   final bool expanded;
   final VoidCallback? onExpand;
@@ -722,7 +723,7 @@ class AssetPositionRow extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: 86, child: CntBone(1, CntSpace.x4)),
+              SizedBox(width: _balanceBone, child: CntBone(1, CntSpace.x4)),
             ],
           ),
         ),
@@ -733,9 +734,7 @@ class AssetPositionRow extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final selected = asset.id == selectedAsset?.id;
     final syncing = hydratingTickers.contains(asset.ticker.toUpperCase());
-    final weight = isMasked
-        ? '•••••%'
-        : asset.lacksValuation
+    final weight = asset.lacksValuation
         ? null
         : CntFormat.percent(asset.weightPct, decimals: 1);
     final accent = c.assetClassColor(asset.assetClass.label);

@@ -5,7 +5,6 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,7 +27,7 @@ class CntProgress extends StatefulWidget {
   }) : _weight = null;
 
   /// Tamanho relativo ao maior item da lista. [text] é o valor lido, como em
-  /// "12,4% da carteira". Some com valores ocultos.
+  /// "12,4% da carteira". É percentual: fica com os valores ocultos.
   const CntProgress.weight(
     double value, {
     super.key,
@@ -84,9 +83,6 @@ class _CntProgressState extends State<CntProgress> {
     final c = context.cnt, motion = CntMotion.of(context);
     final CntProgress(:target, :mini, :detail, :label) = widget;
     final weight = widget._weight != null;
-    final hidden =
-        weight &&
-        context.select<PrivacyCubit?, bool>((cubit) => cubit?.state ?? false);
     final value = widget.value?.isFinite == true
         ? widget.value!.clamp(0.0, 1.0)
         : null;
@@ -139,7 +135,6 @@ class _CntProgressState extends State<CntProgress> {
         ),
       ),
     );
-    if (hidden) track = SizedBox(height: height, width: double.infinity);
     if (target != null) {
       track = Stack(
         alignment: Alignment.center,
@@ -166,7 +161,7 @@ class _CntProgressState extends State<CntProgress> {
       );
     }
     final reading = weight
-        ? Semantics(label: hidden ? maskedValueLabel : label, child: track)
+        ? Semantics(label: label, child: track)
         : value == null
         ? Semantics(label: label, child: track)
         : Semantics(

@@ -70,16 +70,12 @@ String? quotesLabel(PositionInsights data, DateTime? readAt) {
 /// A personal result with the name of its reference.
 class PositionResult extends StatelessWidget {
   PositionResult(CntTerm term, this.value, {super.key})
-    : label = term.shortLabel,
-      private = true;
+    : label = term.shortLabel;
 
   /// The market move, which is public.
-  const PositionResult.session(this.value, {super.key})
-    : label = 'Pregão',
-      private = false;
+  const PositionResult.session(this.value, {super.key}) : label = 'Pregão';
   final String label;
   final double? value;
-  final bool private;
 
   @override
   Widget build(BuildContext context) => Text.rich(
@@ -89,7 +85,7 @@ class PositionResult extends StatelessWidget {
         WidgetSpan(
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: CntDelta(value, private: private),
+          child: CntDelta(value),
         ),
       ],
     ),
@@ -349,13 +345,13 @@ class PositionDetails extends StatelessWidget {
         ? data.individual[asset.id]
         : data.classes[asset.assetClass];
     final compact = launch != null;
+    String own(double? value) => masked ? 'R\$ •••••' : _money(value);
     final fields = [
       // The compact line has it when known; its absence is told here.
       if (compact && asset.observedReturn == null)
         (CntTerm.rentabilidade.label, 'Indisponível'),
       // On a phone the line shortens the balance.
-      if (compact && !asset.lacksValuation)
-        ('Saldo', _money(asset.referenceBrl)),
+      if (compact && !asset.lacksValuation) ('Saldo', own(asset.referenceBrl)),
       if (asset.listed &&
           !asset.lacksValuation &&
           asset.currentPrice.isFinite &&
@@ -369,9 +365,9 @@ class PositionDetails extends StatelessWidget {
           'Cotação · ${CntFormat.dateTimeBr(quote.updatedAt.toLocal())}',
           _price(quote.price, quote.currency),
         ),
-      ('Custo', _money(asset.displayCost)),
-      ('Resultado em aberto', _money(asset.comparableGain)),
-      ('Proventos acumulados', _money(asset.totalDividendsBrl)),
+      ('Custo', own(asset.displayCost)),
+      ('Resultado em aberto', own(asset.comparableGain)),
+      ('Proventos acumulados', own(asset.totalDividendsBrl)),
       (
         asset.targetPct > 0
             ? 'Meta do ativo'
@@ -383,9 +379,10 @@ class PositionDetails extends StatelessWidget {
       for (final (label, value) in fields)
         CntKeyValue(
           label: label,
-          value: masked
-              ? const Text('•••••', semanticsLabel: 'Valor oculto')
-              : Text(value),
+          value: Text(
+            value,
+            semanticsLabel: value.contains('•') ? 'Valor oculto' : null,
+          ),
         ),
     ];
     final split = (rows.length / 2).ceil();
@@ -556,11 +553,8 @@ class MarketColumns extends StatelessWidget {
         PositionOrder.session => _quote(context, a, data!, syncing: syncing),
         PositionOrder.cost => amount(a.displayCost),
         PositionOrder.result => amount(a.comparableGain, signed: true),
-        PositionOrder.variation => CntDelta(a.observedVariation, private: true),
-        PositionOrder.profitability => CntDelta(
-          a.observedReturn,
-          private: true,
-        ),
+        PositionOrder.variation => CntDelta(a.observedVariation),
+        PositionOrder.profitability => CntDelta(a.observedReturn),
         PositionOrder.balance => Row(
           mainAxisAlignment: MainAxisAlignment.end,
           spacing: CntSpace.x2,

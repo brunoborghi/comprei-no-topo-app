@@ -88,37 +88,23 @@ class RiskKpiStrip extends StatelessWidget {
     final summary = this.summary;
     final fallback = summary?.weightedVolatilityPct == null ? estimate : null;
     final volatility = summary?.weightedVolatilityPct ?? fallback?.pct;
-    final masked =
-        summary != null && context.select<PrivacyCubit, bool>((c) => c.state);
     Widget metric({
       required CntTerm term,
       required String? value,
       required String caption,
       String? reading,
-      bool percentage = false,
     }) => CntMetric(
       term: term,
-      value: value == null
-          ? null
-          : CntMaskedValue(
-              value,
-              overflow: TextOverflow.visible,
-              placeholder: percentage ? '•••%' : '•••',
-            ),
-      caption: masked
-          ? null
-          : Text.rich(
-              TextSpan(
-                children: [
-                  if (reading != null)
-                    TextSpan(
-                      text: '$reading\n',
-                      style: context.cntText.labelStrong,
-                    ),
-                  TextSpan(text: caption),
-                ],
-              ),
-            ),
+      value: value == null ? null : Text(value),
+      caption: Text.rich(
+        TextSpan(
+          children: [
+            if (reading != null)
+              TextSpan(text: '$reading\n', style: context.cntText.labelStrong),
+            TextSpan(text: caption),
+          ],
+        ),
+      ),
     );
     String? number(double? value, {bool percent = false}) => summary == null
         ? null
@@ -143,7 +129,7 @@ class RiskKpiStrip extends StatelessWidget {
           hhi <= 0 ? null : hhi,
           label: CntTerm.diversificacao.label,
           loading: summary == null,
-          private: true,
+          private: false,
           size: 176,
           bands: const [
             (label: 'Diversificada', end: 1500),
@@ -151,21 +137,19 @@ class RiskKpiStrip extends StatelessWidget {
             (label: 'Concentrada', end: 10000),
           ],
         ),
-        if (!masked)
-          Text(
-            hhi <= 0
-                ? summary == null
-                      ? ''
-                      : 'Sem saldo para calcular'
-                : 'Índice pelo peso de cada posição, até 10.000. Quanto menor, mais espalhada a carteira.',
-            style: t.caption,
-            textAlign: TextAlign.center,
-          ),
+        Text(
+          hhi <= 0
+              ? summary == null
+                    ? ''
+                    : 'Sem saldo para calcular'
+              : 'Índice pelo peso de cada posição, até 10.000. Quanto menor, mais espalhada a carteira.',
+          style: t.caption,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
     final top = metric(
       term: CntTerm.pesoTresMaiores,
-      percentage: true,
       value: number(summary?.top3ConcentrationPct, percent: true),
       caption: 'Soma das três maiores posições',
     );
@@ -196,7 +180,6 @@ class RiskKpiStrip extends StatelessWidget {
         children: [
           metric(
             term: CntTerm.oscilacao,
-            percentage: true,
             value: number(volatility, percent: true),
             caption: summary == null
                 ? ''
@@ -267,9 +250,6 @@ typedef RiskAllocationPanels = ({
     required Key key,
     required PortfolioSummaryEntity summary,
     required Map<AssetClass, double> serverTargets,
-    required bool embedded,
-    required bool isDesktop,
-    required bool isWideCards,
   })
   goals,
 });

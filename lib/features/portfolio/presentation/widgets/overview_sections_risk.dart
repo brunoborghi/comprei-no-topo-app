@@ -18,7 +18,6 @@ class PortfolioHealthRiskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final estimate = report?.portfolio?.volatility?.value == null
         ? estimateVolatility(returnReport)
         : null;
@@ -29,7 +28,6 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       estimate: estimate,
     );
     final volatility = metrics.volatilityPct;
-    // Every reading here describes the wallet, so the captions hide with it.
     CntMetric metric(
       CntTerm term, {
       required Widget value,
@@ -41,10 +39,10 @@ class PortfolioHealthRiskCard extends StatelessWidget {
       tone: CntCardTone.inset,
       term: term,
       loadingArea: SkeletonArea.overview,
-      helpDetail: masked ? null : detail,
+      helpDetail: detail,
       valueTone: tone,
       value: summary == null ? null : value,
-      caption: masked || summary == null ? null : Text(caption),
+      caption: summary == null ? null : Text(caption),
     );
     return CntSectionCard(
       title: 'Saúde e risco da carteira',
@@ -57,10 +55,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
         children: [
           metric(
             CntTerm.diversificacao,
-            value: CntMaskedValue(
-              PortfolioRiskMetrics.diversification(metrics.hhi),
-              placeholder: '•••••',
-            ),
+            value: Text(PortfolioRiskMetrics.diversification(metrics.hhi)),
             caption: metrics.hhi <= 0
                 ? 'Sem saldo para calcular'
                 : 'As 3 maiores somam ${CntFormat.percent(metrics.topThreePct, decimals: 1)}',
@@ -71,10 +66,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
             CntTerm.oscilacao,
             value: volatility == null
                 ? const CntAmount(null)
-                : CntMaskedValue(
-                    CntFormat.percent(volatility, decimals: 1),
-                    placeholder: '•••••',
-                  ),
+                : Text(CntFormat.percent(volatility, decimals: 1)),
             caption: estimate == null
                 ? PortfolioRiskMetrics.portfolioCaption(report, 'volatility')
                 : 'Estimado · ${estimate.months} meses analisados',

@@ -19,7 +19,6 @@ class AssetClassRow extends StatelessWidget {
     super.key,
     required this.group,
     required this.classReturn,
-    required this.masked,
     required this.expanded,
     required this.onToggle,
   });
@@ -27,13 +26,15 @@ class AssetClassRow extends StatelessWidget {
   const AssetClassRow.labels({super.key})
     : group = null,
       classReturn = null,
-      masked = false,
       expanded = false,
       onToggle = null;
 
+  /// Barra do peso, na tabela e no celular, e coluna do percentual.
+  static const _bar = 128.0, _barCompact = 54.0, _share = 62.0;
+
   final AssetClassGroupSummary? group;
   final double? classReturn;
-  final bool masked, expanded;
+  final bool expanded;
   final VoidCallback? onToggle;
 
   @override
@@ -101,7 +102,7 @@ class AssetClassRow extends StatelessWidget {
             : gaps > 0
             ? '$gaps de ${data.assetCount} sem custo'
             : null;
-        final dy = !masked && data.weightedDy12mPct > 0
+        final dy = data.weightedDy12mPct > 0
             ? 'Rend. 12m ${CntFormat.percent(data.weightedDy12mPct, decimals: 1)}'
             : null;
         final name = Row(
@@ -144,10 +145,10 @@ class AssetClassRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: CntSpace.x2,
           children: [
-            if (data.hasValue && !masked)
+            if (data.hasValue)
               Flexible(
                 child: SizedBox(
-                  width: wide ? 128 : 54,
+                  width: wide ? _bar : _barCompact,
                   child: CntProgress.weight(
                     data.portfolioWeightPct,
                     max: 100,
@@ -158,12 +159,14 @@ class AssetClassRow extends StatelessWidget {
                 ),
               ),
             SizedBox(
-              width: wide ? MediaQuery.textScalerOf(context).scale(62) : null,
+              width: wide
+                  ? MediaQuery.textScalerOf(context).scale(_share)
+                  : null,
               child: ExcludeSemantics(
-                excluding: data.hasValue && !masked,
-                child: CntMaskedValue(
-                  data.hasValue ? share : '—',
-                  placeholder: '•••••%',
+                excluding: data.hasValue,
+                child: Text(
+                  data.hasValue ? share : CntFormat.missing,
+                  maxLines: 1,
                   style: t.labelStrong.copyWith(fontFeatures: CntTheme.tabular),
                 ),
               ),
@@ -191,8 +194,8 @@ class AssetClassRow extends StatelessWidget {
                   ? columns(
                       name,
                       weight,
-                      CntDelta(data.profitPct, private: true),
-                      CntDelta(classReturn, private: true),
+                      CntDelta(data.profitPct),
+                      CntDelta(classReturn),
                       balance,
                     )
                   : Column(

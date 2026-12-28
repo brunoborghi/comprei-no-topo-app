@@ -122,7 +122,7 @@ void main() {
   });
 
   testWidgets(
-    'privacidade de Meus ativos mascara peso e rentabilidade e mantém DY',
+    'privacidade de Meus ativos mascara o saldo e mantém os percentuais',
     (tester) async {
       await _pumpSection(
         tester,
@@ -130,10 +130,11 @@ void main() {
         state: CatalogSectionState.privacy,
       );
 
-      expect(find.text('WEGE3 · •••%'), findsOneWidget);
-      expect(find.text('Rentabilidade •••••'), findsWidgets);
+      expect(find.text('WEGE3 · 31,3%'), findsOneWidget);
+      expect(find.textContaining('Rentabilidade'), findsWidgets);
+      expect(find.text('R\$ •••••'), findsWidgets);
       expect(find.textContaining('DY 2,4%'), findsOneWidget);
-      expect(find.text('WEGE3 · 31,3%'), findsNothing);
+      expect(find.textContaining('•%'), findsNothing);
     },
   );
 }

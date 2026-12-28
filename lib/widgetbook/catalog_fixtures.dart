@@ -525,9 +525,7 @@ class _AssetsFixture extends StatelessWidget {
         const SizedBox(height: 12),
         CntSectionCard(
           title: 'Ações BR',
-          subtitle: isMasked
-              ? '•••% da carteira'
-              : '${CntFormat.percent(31.3, decimals: 1)} da carteira',
+          subtitle: '${CntFormat.percent(31.3, decimals: 1)} da carteira',
           child: Column(
             children: [
               for (final position in _catalogPositions)
@@ -564,9 +562,7 @@ class _CatalogAssetRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMasked
-                      ? '${position.ticker} · •••%'
-                      : '${position.ticker} · ${CntFormat.percent(position.weightPct, decimals: 1)}',
+                  '${position.ticker} · ${CntFormat.percent(position.weightPct, decimals: 1)}',
                   style: t.labelSemiBold,
                 ),
                 Text(
@@ -594,9 +590,8 @@ class _CatalogAssetRow extends StatelessWidget {
                   color: variationPositive ? c.positive : c.negative,
                 ),
               ),
-              CntMaskedValue(
+              Text(
                 'Rentabilidade ${CntFormat.percent(position.profitabilityPct)}',
-                placeholder: 'Rentabilidade •••',
                 style: t.labelSemiBold,
               ),
             ],
@@ -626,11 +621,7 @@ class _DividendsFixture extends StatelessWidget {
                 AppFormatters.brl(18420.35),
                 style: t.kpiValueSm,
               ),
-              caption: CntMaskedValue(
-                '${CntFormat.percent(12.4)} YoY',
-                placeholder: '••• YoY',
-                style: t.label,
-              ),
+              caption: Text('${CntFormat.percent(12.4)} YoY', style: t.label),
             ),
             _CatalogKpi(
               label: 'Yield on Cost (YoC)',
@@ -644,11 +635,7 @@ class _DividendsFixture extends StatelessWidget {
                 placeholder: r'R$ ••/dia',
                 style: t.kpiValueSm,
               ),
-              caption: CntMaskedValue(
-                '35,5% · Progresso FIRE',
-                placeholder: '•••% · Progresso FIRE',
-                style: t.label,
-              ),
+              caption: Text('35,5% · Progresso FIRE', style: t.label),
             ),
           ],
         ),
@@ -710,9 +697,8 @@ class _RiskFixture extends StatelessWidget {
             ),
             _CatalogKpi(
               label: 'Concentração Top 3',
-              value: CntMaskedValue(
+              value: Text(
                 CntFormat.percent(41.5, decimals: 1),
-                placeholder: '•••%',
                 style: t.kpiValueSm,
               ),
               caption: const Text('WEGE3, HGLG11 e AAPL'),
@@ -734,9 +720,8 @@ class _RiskFixture extends StatelessWidget {
                       ),
                       Text('Nota 7', style: t.label),
                       const SizedBox(width: 12),
-                      CntMaskedValue(
+                      Text(
                         CntFormat.percent(position.weightPct, decimals: 1),
-                        placeholder: '•••%',
                         style: t.tableValue,
                       ),
                     ],
@@ -956,9 +941,8 @@ class _FireFixture extends StatelessWidget {
                 AppFormatters.brl(2400000),
                 style: t.kpiValueSm,
               ),
-              caption: CntMaskedValue(
+              caption: Text(
                 'Progresso FIRE ${CntFormat.percent(17.9, decimals: 1)}',
-                placeholder: 'Progresso FIRE •••%',
                 style: t.label,
               ),
             ),

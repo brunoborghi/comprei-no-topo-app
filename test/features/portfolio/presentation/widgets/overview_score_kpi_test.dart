@@ -58,9 +58,9 @@ void main() {
         expect(find.textContaining('11.000.000,00'), findsOneWidget);
         await privacy.setMasked(true);
         await tester.pump();
-        expect(find.textContaining('+10,00%'), findsNothing);
-        expect(find.textContaining('−4,00%'), findsNothing);
-        expect(find.textContaining('6,00%'), findsNothing);
+        expect(find.textContaining('+10,00%'), findsOneWidget);
+        expect(find.textContaining('−4,00%'), findsOneWidget);
+        expect(find.textContaining('6,00%'), findsOneWidget);
         expect(find.textContaining('11.000.000,00'), findsNothing);
         expect(tester.takeException(), isNull);
       });

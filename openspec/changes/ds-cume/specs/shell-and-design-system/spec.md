@@ -215,6 +215,21 @@ A partir de 1200 px, Meus ativos MUST oferecer o modo bancada: linhas de 32 px, 
 
 ## MODIFIED Requirements
 
+### Requirement: Privacidade Inline Seletiva
+The system MUST allow toggling monetary privacy (`isMasked`) from the header and persisting `startMasked` in user preferences. Com privacidade ativa, a UI MUST mascarar apenas dinheiro e quantidade da pessoa: saldos, custos, preço médio, resultados em reais, proventos recebidos e previstos, valores de Bens e Direitos, DARF, aportes, metas em reais, cotas e quantidades. Percentuais MUST permanecer visíveis: peso na carteira, variação, resultado e rentabilidade, proventos sobre o custo, comparação de proventos entre anos, percentual da independência, meta e desvio da meta e correlação. A faixa de meses de pagamento e as métricas públicas (preço, P/L, P/VP, DY público, variação do dia, Ibovespa e Focus) também MUST permanecer visíveis.
+
+#### Scenario: Mascaramento apenas de dinheiro e quantidade
+- **GIVEN** `isMasked` é `true`
+- **WHEN** o usuário abre qualquer tela
+- **THEN** saldos, quantidades, custos, preço médio, proventos recebidos e valores de DARF aparecem mascarados, como `R$ •••••`
+- **AND** métricas públicas de mercado continuam visíveis
+
+#### Scenario: Percentual continua visível
+- **GIVEN** `isMasked` é `true`
+- **WHEN** o usuário abre Meus ativos, o Raio-X, Risco e metas ou Proventos
+- **THEN** peso, variação, resultado percentual, proventos sobre o custo, desvio da meta, correlação e meses de pagamento aparecem com o valor real
+- **AND** nenhum valor em reais ou quantidade da carteira aparece ao lado deles
+
 ### Requirement: Sistema de Temas e Tipografia Tabular
 The system MUST consume colors, typography, radii, spacing, stroke, motion, chrome, and elevation strictly from `openspec/contracts/design-tokens.json`, supporting instant switching between the default sober graphite dark theme and the neutral light theme, with Flutter as the visual source of truth and device-adaptive typography.
 

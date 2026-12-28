@@ -200,7 +200,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
                     ),
               change: summary == null || !hasResult || !hasBase
                   ? null
-                  : CntDelta(summary.totalProfitPct, private: true),
+                  : CntDelta(summary.totalProfitPct),
               caption: summary == null
                   ? null
                   : !hasResult
@@ -225,10 +225,18 @@ class ExecutiveKpiStrip extends StatelessWidget {
                   ? const Text('Projeção indisponível')
                   : announcedOnly
                   ? const Text('Já anunciados, ainda não pagos')
-                  : CntMaskedValue(
-                      '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)} por mês · ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
-                      placeholder: 'R\$ ••••• por mês · •••••% do patrimônio',
-                      maxLines: null,
+                  : Wrap(
+                      spacing: CntSpace.x1,
+                      children: [
+                        CntMaskedValue(
+                          '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)} por mês ·',
+                          placeholder: 'R\$ ••••• por mês ·',
+                          maxLines: null,
+                        ),
+                        Text(
+                          '${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
+                        ),
+                      ],
                     ),
             ),
             CntMetric(
@@ -238,19 +246,11 @@ class ExecutiveKpiStrip extends StatelessWidget {
                   ? null
                   : totalProfitabilityPct == null
                   ? const CntAmount(null)
-                  : CntMaskedValue(
-                      AppFormatters.percent(totalProfitabilityPct!),
-                      placeholder: '•••••%',
-                      overflow: TextOverflow.visible,
-                    ),
+                  : Text(AppFormatters.percent(totalProfitabilityPct!)),
               change:
                   summary == null || monthlyReturn == null || monthLabel == null
                   ? null
-                  : CntDelta(
-                      monthlyReturn,
-                      period: 'em $monthLabel',
-                      private: true,
-                    ),
+                  : CntDelta(monthlyReturn, period: 'em $monthLabel'),
               caption: summary == null
                   ? null
                   : Text(

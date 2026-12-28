@@ -34,11 +34,9 @@ class FireKpiStrip extends StatelessWidget {
           value: data == null ? null : CntAmount(data.fireNumberBrl),
           caption: data == null
               ? null
-              : CntMaskedValue(
+              : Text(
                   'Você já tem ${CntFormat.percent(data.progressPct, decimals: 1)}',
-                  placeholder: 'Você já tem •••%',
                   maxLines: 2,
-                  overflow: TextOverflow.visible,
                 ),
         ),
         CntMetric(

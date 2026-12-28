@@ -205,7 +205,6 @@ class DividendPayersCard extends StatelessWidget {
                         share(payer),
                         top,
                         item,
-                        masked,
                         wide,
                         available,
                       ),
@@ -392,7 +391,6 @@ class DividendPayersCard extends StatelessWidget {
     double? share,
     double top,
     _Activity item,
-    bool masked,
     bool wide,
     Set<PayerSort> available,
   ) {
@@ -400,9 +398,7 @@ class DividendPayersCard extends StatelessWidget {
     final color = c.assetClassColor(payer.assetClass.label);
     final months = item.months;
     final events = item.events;
-    final date = masked
-        ? '•••••'
-        : events.isEmpty
+    final date = events.isEmpty
         ? CntFormat.missing
         : CntFormat.dateBr(announced ? events.last.date : events.first.date);
     final count = CntFormat.plural(events.length, 'registro', 'registros');
@@ -429,19 +425,15 @@ class DividendPayersCard extends StatelessWidget {
       size: CntIconSize.sm,
       tone: CntTone.neutral,
     );
-    String percent(double? value, {int decimals = 2}) => masked
-        ? '•••••'
-        : value == null
+    String percent(double? value, {int decimals = 2}) => value == null
         ? CntFormat.missing
         : CntFormat.percent(value, decimals: decimals);
-    final frequency = masked
-        ? '•••••'
-        : months.isEmpty
+    final frequency = months.isEmpty
         ? CntFormat.missing
         : CntFormat.plural(months.length, 'mês', 'meses');
     final dy = percent(asset?.dy12m), yoc = percent(asset?.yoc12m);
     final weight = percent(share, decimals: 1);
-    final strip = masked || months.isEmpty
+    final strip = months.isEmpty
         ? null
         : CntMonthStrip(
             inline: true,
@@ -470,7 +462,7 @@ class DividendPayersCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(date, style: t.tableValue),
-            if (!masked && events.isNotEmpty) Text(count, style: note),
+            if (events.isNotEmpty) Text(count, style: note),
           ],
         ),
         dy: available.contains(PayerSort.dy)
@@ -483,7 +475,7 @@ class DividendPayersCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           spacing: CntSpace.x3,
           children: [
-            if (!masked && share != null)
+            if (share != null)
               Flexible(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 132),
@@ -528,24 +520,18 @@ class DividendPayersCard extends StatelessWidget {
           ],
         ),
         if (width < 250) ...[amount, portion],
-        if (!masked) ...[
-          ?strip,
-          Wrap(
-            spacing: CntSpace.x3,
-            runSpacing: CntSpace.x1,
-            children: [
-              Text(frequency, style: note),
-              if (events.isNotEmpty)
-                Text(
-                  '${announced ? "Próximo" : "Último"} em $date',
-                  style: note,
-                ),
-              if (asset?.dy12m != null) Text('Rend. 12m  $dy', style: note),
-              if (asset?.yoc12m != null)
-                Text('Sobre o custo  $yoc', style: note),
-            ],
-          ),
-        ],
+        ?strip,
+        Wrap(
+          spacing: CntSpace.x3,
+          runSpacing: CntSpace.x1,
+          children: [
+            Text(frequency, style: note),
+            if (events.isNotEmpty)
+              Text('${announced ? "Próximo" : "Último"} em $date', style: note),
+            if (asset?.dy12m != null) Text('Rend. 12m  $dy', style: note),
+            if (asset?.yoc12m != null) Text('Sobre o custo  $yoc', style: note),
+          ],
+        ),
       ],
     );
   }

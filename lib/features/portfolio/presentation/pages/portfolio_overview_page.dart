@@ -220,19 +220,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         ],
                       ),
                       const SizedBox(height: CntSpace.x4),
-                      // The return is itself the private figure: there is no
-                      // shape to keep without giving it away.
-                      if (_returns && isMasked)
-                        SizedBox(
-                          height: height,
-                          child: const Center(
-                            child: CntEmptyState(
-                              kind: CntEmptyKind.masked,
-                              title: 'Rentabilidade oculta',
-                            ),
-                          ),
-                        )
-                      else if (_returns && summary != null)
+                      if (_returns && summary != null)
                         PortfolioReturnComparison(
                           key: ValueKey(state.ownerId),
                           snapshot: state.snapshot,

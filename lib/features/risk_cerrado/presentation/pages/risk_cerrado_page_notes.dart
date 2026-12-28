@@ -24,6 +24,7 @@ class _CerradoNotesState extends State<_CerradoNotes> {
   Widget build(BuildContext context) {
     final t = context.cntText;
     final bloc = context.read<RiskCerradoBloc>();
+    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final state = context.select((RiskCerradoBloc bloc) {
       final notes = bloc.state;
       return (
@@ -117,16 +118,25 @@ class _CerradoNotesState extends State<_CerradoNotes> {
           final width =
               box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
           final wide = width >= 860;
-          final contribution = CntNumberField(
-            label: 'Aporte simulado',
-            value: widget.contribution,
-            reserveMessage: false,
-            error: widget.contribution == null ? 'Use 1.000,00 ou 0.' : null,
-            onChanged: (value) {
-              bloc.add(CerradoContributionChanged(value ?? 0));
-              widget.onContribution(value);
-            },
-          );
+          // É dinheiro: com valores ocultos, o campo só diz que existe.
+          final contribution = masked
+              ? const CntFieldWell(
+                  label: 'Aporte simulado',
+                  readOnly: true,
+                  child: CntMaskedValue('—'),
+                )
+              : CntNumberField(
+                  label: 'Aporte simulado',
+                  value: widget.contribution,
+                  reserveMessage: false,
+                  error: widget.contribution == null
+                      ? 'Use 1.000,00 ou 0.'
+                      : null,
+                  onChanged: (value) {
+                    bloc.add(CerradoContributionChanged(value ?? 0));
+                    widget.onContribution(value);
+                  },
+                );
           final search = CntSearchField(
             controller: widget.tickerFilter,
             hint: 'Buscar ativo ou empresa',

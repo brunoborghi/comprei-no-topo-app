@@ -123,17 +123,14 @@ class OperationalTriad extends StatelessWidget {
                 : 'Meta de ${CntFormat.brlWords(goal.capital)}, para ${CntFormat.brlWords(goal.income)} por mês com retirada de $rate% a.a.',
             value: progress == null
                 ? loading('Carregando progresso FIRE')
-                : CntMaskedValue(
+                : Text(
                     CntFormat.percent(progress, decimals: 1),
-                    placeholder: '•••••%',
                     style: context.cntText.kpiSm,
                   ),
             onTap: null,
           ),
           const SizedBox(height: CntSpace.x1),
-          // The progress is a personal figure: with hidden values the bar goes
-          // and its place stays.
-          if (progress == null || isMasked)
+          if (progress == null)
             const CntProgress.weight(0, max: 1, text: 'Progresso FIRE')
           else
             CntProgress(progress / 100, label: 'Progresso FIRE', target: 1),

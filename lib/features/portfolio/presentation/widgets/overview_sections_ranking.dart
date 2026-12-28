@@ -297,9 +297,8 @@ class _TopPositionRow extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(asset.ticker),
-                CntMaskedValue(
+                Text(
                   CntFormat.percent(asset.weightPct, decimals: 1),
-                  placeholder: '•••••%',
                   style: t.micro,
                 ),
               ],
@@ -323,7 +322,7 @@ class _TopPositionRow extends StatelessWidget {
                   spacing: CntSpace.x0_5,
                   children: [
                     CntAmount(asset.balanceBrl, size: CntAmountSize.body),
-                    CntDelta(asset.profitPct, private: true),
+                    CntDelta(asset.profitPct),
                   ],
                 ),
               ],

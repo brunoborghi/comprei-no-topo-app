@@ -55,7 +55,6 @@ extension _Layout on _RiskCerradoViewState {
           (a, b) => a + b.currentBalanceBrl,
         ) ??
         0.0;
-    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final targets = _tab == _Tab.targets;
     final current = {
       for (final entry
@@ -77,24 +76,14 @@ extension _Layout on _RiskCerradoViewState {
     // Fica montado nas outras abas, para não perder a edição.
     final goals = _goalsOpened && portfolio.summary != null
         ? ExcludeFocus(
-            excluding: masked || !targets,
+            excluding: !targets,
             child: Offstage(
-              offstage: masked || !targets,
+              offstage: !targets,
               child: CntSectionCard(
-                child: LayoutBuilder(
-                  builder: (context, box) => widget.allocation.goals(
-                    key: ValueKey((
-                      portfolio.ownerId,
-                      portfolio.isAuthenticated,
-                    )),
-                    summary: portfolio.summary!,
-                    serverTargets: portfolio.classTargets,
-                    embedded: true,
-                    isDesktop:
-                        box.maxWidth >=
-                        MediaQuery.textScalerOf(context).scale(975),
-                    isWideCards: box.maxWidth >= 1132,
-                  ),
+                child: widget.allocation.goals(
+                  key: ValueKey((portfolio.ownerId, portfolio.isAuthenticated)),
+                  summary: portfolio.summary!,
+                  serverTargets: portfolio.classTargets,
                 ),
               ),
             ),
@@ -128,11 +117,6 @@ extension _Layout on _RiskCerradoViewState {
           recovery(true)
         else if (loading && summary != null)
           const CntRefreshMark(),
-        if (masked)
-          const CntNotice(
-            type: CntNoticeType.info,
-            message: 'Composição, metas, notas e simulações protegidas. Selecione “Mostrar valores” para consultar os detalhes.',
-          ),
         if (targets && portfolio.summary == null && summary != null)
           const CntEmptyState(
             kind: CntEmptyKind.unavailable,
@@ -159,7 +143,6 @@ extension _Layout on _RiskCerradoViewState {
                 context,
                 summary: summary,
                 rows: rows,
-                masked: masked,
                 estimate:
                     summary != null && summary.weightedVolatilityPct == null
                     ? estimateVolatility(portfolio.returnReport)
@@ -178,7 +161,7 @@ extension _Layout on _RiskCerradoViewState {
                 ),
                 child: const SizedBox.shrink(),
               )
-            else if (!masked && _tab == _Tab.stress)
+            else if (_tab == _Tab.stress)
               ValueListenableBuilder(
                 valueListenable: _stress,
                 builder: (_, selection, _) => _StressTestCard(
@@ -196,7 +179,7 @@ extension _Layout on _RiskCerradoViewState {
                   ),
                 ),
               )
-            else if (!masked && _tab == _Tab.notes)
+            else if (_tab == _Tab.notes)
               _CerradoNotes(
                 enabled: !failed && !loading,
                 contribution: _contribution,
@@ -214,13 +197,12 @@ extension _Layout on _RiskCerradoViewState {
     BuildContext context, {
     required RiskMetricsSummary? summary,
     required List<CerradoAssetAllocation> rows,
-    required bool masked,
     required ManagementVolatility? estimate,
     required List<CntDriftItem> drift,
   }) {
     final gap = context.cntDensity.sectionGap;
     final comparisons = [
-      if (!masked && summary != null && rows.isNotEmpty) ...[
+      if (summary != null && rows.isNotEmpty) ...[
         _exposure(context, rows),
         if (drift.isNotEmpty)
           CntSectionCard(
@@ -253,7 +235,7 @@ extension _Layout on _RiskCerradoViewState {
         else
           ...comparisons,
         // As seções guardam o lugar enquanto a leitura carrega.
-        if (!masked && summary == null) ...[
+        if (summary == null) ...[
           const CntSectionCard(
             title: 'Maiores exposições',
             loadingPlaceholder: CntShapedSkeleton.table(columns: [3, 4, 2]),
@@ -269,7 +251,7 @@ extension _Layout on _RiskCerradoViewState {
             child: const SizedBox.shrink(),
           ),
         ],
-        if (!masked && summary != null) ...[
+        if (summary != null) ...[
           _correlation(context, summary),
           _RiskObservations(summary: summary),
         ],

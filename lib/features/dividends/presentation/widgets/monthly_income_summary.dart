@@ -9,7 +9,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -85,10 +84,7 @@ class MonthlyIncomeSummary extends StatelessWidget {
               if (yearShare case final share?)
                 CntMetric(
                   label: 'Peso no ano do ativo',
-                  value: CntMaskedValue(
-                    CntFormat.percent(share, decimals: 1),
-                    placeholder: '•••%',
-                  ),
+                  value: Text(CntFormat.percent(share, decimals: 1)),
                 ),
             ],
           ),

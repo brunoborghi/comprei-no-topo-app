@@ -200,6 +200,7 @@ class _StressTestCard extends StatelessWidget {
             )
           else if (totalBalanceBrl > 0)
             CntSplitBar(
+              private: false,
               parts: [
                 CntSplitPart(
                   label: 'Saldo restante',

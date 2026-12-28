@@ -19,8 +19,8 @@ String _curveRate(YieldCurveConfig curve) {
   };
 }
 
-/// A posição na carteira. Com valores ocultos os rótulos ficam e os números
-/// viram pontos.
+/// A posição na carteira. Com valores ocultos, dinheiro e quantidade viram
+/// pontos e os percentuais ficam.
 class _OwnedPosition extends StatelessWidget {
   const _OwnedPosition(this.asset, {required this.masked});
   final PortfolioAssetEntity asset;
@@ -42,17 +42,19 @@ class _OwnedPosition extends StatelessWidget {
           CntNotice(
             type: CntNoticeType.info,
             title: asset.pricingLabel,
-            message: masked
-                ? 'Posição oculta pelo modo de privacidade.'
-                : [
-                    'Quantidade: ${CntFormat.quantity(asset.quantity)}',
-                    if (asset.referenceBrl case final value?)
-                      asset.lacksValuation
-                          ? 'Custo: ${CntFormat.brl(value)}'
-                          : 'Saldo: ${CntFormat.brl(value)}',
-                    if (asset.profitabilityPct case final result?)
-                      'Rentabilidade: ${CntFormat.percent(result, showPlusSign: true)}',
-                  ].join(' · '),
+            message: [
+              if (masked)
+                'Quantidade e valores ocultos'
+              else ...[
+                'Quantidade: ${CntFormat.quantity(asset.quantity)}',
+                if (asset.referenceBrl case final value?)
+                  asset.lacksValuation
+                      ? 'Custo: ${CntFormat.brl(value)}'
+                      : 'Saldo: ${CntFormat.brl(value)}',
+              ],
+              if (asset.profitabilityPct case final result?)
+                'Rentabilidade: ${CntFormat.percent(result, showPlusSign: true)}',
+            ].join(' · '),
           )
         else ...[
           LayoutBuilder(
@@ -87,7 +89,6 @@ class _OwnedPosition extends StatelessWidget {
     return CntDelta(
       value,
       key: const Key('raiox_twr_profitability'),
-      private: true,
       style: style,
       period: labelled ? 'de rentabilidade' : null,
     );
@@ -129,16 +130,12 @@ class _OwnedPosition extends StatelessWidget {
       CntMetric(
         label: 'Resultado',
         value: CntAmount(_gross, signed: true, tone: true),
-        change: CntDelta(
-          asset.effectiveVariationPct,
-          private: true,
-          period: 'sobre o custo',
-        ),
+        change: CntDelta(asset.effectiveVariationPct, period: 'sobre o custo'),
         caption: _return(labelled: true),
       ),
       CntMetric(
         label: 'Peso na carteira',
-        value: _hidden(CntFormat.percent(asset.weightPct, decimals: 1)),
+        value: Text(CntFormat.percent(asset.weightPct, decimals: 1)),
       ),
       if (profile.hasDividends)
         CntMetric(
@@ -148,10 +145,8 @@ class _OwnedPosition extends StatelessWidget {
               : CntAmount(asset.totalDividendsBrl),
           caption: asset.yoc12m == null
               ? null
-              : CntMaskedValue(
+              : Text(
                   '${CntFormat.percent(asset.yoc12m!)} sobre o custo em 12 meses',
-                  placeholder: '••••• sobre o custo em 12 meses',
-                  maxLines: null,
                 ),
         ),
     ];
@@ -163,16 +158,14 @@ class _OwnedPosition extends StatelessWidget {
     CntMetric(
       label: 'Rentabilidade',
       value: _return(labelled: false, style: context.cntText.kpi),
-      caption: CntDelta.money(
-        _gross,
-        percent: _grossPct,
-        period: 'sobre o custo',
-      ),
+      caption: masked
+          ? CntDelta(_grossPct, period: 'sobre o custo')
+          : CntDelta.money(_gross, percent: _grossPct, period: 'sobre o custo'),
     ),
     CntMetric(
       label: 'Rendimento líquido',
       value: CntAmount(asset.netProfitBrl ?? _gross, signed: true, tone: true),
-      caption: CntDelta(asset.netProfitPct ?? _grossPct, private: true),
+      caption: CntDelta(asset.netProfitPct ?? _grossPct),
     ),
   ];
 
@@ -212,7 +205,7 @@ class _OwnedPosition extends StatelessWidget {
       ],
       CntKeyValue(
         label: 'Peso na carteira',
-        value: _hidden(CntFormat.percent(asset.weightPct, decimals: 1)),
+        value: Text(CntFormat.percent(asset.weightPct, decimals: 1)),
       ),
       CntKeyValue(
         label: 'Imposto de renda',

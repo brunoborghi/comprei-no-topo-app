@@ -111,7 +111,7 @@ class IncomeHeatmap extends StatelessWidget {
               ),
           ],
         ),
-        if (!masked && report.elapsed > 0 && payers.isNotEmpty)
+        if (report.elapsed > 0 && payers.isNotEmpty)
           _Regularity(report: report, rows: payers, classes: classes),
       ],
     );

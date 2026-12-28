@@ -74,21 +74,17 @@ void main() {
     },
   );
 
-  testWidgets('Com valores ocultos o peso some e o andamento fica', (
-    tester,
-  ) async {
+  testWidgets('Com valores ocultos o peso e o andamento ficam', (tester) async {
     final semantics = tester.ensureSemantics();
     const weight = CntProgress.weight(10, max: 40, text: '12,4% da carteira');
     await tester.pumpWidget(cntApp(weight, privacy: privacy));
     await tester.pumpAndSettle();
     expect(fill(tester), .25);
     expect(find.bySemanticsLabel('12,4% da carteira'), findsOneWidget);
-    final height = tester.getSize(find.byType(CntProgress)).height;
     await privacy.setMasked(true);
     await tester.pumpAndSettle();
-    expect(find.byType(FractionallySizedBox), findsNothing);
-    expect(find.bySemanticsLabel('valor oculto'), findsOneWidget);
-    expect(tester.getSize(find.byType(CntProgress)).height, height);
+    expect(fill(tester), .25);
+    expect(find.bySemanticsLabel('12,4% da carteira'), findsOneWidget);
     await tester.pumpWidget(
       cntApp(const CntProgress(.5, label: 'Meta'), privacy: privacy),
     );

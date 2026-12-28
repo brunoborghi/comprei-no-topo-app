@@ -885,10 +885,9 @@ void main() {
     expect(find.text('Registrar movimentação').hitTestable(), findsOneWidget);
     await privacy.setMasked(true);
     await tester.pumpAndSettle();
-    expect(find.text('2,6% da carteira'), findsNothing);
-    expect(find.textContaining('4,50%'), findsNothing);
+    expect(find.text('2,6% da carteira'), findsWidgets);
+    expect(find.textContaining('4,50%'), findsWidgets);
     expect(find.textContaining('120,00', findRichText: true), findsNothing);
-    expect(find.text('•••••% da carteira'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Filtros'),
       -360,

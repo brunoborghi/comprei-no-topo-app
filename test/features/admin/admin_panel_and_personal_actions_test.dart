@@ -29,6 +29,7 @@ import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfol
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/app/portfolio_overview.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_return_comparison.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -200,200 +201,190 @@ void main() {
     );
   });
 
-  testWidgets(
-    'overview shows TWR without selectors and masks personal figures',
-    (tester) async {
-      Future<void> pumpOverview(
-        Size size, {
-        bool withManagement = false,
-      }) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('overview shows TWR without selectors and masks money', (
+    tester,
+  ) async {
+    Future<void> pumpOverview(Size size, {bool withManagement = false}) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-        final portfolioBloc = _MockPortfolioBloc();
-        final alertsBloc = _MockPriceAlertsBloc();
-        when(() => alertsBloc.state).thenReturn(const PriceAlertsState());
-        when(() => portfolioBloc.state).thenReturn(
-          PortfolioState(
-            status: PortfolioLoadStatus.ready,
-            quotesSettled: true,
-            snapshot: PortfolioSnapshot(
-              returnReport: withManagement
-                  ? decodeReturnReport({
-                      'revision': 'demo',
-                      'portfolio': {
-                        'points': [
-                          {
-                            'input': {'month': '2026-12', 'cdiPct': 0.4},
-                          },
-                        ],
-                      },
-                      'through': '2026-12-14',
-                      'dailyTwr': {
-                        'method': 'daily_twr',
-                        'managementOnly': true,
-                        'scope': 'portfolio_including_rdb',
-                        'rdbSource': 'ledger',
-                        'months': [
-                          {
-                            'month': '2026-12',
-                            'returnPct': -2.25,
-                            'linkedPct': -2.25,
-                            'dietzPct': -2,
-                            'provisional': true,
-                            'quality': 'estimated',
-                            'estimates': {'ledger_cost': 1},
-                            'blockers': <String, int>{},
-                          },
-                        ],
-                      },
-                    })
-                  : null,
-              assets: [
-                PortfolioAssetEntity(
-                  id: 'wege3',
-                  ownerId: 'uid',
-                  ticker: 'WEGE3',
-                  name: 'WEG',
-                  assetClass: AssetClass.acoesBr,
-                  sector: 'Bens Industriais',
-                  currency: CurrencyCode.brl,
-                  quantity: 10,
-                  avgPrice: 30,
-                  currentPrice: 38.4,
-                  fxRate: 1,
-                  balanceBrl: 384,
-                  investedBrl: 300,
-                  createdAt: DateTime(2026, 1, 1),
-                  updatedAt: DateTime(2026, 12, 1),
-                ),
-              ],
-              consolidatedHistory: const [
-                MonthlyWealthPointEntity(
-                  month: '2026-11',
-                  label: 'Nov/26',
-                  wealthBrl: 100000,
-                  investedBrl: 90000,
-                ),
-                MonthlyWealthPointEntity(
-                  month: '2026-12',
-                  label: 'Dez/26',
-                  wealthBrl: 110000,
-                  investedBrl: 95000,
-                ),
-              ],
-            ),
-            summary: const PortfolioSummaryEntity(
-              totalBalanceBrl: 110000,
-              totalInvestedBrl: 95000,
-              totalProfitBrl: 15000,
-              totalProfitPct: 15.7,
-              weightedDy12mPct: 8,
-              projectedAnnualDividendsBrl: 8000,
-              weightedFundamentalScore: 70,
-              estimatedVolatilityPct: 12,
-              estimatedSharpe: 1.1,
-              top3ConcentrationPct: 40,
-              allocations: [
-                ClassAllocationEntry(
-                  assetClass: AssetClass.acoesBr,
-                  balanceBrl: 40000,
-                  actualPct: 36,
-                  targetPct: 45,
-                  deviationPp: -9,
-                ),
-              ],
-              topGainers: [],
-              topLosers: [],
-              topPositions: [],
-            ),
-          ),
-        );
-
-        await tester.pumpWidget(
-          MultiBlocProvider(
-            providers: [
-              BlocProvider<PrivacyCubit>(
-                create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+      final portfolioBloc = _MockPortfolioBloc();
+      final alertsBloc = _MockPriceAlertsBloc();
+      when(() => alertsBloc.state).thenReturn(const PriceAlertsState());
+      when(() => portfolioBloc.state).thenReturn(
+        PortfolioState(
+          status: PortfolioLoadStatus.ready,
+          quotesSettled: true,
+          snapshot: PortfolioSnapshot(
+            returnReport: withManagement
+                ? decodeReturnReport({
+                    'revision': 'demo',
+                    'portfolio': {
+                      'points': [
+                        {
+                          'input': {'month': '2026-12', 'cdiPct': 0.4},
+                        },
+                      ],
+                    },
+                    'through': '2026-12-14',
+                    'dailyTwr': {
+                      'method': 'daily_twr',
+                      'managementOnly': true,
+                      'scope': 'portfolio_including_rdb',
+                      'rdbSource': 'ledger',
+                      'months': [
+                        {
+                          'month': '2026-12',
+                          'returnPct': -2.25,
+                          'linkedPct': -2.25,
+                          'dietzPct': -2,
+                          'provisional': true,
+                          'quality': 'estimated',
+                          'estimates': {'ledger_cost': 1},
+                          'blockers': <String, int>{},
+                        },
+                      ],
+                    },
+                  })
+                : null,
+            assets: [
+              PortfolioAssetEntity(
+                id: 'wege3',
+                ownerId: 'uid',
+                ticker: 'WEGE3',
+                name: 'WEG',
+                assetClass: AssetClass.acoesBr,
+                sector: 'Bens Industriais',
+                currency: CurrencyCode.brl,
+                quantity: 10,
+                avgPrice: 30,
+                currentPrice: 38.4,
+                fxRate: 1,
+                balanceBrl: 384,
+                investedBrl: 300,
+                createdAt: DateTime(2026, 1, 1),
+                updatedAt: DateTime(2026, 12, 1),
               ),
-              AppPortfolioScope.value(value: portfolioBloc),
-              BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
             ],
-            child: MediaQuery(
-              data: MediaQueryData(size: size),
-              child: MaterialApp(
-                theme: CntTheme.dark(),
-                home: const Scaffold(body: AppPortfolioOverview()),
+            consolidatedHistory: const [
+              MonthlyWealthPointEntity(
+                month: '2026-11',
+                label: 'Nov/26',
+                wealthBrl: 100000,
+                investedBrl: 90000,
               ),
+              MonthlyWealthPointEntity(
+                month: '2026-12',
+                label: 'Dez/26',
+                wealthBrl: 110000,
+                investedBrl: 95000,
+              ),
+            ],
+          ),
+          summary: const PortfolioSummaryEntity(
+            totalBalanceBrl: 110000,
+            totalInvestedBrl: 95000,
+            totalProfitBrl: 15000,
+            totalProfitPct: 15.7,
+            weightedDy12mPct: 8,
+            projectedAnnualDividendsBrl: 8000,
+            weightedFundamentalScore: 70,
+            estimatedVolatilityPct: 12,
+            estimatedSharpe: 1.1,
+            top3ConcentrationPct: 40,
+            allocations: [
+              ClassAllocationEntry(
+                assetClass: AssetClass.acoesBr,
+                balanceBrl: 40000,
+                actualPct: 36,
+                targetPct: 45,
+                deviationPp: -9,
+              ),
+            ],
+            topGainers: [],
+            topLosers: [],
+            topPositions: [],
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<PrivacyCubit>(
+              create: (_) => PrivacyCubit(SharedDevicePreferences(prefs)),
+            ),
+            AppPortfolioScope.value(value: portfolioBloc),
+            BlocProvider<PriceAlertsBloc>.value(value: alertsBloc),
+          ],
+          child: MediaQuery(
+            data: MediaQueryData(size: size),
+            child: MaterialApp(
+              theme: CntTheme.dark(),
+              home: const Scaffold(body: AppPortfolioOverview()),
             ),
           ),
-        );
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      }
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
 
-      for (final size in [const Size(390, 844), const Size(1200, 900)]) {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await pumpOverview(size);
-        expect(find.text('Evolução do patrimônio'), findsOneWidget);
-        expect(find.text('Rentabilidade'), findsWidgets);
-        expect(find.text('Acumulado indisponível'), findsOneWidget);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await pumpOverview(size, withManagement: true);
-        expect(find.text('Rentabilidade'), findsNWidgets(2));
-        // The first one is the KPI; the second opens the history.
-        await tester.ensureVisible(find.text('Rentabilidade').last);
-        await tester.tap(find.text('Rentabilidade').last);
-        await tester.pumpAndSettle();
-        expect(find.text('Comparar com'), findsOneWidget);
-        await tester.ensureVisible(find.text('CDI').first);
-        await tester.tap(find.text('CDI').first);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Período comum'), findsOneWidget);
-        await tapTab(tester, find.text('Evolução do patrimônio'));
-        await tester.pumpAndSettle();
-        expect(find.text('Comparar com'), findsNothing);
-        expect(find.text('Saúde e risco da carteira'), findsOneWidget);
-        expect(find.text('Metas por classe'), findsOneWidget);
-        expect(find.text('−2,25%'), findsWidgets);
-        expect(
-          find.textContaining('Cálculo diário · Estimado'),
-          findsOneWidget,
-        );
-        for (final text in [
-          'Ver histórico',
-          'Comparar:',
-          'Retorno %',
-          'Recalcular',
-          'Histórico mensal e anual',
-          'Memória da rentabilidade',
-          'Dietz',
-        ]) {
-          expect(find.textContaining(text), findsNothing);
-        }
-        final privacy = tester
-            .element(find.byType(AppPortfolioOverview))
-            .read<PrivacyCubit>();
-        await privacy.setMasked(true);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('−2,25%'), findsNothing);
-        expect(
-          find.textContaining('110.000', findRichText: true),
-          findsNothing,
-        );
-        // The shape stays without its values. The return has no shape to show.
-        expect(find.byType(CntWealthEvolutionChart), findsOneWidget);
-        await tapTab(tester, find.text('Rentabilidade').last);
-        await tester.pumpAndSettle();
-        expect(find.text('Rentabilidade oculta'), findsOneWidget);
-        await privacy.setMasked(false);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
+    for (final size in [const Size(390, 844), const Size(1200, 900)]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpOverview(size);
+      expect(find.text('Evolução do patrimônio'), findsOneWidget);
+      expect(find.text('Rentabilidade'), findsWidgets);
+      expect(find.text('Acumulado indisponível'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpOverview(size, withManagement: true);
+      expect(find.text('Rentabilidade'), findsNWidgets(2));
+      // The first one is the KPI; the second opens the history.
+      await tester.ensureVisible(find.text('Rentabilidade').last);
+      await tester.tap(find.text('Rentabilidade').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Comparar com'), findsOneWidget);
+      await tester.ensureVisible(find.text('CDI').first);
+      await tester.tap(find.text('CDI').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Período comum'), findsOneWidget);
+      await tapTab(tester, find.text('Evolução do patrimônio'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comparar com'), findsNothing);
+      expect(find.text('Saúde e risco da carteira'), findsOneWidget);
+      expect(find.text('Metas por classe'), findsOneWidget);
+      expect(find.text('−2,25%'), findsWidgets);
+      expect(find.textContaining('Cálculo diário · Estimado'), findsOneWidget);
+      for (final text in [
+        'Ver histórico',
+        'Comparar:',
+        'Retorno %',
+        'Recalcular',
+        'Histórico mensal e anual',
+        'Memória da rentabilidade',
+        'Dietz',
+      ]) {
+        expect(find.textContaining(text), findsNothing);
       }
-    },
-  );
+      final privacy = tester
+          .element(find.byType(AppPortfolioOverview))
+          .read<PrivacyCubit>();
+      await privacy.setMasked(true);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('−2,25%'), findsWidgets);
+      expect(find.textContaining('110.000', findRichText: true), findsNothing);
+      // The shape stays without its values. The return is a percentage.
+      expect(find.byType(CntWealthEvolutionChart), findsOneWidget);
+      await tapTab(tester, find.text('Rentabilidade').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(PortfolioReturnComparison), findsOneWidget);
+      await privacy.setMasked(false);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
   testWidgets('account menu Recalcular carteira dispatches reconcile', (
     tester,
   ) async {

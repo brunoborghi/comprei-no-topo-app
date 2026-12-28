@@ -63,9 +63,10 @@ extension _Details on _DividendsLedgerViewState {
                         value: masked
                             ? 'R\$ •••••'
                             : AppFormatters.brl(slice.valueBrl),
-                        percent: masked
-                            ? null
-                            : CntFormat.percent(slice.percentage, decimals: 1),
+                        percent: CntFormat.percent(
+                          slice.percentage,
+                          decimals: 1,
+                        ),
                         masked: masked,
                         hint: selected == i
                             ? 'Mostrar pagadores de todas as classes'

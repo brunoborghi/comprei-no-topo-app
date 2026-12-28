@@ -1,61 +1,52 @@
 import 'dart:math' as math;
 
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:flutter/foundation.dart' show mapEquals;
-
-import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
-
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// O editor de metas por classe, com o aporte simulado.
 class AllocationGoalsCard extends StatefulWidget {
   const AllocationGoalsCard({
     super.key,
     required this.summary,
     required this.serverTargets,
-    required this.isDesktop,
-    required this.isWideCards,
-    this.embedded = false,
   });
-  final PortfolioSummaryEntity? summary;
+  final PortfolioSummaryEntity summary;
   final Map<AssetClass, double> serverTargets;
-  final bool isDesktop, isWideCards, embedded;
   @override
   State<AllocationGoalsCard> createState() => _AllocationGoalsCardState();
 }
 
 class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
-  final TextEditingController _contributionController = TextEditingController(
-    text: '5.000,00',
-  );
+  double? _contribution = 5000;
 
   Map<AssetClass, double>? _draftTargets;
   Map<AssetClass, double>? _syncedServerTargets;
-  int? _selectedDonutIndex;
 
-  @override
-  void dispose() {
-    _contributionController.dispose();
-    super.dispose();
-  }
+  /// Classe em destaque, na barra e na lista.
+  AssetClass? _selected;
 
   void _ensureDraftSynced(Map<AssetClass, double> serverTargets) {
     if (_draftTargets == null ||
@@ -105,6 +96,9 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
   }
 
   void _saveDraftTargets(BuildContext context) {
+    // Um número ainda em digitação só entra na meta quando o campo perde o foco.
+    FocusManager.instance.primaryFocus?.unfocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
     final draft = _draftTargets;
     if (draft == null || normalizeTargets(draft) == null) return;
     context.read<PortfolioBloc>().add(
@@ -114,51 +108,8 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
 
   @override
   Widget build(BuildContext context) {
-    Widget allocationCard({
-      Widget? action,
-      Widget? child,
-      Widget? loadingPlaceholder,
-    }) => CntSectionCard(
-      embedded: widget.embedded,
-      title: 'Metas e rebalanceamento',
-      subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
-      action: action,
-      loadingPlaceholder: loadingPlaceholder,
-      child: child ?? const SizedBox.shrink(),
-    );
     final summary = widget.summary;
     final serverTargets = widget.serverTargets;
-    final isDesktop = widget.isDesktop, isWideCards = widget.isWideCards;
-    if (summary == null) {
-      const chart = Center(
-        child: SizedBox(
-          width: 200,
-          height: 200,
-          child: ClipOval(child: CntBone(1, 200)),
-        ),
-      );
-      final sliders = Column(
-        spacing: 16,
-        children: [
-          for (var i = 0; i < 4; i++)
-            const Column(
-              spacing: 10,
-              children: [CntBone(.54, 14), CntBone(1, 6)],
-            ),
-        ],
-      );
-      return allocationCard(
-        loadingPlaceholder: isDesktop
-            ? Row(
-                spacing: 24,
-                children: [
-                  chart,
-                  Expanded(child: sliders),
-                ],
-              )
-            : Column(spacing: 20, children: [chart, sliders]),
-      );
-    }
     _ensureDraftSynced(serverTargets);
     final portfolio = context.select(
       (PortfolioBloc b) => (
@@ -171,302 +122,181 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
     );
     final saving = portfolio.savingTargets;
     final masked = context.select((PrivacyCubit c) => c.state);
-    final c = context.cnt;
+    final t = context.cntText;
     final draft = _draftTargets ?? serverTargets;
     final isDirty = _isTargetsDirty(serverTargets);
     final sum = _draftTargetSum;
     final isSumValid = normalizeTargets(draft) != null;
-
-    final contribution = parseContribution(_contributionController.text);
     final breakdown = _computeRebalanceBreakdown(
       summary: summary,
       draftTargets: draft,
-      contributionBrl: isSumValid ? contribution ?? 0 : 0,
+      contributionBrl: isSumValid ? _contribution ?? 0 : 0,
     );
 
-    final slices = [
-      for (final item in breakdown)
-        AllocationSlice(
-          label: item.assetClass.label,
-          valueBrl: item.currentBrl,
-          percentage: item.currentPct,
-          color: c.assetClassColor(item.assetClass.label),
-          targetPct: item.targetPct,
-        ),
-    ];
-    // A narrow page has no room for the ring and its list. The bar has both.
-    final narrow = MediaQuery.sizeOf(context).width < 480;
-
-    final donutPanel = SizedBox(
-      width: isDesktop ? 248 : double.infinity,
-      child: Column(
-        children: [
-          if (widget.embedded) ...[
-            Text('Distribuição atual', style: context.cntText.labelSemiBold),
-            const SizedBox(height: 12),
-          ],
-          if (narrow)
-            CntAllocationBar.withTarget(
-              parts: [
-                for (final item in breakdown)
-                  CntAllocationPart(
-                    label: item.assetClass.label,
-                    value: item.currentBrl,
-                    target: item.targetPct,
-                  ),
-              ],
-              selected: switch (_selectedDonutIndex) {
-                final index? => breakdown[index].assetClass.label,
-                null => null,
-              },
-              onSelected: (label) => setState(() {
-                final index = breakdown.indexWhere(
-                  (item) => item.assetClass.label == label,
-                );
-                _selectedDonutIndex = index < 0 ? null : index;
-              }),
-            )
-          else
-            CntAllocationDonutChart(
-              slices: slices,
-              totalBrl: summary.totalBalanceBrl,
-              selectedIndex: _selectedDonutIndex,
-              onSliceTapped: (idx) => setState(() => _selectedDonutIndex = idx),
-              size: 204,
-            ),
-          const SizedBox(height: 14),
-          CntFieldWell(
+    final allocation = CntAllocationBar.withTarget(
+      parts: [
+        for (final item in breakdown)
+          CntAllocationPart(
+            label: item.assetClass.label,
+            value: item.currentBrl,
+            target: item.targetPct,
+          ),
+      ],
+      selected: _selected?.label,
+      onSelected: (label) => setState(() {
+        _selected = AssetClass.values
+            .where((cls) => cls.label == label)
+            .firstOrNull;
+      }),
+    );
+    // É dinheiro: com valores ocultos, o campo só diz que existe.
+    final contribution = masked
+        ? const CntFieldWell(
             label: 'Aporte planejado',
-            readOnly: masked,
-            prefixText: masked ? null : r'R$',
-            errorText: !masked && contribution == null
-                ? 'Use 1.000,00 ou 0'
-                : null,
-            child: masked
-                ? const CntMaskedValue('—', placeholder: r'R$ •••')
-                : TextField(
-                    controller: _contributionController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    onChanged: (_) => setState(() {}),
-                    style: context.cntText.bodyStrong.copyWith(
-                      color: c.textPrimary,
-                    ),
-                    decoration: CntFieldWell.innerDecoration(
-                      context,
-                      hintText: "0,00",
-                    ),
-                  ),
-          ),
-        ],
-      ),
-    );
+            readOnly: true,
+            child: CntMaskedValue('—'),
+          )
+        : CntNumberField(
+            label: 'Aporte planejado',
+            value: _contribution,
+            max: 999999999999.99,
+            reserveMessage: false,
+            error: _contribution == null ? 'Use 1.000,00 ou 0.' : null,
+            onChanged: (value) => setState(() => _contribution = value),
+          );
 
-    final slidersPanel = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final missing = 100 - sum;
+    final exact = missing.abs() % 1 < .005 || missing.abs() % 1 > .995;
+    final gap =
+        '${missing > 0 ? 'Faltam' : 'Sobram'} ${CntFormat.decimal(missing.abs(), decimals: exact ? 0 : 2)} p.p.';
+    final total = Wrap(
+      spacing: CntSpace.x3,
+      runSpacing: CntSpace.x2,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (portfolio.targetsError != null && isDirty)
-          Text(portfolio.targetsError!, style: TextStyle(color: c.negative)),
-        if (!isDirty &&
-            portfolio.feedbackMessage == 'Metas de alocação salvas.')
-          Text(portfolio.feedbackMessage!, style: TextStyle(color: c.positive)),
-        Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Soma das metas: ',
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                Text(
-                  '${CntFormat.decimal(sum, decimals: sum % 1 == 0 ? 0 : 2)}%',
-                  style: context.cntText.caption.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: isSumValid ? c.positive : c.warning,
-                  ),
-                ),
-              ],
-            ),
-            if (!isSumValid)
-              TextButton(
-                onPressed: () {
-                  CntHaptics.trigger(CntHapticLevel.selection);
-                  _normalizeDraftTargets();
-                },
-                child: Text(
-                  sum == 0 ? 'Restaurar padrão' : 'Normalizar para 100%',
-                ),
-              ),
-          ],
+        Text('Soma das metas', style: t.label),
+        CntBadge(
+          isSumValid ? '100%' : gap,
+          tone: isSumValid ? CntTone.positive : CntTone.warning,
         ),
-        const SizedBox(height: 12),
         if (!isSumValid)
-          Text(
-            'Ajuste a soma para 100% para simular o aporte.',
-            style: TextStyle(color: c.warning),
-          ),
-        if (widget.embedded)
-          LayoutBuilder(
-            builder: (context, box) {
-              final wide =
-                  box.maxWidth >= MediaQuery.textScalerOf(context).scale(690);
-              final stacked =
-                  box.maxWidth < MediaQuery.textScalerOf(context).scale(340);
-              return Column(
-                children: [
-                  if (wide) _GoalColumns(),
-                  for (final (i, item) in breakdown.indexed)
-                    MouseRegion(
-                      onEnter: (_) => setState(() => _selectedDonutIndex = i),
-                      onExit: (_) => setState(() => _selectedDonutIndex = null),
-                      child: ColoredBox(
-                        color: _selectedDonutIndex == i
-                            ? c
-                                  .assetClassColor(item.assetClass.label)
-                                  .withValues(alpha: .07)
-                            : c.card,
-                        child: _GoalColumns(
-                          item: item,
-                          wide: wide,
-                          stacked: stacked,
-                          onChanged: (value) => setState(() {
-                            _draftTargets = {...draft, item.assetClass: value};
-                          }),
-                        ),
-                      ),
-                    ),
-                ],
-              );
+          CntButton.ghost(
+            label: sum == 0 ? 'Restaurar padrão' : 'Normalizar para 100%',
+            size: CntControlSize.sm,
+            onPressed: () {
+              CntHaptics.selection();
+              _normalizeDraftTargets();
             },
-          )
-        else if (isWideCards)
-          Column(
-            children: [
-              for (var i = 0; i < breakdown.length; i += 2) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _RebalanceClassCard(
-                        item: breakdown[i],
-                        isSelected: _selectedDonutIndex == i,
-                        onHoverChanged: (hovered) => setState(
-                          () => _selectedDonutIndex = hovered ? i : null,
-                        ),
-                        onTargetChanged: (val) {
-                          setState(() {
-                            _draftTargets = {
-                              ...draft,
-                              breakdown[i].assetClass: val,
-                            };
-                          });
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    if (i + 1 < breakdown.length)
-                      Expanded(
-                        child: _RebalanceClassCard(
-                          item: breakdown[i + 1],
-                          isSelected: _selectedDonutIndex == i + 1,
-                          onHoverChanged: (hovered) => setState(
-                            () => _selectedDonutIndex = hovered ? i + 1 : null,
-                          ),
-                          onTargetChanged: (val) {
-                            setState(() {
-                              _draftTargets = {
-                                ...draft,
-                                breakdown[i + 1].assetClass: val,
-                              };
-                            });
-                          },
-                        ),
-                      )
-                    else
-                      const Expanded(child: SizedBox.shrink()),
-                  ],
-                ),
-                if (i + 2 < breakdown.length) const SizedBox(height: 12),
-              ],
-            ],
-          )
-        else
-          Column(
-            children: [
-              for (var i = 0; i < breakdown.length; i++) ...[
-                _RebalanceClassCard(
-                  item: breakdown[i],
-                  isSelected: _selectedDonutIndex == i,
-                  onHoverChanged: (hovered) =>
-                      setState(() => _selectedDonutIndex = hovered ? i : null),
-                  onTargetChanged: (val) {
-                    setState(() {
-                      _draftTargets = {...draft, breakdown[i].assetClass: val};
-                    });
-                  },
-                ),
-                if (i < breakdown.length - 1) const SizedBox(height: 10),
-              ],
-            ],
           ),
       ],
     );
 
     return AbsorbPointer(
       absorbing: saving,
-      child: allocationCard(
-        action: !isDirty
-            ? null
-            : CntActionBar(
+      child: CntSectionCard(
+        embedded: true,
+        title: 'Metas e rebalanceamento',
+        subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x3,
+          children: [
+            total,
+            if (!isSumValid)
+              Text(
+                'Ajuste a soma para 100% para simular o aporte e salvar.',
+                style: t.caption,
+              ),
+            if (isDirty)
+              CntActionBar(
                 secondary: CntCancelButton(
                   onPressed: () => setState(() {
                     _draftTargets = Map<AssetClass, double>.from(serverTargets);
                   }),
                   label: 'Cancelar edição',
                 ),
-                primary: Tooltip(
-                  message: isSumValid
-                      ? 'Salvar metas de alocação'
-                      : 'Ajuste a soma para 100% para habilitar o salvamento',
-                  child: FilledButton.icon(
-                    onPressed:
-                        !saving &&
-                            !portfolio.readFailed &&
-                            !portfolio.readInProgress &&
-                            isSumValid
-                        ? () => _saveDraftTargets(context)
-                        : null,
-                    icon: Icon(saving ? LucideIcons.clock : LucideIcons.check),
-                    label: Text(saving ? 'Salvando…' : 'Salvar metas'),
-                  ),
+                primary: CntButton(
+                  label: 'Salvar metas',
+                  icon: LucideIcons.check,
+                  loading: saving,
+                  loadingLabel: 'Salvando…',
+                  onPressed:
+                      !portfolio.readFailed &&
+                          !portfolio.readInProgress &&
+                          isSumValid
+                      ? () => _saveDraftTargets(context)
+                      : null,
                 ),
               ),
-        child: isDesktop
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  donutPanel,
-                  const SizedBox(width: 24),
-                  Expanded(child: slidersPanel),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  donutPanel,
-                  const SizedBox(height: 20),
-                  slidersPanel,
-                ],
-              ),
+          ],
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final width =
+                box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+            final wide = width >= 860;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x5,
+              children: [
+                if (portfolio.targetsError case final error? when isDirty)
+                  CntNotice(type: CntNoticeType.error, message: error),
+                if (!isDirty &&
+                    portfolio.feedbackMessage == 'Metas de alocação salvas.')
+                  CntNotice(
+                    type: CntNoticeType.success,
+                    message: portfolio.feedbackMessage!,
+                  ),
+                allocation,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: width < 520 ? double.infinity : 240,
+                    ),
+                    child: contribution,
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (wide)
+                      CntTableHeader(
+                        child: _goalColumns(
+                          name: const Text('Classe'),
+                          current: const Text('Atual'),
+                          target: const Text('Meta de 0 a 100%'),
+                          gap: const Text('Desvio'),
+                          contribution: const Text('Aporte sugerido'),
+                        ),
+                      ),
+                    for (final (i, item) in breakdown.indexed)
+                      MouseRegion(
+                        onEnter: (_) =>
+                            setState(() => _selected = item.assetClass),
+                        onExit: (_) => setState(() => _selected = null),
+                        child: CntDataRow(
+                          divider: i < breakdown.length - 1,
+                          selected: _selected == item.assetClass,
+                          child: _GoalRow(
+                            key: ValueKey(item.assetClass),
+                            item: item,
+                            wide: wide,
+                            onChanged: (value) => setState(() {
+                              _draftTargets = {
+                                ...?_draftTargets,
+                                item.assetClass: value,
+                              };
+                            }),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -534,176 +364,121 @@ class AllocationGaps extends StatelessWidget {
   }
 }
 
-String _targetLabel(_RebalanceClassItem item) => CntFormat.percent(
-  item.targetPct,
-  decimals: item.targetPct % 1 == 0 ? 0 : 2,
-);
-
-Widget _className(BuildContext context, _RebalanceClassItem item) => Row(
-  children: [
-    Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        color: context.cnt.assetClassColor(item.assetClass.label),
-        shape: BoxShape.circle,
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: Text(
-        item.assetClass.label,
-        style: context.cntText.labelSemiBold.copyWith(
-          color: context.cnt.textPrimary,
-        ),
-      ),
-    ),
-  ],
-);
-
-Widget _difference(BuildContext context, _RebalanceClassItem item) {
-  final diff = item.diffPp.abs() < .05 ? 0.0 : item.diffPp;
-  return Text(
-    '${diff > 0 ? '+' : ''}${CntFormat.decimal(diff, decimals: 1)} p.p.',
-    textAlign: TextAlign.end,
-    style: context.cntText.tableValue.copyWith(
-      color: diff.abs() > .5
-          ? context.cnt.textPrimary
-          : context.cnt.textSecondary,
-    ),
+/// Colunas da tabela de metas.
+Widget _goalColumns({
+  required Widget name,
+  required Widget current,
+  required Widget target,
+  required Widget gap,
+  required Widget contribution,
+}) {
+  Widget end(int flex, Widget child) => Expanded(
+    flex: flex,
+    child: Align(alignment: Alignment.centerRight, child: child),
+  );
+  return Row(
+    spacing: CntSpace.x5,
+    children: [
+      Expanded(flex: 4, child: name),
+      end(2, current),
+      Expanded(flex: 5, child: target),
+      end(2, gap),
+      end(3, contribution),
+    ],
   );
 }
 
-class _GoalColumns extends StatelessWidget {
-  const _GoalColumns({
-    this.item,
-    this.onChanged,
-    this.wide = true,
-    this.stacked = false,
+class _GoalRow extends StatelessWidget {
+  const _GoalRow({
+    super.key,
+    required this.item,
+    required this.wide,
+    required this.onChanged,
   });
-  final _RebalanceClassItem? item;
-  final ValueChanged<double>? onChanged;
-  final bool wide, stacked;
+
+  final _RebalanceClassItem item;
+  final bool wide;
+  final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.cntText;
-    final c = context.cnt;
-    final data = item;
-    final current = data == null
-        ? 'Atual'
-        : CntFormat.percent(data.currentPct, decimals: 1);
-    final target = data == null ? 'Meta' : _targetLabel(data);
-    final suggestion = data == null
-        ? 'Aporte sugerido'
-        : data.suggestedBuyBrl > 0
-        ? AppFormatters.brl(data.suggestedBuyBrl)
-        : '—';
-    final slider = data == null
-        ? const SizedBox.shrink()
-        : Semantics(
-            label: 'Meta de ${data.assetClass.label}',
-            child: CntSlider(
-              min: 0,
-              max: 100,
-              divisions: 100,
-              value: data.targetPct.clamp(0, 100),
-              onChanged: onChanged!,
-            ),
-          );
-    final style = data == null ? t.label : t.tableValue;
-    if (!wide && data != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Column(
-          children: [
-            if (stacked) ...[
-              _className(context, data),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 10,
-                  runSpacing: 4,
-                  children: [
-                    Text('Atual $current', style: t.label),
-                    Text('Meta $target', style: t.labelSemiBold),
-                    _difference(context, data),
-                  ],
-                ),
-              ),
-              slider,
-            ] else ...[
-              Row(
-                children: [
-                  Expanded(child: _className(context, data)),
-                  Flexible(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: _difference(context, data),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Flexible(child: Text('Atual $current', style: t.label)),
-                  Expanded(child: slider),
-                  Flexible(child: Text('Meta $target', style: t.labelSemiBold)),
-                ],
-              ),
-            ],
-            if (data.suggestedBuyBrl > 0)
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'Aporte sugerido · $suggestion',
-                  style: t.labelSemiBold.copyWith(color: c.textPrimary),
-                ),
-              ),
-          ],
+    final c = context.cnt, t = context.cntText;
+    final label = item.assetClass.label;
+    final name = Row(
+      spacing: CntSpace.x2,
+      children: [
+        Container(
+          width: CntSpace.x2,
+          height: CntSpace.x2,
+          decoration: BoxDecoration(
+            color: c.assetClassColor(label),
+            shape: BoxShape.circle,
+          ),
         ),
+        Expanded(child: Text(label, style: t.bodyStrong)),
+      ],
+    );
+    final current = Text(
+      CntFormat.percent(item.currentPct, decimals: 1),
+      style: t.tableValue,
+    );
+    final target = Semantics(
+      container: true,
+      label: label,
+      child: CntSliderField(
+        label: 'Meta',
+        min: 0,
+        max: 100,
+        divisions: 100,
+        editable: true,
+        value: item.targetPct.clamp(0, 100),
+        format: (value) =>
+            CntFormat.percent(value, decimals: value % 1 == 0 ? 0 : 2),
+        onChangeEnd: onChanged,
+      ),
+    );
+    final gap = CntDelta.points(item.diffPp, neutral: true);
+    final contribution = item.suggestedBuyBrl > 0
+        ? CntAmount(item.suggestedBuyBrl, size: CntAmountSize.body)
+        : Text('Sem aporte', style: t.caption);
+    if (wide) {
+      return _goalColumns(
+        name: name,
+        current: current,
+        target: target,
+        gap: gap,
+        contribution: contribution,
       );
     }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 24,
-            child: data == null
-                ? Text('Classe', style: t.label)
-                : _className(context, data),
-          ),
-          Expanded(
-            flex: 10,
-            child: Text(current, textAlign: TextAlign.end, style: style),
-          ),
-          Expanded(flex: 24, child: slider),
-          Expanded(
-            flex: 10,
-            child: Text(target, textAlign: TextAlign.end, style: style),
-          ),
-          Expanded(
-            flex: 14,
-            child: data == null
-                ? Text('Desvio', style: t.label, textAlign: TextAlign.end)
-                : _difference(context, data),
-          ),
-          Expanded(
-            flex: 20,
-            child: Text(
-              suggestion,
-              textAlign: TextAlign.end,
-              style: data != null && data.suggestedBuyBrl > 0
-                  ? style.copyWith(color: c.textPrimary)
-                  : t.label,
-            ),
-          ),
-        ],
-      ),
+    Widget pair(String label, Widget value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: CntSpace.x1_5,
+      children: [
+        Text(label, style: t.caption),
+        Flexible(child: value),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        name,
+        target,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: CntSpace.x3,
+          runSpacing: CntSpace.x1,
+          children: [
+            pair('Atual', current),
+            pair('Desvio', gap),
+            if (item.suggestedBuyBrl > 0)
+              pair('Aporte sugerido', contribution)
+            else
+              contribution,
+          ],
+        ),
+      ],
     );
   }
 }
@@ -724,155 +499,6 @@ class _RebalanceClassItem {
   final double targetPct;
   final double diffPp;
   final double suggestedBuyBrl;
-}
-
-class _RebalanceClassCard extends StatelessWidget {
-  const _RebalanceClassCard({
-    required this.item,
-    required this.isSelected,
-    required this.onHoverChanged,
-    required this.onTargetChanged,
-  });
-
-  final _RebalanceClassItem item;
-  final bool isSelected;
-  final ValueChanged<bool> onHoverChanged;
-  final ValueChanged<double> onTargetChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final diffColor = item.diffPp.abs() > .5 ? c.textPrimary : c.textSecondary;
-
-    return MouseRegion(
-      onEnter: (_) => onHoverChanged(true),
-      onExit: (_) => onHoverChanged(false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: CntCardSurface.decoration(
-          c,
-          tone: CntCardTone.inset,
-          selected: isSelected,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  runSpacing: 4,
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: c.assetClassColor(item.assetClass.label),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      item.assetClass.label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    CntMaskedValue(
-                      CntFormat.percent(item.currentPct, decimals: 1),
-                      placeholder: '•••%',
-                      style: context.cntText.caption.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: c.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '(${item.diffPp > 0 ? '+' : ''}${CntFormat.decimal(item.diffPp, decimals: 1)} p.p.)',
-                      style: context.cntText.caption.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: diffColor,
-                      ),
-                    ),
-                  ],
-                ),
-                if (item.suggestedBuyBrl > 0)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Falta ',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: c.textPrimary,
-                        ),
-                      ),
-                      CntMaskedValue(
-                        AppFormatters.brl(item.suggestedBuyBrl),
-                        placeholder: 'R\$ •••',
-                        style: context.cntText.caption.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: c.textPrimary,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Text(
-                    item.diffPp > 0.5
-                        ? 'Acima da meta'
-                        : item.diffPp < -0.5
-                        ? 'Abaixo da meta'
-                        : 'Na meta',
-                    style: context.cntText.label.copyWith(
-                      color: item.diffPp > 1.5 ? c.warning : c.textSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: CntSlider(
-                    min: 0,
-                    max: 100,
-                    divisions: 100,
-                    value: item.targetPct.clamp(0, 100),
-                    onChanged: onTargetChanged,
-                  ),
-                ),
-                SizedBox(
-                  width: 66,
-                  child: Text(
-                    CntFormat.percent(
-                      item.targetPct,
-                      decimals: item.targetPct % 1 == 0 ? 0 : 2,
-                    ),
-                    textAlign: TextAlign.right,
-                    style: context.cntText.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ---------------------------------------------------------------------------

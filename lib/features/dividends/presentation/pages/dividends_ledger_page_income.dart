@@ -28,21 +28,18 @@ class _DividendMetrics extends StatelessWidget {
     final growth = gap == null ? summary?.yoyGrowthPct : null;
     final through = summary?.comparedThrough;
     final since = summary?.recordsFrom;
-    final comparison = masked
-        ? 'Comparação com $compareYear'
-        : switch (gap) {
-            AnnualComparisonGap.recordsStartLater =>
-              since == null
-                  ? 'Sem registros anteriores'
-                  : 'Registros desde ${CntFormat.month(since)}',
-            AnnualComparisonGap.partialIncome =>
-              'Dados de proventos incompletos',
-            AnnualComparisonGap.noPreviousIncome =>
-              'Sem proventos no período de $compareYear',
-            null when through != null =>
-              'Mesmo período de $compareYear, até ${CntFormat.dateBr(through).substring(0, 5)}',
-            null => 'Comparação com $compareYear',
-          };
+    final comparison = switch (gap) {
+      AnnualComparisonGap.recordsStartLater =>
+        since == null
+            ? 'Sem registros anteriores'
+            : 'Registros desde ${CntFormat.month(since)}',
+      AnnualComparisonGap.partialIncome => 'Dados de proventos incompletos',
+      AnnualComparisonGap.noPreviousIncome =>
+        'Sem proventos no período de $compareYear',
+      null when through != null =>
+        'Mesmo período de $compareYear, até ${CntFormat.dateBr(through).substring(0, 5)}',
+      null => 'Comparação com $compareYear',
+    };
     final hero = CntMetric.hero(
       loadingArea: SkeletonArea.ledger,
       label: 'Recebido em $year',
@@ -53,7 +50,6 @@ class _DividendMetrics extends StatelessWidget {
               growth,
               variant: CntDeltaVariant.pill,
               period: 'vs. $compareYear',
-              private: true,
             ),
       caption: Text(comparison),
     );
@@ -65,7 +61,7 @@ class _DividendMetrics extends StatelessWidget {
           value: summary == null ? null : CntAmount(summary.announcedYearBrl),
           caption: summary == null
               ? null
-              : CntMaskedValue(
+              : Text(
                   [
                     if (next != null)
                       'Próximo em ${next.startsWith('$year-') ? CntFormat.dateBr(next).substring(0, 5) : CntFormat.dateBr(next)}'
@@ -75,8 +71,6 @@ class _DividendMetrics extends StatelessWidget {
                       'Já anunciado',
                     if (summary.announcedYearBrl != 0) 'fora do recebido',
                   ].join(' · '),
-                  placeholder: 'Anunciado',
-                  maxLines: null,
                 ),
         ),
         CntMetric(
@@ -97,18 +91,11 @@ class _DividendMetrics extends StatelessWidget {
           term: CntTerm.rendimentoSobreCusto,
           value: summary == null
               ? null
-              : CntMaskedValue(
-                  CntFormat.percent(summary.averageYocPct, decimals: 2),
-                  placeholder: '•••%',
-                  overflow: TextOverflow.visible,
-                ),
+              : Text(CntFormat.percent(summary.averageYocPct, decimals: 2)),
           caption: summary == null
               ? null
-              : CntMaskedValue(
+              : Text(
                   '${CntFormat.percent(summary.averageDyPct, decimals: 2)} do preço atual · últimos 12 meses',
-                  placeholder: '•••% do preço atual · últimos 12 meses',
-                  maxLines: null,
-                  overflow: TextOverflow.visible,
                 ),
         ),
       ],

@@ -455,7 +455,6 @@ void main() {
         Widget row(AssetClassGroupSummary g) => AssetClassRow(
           group: g,
           classReturn: g.profitabilityPct,
-          masked: false,
           expanded: false,
           onToggle: () {},
         );

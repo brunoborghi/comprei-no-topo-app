@@ -221,22 +221,15 @@ void main() {
       expect(DefaultTextStyle.of(context).style.color, context.cnt.textPrimary);
     });
 
-    testWidgets('valores ocultos escondem as leituras em palavras', (
+    testWidgets('valores ocultos mantêm as leituras, que não são dinheiro', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await pump(tester, RiskKpiStrip(summary: _risk()), masked: true);
-      for (final text in [
-        'que o Ibovespa',
-        'do CDI',
-        'Sem posição',
-        '0,78',
-        '33,3%',
-      ]) {
-        expect(find.textContaining(text), findsNothing);
-        expect(find.bySemanticsLabel(RegExp(text)), findsNothing);
+      for (final text in ['que o Ibovespa', 'do CDI', '0,78', '33,3%']) {
+        expect(find.textContaining(text), findsWidgets);
       }
-      expect(find.bySemanticsLabel(RegExp('valor oculto')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('valor oculto')), findsNothing);
       semantics.dispose();
     });
   });

@@ -355,7 +355,7 @@ void main() {
         expect(find.textContaining('−2,60%'), findsOneWidget);
         await privacy.setMasked(true);
         await tester.pump();
-        expect(find.textContaining('−2,60%'), findsNothing);
+        expect(find.textContaining('−2,60%'), findsOneWidget);
         expect(
           find.textContaining('428.750', findRichText: true),
           findsNothing,

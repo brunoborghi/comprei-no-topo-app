@@ -171,13 +171,13 @@ void main() {
         '2 meses',
         '01/04/2026',
         '3 registros',
-        AppFormatters.brl(60),
-        AppFormatters.brl(100),
       ]) {
-        expect(find.textContaining(value), findsNothing);
+        expect(find.textContaining(value), findsWidgets);
       }
-      expect(find.textContaining('60,00'), findsNothing);
-      expect(find.byType(CntMonthStrip), findsNothing);
+      expect(find.byType(CntMonthStrip), findsWidgets);
+      for (final value in ['60,00', '100,00']) {
+        expect(find.textContaining(value, findRichText: true), findsNothing);
+      }
     },
   );
 
