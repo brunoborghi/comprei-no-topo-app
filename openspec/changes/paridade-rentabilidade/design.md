@@ -259,3 +259,8 @@ A regra não entra em `Canonicalize` porque a lista é canonicalizada mais de um
 - O bloqueio `invalid_rate` deixa de ocorrer em ativo encadeado: o fator nunca é negativo. O teste que o esperava foi trocado pelo da perda real.
 - O mês da troca de código tem uma linha em cada código e conta como um mês só.
 - O catálogo tem só IRCP para IRS.
+
+### Onda 9
+- A regra não é idempotente: uma segunda passada sobre a mesma lista desconta o resto. Não há proteção além de aplicá-la uma vez em cada ponto de leitura.
+- Dois testes de `ManagementIncomeTests` mudaram: os casos de desconto por direito oficial foram para `CorporateDividendCanonicalizerTests`, e um caso que esperava zero passou a esperar a estimativa.
+- A simulação de encadeamento por negócio na classe foi feita no navegador, sem código no repositório, e não virou onda.

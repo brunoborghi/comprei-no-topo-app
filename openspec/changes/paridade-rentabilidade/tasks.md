@@ -97,7 +97,7 @@ Achados da validação (Onda 7). Depende da Onda 6. Só API.
 
 Achado da validação. Só API.
 
-- [ ] 9.1 Testes em `CorporateDividendCanonicalizerTests` e `IncomeBookTests`: total do feed coberto pelas parcelas de outra fonte some; parcela que falta fica como resto; feed sem outra fonte fica; mesma fonte não desconta.
-- [ ] 9.2 `CorporateDividendCanonicalizer.WithoutSettled` e uso nos três consumidores (D9).
-- [ ] 9.3 `ManagementIncome`: sai o desconto por direito oficial, fica o do recibo digitado; testes movidos.
-- [ ] 9.4 Aceite comum da API.
+- [x] 9.1 Testes em `CorporateDividendCanonicalizerTests` e `IncomeBookTests`: total do feed coberto pelas parcelas de outra fonte some; parcela que falta fica como resto; feed sem outra fonte fica; mesma fonte não desconta.
+- [x] 9.2 `CorporateDividendCanonicalizer.WithoutSettled` e uso nos três consumidores (D9).
+- [x] 9.3 `ManagementIncome`: sai o desconto por direito oficial, fica o do recibo digitado; testes movidos.
+- [x] 9.4 Aceite comum da API.

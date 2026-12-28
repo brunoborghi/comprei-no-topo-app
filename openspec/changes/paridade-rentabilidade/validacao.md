@@ -38,7 +38,7 @@ Estado do livro: as 8 classes com posição têm rentabilidade, sem mês bloquea
 | Ação BR com dois ciclos e bonificação | 5 abaixo | Provável método: a referência considera só o ciclo atual. |
 | Ação BR com dois ciclos e proventos altos | 13 abaixo | Não provada. Antes da Onda 8 estava a 3 pontos; o encadeamento por negócio dá um número menor que o deles. |
 | Classe Ações BR | 15 acima | Não provada. Só com preço a classe rende menos da metade do total; o resto são proventos, de 1% a 11% ao ano sobre o saldo. A classe inclui posições já vendidas. |
-| Classe Stocks EUA | 120 abaixo | Nossa. A classe soma os saldos dos membros, e um membro com meses marcados a custo só entrega a variação no último mês. Também há a moeda. |
+| Classe Stocks EUA | 120 abaixo | Não provada. A simulação abaixo descartou os meses marcados a custo e a moeda. |
 | Stock com código anterior | 25 acima | Moeda e preço do dia. Antes da Onda 8 estava quase 290 abaixo. |
 | Stock com duas compras | 14 abaixo | Não investigada. |
 | Stock comprada no mês anterior | 24 abaixo | Preço do dia. |
@@ -53,10 +53,35 @@ Estado do livro: as 8 classes com posição têm rentabilidade, sem mês bloquea
 | Aporte grande depois de uma variação diluía o mês | Ativos com uma compra grande muito abaixo | API #72 (Onda 8) |
 | Ativo com meses marcados a custo perdia a variação entre negócios | Idem | API #72 (Onda 8) |
 | Ativo que mudou de código começava do zero | Idem | API #72 (Onda 8) |
+| Total do feed já pago por outra fonte aparecia como pagamento não encontrado | Livro de proventos e total de proventos por ativo inflados | API #75 (Onda 9) |
+
+## Simulação: encadeamento por negócio na classe
+
+Feita no navegador sobre os dados da rodada, sem código no repositório. A classe foi recalculada de dois jeitos: como o motor faz (soma dos saldos, aporte ponderado por dias) e encadeada em cada negócio, com o preço dos outros membros interpolado entre os fins de mês. A emulação não tem os proventos estimados do motor, então o resultado é a variação entre os dois métodos aplicada ao número do motor.
+
+| Classe | Efeito do encadeamento | Posição frente à referência |
+|---|---|---|
+| Ações BR | cerca de 28 pontos a menos | sai de 15 acima para cerca de 14 abaixo |
+| FIIs | cerca de 1 ponto a menos | continua dentro |
+| Stocks EUA | nenhum | continua cerca de 120 abaixo |
+| BDRs, Cripto | nenhum | sem mudança |
+
+Em dólar e só com preço, a classe Stocks EUA encadeada fica cerca de 145 pontos abaixo da referência com todos os membros, e 180 só com os que seguem em carteira. Nenhuma combinação de método e moeda reproduz o número da referência.
+
+Conclusão: o encadeamento na classe não foi implementado. Os meses marcados a custo pesam pouco na classe Stocks EUA, ao contrário do que a primeira rodada registrou.
+
+## Rodada depois da Onda 9
+
+Reconciliação com a API #75, no mesmo dia.
+
+- Pagamentos não encontrados na lista do livro: de 164 para 61. O valor caiu 88%. A lista mostra no máximo 500 direitos, e entradas mais antigas entraram no lugar das duplicatas.
+- Total recebido em todo o período: igual.
+- Total de proventos por ativo: caiu de 35% a 50% nos ativos com duplicatas; igual nos que só têm registro do feed.
+- Carteira: igual. Classes: variação de até 1 ponto, exceto Stocks EUA (5 pontos), que não tem provento afetado. O mercado andou entre as duas reconciliações, e o efeito da correção não foi separado do preço do dia.
 
 ## Em aberto
 
-- Levar o encadeamento por negócio para a classe. É o que falta para a classe Stocks EUA.
+- A diferença da classe Stocks EUA. A simulação descartou o encadeamento na classe e a moeda como causas.
 - Mostrar a rentabilidade de Stocks EUA também em dólar, se o titular quiser comparar com a referência.
 - As mudanças de código de fundos não estão no catálogo novo. A referência não encadeia esses casos.
 - As quatro exceções de Ações BR sem causa provada.
