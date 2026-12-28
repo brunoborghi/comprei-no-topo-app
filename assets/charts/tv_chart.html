@@ -654,11 +654,20 @@
         parts = {};
       }
 
+      // Seis casas só abaixo de 10, onde uma cripto ou um câmbio precisa delas. O
+      // volume, que divide o eixo com o preço, não tem centavos.
+      const axisFormats = [[0, 0], [2, 2], [2, 6]].map(([min, max]) => new Intl.NumberFormat('pt-BR',
+        { minimumFractionDigits: min, maximumFractionDigits: max }).format);
+      function axisNumber(value) {
+        const size = Math.abs(value);
+        return axisFormats[size >= 1e6 ? 0 : size >= 10 ? 1 : 2](value);
+      }
+
       function createChart(host) {
         const options = chartOptions();
         chart = LWC.createChart(host, {
           ...options,
-          localization: { locale: 'pt-BR', priceFormatter: new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 6}).format },
+          localization: { locale: 'pt-BR', priceFormatter: axisNumber },
           width: host.clientWidth || window.innerWidth || 360,
           height: host.clientHeight || window.innerHeight || 360,
           // Espaço para o ponto de chegada. Só na criação: aplicada depois, a

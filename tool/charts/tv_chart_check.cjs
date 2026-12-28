@@ -437,6 +437,13 @@ async function main() {
       assert.equal(await inkAt(near.x, near.low + 12, PINK, 4), 0);
     });
 
+    await check('o eixo só usa seis casas em número pequeno', async () => {
+      const axis = (value) => run(`win.last.options().localization.priceFormatter(${value})`);
+      assert.equal(await axis(82.780502), '82,78');
+      assert.equal(await axis(5.4231), '5,4231');
+      assert.equal(await axis(2116456), '2.116.456');
+    });
+
     await check('série sem velas limpa o gráfico e volta', async () => {
       await send('render', { ...base, bars: [], theme: dark });
       assert.equal(await run(`win.document.getElementById('chart').childElementCount`), 0);
