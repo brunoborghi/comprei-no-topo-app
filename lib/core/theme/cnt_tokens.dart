@@ -189,13 +189,13 @@ class CntMotion {
   /// Pressão, chip, foco e interruptor.
   final Duration fast;
 
-  /// Indicador de aba, menu, tooltip e sanfona.
+  /// Indicador de aba, menu, tooltip, sanfona e cada algarismo que rola.
   final Duration base;
 
   /// Painel lateral, folha inferior, diálogo e largura da barra lateral.
   final Duration slow;
 
-  /// Entrada de gráfico e número rolando.
+  /// Entrada de gráfico.
   final Duration deliberate;
 
   /// Onda única do ponto de chegada num novo topo.

@@ -63,8 +63,9 @@ const rules = {
   // Variação usa ícone desenhado (`CntDelta`): a fonte de display não tem setas.
   arrow: count(/[▲▼]|\\u(?:25B2|25BC)/gi),
   // O sinal negativo é U+2212. O hífen produzido por NumberFormat não aparece
-  // no código: quem corrige é CntFormat, na 3.10.
-  hyphenMinus: count(/[?:]\s*(['"])-\1|['" (]-\s?(?:\$|R\\?\$|US\\?\$|\d+(?:[.,]\d+)?\s?%)/g),
+  // no código: quem corrige é CntFormat, e por isso a taxa montada com
+  // toStringAsFixed também conta.
+  hyphenMinus: count(/[?:]\s*(['"])-\1|['" (]-\s?(?:\$|R\\?\$|US\\?\$|\d+(?:[.,]\d+)?\s?%)|toStringAsFixed\([^)]*\)(?:\.replace\w+\([^)]*\))*\}\s?(?:%|p\.p\.)/g),
 };
 
 function scan(files) {
@@ -111,6 +112,8 @@ assert.deepEqual(example("Text('▲ 2%')"), {arrow: 1});
 assert.deepEqual(example("final sign = v < 0 ? '-' : '';"), {hyphenMinus: 1});
 assert.deepEqual(example("return '-$value%';"), {hyphenMinus: 1});
 assert.deepEqual(example("Text('Queda -10%')"), {hyphenMinus: 1});
+assert.deepEqual(example("'${v.toStringAsFixed(2).replaceAll('.', ',')}%'"), {hyphenMinus: 1});
+assert.deepEqual(example("'${CntFormat.percent(v)} de ${v.toStringAsFixed(2)} cotas'"), {});
 assert.deepEqual(example("date.split('-'); s.endsWith('-USD'); Text('−2%')"), {});
 assert.deepEqual(compare({color: {a: 2, b: 1}}, {color: {a: 1, c: 1}}),
   {added: ['color | a: 1 → 2', 'color | b: 0 → 1'], removed: ['color | c: 1 → 0']});

@@ -254,6 +254,14 @@ void main() {
       'Sem variação',
       c.textSecondary,
     );
+    // O triângulo é a única pintura do componente. Zero não tem seta.
+    Finder arrow() => find.descendant(
+      of: find.byType(CntDelta),
+      matching: find.byType(CustomPaint),
+    );
+    expect(arrow(), findsNothing);
+    await tester.pumpWidget(app(const CntDelta(2)));
+    expect(arrow(), findsOneWidget);
     await check(
       const CntDelta(3, neutral: true),
       '+3,00%',

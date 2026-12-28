@@ -269,7 +269,8 @@ enum CntDeltaVariant {
   inline,
 }
 
-/// Variação com seta e sinal, que dizem o mesmo que a cor. Zero é neutro.
+/// Variação com seta e sinal, que dizem o mesmo que a cor. Zero é neutro e não
+/// tem seta.
 class CntDelta extends StatelessWidget {
   /// Variação percentual, como em "+2,14%".
   const CntDelta(
@@ -485,7 +486,7 @@ class CntDelta extends StatelessWidget {
       child: _surface(
         context,
         direction,
-        variant == CntDeltaVariant.inline
+        variant == CntDeltaVariant.inline || direction == 0
             ? text
             : Row(
                 mainAxisSize: MainAxisSize.min,
@@ -505,8 +506,7 @@ class CntDelta extends StatelessWidget {
   }
 }
 
-/// Triângulo para cima ou para baixo, ou um traço. As fontes do produto não têm
-/// setas.
+/// Triângulo para cima ou para baixo. As fontes do produto não têm setas.
 class _DirectionPainter extends CustomPainter {
   const _DirectionPainter(this.direction, this.color);
   final int direction;
@@ -516,14 +516,6 @@ class _DirectionPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
     final w = size.width, h = size.height;
-    if (direction == 0) {
-      canvas.drawLine(
-        Offset(0, h / 2),
-        Offset(w, h / 2),
-        paint..strokeWidth = CntStroke.emphasis,
-      );
-      return;
-    }
     final (base, tip) = direction > 0 ? (h * .9, h * .1) : (h * .1, h * .9);
     canvas.drawPath(
       Path()
@@ -598,7 +590,7 @@ class _RollingTextState extends State<_RollingText>
     final from = old.span.toPlainText(), to = widget.span.toPlainText();
     if (from == to && old.scaler == widget.scaler) return;
     _stop();
-    final motion = CntMotion.of(context).deliberate;
+    final motion = CntMotion.of(context).base;
     if (from == to ||
         old.value == widget.value ||
         motion == Duration.zero ||

@@ -55,14 +55,13 @@ class _AuditBody extends StatefulWidget {
 
 class _ReturnsAuditState extends State<_AuditBody> {
   int selected = 0;
-  final money = NumberFormat.simpleCurrency(locale: 'pt_BR');
   String brl(double? value) => value == null
       ? '—'
       : widget.masked
       ? '••••'
-      : money.format(value);
+      : CntFormat.brl(value);
   String pct(double? value) =>
-      value != null ? '${value.toStringAsFixed(2).replaceAll(".", ",")}%' : '—';
+      value != null ? CntFormat.percent(value) : CntFormat.missing;
   String gap(String? reason) => switch (reason) {
     'missing_close' => 'Sem saldo de fechamento',
     'missing_open' => 'Sem saldo inicial',

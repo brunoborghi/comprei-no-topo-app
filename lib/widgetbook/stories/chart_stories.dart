@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
@@ -48,7 +49,7 @@ final chartStories = <CatalogStory>[
         change: CntReadingChange.gain,
         labels: _months.take(points).toList(),
         axisSuffix: '%',
-        format: (value) => '${value.toStringAsFixed(1)}%',
+        format: (value) => CntFormat.percent(value, decimals: 1),
         zeroBaseline: kind != CntPlotKind.line,
         series: [
           CntSeries('Carteira', c.primary, (i) => _trend[i]),
