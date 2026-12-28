@@ -268,7 +268,7 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [ ] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
 - [ ] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
 - [x] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
-- [ ] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
+- [x] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
 - [ ] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
 
 **PR 10D. Bancada.**
@@ -1193,3 +1193,48 @@ Junção das duas partes do PR 10C em `feat/ds-cume`, com `flutter analyze` limp
 - **`contributionReadout`.** Fica a base nova (parte sobre a soma dos ganhos), porque frase e linhas precisam dar o mesmo número. O responsável revê o texto.
 - **Margem EBITDA.** A variação de uma margem é dita em pontos percentuais. Aplicar na 10.18.
 - **Telas nas lentes.** 10.18 (Raio-X) e 10.19 (Visão geral) em paralelo.
+
+### Onda 10, PR 10C, Raio-X
+
+**Blocos por lente e tipo de ativo**
+
+| Ativo | Lente Preço | Lente Negócio |
+|---|---|---|
+| Ação brasileira | Velas com movimentos e preço médio, suas compras, retorno por período, risco, mês a mês, distribuição, valor da posição | Quanto custa, preço-teto, quanto paga, o negócio em 10 anos (com DRE, Balanço e Caixa), qualidade, checklist, IA, documentos |
+| Fundo imobiliário | Igual | Indicadores do fundo, preço-teto, quanto paga, número mágico |
+| Ação dos EUA | Igual | Quanto custa, preço-teto, quanto paga, aviso de que não há resultados, checklist, IA |
+| ETF | Igual | Quanto paga |
+| Renda fixa, Tesouro e cripto | Sem lente: posição, gráfico do saldo e movimentações | Sem lente |
+
+**Não entrou**
+
+| Bloco ou dado | O que falta |
+|---|---|
+| EV/EBITDA, vacância e rendimento do FFO | `DynamicAssetProfileEntity` não os lê. Saem da faixa por `without`, em vez de ficar sempre em travessão |
+| `CntPayoutBar` | O contrato não diz o período de `fundamentals.lpa`: provento de 12 meses contra lucro de outro período daria uma parte errada |
+| `CntProvenance` em cada número | Nenhum modelo diz a situação do dado. Fonte e data ficam num `CntFreshness` por bloco, e o exercício no subtítulo de Qualidade |
+| Tempo de recuperação da pior queda | `CntHighWater` não o calcula, e seria uma regra nova |
+| Gráfico de proventos por ano, sem prova do ano | `annualDps5y` não traz os anos. O gráfico só aparece quando a soma dos `events` do mesmo perfil, por ano da data ex, repete a lista inteira. Se não, ficam os rendimentos e o motivo. Antes a tela supunha o ano |
+
+**Desvios e escolhas**
+
+| Onde | O que foi feito | Pendência |
+|---|---|---|
+| Dados da CVM | Receita, lucro e os quatro fluxos de caixa são anuláveis na entidade e no DTO. Tabelas mostram "—" no lugar de "0,00". O comparador trata ausente como já tratava zero | A API declara esses campos como `double` e já pode mandar zero no lugar de ausente: o app não tem como saber |
+| lentes.md 2.2, bloco 6 | Fica "Checklist fundamentalista", o que a tela já tinha. O Diagrama do Cerrado é outra nota | Confirmar o nome |
+| Preço-teto | Aparece com um método só, e o outro diz o que falta. Antes, um fundo da carteira nunca o mostrava, porque a tela exigia também o valor de Graham | Confirmar |
+| Pior queda | Sobre o retorno acumulado de meses fechados, e não sobre o saldo: uma venda não é queda | Confirmar |
+| Janelas de retorno | Só meses fechados, e "desde a primeira compra" conta o mês da compra inteiro como o servidor o mediu. Janela incompleta fica nula com o motivo | Nenhum |
+| Aba ao trocar de lente | Volta à aba da lente escolhida. Cabeçalho, posição e rolagem não mudam | Nenhum |
+| Aba Proventos | Repete "Quanto paga" e lista só os proventos recebidos | Nenhum |
+| Barras de resultados em 5 anos e telha de crescimento | Saíram: os seis quadros já dizem o mesmo | Nenhum |
+| "Ver gráfico" | Virou "Ver no Mercado", de lentes.md 2 | Nenhum |
+| Velas | `PositionChartBuilder`, entregue por `AppPortfolioScope`: uma área não importa a tela de outra. Vêm uma vez, em 5 anos diários, e o período só recorta | Nenhum |
+| Margem EBITDA | Variação em pontos percentuais, também na fala | Nenhum |
+| `CntMagicNumber` com valores ocultos | Sem barra e sem proporção | Nenhum |
+
+**Para o PR 10D:** `_RaioXBody` é a única parte que depende da lente e recebe um `_RaioXData`; `PositionPriceView` é um componente próprio, que pode ir para a bancada. As velas e as compras dependem de um `PurchaseReadingHost` acima. O painel lateral a 1440 px não foi feito.
+
+**Para o planejador:** na seção do PR 10C, as tarefas 10.3, 10.15 e 10.16 aparecem duas vezes, marcadas e desmarcadas, por causa da junção.
+
+Conferência visual em imagens geradas por teste, com fontes reais e dados fictícios, em `evidencias/onda10/10c-raiox/`: 390 px no claro e 1440 px no escuro. As velas aparecem como um texto no lugar do gráfico, porque o teste não tem WebView. Não vistos: as velas reais com os pontos, navegador, aparelhos, leitor de tela real, ação dos EUA, ETF e `--profile`.
