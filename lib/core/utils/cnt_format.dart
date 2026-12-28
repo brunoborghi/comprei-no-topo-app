@@ -233,6 +233,28 @@ final class CntFormat {
     return '$d/$m/$y';
   }
 
+  /// Há quanto tempo é o dado: "Agora", "Há 3 min", "Hoje às 14:02", "Cotação
+  /// de ontem" ou "Fechamento de 26/12".
+  static String quoteAge(DateTime at, {DateTime? now}) {
+    final time = at.toLocal();
+    final today = (now ?? DateTime.now()).toLocal();
+    final minutes = today.difference(time).inMinutes;
+    // Relógio do aparelho atrasado não vira um tempo negativo.
+    if (minutes < 1) return 'Agora';
+    if (minutes < 60) return 'Há $minutes min';
+    String two(int value) => value.toString().padLeft(2, '0');
+    final days = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).difference(DateTime.utc(time.year, time.month, time.day)).inDays;
+    return switch (days) {
+      0 => 'Hoje às ${two(time.hour)}:${two(time.minute)}',
+      1 => 'Cotação de ontem',
+      _ => 'Fechamento de ${two(time.day)}/${two(time.month)}',
+    };
+  }
+
   /// Formats an ISO timestamp as `dd/MM/yyyy HH:mm` in local time.
   static String dateTimeBr(Object? input) {
     if (input == null) return '—';

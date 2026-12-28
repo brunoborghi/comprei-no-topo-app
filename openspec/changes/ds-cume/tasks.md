@@ -120,7 +120,7 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 - [x] 3.13 `CntAssetLogo` e `CntAssetCell`.
 - [x] 3.14 `CntBadge` com o mapa de estados, `CntCount`, e a retirada de `CntStatusText` (C4, F12).
 - [x] 3.15 `CntProgress` (F3), `CntSplitBar` e `CntLegend`.
-- [ ] 3.16 `CntQuoteTile` (F6), `CntFreshness`, `CntMaskedValue` com largura estável, `CntUserAvatar` e `CntTermHelp` com popover.
+- [x] 3.16 `CntQuoteTile` (F6), `CntFreshness`, `CntMaskedValue` com largura estável, `CntUserAvatar` e `CntTermHelp` com popover.
 
 **PR 3C. Superfície, retorno e marca**
 
@@ -444,3 +444,32 @@ As telas não foram alteradas, mas as que já usavam estes componentes mudam de 
 - **Menu, seleção e filtro em `PopupRoute`.** Confirmado. O voltar do Android, o foco e o aviso de camada aberta ao iframe do TradingView pesam mais que o `OverlayPortal`. `OverlayPortal` fica só para o que não prende foco (sugestões do `CntCombobox`, tooltip, popover). Corrigir [viabilidade-flutter.md](viabilidade-flutter.md) 5 na 3.27.
 - **Campo de 40 px no computador.** Confirmado: com ponteiro, 40 px atende. Em telas de toque (abaixo de 768 px ou densidade confortável no celular) a altura mínima é 48, como em [tokens.md](tokens.md) 6.
 - **`CntActionBar`.** Vale a especificação: ação principal primeiro na leitura.
+
+### Onda 3, PR 3B (28/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 3.10 | A máscara tem cinco pontos na largura de cinco algarismos, como em assinatura.md 2. componentes.md pede "a largura de um valor típico", que mudaria com o valor | Confirmar |
+| 3.10 | O espaço fino entre símbolo e valor só existe em `CntAmount` e `CntDelta`. `CntFormat.brl` mantém o espaço comum sem quebra, porque muitos testes e textos das telas dependem dele. `brlCompact` continua "184,2k" | 5.1 e onda 8 |
+| 3.10 | Os gráficos e os textos próprios das telas ainda mostram três pontos | 5.1 e onda 8 |
+| 3.10, 3.14 | Texto positivo, negativo e dos outros tons sobre o fundo suave leva 12% da tinta do texto. A cor pura ficava em 4,29:1 sobre uma linha escolhida no escuro | Nenhum |
+| 3.11 | O tom `hero` é o construtor `CntMetric.hero`, e não um valor de `CntCardTone`, que também serve às superfícies | Nenhum |
+| 3.11 | `valueColor` continua ao lado do novo `valueTone`, porque as telas o usam | Remover na onda 9 |
+| 3.11 | O ícone de `CntMetric` só aparece no destaque. Nas telas atuais, os ícones dos outros indicadores somem | Nenhum |
+| 3.12 | A primeira coluna presa na rolagem horizontal não foi feita: nenhuma tabela do componente rola na horizontal | 10.1 |
+| 3.12 | O detalhe da linha que abre usa `AnimatedSize`, porque `CntDisclosure` ainda não existe | Trocar na 3.18 |
+| 3.12 | `header` e `footer` de `CntPagedList` ficam presos só a partir de 768 px e com mais de 12 linhas na página. No celular o cabeçalho não aparece e o total vem depois da última linha | Usar na onda 8 |
+| 3.12 | "Itens por página" usa `CntFilterMenu`, e não `CntSelectField`, que não tem o tamanho `sm` | Nenhum |
+| 3.12 | A lista vazia continua em `CntPagedEmptyState`, com o texto "Nenhum resultado". `CntEmptyState` compacto ainda não existe | 3.22 |
+| 3.12 | O cabeçalho de 36 px fica abaixo do alvo de 44 a partir de 768 px, como a especificação pede. No celular ele tem 44 | Nenhum |
+| 3.13 | O fundo fica branco sob a imagem do logotipo, nos dois temas. Com `elevated`, os logotipos escuros e transparentes somem no tema escuro. O monograma usa `elevated` | Confirmar |
+| 3.13 | `CntSuggestion` perdeu `leading` e ganhou `brandCode` e `accentColor` | Nenhum |
+| 3.14 | `_AlertCount`, da moldura, e a contagem das abas não foram trocados | 4 e 3.28 |
+| 3.15 | A barra sem andamento conhecido não tem o papel de barra de progresso, que exige um valor | Nenhum |
+| 3.15 | `CntChartReference` continua: é usado pelos gráficos atuais | 5.3 |
+| 3.16 | O ponto de `CntFreshness.live` é desenhado em `_LiveDotPainter`, e a onda para em 14 px para não cobrir o texto. A marca vai a 35 px | Trocar pelas funções da marca no PR 3C |
+| 3.16 | `CntQuoteTile` recebe o minigráfico pronto em `sparkline`, porque `CntSparkline` ainda não existe | 5.17 |
+| 3.16 | O balão de `CntTermHelp` é local de `cnt_term_help.dart`, com `OverlayPortal`. `showCntTermHelp`, chamado por um botão da tela, continua no painel lateral | 3.27 |
+| 3.16 | "Como calculamos" não aparece: `CntTerm` não tem esse texto | Precisa de conteúdo |
+
+As telas não foram alteradas, fora o hífen trocado pelo sinal de menos em quatro rótulos, mas as que já usavam estes componentes mudam de aparência. Não houve conferência das telas reais, em aparelhos nem em `--profile`.

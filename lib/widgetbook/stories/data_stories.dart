@@ -8,12 +8,14 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
@@ -968,17 +970,139 @@ final dataStories = <CatalogStory>[
     covers: ['CntLegendScale'],
   ),
   CatalogStory(
+    'CntQuoteTile',
+    StoryFamily.data,
+    'Cotação de um índice ou ativo: cartão, linha ou ficha.\n'
+        'É dado público e não se esconde.',
+    (context) {
+      String points(double value) => CntFormat.points(value);
+      const tiles = [
+        CntQuoteTile(
+          label: 'PETR4',
+          name: 'Petrobras PN',
+          price: 38.42,
+          change: 1.24,
+          freshness: CntFreshness.delayed('Há 3 min'),
+        ),
+        CntQuoteTile(
+          label: 'VALE3',
+          name: 'Vale ON',
+          price: 61.07,
+          change: -.82,
+          selected: true,
+          onTap: storyNoop,
+        ),
+        CntQuoteTile(
+          label: 'ALFA3',
+          name: 'Alfa Energia',
+          price: 34.2,
+          previous: true,
+        ),
+        CntQuoteTile(label: 'BETA4', name: 'Beta Bancos', price: null),
+        CntQuoteTile(
+          label: 'LUME11',
+          name: 'Lume Logística',
+          price: null,
+          loading: true,
+        ),
+      ];
+      return [
+        (
+          'Cartão: atual, escolhido, anterior, sem dado e carregando',
+          storyRow([
+            for (final tile in tiles)
+              SizedBox(width: CntQuoteTile.minWidth, child: tile),
+          ]),
+        ),
+        (
+          'Linha',
+          Column(
+            children: [
+              CntQuoteTile.row(
+                label: 'IBOV',
+                name: 'Ibovespa',
+                price: 131420,
+                format: points,
+                change: .68,
+                onTap: storyNoop,
+              ),
+              CntQuoteTile.row(
+                label: 'IFIX',
+                name: 'Fundos imobiliários',
+                price: 3312,
+                format: points,
+                change: 0,
+                freshness: const CntFreshness.closed(),
+              ),
+            ],
+          ),
+        ),
+        (
+          'Ficha',
+          storyRow(const [
+            CntQuoteTile.chip(label: 'PETR4', change: 1.24, onTap: storyNoop),
+            CntQuoteTile.chip(
+              label: 'VALE3',
+              change: -.82,
+              selected: true,
+              onTap: storyNoop,
+            ),
+            CntQuoteTile.chip(label: 'BETA4', change: null),
+          ]),
+        ),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntFreshness',
+    StoryFamily.data,
+    'De quando é o dado. O tooltip traz a fonte e o horário exato.\n'
+        'O ponto do preço ao vivo faz uma onda a cada atualização.',
+    (_) => [
+      (
+        'Ao vivo: toque para atualizar',
+        storyNatural(
+          StoryValue<int>(
+            0,
+            (value, set) => Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: CntSpace.x4,
+              children: [
+                CntFreshness.live(revision: value),
+                CntButton.secondary(
+                  label: 'Atualizar',
+                  size: CntControlSize.sm,
+                  onPressed: () => set(value + 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      (
+        'Com atraso, desatualizado e fechado',
+        storyRow(const [
+          CntFreshness.delayed('Há 3 min', detail: 'B3, 26/12/2026 14:02'),
+          CntFreshness.delayed('Fechamento de 26/12'),
+          CntFreshness.stale('14:02'),
+          CntFreshness.closed(),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
     'CntUserAvatar',
     StoryFamily.data,
     'Foto da conta Google ou iniciais.\n'
         'As iniciais aparecem também quando a foto falha.',
     (_) => [
       (
-        'Pequeno, normal e grande',
+        'Pequeno, normal, grande e sem nome',
         storyRow(const [
           CntUserAvatar(initials: 'BR', size: CntSize.avatarSm),
           CntUserAvatar(initials: 'BR'),
           CntUserAvatar(initials: 'M', size: CntSize.logoLg),
+          CntUserAvatar(initials: ''),
         ]),
       ),
     ],
@@ -986,8 +1110,8 @@ final dataStories = <CatalogStory>[
   CatalogStory(
     'CntTermHelp',
     StoryFamily.data,
-    'Explica um termo no toque sobre o próprio indicador.\n'
-        'No cabeçalho de tabela, o alvo é só o ícone ao lado do título.',
+    'O sublinhado pontilhado diz que o termo tem explicação.\n'
+        'Abre um balão no computador e uma folha no celular.',
     (context) => [
       (
         'Indicador inteiro',

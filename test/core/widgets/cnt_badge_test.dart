@@ -36,6 +36,15 @@ void main() {
           );
         }
       }
+      // Variação sobre linha ou cartão escolhido.
+      for (final ink in [c.positive, c.negative, c.textSecondary]) {
+        for (final base in [c.canvas, c.card]) {
+          expect(
+            _contrast(ink, Color.alphaBlend(c.primarySoft, base)),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
       expect(_contrast(c.card, c.negative), greaterThanOrEqualTo(4.5));
       expect(
         _contrast(c.primaryButtonFg, c.primaryButtonBg),

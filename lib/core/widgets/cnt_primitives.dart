@@ -324,19 +324,18 @@ class _BrandMotionState extends State<_BrandMotion>
 
 /// Circular authenticated user avatar displaying the Google profile photo
 /// when available, with graceful fallback to user initials.
+/// Foto da conta, iniciais ou ícone, em círculo.
 class CntUserAvatar extends StatelessWidget {
   const CntUserAvatar({
     super.key,
     required this.initials,
     this.photoUrl,
-    this.size = 36,
-    this.fontSize,
+    this.size = CntSize.avatarMd,
   });
 
   final String initials;
   final String? photoUrl;
   final double size;
-  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -358,11 +357,7 @@ class CntUserAvatar extends StatelessWidget {
             : Text(
                 letters,
                 maxLines: 1,
-                style: t.bodySemiBold.copyWith(
-                  fontSize: fontSize ?? (size * 0.36).clamp(11.0, 18.0),
-                  height: 1.1,
-                  color: c.accent,
-                ),
+                style: t.labelStrong.copyWith(color: c.accent),
               ),
       ),
     );
@@ -374,9 +369,7 @@ class CntUserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         // Keep initials legible on both the graphite rail and the account card.
         color: Color.alphaBlend(c.primarySoft, c.card),
-        border: Border.all(
-          color: c.highContrast ? c.focus : c.primary.withValues(alpha: .38),
-        ),
+        border: Border.all(color: c.highContrast ? c.focus : c.borderFaint),
       ),
       child: ClipOval(
         child: hasValidPhoto

@@ -64,6 +64,68 @@ void main() {
     }
   }
 
+  testWidgets('O balão fica junto do termo, cabe na janela e fecha fora', (
+    tester,
+  ) async {
+    for (final (at, scale) in [
+      (Alignment.topLeft, 1.0),
+      (Alignment.bottomRight, 1.0),
+      (Alignment.bottomRight, 2.0),
+    ]) {
+      await pump(
+        tester,
+        1200,
+        MediaQuery(
+          data: MediaQueryData(
+            size: const Size(1200, 800),
+            textScaler: TextScaler.linear(scale),
+          ),
+          child: Align(
+            alignment: at,
+            child: CntTermHelp(
+              term: term,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CntTermLabel(term.label, style: const TextStyle()),
+                  const SizedBox(height: 80, child: Text('5,8%')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final label = tester.getRect(find.byType(CntTermLabel));
+      await tester.tap(find.text('5,8%'));
+      await tester.pumpAndSettle();
+      final balloon = tester.getRect(
+        find
+            .ancestor(
+              of: find.text(term.help),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect(
+        const Rect.fromLTWH(0, 0, 1200, 800).contains(balloon.topLeft),
+        isTrue,
+      );
+      expect(balloon.right, lessThanOrEqualTo(1200));
+      expect(balloon.bottom, lessThanOrEqualTo(800));
+      expect(balloon.width, lessThanOrEqualTo(320));
+      expect(
+        at == Alignment.topLeft
+            ? balloon.top - label.bottom
+            : label.top - balloon.bottom,
+        closeTo(4, .1),
+      );
+      await tester.tapAt(const Offset(600, 20));
+      await tester.pumpAndSettle();
+      expect(find.text(term.help), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('Leitor de tela recebe um só botão, com nome e dica', (
     tester,
   ) async {
@@ -77,7 +139,7 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.byType(CntTermHelp)),
+      tester.getSemantics(find.byType(CntTermLabel)),
       isSemantics(
         label: term.label,
         hint: 'Abre a explicação',
