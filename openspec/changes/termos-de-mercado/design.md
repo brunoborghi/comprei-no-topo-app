@@ -89,3 +89,16 @@ O executor procura outros títulos de página, painel, seção e cartão em form
 ## 5. Imagens de referência
 
 As de `test/golden` são as do Linux do CI; em Windows 83 delas diferem por suavização de borda. Esta mudança altera imagens por causa dos rótulos. Procedimento: regravar localmente só as que mudaram de conteúdo, enviar, e trocar pelas do pacote `golden-diff` do CI se o job `Reference Images` reprovar (o planejador faz essa troca).
+
+## 6. Referências indicadas pelo responsável
+
+Investing, Investidor10 e Status Invest. O que se toma delas, de memória do planejador (o executor não precisa abrir os sites; se abrir e encontrar forma diferente, a dos sites vale e vai para Desvios):
+
+- **Indicador é sigla com valor grande e rótulo curto**, em grade: `P/L`, `P/VP`, `DY`, `EV/EBITDA`, `ROE`, `LPA`, `VPA`, `Margem líquida`, `Dív. líq./EBITDA`. Sem frase ao lado.
+- **Grupos de indicadores com nome de categoria:** "Valuation", "Endividamento", "Eficiência", "Rentabilidade", "Crescimento". No Raio-X, os quadros de indicadores seguem esses nomes quando os dados que já existem couberem neles.
+- **Seções com substantivo:** "Cotação", "Proventos"/"Dividendos", "Resultados", "Indicadores", "Comparação com índices".
+- **Variação por janela em rótulos curtos:** `Dia`, `Mês`, `12M`, `Ano` (YTD), `5A`.
+- **Tabela de ativos** com cabeçalhos em sigla e ordenação pelo cabeçalho.
+- **Abas "Técnica" e "Fundamentalista"** são nomes correntes para as duas leituras.
+
+Densidade: onde hoje um bloco tem título, frase e nota, o alvo é título e dado. Nada de dado é removido; o que sai é prosa.
