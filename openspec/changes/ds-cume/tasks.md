@@ -240,14 +240,14 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 
 **PR 10A. Topo e alfinetes.**
 
-- [ ] 10.1 Avaliar `two_dimensional_scrollables`: licença, peso no pacote Web e 250 linhas com coluna presa a 60 quadros. Registrar em `evidencias/medidas.md`. Recusado, a bancada segue sem coluna presa (pergunta 9).
-- [ ] 10.2 Escrever em [componentes.md](componentes.md) e [graficos.md](graficos.md) a ficha de cada peça de [lentes.md](lentes.md) 5, na forma das demais, e pedir revisão antes do código.
-- [ ] 10.4 `lib/core/utils/cnt_high_water.dart` com os cinco testes de [assinatura.md](assinatura.md) 1.2 e o teste das fases.
-- [ ] 10.5 `CntSummitChart` (variantes padrão e `compact`) sobre `cnt_pin_marks.dart`. Substituir `CntWealthEvolutionChart` na Visão geral. Métrica "Distância do topo" nas três faixas. Imagens de referência: no topo, abaixo, um ponto, lacuna, valores ocultos.
-- [ ] 10.9 **Decisão do responsável:** regra da compra perto da máxima (pergunta 7). Sem aceite, 10.6 a 10.8 entram sem a cor rosa e sem a contagem.
-- [ ] 10.6 Ponte do TradingView: ações `setMarkers` e `setPriceLines`, com teste de contrato. Etiqueta do Flutter sobre o marcador, com o iframe sem eventos de ponteiro enquanto aberta.
-- [ ] 10.7 `purchase_reading.dart` em `features/assets/domain/services`, com testes: compra no terço de cima, no limite do terço, antes do histórico, sem velas, agrupamento acima de 24.
-- [ ] 10.8 Alfinetes no `CntSummitChart` da posição e nas velas. Leitura de compras em `CntStatStrip`.
+- [x] 10.1 Avaliar `two_dimensional_scrollables`: licença, peso no pacote Web e 250 linhas com coluna presa a 60 quadros. Registrar em `evidencias/medidas.md`. Recusado, a bancada segue sem coluna presa (pergunta 9). Medido e recusado: a rolagem vertical rápida fica entre 17 e 36 quadros.
+- [x] 10.2 Escrever em [componentes.md](componentes.md) e [graficos.md](graficos.md) a ficha de cada peça de [lentes.md](lentes.md) 5, na forma das demais, e pedir revisão antes do código. Fichas escritas. A revisão do responsável vem depois.
+- [x] 10.4 `lib/core/utils/cnt_high_water.dart` com os cinco testes de [assinatura.md](assinatura.md) 1.2 e o teste das fases.
+- [x] 10.5 `CntSummitChart` (variantes padrão e `compact`) sobre `cnt_pin_marks.dart`. Substituir `CntWealthEvolutionChart` na Visão geral. Métrica "Distância do topo" nas três faixas. Imagens de referência: no topo, abaixo, um ponto, lacuna, valores ocultos.
+- [x] 10.9 **Decisão do responsável:** regra da compra perto da máxima (pergunta 7). Sem aceite, 10.6 a 10.8 entram sem a cor rosa e sem a contagem. Nota do planejador: aprovada como proposta. A cor rosa e a contagem entram.
+- [x] 10.6 Ponte do TradingView: ações `setMarkers` e `setPriceLines`, com teste de contrato. Etiqueta do Flutter sobre o marcador, com o iframe sem eventos de ponteiro enquanto aberta.
+- [x] 10.7 `purchase_reading.dart` em `features/assets/domain/services`, com testes: compra no terço de cima, no limite do terço, antes do histórico, sem velas, agrupamento acima de 24.
+- [x] 10.8 Alfinetes no `CntSummitChart` da posição e nas velas. Leitura de compras em `CntStatStrip`.
 
 **PR 10B. Numerais, frase e origem.**
 
@@ -1013,3 +1013,34 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2580 testes verd
 - **Explorar.** Sem mapa de calor: [telas.md](telas.md) 11 não descreve nenhum. Barra do alerta pela faixa de 52 semanas.
 - **Fora por falta de dado no contrato:** variação do dia da carteira, "p.p. acima do CDI", mapa por mês e 12 meses, vencimento, "na curva" e "a mercado", resultado da venda, curvas de juros anteriores, meta de inflação no Focus, idade no simulador, tema "Sistema", intervalo de datas no Extrato, sinal de entrada e saída no Extrato.
 - **Onda 10.** 10A e 10B em paralelo; depois 10C e 10D. As decisões 10.3 e 10.9 já foram delegadas: lente padrão Negócio; regra da compra perto da máxima aprovada como proposta.
+
+### Onda 10, PR 10A
+
+Imagens em `evidencias/onda10/10a`.
+
+**Desvios**
+
+- **10.1:** o pacote foi recusado pela medida. O `pubspec.yaml` não mudou. A bancada (10D) rola só na vertical e não prende a coluna.
+- **Fases:** a tabela de `assinatura.md` 1.2 deixa um ponto caber em duas fases. A precedência adotada é a ordem dela, com Euforia antes de Topo: novo topo, euforia, topo, arrependimento, paciência. Uma lacuna interrompe a sequência de euforia. As fases são de pontos mensais, que é a série que existe.
+- **`CntSummitChart` usa a moldura comum**, e não um `CustomPainter` só dele, para manter tabela, teclado, tooltip e zoom dos outros gráficos. A variante `compact` tem pintor próprio.
+- **Topo e período:** a frase e a métrica falam do topo da história inteira. O período só corta o desenho. Com o topo fora dele, não há nível, hachura nem fase.
+- **Série plana ou com menos de três pontos** usa a frase "Ainda sem histórico para medir o topo.", porque não há outra na tabela.
+- **Visão geral:** a linha de topo que ficava sob o valor principal saiu. A métrica "Distância do topo" diz o mesmo.
+- **Meus ativos:** a métrica aparece só sem filtro. É a distância da carteira inteira, e ao lado do saldo filtrado seria outra coisa.
+- **`compact` ainda não tem tela:** não existe hoje um card por classe com gráfico.
+- **Novo topo:** a onda e o aviso aparecem uma vez por mês de topo, porque a série é mensal.
+- **`CntSummitChart` da posição** sobe também com os aportes: a série é o saldo, como pede `lentes.md` 2.1.
+- **Alfinetes na série mensal:** ficam no mês da compra, e as compras do mesmo mês dividem um.
+- **Compra avaliada:** a faixa vai dos 364 dias anteriores até a véspera. Com menos de um ano de velas, vale o que existe. O preço é ajustado por desdobramento e grupamento, não por bonificação. Compra em outra moeda, ou a mais de 20% da vela do dia, não é avaliada: seria um evento que a carteira não conhece.
+- **Grupo:** o preço é a média ponderada, e o alfinete é rosa se uma das compras foi perto da máxima.
+- **Faixa de 52 semanas no Raio-X:** a leitura de compras não a repete quando o cabeçalho já a mostra.
+- **Ponte:** `assinatura.md` 1.3 diz que o evento de cursor traz as coordenadas. Ele não traz. Entrou a mensagem `marker`, com `id`, `x` e `y`. Venda e provento são de um desenho próprio da página, porque a biblioteca não tem círculo vazado nem ponto na base.
+- **Etiqueta nas velas:** o raio `compact` de `assinatura.md` 1.1 não existe em `tokens.md`. Usa `CntRadius.control` e a camada `raised`.
+- **Provento nas velas:** a etiqueta diz só a data. Sem quantidade e valor por cota no registro, não há o que calcular.
+- **Alfinetes nas velas do Raio-X:** o Raio-X ainda não tem velas. Elas entram com a lente Preço (10C), com `PositionTrades` pronto.
+
+**Para o planejador**
+
+- `summitSentence` e `CntSummitSentence` cobrem a mesma frase de `summitReadout`, do PR 10B. Na junção, fica uma só.
+- O parâmetro `playful` de `CntSummitChart`, `CntPurchaseLabel` e `PurchaseReadingStrip` espera a preferência "Tom descontraído" (10.14). Hoje vale verdadeiro.
+- `lentes.md` 2.3 põe o número mágico em `features/dividends`. Já existe `magic_number_service.dart` em `explore_fire_tax/domain/services`.

@@ -46,3 +46,33 @@ Comando: `fonttools subset` com as faixas de latim e latim estendido e os recurs
 | `main.dart.js` com gzip | 2.236.100 | 2.239.646 | +3.546 |
 | Bricolage Grotesque | — | 238.928 | +238.928 |
 | Bricolage Grotesque com gzip | — | 136.723 | +136.723 |
+
+## Rolagem em dois eixos (tarefa 10.1)
+
+Pacote `two_dimensional_scrollables` 0.5.9, avaliado numa cópia à parte. O `pubspec.yaml` do app não mudou.
+
+**Decisão: recusado.** Não mantém 60 quadros por segundo na rolagem vertical rápida. A bancada fica sem coluna presa e rola só na vertical.
+
+Licença: BSD de três cláusulas, dos autores do Flutter. Só depende do Flutter.
+
+Peso no pacote Web, `flutter build web --release`, sem a pasta `canvaskit`. A diferença inclui a própria tela da bancada de medida.
+
+| Item | Sem | Com | Diferença |
+|---|---|---|---|
+| Total, em bytes | 10.960.456 | 11.017.008 | +56.552 |
+| Total com gzip | 3.259.030 | 3.275.491 | +16.461 |
+| `main.dart.js` | 7.538.293 | 7.594.846 | +56.553 |
+| `main.dart.js` com gzip | 2.278.222 | 2.294.683 | +16.461 |
+
+Quadros por segundo em 28/12/2026, em modo profile: Flutter 3.50.3, Chrome 159 sem janela, 1440 por 900, Windows, Core i9-10900K. São 250 linhas de 32 px e 14 colunas de 140 px, com `CntDelta` nas células, uma linha e uma coluna presas. A comparação é um `ListView.builder` com dez colunas fixas. Outros processos usavam a máquina durante a medida.
+
+| Rolagem | Tabela, 3 execuções | Construção p95 | Lista, 1 execução | Construção p95 |
+|---|---|---|---|---|
+| Vertical, 4 s, perto de 2.000 px/s | 52,0 · 60,0 · 60,0 | 20,6 · 10,5 · 11,5 ms | 60 | 4,2 ms |
+| Vertical rápida, 1 s, perto de 8.000 px/s | 17,4 · 33,9 · 36,4 | 137 · 60,9 · 58,3 ms | 60 | 11,2 ms |
+| Horizontal | 60 · 60 · 60 | — | — | — |
+| Vertical, processador 4 vezes mais lento | 1,0 a 1,9 | — | 9,1 | — |
+| Vertical rápida, processador 4 vezes mais lento | 1,7 a 2,3 | — | 3,4 | — |
+| Horizontal, processador 4 vezes mais lento | 16 a 20 | — | — | — |
+
+Com o processador limitado nem a lista chega a 60. Celular e tablet reais não foram medidos: a bancada só existe a partir de 1200 px.
