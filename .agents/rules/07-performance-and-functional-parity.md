@@ -37,7 +37,7 @@
   - Persistir/sincronizar no `Bloc` apenas em **`onChangeEnd`** (ou com debounce de 150ms).
 
 ### Lei P5 — TradingView `HtmlElementView` / `WebView` + Overlay Guard no Web
-- Envolver `CntTradingViewChart` em `RepaintBoundary` e **nunca** recriar o `iframe` ou `WebViewController` ao trocar indicador, timeframe ou tema — atualizar sempre via `postMessage` / `runJavaScript('window.renderCntChart(...)')`.
+- Envolver `CntTradingViewChart` em `RepaintBoundary` e **nunca** recriar o `iframe` ou `WebViewController` ao trocar indicador, timeframe ou tema — atualizar sempre via `postMessage` / `runJavaScript('window.cntChartCommand(...)')`. Tema e indicadores usam `applyTheme` e `setIndicators`, que não recriam o gráfico.
 - **Overlay Guard Obrigatório no Flutter Web:**
   - Quando um dropdown (autocomplete de ticker), modal (`⌘K`, `Lançar`, `Importar/Exportar`) ou drawer (`ControlSheet`) estiver aberto sobre a página do TradingView, o `iframe` do `HtmlElementView` intercepta eventos de ponteiro se não for protegido.
   - Expor o parâmetro `bool disablePointerEvents` em `CntTradingViewChart` e alternar `iframe.style.pointerEvents = disablePointerEvents ? 'none' : 'auto'` enquanto houver overlay aberto!

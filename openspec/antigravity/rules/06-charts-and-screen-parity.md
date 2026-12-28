@@ -20,7 +20,7 @@ description: Regras obrigatórias para o gráfico de mercado (TradingView Lightw
       - assets/charts/lightweight-charts.standalone.production.js
   ```
 - Use o bundle local sincronizado automaticamente em `assets/charts/` (TradingView Lightweight Charts v5.4.0, Apache-2.0) seguindo `openspec/antigravity/reference/cnt_tradingview_chart.dart`:
-  - **Android / iOS:** `webview_flutter` carregando `assets/charts/tv_chart.html` + `JavaScriptChannel('CntChartBridge')` + `runJavaScript('window.renderCntChart($json)')`.
+  - **Android / iOS:** `webview_flutter` carregando `assets/charts/tv_chart.html` + `JavaScriptChannel('CntChartBridge')` + `runJavaScript('window.cntChartCommand("render", $json)')`.
   - **Flutter Web:** `HtmlElementView` (`HTMLIFrameElement` via `package:web` + `dart:ui_web`) com **`iframe.srcdoc`** contendo `tv_chart.html` com `lightweight-charts.standalone.production.js` injetado inline via `rootBundle.loadString` (elimina 100% bugs de `base-href` e caminhos `assets/assets/`) + comunicação `postMessage`.
 - Isso entrega **100% de fidelidade** ao `LiveMarketView.tsx`: Candlestick/Line/Area, Volume overlay, EMA 9/21, SMA 50/200, Bollinger (20,2), sub-painéis RSI (14) e MACD (12,26,9), crosshair OHLCV e desenhos interativos.
 

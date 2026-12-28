@@ -204,13 +204,13 @@ Especificação em [graficos.md](graficos.md) 4. Cada um com tabela de dados, te
 
 **PR 7.** Especificação em [graficos.md](graficos.md) 6.
 
-- [ ] 7.1 Campo `theme` como objeto na mensagem `render`, com os valores atuais como padrão quando ausente (G8, M1).
-- [ ] 7.2 Ações `applyTheme` e `setIndicators`, sem recriar o gráfico (M4).
-- [ ] 7.3 Montar o objeto no Flutter a partir de `CntColors` e `CntChartTheme`, incluindo alto contraste, tamanho de fonte e movimento reduzido.
-- [ ] 7.4 Embutir a IBM Plex Mono na página por `@font-face` (M3).
-- [ ] 7.5 Tirar o contador da vela e o botão de restaurar escala da página (M5).
-- [ ] 7.6 Legenda de indicadores com as mesmas cores enviadas (M2). Teste de igualdade.
-- [ ] 7.7 Conferir `test/tradingview_web_lifecycle_test.dart` e os testes de contrato da ponte. Atualizar `openspec/specs/live-market-and-news-focus`.
+- [x] 7.1 Campo `theme` como objeto na mensagem `render`, com os valores atuais como padrão quando ausente (G8, M1).
+- [x] 7.2 Ações `applyTheme` e `setIndicators`, sem recriar o gráfico (M4).
+- [x] 7.3 Montar o objeto no Flutter a partir de `CntColors` e `CntChartTheme`, incluindo alto contraste, tamanho de fonte e movimento reduzido.
+- [x] 7.4 Embutir a IBM Plex Mono na página por `@font-face` (M3).
+- [x] 7.5 Tirar o contador da vela e o botão de restaurar escala da página (M5).
+- [x] 7.6 Legenda de indicadores com as mesmas cores enviadas (M2). Teste de igualdade.
+- [x] 7.7 Conferir `test/tradingview_web_lifecycle_test.dart` e os testes de contrato da ponte. Atualizar `openspec/specs/live-market-and-news-focus`.
 
 ## 8. Adoção por tela
 
@@ -551,3 +551,30 @@ As telas não foram conferidas em aparelhos nem em `--profile`.
 - **Trilho segmentado fora de card.** Borda `borderSubtle` confirmada, como já decidido para trilho `elevated` sobre `canvas`.
 - **Mais de cinco opções no segmentado.** A troca por `CntFilterMenu` é escolha da tela, na onda 8.
 - **Ondas 4, 5 a 6 e 7 em paralelo.** Cada uma numa árvore de trabalho e numa branch própria, saindo de `feat/ds-cume`. Cada onda escreve só na própria seção de desvios. Imagens de `test/golden` e inventários de `tool/design` são regravados depois da junção, nunca resolvidos à mão.
+
+### Onda 7, PR 7
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 7.1 | Sem `theme`, valem as cores antigas, mas não o contador e o botão, que saíram da página para todos (7.5) | Nenhum |
+| 7.1 | O contrato ganhou três cores que graficos.md 6.3 pede e 6.2 não lista: `crosshairLabel`, `priceLabel` e `priceLabelText`. `indicators` leva também as chaves de `CntChartTheme` para os tons mais claros: `bollingerSoft`, `rsiUpper`, `rsiLower`, `macdUp` e `macdDown` | Acrescentar em graficos.md 6.2 |
+| 7.1 | O fundo desenhado é `theme.background`, igual ao do card, e não transparente. Os separadores dos painéis são translúcidos e mostrariam o que está atrás do iframe. Antes do primeiro desenho a página é transparente | Nenhum |
+| 7.1 | O texto da etiqueta do cursor é preto ou branco, escolhido pela biblioteca. Ela não aceita `textPrimary` | Nenhum |
+| 7.1 | A área usa 20% no escuro e 14% no claro, como em tokens.md 12. graficos.md 6.3 diz 20% nos dois | Corrigir graficos.md |
+| 7.1 | `pin` é enviado e ainda não é usado: o ponto de chegada tem a cor da série, como `CntEndDot` | 10.6 |
+| 7.2 | `render` ganhou `seriesKey` (ativo, período e intervalo). Com a mesma chave, a atualização automática e a troca de tipo também mantêm o gráfico e o trecho visível. Antes, cada atualização recriava o gráfico. Sem a chave, recria | Nenhum |
+| 7.2 | O período entra na chave porque 3M, 6M e 1A têm o mesmo intervalo | Nenhum |
+| 7.3 | A ponte recebe `CntTvChartData`. `isDark`, `intervalSeconds` e `intervalLabel` saíram de `CntTradingViewChart`, porque o tema vem do contexto e o contador saiu da página. É uma exceção à regra 4 | Nenhum |
+| 7.3 | Desenho sem cor própria segue o tema. As cores fixas de `CntTvDrawing` saíram | Nenhum |
+| 7.4 | O recorte tem 104 sinais, 7 KB em WOFF. Inclui letras, porque o eixo do tempo escreve os meses e as etiquetas têm texto. viabilidade-flutter.md pede só dígitos e pontuação. O comando que o gera está na página | Nenhum |
+| 7.5 | Para não perder as duas funções até a onda 8, o PR toca `live_market_page*.dart`: `CntCandleCountdown` na leitura da vela e "Restaurar escala" na faixa de controles, sem redesenhar nenhuma das duas | 8.5 |
+| 7.5 | O contador conta a partir da hora UTC, como antes. Na vela semanal e fora do pregão ele não acompanha a sessão | 8.5 |
+| 7.6 | O ponto da legenda tem a cor cheia. Bollinger e volume são desenhados com transparência, no mesmo tom | Nenhum |
+| 7.7 | `tradingview_web_lifecycle_test.dart` passa nesta máquina por `test/support/run_tradingview_chrome.ps1`. O comando direto do CI continua sem carregar no Windows | Nenhum |
+| 7.7 | O comportamento da página é conferido por `tool/charts/tv_chart_check.cjs`, num Chrome sem janela. Não está no CI | Decidir se entra em `ci-pr.yml`, ao lado do teste no Chrome |
+| 7.7 | A especificação foi alterada no delta desta mudança, e não em `openspec/specs`, que muda no arquivamento | Nenhum |
+| 7.7 | As regras 06, 07 e 08 de `.agents` e suas cópias citavam o contador da página e `renderCntChart`. Foram corrigidas | Nenhum |
+| graficos.md 6.3 | O título dos painéis ("RSI 14"), desenhado pelo Flutter por cima, não foi feito. Nenhuma tarefa o pede, e ele precisa que a página informe a altura de cada painel | Decidir. Se ficar, 8.5 |
+| 3.27 | Nenhum `CntPopover` fica sobre o gráfico hoje, então não havia `onOpenChanged` a ligar. A documentação de `disablePointerEvents` diz como fazer | 8.5 |
+
+Não houve conferência da tela Mercado real, em aparelhos Android e iOS nem em `--profile`.
