@@ -66,22 +66,22 @@ class CntFilterChip extends StatelessWidget {
         top: CntSpace.x1,
         bottom: CntSpace.x1,
       ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: CntRadius.controls,
+      foregroundDecoration: CntShape.box(
+        radius: CntRadius.controls,
         color: states.contains(WidgetState.pressed)
             ? c.pressed
             : states.contains(WidgetState.hovered)
             ? c.hover
             : null,
-        border: !selected
-            ? Border.all(color: c.borderSubtle)
+        side: !selected
+            ? BorderSide(color: c.borderSubtle)
             : c.highContrast
-            ? Border.all(color: c.primary)
-            : null,
+            ? BorderSide(color: c.primary)
+            : BorderSide.none,
       ),
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: selected ? c.primarySoft : null,
-        borderRadius: CntRadius.controls,
+        radius: CntRadius.controls,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

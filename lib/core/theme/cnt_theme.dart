@@ -1073,11 +1073,11 @@ final class CntTheme {
               displayColor: c.textPrimary,
             );
 
-    OutlineInputBorder fieldBorder(
+    ShapedInputBorder fieldBorder(
       Color color, [
       double width = CntStroke.hairline,
-    ]) => OutlineInputBorder(
-      borderRadius: CntRadius.fields,
+    ]) => ShapedInputBorder(
+      shape: const RoundedSuperellipseBorder(borderRadius: CntRadius.fields),
       borderSide: BorderSide(color: color, width: width),
     );
     Color fieldInk(Set<WidgetState> states) {
@@ -1110,8 +1110,8 @@ final class CntTheme {
         collapsedIconColor: c.textSecondary,
         textColor: c.textPrimary,
         collapsedTextColor: c.textPrimary,
-        shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
-        collapsedShape: const RoundedRectangleBorder(
+        shape: const RoundedSuperellipseBorder(borderRadius: CntRadius.panels),
+        collapsedShape: const RoundedSuperellipseBorder(
           borderRadius: CntRadius.panels,
         ),
       ),
@@ -1154,7 +1154,7 @@ final class CntTheme {
           fontFeatures: tabular,
           height: 1.35,
         ),
-        shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
+        shape: const RoundedSuperellipseBorder(borderRadius: CntRadius.panels),
       ),
       popupMenuTheme: PopupMenuThemeData(
         elevation: 0,
@@ -1172,7 +1172,7 @@ final class CntTheme {
         backgroundColor: c.card,
         elevation: 0,
         indicatorColor: c.primarySoft,
-        indicatorShape: const RoundedRectangleBorder(
+        indicatorShape: const RoundedSuperellipseBorder(
           borderRadius: CntRadius.controls,
         ),
         iconTheme: WidgetStateProperty.resolveWith(
@@ -1191,7 +1191,7 @@ final class CntTheme {
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         color: c.card,
-        shape: RoundedRectangleBorder(
+        shape: RoundedSuperellipseBorder(
           borderRadius: CntRadius.cards,
           side: BorderSide(color: c.borderSubtle, width: 1),
         ),

@@ -55,15 +55,15 @@ class _SearchTriggerState extends State<_SearchTrigger> {
           child: Container(
             constraints: const BoxConstraints(minHeight: CntSize.controlMd),
             padding: const EdgeInsets.symmetric(horizontal: CntSpace.x3),
-            decoration: BoxDecoration(
+            decoration: CntShape.box(
               color: c.elevated,
-              borderRadius: CntRadius.controls,
-              border: c.highContrast
-                  ? Border.all(color: c.borderControl)
-                  : null,
+              radius: CntRadius.controls,
+              side: c.highContrast
+                  ? BorderSide(color: c.borderControl)
+                  : BorderSide.none,
             ),
-            foregroundDecoration: BoxDecoration(
-              borderRadius: CntRadius.controls,
+            foregroundDecoration: CntShape.box(
+              radius: CntRadius.controls,
               color: states.contains(WidgetState.pressed)
                   ? c.pressed
                   : states.contains(WidgetState.hovered)

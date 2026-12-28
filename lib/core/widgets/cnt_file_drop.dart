@@ -174,9 +174,9 @@ class _CntFileDropState extends State<CntFileDrop> {
         curve: CntMotion.standard,
         width: double.infinity,
         padding: const EdgeInsets.all(CntSpace.x6),
-        decoration: BoxDecoration(
+        decoration: CntShape.box(
           color: _over ? c.primarySoft : null,
-          borderRadius: CntRadius.cards,
+          radius: CntRadius.cards,
         ),
         child: Semantics(
           container: true,
@@ -233,8 +233,8 @@ class _DashedBorder extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final outline = Path()
-      ..addRRect(
-        CntRadius.cards.toRRect(Offset.zero & size).deflate(width / 2),
+      ..addRSuperellipse(
+        CntRadius.cards.toRSuperellipse(Offset.zero & size).deflate(width / 2),
       );
     final stroke = Paint()
       ..style = PaintingStyle.stroke

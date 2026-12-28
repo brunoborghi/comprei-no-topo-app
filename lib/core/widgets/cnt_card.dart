@@ -51,7 +51,7 @@ class CntCardSurface extends StatelessWidget {
   static BorderRadius radius(CntCardTone tone) =>
       tone == CntCardTone.inset ? CntRadius.panels : CntRadius.cards;
 
-  static BoxDecoration decoration(
+  static ShapeDecoration decoration(
     CntColors c, {
     CntCardTone tone = CntCardTone.standard,
     bool selected = false,
@@ -66,7 +66,7 @@ class CntCardSurface extends StatelessWidget {
         c.highContrast ? c.negative : c.toneBorder(c.negative),
       _ => c.borderSubtle,
     };
-    return BoxDecoration(
+    return CntShape.box(
       color: selected
           ? Color.alphaBlend(c.primarySoft, c.card)
           : switch (tone) {
@@ -74,11 +74,11 @@ class CntCardSurface extends StatelessWidget {
               CntCardTone.outline => Colors.transparent,
               _ => c.card,
             },
-      borderRadius: radius(tone),
-      border: selected
+      radius: radius(tone),
+      side: selected
           // Os 2 px não empurram o conteúdo: a borda guarda por dentro o mesmo
           // espaço que tinha antes da seleção.
-          ? Border.all(
+          ? BorderSide(
               color: c.primary,
               width: CntStroke.focus,
               strokeAlign: bare
@@ -86,8 +86,8 @@ class CntCardSurface extends StatelessWidget {
                   : BorderSide.strokeAlignCenter,
             )
           : bare
-          ? null
-          : Border.all(color: edge),
+          ? BorderSide.none
+          : BorderSide(color: edge),
     );
   }
 
@@ -213,14 +213,14 @@ class CntLinkCard extends StatelessWidget {
               width: CntSize.controlSm,
               height: CntSize.controlSm,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: CntShape.box(
                 // Sobre o card recuado, o quadrado precisa da outra superfície.
                 color: selected
                     ? c.primarySoft
                     : recessed
                     ? c.card
                     : c.elevated,
-                borderRadius: CntRadius.controls,
+                radius: CntRadius.controls,
               ),
               child: CntIcon(
                 icon,
@@ -597,8 +597,8 @@ class CntCardIcon extends StatelessWidget {
       width: _small ? small : 26,
       height: _small ? small : 26,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: _small ? CntRadius.smallCorners : CntRadius.controls,
+      decoration: CntShape.box(
+        radius: _small ? CntRadius.smallCorners : CntRadius.controls,
         color: featured ? c.primaryButtonBg : ink.withValues(alpha: .09),
       ),
       child: Icon(

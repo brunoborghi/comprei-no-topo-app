@@ -351,7 +351,7 @@ void main() {
           tone: CntCardTone.featured,
         );
         expect(featured.color, c.card);
-        expect((featured.border! as Border).top.color, c.primary);
+        expect((featured.shape as OutlinedBorder).side.color, c.primary);
         expect(find.textContaining('−2,60%'), findsOneWidget);
         await privacy.setMasked(true);
         await tester.pump();

@@ -216,7 +216,7 @@ void main() {
     await openSearch(tester);
     final surface = find.descendant(
       of: find.byType(CntCommandBar),
-      matching: find.byType(ClipRRect),
+      matching: find.byType(ClipRSuperellipse),
     );
     final rect = tester.getRect(surface.first);
     expect(rect.top, closeTo(900 * .12, 2));

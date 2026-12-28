@@ -227,9 +227,9 @@ class _TopLight extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Rect.fromLTWH(0, 0, size.width, reach))
-      ..drawRRect(
+      ..drawRSuperellipse(
         CntRadius.controls
-            .toRRect(Offset.zero & size)
+            .toRSuperellipse(Offset.zero & size)
             .deflate(CntStroke.hairline / 2),
         Paint()
           ..style = PaintingStyle.stroke

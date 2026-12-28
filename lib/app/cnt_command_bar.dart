@@ -287,10 +287,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
       width: CntSize.controlSm,
       height: CntSize.controlSm,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.elevated,
-        borderRadius: CntRadius.controls,
-      ),
+      decoration: CntShape.box(color: c.elevated, radius: CntRadius.controls),
       child: Icon(data, size: CntSize.iconMd, color: c.textSecondary),
     );
     final panoramaMatches = [
@@ -498,7 +495,10 @@ class _CntCommandBarState extends State<CntCommandBar> {
           width: CntSize.dialogWide,
           height: (free - top - CntSpace.x6).clamp(0.0, _maxHeight),
           decoration: CntElevation.floating.decoration(c, CntRadius.dialogs),
-          child: ClipRRect(borderRadius: CntRadius.dialogs, child: surface),
+          child: ClipRSuperellipse(
+            borderRadius: CntRadius.dialogs,
+            child: surface,
+          ),
         ),
       ),
     );
@@ -634,8 +634,8 @@ class _CommandRow extends StatelessWidget {
         borderRadius: CntRadius.controls,
         inset: true,
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: CntRadius.controls,
+          decoration: CntShape.box(
+            radius: CntRadius.controls,
             color: selected ? c.primarySoft : null,
           ),
           child: CntPressable(

@@ -152,14 +152,14 @@ class _CntFieldWellState extends State<CntFieldWell> {
       constraints: BoxConstraints(minHeight: CntFieldWell.heightOf(context)),
       padding: widget.padding,
       // O traço fica por cima: mudar a espessura não desloca o conteúdo.
-      foregroundDecoration: BoxDecoration(
-        borderRadius: CntRadius.controls,
-        border: Border.fromBorderSide(edge),
+      foregroundDecoration: CntShape.box(
+        radius: CntRadius.controls,
+        side: edge,
       ),
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: widget.readOnly ? c.elevated : c.fieldWell,
-        borderRadius: CntRadius.controls,
-        boxShadow: [
+        radius: CntRadius.controls,
+        shadows: [
           if (focus)
             BoxShadow(
               color: error != null ? c.negativeSoft : c.primarySoft,

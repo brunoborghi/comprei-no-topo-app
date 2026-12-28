@@ -218,9 +218,9 @@ class _CntActionDialogState extends State<CntActionDialog> {
                 Container(
                   width: CntSize.controlMd,
                   height: CntSize.controlMd,
-                  decoration: BoxDecoration(
+                  decoration: CntShape.box(
                     color: widget.destructive ? c.negativeSoft : c.primarySoft,
-                    borderRadius: CntRadius.controls,
+                    radius: CntRadius.controls,
                   ),
                   child: Icon(
                     icon,

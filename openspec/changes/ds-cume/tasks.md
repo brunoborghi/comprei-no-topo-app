@@ -251,11 +251,11 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 
 **PR 10B. Numerais, frase e origem.**
 
-- [ ] 10.10 As dez regras de [assinatura.md](assinatura.md) 2 em `CntAmount`, `CntDelta` e `cnt_format.dart`. Regra em `literals_check.cjs` contra "▲", "▼" e hífen como sinal de menos em texto de interface.
-- [ ] 10.11 `lib/core/utils/cnt_readouts.dart`: uma função por gráfico de [lentes.md](lentes.md) 6, com as três formas e teste por frase. Ligar a frase e o resumo de leitor de tela em todos os gráficos.
-- [ ] 10.12 `CntProvenance` e `CntMetric.withProvenance`, lendo `Indicator.status`, `source`, `period` e `published`. Teste: atual, defasado, estimado, indisponível com motivo.
-- [ ] 10.13 Matéria: `RoundedSuperellipseBorder` em cartão, camada e controle; realce de topo por pintor nas camadas flutuantes do tema escuro. Imagens de referência refeitas.
-- [ ] 10.14 Preferência "Tom descontraído" em Conta e os textos de [assinatura.md](assinatura.md) 7.
+- [x] 10.10 As dez regras de [assinatura.md](assinatura.md) 2 em `CntAmount`, `CntDelta` e `cnt_format.dart`. Regra em `literals_check.cjs` contra "▲", "▼" e hífen como sinal de menos em texto de interface.
+- [x] 10.11 `lib/core/utils/cnt_readouts.dart`: uma função por gráfico de [lentes.md](lentes.md) 6, com as três formas e teste por frase. Ligar a frase e o resumo de leitor de tela em todos os gráficos.
+- [x] 10.12 `CntProvenance` e `CntMetric.withProvenance`, lendo `Indicator.status`, `source`, `period` e `published`. Teste: atual, defasado, estimado, indisponível com motivo.
+- [x] 10.13 Matéria: `RoundedSuperellipseBorder` em cartão, camada e controle; realce de topo por pintor nas camadas flutuantes do tema escuro. Imagens de referência refeitas.
+- [x] 10.14 Preferência "Tom descontraído" em Conta e os textos de [assinatura.md](assinatura.md) 7.
 
 **PR 10C. Lentes.**
 
@@ -1013,3 +1013,33 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2580 testes verd
 - **Explorar.** Sem mapa de calor: [telas.md](telas.md) 11 não descreve nenhum. Barra do alerta pela faixa de 52 semanas.
 - **Fora por falta de dado no contrato:** variação do dia da carteira, "p.p. acima do CDI", mapa por mês e 12 meses, vencimento, "na curva" e "a mercado", resultado da venda, curvas de juros anteriores, meta de inflação no Focus, idade no simulador, tema "Sistema", intervalo de datas no Extrato, sinal de entrada e saída no Extrato.
 - **Onda 10.** 10A e 10B em paralelo; depois 10C e 10D. As decisões 10.3 e 10.9 já foram delegadas: lente padrão Negócio; regra da compra perto da máxima aprovada como proposta.
+
+### Onda 10, PR 10B
+
+Tarefas 10.10 a 10.14. Onde os documentos divergem, valeu [assinatura.md](assinatura.md).
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| assinatura.md 2, regra 9 | `CntDelta` em zero não tem seta nem traço. componentes.md pedia o traço | Corrigir componentes.md |
+| assinatura.md 2, regra 10 | Cada algarismo rola em 220 ms (`CntMotion.base`), com o passo de 20 ms entre eles. O token `deliberate`, de 480 ms, fica com a entrada do gráfico | Corrigir tokens.md |
+| assinatura.md 2, regra 2 | O espaço fino e os dois tamanhos valem em `CntAmount` e `CntDelta`. `CntFormat.brl`, usado em texto corrido, exportação e leitor de tela, mantém o espaço sem quebra de largura comum | Nenhum |
+| assinatura.md 2, regra 6 | `CntFormat.brlCompact` passou de "R$ 2,4M" e "R$ 8k" a "R$ 2,4 mi" e "R$ 8 mil". Aparece no comparador e na lista de fundos de Explorar | Nenhum |
+| assinatura.md 2, regra 4 | A memória de cálculo da rentabilidade (`returns_audit.dart`) escrevia taxa negativa com hífen. `literals_check.cjs` agora pega `toStringAsFixed` seguido de "%" ou "p.p." | Nenhum |
+| assinatura.md 4 e lentes.md 6 | Com valores ocultos, só dinheiro e quantidade saem da frase. O percentual fica, pela decisão do responsável: "2,7% abaixo do topo, há 61 dias." | Corrigir assinatura.md 4 |
+| lentes.md 6 | Frases além da tabela, para casos que ela não cobre: igualdade com o índice, queda, perda no período, lucro que virou prejuízo, meta já alcançada, meta depois do período, nenhuma cota faltando | Confirmar |
+| lentes.md 6, projeção | Com valores ocultos o ano sai da frase, porque revela o tamanho da carteira. A frase fica só no leitor de tela: a tela já abre com ela em destaque | Nenhum |
+| 10.11, ligação | Dos dez gráficos da tabela, três existem hoje. Rentabilidade e projeção usam a função nova. A matriz de correlação já mostrava a mesma frase e continua com `correlationSentence`. Os outros sete esperam os componentes: topo (10A) e seis da 10C | 10A e 10C |
+| 10.11, demais gráficos | Barras, rosca, cascata, mapa e faixas não têm frase na tabela. Ficam com o resumo de leitor de tela que já tinham | Decidir |
+| 10.11, `CntWealthEvolutionChart` | Não foi ligado a `summitReadout`: a 10A o substitui | Junção com 10A |
+| assinatura.md 5 | Nenhum modelo Dart lê `Indicator.status`, `source`, `period`, `published`, `collectedAt` ou `formula`, que existem no contrato em `OfficialIndicators`. `CntProvenance` recebe `CntOrigin` pronto, e nenhuma tela o usa ainda | 10C |
+| assinatura.md 5 | No contrato, `status` é por indicador, e fonte, período e publicação são do conjunto. O único valor escrito para `status` é "calculated": a tradução para atual, defasado e estimado precisa da lista da API | API, antes da 10C |
+| assinatura.md 5 | O balão abre com toque, Enter ou espaço, e não só por receber o foco, como nos outros balões. O ponto do indisponível é vazado, para a situação não depender da cor | Confirmar |
+| `CntTerm.calculation` | 14 termos cuja conta está no app. Ficaram sem "Como calculamos" os que chegam prontos: rentabilidade, método mensal, proventos a receber, reação à bolsa, retorno pelo risco, P/L, P/VP, ROE, rendimento em 12 meses, vacância e renda dos imóveis | API |
+| `CntTerm.oscilacao` | A conta descrita é a da estimativa do app. Quando o número vem da API, a fórmula dela não foi conferida | API |
+| assinatura.md 3 | O realce de topo entrou nas camadas flutuantes, como pede a 10.13. O "cartão principal da tela" ficou sem ele: nenhum tom de card diz qual é | Decidir |
+| assinatura.md 3 | Superelipse de raio 10 a 24. Selo, barra (raio 4) e pílula continuam circulares. O recorte de `CntPressable` também, por desempenho: a superelipse fica sempre dentro do canto circular de mesmo raio | Nenhum |
+| assinatura.md 3 | Logos de ativo e superfícies montadas à mão nas telas mantêm o canto circular | 9.x |
+| assinatura.md 7 | A preferência fica só no aparelho. O perfil da conta não tem o campo no contrato | API |
+| assinatura.md 7 | Ligados: carteira vazia e página não encontrada. Novo topo, etiqueta do alfinete, leitura da compra e cursor têm o texto pronto em `cnt_voice.dart` e dependem dos gráficos da 10A | Junção com 10A |
+
+Conferência visual: imagens geradas por teste com as fontes reais (frases, origem, balão, diálogo, gráfico de rentabilidade em 390 px) e o catálogo compilado para Web no Chromium, na página Profundidade, sem erro de console. As imagens de referência foram refeitas. Não vistos: painel Conta com o controle novo, carteira vazia, leitor de tela, aparelhos, `--wasm` e `--profile`.

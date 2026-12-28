@@ -53,15 +53,15 @@ class _SidebarNavItem extends StatelessWidget {
             horizontal: rail ? 0 : CntSpace.x3,
             vertical: CntSpace.x1_5,
           ),
-          decoration: BoxDecoration(
-            borderRadius: CntRadius.controls,
-            border: active && c.highContrast
-                ? Border.all(color: c.chromeActiveBar)
-                : null,
+          decoration: CntShape.box(
+            radius: CntRadius.controls,
+            side: active && c.highContrast
+                ? BorderSide(color: c.chromeActiveBar)
+                : BorderSide.none,
             color: active ? c.chromeActiveBg : null,
           ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: CntRadius.controls,
+          foregroundDecoration: CntShape.box(
+            radius: CntRadius.controls,
             color: veil,
           ),
           child: Row(

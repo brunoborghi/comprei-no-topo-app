@@ -243,9 +243,9 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
           child: Container(
             constraints: const BoxConstraints(minHeight: CntSize.controlLg),
             padding: const EdgeInsets.all(CntSpace.x2),
-            decoration: BoxDecoration(
-              border: Border.all(color: c.chromeBorder),
-              borderRadius: CntRadius.panels,
+            decoration: CntShape.box(
+              side: BorderSide(color: c.chromeBorder),
+              radius: CntRadius.panels,
             ),
             child: Row(
               mainAxisAlignment: rail

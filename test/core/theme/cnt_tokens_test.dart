@@ -50,12 +50,59 @@ void main() {
         expect(level.shadows(c), hasLength(c.isDarkPalette ? 1 : 2));
         final box = level.decoration(c, CntRadius.panels);
         expect(box.color, c.overlay);
-        expect(box.boxShadow, level.shadows(c));
+        // A forma desenha a sombra: dita de novo na caixa, ela sairia dobrada.
+        expect(box.shadows, isNull);
+        expect(box.shape, level.shape(c, CntRadius.panels));
         final shape = level.shape(c, CntRadius.panels);
         expect(shape.copyWith().shadows, level.shadows(c));
         expect(shape, level.shape(c, CntRadius.panels));
       }
     }
+  });
+
+  test('canto superelíptico de controle a camada, e circular no resto', () {
+    for (final radius in [
+      CntRadius.controls,
+      CntRadius.panels,
+      CntRadius.cards,
+      CntRadius.dialogs,
+      CntRadius.sheets,
+      const BorderRadius.horizontal(left: Radius.circular(CntRadius.overlay)),
+    ]) {
+      expect(CntShape.border(radius), isA<RoundedSuperellipseBorder>());
+    }
+    for (final radius in [CntRadius.tags, CntRadius.pills, BorderRadius.zero]) {
+      expect(CntShape.border(radius), isA<RoundedRectangleBorder>());
+    }
+    final box = CntShape.box(
+      radius: CntRadius.cards,
+      side: const BorderSide(width: CntStroke.focus),
+    );
+    // A borda continua a reservar o próprio espaço, como numa BoxDecoration.
+    expect(box.padding, const EdgeInsets.all(CntStroke.focus));
+  });
+
+  test('realce de topo só na camada flutuante do tema escuro', () {
+    bool light(CntColors c, CntElevation level) =>
+        level.shape(c, CntRadius.panels).topLight;
+    for (final level in [CntElevation.raised, CntElevation.floating]) {
+      expect(light(CntColors.dark, level), isTrue);
+      expect(light(CntColors.light, level), isFalse);
+    }
+    expect(light(CntColors.dark, CntElevation.flat), isFalse);
+    // De um canto ao outro, sem invadir a curva, e no primeiro pixel.
+    final shape = CntElevation.floating.shape(
+      CntColors.dark,
+      CntRadius.dialogs,
+    );
+    expect(
+      (Canvas canvas) =>
+          shape.paint(canvas, const Rect.fromLTWH(0, 0, 200, 90)),
+      paints
+        ..rsuperellipse()
+        ..rsuperellipse()
+        ..line(p1: const Offset(24, .5), p2: const Offset(176, .5)),
+    );
   });
 
   testWidgets('a sombra da forma fica só do lado de fora', (tester) async {
@@ -70,8 +117,8 @@ void main() {
             excludes: const [Offset(45, 20)],
           ),
         )
-        ..rrect()
-        ..rrect()
+        ..rsuperellipse()
+        ..rsuperellipse()
         ..restore(),
     );
   });
@@ -116,8 +163,8 @@ void main() {
     final painter = ring(tester)!;
     expect(
       (Canvas canvas) => painter.paint(canvas, const Size.square(48)),
-      paints..rrect(
-        rrect: RRect.fromRectAndRadius(
+      paints..rsuperellipse(
+        rsuperellipse: RSuperellipse.fromRectAndRadius(
           const Rect.fromLTWH(-3, -3, 54, 54),
           const Radius.circular(CntRadius.control + 3),
         ),

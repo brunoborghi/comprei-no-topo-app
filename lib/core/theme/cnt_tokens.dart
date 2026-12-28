@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,6 +49,37 @@ abstract final class CntRadius {
   static const compact = tag;
   static const smallCorners = tags;
   static const fields = controls;
+}
+
+/// Canto superelíptico de controle, card e camada. Selo, barra e pílula ficam
+/// circulares: no raio pequeno a diferença não se vê, e a pílula perderia a
+/// ponta redonda.
+abstract final class CntShape {
+  static bool isSmooth(BorderRadius radius) {
+    final top = radius.topLeft.x > radius.topRight.x
+        ? radius.topLeft.x
+        : radius.topRight.x;
+    return top >= CntRadius.control && top <= CntRadius.overlay;
+  }
+
+  static OutlinedBorder border(
+    BorderRadius radius, {
+    BorderSide side = BorderSide.none,
+  }) => isSmooth(radius)
+      ? RoundedSuperellipseBorder(borderRadius: radius, side: side)
+      : RoundedRectangleBorder(borderRadius: radius, side: side);
+
+  /// A superfície inteira: cor, canto, borda e sombra.
+  static ShapeDecoration box({
+    Color? color,
+    required BorderRadius radius,
+    BorderSide side = BorderSide.none,
+    List<BoxShadow>? shadows,
+  }) => ShapeDecoration(
+    color: color,
+    shape: border(radius, side: side),
+    shadows: shadows,
+  );
 }
 
 /// Espessura de traço.
@@ -264,28 +297,33 @@ enum CntElevation {
     };
   }
 
-  BoxDecoration decoration(CntColors c, BorderRadius radius) => BoxDecoration(
-    color: surface(c),
-    borderRadius: radius,
-    border: Border.fromBorderSide(side(c)),
-    boxShadow: shadows(c),
-  );
+  ShapeDecoration decoration(CntColors c, BorderRadius radius) =>
+      ShapeDecoration(color: surface(c), shape: shape(c, radius));
 
   /// A mesma borda e sombra, para temas do Material que só aceitam a forma.
-  CntLayerBorder shape(CntColors c, BorderRadius radius) =>
-      CntLayerBorder(borderRadius: radius, side: side(c), shadows: shadows(c));
+  CntLayerBorder shape(CntColors c, BorderRadius radius) => CntLayerBorder(
+    borderRadius: radius,
+    side: side(c),
+    shadows: shadows(c),
+    topLight: this != flat && c.isDarkPalette && !c.highContrast,
+  );
 }
 
-/// Retângulo arredondado que desenha a própria sombra, só do lado de fora. A
+/// Canto superelíptico que desenha a própria sombra, só do lado de fora. A
 /// elevação do Material não aceita deslocamento, recuo nem duas sombras.
-class CntLayerBorder extends RoundedRectangleBorder {
+class CntLayerBorder extends RoundedSuperellipseBorder {
   const CntLayerBorder({
     super.side,
     super.borderRadius,
     this.shadows = const [],
+    this.topLight = false,
   });
 
   final List<BoxShadow> shadows;
+
+  /// Realce de 1 px no topo, do transparente ao branco e de volta ao longo da
+  /// largura. O Flutter não tem sombra interna.
+  final bool topLight;
 
   @override
   CntLayerBorder copyWith({
@@ -295,12 +333,13 @@ class CntLayerBorder extends RoundedRectangleBorder {
     side: side ?? this.side,
     borderRadius: borderRadius ?? this.borderRadius,
     shadows: shadows,
+    topLight: topLight,
   );
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     if (shadows.isNotEmpty) {
-      final shape = borderRadius.resolve(textDirection).toRRect(rect);
+      final shape = borderRadius.resolve(textDirection).toRSuperellipse(rect);
       final reach = shadows.fold(
         0.0,
         (max, s) => [
@@ -314,10 +353,10 @@ class CntLayerBorder extends RoundedRectangleBorder {
           Path()
             ..fillType = PathFillType.evenOdd
             ..addRect(rect.inflate(reach))
-            ..addRRect(shape),
+            ..addRSuperellipse(shape),
         );
       for (final shadow in shadows) {
-        canvas.drawRRect(
+        canvas.drawRSuperellipse(
           shape.shift(shadow.offset).inflate(shadow.spreadRadius),
           shadow.toPaint(),
         );
@@ -325,6 +364,26 @@ class CntLayerBorder extends RoundedRectangleBorder {
       canvas.restore();
     }
     super.paint(canvas, rect, textDirection: textDirection);
+    if (topLight) {
+      _paintTopLight(canvas, rect, borderRadius.resolve(textDirection));
+    }
+  }
+
+  static void _paintTopLight(Canvas canvas, Rect rect, BorderRadius radius) {
+    final y = rect.top + CntStroke.hairline / 2;
+    final clear = Colors.white.withValues(alpha: 0);
+    canvas.drawLine(
+      Offset(rect.left + radius.topLeft.x, y),
+      Offset(rect.right - radius.topRight.x, y),
+      Paint()
+        ..strokeWidth = CntStroke.hairline
+        ..shader = ui.Gradient.linear(
+          rect.topLeft,
+          rect.topRight,
+          [clear, Colors.white.withValues(alpha: .14), clear],
+          const [0, .5, 1],
+        ),
+    );
   }
 
   @override
@@ -332,6 +391,7 @@ class CntLayerBorder extends RoundedRectangleBorder {
       other is CntLayerBorder &&
       other.side == side &&
       other.borderRadius == borderRadius &&
+      other.topLight == topLight &&
       _sameShadows(other.shadows);
 
   bool _sameShadows(List<BoxShadow> other) {
@@ -343,5 +403,6 @@ class CntLayerBorder extends RoundedRectangleBorder {
   }
 
   @override
-  int get hashCode => Object.hash(side, borderRadius, Object.hashAll(shadows));
+  int get hashCode =>
+      Object.hash(side, borderRadius, topLight, Object.hashAll(shadows));
 }

@@ -205,9 +205,9 @@ class _EmptyAction extends StatelessWidget {
     final c = context.cnt;
     final t = context.cntText;
     final marker = DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: primary ? c.primaryButtonBg : c.primarySoft,
-        borderRadius: CntRadius.panels,
+        radius: CntRadius.panels,
       ),
       child: SizedBox.square(
         dimension: 36,
@@ -231,12 +231,12 @@ class _EmptyAction extends StatelessWidget {
       borderRadius: CntRadius.cards,
       child: Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
+        decoration: CntShape.box(
           color: primary
               ? Color.alphaBlend(c.primary.withValues(alpha: .045), c.card)
               : c.card,
-          borderRadius: CntRadius.cards,
-          border: Border.all(
+          radius: CntRadius.cards,
+          side: BorderSide(
             color: c.highContrast
                 ? c.borderStrong
                 : primary

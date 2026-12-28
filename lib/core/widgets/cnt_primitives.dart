@@ -173,12 +173,12 @@ class _CntPressableState extends State<CntPressable> {
                 mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
                 child: DecoratedBox(
                   position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
+                  decoration: CntShape.box(
                     color: tint,
-                    borderRadius: widget.borderRadius,
-                    border: _hovered && active && c.highContrast
-                        ? Border.all(color: widget.focusColor ?? c.focus)
-                        : null,
+                    radius: widget.borderRadius,
+                    side: _hovered && active && c.highContrast
+                        ? BorderSide(color: widget.focusColor ?? c.focus)
+                        : BorderSide.none,
                   ),
                   child: Opacity(
                     opacity: widget.enabled ? 1 : CntOpacity.disabled,

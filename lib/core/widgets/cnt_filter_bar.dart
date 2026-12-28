@@ -274,12 +274,12 @@ class _CntFilterBarState<T extends Object>
     return Container(
       margin: const EdgeInsets.only(top: CntSpace.x2),
       padding: EdgeInsets.all(wide ? CntSpace.x5 : CntSpace.x4),
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: c.card,
-        border: Border.all(
+        side: BorderSide(
           color: c.highContrast ? c.borderStrong : c.borderSubtle,
         ),
-        borderRadius: CntRadius.cards,
+        radius: CntRadius.cards,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -60,8 +60,8 @@ void main() {
           BorderSide edge() {
             final decoration =
                 tester.widget<AnimatedContainer>(surface).foregroundDecoration!
-                    as BoxDecoration;
-            return (decoration.border! as Border).top;
+                    as ShapeDecoration;
+            return (decoration.shape as OutlinedBorder).side;
           }
 
           expect(edge().width, 1);

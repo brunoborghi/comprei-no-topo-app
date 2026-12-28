@@ -93,12 +93,12 @@ class CntNotice extends StatelessWidget {
       type,
       child: Container(
         foregroundDecoration: c.highContrast
-            ? BoxDecoration(
-                borderRadius: CntRadius.panels,
-                border: Border.all(color: c.borderStrong),
+            ? CntShape.box(
+                radius: CntRadius.panels,
+                side: BorderSide(color: c.borderStrong),
               )
             : null,
-        child: ClipRRect(
+        child: ClipRSuperellipse(
           borderRadius: CntRadius.panels,
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -173,10 +173,12 @@ class CntBanner extends StatelessWidget {
           horizontal: CntSpace.x4,
           vertical: CntSpace.x2,
         ),
-        decoration: BoxDecoration(
+        decoration: CntShape.box(
           color: type.tone.soft(c),
-          borderRadius: CntRadius.panels,
-          border: c.highContrast ? Border.all(color: c.borderStrong) : null,
+          radius: CntRadius.panels,
+          side: c.highContrast
+              ? BorderSide(color: c.borderStrong)
+              : BorderSide.none,
         ),
         child: _WithAction(
           copy: Row(

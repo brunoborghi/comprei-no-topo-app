@@ -540,9 +540,9 @@ class CntSegmentedTabs<T> extends StatelessWidget {
                       horizontal: inset,
                       vertical: CntSpace.x1,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: CntShape.box(
                       color: veil,
-                      borderRadius: CntRadius.controls,
+                      radius: CntRadius.controls,
                     ),
                     child: Center(
                       widthFactor: 1,

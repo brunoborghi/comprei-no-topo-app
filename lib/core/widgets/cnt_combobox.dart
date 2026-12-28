@@ -307,7 +307,7 @@ class _CntComboboxState<T> extends State<CntCombobox<T>> {
               ),
               child: DecoratedBox(
                 decoration: CntElevation.raised.decoration(c, CntRadius.panels),
-                child: ClipRRect(
+                child: ClipRSuperellipse(
                   borderRadius: CntRadius.panels,
                   child: Material(
                     type: MaterialType.transparency,
