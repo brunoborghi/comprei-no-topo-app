@@ -840,8 +840,8 @@ class PortfolioApiDataSourceImpl implements PortfolioApiDataSource {
                 balanceBrl: _toDouble(item['balanceBrl']),
                 investedBrl: _toDouble(item['investedBrl']),
                 weightPct: _toDouble(item['weightPct']),
-                variationPct: _toDouble(item['variationPct']),
-                profitabilityPct: _toDouble(item['profitabilityPct']),
+                variationPct: _toNullableDouble(item['variationPct']),
+                profitabilityPct: _toNullableDouble(item['profitabilityPct']),
               ),
             );
           }
