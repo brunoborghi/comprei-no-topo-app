@@ -865,3 +865,9 @@ Conferência visual em imagens geradas por teste, com fontes reais, em `evidenci
 | Núcleo | `CntTermHelp` e o toque de `CntMetric` recortavam o conteúdo com o raio de card, o que comia a primeira letra da legenda. Passaram a `CntRadius.tags` | Nenhum |
 
 Conferência visual em imagens geradas por teste, com fontes reais, em `evidencias/onda8/8.4/`. A gaveta de amostras, a edição de notas e os estados de carga e falha só têm teste. Não houve conferência no navegador nem em aparelhos.
+
+### Decisão do responsável: percentual com valores ocultos (28/12/2026)
+
+- **Percentual não é dado sensível.** Com valores ocultos, a máscara cobre só dinheiro e quantidade. Peso na carteira, variação em %, desvio da meta, correlação e a faixa de meses de pagamento ficam visíveis.
+- **Aplicar no acabamento da onda 8:** Meus ativos mostra o peso na legenda e nas linhas; Risco mostra a correlação; Proventos mostra a faixa de meses. Corrigir a especificação do shell, que mandava mascarar, e [tokens.md](tokens.md) 4.3.
+- **Continua oculto:** o preço médio no trilho de `CntRangeBar`, porque a posição entre dois preços públicos revela o valor.
