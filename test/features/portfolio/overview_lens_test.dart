@@ -219,6 +219,41 @@ void main() {
     }
   });
 
+  testWidgets('em Negócio, com "Tudo", o acumulado não se repete', (
+    tester,
+  ) async {
+    await _open(tester);
+    final block = find.byType(OverviewReturnsCard);
+    final metric = find.descendant(of: block, matching: find.byType(CntMetric));
+    String value() => tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: metric,
+                matching: find.byWidgetPredicate(
+                  (w) => w is Text && (w.data ?? '').contains('%'),
+                ),
+              )
+              .first,
+        )
+        .data!;
+    expect(
+      find.descendant(of: metric, matching: find.textContaining('Em ')),
+      findsOneWidget,
+    );
+    final month = value();
+    final year = find.descendant(of: block, matching: find.text('1A'));
+    await tester.ensureVisible(year);
+    await tester.pumpAndSettle();
+    await tester.tap(year);
+    await tester.pumpAndSettle();
+    expect(value(), isNot(month));
+    expect(
+      find.descendant(of: metric, matching: find.textContaining('Em ')),
+      findsNothing,
+    );
+  });
+
   testWidgets('com valores ocultos só dinheiro e quantidade somem', (
     tester,
   ) async {

@@ -12,29 +12,6 @@ import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-InputDecoration cntSearchDecoration(
-  BuildContext context, {
-  required String hintText,
-  Widget? suffixIcon,
-}) {
-  final c = context.cnt;
-  return InputDecoration(
-    constraints: const BoxConstraints(minHeight: 48),
-    isDense: true,
-    hintText: hintText,
-    hintMaxLines: 3,
-    hintStyle: context.cntText.label.copyWith(color: c.textSecondary),
-    prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
-    prefixIcon: const Icon(LucideIcons.search, size: CntSize.iconSm),
-    suffixIcon: suffixIcon,
-    contentPadding: const EdgeInsets.only(
-      right: CntSpace.x2,
-      top: CntSpace.x2,
-      bottom: CntSpace.x2,
-    ),
-  );
-}
-
 /// Filtro ou ordenação de uma escolha. O botão mostra o valor escolhido. A
 /// chave nula é uma opção como as outras, "Todas".
 class CntFilterMenu<T> extends StatefulWidget {

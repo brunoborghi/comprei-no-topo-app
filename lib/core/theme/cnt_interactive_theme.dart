@@ -18,67 +18,6 @@ class _CntInteractiveTheme {
     return null;
   }
 
-  Color _choice(Set<WidgetState> states) {
-    if (states.contains(WidgetState.disabled)) return c.borderStrong;
-    if (states.contains(WidgetState.error)) return c.negative;
-    if (states.contains(WidgetState.selected)) return c.primaryButtonBg;
-    return states.contains(WidgetState.focused) ? c.focus : c.borderControl;
-  }
-
-  CheckboxThemeData get checkbox => CheckboxThemeData(
-    shape: const RoundedRectangleBorder(borderRadius: CntRadius.tags),
-    fillColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.selected) ? _choice(s) : Colors.transparent,
-    ),
-    checkColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.error) ? c.onPrimary : c.textOnPrimary,
-    ),
-    side: WidgetStateBorderSide.resolveWith((s) {
-      if (s.contains(WidgetState.focused) &&
-          !s.contains(WidgetState.disabled)) {
-        return BorderSide(
-          width: CntStroke.focus,
-          color: s.contains(WidgetState.error) ? c.negative : c.focus,
-        );
-      }
-      return s.contains(WidgetState.selected)
-          ? BorderSide.none
-          : BorderSide(color: _choice(s), width: CntStroke.emphasis);
-    }),
-    overlayColor: WidgetStateProperty.resolveWith(_overlay),
-  );
-
-  RadioThemeData get radio => RadioThemeData(
-    fillColor: WidgetStateProperty.resolveWith(_choice),
-    overlayColor: WidgetStateProperty.resolveWith(_overlay),
-  );
-
-  SwitchThemeData get switches => SwitchThemeData(
-    thumbColor: WidgetStateProperty.resolveWith((s) {
-      if (s.contains(WidgetState.disabled)) {
-        return s.contains(WidgetState.selected) ? c.card : c.borderStrong;
-      }
-      return s.contains(WidgetState.selected)
-          ? c.textOnPrimary
-          : c.textSecondary;
-    }),
-    trackColor: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.selected) ? _choice(s) : c.fieldWell,
-    ),
-    trackOutlineColor: WidgetStateProperty.resolveWith((s) {
-      if (s.contains(WidgetState.disabled)) return c.borderSubtle;
-      if (s.contains(WidgetState.focused)) return c.focus;
-      if (s.contains(WidgetState.selected)) return Colors.transparent;
-      return c.borderControl;
-    }),
-    trackOutlineWidth: WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.focused)
-          ? CntStroke.focus
-          : CntStroke.hairline,
-    ),
-    overlayColor: WidgetStateProperty.resolveWith(_overlay),
-  );
-
   SnackBarThemeData get snackBar => SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
     elevation: 0,

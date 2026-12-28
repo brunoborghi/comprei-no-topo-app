@@ -54,6 +54,34 @@ void main() {
     }
   }
 
+  testWidgets('Com várias linhas o campo cresce até o limite e depois rola', (
+    tester,
+  ) async {
+    final text = TextEditingController(text: 'a');
+    addTearDown(text.dispose);
+    await show(
+      tester,
+      CntTextField(
+        label: 'Texto',
+        controller: text,
+        minLines: 2,
+        maxLines: 4,
+        autocorrect: false,
+      ),
+    );
+    double height() => tester.getSize(find.byType(EditableText)).height;
+    final two = height();
+    text.text = 'a\nb\nc\nd';
+    await tester.pump();
+    expect(height(), two * 2);
+    text.text = 'a\nb\nc\nd\ne\nf';
+    await tester.pump();
+    expect(height(), two * 2);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect((field.autocorrect, field.enableSuggestions), (false, false));
+    expect(tester.takeException(), isNull);
+  });
+
   test('Leitura de valor colado', () {
     for (final (raw, value) in [
       ('1.234,56', 1234.56),

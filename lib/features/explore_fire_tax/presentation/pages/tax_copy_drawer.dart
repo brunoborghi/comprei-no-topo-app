@@ -14,11 +14,14 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
   String filter = '';
   int index = 0;
   final query = TextEditingController();
-  final drafts = <TaxCopyEntry, String>{};
+  final drafts = <TaxCopyEntry, TextEditingController>{};
 
   @override
   void dispose() {
     query.dispose();
+    for (final draft in drafts.values) {
+      draft.dispose();
+    }
     super.dispose();
   }
 
@@ -56,7 +59,10 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
         )
         .toList();
     final entry = rows.isEmpty ? null : rows[index];
-    final value = entry == null ? '' : (drafts[entry] ?? entry.text);
+    final draft = entry == null
+        ? null
+        : drafts[entry] ??= TextEditingController(text: entry.text);
+    final value = draft?.text ?? '';
     final incomplete =
         value.trim().isEmpty || value.contains('[') || value.contains(']');
     return Column(
@@ -124,22 +130,15 @@ class _TaxCopyDrawerState extends State<_TaxCopyDrawer> {
           const SizedBox(height: CntSpace.x1_5),
           Text(entry.note, style: t.label),
           const SizedBox(height: CntSpace.x3),
-          CntFieldWell(
+          CntTextField(
+            key: ObjectKey(entry),
             label: 'Texto para a declaração',
-            child: TextFormField(
-              key: ObjectKey(entry),
-              initialValue: value,
-              minLines: 2,
-              maxLines: 8,
-              autocorrect: false,
-              enableSuggestions: false,
-              style: t.body,
-              onChanged: (s) => setState(() {
-                drafts[entry] = s;
-                copied = null;
-              }),
-              decoration: CntFieldWell.innerDecoration(context),
-            ),
+            controller: draft,
+            minLines: 2,
+            maxLines: 8,
+            autocorrect: false,
+            reserveMessage: false,
+            onChanged: (_) => setState(() => copied = null),
           ),
           const SizedBox(height: CntSpace.x2),
           if (incomplete) ...[

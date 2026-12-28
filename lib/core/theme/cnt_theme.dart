@@ -1091,9 +1091,6 @@ final class CntTheme {
       tooltipTheme: controls.tooltip,
       datePickerTheme: controls.calendar,
       scrollbarTheme: controls.scrollbar,
-      checkboxTheme: controls.checkbox,
-      radioTheme: controls.radio,
-      switchTheme: controls.switches,
       expansionTileTheme: ExpansionTileThemeData(
         iconColor: c.primary,
         collapsedIconColor: c.textSecondary,

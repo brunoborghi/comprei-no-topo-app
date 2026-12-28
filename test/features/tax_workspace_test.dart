@@ -312,7 +312,7 @@ void main() {
         isNull,
       );
       await tester.enterText(
-        find.byType(TextFormField).last,
+        find.byType(CntTextField).last,
         'Posição de 15 ações ordinárias.',
       );
       await tester.pumpAndSettle();

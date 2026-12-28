@@ -69,6 +69,7 @@ class OverviewReturnsCard extends StatefulWidget {
     required this.height,
     required this.load,
     required this.accumulated,
+    this.month,
     this.loading = false,
   });
 
@@ -78,6 +79,9 @@ class OverviewReturnsCard extends StatefulWidget {
 
   /// O acumulado, que na lente Preço já está na faixa do topo.
   final Widget accumulated;
+
+  /// No lugar do acumulado quando o gráfico já o diz: o retorno do mês.
+  final Widget? month;
   final bool loading;
 
   @override
@@ -87,6 +91,9 @@ class OverviewReturnsCard extends StatefulWidget {
 class _OverviewReturnsCardState extends State<OverviewReturnsCard> {
   final _indices = {BenchmarkSeriesKey.cdi};
   OverviewHorizon _horizon = OverviewHorizon.all;
+
+  Widget _lead(Widget metric) =>
+      OverviewLensOnly(lens: CntLens.business, child: metric);
 
   @override
   Widget build(BuildContext context) => CntSectionCard(
@@ -98,20 +105,23 @@ class _OverviewReturnsCardState extends State<OverviewReturnsCard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OverviewLensOnly(lens: CntLens.business, child: widget.accumulated),
-        if (widget.loading)
+        if (widget.loading) ...[
+          _lead(widget.accumulated),
           CntBenchmarkReturnChart(
             data: const [],
             activeBenchmarks: const {},
             height: widget.height,
             loading: true,
-          )
-        else
+          ),
+        ] else
           PortfolioReturnComparison(
             snapshot: widget.snapshot,
             height: widget.height,
             limit: _horizon.points,
             load: widget.load,
+            lead: (said) => _lead(
+              said ? widget.month ?? widget.accumulated : widget.accumulated,
+            ),
             indices: _indices,
             toggle: (b) => setState(() {
               if (!_indices.add(b)) _indices.remove(b);

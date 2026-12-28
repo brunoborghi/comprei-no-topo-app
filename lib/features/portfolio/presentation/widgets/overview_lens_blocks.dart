@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Os blocos da Visão geral que mudam de lugar com a lente.
@@ -77,47 +78,21 @@ class OverviewLensOnly extends StatelessWidget {
       : const SizedBox.shrink();
 }
 
-class _Reordered extends StatefulWidget {
+class _Reordered extends StatelessWidget {
   const _Reordered({required this.lens, required this.blocks});
   final CntLens lens;
   final Map<OverviewBlock, Widget> blocks;
 
   @override
-  State<_Reordered> createState() => _ReorderedState();
-}
-
-/// Um `AnimatedSwitcher` teria as duas ordens na tela ao mesmo tempo, e os
-/// blocos perderiam o estado. A ordem troca de uma vez e só a opacidade anima.
-class _ReorderedState extends State<_Reordered>
-    with SingleTickerProviderStateMixin {
-  late final _fade = AnimationController(vsync: this, value: 1);
-
-  @override
-  void didUpdateWidget(_Reordered old) {
-    super.didUpdateWidget(old);
-    if (old.lens != widget.lens) {
-      _fade
-        ..duration = CntMotion.of(context).base
-        ..forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _fade.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: _fade,
+  Widget build(BuildContext context) => CntLensFade(
+    lens: lens,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: context.cntDensity.sectionGap,
       children: [
-        for (final block in OverviewBlock.order(widget.lens))
-          if (widget.blocks[block] case final child?)
+        for (final block in OverviewBlock.order(lens))
+          if (blocks[block] case final child?)
             KeyedSubtree(key: ValueKey(block), child: child),
       ],
     ),

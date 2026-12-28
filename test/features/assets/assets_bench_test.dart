@@ -44,6 +44,7 @@ void main() {
     bool masked = false,
     CntLens lens = CntLens.price,
     PortfolioState? state,
+    bool still = true,
   }) async {
     tester.view
       ..physicalSize = Size(width, 900)
@@ -93,7 +94,7 @@ void main() {
           theme: CntTheme.dark(),
           routerConfig: router,
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            data: MediaQuery.of(context).copyWith(disableAnimations: still),
             child: child!,
           ),
         ),
@@ -331,6 +332,61 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowDown);
     expect(active(tester), isNot(before));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('o painel desliza na entrada e fica até o fim da saída', (
+    tester,
+  ) async {
+    await open(tester, width: 1440, still: false);
+    final pane = find.byType(SecurityRaioXPane);
+    double opacity() => tester
+        .widgetList<FadeTransition>(
+          find.ancestor(of: pane, matching: find.byType(FadeTransition)),
+        )
+        .first
+        .opacity
+        .value;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opacity(), inExclusiveRange(0, 1));
+    final width = tester.getSize(grid()).width;
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(opacity(), 1);
+    // A tabela mudou de largura uma vez só.
+    expect(tester.getSize(grid()).width, width);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opacity(), inExclusiveRange(0, 1));
+    expect(find.byTooltip('Fechar painel').hitTestable(), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(pane, findsNothing);
+    expect(tester.getSize(grid()).width, greaterThan(width));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a troca de lente esmaece a tabela, sem refazer o estado', (
+    tester,
+  ) async {
+    final it = await open(tester, still: false);
+    final state = tester.state(grid());
+    double opacity() => tester
+        .widgetList<FadeTransition>(
+          find.ancestor(of: grid(), matching: find.byType(FadeTransition)),
+        )
+        .first
+        .opacity
+        .value;
+    await it.lens.setLens(CntLens.business);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opacity(), inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(opacity(), 1);
+    expect(tester.state(grid()), same(state));
   });
 
   testWidgets('oculto: dinheiro e quantidade saem também da semântica', (

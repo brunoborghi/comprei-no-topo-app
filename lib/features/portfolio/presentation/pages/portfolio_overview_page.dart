@@ -349,6 +349,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                           ? null
                           : () => loadHistory(state.ownerId),
                       accumulated: strip.returnMetric,
+                      month: strip.monthMetric,
                     ),
                     OverviewBlock.monthlyReturns: OverviewMonthlyReturnsCard(
                       months: data.months,

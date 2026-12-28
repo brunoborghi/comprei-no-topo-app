@@ -53,6 +53,9 @@ class CntTextField extends StatefulWidget {
     this.keyboardType,
     this.textInputAction,
     this.textAlign = TextAlign.start,
+    this.minLines,
+    this.maxLines = 1,
+    this.autocorrect = true,
     this.inputFormatters,
     this.autofillHints,
     this.autofocus = false,
@@ -60,7 +63,7 @@ class CntTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.onBlur,
-  });
+  }) : assert(maxLines == 1 || !sensitive);
 
   final String label;
   final TextEditingController? controller;
@@ -88,6 +91,13 @@ class CntTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final TextAlign textAlign;
+
+  /// Acima de uma linha, o campo cresce até [maxLines] e depois rola.
+  final int? minLines;
+  final int maxLines;
+
+  /// Falso para texto que não é prosa, como o de um formulário oficial.
+  final bool autocorrect;
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
   final bool autofocus;
@@ -175,6 +185,10 @@ class _CntTextFieldState extends State<CntTextField> {
         keyboardType: widget.keyboardType,
         textInputAction: widget.textInputAction,
         textAlign: widget.textAlign,
+        minLines: widget.minLines,
+        maxLines: widget.maxLines,
+        autocorrect: widget.autocorrect,
+        enableSuggestions: widget.autocorrect,
         inputFormatters: widget.inputFormatters,
         autofillHints: widget.autofillHints,
         onChanged: widget.onChanged,

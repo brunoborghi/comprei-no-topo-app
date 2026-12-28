@@ -237,6 +237,20 @@ class ExecutiveKpiStrip extends StatelessWidget {
           ),
   );
 
+  /// O retorno do mês sozinho, onde o acumulado já aparece ao lado.
+  Widget? get monthMetric =>
+      summary == null ||
+          totalProfitabilityPct == null ||
+          monthlyReturn == null ||
+          monthLabel == null
+      ? null
+      : CntMetric(
+          loadingArea: SkeletonArea.overview,
+          term: CntTerm.rentabilidade,
+          value: Text(AppFormatters.percent(monthlyReturn!)),
+          caption: Text(['Em $monthLabel', ?qualityLabel].join(' · ')),
+        );
+
   Widget get _volatilityMetric => CntMetric(
     loadingArea: SkeletonArea.overview,
     term: CntTerm.oscilacao,

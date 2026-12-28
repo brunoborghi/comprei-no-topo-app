@@ -731,36 +731,40 @@ class _AssetsBenchState extends State<AssetsBench> {
             ),
           ),
           Expanded(
-            child: CntDataGrid<BenchRow>(
-              label: 'Posições',
-              rows: _rows,
-              rowId: (row) => row.asset.id,
-              leadingLabel: 'Ativo',
-              leading: _identity,
-              leadingSpoken: (row) =>
-                  '${row.asset.ticker}, ${_about(row.asset)}',
-              leadingTotal: Text(
-                CntFormat.plural(_rows.length, 'ativo', 'ativos'),
-              ),
-              columns: [
-                for (final column in BenchColumn.chosen(lens, stored))
-                  _column(column),
-              ],
-              sortedBy: _order?.name,
-              descending: _descending,
-              onSort: _sort,
-              onOpen: (row) => widget.onOpen(row.asset),
-              active: _active,
-              focusNode: _grid,
-              autofocus: true,
-              selectedId: panel?.id,
-              loading: widget.loading,
-              empty: widget.empty,
-              onMore: () => _toggleColumns?.call(),
-              action: CntGridAction(
-                icon: LucideIcons.plus,
-                label: (row) => 'Registrar movimentação · ${row.asset.ticker}',
-                onPressed: (row) => _register(row.asset),
+            child: CntLensFade(
+              lens: lens,
+              child: CntDataGrid<BenchRow>(
+                label: 'Posições',
+                rows: _rows,
+                rowId: (row) => row.asset.id,
+                leadingLabel: 'Ativo',
+                leading: _identity,
+                leadingSpoken: (row) =>
+                    '${row.asset.ticker}, ${_about(row.asset)}',
+                leadingTotal: Text(
+                  CntFormat.plural(_rows.length, 'ativo', 'ativos'),
+                ),
+                columns: [
+                  for (final column in BenchColumn.chosen(lens, stored))
+                    _column(column),
+                ],
+                sortedBy: _order?.name,
+                descending: _descending,
+                onSort: _sort,
+                onOpen: (row) => widget.onOpen(row.asset),
+                active: _active,
+                focusNode: _grid,
+                autofocus: true,
+                selectedId: panel?.id,
+                loading: widget.loading,
+                empty: widget.empty,
+                onMore: () => _toggleColumns?.call(),
+                action: CntGridAction(
+                  icon: LucideIcons.plus,
+                  label: (row) =>
+                      'Registrar movimentação · ${row.asset.ticker}',
+                  onPressed: (row) => _register(row.asset),
+                ),
               ),
             ),
           ),
@@ -782,15 +786,103 @@ class _AssetsBenchState extends State<AssetsBench> {
         },
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CntSpace.x4,
           children: [
             Expanded(child: table),
-            if (panel != null)
-              SizedBox(
-                width: CntSize.benchPanel,
-                child: _panel(context, panel),
-              ),
+            _PanelSlot(child: panel == null ? null : _panel(context, panel)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O lugar do Raio-X ao lado da tabela. A largura muda de uma vez, para a
+/// tabela não se refazer a cada quadro: o painel desliza e esmaece dentro dela.
+class _PanelSlot extends StatefulWidget {
+  const _PanelSlot({required this.child});
+
+  /// Nulo fecha. O último conteúdo fica até o fim da saída.
+  final Widget? child;
+
+  @override
+  State<_PanelSlot> createState() => _PanelSlotState();
+}
+
+class _PanelSlotState extends State<_PanelSlot>
+    with SingleTickerProviderStateMixin {
+  Widget? _shown;
+  late final AnimationController _open;
+  late final _curve = CurvedAnimation(
+    parent: _open,
+    curve: CntMotion.enter,
+    reverseCurve: CntMotion.exit.flipped,
+  );
+  late final _slide = Tween(
+    begin: const Offset(CntSpace.x8 / CntSize.benchPanel, 0),
+    end: Offset.zero,
+  ).animate(_curve);
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = widget.child;
+    _open = AnimationController(vsync: this, value: _shown == null ? 0 : 1)
+      ..addStatusListener((status) {
+        if (status.isDismissed && widget.child == null && mounted) {
+          setState(() => _shown = null);
+        }
+      });
+  }
+
+  @override
+  void didUpdateWidget(_PanelSlot old) {
+    super.didUpdateWidget(old);
+    final child = widget.child;
+    if (child != null) _shown = child;
+    if ((child == null) == (old.child == null)) return;
+    final motion = CntMotion.of(context);
+    if (motion.base == Duration.zero) {
+      _shown = child;
+      _open.value = child == null ? 0 : 1;
+    } else if (child == null) {
+      _open
+        ..reverseDuration = motion.base
+        ..reverse();
+    } else {
+      _open
+        ..duration = motion.slow
+        ..forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _open.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _shown, leaving = widget.child == null;
+    if (shown == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(left: CntSpace.x4),
+      child: SizedBox(
+        width: CntSize.benchPanel,
+        // Quem sai só esmaece: não se toca, não se foca nem se lê.
+        child: ExcludeFocus(
+          excluding: leaving,
+          child: ExcludeSemantics(
+            excluding: leaving,
+            child: IgnorePointer(
+              ignoring: leaving,
+              child: SlideTransition(
+                position: _slide,
+                child: FadeTransition(opacity: _curve, child: shown),
+              ),
+            ),
+          ),
         ),
       ),
     );

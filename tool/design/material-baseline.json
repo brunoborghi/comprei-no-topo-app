@@ -4,9 +4,7 @@
   "TextButton": {},
   "IconButton": {},
   "TextField": {},
-  "TextFormField": {
-    "lib/features/explore_fire_tax/presentation/pages/tax_copy_drawer.dart": 1
-  },
+  "TextFormField": {},
   "PopupMenuButton": {},
   "ExpansionTile": {},
   "LinearProgressIndicator": {},

@@ -23,6 +23,7 @@ class PortfolioReturnComparison extends StatelessWidget {
     required this.indices,
     required this.toggle,
     required this.load,
+    this.lead,
   });
 
   /// More lines than this can no longer be told apart by color.
@@ -34,6 +35,10 @@ class PortfolioReturnComparison extends StatelessWidget {
   final Set<BenchmarkSeriesKey> indices;
   final ValueChanged<BenchmarkSeriesKey> toggle;
   final Future<BenchmarkHistory> Function()? load;
+
+  /// Acima do gráfico. Verdadeiro quando a leitura dele já diz o acumulado: há
+  /// dados e o período é o inteiro.
+  final Widget Function(bool said)? lead;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +122,7 @@ class PortfolioReturnComparison extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?lead?.call(limit == null && points.isNotEmpty),
         if (points.isEmpty)
           const CntEmptyState(
             kind: CntEmptyKind.unavailable,

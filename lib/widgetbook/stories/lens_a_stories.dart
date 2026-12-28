@@ -129,6 +129,7 @@ final lensAStories = <CatalogStory>[
       ('No cabeçalho', storyNatural(const CntLensSwitch())),
       ('Em Conta', const StoryPhone(CntLensSwitch(expand: true))),
     ],
+    covers: ['CntLensFade'],
   ),
   CatalogStory(
     'CntReturnsTable',

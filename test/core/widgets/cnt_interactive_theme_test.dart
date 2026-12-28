@@ -11,22 +11,10 @@ void main() {
       CntTheme.light(highContrast: hc),
       CntTheme.dark(highContrast: hc),
     ]) {
-      test('Foco e validação • ${theme.brightness}, alto contraste $hc', () {
+      test('Foco e camadas • ${theme.brightness}, alto contraste $hc', () {
         final c = theme.extension<CntColors>()!;
         const active = {WidgetState.selected};
         const focus = {WidgetState.focused};
-        const disabled = {WidgetState.disabled};
-        const error = {WidgetState.error, WidgetState.selected};
-        final checkbox = theme.checkboxTheme;
-        final slider = theme.switchTheme;
-        expect(checkbox.fillColor!.resolve(error), c.negative);
-        expect(checkbox.fillColor!.resolve(active), c.primaryButtonBg);
-        expect(checkbox.fillColor!.resolve(disabled), isNot(c.primaryButtonBg));
-        expect(slider.trackOutlineColor!.resolve(focus), c.focus);
-        expect(slider.trackOutlineWidth!.resolve(focus), 2);
-        expect(slider.trackColor!.resolve(active), c.primaryButtonBg);
-        expect(theme.radioTheme.overlayColor!.resolve(focus), isNotNull);
-        expect(theme.radioTheme.overlayColor!.resolve(disabled), isNull);
         final picker = theme.datePickerTheme;
         expect(picker.dayBackgroundColor!.resolve(active), c.primaryButtonBg);
         expect(picker.dayForegroundColor!.resolve(active), c.textOnPrimary);

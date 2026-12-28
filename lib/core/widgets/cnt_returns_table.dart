@@ -263,7 +263,8 @@ class CntReturnsTable extends StatelessWidget {
             );
           }
           if (month.open) {
-            _dashed(canvas, shape, c.borderStrong);
+            // A tinta do número: a borda some sobre o verde e o vermelho fortes.
+            _dashed(canvas, shape, inks[step]);
           } else if (c.highContrast) {
             _outline(canvas, shape, c.borderStrong);
           }
