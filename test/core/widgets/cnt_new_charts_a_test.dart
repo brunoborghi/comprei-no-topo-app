@@ -137,6 +137,20 @@ void main() {
     expect(find.textContaining('•••••'), findsNWidgets(3));
   });
 
+  testWidgets('Alocação em linha: sem dinheiro, e sem peso quando oculto', (
+    tester,
+  ) async {
+    await show(tester, const CntAllocationBar(parts: _parts, compact: true));
+    expect(find.text('60,0%', findRichText: true), findsOneWidget);
+    expect(find.textContaining('600,00'), findsNothing);
+    await privacy.setMasked(true);
+    await tester.pump();
+    expect(find.textContaining('%', findRichText: true), findsNothing);
+    expect(find.text('Ações BR'), findsOneWidget);
+    expect(reading(tester).label, isNot(contains('60')));
+    expect(reading(tester).value, isNot(contains('60')));
+  });
+
   testWidgets('Alocação escolhe pela barra, pela lista e pelo Enter', (
     tester,
   ) async {

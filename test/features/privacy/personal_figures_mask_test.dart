@@ -130,7 +130,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
       expect(find.text('•••••'), findsWidgets);
       expect(find.textContaining('20,00%'), findsNothing);
@@ -138,7 +138,7 @@ void main() {
       expect(find.textContaining('•••%'), findsWidgets);
       expect(find.textContaining('Sobre o custo'), findsWidgets);
       expect(find.textContaining('do patrimônio'), findsWidgets);
-      expect(find.text('•••%'), findsWidgets);
+      expect(find.text('•••••%'), findsWidgets);
       expect(find.textContaining('da meta'), findsNothing);
     },
   );

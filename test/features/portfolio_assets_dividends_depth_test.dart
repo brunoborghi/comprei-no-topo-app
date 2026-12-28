@@ -6,13 +6,17 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_class_row.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -83,6 +87,16 @@ class _MockPortfolioRepository extends Mock implements PortfolioRepository {}
 
 class _MockMarketQuotesRepository extends Mock
     implements MarketQuotesRepository {}
+
+/// The tab with its count.
+Finder _list(int count) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) =>
+        w is CntUnderlineTabs &&
+        w.items.any((item) => item.label == 'Lista' && item.count == count),
+  ),
+  matching: find.text('Lista'),
+);
 
 void main() {
   setUp(registerEmptyCvm);
@@ -427,11 +441,11 @@ void main() {
               ),
             ),
           );
-          await tapTab(tester, find.text('Lista (2)'));
+          await tapTab(tester, _list(2));
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField).first, 'ITUB');
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
-          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(_list(1), findsOneWidget);
           if (width < 768) {
             expect(
               find.byTooltip('Registrar movimentação · ITUB4'),
@@ -455,32 +469,27 @@ void main() {
           expect(find.byType(QuickComposerSheet), findsNothing);
           final launchFocus = width < 768
               ? tester
-                    .widget<TextButton>(
-                      find.descendant(
-                        of: launch,
-                        matching: find.byWidgetPredicate(
-                          (w) => w is TextButton,
-                        ),
-                      ),
+                    .widget<CntButton>(
+                      find.widgetWithText(CntButton, 'Registrar movimentação'),
                     )
                     .focusNode
               : tester
-                    .widget<IconButton>(
+                    .widget<CntIconButton>(
                       find.byWidgetPredicate(
                         (w) =>
-                            w is IconButton &&
+                            w is CntIconButton &&
                             w.tooltip == 'Registrar movimentação · ITUB4',
                       ),
                     )
                     .focusNode;
           expect(FocusManager.instance.primaryFocus, same(launchFocus));
-          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(_list(1), findsOneWidget);
           await tester.tap(find.text('ITUB4').first);
           await tester.pumpAndSettle();
           expect(find.byType(SecurityRaioXPane), findsOneWidget);
           Navigator.of(tester.element(find.byType(SecurityRaioXPane))).pop();
           await tester.pumpAndSettle();
-          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(_list(1), findsOneWidget);
           expect(
             tester
                 .widget<TextField>(find.byType(TextField).first)
@@ -492,9 +501,9 @@ void main() {
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
           expect(find.text('Nenhuma posição neste filtro'), findsOneWidget);
           expect(find.text('Importar'), findsNothing);
-          await tester.tap(find.widgetWithText(OutlinedButton, 'Limpar busca'));
+          await tester.tap(find.text('Limpar busca'));
           await tester.pumpAndSettle();
-          expect(find.text('Lista (2)'), findsOneWidget);
+          expect(_list(2), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
@@ -621,7 +630,7 @@ void main() {
             await emitState(PortfolioLoadStatus.ready, data: true);
             if (!ledger) {
               expect(find.byType(AssetPositionRow), findsNothing);
-              await tester.tap(find.text(AssetClass.acoesBr.label));
+              await tester.tap(find.text(AssetClass.acoesBr.label).last);
               await tester.pumpAndSettle();
             }
             final content = ledger
@@ -723,16 +732,16 @@ void main() {
       of: find.byType(MarketSnapshotHeader),
       matching: find.byType(AssetSurface),
     );
-    expect(cards, findsNWidgets(4));
+    expect(cards, findsNWidgets(3));
     expect(
       tester.getRect(cards.at(0)).right,
       lessThan(tester.getRect(cards.at(1)).left),
     );
     expect(
       tester.getSize(cards.at(0)).height,
-      tester.getSize(cards.at(3)).height,
+      tester.getSize(cards.at(2)).height,
     );
-    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     expect(find.text('Cotação · Pregão'), findsOneWidget);
     expect(find.text('ITUB4'), findsOneWidget);
@@ -746,10 +755,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ITUB4'), findsOneWidget);
     expect(find.text('HGLG11'), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label).first);
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
@@ -808,39 +817,67 @@ void main() {
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     );
     expect(vertical, findsOneWidget);
-    expect(find.byType(MarketSnapshotHeader), findsNothing);
+    // On a phone the summary has no cards of its own.
+    expect(
+      find.descendant(
+        of: find.byType(MarketSnapshotHeader),
+        matching: find.byType(AssetSurface),
+      ),
+      findsNothing,
+    );
     expect(find.text('Saldo da seleção'), findsNothing);
     expect(find.byTooltip('Ordenar posições'), findsOneWidget);
-    await tester.tap(find.text('Ações BR'));
+    await tester.tap(find.text('Ações BR').last);
     await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow).evaluate().length, lessThan(38));
     await tester.scrollUntilVisible(
-      find.text('FIIs'),
+      find.descendant(
+        of: find.byType(AssetClassRow),
+        matching: find.text('FIIs'),
+      ),
       360,
       scrollable: vertical,
     );
     await tester.pumpAndSettle();
     expect(find.text('Filtros').hitTestable(), findsNothing);
     expect(find.text('AC473').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('FIIs'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AssetClassRow),
+        matching: find.text('FIIs'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('HGLG11').hitTestable(), findsOneWidget);
+    Finder inRow(Finder matching) => find.descendant(
+      of: find.ancestor(
+        of: find.text('HGLG11'),
+        matching: find.byType(AssetPositionRow),
+      ),
+      matching: matching,
+    );
     expect(find.text('2,6% da carteira'), findsOneWidget);
-    expect(find.text('Pregão'), findsNothing);
-    // The line itself carries the return, so the details do not repeat it.
-    expect(find.text('Rentabilidade +4,50%'), findsNWidgets(2));
+    // The line itself carries the session and the return, so the details do
+    // not repeat them.
+    expect(inRow(find.textContaining('Pregão')), findsOneWidget);
+    expect(inRow(find.text('+1,25%')), findsOneWidget);
+    expect(find.text('+4,50%'), findsNWidgets(2));
     expect(find.text('Registrar movimentação'), findsNothing);
     await tester.tap(find.byTooltip('Detalhes · HGLG11'));
     await tester.pumpAndSettle();
-    expect(find.text('Pregão'), findsOneWidget);
+    expect(inRow(find.textContaining('Pregão')), findsOneWidget);
+    expect(find.text('Custo'), findsOneWidget);
     expect(find.text('Rentabilidade'), findsNothing);
+    expect(find.text('Abrir Raio-X'), findsOneWidget);
+    await tester.ensureVisible(find.text('Registrar movimentação'));
+    await tester.pumpAndSettle();
     expect(find.text('Registrar movimentação').hitTestable(), findsOneWidget);
     await privacy.setMasked(true);
     await tester.pumpAndSettle();
     expect(find.text('2,6% da carteira'), findsNothing);
     expect(find.textContaining('4,50%'), findsNothing);
-    expect(find.textContaining('120,00'), findsNothing);
-    expect(find.text('•••% da carteira'), findsWidgets);
+    expect(find.textContaining('120,00', findRichText: true), findsNothing);
+    expect(find.text('•••••% da carteira'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Filtros'),
       -360,
@@ -850,7 +887,7 @@ void main() {
     await tester.drag(vertical, const Offset(0, 180));
     await tester.pumpAndSettle();
     expect(reloads, 0);
-    await tapTab(tester, find.text('Lista (39)'));
+    await tapTab(tester, _list(39));
     await tester.pumpAndSettle();
     expect(vertical, findsOneWidget);
     await tester.scrollUntilVisible(
@@ -912,9 +949,9 @@ void main() {
         ),
       );
       expect(find.byType(AssetPositionRow), findsNothing);
-      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
-      final syncing = find.text('Sincronizando cotação e perfil…');
+      final syncing = find.byType(CntRefreshMark);
       if (scale == 2) {
         await tester.scrollUntilVisible(
           syncing,

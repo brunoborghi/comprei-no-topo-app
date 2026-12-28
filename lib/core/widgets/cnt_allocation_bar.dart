@@ -44,6 +44,7 @@ class CntAllocationBar extends StatelessWidget {
     this.selected,
     this.onSelected,
     this.loading = false,
+    this.compact = false,
   }) : _target = false;
 
   /// Com a meta numa segunda barra, fina, logo abaixo.
@@ -54,7 +55,8 @@ class CntAllocationBar extends StatelessWidget {
     this.selected,
     this.onSelected,
     this.loading = false,
-  }) : _target = true;
+  }) : _target = true,
+       compact = false;
 
   final List<CntAllocationPart> parts;
 
@@ -67,6 +69,11 @@ class CntAllocationBar extends StatelessWidget {
 
   /// Primeira carga.
   final bool loading;
+
+  /// A legenda corre em linha, só com o percentual. Para onde a tela já lista
+  /// as classes com o valor de cada uma. Com os valores ocultos, o percentual
+  /// sai, porque a lista ao lado também esconde o peso.
+  final bool compact;
   final bool _target;
 
   @override
@@ -162,6 +169,54 @@ class _AllocationBarState extends State<_AllocationBar> {
         masked ? moneyMask(CntCurrency.brl.symbol) : CntFormat.brl(part.value);
     String percent(double value) => CntFormat.percent(value, decimals: 1);
 
+    final hideShare = bar.compact && masked;
+    final items = CntChartItems(
+      summary: hideShare
+          ? '${bar.title}. Percentuais ocultos.'
+          : _summary(parts),
+      count: parts.length,
+      describe: (i) => [
+        parts[i].label,
+        if (!hideShare) percent(parts[i].percent),
+        if (parts[i].target case final target?) 'meta ${shortPercent(target)}',
+      ].join(', '),
+      active: active,
+      onActive: _activate,
+      initial: chosen < 0 ? 0 : chosen,
+      onChoose: bar.onSelected == null ? null : choose,
+      borderRadius: CntRadius.pills,
+      child: _Bar(
+        parts: parts,
+        withTarget: withTarget,
+        active: shown,
+        onHover: _activate,
+        onTap: (i) => bar.onSelected != null
+            ? choose(i)
+            : _activate(i == active ? null : i),
+        clickable: bar.onSelected != null,
+      ),
+    );
+    if (bar.compact) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x1,
+        children: [
+          items,
+          CntLegend(
+            isolated: shown,
+            items: [
+              for (final part in parts)
+                CntLegendItem(
+                  label: part.label,
+                  color: part.color,
+                  percent: hideShare ? null : percent(part.percent),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
     return CntChartData(
       columns: ['Classe', 'Valor', 'Atual', if (withTarget) 'Meta'],
       rows: [
@@ -180,31 +235,7 @@ class _AllocationBarState extends State<_AllocationBar> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CntSpace.x2,
         children: [
-          CntChartItems(
-            summary: _summary(parts),
-            count: parts.length,
-            describe: (i) => [
-              parts[i].label,
-              percent(parts[i].percent),
-              if (parts[i].target case final target?)
-                'meta ${shortPercent(target)}',
-            ].join(', '),
-            active: active,
-            onActive: _activate,
-            initial: chosen < 0 ? 0 : chosen,
-            onChoose: bar.onSelected == null ? null : choose,
-            borderRadius: CntRadius.pills,
-            child: _Bar(
-              parts: parts,
-              withTarget: withTarget,
-              active: shown,
-              onHover: _activate,
-              onTap: (i) => bar.onSelected != null
-                  ? choose(i)
-                  : _activate(i == active ? null : i),
-              clickable: bar.onSelected != null,
-            ),
-          ),
+          items,
           LayoutBuilder(
             builder: (context, box) {
               final roomy =

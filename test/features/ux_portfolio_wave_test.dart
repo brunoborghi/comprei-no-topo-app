@@ -168,15 +168,17 @@ void main() {
     final data = PositionInsights(PortfolioSnapshot(assets: list), list);
     await pump(
       tester,
-      PositionsTotal(
+      MarketSnapshotHeader(
         data: data,
+        classes: const [],
+        onOpen: (_) {},
         count: 2,
         all: 3,
         quotedAt: 'Cotações de 18/12/2026',
       ),
     );
-    expect(find.text(AppFormatters.brl(2000)), findsOneWidget);
-    expect(find.text('2 de 3 ativos'), findsOneWidget);
+    expect(find.textContaining('2.000', findRichText: true), findsWidgets);
+    expect(find.textContaining('2 de 3 ativos'), findsOneWidget);
     expect(find.text('Cotações de 18/12/2026'), findsOneWidget);
   });
 

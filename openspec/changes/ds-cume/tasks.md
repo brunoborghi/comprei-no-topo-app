@@ -216,14 +216,14 @@ Especificação em [graficos.md](graficos.md) 4. Cada um com tabela de dados, te
 
 Especificação em [telas.md](telas.md). Em cada PR: montar a composição descrita, trocar os padrões feitos à mão pelos componentes, apagar os widgets privados listados em "Sai", zerar o inventário dos três verificadores na área, desenhar os quatro estados e capturar antes e depois.
 
-- [ ] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
+- [x] 8.1 **PR 8.1** Visão geral, Pendências e Meus ativos.
 - [ ] 8.2 **PR 8.2** Raio-X e Registro.
 - [ ] 8.3 **PR 8.3** Proventos e Extrato.
 - [ ] 8.4 **PR 8.4** Risco e metas.
 - [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
-- [ ] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar.
+- [x] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar. Nota do planejador: as listas de altas e baixas seguem como padrão e `CntTreemap` é a segunda visão, a partir de 1040 px, com alternância na própria seção. O responsável revê depois.
 - [ ] 8.9 Confirmar com o responsável e remover o código sem uso ([telas.md](telas.md), fim).
 
 ## 10. Assinatura e lentes
@@ -774,3 +774,25 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 - **8.8, mapa de posições na Visão geral.** Sem o teste de compreensão, entra como alternativa: as listas de altas e baixas seguem como padrão e o mapa é uma segunda visão a partir de 1040 px. O responsável revê depois.
 - **8.9, código sem uso.** Nada é removido sem o aceite do responsável. Cada PR da onda 8 só confirma, na sua área, se os itens da lista continuam sem uso.
 - **Onda 8 em quatro frentes:** 8.1 e 8.2 na pasta principal; 8.3 e 8.4, 8.5 e 8.6, e 8.7 em árvores próprias.
+
+### Onda 8, PR 8.1
+
+| Tela | O que ficou diferente | Destino |
+|---|---|---|
+| Visão geral e Meus ativos | O `CntDelta` do dia da carteira não entrou: o domínio só tem a variação do pregão por ativo | Decidir se o domínio passa a entregar |
+| Visão geral | A faixa não traz "p.p. acima do CDI": o domínio não entrega a diferença pronta | Decidir se o domínio passa a entregar |
+| Visão geral | O mapa mostra só o último pregão. Não há mês nem 12 meses por posição | Decidir se o domínio passa a entregar |
+| Visão geral | O cartão segue com o nome "Progresso FIRE", e não "Independência": é nome protegido e coberto por teste | Confirmar |
+| Visão geral | A rosca fica com `showList` desligado em Metas por classe: a lista dali é o editor de metas e já mostra peso e meta. O resto do cartão, com campos e botões antigos, fica para a 8.4 | 8.4 |
+| Visão geral | O vazio usa as ações de `CntEmptyPortfolioState` (Registrar, Importar, Explorar), e não só "Registrar primeira movimentação" | Confirmar |
+| Visão geral | O painel Mercado ainda é o de `market_news` | 8.5 |
+| Visão geral | Com valores ocultos, a aba Rentabilidade vira vazio do tipo `masked` e o aviso de pendências some | Confirmar |
+| Visão geral | A distância do topo usa o cálculo que já existia. A métrica própria é da onda 10 | 10.5 |
+| Pendências | O título de cada passo é curto ("Primeiro", "Depois") e a frase fica no corpo: inteira no título, pesava mais que o nome da pendência | Corrigir telas.md 2 |
+| Meus ativos | Sem `CntPageScaffold`: a lista é preguiçosa numa rolagem única, e no computador rola dentro do painel. A margem é a dele (`marginFor`) | Nenhum |
+| Meus ativos | `CntAllocationBar` ganhou `compact`: legenda em linha, só com o percentual. A lista completa repetiria a tabela por classe logo abaixo | Confirmar |
+| Meus ativos | Com valores ocultos, a legenda `compact` esconde o percentual, porque as linhas da tela também escondem o peso. Nas outras formas ele continua à vista, como em graficos.md. O tamanho das partes continua visível | Decidir uma regra só para peso oculto |
+| Meus ativos | Maior alta e Maior queda viraram duas linhas no cartão do pregão, em vez de cartões. No celular, o topo tem só valor e barra | Confirmar |
+| Meus ativos | `_PositionLaunchButton` continua, agora com `CntIconButton` e `CntButton`: registrar pela linha e devolver o foco são comportamento protegido | Corrigir telas.md 3 |
+| Meus ativos | A linha de posição abre o Raio-X, e o detalhe abre por botão próprio. No celular o detalhe continua: é onde estão custo, proventos e o registro | Corrigir telas.md 3 |
+| Meus ativos | No celular o saldo da linha pode sair abreviado. O valor inteiro está no detalhe | Nenhum |

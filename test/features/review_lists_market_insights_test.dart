@@ -85,7 +85,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text('Lista (39)'));
+      await tester.tap(find.text('Lista'));
       await tester.pump();
 
       expect(find.byType(CntPager), findsNothing);

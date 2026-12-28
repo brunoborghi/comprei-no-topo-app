@@ -5,11 +5,11 @@ import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_perspectives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
@@ -145,17 +145,15 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
       final tickerRect = tester.getRect(find.text('ITUB4'));
       final sparkRect = tester.getRect(find.byType(CntSparkline));
       final balanceRect = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.text(AppFormatters.brl(asset.balanceBrl)),
-            )
-            .last,
+        find.descendant(
+          of: find.byType(PositionBalance),
+          matching: find.byType(RichText),
+        ),
       );
       expect(sparkRect.left, greaterThan(tickerRect.right));
       expect(sparkRect.right, lessThanOrEqualTo(balanceRect.left + 12));
