@@ -2,9 +2,12 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,23 +87,21 @@ class IssueLink extends StatelessWidget {
           onTap: open,
           pressedScale: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: CntSize.touch),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+              padding: const EdgeInsets.symmetric(
+                vertical: CntSpace.x2,
+                horizontal: CntSpace.x1,
+              ),
               child: Row(
-                spacing: 10,
+                spacing: CntSpace.x3,
                 children: [
                   Expanded(
-                    child: Text(
-                      item.label,
-                      style: context.cntText.labelSemiBold.copyWith(
-                        height: 1.45,
-                      ),
-                    ),
+                    child: Text(item.label, style: context.cntText.labelStrong),
                   ),
                   Icon(
                     LucideIcons.arrowRight,
-                    size: 16,
+                    size: CntSize.iconSm,
                     color: context.cnt.primary,
                   ),
                 ],
@@ -114,11 +115,10 @@ class IssueLink extends StatelessWidget {
       container: true,
       hint: item.label,
       child: primary
-          ? FilledButton.icon(
+          ? CntButton(
+              label: label,
+              trailingIcon: LucideIcons.arrowRight,
               onPressed: open,
-              iconAlignment: IconAlignment.end,
-              icon: const Icon(LucideIcons.arrowRight, size: 17),
-              label: Text(label, textAlign: TextAlign.center),
             )
           : CntActionLink(label: label, onTap: open),
     );
@@ -156,7 +156,7 @@ class _IssueDetailsState extends State<IssueDetails> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
+    final t = context.cntText;
     final kind = widget.kind;
     final query = _search.text.trim().toLowerCase();
     final items = query.isEmpty
@@ -174,54 +174,43 @@ class _IssueDetailsState extends State<IssueDetails> {
       children: [
         if (widget.items.length > pageSize)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: TextField(
+            padding: const EdgeInsets.only(bottom: CntSpace.x3),
+            child: CntSearchField(
               controller: _search,
               onChanged: (_) => setState(() => _page = 1),
-              style: t.body,
-              decoration: cntSearchDecoration(
-                context,
-                hintText: periods
-                    ? 'Buscar mês ou ano'
-                    : kind == IssueKind.cdi
-                    ? 'Buscar data'
-                    : 'Buscar ativo ou data',
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Limpar busca',
-                        onPressed: () => setState(() {
-                          _search.clear();
-                          _page = 1;
-                        }),
-                        icon: const Icon(LucideIcons.x, size: 17),
-                      ),
-              ),
+              hint: periods
+                  ? 'Buscar mês ou ano'
+                  : kind == IssueKind.cdi
+                  ? 'Buscar data'
+                  : 'Buscar ativo ou data',
             ),
           ),
         if (items.isEmpty)
-          Text(
-            'Nenhum resultado. Tente outro termo ou limpe a busca.',
-            style: t.label,
+          CntEmptyState(
+            kind: CntEmptyKind.filtered,
+            size: CntStateSize.inline,
+            title: 'Nenhum resultado para "${_search.text.trim()}"',
+            actionLabel: 'Limpar busca',
+            onAction: () => setState(() {
+              _search.clear();
+              _page = 1;
+            }),
           ),
         for (final item in visible) ...[
-          Divider(height: 1, color: c.borderSubtle),
+          const CntDivider(),
           if (kind.automatic && kind.area != null)
             IssueLink(kind: kind, item: item, row: true)
           else
             Padding(
               padding: EdgeInsets.symmetric(
-                vertical: kind.area == null ? 10 : 4,
+                vertical: kind.area == null ? CntSpace.x3 : CntSpace.x1,
               ),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
+                spacing: CntSpace.x2,
                 children: [
-                  Text(
-                    item.label,
-                    style: t.labelSemiBold.copyWith(height: 1.45),
-                  ),
+                  Text(item.label, style: t.labelStrong),
                   if (kind.area != null) IssueLink(kind: kind, item: item),
                 ],
               ),

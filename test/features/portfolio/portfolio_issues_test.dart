@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_rep
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
@@ -104,7 +105,7 @@ void main() {
         ),
       );
       expect(find.text('Para você conferir'), findsOneWidget);
-      expect(find.text('1 item'), findsOneWidget);
+      expect(tester.widget<CntCount>(find.byType(CntCount)).count, 1);
       expect(find.textContaining('TEST3'), findsOneWidget);
       expect(find.text('Como conferir'), findsOneWidget);
       expect(find.text('Ver extrato do mês'), findsOneWidget);
@@ -237,7 +238,7 @@ void main() {
       await show(const IssuesView(data: PortfolioSnapshot(), failed: true));
       expect(find.text('Tentar de novo'), findsOneWidget);
       expect(find.text('Ir para Meus ativos'), findsNothing);
-      expect(find.text('Nada para conferir agora'), findsNothing);
+      expect(find.text('Tudo em dia'), findsNothing);
       await show(const IssuesView(data: PortfolioSnapshot(), uncertain: true));
       expect(find.text('Confirme a última movimentação'), findsOneWidget);
       expect(find.text('Abrir extrato'), findsOneWidget);
@@ -247,7 +248,7 @@ void main() {
           data: PortfolioSnapshot(returnReport: snapshot.returnReport),
         ),
       );
-      expect(find.text('Nada para conferir agora'), findsOneWidget);
+      expect(find.text('Tudo em dia'), findsOneWidget);
       expect(find.text('Para você conferir'), findsNothing);
       expect(find.text('Atualizações automáticas'), findsOneWidget);
       final history = find.text('Histórico de rentabilidade');
