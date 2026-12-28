@@ -119,7 +119,7 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 - [x] 3.12 Tabela: `CntTableHeader`, `CntSortHeading`, `CntDataRow`, `CntRecord`, `CntPagedList` com `loading` e `error`, `CntPager` com reticências e variante compacta.
 - [x] 3.13 `CntAssetLogo` e `CntAssetCell`.
 - [x] 3.14 `CntBadge` com o mapa de estados, `CntCount`, e a retirada de `CntStatusText` (C4, F12).
-- [ ] 3.15 `CntProgress` (F3), `CntSplitBar` e `CntLegend`.
+- [x] 3.15 `CntProgress` (F3), `CntSplitBar` e `CntLegend`.
 - [ ] 3.16 `CntQuoteTile` (F6), `CntFreshness`, `CntMaskedValue` com largura estável, `CntUserAvatar` e `CntTermHelp` com popover.
 
 **PR 3C. Superfície, retorno e marca**

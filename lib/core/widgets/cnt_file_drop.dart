@@ -2,7 +2,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/file_drop.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -197,7 +197,7 @@ class _CntFileDropState extends State<CntFileDrop> {
               ],
               CntFileReading(name: final file, :final progress) => [
                 name(file),
-                CntTopProgress(value: progress, label: 'Lendo o arquivo'),
+                CntProgress(progress, label: 'Lendo o arquivo'),
                 ExcludeSemantics(
                   child: Text('Lendo o arquivo', style: t.caption),
                 ),

@@ -9,9 +9,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
@@ -797,6 +799,173 @@ final dataStories = <CatalogStory>[
         ]),
       ),
     ],
+  ),
+  CatalogStory(
+    'CntProgress',
+    StoryFamily.data,
+    'Andamento até uma meta, ou o peso de um item na lista.\n'
+        'Com valores ocultos, a barra de peso some e a de andamento fica.',
+    (context) => [
+      (
+        'Com meta e detalhe',
+        const CntProgress(
+          .15,
+          label: 'Meta de patrimônio',
+          detail: CntMaskedValue('R\$ 184 mil de R\$ 1,2 mi · 15%'),
+          target: .6,
+        ),
+      ),
+      (
+        'Acima de 100%',
+        const CntProgress(
+          1.24,
+          label: 'Limite de vendas do mês',
+          detail: Text('R\$ 24,8 mil de R\$ 20 mil · 124%'),
+          tone: CntTone.warning,
+          target: 1,
+        ),
+      ),
+      (
+        'Tons',
+        storyColumn([
+          for (final tone in CntTone.values)
+            CntProgress(.6, label: 'Andamento', tone: tone),
+        ]),
+      ),
+      (
+        'Peso, relativo ao maior',
+        storyColumn([
+          for (final (name, weight, text) in const [
+            ('Ações BR', 42.0, '42,0% da carteira'),
+            ('FIIs', 27.5, '27,5% da carteira'),
+            ('Cripto', 3.1, '3,1% da carteira'),
+          ])
+            CntProgress.weight(
+              weight,
+              max: 42,
+              text: text,
+              color: context.cnt.assetClassColor(name),
+            ),
+        ]),
+      ),
+      (
+        'Em tabela e sem saber quanto falta',
+        storyColumn(const [
+          CntProgress(.4, label: 'Andamento', mini: true),
+          CntProgress(null, label: 'Lendo o arquivo'),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntSplitBar',
+    StoryFamily.data,
+    'Um todo em duas a quatro partes, com a legenda abaixo.\n'
+        'Parte muito pequena continua visível, e a legenda diz o valor real.',
+    (context) {
+      final c = context.cnt;
+      return [
+        (
+          'Duas partes, com valor',
+          CntSplitBar(
+            parts: [
+              CntSplitPart(
+                label: 'Posições atuais',
+                value: 18240,
+                color: c.primary,
+                text: 'R\$ 18.240,00',
+              ),
+              CntSplitPart(
+                label: 'Fora da carteira',
+                value: 2110,
+                color: c.textTertiary,
+                text: 'R\$ 2.110,00',
+              ),
+            ],
+          ),
+        ),
+        (
+          'Três partes, uma muito pequena',
+          CntSplitBar(
+            private: false,
+            parts: [
+              CntSplitPart(label: 'Altas', value: 812, color: c.positive),
+              CntSplitPart(label: 'Estáveis', value: 3, color: c.textTertiary),
+              CntSplitPart(label: 'Quedas', value: 420, color: c.negative),
+            ],
+          ),
+        ),
+      ];
+    },
+  ),
+  CatalogStory(
+    'CntLegend',
+    StoryFamily.data,
+    'Nome de cada série, com a mesma marca que ela tem no gráfico.\n'
+        'Tocar num item isola a série. Tocar de novo traz todas de volta.',
+    (context) {
+      final c = context.cnt;
+      final items = [
+        CntLegendItem(
+          label: 'Ações',
+          color: c.assetClassColor('Ações BR'),
+          value: 'R\$ 18.240,00',
+          percent: '62,1%',
+        ),
+        CntLegendItem(
+          label: 'FIIs',
+          color: c.assetClassColor('FIIs'),
+          value: 'R\$ 11.130,00',
+          percent: '37,9%',
+        ),
+      ];
+      return [
+        ('Em linha', CntLegend(items: items)),
+        ('Em lista', CntLegend(items: items, layout: CntLegendLayout.list)),
+        (
+          'Marcas: linha, tracejada, área e previsto',
+          CntLegend(
+            items: [
+              CntLegendItem(
+                label: 'Carteira',
+                color: c.primary,
+                mark: CntLegendMark.line,
+              ),
+              CntLegendItem(
+                label: 'CDI',
+                color: c.textSecondary,
+                mark: CntLegendMark.line,
+                dash: const [4, 3],
+              ),
+              CntLegendItem(
+                label: 'Recebido',
+                color: c.primary,
+                mark: CntLegendMark.square,
+              ),
+              CntLegendItem(
+                label: 'Previsto',
+                color: c.primary,
+                mark: CntLegendMark.square,
+                hatched: true,
+              ),
+            ],
+          ),
+        ),
+        (
+          'Com uma série isolada',
+          StoryValue<int?>(
+            0,
+            (value, set) =>
+                CntLegend(items: items, isolated: value, onIsolate: set),
+          ),
+        ),
+        (
+          'Escala',
+          storyNatural(CntLegendScale(colors: [c.elevated, c.primary])),
+        ),
+      ];
+    },
+    covers: ['CntLegendScale'],
   ),
   CatalogStory(
     'CntUserAvatar',
