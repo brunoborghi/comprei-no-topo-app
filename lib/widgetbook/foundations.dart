@@ -1,5 +1,8 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_palette.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/palette_math.dart';
 import 'package:comprei_no_topo_app/widgetbook/token_tables.dart';
@@ -21,7 +24,9 @@ enum FoundationPage {
   space('Espaço', 'Escala única e medidas que mudam com a densidade.'),
   shape('Raio e traço', 'Cantos por tipo de superfície e espessuras.'),
   depth('Profundidade', 'Três níveis e a ordem das camadas.'),
-  motion('Movimento', 'Toque em Repetir para ver cada duração e curva.');
+  motion('Movimento', 'Toque em Repetir para ver cada duração e curva.'),
+  icons('Ícones', 'Um desenho por conceito, em cinco tamanhos.'),
+  brand('Marca', 'A linha e o alfinete, e onde cada marca pode aparecer.');
 
   const FoundationPage(this.title, this.description);
   final String title, description;
@@ -61,6 +66,8 @@ class Foundations extends StatelessWidget {
     FoundationPage.shape => _shape(context),
     FoundationPage.depth => _depth(context),
     FoundationPage.motion => [('Durações e curvas', const _MotionDemo())],
+    FoundationPage.icons => _icons(context),
+    FoundationPage.brand => _brand(context),
   };
 }
 
@@ -510,6 +517,124 @@ List<(String, Widget)> _depth(BuildContext context) {
           for (final MapEntry(:key, :value) in layerTokens.entries)
             Text('$value · $key', style: t.label),
         ],
+      ),
+    ),
+  ];
+}
+
+List<(String, Widget)> _icons(BuildContext context) {
+  final t = context.cntText;
+  Widget sample(Widget icon, String label) => SizedBox(
+    width: _cell,
+    child: Row(
+      spacing: CntSpace.x2,
+      children: [
+        icon,
+        Expanded(child: Text(label, style: t.label)),
+      ],
+    ),
+  );
+  return [
+    (
+      'Tamanhos',
+      _flow([
+        for (final size in CntIconSize.values)
+          sample(
+            CntIcon(CntIcons.search, size: size),
+            '${size.name} · ${_px(size.pixels)}',
+          ),
+      ]),
+    ),
+    (
+      'Vocabulário',
+      _flow([
+        for (final MapEntry(:key, :value) in CntIcons.all.entries)
+          sample(CntIcon(value), key),
+      ]),
+    ),
+  ];
+}
+
+List<(String, Widget)> _brand(BuildContext context) {
+  final t = context.cntText;
+  Widget rule(Widget mark, String title, String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: CntSpace.x2),
+    child: Row(
+      spacing: CntSpace.x4,
+      children: [
+        SizedBox(
+          width: CntSpace.x12,
+          child: Center(child: mark),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: t.bodyStrong),
+              Text(text, style: t.label),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  return [
+    (
+      'Marcas',
+      Column(
+        children: [
+          rule(
+            const CntBrandMark(size: CntSize.logoLg),
+            'Logotipo',
+            'O único lugar com gradiente.',
+          ),
+          rule(
+            const CntPin(),
+            'Alfinete',
+            'Compra perto da máxima, num gráfico ou na ilustração.',
+          ),
+          rule(
+            const CntPin(nearTop: false),
+            'Alfinete neutro',
+            'As demais compras, na cor do texto.',
+          ),
+          rule(
+            const CntEndDot(),
+            'Ponto de chegada',
+            'Fim da série principal, chegada da projeção e preço do momento.',
+          ),
+        ],
+      ),
+    ),
+    (
+      'Recortes da ilustração',
+      _flow([
+        for (final (scene, use) in const [
+          (CntPinScene.inicio, 'Primeiro uso'),
+          (CntPinScene.queda, 'Falha'),
+          (CntPinScene.paciencia, 'Nada encontrado ou em espera'),
+          (CntPinScene.novoTopo, 'Sucesso e conclusão'),
+        ])
+          SizedBox(
+            width: CntPinArtSize.section.width,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x1,
+              children: [
+                CntPinArt(scene),
+                Text(scene.name, style: t.bodyStrong),
+                Text(use, style: t.label),
+              ],
+            ),
+          ),
+      ]),
+    ),
+    (
+      'Onde não usar',
+      Text(
+        'Card, menu, título e navegação não levam alfinete. A arte nunca fica '
+        'atrás de número ou tabela.',
+        style: t.body,
       ),
     ),
   ];

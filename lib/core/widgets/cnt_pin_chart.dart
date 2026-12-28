@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +16,7 @@ class CntPinChart extends StatefulWidget {
   const CntPinChart({
     super.key,
     this.reveal,
-    this.revealDuration = const Duration(milliseconds: 2600),
+    this.revealDuration,
     this.pinLabel = 'Você comprou aqui',
     this.interactive = true,
     this.endInset = 28,
@@ -22,7 +24,9 @@ class CntPinChart extends StatefulWidget {
 
   /// Timeline owned by the caller. Without it the chart draws itself.
   final Animation<double>? reveal;
-  final Duration revealDuration;
+
+  /// Sem valor, `CntMotion.story`.
+  final Duration? revealDuration;
   final String pinLabel;
 
   /// Follow the pointer along the line and name the moment under it.
@@ -37,7 +41,7 @@ class CntPinChart extends StatefulWidget {
 
   /// Where the line ends inside a chart of [size].
   static Offset endPoint(Size size, {double endInset = 28}) =>
-      _Story.place(_Story.points.last, size, endInset);
+      CntPinStory.place(CntPinStory.points.last, size, endInset);
 
   @override
   State<CntPinChart> createState() => _CntPinChartState();
@@ -47,7 +51,7 @@ class _CntPinChartState extends State<CntPinChart>
     with SingleTickerProviderStateMixin {
   late final AnimationController _own = AnimationController(
     vsync: this,
-    duration: widget.revealDuration,
+    duration: widget.revealDuration ?? CntMotion.regular.story,
   );
   final ValueNotifier<double?> _scrub = ValueNotifier<double?>(null);
 
@@ -117,84 +121,6 @@ class _CntPinChartState extends State<CntPinChart>
   }
 }
 
-/// The fixed series and the beats of its telling.
-abstract final class _Story {
-  static const peakX = .34, troughX = .56;
-  static const _low = .13, _high = .97;
-  static const padTop = 44.0, padBottom = 10.0;
-
-  // Beats of the reveal: climb, hold at the top, fall, recover, settle.
-  static const climbEnd = .28, fallStart = .40, fallEnd = .58, lineEnd = .90;
-
-  static final List<Offset> points = [
-    for (var i = 0; i <= 140; i++) Offset(i / 140, _value(i / 140)),
-  ];
-  static final Offset peak = points[(peakX * 140).round()];
-
-  static double _value(double x) {
-    final double base;
-    if (x <= peakX) {
-      // Slow at first, then steeper and steeper.
-      final t = x / peakX;
-      base = .20 + .54 * t * t * (.55 + .45 * t);
-    } else if (x <= troughX) {
-      final t = (x - peakX) / (troughX - peakX);
-      base = .74 - .40 * (1 - (1 - t) * (1 - t));
-    } else {
-      final t = (x - troughX) / (1 - troughX);
-      base = .34 + .58 * t * t * (3 - 2 * t);
-    }
-    // Market noise, silenced at the top so the pin sits on the true high.
-    final calm =
-        math.min(1.0, (x - peakX).abs() / .05) * math.min(1.0, (1 - x) / .04);
-    return base +
-        calm *
-            (.022 * math.sin(x * 61 + 1.3) +
-                .014 * math.sin(x * 137 + .4) +
-                .010 * math.sin(x * 23));
-  }
-
-  static Offset place(Offset point, Size size, double endInset) => Offset(
-    point.dx * math.max(size.width - endInset, 0),
-    padTop +
-        (1 - (point.dy - _low) / (_high - _low)) *
-            math.max(size.height - padTop - padBottom, 0),
-  );
-
-  static double valueAt(double x) {
-    final at = x.clamp(0.0, 1.0) * (points.length - 1);
-    final i = at.floor().clamp(0, points.length - 2);
-    return ui.lerpDouble(points[i].dy, points[i + 1].dy, at - i)!;
-  }
-
-  /// How far along the series the line has been drawn at [v] of the reveal.
-  static double drawn(double v) {
-    if (v <= climbEnd) return peakX * Curves.easeIn.transform(v / climbEnd);
-    if (v <= fallStart) return peakX;
-    if (v <= fallEnd) {
-      return ui.lerpDouble(
-        peakX,
-        troughX,
-        Curves.easeInOut.transform((v - fallStart) / (fallEnd - fallStart)),
-      )!;
-    }
-    if (v >= lineEnd) return 1;
-    return ui.lerpDouble(
-      troughX,
-      1,
-      Curves.easeOutCubic.transform((v - fallEnd) / (lineEnd - fallEnd)),
-    )!;
-  }
-
-  static String moment(double x) => switch (x) {
-    < .26 => 'Euforia',
-    < .40 => 'Topo',
-    < .62 => 'Arrependimento',
-    < .86 => 'Paciência',
-    _ => 'Novo topo',
-  };
-}
-
 class _PinChartPainter extends CustomPainter {
   _PinChartPainter({
     required this.reveal,
@@ -233,9 +159,7 @@ class _PinChartPainter extends CustomPainter {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: labelStyle.copyWith(
-          color: labelStyle.color!.withValues(alpha: opacity),
-        ),
+        style: labelStyle.copyWith(color: fadedInk(labelStyle.color!, opacity)),
       ),
       textDirection: TextDirection.ltr,
       textScaler: textScaler,
@@ -251,17 +175,14 @@ class _PinChartPainter extends CustomPainter {
     final top = math.max(0.0, anchor.dy - box.height - 12);
     final rect = RRect.fromRectAndRadius(
       Offset(left, top) & box,
-      const Radius.circular(CntRadius.compact),
+      CntRadius.tags.topLeft,
     );
-    canvas.drawRRect(
-      rect,
-      Paint()..color = tagFill.withValues(alpha: tagFill.a * opacity),
-    );
+    canvas.drawRRect(rect, Paint()..color = fadedInk(tagFill, opacity));
     canvas.drawRRect(
       rect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..color = tagBorder.withValues(alpha: tagBorder.a * opacity),
+        ..color = fadedInk(tagBorder, opacity),
     );
     painter.paint(canvas, Offset(left + 9, top + 6));
     painter.dispose();
@@ -269,26 +190,28 @@ class _PinChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width <= endInset || size.height <= _Story.padTop + 24) return;
+    if (size.width <= endInset || size.height <= CntPinStory.padTop + 24) {
+      return;
+    }
     final v = reveal.value;
-    Offset at(Offset point) => _Story.place(point, size, endInset);
-    final peak = at(_Story.peak);
-    final drawn = _Story.drawn(v);
+    Offset at(Offset point) => CntPinStory.place(point, size, endInset);
+    final peak = at(CntPinStory.peak);
+    final drawn = CntPinStory.drawn(v);
 
     // Time, without dates: a few quiet vertical rules.
     final rule = Paint()
-      ..color = guide.withValues(alpha: .05 * _span(v, 0, .2))
-      ..strokeWidth = 1;
+      ..color = fadedInk(guide, CntPinMarks.rule * _span(v, 0, .2))
+      ..strokeWidth = CntStroke.hairline;
     for (var i = 1; i <= 5; i++) {
       final x = (size.width - endInset) * i / 6;
       canvas.drawLine(
-        Offset(x, _Story.padTop - 8),
+        Offset(x, CntPinStory.padTop - 8),
         Offset(x, size.height),
         rule,
       );
     }
 
-    final points = _Story.points;
+    final points = CntPinStory.points;
     final last = (drawn * (points.length - 1)).clamp(0.0, points.length - 1.0);
     final whole = last.floor();
     final path = Path()..moveTo(at(points.first).dx, at(points.first).dy);
@@ -310,27 +233,22 @@ class _PinChartPainter extends CustomPainter {
           ..close(),
         Paint()
           ..shader = ui.Gradient.linear(
-            Offset(0, _Story.padTop),
+            Offset(0, CntPinStory.padTop),
             Offset(0, size.height),
-            [line.withValues(alpha: .20), line.withValues(alpha: 0)],
+            [fadedInk(line, CntOpacity.areaTop), fadedInk(line, 0)],
           ),
       );
     }
 
     // The level of the old top, so the eye sees the line pass it later.
-    final marked = _span(v, _Story.climbEnd, _Story.climbEnd + .08);
+    final marked = _span(v, CntPinStory.climbEnd, CntPinStory.climbEnd + .08);
     if (marked > 0) {
-      final level = Paint()
-        ..color = guide.withValues(alpha: .24 * marked)
-        ..strokeWidth = 1;
-      final until = ui.lerpDouble(peak.dx, size.width, marked)!;
-      for (var x = peak.dx + 10; x < until; x += 9) {
-        canvas.drawLine(
-          Offset(x, peak.dy),
-          Offset(math.min(x + 4, until), peak.dy),
-          level,
-        );
-      }
+      paintTopLevel(
+        canvas,
+        peak.translate(10, 0),
+        ui.lerpDouble(peak.dx, size.width, marked)!,
+        fadedInk(guide, CntPinMarks.level * marked),
+      );
     }
 
     if (drawn > 0) {
@@ -338,7 +256,7 @@ class _PinChartPainter extends CustomPainter {
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.4
+          ..strokeWidth = CntPinMarks.line
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..color = line,
@@ -347,53 +265,36 @@ class _PinChartPainter extends CustomPainter {
 
     // The pin drops onto the top while the line holds its breath.
     if (marked > 0) {
-      final fall = Curves.easeOutBack.transform(marked);
-      final dot = peak.translate(0, -22 * (1 - fall));
-      canvas.drawCircle(
-        dot,
-        11,
-        Paint()..color = pin.withValues(alpha: .18 * marked),
-      );
-      canvas.drawCircle(dot, 5, Paint()..color = pin.withValues(alpha: marked));
+      final dot = paintPin(canvas, peak, pin, opacity: marked, landing: marked);
       _tag(
         canvas,
         size,
         pinLabel,
         dot,
-        opacity: _span(v, _Story.climbEnd + .04, _Story.fallStart),
+        opacity: _span(v, CntPinStory.climbEnd + .04, CntPinStory.fallStart),
       );
     }
 
-    if (v >= _Story.lineEnd) {
+    if (v >= CntPinStory.lineEnd) {
       final end = at(points.last);
-      final ripple = _span(v, _Story.lineEnd, 1);
-      if (ripple < 1) {
-        canvas.drawCircle(
-          end,
-          5 + 30 * Curves.easeOutCubic.transform(ripple),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5
-            ..color = line.withValues(alpha: .6 * (1 - ripple)),
-        );
-      }
-      canvas.drawCircle(end, 4.5, Paint()..color = line);
+      paintRipple(canvas, end, line, _span(v, CntPinStory.lineEnd, 1));
+      paintEndDot(canvas, end, line);
     }
 
     final pointer = scrub.value;
     if (pointer == null || v < 1) return;
     final x = (pointer / (size.width - endInset)).clamp(0.0, 1.0);
-    final mark = at(Offset(x, _Story.valueAt(x)));
+    final mark = at(Offset(x, CntPinStory.valueAt(x)));
     canvas.drawLine(
-      Offset(mark.dx, _Story.padTop - 8),
+      Offset(mark.dx, CntPinStory.padTop - 8),
       Offset(mark.dx, size.height),
       Paint()
-        ..color = guide.withValues(alpha: .22)
-        ..strokeWidth = 1,
+        ..color = fadedInk(guide, .22)
+        ..strokeWidth = CntStroke.hairline,
     );
-    canvas.drawCircle(mark, 6.5, Paint()..color = line.withValues(alpha: .28));
+    canvas.drawCircle(mark, 6.5, Paint()..color = fadedInk(line, .28));
     canvas.drawCircle(mark, 3.5, Paint()..color = guide);
-    _tag(canvas, size, _Story.moment(x), mark, centered: true);
+    _tag(canvas, size, CntPinStory.moment(x), mark, centered: true);
   }
 
   @override

@@ -1,0 +1,122 @@
+import 'dart:ui' as ui;
+
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_story.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/cnt_app.dart';
+
+void main() {
+  test('Cada recorte conta o seu trecho da história', () {
+    double value(double x) => CntPinStory.valueAt(x);
+    final top = CntPinStory.peak.dy;
+    expect(value(CntPinScene.inicio.to), greaterThan(value(0)));
+    expect(CntPinScene.queda.from, lessThan(CntPinStory.peakX));
+    expect(value(CntPinScene.queda.to), lessThan(top));
+    expect(value(CntPinScene.paciencia.to), lessThan(top));
+    expect(value(CntPinScene.novoTopo.from), lessThan(top));
+    expect(value(CntPinScene.novoTopo.to), greaterThan(top));
+  });
+
+  testWidgets('A arte fica fora da leitura e respeita o alto contraste', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final size in CntPinArtSize.values) {
+      await tester.pumpWidget(
+        cntApp(
+          Center(child: CntPinArt(CntPinScene.queda, size: size)),
+          privacy: await testPrivacy(),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(CntPinArt)),
+        Size(size.width, size.height),
+      );
+    }
+    expect(find.semantics.byFlag(ui.SemanticsFlag.isImage), findsNothing);
+
+    // O alfinete da queda e a linha em textPrimary no alto contraste.
+    await tester.pumpWidget(
+      cntApp(
+        privacy: await testPrivacy(),
+        const Center(child: CntPinArt(CntPinScene.queda)),
+        theme: CntTheme.dark(highContrast: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final c = CntColors.darkHighContrast;
+    RenderObject paint() => tester.renderObject(
+      find.descendant(
+        of: find.byType(CntPinArt),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(
+      paint(),
+      paints
+        ..path()
+        ..path(color: c.textPrimary, style: PaintingStyle.stroke)
+        ..circle(radius: CntSize.pinHalo / 2)
+        ..circle(radius: CntSize.pin / 2, color: c.pin),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('A onda acontece uma vez e some com o movimento reduzido', (
+    tester,
+  ) async {
+    final privacy = await testPrivacy();
+    Future<void> show(int revision, {bool still = false}) => tester.pumpWidget(
+      cntApp(
+        privacy: privacy,
+        Center(child: CntEndDot(revision: revision)),
+        still: still,
+      ),
+    );
+    await show(1);
+    expect(tester.hasRunningAnimations, isFalse);
+    await show(2);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+    await show(2);
+    expect(tester.hasRunningAnimations, isFalse);
+    await show(2, still: true);
+    await show(3, still: true);
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('O ícone segue o texto em volta, o tom e o tamanho', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      cntApp(
+        privacy: await testPrivacy(),
+        const DefaultTextStyle(
+          style: TextStyle(color: Colors.teal),
+          child: Column(
+            children: [
+              CntIcon(CntIcons.edit),
+              CntIcon(
+                CntIcons.delete,
+                size: CntIconSize.xs,
+                tone: CntTone.negative,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final [plain, toned] = tester.widgetList<Icon>(find.byType(Icon)).toList();
+    expect((plain.color, plain.size), (Colors.teal, CntSize.iconMd));
+    expect((toned.color, toned.size), (CntColors.dark.negative, 14));
+    expect(CntIcons.all.values.toSet(), hasLength(CntIcons.all.length));
+  });
+}

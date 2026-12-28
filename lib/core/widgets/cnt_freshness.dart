@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -50,7 +51,12 @@ class CntFreshness extends StatelessWidget {
       spacing: CntSpace.x1,
       children: [
         _state == _Freshness.live
-            ? _LiveDot(revision)
+            // A onda da marca vai a 35 px. Aqui ela para antes do texto.
+            ? CntEndDot(
+                color: c.positive,
+                revision: revision,
+                reach: CntSize.iconXs,
+              )
             : Icon(LucideIcons.clock, size: CntSize.iconXs, color: ink),
         Flexible(
           child: Text(
@@ -62,78 +68,4 @@ class CntFreshness extends StatelessWidget {
     );
     return detail == null ? row : Tooltip(message: detail, child: row);
   }
-}
-
-/// O ponto de chegada. O desenho passa às funções da marca quando elas
-/// existirem, na tarefa 3.20.
-class _LiveDot extends StatefulWidget {
-  const _LiveDot(this.revision);
-  final Object? revision;
-
-  @override
-  State<_LiveDot> createState() => _LiveDotState();
-}
-
-class _LiveDotState extends State<_LiveDot>
-    with SingleTickerProviderStateMixin {
-  late final _wave = AnimationController(vsync: this, value: 1);
-
-  @override
-  void didUpdateWidget(_LiveDot old) {
-    super.didUpdateWidget(old);
-    if (widget.revision == old.revision) return;
-    final duration = CntMotion.of(context).ripple;
-    if (duration == Duration.zero) return;
-    _wave
-      ..duration = duration
-      ..forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _wave.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: RepaintBoundary(
-      child: CustomPaint(
-        size: const Size.square(CntSize.iconXs),
-        painter: _LiveDotPainter(_wave, context.cnt.positive),
-      ),
-    ),
-  );
-}
-
-class _LiveDotPainter extends CustomPainter {
-  const _LiveDotPainter(this.wave, this.color) : super(repaint: wave);
-  final Animation<double> wave;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    const radius = CntSize.endDot / 2;
-    if (wave.value < 1) {
-      // A onda da marca vai a 35 px. Aqui ela para antes do texto ao lado.
-      final spread = Curves.easeOutCubic.transform(wave.value);
-      canvas.drawCircle(
-        center,
-        radius + (size.width - radius) * spread,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = Color.lerp(
-            color,
-            color.withAlpha(0),
-            .4 + .6 * wave.value,
-          )!,
-      );
-    }
-    canvas.drawCircle(center, radius, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_LiveDotPainter old) => old.color != color;
 }
