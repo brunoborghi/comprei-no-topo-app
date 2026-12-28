@@ -220,7 +220,7 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 - [ ] 8.2 **PR 8.2** Raio-X e Registro.
 - [ ] 8.3 **PR 8.3** Proventos e Extrato.
 - [ ] 8.4 **PR 8.4** Risco e metas.
-- [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
+- [x] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
 - [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
 - [ ] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar.
@@ -774,3 +774,27 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 - **8.8, mapa de posições na Visão geral.** Sem o teste de compreensão, entra como alternativa: as listas de altas e baixas seguem como padrão e o mapa é uma segunda visão a partir de 1040 px. O responsável revê depois.
 - **8.9, código sem uso.** Nada é removido sem o aceite do responsável. Cada PR da onda 8 só confirma, na sua área, se os itens da lista continuam sem uso.
 - **Onda 8 em quatro frentes:** 8.1 e 8.2 na pasta principal; 8.3 e 8.4, 8.5 e 8.6, e 8.7 em árvores próprias.
+
+### Onda 8, PR 8.5
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| graficos.md 6.3 | A página envia a mensagem `panes` com nome, topo e altura de cada painel de indicador, também ao arrastar o separador. O Flutter escreve "RSI 14" e "MACD 12, 26, 9" por cima. Sem a mensagem nada muda | Registrar em graficos.md 6 |
+| graficos.md 6.4 | O tipo do gráfico não tem ícones: `CntSegmentedTabs` só aceita rótulo. O período tem sete opções em segmentado, como a 6.4 pede, embora o componente sugira até cinco | Decidir se o componente ganha ícone |
+| graficos.md 6.4 e telas.md 9 | Tela cheia fica só na faixa de controles, e não também junto de Registrar. O celular ganhou as ferramentas de desenho na faixa, e o grupo "Desenhar e ampliar" saiu das "Opções do gráfico" | Confirmar |
+| telas.md 9, OHLCV | A faixa tem também "Força relativa" e o tempo restante da vela. Sem largura para tudo, vira duas faixas no tablet e duas colunas no celular. O contador conta a partir da hora UTC, como antes | Confirmar |
+| telas.md 9, referências | `CntQuoteTile` não tinha `flash`: o tile passou a piscar sempre que o preço muda. A faixa de referências não tem minigráfico porque a cotação não traz série. O minigráfico está em "Brasil no exterior" | Nenhum |
+| telas.md 9, preço ausente | O travessão das referências virou "Indisponível", que é o texto do componente. Um preço vencido diz "Desatualizado desde", e um preço sem hora confirmada continua com o próprio aviso | Nenhum |
+| telas.md 9, carteira | `row` pede preço, e a lista lateral passou a mostrar o preço atual do ativo. O sufixo "dia" ou "fech." virou "Fechado" na linha e uma frase acima dos chips | Confirmar |
+| telas.md 9, preço | O preço em reais de um ativo segue sem "R$" no cabeçalho, como antes. A regra é de `formatBenchmarkPrice` | Decidir |
+| telas.md 9, busca | `CntCombobox` ganhou `onOpenChanged`, para o gráfico soltar o ponteiro na Web, e `onSubmitted`, para Enter abrir o código digitado | Registrar em componentes.md |
+| telas.md 9, "Sai" | `CandlestickChartWidget` e `CntTradingViewHeightHelper` ficam, pela decisão da 8.9. Seguem sem uso em telas | 8.9 |
+| telas.md 9, `_MacroStripTile` e `_ReferenceTile` | Os nomes continuam, só para ligar o dado ao `CntQuoteTile`. O desenho próprio saiu | Nenhum |
+| telas.md 10, curva de juros | Sem as curvas de uma semana e de um mês: a API não entrega. A leitura mantém pré, IPCA+ e implícita | API |
+| telas.md 10, Focus | Sem a faixa da meta de inflação: nenhuma fonte traz a meta | API |
+| telas.md 10, fluxo | `showAccumulated` desligado, como combinado | Nenhum |
+| telas.md 10, indicadores | As quatro taxas perderam a cor do índice. A situação "Referência" ou "Estimado" continua escrita na atualidade | Nenhum |
+| telas.md 10, resumo do dia | O arquivo é `ai_market_briefing_card.dart`, em `ai_import_export`. Só ele foi tocado fora da pasta da tarefa. O tom do dia é texto livre da IA e fica em selo neutro | Nenhum |
+| telas.md 10, falha de notícias | A falha escondida estava no bloco de mercado da Visão geral (`market_indices_and_news_row.dart`), que passou a mostrar `CntLoadFailure` em notícias e em Focus. O pedido de nova leitura ganhou `retry` no bloc de apresentação | 8.1 |
+
+Conferência visual em imagens geradas por teste, em 390, 800 e 1440 px. Nelas o gráfico do TradingView é só um texto no lugar. O título dos painéis foi conferido pela posição, em teste e no Chrome por `tv_chart_check.cjs`, e não numa captura do app. Leitor de tela, aparelhos e `--profile` não foram conferidos.
