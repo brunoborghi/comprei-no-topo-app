@@ -164,6 +164,7 @@ class CntLinkCard extends StatelessWidget {
     this.tone = CntCardTone.standard,
     this.flat = false,
     this.selected = false,
+    this.enabled = true,
   });
 
   final IconData icon;
@@ -180,8 +181,25 @@ class CntLinkCard extends StatelessWidget {
   /// da seta.
   final bool selected;
 
+  /// Falso, existe e não pode ser usado agora: esmaece e não recebe toque.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
+    if (enabled) return _card(context, onTap);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: false,
+        child: Opacity(
+          opacity: CntOpacity.disabled,
+          child: _card(context, null),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, VoidCallback? onTap) {
     final c = context.cnt;
     final recessed = !flat && tone == CntCardTone.inset;
     final content = Row(

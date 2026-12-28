@@ -12,90 +12,103 @@ class _Appearance extends StatelessWidget {
     final a11y = context.read<A11yCubit>();
     final prefs = context.select((A11yCubit c) => c.state);
     final auth = context.read<AuthBloc>();
-    final title = context.cntText.bodySemiBold;
-    final compact = context.cntDensity.compact;
-    final gap = SizedBox(height: compact ? 12 : 16);
-    final c = context.cnt;
+    Widget group(String title, Widget control) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        Text(title, style: context.cntText.bodyStrong),
+        control,
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.cntDensity.compact ? CntSpace.x3 : CntSpace.x4,
       children: [
-        Text('Tema', style: title),
-        const SizedBox(height: 8),
-        CntEqualHeightRow(
-          gap: 12,
+        group(
+          'Tema',
+          CntEqualHeightRow(
+            gap: CntSpace.x3,
+            children: [
+              _ThemeTile(dark: true, selected: dark),
+              _ThemeTile(dark: false, selected: !dark),
+            ],
+          ),
+        ),
+        group(
+          'Tamanho do texto',
+          CntSegmentedTabs<int>(
+            expand: true,
+            selected: prefs.textScale,
+            items: [
+              for (final scale in A11yState.textScaleSteps)
+                (id: scale, label: '$scale%'),
+            ],
+            onChanged: (scale) {
+              if (scale == prefs.textScale) return;
+              a11y.setTextScale(scale);
+              auth.add(
+                AuthPreferencesRequested(ownerId: ownerId, textScale: scale),
+              );
+            },
+          ),
+        ),
+        group(
+          'Densidade',
+          CntSegmentedTabs<AppDensityPreference>(
+            expand: true,
+            selected: prefs.density,
+            items: const [
+              (id: AppDensityPreference.confortavel, label: 'Confortável'),
+              (id: AppDensityPreference.compacta, label: 'Compacta'),
+            ],
+            onChanged: (density) {
+              if (density == prefs.density) return;
+              a11y.setDensity(density);
+              auth.add(
+                AuthPreferencesRequested(ownerId: ownerId, density: density),
+              );
+            },
+          ),
+        ),
+        const CntDivider(),
+        Column(
           children: [
-            _ThemeTile(dark: false, selected: !dark),
-            _ThemeTile(dark: true, selected: dark),
+            CntPreferenceSwitch(
+              icon: LucideIcons.contrast,
+              title: 'Alto contraste',
+              value: prefs.highContrast,
+              onChanged: (enabled) {
+                a11y.setHighContrast(enabled);
+                auth.add(
+                  AuthPreferencesRequested(
+                    ownerId: ownerId,
+                    highContrast: enabled,
+                  ),
+                );
+              },
+            ),
+            CntPreferenceSwitch(
+              icon: LucideIcons.sparkles,
+              title: 'Reduzir movimento',
+              value: prefs.reduceMotion,
+              onChanged: (enabled) {
+                a11y.setReduceMotion(enabled);
+                auth.add(
+                  AuthPreferencesRequested(
+                    ownerId: ownerId,
+                    reduceMotion: enabled,
+                  ),
+                );
+              },
+            ),
+            CntPreferenceSwitch(
+              icon: CntIcons.hideValues,
+              title: 'Modo de privacidade',
+              subtitle: 'Oculta seus dados pessoais e saldos.',
+              value: masked,
+              onChanged: privacy.setMasked,
+            ),
           ],
-        ),
-        gap,
-        Text('Tamanho do texto', style: title),
-        const SizedBox(height: 8),
-        CntSegmentedTabs<int>(
-          expand: true,
-          selected: prefs.textScale,
-          items: [
-            for (final scale in A11yState.textScaleSteps)
-              (id: scale, label: '$scale%'),
-          ],
-          onChanged: (scale) {
-            if (scale == prefs.textScale) return;
-            a11y.setTextScale(scale);
-            auth.add(
-              AuthPreferencesRequested(ownerId: ownerId, textScale: scale),
-            );
-          },
-        ),
-        gap,
-        Text('Densidade', style: title),
-        const SizedBox(height: 8),
-        CntSegmentedTabs<AppDensityPreference>(
-          expand: true,
-          selected: prefs.density,
-          items: const [
-            (id: AppDensityPreference.confortavel, label: 'Confortável'),
-            (id: AppDensityPreference.compacta, label: 'Compacta'),
-          ],
-          onChanged: (density) {
-            if (density == prefs.density) return;
-            a11y.setDensity(density);
-            auth.add(
-              AuthPreferencesRequested(ownerId: ownerId, density: density),
-            );
-          },
-        ),
-        Divider(
-          height: compact ? 20 : 28,
-          color: c.highContrast ? c.borderStrong : c.borderSubtle,
-        ),
-        CntPreferenceSwitch(
-          icon: LucideIcons.contrast,
-          title: 'Alto contraste',
-          value: prefs.highContrast,
-          onChanged: (enabled) {
-            a11y.setHighContrast(enabled);
-            auth.add(
-              AuthPreferencesRequested(ownerId: ownerId, highContrast: enabled),
-            );
-          },
-        ),
-        CntPreferenceSwitch(
-          icon: LucideIcons.sparkles,
-          title: 'Reduzir movimento',
-          value: prefs.reduceMotion,
-          onChanged: (enabled) {
-            a11y.setReduceMotion(enabled);
-            auth.add(
-              AuthPreferencesRequested(ownerId: ownerId, reduceMotion: enabled),
-            );
-          },
-        ),
-        CntPreferenceSwitch(
-          icon: LucideIcons.eyeOff,
-          title: 'Modo de privacidade',
-          subtitle: 'Oculta seus dados pessoais e saldos.',
-          value: masked,
-          onChanged: privacy.setMasked,
         ),
       ],
     );
@@ -108,86 +121,55 @@ class _ThemeTile extends StatelessWidget {
   final bool dark, selected;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final ink = selected ? c.primary : c.textSecondary;
-    final label = dark ? 'Escuro' : 'Claro';
-    return Semantics(
-      button: true,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
       inMutuallyExclusiveGroup: true,
-      child: CntPressable(
+      child: CntCardSurface(
         selected: selected,
-        haptic: CntHapticLevel.selection,
-        borderRadius: CntRadius.panels,
+        padding: const EdgeInsets.all(CntSpace.x2),
         onTap: () {
           if (context.read<ThemeCubit>().isDark != dark) {
             AuthControlSheet.toggleTheme(context);
           }
         },
-        child: Container(
-          decoration: BoxDecoration(
-            color: selected ? c.primarySoft : c.card,
-            borderRadius: CntRadius.panels,
-            border: Border.all(
-              color: selected
-                  ? c.primary
-                  : c.highContrast
-                  ? c.borderStrong
-                  : c.borderSubtle,
-              width: selected ? 2 : 1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: CntSpace.x2,
+          children: [
+            ClipRRect(
+              borderRadius: CntRadius.controls,
+              child: CustomPaint(
+                size: Size(
+                  double.infinity,
+                  context.cntDensity.compact ? CntSpace.x12 : CntSpace.x16,
+                ),
+                painter: _ThemePreview(dark ? CntColors.dark : CntColors.light),
+              ),
             ),
-          ),
-          padding: EdgeInsets.all(selected ? 6 : 7),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: CntRadius.smallCorners,
-                child: CustomPaint(
-                  size: Size(
-                    double.infinity,
-                    context.cntDensity.compact ? 46 : 58,
-                  ),
-                  painter: _ThemePreview(
-                    dark ? CntColors.dark : CntColors.light,
+            Row(
+              spacing: CntSpace.x1_5,
+              children: [
+                Expanded(
+                  child: Text(
+                    dark ? 'Escuro' : 'Claro',
+                    style: context.cntText.labelStrong,
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    if (MediaQuery.textScalerOf(context).scale(16) <= 24)
-                      Icon(
-                        dark ? LucideIcons.moon : LucideIcons.sun,
-                        color: ink,
-                        size: 16,
-                      ),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: context.cntText.labelSemiBold.copyWith(
-                          color: selected ? c.primary : c.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      selected ? LucideIcons.circleCheck : LucideIcons.circle,
-                      size: 16,
-                      color: ink,
-                    ),
-                  ],
+                CntIcon(
+                  selected ? CntIcons.success : LucideIcons.circle,
+                  size: CntIconSize.sm,
+                  tone: selected ? CntTone.brand : CntTone.neutral,
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
+/// A moldura, a linha e o ponto de chegada na paleta do tema.
 class _ThemePreview extends CustomPainter {
   const _ThemePreview(this.palette);
   final CntColors palette;
@@ -199,9 +181,8 @@ class _ThemePreview extends CustomPainter {
     final brush = Paint();
     void bar(double left, double top, double width, Color color) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * left, h * top, w * width, 3),
-          const Radius.circular(2),
+        CntRadius.tags.toRRect(
+          Rect.fromLTWH(w * left, h * top, w * width, CntSpace.x1),
         ),
         brush..color = color,
       );
@@ -217,34 +198,35 @@ class _ThemePreview extends CustomPainter {
     bar(.05, .61, .11, palette.chromeMuted);
     bar(.30, .18, .22, palette.textPrimary);
     bar(.30, .33, .12, palette.textSecondary);
-    final curve = Path()
-      ..moveTo(w * .30, h * .78)
-      ..cubicTo(w * .42, h * .75, w * .47, h * .43, w * .60, h * .59)
-      ..cubicTo(w * .73, h * .75, w * .76, h * .22, w * .93, h * .31);
-    final fill = Path.from(curve)
-      ..lineTo(w * .93, h)
+    final arrival = Offset(w * .92, h * .34);
+    final line = Path()
+      ..moveTo(w * .30, h * .80)
+      ..cubicTo(w * .42, h * .77, w * .47, h * .48, w * .60, h * .62)
+      ..cubicTo(w * .73, h * .76, w * .76, h * .30, arrival.dx, arrival.dy);
+    final area = Path.from(line)
+      ..lineTo(arrival.dx, h)
       ..lineTo(w * .30, h)
       ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            palette.primary.withValues(alpha: .34),
-            palette.primary.withValues(alpha: 0),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      curve,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..color = palette.primary
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 2,
-    );
+    canvas
+      ..drawPath(
+        area,
+        Paint()
+          ..color = fadedInk(
+            palette.primary,
+            palette.isDarkPalette
+                ? CntOpacity.areaTop
+                : CntOpacity.areaTopLight,
+          ),
+      )
+      ..drawPath(
+        line,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = palette.primary
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = CntStroke.focus,
+      );
+    paintEndDot(canvas, arrival, palette.primary, surface: palette.canvas);
   }
 
   @override

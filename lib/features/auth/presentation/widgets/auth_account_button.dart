@@ -8,8 +8,16 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -49,10 +57,21 @@ final class AuthControlSheet {
       showCntRightDrawer<AccountPanel>(
         context: context,
         title: 'Minha conta',
-        maxWidth: 504,
+        // Preferências e atalhos: metade de uma janela larga sobraria.
+        maxWidth: CntPanelSize.sm.width,
         body: const _ControlSheetBody(),
+        footer: _signedOut(context.read<AuthBloc>().state)
+            ? null
+            : const _SignOut(),
       );
 }
+
+bool _checking(AuthState auth) =>
+    auth.status == AuthStatus.initial || auth.status == AuthStatus.loading;
+
+bool _connected(AuthState auth) => auth.isAuthenticated && !auth.isForbidden;
+
+bool _signedOut(AuthState auth) => !_checking(auth) && !_connected(auth);
 
 class _ControlSheetBody extends StatefulWidget {
   const _ControlSheetBody();
@@ -67,46 +86,39 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
-    final checking =
-        auth.status == AuthStatus.initial || auth.status == AuthStatus.loading;
-    final connected = auth.isAuthenticated && !auth.isForbidden;
-    final c = context.cnt;
+    final connected = _connected(auth);
     final preferences = _tab == _AccountTab.preferences;
     final ownerId = connected ? auth.session.profile.ownerId : null;
+    final failed = auth.preferenceStatus == 'failed';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
       children: [
         _Identity(
           profile: auth.session.profile,
           connected: connected,
-          loading: checking,
+          loading: _checking(auth),
         ),
-        if (auth.isForbidden ||
-            (auth.errorMessage != null &&
-                auth.preferenceStatus != 'failed')) ...[
-          const SizedBox(height: 12),
+        if (auth.isForbidden || (auth.errorMessage != null && !failed))
           CntNotice(
             type: CntNoticeType.error,
-            message: auth.isForbidden ? 'Conta sem permissão de acesso.' : 'Falha ao atualizar a conta. Confira sua conexão e tente novamente.',
+            message: auth.isForbidden ? 'Conta sem permissão de acesso.' : 'Falha ao atualizar a conta. Confira sua conexão e tente de novo.',
           ),
-        ],
-        if (!checking && !connected) ...[
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: auth.isBusy
-                ? null
-                : () {
-                    context.read<AuthBloc>().add(
-                      const AuthSignInWithGoogleRequested(),
-                    );
-                    Navigator.of(context).pop();
-                  },
-            icon: const Icon(LucideIcons.logIn, size: 16),
-            label: Text(auth.isBusy ? 'Conectando…' : 'Entrar com Google'),
+        if (_signedOut(auth))
+          CntButton(
+            label: 'Entrar com Google',
+            icon: LucideIcons.logIn,
+            expand: true,
+            loading: auth.isBusy,
+            loadingLabel: 'Conectando…',
+            onPressed: () {
+              context.read<AuthBloc>().add(
+                const AuthSignInWithGoogleRequested(),
+              );
+              Navigator.of(context).pop();
+            },
           ),
-        ],
-        const SizedBox(height: 14),
         CntUnderlineTabs<_AccountTab>.labels(
           expand: true,
           items: const [
@@ -114,60 +126,57 @@ class _ControlSheetBodyState extends State<_ControlSheetBody> {
             (id: _AccountTab.portfolio, label: 'Carteira'),
           ],
           iconFor: (tab) => tab == _AccountTab.preferences
-              ? LucideIcons.slidersHorizontal
+              ? CntIcons.filter
               : LucideIcons.wallet,
           selected: _tab,
           onChanged: (tab) => setState(() => _tab = tab),
         ),
-        if (connected && auth.preferenceStatus == 'failed')
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: AccountPreferenceStatus(
-              preferenceStatus: auth.preferenceStatus,
-            ),
-          ),
-        // Loading and recovery actions remain accessible on both tabs.
-        _ConnectionStatus(ownerId: ownerId, alertsOnly: preferences),
-        if (preferences) ...[
-          const SizedBox(height: 18),
-          _Appearance(ownerId: auth.session.profile.ownerId),
+        if (connected && failed)
+          AccountPreferenceStatus(preferenceStatus: auth.preferenceStatus),
+        // As falhas e as ações de recuperação ficam nas duas abas.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _ConnectionStatus(ownerId: ownerId, alertsOnly: preferences),
+            if (preferences)
+              _Appearance(ownerId: auth.session.profile.ownerId)
+            else
+              _PortfolioTools(auth: auth),
+          ],
+        ),
+        if (preferences)
           if (connected &&
               const {
                 'saving',
                 'confirmed',
                 'local',
               }.contains(auth.preferenceStatus))
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: AccountPreferenceStatus(
-                preferenceStatus: auth.preferenceStatus,
-              ),
-            ),
-        ] else
-          _PortfolioTools(auth: auth),
-        if (connected && !checking) ...[
-          Divider(
-            height: 26,
-            color: c.highContrast ? c.borderStrong : c.borderSubtle,
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: c.textSecondary),
-              onPressed: auth.isBusy
-                  ? null
-                  : () {
-                      context.read<AuthBloc>().add(
-                        const AuthSignOutRequested(),
-                      );
-                      Navigator.of(context).pop();
-                    },
-              icon: const Icon(LucideIcons.logOut, size: 17),
-              label: const Text('Sair da conta Google'),
-            ),
-          ),
-        ],
+            AccountPreferenceStatus(preferenceStatus: auth.preferenceStatus),
       ],
+    );
+  }
+}
+
+/// Rodapé do painel.
+class _SignOut extends StatelessWidget {
+  const _SignOut();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthBloc>().state;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: CntButton(
+        kind: CntButtonKind.dangerGhost,
+        label: 'Sair da conta Google',
+        icon: LucideIcons.logOut,
+        onPressed: !_connected(auth) || _checking(auth) || auth.isBusy
+            ? null
+            : () {
+                context.read<AuthBloc>().add(const AuthSignOutRequested());
+                Navigator.of(context).pop();
+              },
+      ),
     );
   }
 }
@@ -184,19 +193,21 @@ class _Identity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final masked = context.select((PrivacyCubit c) => c.state);
-    final c = context.cnt;
     final t = context.cntText;
     return Row(
-      spacing: 14,
+      spacing: CntSpace.x3,
       children: [
         CntPending(
           loading: loading,
           label: 'Carregando foto',
-          placeholder: const CntSkeleton(width: 48, height: 48, radius: 24),
+          placeholder: const CntSkeleton(
+            width: CntSize.avatarMd,
+            height: CntSize.avatarMd,
+            radius: CntRadius.pill,
+          ),
           child: CntUserAvatar(
             initials: masked ? '' : profile.initials,
             photoUrl: masked ? null : profile.photoUrl,
-            size: 48,
           ),
         ),
         Expanded(
@@ -204,18 +215,18 @@ class _Identity extends StatelessWidget {
             loading: loading,
             label: 'Carregando conta',
             placeholder: const Column(
-              spacing: 8,
+              spacing: CntSpace.x2,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [CntBone(.58, 15), CntBone(.82, 12)],
+              children: [CntBone(.58, CntSpace.x4), CntBone(.82, CntSpace.x3)],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 3,
+              spacing: CntSpace.x0_5,
               children: [
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 3,
+                  spacing: CntSpace.x3,
+                  runSpacing: CntSpace.x0_5,
                   children: [
                     Text(
                       masked ? 'Conta protegida' : profile.displayName,
@@ -224,22 +235,10 @@ class _Identity extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (connected)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 5,
-                        children: [
-                          Icon(
-                            LucideIcons.circleCheck,
-                            size: 14,
-                            color: c.positive,
-                          ),
-                          Flexible(
-                            child: Text(
-                              'Conta conectada',
-                              style: t.micro.copyWith(color: c.positive),
-                            ),
-                          ),
-                        ],
+                      const CntBadge(
+                        'Conta conectada',
+                        tone: CntTone.positive,
+                        variant: CntBadgeVariant.dot,
                       ),
                   ],
                 ),
