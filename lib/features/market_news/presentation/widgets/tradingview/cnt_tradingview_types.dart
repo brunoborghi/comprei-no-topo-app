@@ -265,23 +265,6 @@ CntTvClickPoint? parseTvClickPoint(Object? raw) {
   );
 }
 
-final class CntTradingViewHeightHelper {
-  const CntTradingViewHeightHelper._();
-
-  static double computeHeight({
-    required bool isMobile,
-    required bool isFullscreen,
-    required CntTvIndicatorFlags indicators,
-  }) {
-    if (isFullscreen) return double.infinity;
-    final extraPanes = (indicators.rsi ? 1 : 0) + (indicators.macd ? 1 : 0);
-    if (isMobile) {
-      return extraPanes == 2 ? 390 : (extraPanes == 1 ? 330 : 280);
-    }
-    return extraPanes == 2 ? 580 : (extraPanes == 1 ? 490 : 410);
-  }
-}
-
 /// Domain helpers to guarantee 1:1 parity in LiveMarketView (Onda 2).
 final class CntLiveMarketHelpers {
   const CntLiveMarketHelpers._();

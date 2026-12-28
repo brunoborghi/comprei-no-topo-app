@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart'
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
@@ -358,16 +357,6 @@ final feedbackStories = <CatalogStory>[
             child: const CntSectionCard(child: Text('WEGE3 · R\$ 34,20')),
           ),
         ),
-    ],
-  ),
-  CatalogStory(
-    'CntPagedEmptyState',
-    StoryFamily.feedback,
-    'Lista filtrada sem itens. Oferece limpar os filtros.\n'
-        'Carteira vazia usa CntEmptyPortfolioState.',
-    (_) => const [
-      ('Com saída', CntPagedEmptyState(onClearFilters: storyNoop)),
-      ('Só mensagem', CntPagedEmptyState(message: 'Nenhuma venda em 2025.')),
     ],
   ),
   CatalogStory(

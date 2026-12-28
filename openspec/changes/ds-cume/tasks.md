@@ -226,7 +226,7 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 - [x] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar. Nota do planejador: as listas de altas e baixas seguem como padrão e `CntTreemap` é a segunda visão, a partir de 1040 px, com alternância na própria seção. O responsável revê depois.
 
 - [x] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
-- [ ] 8.9 Confirmar com o responsável e remover o código sem uso ([telas.md](telas.md), fim).
+- [x] 8.9 Confirmar com o responsável e remover o código sem uso ([telas.md](telas.md), fim).
 
 ## 10. Assinatura e lentes
 

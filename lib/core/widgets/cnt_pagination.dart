@@ -16,8 +16,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Density-aware list row. Compact and comfortable both keep the 44dp floor.
-class CntDensityListRow extends StatelessWidget {
-  const CntDensityListRow({super.key, required this.child});
+class _DensityRow extends StatelessWidget {
+  const _DensityRow({required this.child});
 
   final Widget child;
 
@@ -264,28 +264,6 @@ class _PageButton extends StatelessWidget {
   }
 }
 
-/// Empty result for a filtered paged list. Hides the pager.
-class CntPagedEmptyState extends StatelessWidget {
-  const CntPagedEmptyState({
-    super.key,
-    this.message = 'Nenhum resultado',
-    this.onClearFilters,
-  });
-
-  final String message;
-  final VoidCallback? onClearFilters;
-
-  @override
-  Widget build(BuildContext context) => CntEmptyState(
-    size: CntStateSize.inline,
-    kind: onClearFilters == null
-        ? CntEmptyKind.unavailable
-        : CntEmptyKind.filtered,
-    title: message,
-    onAction: onClearFilters,
-  );
-}
-
 /// Adaptive paged list: numbered pager at `>= 768px`, lazy lots below that.
 class CntPagedList<T> extends StatefulWidget {
   const CntPagedList({
@@ -435,9 +413,13 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
 
   Widget _loaded(BuildContext context) {
     if (_collection.isEmpty) {
-      return CntPagedEmptyState(
-        message: widget.emptyMessage,
-        onClearFilters: widget.onClearFilters,
+      return CntEmptyState(
+        size: CntStateSize.inline,
+        kind: widget.onClearFilters == null
+            ? CntEmptyKind.unavailable
+            : CntEmptyKind.filtered,
+        title: widget.emptyMessage,
+        onAction: widget.onClearFilters,
       );
     }
 
@@ -475,7 +457,7 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
       itemBuilder: (context, index) {
         final absoluteIndex =
             (_collection.safePage - 1) * _collection.pageSize + index;
-        return CntDensityListRow(
+        return _DensityRow(
           child: Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(
@@ -555,7 +537,7 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
         if (index >= items.length) {
           return _LazyLoadSentinel(parent: parent, onVisible: _loadNextLot);
         }
-        return CntDensityListRow(
+        return _DensityRow(
           child: Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(
@@ -573,7 +555,7 @@ class _SkeletonRecord extends StatelessWidget {
   const _SkeletonRecord();
 
   @override
-  Widget build(BuildContext context) => const CntDensityListRow(
+  Widget build(BuildContext context) => const _DensityRow(
     child: Row(
       spacing: CntSpace.x3,
       children: [

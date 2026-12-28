@@ -58,14 +58,6 @@ void main() {
       expect((map['indicators'] as Map)['macd'], isTrue);
       expect((map['indicators'] as Map)['bollinger'], isTrue);
       expect((map['drawings'] as List).length, 1);
-      expect(
-        CntTradingViewHeightHelper.computeHeight(
-          isMobile: false,
-          isFullscreen: false,
-          indicators: const CntTvIndicatorFlags(rsi: true, macd: true),
-        ),
-        580,
-      );
     });
 
     test('parses hover OHLCV bar and click point from JS bridge', () {

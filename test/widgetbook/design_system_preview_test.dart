@@ -49,27 +49,6 @@ void main() {
   }
 
   for (final width in [320.0, 1200.0]) {
-    testWidgets('Pendências abrem a posição e mantêm a lista $width', (
-      tester,
-    ) async {
-      await show(
-        tester,
-        const CatalogPricingPreview(),
-        dark: false,
-        highContrast: false,
-        width: width,
-      );
-      await tester.tap(find.text('Ver pendências'));
-      await tester.pumpAndSettle();
-      expect(find.text('3 posições afetadas'), findsOneWidget);
-      await tester.tap(find.text('TEST3'));
-      await tester.pumpAndSettle();
-      expect(find.text('Raio-X · TEST3'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('TEST3'), findsOneWidget);
-    });
-
     testWidgets('Proventos preservam status e protegem totais $width', (
       tester,
     ) async {

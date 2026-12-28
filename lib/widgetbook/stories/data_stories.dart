@@ -752,8 +752,7 @@ final dataStories = <CatalogStory>[
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         onClearFilters: storyNoop,
-        itemBuilder: (_, i, _) =>
-            CntDensityListRow(child: _record(_positions[i % 3])),
+        itemBuilder: (_, i, _) => _record(_positions[i % 3]),
       );
       final items = List.generate(8, (i) => i);
       return [
@@ -795,7 +794,7 @@ final dataStories = <CatalogStory>[
         ),
       ];
     },
-    covers: ['CntDensityListRow', 'CntStickyEdges'],
+    covers: ['CntStickyEdges'],
   ),
   CatalogStory(
     'CntAssetCell',

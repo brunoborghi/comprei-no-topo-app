@@ -1,27 +1,16 @@
 {
-  "FilledButton": {
-    "lib/features/portfolio/presentation/widgets/allocation_targets_dialog.dart": 1
-  },
-  "OutlinedButton": {
-    "lib/features/portfolio/presentation/widgets/management_returns.dart": 2,
-    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 1
-  },
-  "TextButton": {
-    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 1
-  },
+  "FilledButton": {},
+  "OutlinedButton": {},
+  "TextButton": {},
   "IconButton": {},
-  "TextField": {
-    "lib/features/portfolio/presentation/widgets/allocation_targets_dialog.dart": 1
-  },
+  "TextField": {},
   "TextFormField": {
     "lib/features/explore_fire_tax/presentation/pages/tax_copy_drawer.dart": 1
   },
   "PopupMenuButton": {},
   "ExpansionTile": {},
   "LinearProgressIndicator": {},
-  "Divider": {
-    "lib/features/portfolio/presentation/widgets/returns_audit.dart": 2
-  },
+  "Divider": {},
   "showDialog": {},
   "showModalBottomSheet": {},
   "Tooltip": {},

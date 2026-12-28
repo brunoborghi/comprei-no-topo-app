@@ -67,7 +67,6 @@ part 'dividends_ledger_page_income.dart';
 part 'dividends_ledger_page_details.dart';
 part 'dividends_ledger_page_statement.dart';
 part 'dividends_ledger_page_heatmap.dart';
-part 'dividends_ledger_page_kpi.dart';
 
 enum _DividendsSubTab { analise, extrato, mapa }
 

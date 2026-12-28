@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live_market_page.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/pages/portfolio_issues_page.dart';
@@ -5,7 +7,6 @@ import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/features/admin/presentation/pages/admin_panel_page.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
-import 'package:comprei_no_topo_app/features/dividends/presentation/pages/dividends_ledger_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
@@ -34,7 +35,11 @@ class LoadingPagePreview extends StatelessWidget {
         ),
         AppDestination.ativos => section(const AssetPositionRow(byClass: true)),
         AppDestination.extrato || AppDestination.proventos => section(
-          DividendKpiCard(topLeft: 'Recebido em ${DateTime.now().year}'),
+          CntMetric(
+            loadingArea: SkeletonArea.ledger,
+            label: 'Recebido em ${DateTime.now().year}',
+            value: null,
+          ),
         ),
         AppDestination.risco => section(const RiskKpiStrip()),
         AppDestination.pendencias => section(const IssuesLoading()),

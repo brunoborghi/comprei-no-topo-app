@@ -3,9 +3,6 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/composer_summary.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/monthly_income_summary.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/portfolio_pricing_gaps.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -103,51 +100,6 @@ class CatalogIncomePreview extends StatelessWidget {
       ],
     );
   }
-}
-
-class CatalogPricingPreview extends StatelessWidget {
-  const CatalogPricingPreview({super.key});
-
-  static PortfolioAssetEntity _asset(
-    String symbol,
-    AssetClass type,
-    String reason,
-  ) => PortfolioAssetEntity(
-    id: symbol,
-    ownerId: 'catalog',
-    ticker: symbol,
-    name: 'Exemplo $symbol',
-    assetClass: type,
-    sector: 'Exemplo',
-    currency: type == AssetClass.stocksEua
-        ? CurrencyCode.usd
-        : CurrencyCode.brl,
-    quantity: 1,
-    avgPrice: 10,
-    currentPrice: 0,
-    fxRate: 1,
-    balanceBrl: 0,
-    investedBrl: 10,
-    createdAt: DateTime.utc(2026),
-    updatedAt: DateTime.utc(2026),
-    pricing: {'valueBrl': null, 'costBrl': 10.0, 'reason': reason},
-  );
-
-  @override
-  Widget build(BuildContext context) => _preview(
-    context,
-    children: [
-      PortfolioPricingGaps(
-        assets: [
-          _asset('TEST3', AssetClass.acoesBr, 'missing_price'),
-          _asset('DEMO', AssetClass.stocksEua, 'missing_fx'),
-          _asset('CDB', AssetClass.rendaFixa, 'missing_rate'),
-        ],
-        onOpenPosition: (ctx, asset) =>
-            _showDestination(ctx, 'Raio-X · ${asset.ticker}'),
-      ),
-    ],
-  );
 }
 
 class CatalogComposerPreview extends StatelessWidget {

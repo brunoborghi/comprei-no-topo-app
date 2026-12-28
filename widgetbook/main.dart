@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/widgetbook/loading_page_preview.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 
 import 'package:comprei_no_topo_app/widgetbook/analysis_preview.dart';
-import 'package:comprei_no_topo_app/widgetbook/management_preview.dart';
 import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
 import 'package:comprei_no_topo_app/widgetbook/component_library.dart';
 import 'package:comprei_no_topo_app/widgetbook/skeleton_preview.dart';
@@ -190,19 +189,7 @@ Map<StoryFamily, List<WidgetbookNode>> get _examples => {
   StoryFamily.data: [
     _case('Cards e KPIs', const CatalogKpiPreview()),
     _case('Valores e indicadores', const CatalogFinancialPreview()),
-    _case('Patrimônio parcial', const CatalogPricingPreview()),
     _case('Proventos por mês', const CatalogIncomePreview()),
-    WidgetbookComponent(
-      name: 'Rentabilidade gerencial',
-      useCases: [
-        for (final (name, example) in [
-          ('TWR diário com RDB', ManagementExample.daily),
-          ('Lacuna no histórico', ManagementExample.gap),
-          ('Dietz mensal legado', ManagementExample.legacy),
-        ])
-          _case(name, ManagementPreview(example, key: ValueKey(example))),
-      ],
-    ),
   ],
   StoryFamily.feedback: [
     _example(LibraryCase.notices),

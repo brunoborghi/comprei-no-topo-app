@@ -100,7 +100,16 @@ void main() {
             compact: compact,
           ),
         );
-        return tester.getSize(find.byType(CntDensityListRow).first).height;
+        return tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.text('Item 1'),
+                    matching: find.byType(ConstrainedBox),
+                  )
+                  .first,
+            )
+            .height;
       }
 
       final comfortable = await rowHeight(compact: false);
