@@ -508,3 +508,14 @@ As telas não foram alteradas, fora o hífen trocado pelo sinal de menos em quat
 | 3.16 | `CntTerm.calculation` existe sem texto, com um aviso do analisador silenciado na linha | 10B |
 
 As telas não foram alteradas, mas as que já usavam estes componentes mudam de aparência. Não houve conferência das telas reais, em aparelhos nem em `--profile`.
+
+### Decisões do planejador após o PR 3C (28/12/2026)
+
+- **Cor do esqueleto.** O bloco usa sempre um degrau visível acima do fundo: `overlay` sobre `canvas` e sobre `inset`, `elevated` sobre `surface`. Vale nos dois temas. Aplicar no PR 3D e corrigir o texto de [componentes.md](componentes.md).
+- **Arte do vazio.** 160 em `page` e 96 em `section`, os tamanhos que `CntPinArt` tem. Corrigir o texto no PR 3D.
+- **Nível do topo na arte.** Usa o token `topLevel` (24% no escuro, 30% no claro), e não um valor fixo. Aplicar no PR 3D.
+- **Traço dos ícones.** O traço da Lucide é fixo. `CntStroke` vale só para o que o app desenha (marcas, gráficos, arte).
+- **Barra do topo.** Fica o ciclo de 1500 ms do código. Corrigir [tokens.md](tokens.md) 11 no PR 3D.
+- **Aviso que interrompe a leitura.** Aceito: só na Web. Android e iOS usam a região viva comum.
+- **Mínimo de 400 ms do esqueleto.** As telas passam a `CntPending` na onda 8, junto com "Tentar de novo" nos botões próprios.
+- **Momentos.** Nenhuma tela dispara os quatro momentos ainda. Entram na onda 10 (PR 10A).
