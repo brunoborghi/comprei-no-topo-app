@@ -10,19 +10,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/services/purchase_reading.dart';
 
-typedef PurchaseReadingState = ({bool loading, PurchaseReading reading});
+/// [series] são as velas diárias de cinco anos. Nula antes de chegarem, sem
+/// mercado ou com falha.
+typedef PurchaseReadingState = ({
+  bool loading,
+  PurchaseReading reading,
+  CandleSeriesEntity? series,
+});
 
 /// Lê as compras de um ativo contra as velas diárias dele. As velas vêm uma vez
-/// por ativo, e só quando há compra a avaliar.
+/// por ativo, e só quando há compra a avaliar ou um gráfico que as pede.
 final class PurchaseReadingCubit extends Cubit<PurchaseReadingState> {
   PurchaseReadingCubit(this._load)
-    : super((loading: false, reading: readPurchases(const [], const [])));
+    : super((
+        loading: false,
+        reading: readPurchases(const [], const []),
+        series: null,
+      ));
 
   final LoadMarketCandles? _load;
   final _read = LatestMarketRead();
   String? _ticker;
   List<PortfolioTransactionEntity> _transactions = const [];
   CandleSeriesEntity? _series;
+  bool _listed = true;
 
   /// [listed] diz se o ativo tem gráfico de mercado.
   void show(
@@ -33,6 +44,7 @@ final class PurchaseReadingCubit extends Cubit<PurchaseReadingState> {
     if (ticker == _ticker && listEquals(transactions, _transactions)) return;
     final changed = ticker != _ticker;
     _ticker = ticker;
+    _listed = listed;
     _transactions = transactions;
     if (changed) {
       _read.cancel();
@@ -48,6 +60,16 @@ final class PurchaseReadingCubit extends Cubit<PurchaseReadingState> {
     final reading = !changed && state.loading;
     _publish(loading: pending);
     if (pending && !reading) unawaited(_fetch(load, ticker));
+  }
+
+  /// As velas para um gráfico, com ou sem compra. Depois de uma falha, tenta de
+  /// novo.
+  void requestCandles() {
+    final load = _load, ticker = _ticker;
+    if (load == null || ticker == null || !_listed) return;
+    if (_series != null || state.loading) return;
+    _publish(loading: true);
+    unawaited(_fetch(load, ticker));
   }
 
   Future<void> _fetch(LoadMarketCandles load, String ticker) async {
@@ -71,6 +93,7 @@ final class PurchaseReadingCubit extends Cubit<PurchaseReadingState> {
       currency: _series?.currency,
       price: _series?.regularMarketPrice,
     ),
+    series: _series,
   ));
 
   @override

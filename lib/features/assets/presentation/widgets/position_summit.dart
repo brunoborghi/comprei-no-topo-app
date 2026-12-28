@@ -54,8 +54,30 @@ class PositionSummit extends StatelessWidget {
     required this.transactions,
     required this.masked,
     this.rangeShown = false,
-  });
+  }) : _part = null;
 
+  /// Só o gráfico do saldo, com os alfinetes.
+  const PositionSummit.chart({
+    super.key,
+    required this.asset,
+    required this.points,
+    required this.transactions,
+    required this.masked,
+  }) : rangeShown = false,
+       _part = _SummitPart.chart;
+
+  /// Só o que as compras dizem.
+  const PositionSummit.purchases({
+    super.key,
+    required this.asset,
+    required this.transactions,
+    required this.masked,
+    this.rangeShown = false,
+  }) : points = const [],
+       _part = _SummitPart.purchases;
+
+  /// Nula mostra as duas partes.
+  final _SummitPart? _part;
   final PortfolioAssetEntity asset;
   final List<WealthPoint> points;
   final List<PortfolioTransactionEntity> transactions;
@@ -72,6 +94,8 @@ class PositionSummit extends StatelessWidget {
     builder: (context, state) => _PositionSummit(widget: this, state: state),
   );
 }
+
+enum _SummitPart { chart, purchases }
 
 class _PositionSummit extends StatefulWidget {
   const _PositionSummit({required this.widget, required this.state});
@@ -150,7 +174,7 @@ class _PositionSummitState extends State<_PositionSummit> {
             pins: [for (final (:index, :mark) in _pins) _pin(index, mark)],
           ),
         ],
-        if (widget.state.reading.total > 0)
+        if (_of._part != _SummitPart.chart && widget.state.reading.total > 0)
           PurchaseReadingStrip(
             reading: widget.state.reading,
             loading: widget.state.loading,

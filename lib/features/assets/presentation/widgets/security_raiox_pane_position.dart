@@ -28,9 +28,12 @@ class _OwnedPosition extends StatefulWidget {
     required this.report,
     required this.transactions,
     required this.rangeShown,
+    required this.summit,
   });
   final PortfolioAssetEntity asset;
-  final bool masked, rangeShown;
+
+  /// [summit]: o gráfico do saldo e as compras entram aqui.
+  final bool masked, rangeShown, summit;
   final ReturnReport? report;
   final List<PortfolioTransactionEntity> transactions;
 
@@ -98,13 +101,14 @@ class _OwnedPositionState extends State<_OwnedPosition> {
             ),
           ),
           if (fixed) CntKeyValueList(children: _contract(context)),
-          PositionSummit(
-            asset: asset,
-            points: _points,
-            transactions: widget.transactions,
-            masked: masked,
-            rangeShown: widget.rangeShown,
-          ),
+          if (widget.summit)
+            PositionSummit(
+              asset: asset,
+              points: _points,
+              transactions: widget.transactions,
+              masked: masked,
+              rangeShown: widget.rangeShown,
+            ),
         ],
       ],
     );
@@ -198,9 +202,11 @@ class _OwnedPositionState extends State<_OwnedPosition> {
     CntMetric(
       label: 'Rentabilidade',
       value: _return(labelled: false, style: context.cntText.kpi),
-      caption: masked
-          ? CntDelta(_grossPct, period: 'sobre o custo')
-          : CntDelta.money(_gross, percent: _grossPct, period: 'sobre o custo'),
+      caption: CntDelta.money(
+        _gross,
+        percent: _grossPct,
+        period: 'sobre o custo',
+      ),
     ),
     CntMetric(
       label: 'Rendimento líquido',

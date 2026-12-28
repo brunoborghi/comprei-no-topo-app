@@ -1,12 +1,26 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_dividend_years.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_dividend_ladder.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_magic_number.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_valuation_strip.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/dividend_history.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/benchmark_months_cubit.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/bloc/cvm_financials_bloc.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_price_view.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/purchase_reading_scope.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
@@ -49,16 +63,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../bloc/security_profile_bloc.dart';
-import 'asset_metric_tiles.dart';
 
 part 'security_raiox_pane_layout.dart';
 part 'security_raiox_pane_valuation_editor.dart';
 part 'security_raiox_pane_position.dart';
+part 'security_raiox_pane_body.dart';
+part 'security_raiox_pane_business.dart';
 part 'security_raiox_pane_valuation.dart';
-part 'security_raiox_pane_indicators.dart';
+part 'security_raiox_pane_income.dart';
 part 'security_raiox_pane_checklist.dart';
-
-enum _RaioXTab { valuation, indicadores, proventos }
 
 /// Supplied by the app so that the asset pane never owns the analyst BLoC.
 typedef AssetAnalysisBuilder = Widget Function({
@@ -91,15 +104,9 @@ class SecurityRaioXPane extends StatefulWidget {
 }
 
 class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
-  void _updateView(VoidCallback update) {
-    if (mounted) setState(update);
-  }
-
-  _RaioXTab? _subTab;
   late final SecurityProfileBloc _bloc;
   bool get _pending => _bloc.state.loading;
   bool get _failed => _bloc.state.failure != null;
-  int get _desiredDyPct => _bloc.state.desiredDyPct;
   DynamicAssetProfileEntity? get _marketProfile => _bloc.state.profile;
 
   @override
@@ -118,7 +125,6 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
   void didUpdateWidget(covariant SecurityRaioXPane oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.asset.ticker != widget.asset.ticker) {
-      _subTab = null;
       _bloc.add(ProfileRequested(widget.asset));
     } else if (oldWidget.asset != widget.asset) {
       _bloc.add(PositionUpdated(widget.asset));
@@ -136,7 +142,7 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
       BlocBuilder<SecurityProfileBloc, SecurityProfileState>(
         bloc: _bloc,
         builder: (context, state) => state.asset.ticker == widget.asset.ticker
-            ? _buildPane(context, state.assessment)
+            ? _buildPane(context, state)
             : const SizedBox.shrink(),
       );
 }

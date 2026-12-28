@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_lens_switch.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/load_security_profile.dart';
 
@@ -522,7 +523,18 @@ void main() {
 
       await tester.pumpWidget(wrap(SecurityRaioXPane(asset: bbas)));
       await tester.pump(const Duration(seconds: 6));
-      expect(find.byType(CntBone), findsNWidgets(2));
+      for (final title in ['Bazin', 'Graham']) {
+        expect(
+          find.descendant(
+            of: find.ancestor(
+              of: find.textContaining('método de $title'),
+              matching: find.byType(CntCardSurface),
+            ).first,
+            matching: find.byType(CntBone),
+          ),
+          findsOneWidget,
+        );
+      }
       expect(find.text('Preço-teto pelo método de Bazin'), findsOneWidget);
       expect(find.text('Valor justo pelo método de Graham'), findsOneWidget);
       expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
@@ -540,17 +552,14 @@ void main() {
       expect(find.textContaining('9,2'), findsNothing);
       expect(find.textContaining('1,38'), findsNothing);
       expect(find.textContaining('1.38'), findsNothing);
-      // Nothing to analyse, so the pane moves on to the first useful tab.
-      expect(find.textContaining('Ainda não dá para analisar'), findsNothing);
+      // Os blocos ficam no lugar, e cada um diz o que falta.
+      expect(find.textContaining('Ainda não dá para analisar'), findsOneWidget);
       expect(find.text('—'), findsWidgets);
       expect(find.textContaining('8,5x'), findsNothing);
       expect(
         find.textContaining('Sem histórico de resultados'),
         findsOneWidget,
       );
-      await tester.ensureVisible(find.text('Análise'));
-      await tester.tap(find.text('Análise'));
-      await tester.pumpAndSettle();
       expect(
         find.textContaining('lucro por ação, patrimônio por ação'),
         findsOneWidget,

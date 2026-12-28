@@ -12,21 +12,19 @@ String _missingAnalysis(List<String> missing) {
 CntCurrency _currencyOf(PortfolioAssetEntity asset) =>
     asset.currency == CurrencyCode.usd ? CntCurrency.usd : CntCurrency.brl;
 
-extension _Layout on _SecurityRaioXPaneState {
-  Widget _buildPane(BuildContext context, SecurityAssessment analysis) {
-    final asset = widget.asset;
-    final profile = asset.effectiveDisplayProfile;
-    final isFii = profile.isFii;
+/// Sem negócio a analisar nem compra a ler nas velas, não há lente.
+bool _hasLens(PortfolioAssetEntity asset) {
+  final profile = asset.effectiveDisplayProfile;
+  return !profile.isFixedIncome && !profile.isTreasury && !profile.isCrypto;
+}
 
-    final price = analysis.price,
-        dy = analysis.dy,
-        lpa = analysis.lpa,
-        vpa = analysis.vpa,
-        avgDps5y = analysis.avgDps5y;
-    final valuation = analysis.valuation;
+extension _Layout on _SecurityRaioXPaneState {
+  Widget _buildPane(BuildContext context, SecurityProfileState state) {
+    final asset = widget.asset, analysis = state.assessment;
     final privatePosition =
         !widget.marketOnly && context.select((PrivacyCubit c) => c.state);
-    final checks = analysis.checklist;
+    final checks = analysis.checklist, valuation = analysis.valuation;
+    final dy = analysis.dy;
     final checklist =
         !privatePosition &&
             !widget.marketOnly &&
@@ -35,7 +33,6 @@ extension _Layout on _SecurityRaioXPaneState {
             dy != null
         ? _buildChecklist(asset, valuation, dy, checks)
         : null;
-
     final transactions = context
         .select<PortfolioFeed, List<PortfolioTransactionEntity>>(
           (b) => b.state.snapshot.transactions
@@ -46,47 +43,18 @@ extension _Layout on _SecurityRaioXPaneState {
               )
               .toList(),
         );
-
-    final hasStatements = profile.profileKind == 'equities_br';
-    final availableTabs = <({_RaioXTab id, String label, int? count})>[
-      if (profile.hasValuation)
-        (id: _RaioXTab.valuation, label: 'Análise', count: null),
-      if (profile.hasMultiples)
-        (
-          id: _RaioXTab.indicadores,
-          // Only Brazilian companies bring statements next to the multiples.
-          label: hasStatements ? 'Resultados' : 'Indicadores',
-          count: null,
-        ),
-      (
-        id: _RaioXTab.proventos,
-        label: 'Movimentações',
-        count: transactions.length,
-      ),
-    ];
-
-    final hasAnalysis =
-        _pending ||
-        valuation != null &&
-            (checklist != null ||
-                (widget.marketOnly || privatePosition) &&
-                    (avgDps5y != null || (lpa != null && vpa != null)));
-    final fundamentals = _marketProfile?.fundamentals;
-    bool hasContent(_RaioXTab tab) => switch (tab) {
-      _RaioXTab.valuation => hasAnalysis,
-      _RaioXTab.indicadores =>
-        hasStatements ||
-            dy != null ||
-            fundamentals?.pvp != null ||
-            fundamentals?.pl != null ||
-            fundamentals?.roePct != null,
-      _RaioXTab.proventos => !privatePosition && transactions.isNotEmpty,
-    };
-    // Until the person picks a tab, open the first one that has something.
-    final tabs = availableTabs.map((t) => t.id);
-    final effectiveSubTab = tabs.contains(_subTab)
-        ? _subTab!
-        : tabs.firstWhere(hasContent, orElse: () => tabs.first);
+    final report = context.select<PortfolioFeed, ReturnReport?>(
+      (feed) => feed.state.snapshot.returnReport,
+    );
+    final data = _RaioXData(
+      asset: asset,
+      profile: state,
+      checklist: checklist,
+      transactions: transactions,
+      report: report,
+      masked: privatePosition,
+      marketOnly: widget.marketOnly,
+    );
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,7 +77,7 @@ extension _Layout on _SecurityRaioXPaneState {
             children: [
               _SecurityHeader(
                 asset: asset,
-                price: price,
+                price: analysis.price,
                 market: _marketProfile,
                 pending: _pending,
                 marketOnly: widget.marketOnly,
@@ -128,21 +96,12 @@ extension _Layout on _SecurityRaioXPaneState {
                 _OwnedPosition(
                   asset,
                   masked: privatePosition,
-                  report: context.select<PortfolioFeed, ReturnReport?>(
-                    (feed) => feed.state.snapshot.returnReport,
-                  ),
+                  report: report,
                   transactions: transactions,
-                  // O cabeçalho já mostra a faixa quando o perfil a traz.
-                  rangeShown:
-                      _marketProfile?.fiftyTwoWeekLow != null &&
-                      _marketProfile?.fiftyTwoWeekHigh != null,
+                  // Com lente, o gráfico e as compras ficam na aba do preço.
+                  summit: !_hasLens(asset),
+                  rangeShown: data.rangeShown,
                 ),
-              CntUnderlineTabs<_RaioXTab>(
-                selected: effectiveSubTab,
-                onChanged: (tab) => _updateView(() => _subTab = tab),
-                items: availableTabs,
-                expand: false,
-              ),
               if (_failed)
                 CntNotice(
                   type: CntNoticeType.warning,
@@ -153,70 +112,26 @@ extension _Layout on _SecurityRaioXPaneState {
                     onPressed: () => _bloc.add(ProfileRequested(widget.asset)),
                   ),
                 ),
-              if (effectiveSubTab == _RaioXTab.valuation && hasAnalysis)
-                _buildValuationTab(
-                  context,
-                  asset: asset,
-                  valuation: valuation,
-                  checklist: checklist,
-                  isFii: isFii,
-                  price: price,
-                  vpa: vpa,
-                  avgDps5y: avgDps5y,
-                )
-              else if (effectiveSubTab == _RaioXTab.valuation &&
-                  profile.hasValuation)
-                CntEmptyState(
-                  kind: CntEmptyKind.unavailable,
-                  title: 'Ainda não dá para analisar este ativo',
-                  message: _missingAnalysis([
-                    if (price == null) 'preço atual',
-                    if (lpa == null && !isFii) 'lucro por ação',
-                    if (vpa == null)
-                      isFii
-                          ? 'valor patrimonial por cota'
-                          : 'patrimônio por ação',
-                    if (avgDps5y == null) 'proventos dos últimos 5 anos',
-                    if (dy == null) 'rendimento em 12 meses',
-                  ]),
-                )
-              else if (effectiveSubTab == _RaioXTab.indicadores &&
-                  profile.hasMultiples) ...[
-                _SecurityIndicators(
-                  asset: asset,
-                  isFii: isFii,
-                  hasStatements: hasStatements,
-                  profile: _marketProfile,
-                  dy: dy,
-                  pending: _pending,
-                ),
-                if (hasStatements) CvmFinancialsSection(ticker: asset.ticker),
-              ] else if (privatePosition)
-                CntEmptyState(
-                  kind: CntEmptyKind.masked,
-                  title: 'Histórico oculto',
-                  message: 'Mostre os valores para ver as movimentações.',
-                  onAction: () => context.read<PrivacyCubit>().setMasked(false),
-                )
-              else
-                _SecurityIncome(
-                  dpsSeries: _marketProfile?.annualDps5y ?? const <double>[],
-                  pending: _pending,
-                  asset: asset,
-                  transactions: transactions,
-                  showDividendChart: profile.hasDividends,
-                ),
+              _RaioXBody(
+                data,
+                onDesiredYield: (dy) => _bloc.add(DesiredYieldChanged(dy)),
+              ),
             ],
           ),
         ),
       ],
     );
 
-    return SingleChildScrollView(
-      padding: widget.embedInDrawer
-          ? const EdgeInsets.only(bottom: CntSpace.x3)
-          : const EdgeInsets.all(CntSpace.x4),
-      child: content,
+    return PurchaseReadingHost(
+      ticker: asset.ticker,
+      transactions: transactions,
+      listed: asset.effectiveDisplayProfile.hasLiveChart,
+      child: SingleChildScrollView(
+        padding: widget.embedInDrawer
+            ? const EdgeInsets.only(bottom: CntSpace.x3)
+            : const EdgeInsets.all(CntSpace.x4),
+        child: content,
+      ),
     );
   }
 
@@ -276,7 +191,7 @@ extension _Layout on _SecurityRaioXPaneState {
       secondary: [
         if (profile.hasLiveChart)
           CntButton.secondary(
-            label: 'Ver gráfico',
+            label: 'Ver no Mercado',
             icon: LucideIcons.chartCandlestick,
             onPressed: chart,
           )
@@ -332,9 +247,7 @@ class _SecurityHeader extends StatelessWidget {
     final daily = asset.dailyChangePct;
     final low = market?.fiftyTwoWeekLow, high = market?.fiftyTwoWeekHigh;
     final trend = market?.sparkline ?? const <double>[];
-    // Sem negócio a analisar nem compra a ler nas velas, não há lente.
-    final lens =
-        !profile.isFixedIncome && !profile.isTreasury && !profile.isCrypto;
+    final lens = _hasLens(asset);
     final identity = CntAssetCell(
       ticker: asset.ticker,
       name: asset.name,

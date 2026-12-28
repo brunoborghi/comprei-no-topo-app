@@ -1,21 +1,41 @@
 part of 'security_raiox_pane.dart';
 
-extension _Valuation on _SecurityRaioXPaneState {
-  Widget _buildValuationTab(
-    BuildContext context, {
-    required PortfolioAssetEntity asset,
-    required SecurityValuationResult? valuation,
-    required _ChecklistResult? checklist,
-    required bool isFii,
-    required double? price,
-    required double? vpa,
-    required double? avgDps5y,
-  }) {
+/// O preço que cada método aceita pagar, e a margem até ele.
+class _PriceCeiling extends StatelessWidget {
+  const _PriceCeiling(this.data, {required this.onDesiredYield});
+
+  final _RaioXData data;
+  final ValueChanged<int> onDesiredYield;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = data.asset, analysis = data.profile.assessment;
+    final isFii = asset.effectiveDisplayProfile.isFii;
+    final (:price, :dy, :lpa, :vpa, :pvp, :avgDps5y, :valuation, checklist: _) =
+        analysis;
+    final pending = data.pending;
+    // Um método basta: o outro diz o que falta nele.
+    final known =
+        valuation != null &&
+        (avgDps5y != null || vpa != null && (isFii || lpa != null));
+    if (!pending && !known) {
+      return CntEmptyState(
+        kind: CntEmptyKind.unavailable,
+        title: 'Ainda não dá para analisar este ativo',
+        message: _missingAnalysis([
+          if (price == null) 'preço atual',
+          if (lpa == null && !isFii) 'lucro por ação',
+          if (vpa == null)
+            isFii ? 'valor patrimonial por cota' : 'patrimônio por ação',
+          if (avgDps5y == null) 'proventos dos últimos 5 anos',
+          if (dy == null) 'rendimento em 12 meses',
+        ]),
+      );
+    }
     final currency = _currencyOf(asset);
     String money(double value) => currency == CntCurrency.usd
         ? CntFormat.usd(value)
         : CntFormat.brl(value);
-    final pvp = _bloc.state.assessment.pvp;
     final bazin = _MethodCard(
       title: 'Preço-teto pelo método de Bazin',
       explanation: avgDps5y == null
@@ -29,8 +49,8 @@ extension _Valuation on _SecurityRaioXPaneState {
           CntChoiceChips<int>(
             label: 'Rendimento desejado',
             options: const {6: '6%', 7: '7%', 8: '8%', 10: '10%'},
-            value: _desiredDyPct,
-            onChanged: (dy) => _bloc.add(DesiredYieldChanged(dy)),
+            value: data.profile.desiredDyPct,
+            onChanged: onDesiredYield,
           ),
         ],
       ),
@@ -39,7 +59,7 @@ extension _Valuation on _SecurityRaioXPaneState {
       price: price,
       marginPct: valuation?.bazinMarginPct,
       currency: currency,
-      pending: _pending,
+      pending: pending,
       missing: 'Sem histórico de proventos',
     );
     final graham = _MethodCard(
@@ -56,31 +76,21 @@ extension _Valuation on _SecurityRaioXPaneState {
       price: price,
       marginPct: isFii ? null : valuation?.grahamMarginPct,
       currency: currency,
-      pending: _pending,
+      pending: pending,
       missing: isFii
           ? 'Sem valor patrimonial'
           : 'Sem lucro e patrimônio por ação',
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CntSpace.x6,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) =>
-              box.maxWidth >= MediaQuery.textScalerOf(context).scale(560)
-              ? CntEqualHeightRow(gap: CntSpace.x3, children: [bazin, graham])
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: CntSpace.x3,
-                  children: [bazin, graham],
-                ),
-        ),
-        if (checklist != null) ...[
-          _Checklist(checklist),
-          context.watch<AssetAnalysisBuilder>()(asset: asset),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, box) =>
+          box.maxWidth >= MediaQuery.textScalerOf(context).scale(560)
+          ? CntEqualHeightRow(gap: CntSpace.x3, children: [bazin, graham])
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x3,
+              children: [bazin, graham],
+            ),
     );
   }
 }
