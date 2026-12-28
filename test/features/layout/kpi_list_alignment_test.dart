@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
@@ -84,22 +85,19 @@ void main() {
           child: MaterialApp(
             theme: CntTheme.light(),
             home: const Scaffold(
-              body: ExecutiveKpiStrip(
-                summary: summary,
-                assetCount: 2,
-                activeAlertsCount: 0,
-                columns: 1,
-              ),
+              body: ExecutiveKpiStrip(summary: summary, assetCount: 2),
             ),
           ),
         ),
       );
       await tester.pump();
 
-      final patrimonio = AppFormatters.brl(summary.totalBalanceBrl);
-      expect(find.text(patrimonio), findsOneWidget);
-      final kpiText = tester.widget<Text>(find.text(patrimonio));
-      expect(kpiText.overflow, isNot(TextOverflow.ellipsis));
+      final kpi = tester.widget<CntAmount>(find.byType(CntAmount).first);
+      expect(kpi.value, summary.totalBalanceBrl);
+      expect(
+        find.textContaining('1.234.567', findRichText: true),
+        findsWidgets,
+      );
       expect(find.textContaining('…'), findsNothing);
 
       tester.view.physicalSize = const Size(1200, 900);

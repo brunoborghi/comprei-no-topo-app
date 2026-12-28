@@ -60,7 +60,6 @@ void main() {
                       summary: summary,
                       assetCount: assets.length,
                       partial: true,
-                      columns: width < 600 ? 2 : 4,
                     ),
                   ),
                 ),

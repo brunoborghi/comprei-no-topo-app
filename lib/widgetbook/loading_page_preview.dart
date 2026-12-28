@@ -30,18 +30,7 @@ class LoadingPagePreview extends StatelessWidget {
       onSelectDestination: (_) {},
       body: switch (destination) {
         AppDestination.visaoGeral => section(
-          LayoutBuilder(
-            builder: (_, box) => ExecutiveKpiStrip(
-              summary: null,
-              assetCount: 0,
-              activeAlertsCount: 0,
-              columns: box.maxWidth >= 992
-                  ? 4
-                  : box.maxWidth < 328
-                  ? 1
-                  : 2,
-            ),
-          ),
+          const ExecutiveKpiStrip(summary: null, assetCount: 0),
         ),
         AppDestination.ativos => section(const AssetPositionRow(byClass: true)),
         AppDestination.extrato || AppDestination.proventos => section(

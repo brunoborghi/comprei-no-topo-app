@@ -434,7 +434,6 @@ void main() {
               assetCount: 3,
               unpricedCount: 1,
               partial: true,
-              columns: width >= 1040 ? 4 : 2,
             ),
           ),
           width: width,

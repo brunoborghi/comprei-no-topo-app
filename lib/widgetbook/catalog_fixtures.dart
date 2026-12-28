@@ -333,19 +333,12 @@ class CatalogKpiPreview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (_, box) => ExecutiveKpiStrip(
-              summary: catalogSummary,
-              assetCount: 18,
-              columns: box.maxWidth >= 1040
-                  ? 4
-                  : box.maxWidth >= 328
-                  ? 2
-                  : 1,
-              totalProfitabilityPct: 21.31,
-              monthlyReturn: -.64,
-              monthLabel: 'dez/2026',
-            ),
+          const ExecutiveKpiStrip(
+            summary: catalogSummary,
+            assetCount: 18,
+            totalProfitabilityPct: 21.31,
+            monthlyReturn: -.64,
+            monthLabel: 'dez/2026',
           ),
           const SizedBox(height: 24),
           title('Carteira com ativos sem preço'),
@@ -355,7 +348,6 @@ class CatalogKpiPreview extends StatelessWidget {
             assetCount: 18,
             unpricedCount: 2,
             partial: true,
-            columns: 1,
           ),
           const SizedBox(height: 24),
           title('Resumo do dia'),
@@ -461,8 +453,6 @@ class _OverviewFixture extends StatelessWidget {
         const ExecutiveKpiStrip(
           summary: catalogSummary,
           assetCount: 18,
-          activeAlertsCount: 2,
-          columns: 2,
           totalProfitabilityPct: 18.7,
         ),
         const SizedBox(height: 16),

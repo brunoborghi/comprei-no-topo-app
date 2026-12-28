@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 
 import '../../domain/entities/benchmark_history.dart';
@@ -114,12 +115,20 @@ class OverviewHistory {
     ({String month, double balance, double invested})? current,
     bool omitCurrent = false,
   }) {
+    // The month's external flow. A withdrawal is not a contribution.
+    final flows = {
+      for (final point in report?.portfolio?.points ?? const <ReturnPoint>[])
+        if ((point.input.month, point.input.flow)
+            case (final month?, final flow?) when flow > 0)
+          month: flow,
+    };
     final byMonth = {
       for (final p in history)
         p.month: WealthPoint(
           label: CntFormat.monthKey(p.label),
           wealth: p.wealthBrl,
           invested: p.investedBrl,
+          contribution: flows[p.month],
         ),
     };
     for (final point in report?.portfolio?.points ?? const <ReturnPoint>[]) {
@@ -136,6 +145,7 @@ class OverviewHistory {
           label: CntFormat.monthKey(month),
           wealth: input.balance,
           invested: capital,
+          contribution: flows[month],
         ),
       );
     }
@@ -159,6 +169,7 @@ class OverviewHistory {
         label: byMonth[current.month]!.label,
         wealth: current.balance,
         invested: current.invested,
+        contribution: flows[current.month],
       );
     }
     return keys.reversed
@@ -167,6 +178,21 @@ class OverviewHistory {
         .toList()
         .reversed
         .toList();
+  }
+
+  /// "5,2% abaixo do topo de R\$ 299,9 mil", over the same series as the chart.
+  /// Without the amount when [masked]. Null when there is no peak to compare.
+  static String? belowPeak(List<WealthPoint> points, {bool masked = false}) {
+    final high = CntHighWater.of(points.length, (i) => points[i].wealth);
+    if (high == null) return null;
+    if (high.atTop) return 'No topo da carteira';
+    final below = CntFormat.percent(
+      high.below(points[high.last].wealth!),
+      decimals: 1,
+    );
+    return masked
+        ? '$below abaixo do topo'
+        : '$below abaixo do topo de ${CntFormat.brlWords(high.top)}';
   }
 
   const OverviewHistory(this.wealth, this.returns, this.months);

@@ -325,7 +325,6 @@ void main() {
                 child: Scaffold(
                   body: SingleChildScrollView(
                     child: ExecutiveKpiStrip(
-                      columns: 2,
                       summary: catalogSummary,
                       assetCount: 18,
                       totalProfitabilityPct: 18.7,
@@ -338,11 +337,14 @@ void main() {
             ),
           ),
         );
-        final surfaces = find.byType(CntCardSurface);
-        expect(
-          tester.getTopLeft(surfaces.at(1)).dy,
-          greaterThan(tester.getBottomLeft(surfaces.first).dy),
-        );
+        // At this text size the readings stack, below the balance.
+        final metrics = find.byType(CntMetric);
+        for (var i = 1; i < 5; i++) {
+          expect(
+            tester.getTopLeft(metrics.at(i)).dy,
+            greaterThanOrEqualTo(tester.getBottomLeft(metrics.at(i - 1)).dy),
+          );
+        }
         final c = theme.extension<CntColors>()!;
         final featured = CntCardSurface.decoration(
           c,
@@ -354,12 +356,11 @@ void main() {
         await privacy.setMasked(true);
         await tester.pump();
         expect(find.textContaining('−2,60%'), findsNothing);
-        expect(find.textContaining('428.750'), findsNothing);
-        expect(find.byIcon(LucideIcons.trendingUp), findsNothing);
         expect(
-          tester.widget<CntMetricChange>(find.byType(CntMetricChange)).change,
-          isNull,
+          find.textContaining('428.750', findRichText: true),
+          findsNothing,
         );
+        expect(find.byIcon(LucideIcons.trendingUp), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

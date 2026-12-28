@@ -191,7 +191,8 @@ void main() {
         alert('previous', 'OTHER3', true),
       ],
     );
-    expect(find.text('1 alerta ativo'), findsOneWidget);
+    expect(find.text('Alertas monitorados'), findsOneWidget);
+    expect(find.text('1 ativo'), findsWidgets);
     expect(find.text('MINE3'), findsOneWidget);
     expect(find.textContaining('OTHER3'), findsNothing);
     expect(find.textContaining('OFF4'), findsNothing);
@@ -209,11 +210,17 @@ void main() {
         );
         final chart = find.byType(CntWealthEvolutionChart);
         final agenda = find.text('Próximos proventos');
-        expect(find.textContaining('617,26'), findsOneWidget);
-        expect(find.text('KNRI11'), findsOneWidget);
-        expect(find.text('05/01/2099'), findsOneWidget);
-        expect(find.text('HGLG11'), findsNothing);
-        expect(find.textContaining('1.250,00'), findsNothing);
+        Finder shown(String text) =>
+            find.textContaining(text, findRichText: true);
+        expect(shown('617,26'), findsOneWidget);
+        expect(
+          find.textContaining(
+            RegExp(r'^KNRI11 paga R\$\s100,00 em 05/01/2099'),
+          ),
+          findsOneWidget,
+        );
+        expect(shown('HGLG11'), findsNothing);
+        expect(shown('1.250,00'), findsNothing);
         expect(find.text('Confirme a última movimentação'), findsNothing);
         if (width < 600) {
           expect(
@@ -228,13 +235,16 @@ void main() {
         }
         await privacy.setMasked(true);
         await tester.pumpAndSettle();
-        expect(agenda, findsNothing);
-        expect(find.text('KNRI11'), findsNothing);
-        expect(find.textContaining('617,26'), findsNothing);
-        expect(chart, findsNothing);
+        // The structure stays; whom, when and how much do not.
+        expect(agenda, findsOneWidget);
+        expect(chart, findsOneWidget);
+        for (final private in ['KNRI11', '2099', '617,26', '100,00']) {
+          expect(shown(private), findsNothing);
+        }
         await privacy.setMasked(false);
         await tester.pumpAndSettle();
         await tester.ensureVisible(agenda);
+        await tester.pump();
         await tester.tap(agenda);
         await tester.pumpAndSettle();
         expect(find.text('Agenda aberta'), findsOneWidget);
@@ -253,7 +263,10 @@ void main() {
         uncertain: true,
       );
       expect(find.text('Média recebida nos últimos 12 meses'), findsOneWidget);
-      expect(find.textContaining('1.250,00'), findsOneWidget);
+      expect(
+        find.textContaining('1.250,00', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Próximos proventos'), findsNothing);
       final review = find.text('Confirme a última movimentação');
       expect(review, findsOneWidget);
@@ -262,8 +275,10 @@ void main() {
       expect(review, findsNothing);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(review);
-      await tester.tap(review);
+      final check = find.text('Conferir');
+      await tester.ensureVisible(check);
+      await tester.pump();
+      await tester.tap(check);
       await tester.pumpAndSettle();
       expect(find.text('Pendências abertas'), findsOneWidget);
       expect(tester.takeException(), isNull);

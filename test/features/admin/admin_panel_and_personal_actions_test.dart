@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/app/admin_panel.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
@@ -33,6 +34,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/tap_tab.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -349,8 +352,7 @@ void main() {
         await tester.tap(find.text('CDI').first);
         await tester.pumpAndSettle();
         expect(find.textContaining('Período comum'), findsOneWidget);
-        await tester.ensureVisible(find.text('Evolução do patrimônio'));
-        await tester.tap(find.text('Evolução do patrimônio'));
+        await tapTab(tester, find.text('Evolução do patrimônio'));
         await tester.pumpAndSettle();
         expect(find.text('Comparar com'), findsNothing);
         expect(find.text('Saúde e risco da carteira'), findsOneWidget);
@@ -377,7 +379,15 @@ void main() {
         await privacy.setMasked(true);
         await tester.pumpAndSettle();
         expect(find.textContaining('−2,25%'), findsNothing);
-        expect(find.text('Patrimônio oculto'), findsOneWidget);
+        expect(
+          find.textContaining('110.000', findRichText: true),
+          findsNothing,
+        );
+        // The shape stays without its values. The return has no shape to show.
+        expect(find.byType(CntWealthEvolutionChart), findsOneWidget);
+        await tapTab(tester, find.text('Rentabilidade').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Rentabilidade oculta'), findsOneWidget);
         await privacy.setMasked(false);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

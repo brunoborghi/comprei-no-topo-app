@@ -45,12 +45,6 @@ void main() {
                   child: ExecutiveKpiStrip(
                     summary: summary,
                     assetCount: 2,
-                    activeAlertsCount: 0,
-                    columns: width < 360
-                        ? 1
-                        : width < 1040
-                        ? 2
-                        : 4,
                     totalProfitabilityPct: -4,
                   ),
                 ),
@@ -108,12 +102,7 @@ void main() {
           child: MaterialApp(
             theme: CntTheme.dark(),
             home: const Scaffold(
-              body: ExecutiveKpiStrip(
-                summary: summary,
-                assetCount: 2,
-                activeAlertsCount: 0,
-                columns: 4,
-              ),
+              body: ExecutiveKpiStrip(summary: summary, assetCount: 2),
             ),
           ),
         ),

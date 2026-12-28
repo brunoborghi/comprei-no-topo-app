@@ -114,8 +114,6 @@ void main() {
                   ExecutiveKpiStrip(
                     summary: summary,
                     assetCount: 1,
-                    activeAlertsCount: 0,
-                    columns: 2,
                     totalProfitabilityPct: 20,
                   ),
                   OperationalTriad(

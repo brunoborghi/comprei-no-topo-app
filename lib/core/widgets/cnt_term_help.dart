@@ -177,7 +177,13 @@ class CntTermHelp extends StatelessWidget {
       child: Semantics(
         button: true,
         hint: 'Abre a explicação',
-        child: CntPressable(focusNode: node, onTap: onTap, child: child),
+        child: CntPressable(
+          focusNode: node,
+          // The metric has no padding: a larger corner would cut its text.
+          borderRadius: CntRadius.smallCorners,
+          onTap: onTap,
+          child: child,
+        ),
       ),
     ),
   );

@@ -10,6 +10,14 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_freshness.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_treemap.dart';
 
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -20,7 +28,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_issues.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,118 +44,26 @@ part 'overview_sections_operations.dart';
 
 /// Only issues the investor can act on belong in the opening summary.
 /// Keep automatic updates and the full audit in Pendências.
-class OverviewReviewLink extends StatelessWidget {
-  const OverviewReviewLink({super.key});
+class OverviewReviewBanner extends StatelessWidget {
+  const OverviewReviewBanner({super.key, required this.issues});
+
+  /// The first one is named and the others are counted.
+  final List<String> issues;
+
+  /// Empty when nothing waits for the investor.
+  static List<String> of(PortfolioState state) => [
+    if (state.transactionStatus == PortfolioTransactionStatus.uncertain)
+      IssueKind.unconfirmed.title,
+    for (final kind in PortfolioIssues(state.snapshot).groups.keys)
+      if (!kind.automatic) kind.title,
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    final (snapshot, uncertain) = context.select(
-      (PortfolioBloc bloc) => (
-        bloc.state.snapshot,
-        bloc.state.transactionStatus == PortfolioTransactionStatus.uncertain,
-      ),
-    );
-    final issue = uncertain
-        ? 'Confirme a última movimentação'
-        : PortfolioIssues(snapshot).groups.keys
-              .where((kind) => !kind.automatic)
-              .firstOrNull
-              ?.title;
-    if (issue == null) return const SizedBox.shrink();
-    final c = context.cnt;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: CntPressable(
-        onTap: () => context.go(AppDestination.pendencias.path),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          constraints: const BoxConstraints(minHeight: 44),
-          decoration: BoxDecoration(
-            color: c.warning.withValues(alpha: c.highContrast ? 0 : .07),
-            borderRadius: CntRadius.controls,
-          ),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 10,
-                children: [
-                  Icon(LucideIcons.circleAlert, size: 17, color: c.warning),
-                  Flexible(
-                    child: Text(issue, style: context.cntText.labelSemiBold),
-                  ),
-                ],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  Flexible(
-                    child: Text(
-                      'Conferir',
-                      style: context.cntText.labelSemiBold.copyWith(
-                        color: c.primary,
-                      ),
-                    ),
-                  ),
-                  Icon(LucideIcons.arrowRight, size: 15, color: c.primary),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Names what the partial total leaves out and where to check it.
-class _PartialBalance extends StatelessWidget {
-  const _PartialBalance({
-    required this.unpriced,
-    required this.uncosted,
-    required this.total,
-  });
-  final int unpriced, uncosted, total;
-
-  @override
-  Widget build(BuildContext context) {
-    final router = GoRouter.maybeOf(context);
-    return Wrap(
-      spacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          unpriced > 0
-              ? '$unpriced de $total ativos sem preço, fora deste valor'
-              : uncosted > 0
-              ? '$uncosted de $total ativos sem custo, fora do resultado'
-              : '$total ativos · avaliação parcial',
-        ),
-        if (router != null && (unpriced > 0 || uncosted > 0))
-          CntPressable(
-            onTap: () => router.go(AppDestination.pendencias.path),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-              child: Align(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Text(
-                  'Ver quais',
-                  style: context.cntText.labelSemiBold.copyWith(
-                    color: context.cnt.primary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => CntBanner(
+    message: issues.first,
+    others: issues.length - 1,
+    onAction: () => context.go(AppDestination.pendencias.path),
+  );
 }
 
 /// The balance leads the summary. Cost, expected income and time-weighted
@@ -158,11 +73,10 @@ class ExecutiveKpiStrip extends StatelessWidget {
     super.key,
     required this.summary,
     required this.assetCount,
-    int? activeAlertsCount,
-    this.quoteTime,
+    this.quotedAt,
+    this.peak,
     this.monthlyReturn,
     this.monthLabel,
-    required this.columns,
     this.totalProfitabilityPct,
     this.qualityLabel,
     this.incomeComplete = false,
@@ -173,11 +87,15 @@ class ExecutiveKpiStrip extends StatelessWidget {
   });
 
   final PortfolioSummaryEntity? summary;
-  final Widget? quoteTime;
+
+  /// When the quotes were read, already written: "28/12 às 14:02".
+  final String? quotedAt;
+
+  /// Distance to the highest balance, from the same series as the chart.
+  final String? peak;
   final int assetCount;
   final double? monthlyReturn;
   final String? monthLabel;
-  final int columns;
   final String? qualityLabel;
   final double? totalProfitabilityPct;
   final bool incomeComplete;
@@ -192,287 +110,158 @@ class ExecutiveKpiStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final summary = this.summary;
     final count = summary?.costBasis?.count ?? (partial ? 0 : assetCount);
     final hasResult = count > 0;
     final hasBase =
         (summary?.costBasis?.investedBrl ?? summary?.totalInvestedBrl ?? 0) > 0;
     final ptax = summary?.costBasis?.ptaxCount ?? 0;
+    final uncosted = assetCount - count - unpricedCount;
     final reference = [
       if (partial) 'Parcial · $count de $assetCount ativos',
       if (ptax > 0)
         'Custo estimado pelo dólar oficial em ${CntFormat.plural(ptax, "ativo", "ativos")}',
+      if (!hasBase) 'Sem base percentual',
     ].join(' · ');
-    final isPositive = summary != null && summary.totalProfitBrl >= 0;
-    final profitColor = masked
-        ? c.textSecondary
-        : isPositive
-        ? c.positive
-        : c.negative;
     final noProjection =
         summary == null ||
         (!incomeComplete && summary.projectedAnnualDividendsBrl <= 0);
+    final missing = !partial
+        ? null
+        : unpricedCount > 0
+        ? '$unpricedCount de $assetCount ativos sem preço, fora deste valor'
+        : uncosted > 0
+        ? '$uncosted de $assetCount ativos sem custo, fora do resultado'
+        : '$assetCount ativos · avaliação parcial';
+    final router = GoRouter.maybeOf(context);
 
-    final note = CntMetric.captionStyle(context);
-    final secondary = note.copyWith(fontWeight: FontWeight.w600);
-    final columns = MediaQuery.textScalerOf(context).scale(14) > 18
-        ? (this.columns == 4 ? 2 : 1)
-        : this.columns;
-    final compact =
-        columns == 2 &&
-        MediaQuery.sizeOf(context).width < 560 &&
-        !c.highContrast;
-    final cards = [
-      CntMetric(
-        loadingArea: SkeletonArea.overview,
-        tone: CntCardTone.featured,
-        label: partial ? 'Patrimônio parcial' : 'Patrimônio total',
-        icon: LucideIcons.wallet,
-        value: summary == null
-            ? null
-            : CntMaskedValue(
-                AppFormatters.brl(summary.totalBalanceBrl),
-                overflow: TextOverflow.visible,
-              ),
-        caption: summary == null
-            ? null
-            : partial
-            ? _PartialBalance(
-                unpriced: unpricedCount,
-                uncosted: assetCount - count - unpricedCount,
-                total: assetCount,
-              )
-            : Wrap(
-                spacing: 8,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
-                  ),
-                  CntMaskedValue(
-                    'Investido ${AppFormatters.brl(summary.totalInvestedBrl)}',
-                    placeholder: 'Investido R\$ •••',
-                    maxLines: null,
-                    overflow: TextOverflow.visible,
-                  ),
-                ],
-              ),
-      ),
-      CntMetric(
-        loadingArea: SkeletonArea.overview,
-        term: CntTerm.resultadoSobreCusto,
-        icon: summary == null || !hasResult
-            ? LucideIcons.info
-            : masked
-            ? LucideIcons.eyeOff
-            : isPositive
-            ? LucideIcons.trendingUp
-            : LucideIcons.trendingDown,
-        value: summary == null
-            ? null
-            : !hasResult
-            ? const Text('—')
-            : CntMaskedValue(
-                AppFormatters.brl(summary.totalProfitBrl),
-                overflow: TextOverflow.visible,
-              ),
-        valueColor: hasResult ? profitColor : null,
-        caption: summary == null
-            ? null
-            : !hasResult
-            ? const Text('Sem ativos com valor e custo disponíveis')
-            : !hasBase
-            ? Text(
-                partial
-                    ? '$reference · Sem base percentual'
-                    : 'Sem base percentual',
-              )
-            : CntMetricChange(
-                change: masked ? null : summary.totalProfitPct,
-                child: CntMaskedValue(
-                  '${reference.isEmpty ? '' : '$reference · '}${AppFormatters.percent(summary.totalProfitPct)}',
-                  placeholder: '$reference •••',
-                  maxLines: null,
-                  overflow: TextOverflow.visible,
-                ),
-              ),
-      ),
-      CntMetric(
-        loadingArea: SkeletonArea.overview,
-        term: announcedOnly
-            ? CntTerm.proventosAnunciados
-            : CntTerm.proventosEstimados,
-        icon: compact ? null : LucideIcons.coins,
-        value: summary == null
-            ? null
-            : noProjection
-            ? const Text('—')
-            : CntMaskedValue(
-                AppFormatters.brl(summary.projectedAnnualDividendsBrl),
-                overflow: TextOverflow.visible,
-              ),
-        caption: summary == null
-            ? null
-            : noProjection
-            ? const Text('Projeção indisponível')
-            : announcedOnly
-            ? const Text('Já anunciados, ainda não pagos')
-            : Wrap(
-                spacing: 8,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  CntMaskedValue(
-                    '${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
-                    placeholder: '•••% do patrimônio',
-                    maxLines: null,
-                    overflow: TextOverflow.visible,
-                    style: secondary,
-                  ),
-                  CntMaskedValue(
-                    '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)}/mês',
-                    placeholder: 'R\$ •••/mês',
-                    maxLines: null,
-                    overflow: TextOverflow.visible,
-                  ),
-                ],
-              ),
-      ),
-      CntMetric(
-        loadingArea: SkeletonArea.overview,
-        term: CntTerm.rentabilidade,
-        icon: compact ? null : LucideIcons.chartLine,
-        value: summary == null
-            ? null
-            : CntMaskedValue(
-                totalProfitabilityPct == null
-                    ? '—'
-                    : AppFormatters.percent(totalProfitabilityPct!),
-                placeholder: '•••%',
-                overflow: TextOverflow.visible,
-              ),
-        caption: summary == null
-            ? null
-            : masked
-            ? const Text('Rentabilidade oculta')
-            : Wrap(
-                spacing: 8,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    totalProfitabilityPct == null
-                        ? 'Acumulado indisponível'
-                        : qualityLabel ?? 'Desde a origem',
-                  ),
-                  if (monthlyReturn != null && monthLabel != null)
-                    CntMetricChange(
-                      change: monthlyReturn,
-                      child: Text(
-                        '$monthLabel · ${AppFormatters.percent(monthlyReturn!)}',
-                      ),
-                    ),
-                ],
-              ),
-      ),
-    ];
-    final [balance, cost, income, returns] = cards;
-    final headline = balance.value == null
-        ? balance
-        : Semantics(
-            container: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.cntDensity.sectionGap,
+      children: [
+        CntMetric.hero(
+          loadingArea: SkeletonArea.overview,
+          label: partial ? 'Patrimônio parcial' : 'Patrimônio total',
+          value: summary == null
+              ? null
+              : CntAmount(summary.totalBalanceBrl, rolling: true),
+          caption: summary == null
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x1,
                   children: [
-                    Text(
-                      balance.label,
-                      style: context.cntText.labelSemiBold.copyWith(
-                        color: c.primary,
-                      ),
+                    if (peak != null)
+                      Text(peak!, style: context.cntText.labelStrong),
+                    Wrap(
+                      spacing: CntSpace.x3,
+                      runSpacing: CntSpace.x1,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          missing ??
+                              '${estimated ? "Estimado · " : ""}${CntFormat.plural(assetCount, 'ativo', 'ativos')}',
+                        ),
+                        CntFreshness.delayed(
+                          quotedAt == null
+                              ? 'Cotações sem horário informado'
+                              : 'Cotações de $quotedAt',
+                        ),
+                        if (router != null &&
+                            (unpricedCount > 0 || (partial && uncosted > 0)))
+                          CntActionLink(
+                            label: 'Ver quais',
+                            onTap: () =>
+                                router.go(AppDestination.pendencias.path),
+                          ),
+                      ],
                     ),
-                    ?quoteTime,
                   ],
                 ),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: DefaultTextStyle(
-                    style: context.cntText.kpiValue.copyWith(
-                      fontSize: compact ? 34 : 38,
-                      height: 1.12,
-                      letterSpacing: -1,
-                    ),
-                    child: balance.value!,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (balance.caption != null)
-                  DefaultTextStyle(style: note, child: balance.caption!),
-              ],
+        ),
+        CntStatStrip(
+          children: [
+            CntMetric(
+              loadingArea: SkeletonArea.overview,
+              term: CntTerm.valorInvestido,
+              value: summary == null
+                  ? null
+                  : CntAmount(summary.totalInvestedBrl),
             ),
-          );
-    if (compact && cost.value != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          headline,
-          const SizedBox(height: 16),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text(cost.label, style: note),
-              DefaultTextStyle(
-                style: context.cntText.tableValue.copyWith(
-                  color: cost.valueColor,
-                ),
-                child: cost.value!,
-              ),
-              if (cost.caption != null)
-                DefaultTextStyle(style: note, child: cost.caption!),
-            ],
-          ),
-          const SizedBox(height: 24),
-          CntEqualHeightRow(gap: 16, children: [income, returns]),
-        ],
-      );
-    }
-
-    // Strong separation remains available in high contrast mode.
-    final metrics = [
-      for (final metric in [headline, cost, income, returns])
-        if (c.highContrast) CntCardSurface(child: metric) else metric,
-    ];
-    if (columns == 1) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 24,
-        children: metrics,
-      );
-    }
-    if (columns == 2) {
-      return Column(
-        spacing: 24,
-        children: [
-          CntEqualHeightRow(gap: 16, children: metrics.take(2).toList()),
-          CntEqualHeightRow(gap: 16, children: metrics.skip(2).toList()),
-        ],
-      );
-    }
-    return CntEqualHeightRow(
-      gap: 20,
-      flexes: const [13, 10, 11, 11],
-      children: metrics,
+            CntMetric(
+              loadingArea: SkeletonArea.overview,
+              term: CntTerm.resultadoSobreCusto,
+              value: summary == null
+                  ? null
+                  : CntAmount(
+                      hasResult ? summary.totalProfitBrl : null,
+                      signed: true,
+                      tone: true,
+                    ),
+              change: summary == null || !hasResult || !hasBase
+                  ? null
+                  : CntDelta(summary.totalProfitPct, private: true),
+              caption: summary == null
+                  ? null
+                  : !hasResult
+                  ? const Text('Sem ativos com valor e custo disponíveis')
+                  : reference.isEmpty
+                  ? null
+                  : Text(reference),
+            ),
+            CntMetric(
+              loadingArea: SkeletonArea.overview,
+              term: announcedOnly
+                  ? CntTerm.proventosAnunciados
+                  : CntTerm.proventosEstimados,
+              value: summary == null
+                  ? null
+                  : CntAmount(
+                      noProjection ? null : summary.projectedAnnualDividendsBrl,
+                    ),
+              caption: summary == null
+                  ? null
+                  : noProjection
+                  ? const Text('Projeção indisponível')
+                  : announcedOnly
+                  ? const Text('Já anunciados, ainda não pagos')
+                  : CntMaskedValue(
+                      '${AppFormatters.brl(summary.projectedAnnualDividendsBrl / 12)} por mês · ${AppFormatters.percent(summary.weightedDy12mPct, showPlusSign: false)} do patrimônio',
+                      placeholder: 'R\$ ••••• por mês · •••••% do patrimônio',
+                      maxLines: null,
+                    ),
+            ),
+            CntMetric(
+              loadingArea: SkeletonArea.overview,
+              term: CntTerm.rentabilidade,
+              value: summary == null
+                  ? null
+                  : totalProfitabilityPct == null
+                  ? const CntAmount(null)
+                  : CntMaskedValue(
+                      AppFormatters.percent(totalProfitabilityPct!),
+                      placeholder: '•••••%',
+                      overflow: TextOverflow.visible,
+                    ),
+              change:
+                  summary == null || monthlyReturn == null || monthLabel == null
+                  ? null
+                  : CntDelta(
+                      monthlyReturn,
+                      period: 'em $monthLabel',
+                      private: true,
+                    ),
+              caption: summary == null
+                  ? null
+                  : Text(
+                      totalProfitabilityPct == null
+                          ? 'Acumulado indisponível'
+                          : qualityLabel ?? 'Desde a origem',
+                    ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

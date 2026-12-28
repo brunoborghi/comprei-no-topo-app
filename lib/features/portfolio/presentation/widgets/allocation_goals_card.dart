@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_precision.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_allocation_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 
@@ -188,8 +191,11 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
           valueBrl: item.currentBrl,
           percentage: item.currentPct,
           color: c.assetClassColor(item.assetClass.label),
+          targetPct: item.targetPct,
         ),
     ];
+    // A narrow page has no room for the ring and its list. The bar has both.
+    final narrow = MediaQuery.sizeOf(context).width < 480;
 
     final donutPanel = SizedBox(
       width: isDesktop ? 248 : double.infinity,
@@ -199,13 +205,35 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
             Text('Distribuição atual', style: context.cntText.labelSemiBold),
             const SizedBox(height: 12),
           ],
-          CntAllocationDonutChart(
-            slices: slices,
-            totalBrl: summary.totalBalanceBrl,
-            selectedIndex: _selectedDonutIndex,
-            onSliceTapped: (idx) => setState(() => _selectedDonutIndex = idx),
-            size: 204,
-          ),
+          if (narrow)
+            CntAllocationBar.withTarget(
+              parts: [
+                for (final item in breakdown)
+                  CntAllocationPart(
+                    label: item.assetClass.label,
+                    value: item.currentBrl,
+                    target: item.targetPct,
+                  ),
+              ],
+              selected: switch (_selectedDonutIndex) {
+                final index? => breakdown[index].assetClass.label,
+                null => null,
+              },
+              onSelected: (label) => setState(() {
+                final index = breakdown.indexWhere(
+                  (item) => item.assetClass.label == label,
+                );
+                _selectedDonutIndex = index < 0 ? null : index;
+              }),
+            )
+          else
+            CntAllocationDonutChart(
+              slices: slices,
+              totalBrl: summary.totalBalanceBrl,
+              selectedIndex: _selectedDonutIndex,
+              onSliceTapped: (idx) => setState(() => _selectedDonutIndex = idx),
+              size: 204,
+            ),
           const SizedBox(height: 14),
           CntFieldWell(
             label: 'Aporte planejado',
@@ -462,110 +490,45 @@ class AllocationGaps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.cntText;
-    final items =
-        _computeRebalanceBreakdown(
-              summary: summary,
-              draftTargets: targets,
-              contributionBrl: 0,
-            )
-            .where(
-              (item) => onOpen == null
-                  ? item.diffPp.abs() >= .05
-                  : item.currentPct != 0 || item.targetPct != 0,
-            )
-            .toList()
-          ..sort((a, b) => b.diffPp.abs().compareTo(a.diffPp.abs()));
+    final items = [
+      for (final item in _computeRebalanceBreakdown(
+        summary: summary,
+        draftTargets: targets,
+        contributionBrl: 0,
+      ))
+        if (onOpen == null
+            ? item.diffPp.abs() >= .05
+            : item.currentPct != 0 || item.targetPct != 0)
+          CntDriftItem(
+            label: item.assetClass.label,
+            current: item.currentPct,
+            target: item.targetPct,
+          ),
+    ];
     if (onOpen == null && items.isEmpty) {
-      return Text('Todas as classes estão na meta.', style: t.body);
+      return const CntEmptyState(
+        kind: CntEmptyKind.done,
+        size: CntStateSize.inline,
+        title: 'Todas as classes estão na meta.',
+      );
     }
+    final chart = CntDriftChart(items: items, limit: limit);
+    if (onOpen == null) return chart;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (onOpen != null)
-          Row(
-            children: [
-              Expanded(child: Text('Diferença da meta', style: t.sectionTitle)),
-              TextButton.icon(
-                onPressed: onOpen,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                label: const Text('Ver metas'),
-                icon: const Icon(LucideIcons.arrowRight, size: 15),
-                iconAlignment: IconAlignment.end,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Diferença da meta',
+                style: context.cntText.sectionTitle,
               ),
-            ],
-          ),
-        LayoutBuilder(
-          builder: (context, box) {
-            final narrow =
-                box.maxWidth < MediaQuery.textScalerOf(context).scale(320);
-            Widget row([_RebalanceClassItem? item]) {
-              Widget number(String value) => Expanded(
-                flex: 3,
-                child: Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: item == null ? t.label : t.tableValue,
-                ),
-              );
-              return Row(
-                children: [
-                  Expanded(
-                    flex: narrow ? 6 : 7,
-                    child: item == null
-                        ? Text('Classe', style: t.label)
-                        : _className(context, item),
-                  ),
-                  if (!narrow) ...[
-                    number(
-                      item == null
-                          ? 'Atual'
-                          : CntFormat.percent(item.currentPct, decimals: 1),
-                    ),
-                    number(item == null ? 'Meta' : _targetLabel(item)),
-                  ],
-                  Expanded(
-                    flex: 5,
-                    child: item == null
-                        ? Text(
-                            'Diferença',
-                            textAlign: TextAlign.end,
-                            style: t.label,
-                          )
-                        : _difference(context, item),
-                  ),
-                ],
-              );
-            }
-
-            return Column(
-              children: [
-                row(),
-                const SizedBox(height: 12),
-                for (final item in items.take(limit))
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        row(item),
-                        if (narrow)
-                          Text(
-                            'Atual ${CntFormat.percent(item.currentPct, decimals: 1)} · Meta ${_targetLabel(item)}',
-                            style: t.label,
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
+            ),
+            CntActionLink(label: 'Ver metas', onTap: onOpen),
+          ],
         ),
+        chart,
       ],
     );
   }
