@@ -1009,6 +1009,16 @@ final class CntTheme {
     );
   }
 
+  /// Lugar do aviso flutuante: canto inferior esquerdo do conteúdo, com até
+  /// 420 px. No celular, a largura toda. [contentLeft] é a barra lateral.
+  static EdgeInsets toastInsets(double window, {double contentLeft = 0}) {
+    const edge = CntSpace.x4, widest = 420.0;
+    if (window < CntBreakpoint.medium.min) return const EdgeInsets.all(edge);
+    final left = contentLeft + CntSpace.x6;
+    final free = window - left - widest;
+    return EdgeInsets.fromLTRB(left, edge, free < edge ? edge : free, edge);
+  }
+
   static ThemeData withDensity(
     ThemeData theme, {
     required bool compact,
@@ -1026,9 +1036,11 @@ final class CntTheme {
     ButtonStyle action(CntActionKind kind) =>
         CntActionStyles._style(colors, text, kind, compact: compact);
     return theme.copyWith(
-      snackBarTheme: viewportWidth != null && viewportWidth >= 640
-          ? theme.snackBarTheme.copyWith(width: 536)
-          : theme.snackBarTheme,
+      snackBarTheme: viewportWidth == null
+          ? theme.snackBarTheme
+          : theme.snackBarTheme.copyWith(
+              insetPadding: toastInsets(viewportWidth),
+            ),
       filledButtonTheme: FilledButtonThemeData(
         style: action(CntActionKind.primary),
       ),

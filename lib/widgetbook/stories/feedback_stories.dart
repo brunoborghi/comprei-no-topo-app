@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
@@ -11,17 +12,18 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_startup_loader.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _retry = OutlinedButton(
+const _retry = CntButton.ghost(
+  label: 'Tentar de novo',
+  size: CntControlSize.sm,
   onPressed: storyNoop,
-  child: Text('Tentar novamente'),
 );
 
 final feedbackStories = <CatalogStory>[
   CatalogStory(
     'CntNotice',
     StoryFamily.feedback,
-    'Aviso dentro da tela, junto do que ele explica.\n'
-        'Diga o que houve e o que fazer. A cor fica no ícone e no título.',
+    'Condição da tela que continua valendo, junto do que ela explica.\n'
+        'Diga o que houve e o que fazer. A cor fica na faixa e no ícone.',
     (_) => const [
       (
         'Informação',
@@ -31,16 +33,18 @@ final feedbackStories = <CatalogStory>[
         ),
       ),
       (
-        'Sucesso',
+        'Sucesso, com fechar',
         CntNotice(
           type: CntNoticeType.success,
           message: 'Movimentação registrada.',
+          onClose: storyNoop,
         ),
       ),
       (
-        'Atenção',
+        'Atenção, com título',
         CntNotice(
           type: CntNoticeType.warning,
+          title: 'Total incompleto',
           message: 'Dois ativos estão sem preço e ficaram fora do total.',
         ),
       ),
@@ -53,15 +57,117 @@ final feedbackStories = <CatalogStory>[
         ),
       ),
       (
+        'Pequeno, dentro de um card',
+        CntSectionCard(
+          title: 'Cotações',
+          child: CntNotice(
+            size: CntNoticeSize.sm,
+            type: CntNoticeType.warning,
+            message: 'Mostrando os valores das 14:02.',
+          ),
+        ),
+      ),
+      (
         'Celular',
         StoryPhone(
           CntNotice(
             type: CntNoticeType.error,
+            title: 'Proventos',
             message: 'Não foi possível carregar os proventos.',
             action: _retry,
+            onClose: storyNoop,
           ),
         ),
       ),
+    ],
+  ),
+  CatalogStory(
+    'CntBanner',
+    StoryFamily.feedback,
+    'Condição que pede uma ação, na largura da região.\n'
+        'Um por tela: os outros motivos viram contagem.',
+    (_) => const [
+      (
+        'Atenção',
+        CntBanner(message: 'Dois ativos estão sem preço', onAction: storyNoop),
+      ),
+      (
+        'Com outros motivos',
+        CntBanner(
+          message: 'Dois ativos estão sem preço',
+          others: 2,
+          onAction: storyNoop,
+        ),
+      ),
+      (
+        'Informação',
+        CntBanner(
+          type: CntNoticeType.info,
+          message: 'Cobertura parcial: faltam proventos de 2023',
+          actionLabel: 'Ver meses',
+          onAction: storyNoop,
+        ),
+      ),
+      (
+        'Celular',
+        StoryPhone(
+          CntBanner(
+            message: 'Dois ativos estão sem preço',
+            others: 1,
+            onAction: storyNoop,
+          ),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntToast',
+    StoryFamily.feedback,
+    'Resultado de uma ação que a pessoa acabou de fazer, com cntSnackBar.\n'
+        'Dura 5 s, ou 8 s com ação ou erro. O novo substitui o anterior.',
+    (_) => [
+      for (final (label, size, message, type, action) in [
+        (
+          'Computador, com ação',
+          const Size(1000, 220),
+          'Movimentação registrada.',
+          CntNoticeType.success,
+          SnackBarAction(label: 'Desfazer', onPressed: storyNoop),
+        ),
+        (
+          'Celular, acima da barra inferior',
+          const Size(390, 400),
+          'Não foi possível salvar. Verifique sua internet e tente de novo.',
+          CntNoticeType.error,
+          null,
+        ),
+      ])
+        (
+          label,
+          ScaffoldMessenger(
+            child: StoryStage(
+              size: size,
+              child: SnackBarTheme(
+                data: SnackBarThemeData(
+                  insetPadding: CntTheme.toastInsets(size.width),
+                ),
+                child: Scaffold(
+                  bottomNavigationBar: size.width > 600
+                      ? null
+                      : Builder(
+                          builder: (context) => Container(
+                            height: CntSize.bottomBar,
+                            color: context.cnt.chrome,
+                          ),
+                        ),
+                ),
+              ),
+              open: (context) => ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(cntSnackBar(message, type: type, action: action)),
+            ),
+          ),
+        ),
     ],
   ),
   CatalogStory(

@@ -31,7 +31,7 @@ const clean = source => source.replaceAll('\r\n', '\n').replace(/^\s*\/\/.*$/gm,
 function components(source) {
   const code = clean(source);
   return [
-    ...[...code.matchAll(/^class (Cnt\w+)(?:<[^{]*?>)?\s+extends\s+\w*Widget\b/gm)].map(m => m[1]),
+    ...[...code.matchAll(/^class (Cnt\w+)(?:<[^{]*?>)?\s+extends\s+(?:\w*Widget|SnackBar)\b/gm)].map(m => m[1]),
     ...[...code.matchAll(/^Future<.*>\s+(showCnt\w+)\s*[<(]/gm)].map(m => m[1]),
   ];
 }

@@ -175,17 +175,29 @@ class _AppShellState extends State<AppShell> {
       ),
     );
     return withSearch(
-      Scaffold(
-        backgroundColor: c.canvas,
-        body: isMobile ? SafeArea(bottom: false, child: surface) : surface,
-        bottomNavigationBar: isMobile
-            ? CntMobileBottomBar(
-                activeDestination: _activeDestination,
-                triggeredAlertsCount: widget.triggeredAlertsCount,
-                onSelectDestination: widget.onSelectDestination,
-                onOpenMoreSheet: () => _showMoreSheet(context),
-              )
-            : null,
+      SnackBarTheme(
+        data: SnackBarTheme.of(context).copyWith(
+          insetPadding: CntTheme.toastInsets(
+            width,
+            contentLeft: isMobile
+                ? 0
+                : showRailOnly
+                ? CntSize.sidebarRail
+                : CntSize.sidebar,
+          ),
+        ),
+        child: Scaffold(
+          backgroundColor: c.canvas,
+          body: isMobile ? SafeArea(bottom: false, child: surface) : surface,
+          bottomNavigationBar: isMobile
+              ? CntMobileBottomBar(
+                  activeDestination: _activeDestination,
+                  triggeredAlertsCount: widget.triggeredAlertsCount,
+                  onSelectDestination: widget.onSelectDestination,
+                  onOpenMoreSheet: () => _showMoreSheet(context),
+                )
+              : null,
+        ),
       ),
     );
   }

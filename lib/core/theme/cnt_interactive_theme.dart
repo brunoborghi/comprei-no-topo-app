@@ -87,6 +87,7 @@ class _CntInteractiveTheme {
     actionTextColor: c.primary,
     closeIconColor: c.textSecondary,
     shape: CntElevation.raised.shape(c, CntRadius.panels),
+    insetPadding: const EdgeInsets.all(CntSpace.x4),
   );
 
   TooltipThemeData get tooltip => TooltipThemeData(
