@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/class_colors_note.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
@@ -200,6 +201,30 @@ void main() {
       },
     );
   }
+
+  testWidgets('a nota das cores de classe aparece uma vez por aparelho', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = SharedDevicePreferences(
+      await SharedPreferences.getInstance(),
+    );
+    getIt.registerSingleton<DevicePreferences>(preferences);
+    addTearDown(() => getIt.unregister<DevicePreferences>());
+    final note = find.byType(ClassColorsNote);
+    await _open(tester, width: 390, playful: false);
+    expect(note, findsOneWidget);
+    expect(find.text('As cores das classes mudaram.'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: note, matching: find.byTooltip('Fechar')),
+    );
+    await tester.pumpAndSettle();
+    expect(note, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, width: 390);
+    expect(note, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('a carteira recebe apenas alertas ativos do próprio titular', (
     tester,

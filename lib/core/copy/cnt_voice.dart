@@ -16,6 +16,11 @@ final class CntVoiceCopy {
   String get newSummit =>
       playful ? 'Novo topo. Desta vez ele é seu.' : 'Novo topo.';
 
+  /// Título da nota de versão das cores de classe.
+  String get classColors => playful
+      ? 'As classes trocaram de cor. O topo continua onde estava.'
+      : 'As cores das classes mudaram.';
+
   /// Leitura de uma compra feita perto da máxima.
   String get nearHigh => playful
       ? 'Perto da máxima de 52 semanas. Acontece nas melhores carteiras.'

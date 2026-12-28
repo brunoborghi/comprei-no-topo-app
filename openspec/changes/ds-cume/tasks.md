@@ -280,7 +280,7 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 - [ ] 9.5 Roteiro de acessibilidade por tela ([padroes.md](padroes.md) 6).
 - [ ] 9.6 Medir quadros na Web e em um Android intermediário nas cinco telas principais, e o tamanho do pacote. Registrar antes e depois.
 - [ ] 9.7 Revisar em aparelho Android e iOS: áreas seguras, folhas, teclado aberto e gestos.
-- [ ] 9.8 Nota de versão sobre as cores de classe, na primeira abertura.
+- [x] 9.8 Nota de versão sobre as cores de classe, na primeira abertura.
 - [ ] 9.9 Teste de reconhecimento com cinco pessoas ([padroes.md](padroes.md) 11).
 - [ ] 9.10 Mover [tokens.md](tokens.md), [componentes.md](componentes.md), [graficos.md](graficos.md) e [padroes.md](padroes.md) para `docs/design-system/`. Atualizar `openspec/flutter-overrides.md`, `openspec/flutter-baseline.md` e `openspec/antigravity/reference/`. Arquivar a mudança.
 

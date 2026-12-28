@@ -9,6 +9,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 
 import '../../domain/entities/overview_income.dart';
 import '../../domain/entities/portfolio_snapshot.dart';
+import '../widgets/class_colors_note.dart';
 import '../widgets/overview_lens_blocks.dart';
 import '../widgets/overview_lens_cards.dart';
 import '../widgets/overview_lens_data.dart';
@@ -77,6 +78,9 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   }
 
   OverviewHorizon _horizon = OverviewHorizon.all;
+
+  /// A nota de versão, nesta abertura da tela. Nulo antes de haver carteira.
+  bool? _colorsNote;
 
   /// Topos já festejados nesta tela. O aparelho guarda os das outras vezes.
   final _summits = <String>{};
@@ -156,6 +160,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   state.snapshot.consolidatedHistory.isNotEmpty) {
                 return const CntClosedPortfolioState();
               }
+              ClassColorsNote.claim();
               return CntEmptyPortfolioState.start(
                 title: CntVoice.of(context).emptyPortfolio,
               );
@@ -403,6 +408,11 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         ),
                       ),
                     strip,
+                    if (summary != null &&
+                        (_colorsNote ??= ClassColorsNote.claim()))
+                      ClassColorsNote(
+                        onClose: () => setState(() => _colorsNote = false),
+                      ),
                   ],
                   body: [chart, if (!beside) priorities, blocks],
                   // Never empty: it keeps every section mounted, so scrolling

@@ -11,6 +11,10 @@ void main() {
       'Sua carteira começa aqui. O topo vem depois.',
     );
     expect(voice.newSummit, 'Novo topo. Desta vez ele é seu.');
+    expect(
+      voice.classColors,
+      'As classes trocaram de cor. O topo continua onde estava.',
+    );
     expect(voice.purchasePin, 'Você comprou aqui');
     expect(
       voice.nearHigh,
@@ -29,6 +33,7 @@ void main() {
     const voice = CntVoiceCopy(playful: false);
     expect(voice.emptyPortfolio, 'Sua carteira começa aqui.');
     expect(voice.newSummit, 'Novo topo.');
+    expect(voice.classColors, 'As cores das classes mudaram.');
     expect(voice.nearHigh, 'Perto da máxima de 52 semanas.');
     expect(voice.purchasePin, isNull);
     expect(CntSummitPhase.values.map(voice.moment), everyElement(isNull));
