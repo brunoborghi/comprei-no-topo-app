@@ -32,7 +32,8 @@ Arquivos: `Mkt/MarketProxyService.CorporateEvents.cs`, `Mkt/MarketProxyService.D
 2. **Fusão ao salvar.** `GetCorporateEventsAsync` passa a fundir o resultado novo com o documento salvo, com a mesma regra de `MergeOfficialDividendHistory`. Evento salvo só sai se a mesma fonte o devolver revisado.
 3. **Falha não é vazio.** O resultado da coleta carrega, por fonte, `ok` ou `failed`. Com Yahoo `failed`, os eventos de quantidade salvos são mantidos e `coveredFrom` não avança. `GetCorporateEventsBatchAsync` devolve, além do mapa, o conjunto de tickers cuja coleta falhou.
 4. **Dedup de eventos de quantidade.** Chave `kind + exDate + numerator + denominator`, aplicada em `MergeOfficialDividendHistory`, em `CanonicalizeServerEvents` e, por defesa, em `App/ReconcilePortfolioUseCase.cs:87-104`.
-5. **Correção da causa do item D0.1**, conforme o achado. Se for limite de tempo, a reconciliação usa o documento salvo quando a coleta falha, em vez de lista vazia.
+5. **Brapi isolado.** O token é normalizado na leitura (`Trim`, remoção de U+FEFF); se restar caractere fora do ASCII imprimível, o brapi é desligado na inicialização com um único aviso em log, sem o valor. A chamada ao brapi deixa de entrar no `Task.WhenAll` com prazo comum: cada fonte tem seu prazo e o resultado das que responderam é usado. Requisição que falha antes de sair (`HttpRequestException` sem resposta) não é repetida.
+6. **Lista vazia não vai para a memória** quando alguma fonte falhou. A reconciliação usa o documento salvo, de qualquer idade, quando a coleta falha.
 
 Testes: `MarketProxyEventsFilterTests` (fusão preserva desdobramento salvo quando a coleta nova traz só proventos; desdobramento repetido vira um; faixa menor não reduz o documento; falha do Yahoo mantém o salvo).
 
@@ -40,13 +41,15 @@ Testes: `MarketProxyEventsFilterTests` (fusão preserva desdobramento salvo quan
 
 Arquivos: `Dom/SplitReconciliation.cs`, `Dom/ObservedReturns.cs`, `App/ReconcilePortfolioUseCase.cs`, `Dom/PortfolioConsolidationEngine.cs` (`ConsolidationMarketContext`).
 
-1. **Cobertura do feed.** `ConsolidationMarketContext` ganha, ao fim, `IReadOnlyDictionary<string, DateOnly>? SplitCoverageFrom = null` (o `coveredFrom` de D1 por ticker) e `IReadOnlySet<string>? SplitFeedFailed = null`.
-2. **Lançamento anterior à cobertura.** Em `SplitReconciliation.Resolve`, um lançamento do livro sem par e com data anterior a `SplitCoverageFrom[ticker]` é aceito como conciliado, com o fator do livro (`EventFactor`, ou razão das quantidades em bonificação). Entra em `Pending` como os demais. Sem `SplitCoverageFrom` para o ticker, vale a regra atual.
-3. **Feed em falha.** Ticker em `SplitFeedFailed`: `plan` fica nulo e vale a regra anterior a `retornos-cripto-e-desdobramentos` (só os meses a partir do evento são bloqueados). Isso desfaz a regressão quando a fonte está indisponível.
-4. **Evento após venda total.** Hoje `SplitReconciliation.cs:40-42` descarta evento de mercado ocorrido com a posição zerada. O fechamento ajustado dos meses anteriores já embute esse fator. O plano passa a devolver também `Later` (eventos posteriores à última posição) e `ObservedReturns` aplica o produto desses fatores aos meses em que havia posição.
-5. **Base por mês.** Se D0.3 confirmar mistura, a leitura de `monthlyCloses` expõe `origins` e `ObservedReturns` só aplica o fator aos meses de origem ajustada. Meses de origem `b3.raw` usam a quantidade da época, sem fator.
+O diagnóstico (0.3) mostrou que os fechamentos da B3 são brutos e os dos EUA são ajustados. A base passa a ser decidida por ticker.
 
-Testes em `SplitReconciliationTests.cs` e `ObservedReturnsTests.cs`: lançamento anterior à cobertura concilia; lançamento dentro da cobertura sem par continua bloqueando; feed em falha reproduz o comportamento anterior; evento após venda total ajusta os meses anteriores; mês de origem bruta não recebe fator.
+1. **Base por ticker.** Novo `Dom/CloseBasis.cs`, função pura `Resolve(closes, events) -> "raw" | "adjusted" | "unknown"`. Para cada evento de quantidade (do livro ou do feed) com fator `f` fora de `[0.9, 1.1]` e com fechamento no mês anterior (`a`) e no mês do evento (`b`): se `a / b` está a até 25% de `f`, o evento indica base bruta; se `a / b` está entre `0.6` e `1.67` e `f` está fora desse intervalo, indica base ajustada. Todos os eventos testáveis concordam: essa é a base. Sem evento testável: `raw` para ticker da B3 e `adjusted` para os demais. Eventos discordantes: `unknown`.
+2. **Uso em `ReconcilePortfolioUseCase`.** Preenche `RawCloseTickers` com os tickers de base `raw`. `SplitAdjustedCloses` continua `true` e passa a valer só para os demais. Novo `UnknownCloseBasisTickers` ao fim de `ConsolidationMarketContext`; ticker nele tem todos os meses com fechamento de mercado bloqueados com `split_basis`.
+3. **Base bruta.** Com `rawBasis`, `ObservedReturns` não aplica fator e não bloqueia por desdobramento: a quantidade do livro na data vezes o fechamento bruto é o saldo. Conferir que o ramo `rawBasis` atual já faz isso para lançamentos de `Desdobramento`, `Grupamento` e `Bonificação`; se o mês do evento ficar inconsistente porque o lançamento do livro tem data diferente da data-ex, o mês do evento usa a quantidade posterior ao lançamento quando o fechamento já é pós-evento.
+4. **Base ajustada, lançamento anterior à cobertura do feed.** `ConsolidationMarketContext` ganha `IReadOnlyDictionary<string, DateOnly>? SplitCoverageFrom = null` (o `coveredFrom` de D1) e `IReadOnlySet<string>? SplitFeedFailed = null`. Em `SplitReconciliation.Resolve`, lançamento do livro sem par e anterior a `SplitCoverageFrom[ticker]` é aceito com o fator do livro. Ticker em `SplitFeedFailed`: `plan` nulo e regra anterior a `retornos-cripto-e-desdobramentos`.
+5. **Base ajustada, evento após venda total.** O plano passa a devolver `Later` (eventos de mercado posteriores à última posição) e `ObservedReturns` aplica o produto desses fatores aos meses em que havia posição.
+
+Testes: novo `CloseBasisTests.cs` com as quatro séries do diagnóstico (duas brutas, duas ajustadas, valores sintéticos de mesma proporção), uma série sem evento para cada bolsa e uma discordante. Em `ObservedReturnsTests.cs`: desdobramento 1:3 em base bruta com lançamento no livro dá taxa do mês coerente e nenhum `split_basis`, mesmo sem evento de mercado; em base ajustada os casos de `retornos-cripto-e-desdobramentos` continuam passando; lançamento anterior à cobertura concilia; evento após venda total ajusta os meses anteriores.
 
 ## D3. Proventos na visão gerencial (Onda 3)
 
@@ -57,8 +60,7 @@ Regra: o livro oficial (`dividendsSummary`, `incomeBook`, série estrita) não m
 1. **Direito sem data de pagamento.** Um direito `missing_payment` com quantidade e valor unitário conhecidos passa a contar no mês da data-ex, com estimativa `ex_date_income`. Em dólar: líquido de 30% e convertido pela PTAX de venda da data-ex (`ObservedReturns.PtaxSale`); sem PTAX, o mês segue bloqueado com `missing_fx`.
 2. **Evento não rotulado como JCP.** Evento do Yahoo em ticker da B3 é contado pelo valor bruto, com a estimativa `ex_date_income`. A qualidade do ativo fica `estimated`. Não se tenta separar JCP.
 3. **Sem dupla contagem.** Se existe, para o mesmo ticker, um direito oficial `paid` com data-base a até 5 dias da data-ex do evento do Yahoo e valor unitário a até 2%, o evento do Yahoo é ignorado.
-4. **Corte de 500.** O resumo gerencial lê os direitos antes do corte (D0.5).
-5. **Cobertura por ticker.** `income_coverage` no resumo gerencial passa a ser avaliado por ticker: bloqueia só o ativo cujo ticker está em falha de coleta (D1.3) ou sem nenhum evento e sem confirmação de ausência. A flag global `IncomeUnavailable` continua valendo para a série estrita.
+4. **Cobertura por ticker.** `income_coverage` no resumo gerencial passa a ser avaliado por ticker: bloqueia só o ativo cujo ticker está em falha de coleta (D1.3) ou sem nenhum evento e sem confirmação de ausência. A flag global `IncomeUnavailable` continua valendo para a série estrita.
 
 Testes em `ManagementInstrumentsTests.cs` e novo `ManagementIncomeTests.cs`: direito sem pagamento conta no mês da data-ex com estimativa; em dólar aplica 30% e PTAX; direito oficial equivalente evita dupla contagem; sem PTAX bloqueia; a série estrita e `dividendsSummary` ficam idênticas.
 
@@ -74,7 +76,7 @@ Renomear `DailyTwr.LastPtaxDate` não é necessário: em produção ele coincide
 ### D4.2 PU do Tesouro
 Arquivos: `Dom/PortfolioConsolidationEngine.cs:408-429`, `Mkt/TreasuryPriceService.cs`, `Dom/AssetPricing.cs`.
 
-- Substituir a igualdade exata com o histórico do mês de corte por: usar o PU mais recente disponível, com sua data-base; rejeitar só se a data-base tiver mais de 10 dias corridos.
+- Causa confirmada no diagnóstico (0.4): o preço existe e é rejeitado pela igualdade. Substituir a igualdade exata com o histórico do mês de corte por: usar o PU mais recente disponível, com sua data-base; rejeitar só se a data-base tiver mais de 10 dias corridos.
 - `Pricing.AsOf` passa a ser a data-base do PU.
 - `TreasuryPriceService`: não publicar snapshot quando a planilha oficial falhou; não sobrescrever PU datado por PU sem data; registrar a falha em log sem valores.
 - Meses anteriores sem histórico continuam `missing_close`.
@@ -149,6 +151,6 @@ Stocks EUA: a referência publica em dólar. A comparação é feita contra a va
 ## Riscos
 
 - **JCP contado como dividendo** (D3.2) superestima a renda de ações brasileiras cobertas só pelo Yahoo. Mitigação: estimativa visível e D1 reduz os casos, porque a B3 passa a ser preservada.
-- **Fator sobre preço bruto** (D2.5) triplicaria o saldo de uma ação desdobrada. A Onda 2 não entra sem o resultado de D0.3.
-- **Aceitar lançamento do livro sem par** (D2.2) confia no titular para eventos antigos. É restrito a datas anteriores à cobertura do feed.
+- **Fator sobre preço bruto** triplicaria o saldo de uma ação desdobrada. D2.1 decide a base por ticker a partir dos próprios fechamentos e bloqueia quando os eventos discordam.
+- **Aceitar lançamento do livro sem par** (D2.4) confia no titular para eventos antigos. É restrito a datas anteriores à cobertura do feed.
 - **Contrato:** D4.3 e D6 mudam o contrato. O app antigo ignora campos novos; o campo anulável exige que o app publicado já trate nulo (hoje trata: `group.profitabilityPct` é `double?`).

@@ -6,12 +6,12 @@ Aceite comum da API: `dotnet format CompreiNoTopo.sln --verify-no-changes --no-r
 
 ## 0. Diagnóstico (somente leitura)
 
-- [ ] 0.1 Reproduzir a busca de eventos do Yahoo com `10y` e `5y` para um ticker da B3 e um dos EUA; identificar por que `10y` devolve vazio (design D0.1).
-- [ ] 0.2 Ler os documentos `corporateEvents` dos quatro casos de D0.2.
-- [ ] 0.3 Ler `monthlyCloses` de uma ação desdobrada e decidir se há mistura de base (D0.3).
-- [ ] 0.4 Ler o snapshot do Tesouro e decidir o ramo de D4.2 (D0.4).
-- [ ] 0.5 Confirmar onde ocorre o corte de 500 e quem lê a lista cortada (D0.5).
-- [ ] 0.6 Escrever `diagnostico.md` nesta pasta e atualizar a coluna "Estado" de `proposal.md`. Se algum achado contrariar o design, ajustar o design antes de seguir.
+- [x] 0.1 Reproduzir a busca de eventos do Yahoo com `10y` e `5y` para um ticker da B3 e um dos EUA; identificar por que `10y` devolve vazio (design D0.1).
+- [x] 0.2 Ler os documentos `corporateEvents` dos quatro casos de D0.2.
+- [x] 0.3 Ler `monthlyCloses` de uma ação desdobrada e decidir se há mistura de base (D0.3).
+- [x] 0.4 Ler o snapshot do Tesouro e decidir o ramo de D4.2 (D0.4).
+- [x] 0.5 Confirmar onde ocorre o corte de 500 e quem lê a lista cortada (D0.5).
+- [x] 0.6 Escrever `diagnostico.md` nesta pasta e atualizar a coluna "Estado" de `proposal.md`. Se algum achado contrariar o design, ajustar o design antes de seguir.
 
 ## 1. API · eventos de mercado
 
@@ -19,18 +19,19 @@ Aceite comum da API: `dotnet format CompreiNoTopo.sln --verify-no-changes --no-r
 - [ ] 1.2 `coveredFrom` no documento e leitura do cache por cobertura (D1.1).
 - [ ] 1.3 Fusão ao salvar e falha por fonte (D1.2, D1.3); `GetCorporateEventsBatchAsync` devolve os tickers em falha.
 - [ ] 1.4 Dedup de eventos de quantidade nos três pontos (D1.4).
-- [ ] 1.5 Correção da causa de 0.1 (D1.5).
+- [ ] 1.0 Titular: regravar o segredo `BRAPI_TOKEN` e publicar nova revisão (ver `diagnostico.md`).
+- [ ] 1.5 Brapi isolado e lista vazia fora da memória (D1.5, D1.6), com teste que reproduz fonte de mercado respondendo e brapi falhando.
 - [ ] 1.6 Aceite comum da API.
 
 ## 2. API · desdobramentos
 
-Depende de 0.3 e da Onda 1.
+Depende da Onda 1 só nos itens 2.4 e 2.5. Os itens 2.1 a 2.3 podem entrar antes.
 
-- [ ] 2.1 Testes de D2 em `SplitReconciliationTests.cs` e `ObservedReturnsTests.cs`.
-- [ ] 2.2 `SplitCoverageFrom` e `SplitFeedFailed` no contexto, preenchidos em `ReconcilePortfolioUseCase` (D2.1).
-- [ ] 2.3 Lançamento anterior à cobertura e feed em falha (D2.2, D2.3).
-- [ ] 2.4 Evento após venda total (D2.4).
-- [ ] 2.5 Base por mês, se 0.3 confirmar (D2.5). Se 0.3 descartar, registrar e pular.
+- [ ] 2.1 Testes de D2 em novo `CloseBasisTests.cs` e em `ObservedReturnsTests.cs`.
+- [ ] 2.2 `CloseBasis.Resolve` e preenchimento de `RawCloseTickers` e `UnknownCloseBasisTickers` em `ReconcilePortfolioUseCase` (D2.1, D2.2).
+- [ ] 2.3 Base bruta sem fator e sem bloqueio (D2.3).
+- [ ] 2.4 `SplitCoverageFrom` e `SplitFeedFailed`; lançamento anterior à cobertura e feed em falha (D2.4).
+- [ ] 2.5 Evento após venda total (D2.5).
 - [ ] 2.6 Aceite comum da API. `FxSplitAndUnknownBasis` e os testes de replay mantêm as expectativas.
 
 ## 3. API · proventos na visão gerencial
@@ -40,8 +41,7 @@ Depende da Onda 1.
 - [ ] 3.1 Testes de D3, inclusive o de que `dividendsSummary`, `incomeBook` e a série estrita ficam idênticos.
 - [ ] 3.2 Direito sem data de pagamento como renda estimada (D3.1, D3.2).
 - [ ] 3.3 Regra contra dupla contagem (D3.3).
-- [ ] 3.4 Leitura antes do corte de 500 (D3.4).
-- [ ] 3.5 Cobertura por ticker no resumo gerencial (D3.5).
+- [ ] 3.4 Cobertura por ticker no resumo gerencial (D3.4).
 - [ ] 3.6 Aceite comum da API.
 
 ## 4. API · custo e preço
@@ -50,7 +50,7 @@ Independente das Ondas 1 a 3.
 
 - [ ] 4.1 Testes em `PortfolioConsolidationEngineTests.cs` e `PricingTests.cs`: compra em dólar com PTAX da data gera custo em reais e estimativa `ptax_cost`; sem PTAX mantém `missing_cost_fx`.
 - [ ] 4.2 Custo por PTAX (D4.1).
-- [ ] 4.3 Testes e correção do PU do Tesouro (D4.2), conforme o ramo de 0.4.
+- [ ] 4.3 Testes e correção do PU do Tesouro (D4.2).
 - [ ] 4.4 Classe sem preço devolve nulo (D4.3), com contrato capturado nos dois repositórios.
 - [ ] 4.5 Aceite comum da API e do app (contrato).
 
