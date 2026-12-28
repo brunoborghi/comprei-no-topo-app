@@ -88,7 +88,7 @@ extension _Statement on _DividendsLedgerViewState {
           loading: loading,
           area: SkeletonArea.ledger,
           label: 'Carregando extrato',
-          placeholder: const CntCardSurface(
+          placeholder: const CntSectionCard(
             child: CntShapedSkeleton.table(columns: [3, 3, 2, 2], rows: 6),
           ),
           child: loading

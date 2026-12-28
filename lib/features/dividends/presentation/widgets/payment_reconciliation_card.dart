@@ -7,7 +7,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/cnt_format.dart';
-import '../../../../core/widgets/cnt_card.dart';
 import '../../../../core/theme/cnt_theme.dart';
 import '../../domain/services/payment_reconciliation.dart';
 
@@ -68,7 +67,7 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
       _ => null,
     };
     final matched = counts[PaymentResult.matched] ?? 0;
-    return CntCardSurface(
+    return CntSectionCard(
       child: CntDisclosure(
         heading: true,
         title:

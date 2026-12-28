@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/cnt_format.dart';
-import '../../../../core/widgets/cnt_card.dart';
+import '../../../../core/widgets/cnt_primitives.dart';
 import '../../../../core/widgets/cnt_disclosure.dart';
 import '../../../../core/widgets/cnt_key_value.dart';
 import '../../../../core/widgets/cnt_numbers.dart';
@@ -30,7 +30,7 @@ class StockIncomeCard extends StatelessWidget {
       if (paid.isEmpty && gross.isEmpty) 'Sem pagamentos identificados',
     ].join('  ·  ');
     final t = context.cntText;
-    return CntCardSurface(
+    return CntSectionCard(
       child: CntDisclosure(
         heading: true,
         title: 'Proventos de stocks · $year',

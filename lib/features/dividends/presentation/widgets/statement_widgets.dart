@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
@@ -191,7 +192,7 @@ class StatementForecasts extends StatelessWidget {
   final ValueChanged<PortfolioTransactionEntity> onOpen;
 
   @override
-  Widget build(BuildContext context) => CntCardSurface(
+  Widget build(BuildContext context) => CntSectionCard(
     child: CntDisclosure(
       heading: true,
       title: 'Previstos',
