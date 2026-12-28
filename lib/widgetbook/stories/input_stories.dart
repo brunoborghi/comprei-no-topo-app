@@ -1,7 +1,11 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +40,22 @@ Widget _well(
   ),
 );
 
+Widget _number(
+  String label,
+  double initial, {
+  CntNumberKind kind = CntNumberKind.money,
+  bool stepper = false,
+}) => StoryValue<double?>(
+  initial,
+  (value, set) => CntNumberField(
+    label: label,
+    kind: kind,
+    stepper: stepper,
+    value: value,
+    onChanged: set,
+  ),
+);
+
 final inputStories = <CatalogStory>[
   CatalogStory(
     'CntFieldWell',
@@ -61,6 +81,170 @@ final inputStories = <CatalogStory>[
         _well('Total', '3.420,00', prefix: 'R\$ ', readOnly: true),
       ),
       ('Desabilitado', _well('Corretora', 'Exemplo', enabled: false)),
+    ],
+  ),
+  CatalogStory(
+    'CntTextField',
+    StoryFamily.input,
+    'Texto de uma linha. O rótulo fica acima e o exemplo não o substitui.\n'
+        'Valide ao sair do campo. A mensagem ocupa a linha da ajuda.',
+    (_) => [
+      (
+        'Vazio com exemplo, e opcional com ajuda',
+        CntFieldPair(
+          first: CntTextField(label: 'Corretora', hint: 'Nome da corretora'),
+          second: CntTextField(
+            label: 'Observação',
+            optional: true,
+            helper: 'Aparece só para você.',
+          ),
+        ),
+      ),
+      (
+        'Com limpar, e sensível',
+        CntFieldPair(
+          first: _Filled(
+            'Exemplo Investimentos',
+            (text) => CntTextField(
+              label: 'Corretora',
+              controller: text,
+              clearable: true,
+            ),
+          ),
+          second: _Filled(
+            'segredo',
+            (text) => CntTextField(
+              label: 'Chave de acesso',
+              controller: text,
+              sensitive: true,
+            ),
+          ),
+        ),
+      ),
+      (
+        'Erro, e somente leitura',
+        CntFieldPair(
+          first: _Filled(
+            'A',
+            (text) => CntTextField(
+              label: 'Nome da carteira',
+              controller: text,
+              error: 'Use ao menos três letras.',
+            ),
+          ),
+          second: _Filled(
+            'ALFA3',
+            (text) =>
+                CntTextField(label: 'Ativo', controller: text, readOnly: true),
+          ),
+        ),
+      ),
+      (
+        'Desabilitado, no celular',
+        const StoryPhone(
+          CntTextField(label: 'Corretora', hint: 'Nome', enabled: false),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntNumberField',
+    StoryFamily.input,
+    'Dinheiro, percentual e quantidade. Formata ao sair do campo.\n'
+        'As setas somam um passo; com Shift, dez.',
+    (_) => [
+      (
+        'Dinheiro e percentual',
+        CntFieldPair(
+          first: _number('Preço', 1234.5),
+          second: _number('Rentabilidade', 12.75, kind: CntNumberKind.percent),
+        ),
+      ),
+      (
+        'Quantidade com botões, e dólar com erro',
+        CntFieldPair(
+          first: _number(
+            'Quantidade',
+            .0425,
+            kind: CntNumberKind.quantity,
+            stepper: true,
+          ),
+          second: const CntNumberField(
+            label: 'Preço-alvo',
+            currency: 'US\$',
+            value: 0,
+            error: 'Informe um valor maior que zero.',
+            onChanged: storyNoop,
+          ),
+        ),
+      ),
+      (
+        'Celular',
+        StoryPhone(
+          _number('Cotas', 100, kind: CntNumberKind.integer, stepper: true),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntSearchField',
+    StoryFamily.input,
+    'Filtra o que já está na tela ou busca enquanto se digita.\n'
+        'Para escolher um item de uma lista, use CntCombobox.',
+    (_) => [
+      (
+        'Vazio com atalho',
+        const CntSearchField(
+          hint: 'Buscar ativo',
+          shortcut: CntKbd.command('K'),
+        ),
+      ),
+      (
+        'Com texto, e buscando',
+        CntFieldPair(
+          first: _Filled(
+            'lume',
+            (text) => CntSearchField(hint: 'Buscar ativo', controller: text),
+          ),
+          second: _Filled(
+            'lume',
+            (text) => CntSearchField(
+              hint: 'Buscar ativo',
+              controller: text,
+              loading: true,
+            ),
+          ),
+        ),
+      ),
+      (
+        'Desabilitado',
+        const CntSearchField(hint: 'Buscar ativo', enabled: false),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntCombobox',
+    StoryFamily.input,
+    'Escolhe um ativo digitando código ou nome.\n'
+        'A lista mostra busca, resultado, vazio e falha no mesmo lugar.',
+    (_) => [
+      (
+        'Fechado, e com erro',
+        const CntFieldPair(
+          first: _Combobox(),
+          second: _Combobox(error: 'Escolha um ativo da lista.'),
+        ),
+      ),
+      (
+        'Aberto',
+        const StoryStage(
+          size: Size(400, 320),
+          child: Padding(
+            padding: EdgeInsets.all(CntSpace.x4),
+            child: _Combobox(open: true),
+          ),
+        ),
+      ),
     ],
   ),
   CatalogStory(
@@ -105,12 +289,43 @@ final inputStories = <CatalogStory>[
         ),
       ),
       (
-        'Desabilitado',
-        const CntSelectField<String>(
-          label: 'Classe',
-          options: _classes,
-          value: 'etfs',
-          onChanged: null,
+        'Sem escolha, somente leitura e desabilitado',
+        Column(
+          spacing: CntSpace.x4,
+          children: [
+            for (final (value, onChanged, enabled)
+                in <(String?, ValueChanged<String>?, bool)>[
+                  (null, storyNoop, true),
+                  ('etfs', null, true),
+                  ('etfs', storyNoop, false),
+                ])
+              CntSelectField<String>(
+                label: 'Classe',
+                options: _classes,
+                placeholder: 'Escolha uma classe',
+                value: value,
+                enabled: enabled,
+                onChanged: onChanged,
+              ),
+          ],
+        ),
+      ),
+      (
+        'Lista aberta, com grupos',
+        StoryStage(
+          size: const Size(360, 280),
+          open: (context) => openCntMenu<String>(
+            context,
+            label: 'Classe',
+            choice: true,
+            entries: const [
+              CntMenuGroup('Renda variável'),
+              CntMenuItem(value: 'acoes', label: 'Ações BR', checked: false),
+              CntMenuItem(value: 'fiis', label: 'FIIs', checked: true),
+              CntMenuGroup('Fundos'),
+              CntMenuItem(value: 'etfs', label: 'ETFs', checked: false),
+            ],
+          ),
         ),
       ),
     ],
@@ -151,8 +366,8 @@ final inputStories = <CatalogStory>[
   CatalogStory(
     'CntDateField',
     StoryFamily.input,
-    'Data de um evento. Abre o calendário no mês do valor atual.\n'
-        'Datas fora do período aparecem apagadas no calendário.',
+    'Data de um evento, digitada, colada ou escolhida no calendário.\n'
+        'Fora do período, o campo diz quais datas valem.',
     (_) => [
       for (final (label, initial, error, enabled) in [
         ('Vazio', null, null, true),
@@ -175,6 +390,35 @@ final inputStories = <CatalogStory>[
           ),
         ),
     ],
+  ),
+  CatalogStory(
+    'CntDateRange',
+    StoryFamily.input,
+    'Período de uma lista ou de um relatório, com os atalhos mais usados.\n'
+        'Sem data de um lado, não há limite daquele lado.',
+    (_) {
+      Widget range(CntDateSpan initial) => StoryValue<CntDateSpan>(
+        initial,
+        (value, set) => CntDateRange(
+          value: value,
+          onChanged: set,
+          firstDate: DateTime(2020),
+          lastDate: DateTime(2025, 12, 31),
+          today: DateTime(2025, 6, 13),
+        ),
+      );
+      return [
+        (
+          'Atalho escolhido',
+          range((from: DateTime(2025, 6), to: DateTime(2025, 6, 30))),
+        ),
+        (
+          'Fim antes do início',
+          range((from: DateTime(2025, 6, 10), to: DateTime(2025, 6, 2))),
+        ),
+        ('Celular, sem limite', StoryPhone(range((from: null, to: null)))),
+      ];
+    },
   ),
   CatalogStory(
     'CntPreferenceSwitch',
@@ -339,6 +583,84 @@ final inputStories = <CatalogStory>[
     ],
   ),
 ];
+
+/// Campo que começa preenchido.
+class _Filled extends StatefulWidget {
+  const _Filled(this.text, this.builder);
+  final String text;
+  final Widget Function(TextEditingController text) builder;
+
+  @override
+  State<_Filled> createState() => _FilledState();
+}
+
+class _FilledState extends State<_Filled> {
+  late final _text = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_text);
+}
+
+class _Combobox extends StatefulWidget {
+  const _Combobox({this.open = false, this.error});
+  final bool open;
+  final String? error;
+
+  @override
+  State<_Combobox> createState() => _ComboboxState();
+}
+
+class _ComboboxState extends State<_Combobox> {
+  final _node = FocusNode();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.open) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _node.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CntCombobox<String>(
+    label: 'Ativo',
+    hint: 'Código ou nome',
+    focusNode: _node,
+    error: widget.error,
+    onSearch: (query) => setState(() => _query = query.toUpperCase()),
+    onSelected: storyNoop,
+    onEmptyAction: storyNoop,
+    suggestions: [
+      for (final (ticker, about, price) in [
+        ('ALFA3', 'B3 · Ação', 'R\$ 34,20'),
+        ('BETA4', 'B3 · Ação', 'R\$ 12,08'),
+        ('LUME11', 'B3 · FII', 'R\$ 98,75'),
+      ])
+        if (ticker.contains(_query))
+          CntSuggestion(
+            value: ticker,
+            title: ticker,
+            subtitle: about,
+            leading: CntAssetLogo(ticker: ticker, size: CntSize.logoMd),
+            trailing: Text(price, style: context.cntText.body),
+          ),
+    ],
+  );
+}
 
 class _FilterBar extends StatefulWidget {
   const _FilterBar({

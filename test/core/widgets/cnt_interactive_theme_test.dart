@@ -135,7 +135,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('01/01/2023'));
+      await tester.tap(find.byTooltip('Abrir calendário de Data do aporte'));
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsOneWidget);
       expect(
@@ -149,7 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(changed, isNull);
       expect(find.text('01/01/2023'), findsOneWidget);
-      await tester.tap(find.text('01/01/2023'));
+      await tester.tap(find.byTooltip('Abrir calendário de Data do aporte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('12'));
       await tester.tap(find.text('Selecionar'));

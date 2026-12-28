@@ -570,7 +570,7 @@ void main() {
         tester.widget<TextField>(field(name)).controller!.text;
     expect(value('Instituição'), isEmpty);
     expect(value('Taxa *'), isEmpty);
-    final dropdown = find.byType(DropdownButton<String?>).first;
+    final dropdown = find.byType(CntDropdown<String?>).first;
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('ABC — Fundo teste').last);

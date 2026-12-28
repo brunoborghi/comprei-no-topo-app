@@ -151,6 +151,9 @@ class _CntInteractiveTheme {
       headerForegroundColor: c.textPrimary,
       headerHeadlineStyle: t.kpiValueSm,
       headerHelpStyle: t.labelSemiBold,
+      toggleButtonTextStyle: t.sectionTitle,
+      subHeaderForegroundColor: c.textPrimary,
+      rangeSelectionBackgroundColor: c.primarySoft,
       weekdayStyle: t.labelSemiBold,
       dayStyle: t.tableValue.copyWith(
         fontSize: 14,

@@ -31,6 +31,8 @@ final class CntFormat {
     decimalDigits: 2,
   );
 
+  static final NumberFormat _quantity = NumberFormat('#,##0.########', 'pt_BR');
+
   static String brl(double value, {int decimals = 2}) {
     if (decimals == 0) return _brl0.format(value);
     return _brl2.format(value);
@@ -75,6 +77,9 @@ final class CntFormat {
       decimalDigits: decimals,
     ).format(value);
   }
+
+  /// Até oito casas, sem zeros à direita: `100` e `0,0425`.
+  static String quantity(double value) => _quantity.format(value);
 
   static String percent(
     double value, {

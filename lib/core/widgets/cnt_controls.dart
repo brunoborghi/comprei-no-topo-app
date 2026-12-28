@@ -2,13 +2,15 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'cnt_calendar.dart';
+import 'cnt_menu.dart';
 import 'cnt_primitives.dart';
 
 export 'cnt_feedback.dart';
 export 'cnt_menu.dart';
+export 'cnt_text_fields.dart' show CntDateField, CntDateRange, CntDateSpan;
 
-/// A null callback keeps the value visible but disables editing.
+/// Uma escolha entre opções conhecidas. Sem [onChanged], o valor continua
+/// visível, com cadeado, e não abre.
 class CntSelectField<T extends Object> extends StatelessWidget {
   const CntSelectField({
     super.key,
@@ -17,45 +19,56 @@ class CntSelectField<T extends Object> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.errorText,
+    this.helperText,
+    this.placeholder,
+    this.groups,
+    this.enabled = true,
+    this.optional = false,
   });
+
   final String label;
   final Map<T, String> options;
-  final T value;
+
+  /// Nulo mostra [placeholder].
+  final T? value;
   final ValueChanged<T>? onChanged;
-  final String? errorText;
+  final String? errorText, helperText;
+  final String? placeholder;
+
+  /// Nome do grupo e as chaves de [options] que ele reúne, na ordem.
+  final Map<String, List<T>>? groups;
+  final bool enabled, optional;
+
+  CntMenuItem<T> _item(T key) => CntMenuItem(value: key, label: options[key]!);
+
   @override
-  Widget build(BuildContext context) => CntFieldWell(
-    label: label,
-    readOnly: onChanged == null,
-    padding: EdgeInsets.zero,
-    errorText: errorText,
-    child: onChanged == null
-        ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Text(
-              options[value] ?? '',
-              style: context.cntText.body.copyWith(
-                color: context.cnt.textSecondary,
-              ),
-            ),
-          )
-        : CntDropdown<T>(
-            value: value,
-            items: [
-              for (final item in options.entries)
-                DropdownMenuItem(
-                  value: item.key,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(item.value),
-                  ),
-                ),
-            ],
-            onChanged: (v) {
-              if (v != null) onChanged!(v);
-            },
-          ),
-  );
+  Widget build(BuildContext context) {
+    final locked = onChanged == null;
+    return CntFieldWell(
+      label: label,
+      readOnly: locked,
+      enabled: enabled,
+      optional: optional,
+      padding: EdgeInsets.zero,
+      errorText: errorText,
+      helperText: helperText,
+      child: CntDropdown<T>(
+        label: label,
+        value: value,
+        hint: placeholder == null ? null : Text(placeholder!),
+        entries: groups == null
+            ? [for (final key in options.keys) _item(key)]
+            : [
+                for (final MapEntry(key: name, value: keys)
+                    in groups!.entries) ...[
+                  CntMenuGroup(name),
+                  for (final key in keys) _item(key),
+                ],
+              ],
+        onChanged: locked || !enabled ? null : (next) => onChanged!(next!),
+      ),
+    );
+  }
 }
 
 /// One toggle, one focus target and one announcement for the entire row.
@@ -101,80 +114,6 @@ class CntPreferenceSwitch extends StatelessWidget {
             ? c.primary.withValues(alpha: .05)
             : Colors.transparent,
         shape: const RoundedRectangleBorder(borderRadius: CntRadius.panels),
-      ),
-    );
-  }
-}
-
-class CntDateField extends StatelessWidget {
-  const CntDateField({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.firstDate,
-    required this.lastDate,
-    required this.onChanged,
-    this.errorText,
-  });
-  final String label;
-  final DateTime? value;
-  final DateTime firstDate, lastDate;
-  final ValueChanged<DateTime>? onChanged;
-  final String? errorText;
-  @override
-  Widget build(BuildContext context) {
-    final date = value;
-    final text = date == null
-        ? 'Escolher data'
-        : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-    return CntFieldWell(
-      label: label,
-      readOnly: onChanged == null,
-      padding: EdgeInsets.zero,
-      errorText: errorText,
-      child: TextButton(
-        style: ButtonStyle(
-          side: const WidgetStatePropertyAll(BorderSide.none),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          ),
-          textStyle: WidgetStatePropertyAll(
-            context.cntText.body.copyWith(fontFeatures: CntTheme.tabular),
-          ),
-          foregroundColor: WidgetStatePropertyAll(
-            date == null || onChanged == null
-                ? context.cnt.textSecondary
-                : context.cnt.textPrimary,
-          ),
-        ),
-        onPressed: onChanged == null
-            ? null
-            : () async {
-                final picked = await showCntCalendar(
-                  context: context,
-                  initialDate: date ?? DateTime.now(),
-                  firstDate: firstDate,
-                  lastDate: lastDate,
-                  helpText: label,
-                  useRootNavigator: false,
-                );
-                if (context.mounted && picked != null) onChanged!(picked);
-              },
-        child: Row(
-          children: [
-            Expanded(child: Text(text)),
-            if (onChanged != null) ...[
-              const SizedBox(width: 10),
-              Icon(
-                LucideIcons.calendar,
-                size: 17,
-                color: errorText == null
-                    ? context.cnt.primary
-                    : context.cnt.negative,
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

@@ -79,7 +79,7 @@ void main() {
             case LibraryCase.fields:
               await tap(find.text('Continuar'));
               expect(find.text('Selecione uma data.'), findsOneWidget);
-              await tap(find.text('Escolher data'));
+              await tap(find.byTooltip('Abrir calendário de Data da operação'));
               await tap(find.text('Selecionar'));
               expect(find.text('Selecione uma data.'), findsNothing);
               await tap(find.text('Ações').first);
