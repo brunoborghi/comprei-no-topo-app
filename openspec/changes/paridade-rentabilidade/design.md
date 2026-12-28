@@ -169,3 +169,16 @@ Stocks EUA: a referência publica em dólar. A comparação é feita contra a va
 - Tesouro: o contexto não tem a data-base do PU. A regra implementada aceita o PU quando o histórico não tem o mês de corte ou quando difere dele em até 2%. `Pricing.AsOf` e as mudanças em `TreasuryPriceService` não foram feitas.
 - Classe sem preço: a variação fica nula; a rentabilidade só fica nula quando o motor da classe não produziu número.
 - Sem teste de app para o resumo de classe nulo; o analisador confirma que os consumidores aceitam nulo.
+
+### Onda 1
+- A fusão usa uma regra nova, `MergeCollectedHistory`, e não a de `MergeOfficialDividendHistory`: cada fonte substitui só os próprios eventos, na janela que respondeu. A regra antiga mantinha todo evento de quantidade salvo e somava os novos.
+- A coleta pede sempre 10 anos à fonte de mercado; o leitor recebe o recorte da faixa que pediu.
+- O prazo das fontes continua comum. Caiu de 5s para 3s, abaixo dos 4s por ticker do lote, e a gravação do histórico não usa o prazo de quem chamou.
+- A repetição de chamada não mudou: com o token normalizado a falha antes do envio deixa de ocorrer.
+- O lote novo é `GetCorporateEventsCoverageAsync`, com eventos, faixa coberta e tickers em falha. `GetCorporateEventsBatchAsync` continua existindo.
+- Não provado: qual passo descartava a resposta da fonte de mercado quando a brapi falhava. O teste do cenário passa, mas não foi rodado contra o código anterior.
+- No primeiro reconcile depois do deploy todos os tickers são recoletados, porque nenhum documento tem `coveredFrom`.
+
+### Onda 2, item 2.4
+- Lançamento do livro sem par e anterior à faixa coberta entra em `SplitPlan.Pending` com o fator do livro. Sem faixa conhecida, nada muda.
+- Ticker em `SplitFeedFailed` não resolve a base e segue a regra anterior, mesmo quando há histórico salvo.

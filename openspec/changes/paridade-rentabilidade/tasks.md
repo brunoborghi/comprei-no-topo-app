@@ -15,13 +15,13 @@ Aceite comum da API: `dotnet format CompreiNoTopo.sln --verify-no-changes --no-r
 
 ## 1. API · eventos de mercado
 
-- [ ] 1.1 Testes de D1 em `MarketProxyEventsFilterTests`.
-- [ ] 1.2 `coveredFrom` no documento e leitura do cache por cobertura (D1.1).
-- [ ] 1.3 Fusão ao salvar e falha por fonte (D1.2, D1.3); `GetCorporateEventsBatchAsync` devolve os tickers em falha.
-- [ ] 1.4 Dedup de eventos de quantidade nos três pontos (D1.4).
-- [ ] 1.0 Titular: regravar o segredo `BRAPI_TOKEN` e publicar nova revisão (ver `diagnostico.md`).
-- [ ] 1.5 Brapi isolado e lista vazia fora da memória (D1.5, D1.6), com teste que reproduz fonte de mercado respondendo e brapi falhando.
-- [ ] 1.6 Aceite comum da API.
+- [x] 1.1 Testes de D1 em novo `CorporateEventHistoryTests`.
+- [x] 1.2 `coveredFrom` no documento e leitura do cache por cobertura (D1.1).
+- [x] 1.3 Fusão ao salvar e falha por fonte (D1.2, D1.3); `GetCorporateEventsBatchAsync` devolve os tickers em falha.
+- [x] 1.4 Dedup de eventos de quantidade nos três pontos (D1.4).
+- [x] 1.0 Titular: regravar o segredo `BRAPI_TOKEN` e publicar nova revisão (ver `diagnostico.md`).
+- [x] 1.5 Brapi isolado e lista vazia fora da memória (D1.5, D1.6), com teste que reproduz fonte de mercado respondendo e brapi falhando.
+- [x] 1.6 Aceite comum da API.
 
 ## 2. API · desdobramentos
 
@@ -30,7 +30,7 @@ Depende da Onda 1 só nos itens 2.4 e 2.5. Os itens 2.1 a 2.3 podem entrar antes
 - [x] 2.1 Testes de D2 em novo `CloseBasisTests.cs` e em `ObservedReturnsTests.cs`.
 - [x] 2.2 `CloseBasis.Resolve` e preenchimento de `RawCloseTickers` e `UnknownCloseBasisTickers` em `ReconcilePortfolioUseCase` (D2.1, D2.2).
 - [x] 2.3 Base bruta sem fator e sem bloqueio (D2.3).
-- [ ] 2.4 `SplitCoverageFrom` e `SplitFeedFailed`; lançamento anterior à cobertura e feed em falha (D2.4).
+- [x] 2.4 `SplitCoverageFrom` e `SplitFeedFailed`; lançamento anterior à cobertura e feed em falha (D2.4).
 - [x] 2.5 Evento após venda total (D2.5).
 - [x] 2.6 Aceite comum da API (itens 2.1 a 2.3 e 2.5; o 2.4 fica para depois da Onda 1). `FxSplitAndUnknownBasis` e os testes de replay mantêm as expectativas.
 
