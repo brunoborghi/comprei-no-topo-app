@@ -259,9 +259,9 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 
 **PR 10C. Lentes.**
 
-- [ ] 10.3 **Decisão do responsável:** lente padrão (pergunta 8).
-- [ ] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
-- [ ] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
+- [x] 10.3 **Decisão do responsável:** lente padrão (pergunta 8). **Negócio.**
+- [x] 10.15 `CntLens`, `app_lens_preference.dart` e `LensCubit`, no molde da densidade. Seletor no cabeçalho, em Conta e na barra de comandos.
+- [x] 10.16 `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution` e `CntDistribution`, cada um com história, imagem de referência e os estados de [graficos.md](graficos.md) 2.6.
 - [ ] 10.17 `CntValuationStrip`, `CntDividendLadder`, `CntPayoutBar`, `CntSmallMultiples` (cursor compartilhado por um só `ValueNotifier`) e `CntMagicNumber` com `magic_number.dart` e teste.
 - [ ] 10.18 Raio-X nas duas lentes ([lentes.md](lentes.md) 2), incluindo a variação de fundos imobiliários e a ausência de lente em renda fixa, Tesouro e cripto. Antes de cada bloco, conferir no modelo Dart que o campo existe; se não existir, o bloco não entra e vai para "Desvios".
 - [ ] 10.19 Visão geral nas duas lentes ([lentes.md](lentes.md) 3), com chave estável por bloco.
@@ -1123,3 +1123,21 @@ Imagens em `evidencias/onda10/10a`.
 | "Tom descontraído" | `playful` saiu dos componentes, que leem `CntVoice.of(context)`. Vale para o cursor, a etiqueta do alfinete (também nas velas), a leitura das compras e o aviso de novo topo |
 | Aviso de novo topo | O texto inteiro vai no título. `message` de `CntMoment` passou a ser opcional |
 | Superelipse | Nada a trocar: a etiqueta nas velas usa `CntElevation.raised.decoration`, que já desenha a superelipse |
+
+### Onda 10, PR 10C, parte 1
+
+- **Seletor sem efeito por enquanto:** aparece no cabeçalho do Raio-X e da Visão geral, em Conta e na barra de comandos. O conteúdo só muda com 10.18 e 10.19.
+- **Onde não há lente:** o seletor não aparece no Raio-X de renda fixa, Tesouro e cripto.
+- **Largura:** ao lado do conteúdo a partir de 480 px no Raio-X e de 600 px na Visão geral, na escala do texto. Abaixo, desce uma linha.
+- **`contributionReadout` mudou de base.** Com ganhos e perdas juntos, a parte é sobre a soma dos ganhos, como nas linhas do gráfico: "ITSA4 respondeu por 31% dos ganhos.". Antes a frase usava o saldo, e os dois números não batiam.
+- **Frases novas:** `periodReturnsReadout` e `distributionReadout`. `graficos.md` não traz frase para esses dois.
+- **`CntReturnsTable` não usa `CntHeatGrid`:** aquele é de dinheiro, com escala de uma cor só. A cor do texto vem de `inkOn`, que garante 4,5:1, e não de um limite fixo.
+- **Meses no celular:** sem número e com 44 px de altura. A perda leva hachura, para não depender só da cor. A largura do mês fica abaixo de 44 px: doze não cabem.
+- **Ano com buraco no meio** fica sem total. Compor por cima do mês que falta daria outro número.
+- **Home e End** vão às pontas da linha na tabela mensal. `ChartCellBoard` ganhou `rowOf`, opcional.
+- **`CntPeriodReturns` não tem botão de dados nem parada de teclado:** já é uma tabela e não tem controle. Cada linha é uma frase para o leitor de tela.
+- **`CntRiskReturnScatter`:** nome que cobriria outro não é escrito. A 200% no celular, quatro dos sete nomes da história somem, e o ponto se lê por toque, teclado ou tabela.
+- **"Outros"** soma as menores em módulo, para uma perda grande não sumir. Abre a tabela, por `CntChartData.table`, opcional.
+- **"Ibovespa", não "IBOV":** `graficos.md` usa a sigla, que a verificação dos textos recusa. `benchmarkColor` passou a reconhecer o nome exibido.
+- **`CntDistribution`:** o limite entre duas faixas fica com a mais distante do zero.
+- **Densidade compacta:** não muda estes gráficos. Só as linhas de `CntPeriodReturns` seguem a tabela.
