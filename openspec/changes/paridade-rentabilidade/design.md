@@ -154,3 +154,18 @@ Stocks EUA: a referência publica em dólar. A comparação é feita contra a va
 - **Fator sobre preço bruto** triplicaria o saldo de uma ação desdobrada. D2.1 decide a base por ticker a partir dos próprios fechamentos e bloqueia quando os eventos discordam.
 - **Aceitar lançamento do livro sem par** (D2.4) confia no titular para eventos antigos. É restrito a datas anteriores à cobertura do feed.
 - **Contrato:** D4.3 e D6 mudam o contrato. O app antigo ignora campos novos; o campo anulável exige que o app publicado já trate nulo (hoje trata: `group.profitabilityPct` é `double?`).
+
+## Desvios na execução
+
+### Onda 2
+- A base é decidida dentro de `ObservedReturns.Build`, por `CloseBasis.Resolve`, e não em `ReconcilePortfolioUseCase`. O domínio já tem os fechamentos, os eventos e o livro; não foi preciso criar `UnknownCloseBasisTickers` no contexto.
+- O teste de base usa distância em logaritmo: o evento é testável quando o fator é menor que 0,6 ou maior que 1,67; a base é a leitura mais próxima, a até 35% do tamanho do fator. Movimento que não casa com nenhuma leitura não conta.
+- Em base negociada, um evento de mercado do período da posição sem lançamento no livro bloqueia os meses a partir do evento (`SplitPlan.Missing`). Sem isso a quantidade ficaria errada em silêncio.
+- Eventos de mercado repetidos (mesma data e fator) contam uma vez em `SplitReconciliation.Resolve`.
+- Não tratado: bonificação creditada no mês seguinte ao da data-ex, em base negociada, subavalia o saldo do mês da data-ex em poucos pontos e o mês seguinte compensa.
+
+### Onda 4
+- O marcador de custo estimado é `pricing.costEstimate = "ptax"`, campo novo em `PricingBasis`. O app já tinha `costSource`, preenchido por ele mesmo; passa a aceitar os dois.
+- Tesouro: o contexto não tem a data-base do PU. A regra implementada aceita o PU quando o histórico não tem o mês de corte ou quando difere dele em até 2%. `Pricing.AsOf` e as mudanças em `TreasuryPriceService` não foram feitas.
+- Classe sem preço: a variação fica nula; a rentabilidade só fica nula quando o motor da classe não produziu número.
+- Sem teste de app para o resumo de classe nulo; o analisador confirma que os consumidores aceitam nulo.

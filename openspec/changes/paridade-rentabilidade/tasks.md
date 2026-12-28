@@ -27,12 +27,12 @@ Aceite comum da API: `dotnet format CompreiNoTopo.sln --verify-no-changes --no-r
 
 Depende da Onda 1 só nos itens 2.4 e 2.5. Os itens 2.1 a 2.3 podem entrar antes.
 
-- [ ] 2.1 Testes de D2 em novo `CloseBasisTests.cs` e em `ObservedReturnsTests.cs`.
-- [ ] 2.2 `CloseBasis.Resolve` e preenchimento de `RawCloseTickers` e `UnknownCloseBasisTickers` em `ReconcilePortfolioUseCase` (D2.1, D2.2).
-- [ ] 2.3 Base bruta sem fator e sem bloqueio (D2.3).
+- [x] 2.1 Testes de D2 em novo `CloseBasisTests.cs` e em `ObservedReturnsTests.cs`.
+- [x] 2.2 `CloseBasis.Resolve` e preenchimento de `RawCloseTickers` e `UnknownCloseBasisTickers` em `ReconcilePortfolioUseCase` (D2.1, D2.2).
+- [x] 2.3 Base bruta sem fator e sem bloqueio (D2.3).
 - [ ] 2.4 `SplitCoverageFrom` e `SplitFeedFailed`; lançamento anterior à cobertura e feed em falha (D2.4).
-- [ ] 2.5 Evento após venda total (D2.5).
-- [ ] 2.6 Aceite comum da API. `FxSplitAndUnknownBasis` e os testes de replay mantêm as expectativas.
+- [x] 2.5 Evento após venda total (D2.5).
+- [x] 2.6 Aceite comum da API (itens 2.1 a 2.3 e 2.5; o 2.4 fica para depois da Onda 1). `FxSplitAndUnknownBasis` e os testes de replay mantêm as expectativas.
 
 ## 3. API · proventos na visão gerencial
 
@@ -48,11 +48,11 @@ Depende da Onda 1.
 
 Independente das Ondas 1 a 3.
 
-- [ ] 4.1 Testes em `PortfolioConsolidationEngineTests.cs` e `PricingTests.cs`: compra em dólar com PTAX da data gera custo em reais e estimativa `ptax_cost`; sem PTAX mantém `missing_cost_fx`.
-- [ ] 4.2 Custo por PTAX (D4.1).
-- [ ] 4.3 Testes e correção do PU do Tesouro (D4.2).
-- [ ] 4.4 Classe sem preço devolve nulo (D4.3), com contrato capturado nos dois repositórios.
-- [ ] 4.5 Aceite comum da API e do app (contrato).
+- [x] 4.1 Testes em `PortfolioConsolidationEngineTests.cs` e `PricingTests.cs`: compra em dólar com PTAX da data gera custo em reais e estimativa `ptax_cost`; sem PTAX mantém `missing_cost_fx`.
+- [x] 4.2 Custo por PTAX (D4.1).
+- [x] 4.3 Testes e correção do PU do Tesouro (D4.2).
+- [x] 4.4 Classe sem preço devolve nulo (D4.3), com contrato capturado nos dois repositórios.
+- [x] 4.5 Aceite comum da API e do app (contrato).
 
 ## 5. API · ativos de curva
 
