@@ -131,7 +131,7 @@ void main() {
       );
 
       expect(find.text('WEGE3 · •••%'), findsOneWidget);
-      expect(find.text('Rentabilidade •••'), findsWidgets);
+      expect(find.text('Rentabilidade •••••'), findsWidgets);
       expect(find.textContaining('DY 2,4%'), findsOneWidget);
       expect(find.text('WEGE3 · 31,3%'), findsNothing);
     },

@@ -79,11 +79,11 @@ void main() {
         expect(find.textContaining('Sem base percentual'), findsOneWidget);
         await render([...gaps, asset('C', 70, 100), asset('D', 110, 100)]);
         expect(find.textContaining('Parcial · 2 de 4 ativos'), findsOneWidget);
-        expect(find.textContaining('-10,00%'), findsOneWidget);
+        expect(find.textContaining('−10,00%'), findsOneWidget);
         expect(find.textContaining('20,00'), findsOneWidget);
         await privacy.setMasked(true);
         await tester.pump();
-        expect(find.textContaining('-10,00%'), findsNothing);
+        expect(find.textContaining('−10,00%'), findsNothing);
         expect(find.textContaining('20,00'), findsNothing);
       },
     );

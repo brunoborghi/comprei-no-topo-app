@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -580,7 +581,9 @@ class CntSectionCard extends StatelessWidget {
   }
 }
 
-/// Inline value masking matching `CntMaskedValue` in `DesignSystem.tsx`.
+/// Texto da carteira que some com os valores ocultos. A máscara tem sempre
+/// cinco pontos e a mesma largura num estilo. Para um valor em dinheiro que é o
+/// dado principal, use `CntAmount`.
 class CntMaskedValue extends StatelessWidget {
   const CntMaskedValue(
     this.value, {
@@ -592,6 +595,8 @@ class CntMaskedValue extends StatelessWidget {
   });
 
   final String value;
+
+  /// Texto da máscara. Cada grupo de pontos vira cinco.
   final String placeholder;
   final TextStyle? style;
   final int? maxLines;
@@ -603,21 +608,26 @@ class CntMaskedValue extends StatelessWidget {
     final baseStyle = (style ?? const TextStyle()).copyWith(
       fontFeatures: CntTheme.tabular,
     );
+    // Without a line limit an ellipsis would still cut at the first line.
+    final cut = maxLines == null && overflow == TextOverflow.ellipsis
+        ? null
+        : overflow;
 
-    return Text(
-      isMasked ? placeholder : value,
-      semanticsLabel: isMasked ? 'Valor protegido' : null,
-      maxLines: maxLines,
-      // Without a line limit an ellipsis would still cut at the first line.
-      overflow: maxLines == null && overflow == TextOverflow.ellipsis
-          ? null
-          : overflow,
-      style: isMasked
-          ? baseStyle.copyWith(
-              letterSpacing: 1.2,
-              color: context.cnt.textSecondary,
+    return MaskReveal(
+      masked: isMasked,
+      child: isMasked
+          ? Text.rich(
+              maskedSpan(
+                placeholder,
+                DefaultTextStyle.of(context).style
+                    .merge(baseStyle)
+                    .copyWith(color: context.cnt.textSecondary),
+              ),
+              semanticsLabel: maskedValueLabel,
+              maxLines: maxLines,
+              overflow: cut,
             )
-          : baseStyle,
+          : Text(value, maxLines: maxLines, overflow: cut, style: baseStyle),
     );
   }
 }

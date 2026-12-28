@@ -230,7 +230,7 @@ void main() {
         expect(find.textContaining(text), findsNothing);
         expect(find.bySemanticsLabel(RegExp(text)), findsNothing);
       }
-      expect(find.bySemanticsLabel(RegExp('Valor protegido')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('valor oculto')), findsWidgets);
       semantics.dispose();
     });
   });

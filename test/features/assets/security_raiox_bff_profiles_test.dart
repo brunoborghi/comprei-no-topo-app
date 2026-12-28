@@ -351,7 +351,7 @@ void main() {
           find.byKey(const Key('raiox_header_daily_change')),
           findsOneWidget,
         );
-        expect(find.textContaining('-2,60%'), findsOneWidget);
+        expect(find.textContaining('−2,60%'), findsOneWidget);
         // Native USD formatting in PM/Atual (never R$ 8,31 or R$ 11,76)
         expect(find.textContaining('US\$'), findsWidgets);
         expect(find.textContaining('R\$ 8,31'), findsNothing);

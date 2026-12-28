@@ -141,7 +141,7 @@ void main() {
           find.textContaining('Pagamentos de referência até 07/03/2026'),
           findsOneWidget,
         );
-        expect(find.text('-10,00%'), findsOneWidget);
+        expect(find.text('−10,00%'), findsOneWidget);
         expect(find.textContaining('resgates dos RDBs'), findsOneWidget);
         expect(
           find.textContaining(

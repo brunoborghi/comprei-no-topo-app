@@ -209,6 +209,9 @@ class CntMotion {
   static const debounce = Duration(milliseconds: 300);
   static const tooltipWait = Duration(milliseconds: 380);
 
+  /// Atraso entre um algarismo e o seguinte, da direita para a esquerda.
+  static const digitStep = Duration(milliseconds: 20);
+
   /// Uma volta de `CntSpinner`.
   static const spinner = Duration(milliseconds: 800);
 

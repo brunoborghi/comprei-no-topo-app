@@ -1225,7 +1225,7 @@ void main() {
       expect(firstTicker(), 'WEGE3');
       expect(find.textContaining('Extrato '), findsNothing);
       expect(find.text(AppFormatters.brl(20)), findsNothing);
-      expect(find.text('R\$ •••'), findsWidgets);
+      expect(find.text('R\$ •••••'), findsWidgets);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
       expect(firstTicker(), 'HGLG11');

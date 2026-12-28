@@ -68,8 +68,8 @@ void main() {
         await privacyCubit.setMasked(true);
         await tester.pump();
 
-        expect(find.text('R\$ •••'), findsOneWidget);
-        expect(find.bySemanticsLabel('Valor protegido'), findsOneWidget);
+        expect(find.text('R\$ •••••'), findsOneWidget);
+        expect(find.bySemanticsLabel('valor oculto'), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp('128.450')), findsNothing);
         expect(find.bySemanticsLabel('131.420 pts'), findsOneWidget);
         expect(find.text('R\$ 128.450,90'), findsNothing);

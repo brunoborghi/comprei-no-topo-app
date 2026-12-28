@@ -1,52 +1,21 @@
-import 'package:intl/intl.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 
 /// Deterministic financial formatters and Firestore sanitization helpers.
 final class AppFormatters {
   const AppFormatters._();
 
-  static final NumberFormat _brlFormat = NumberFormat.currency(
-    locale: 'pt_BR',
-    symbol: 'R\$',
-    decimalDigits: 2,
-  );
-
-  static final NumberFormat _usdFormat = NumberFormat.currency(
-    locale: 'pt_BR',
-    symbol: 'US\$',
-    decimalDigits: 2,
-  );
-
-  static final NumberFormat _percentFormat = NumberFormat.decimalPatternDigits(
-    locale: 'pt_BR',
-    decimalDigits: 2,
-  );
-
   static final RegExp _docIdUnsafeRegex = RegExp(r'[^a-zA-Z0-9_-]');
 
-  static String brl(double value) => _brlFormat.format(value);
+  static String brl(double value) => CntFormat.brl(value);
 
-  static String usd(double value) => _usdFormat.format(value);
+  static String usd(double value) => CntFormat.usd(value);
 
   static String percent(
     double value, {
     bool showPlusSign = true,
     int decimals = 2,
-  }) {
-    final formatter = decimals == 2
-        ? _percentFormat
-        : NumberFormat.decimalPatternDigits(
-            locale: 'pt_BR',
-            decimalDigits: decimals,
-          );
-    final formatted = formatter.format(value.abs());
-    if (value > 0) {
-      return '${showPlusSign ? '+' : ''}$formatted%';
-    }
-    if (value < 0) {
-      return '-$formatted%';
-    }
-    return '$formatted%';
-  }
+  }) =>
+      CntFormat.percent(value, decimals: decimals, showPlusSign: showPlusSign);
 
   /// Sanitizes a Firestore document ID according to `openspec/contracts/firestore-contract.json`:
   /// replaces `[^a-zA-Z0-9_-]` with `_` and clamps max length to 64.

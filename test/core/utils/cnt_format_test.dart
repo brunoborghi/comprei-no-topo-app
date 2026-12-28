@@ -11,7 +11,7 @@ void main() {
     });
 
     test('formata decimais, percentuais, múltiplos e pontos sem ponto decimal', () {
-      expect(CntFormat.decimal(-0.02), '-0,02');
+      expect(CntFormat.decimal(-0.02), '−0,02');
       expect(CntFormat.percent(15.2, decimals: 1), '15,2%');
       expect(CntFormat.percent(10.94, showPlusSign: true), '+10,94%');
       expect(CntFormat.multiple(1.03), '1,03x');

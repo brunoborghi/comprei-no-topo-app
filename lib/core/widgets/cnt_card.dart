@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Use a single featured metric per group. Inset metrics live inside a section.
@@ -270,37 +271,16 @@ class CntCardIcon extends StatelessWidget {
   }
 }
 
-/// The sign remains part of the text, including in high contrast.
+/// Cor da variação num texto já formatado, que traz o próprio sinal. Em código
+/// novo, use [CntDelta].
 class CntMetricChange extends StatelessWidget {
   const CntMetricChange({super.key, required this.change, required this.child});
   final double? change;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final color = switch (change ?? 0.0) {
-      > 0 => c.positive,
-      < 0 => c.negative,
-      _ => c.textSecondary,
-    };
-    // Keep small text legible when the change sits on a second tinted surface.
-    final ink = Color.alphaBlend(c.textPrimary.withValues(alpha: .12), color);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: c.highContrast ? 0 : .085),
-        borderRadius: CntRadius.smallCorners,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: DefaultTextStyle(
-          style: CntMetric.captionStyle(context)
-              .copyWith(color: ink, fontWeight: FontWeight.w600),
-          child: child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      CntDelta.wrap(change: change, child: child);
 }
 
 class CntKpiCard extends StatelessWidget {

@@ -3,8 +3,11 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
@@ -45,6 +48,123 @@ Widget _record((String, String, String, double) position) => Builder(
 );
 
 final dataStories = <CatalogStory>[
+  CatalogStory(
+    'CntAmount',
+    StoryFamily.data,
+    'Valor em dinheiro como dado principal. Símbolo e centavos em segundo plano.\n'
+        'Preço de mercado é público: use masked: false.',
+    (_) => [
+      (
+        'Do maior ao menor',
+        storyColumn([
+          for (final size in CntAmountSize.values)
+            CntAmount(184213.56, size: size),
+        ]),
+      ),
+      (
+        'Curto, sem centavos, em dólar e com oito casas',
+        storyRow(const [
+          CntAmount(184213.56, compact: true),
+          CntAmount(1240000, compact: true),
+          CntAmount(2100000000, compact: true),
+          CntAmount(184213.56, showCents: false),
+          CntAmount(-1240, currency: CntCurrency.usd),
+          CntAmount(.0425, decimals: 8, size: CntAmountSize.body),
+        ]),
+      ),
+      (
+        'Com sinal e com cor',
+        storyRow(const [
+          CntAmount(1240, signed: true, tone: true),
+          CntAmount(-1240, signed: true, tone: true),
+          CntAmount(0, signed: true, tone: true),
+        ]),
+      ),
+      (
+        'Oculto, sem dado e carregando',
+        storyRow(const [
+          CntAmount(184213.56, masked: true),
+          CntAmount(null),
+          CntAmount(null, loading: true),
+        ]),
+      ),
+      (
+        'Sem largura: passa para a forma curta',
+        storyNatural(
+          const SizedBox(width: _column, child: CntAmount(12184213.56)),
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntDelta',
+    StoryFamily.data,
+    'Variação com seta e sinal, para a cor nunca ser a única diferença.\n'
+        'Peso de uma classe usa neutral: subir não é bom nem ruim.',
+    (_) => [
+      for (final (label, variant) in const [
+        ('Texto', CntDeltaVariant.text),
+        ('Sobre fundo suave', CntDeltaVariant.pill),
+        ('Em tabela densa, sem seta', CntDeltaVariant.inline),
+      ])
+        (
+          label,
+          storyRow([
+            CntDelta(2.14, variant: variant),
+            CntDelta(-.82, variant: variant),
+            CntDelta(0, variant: variant),
+            CntDelta(2.14, variant: variant, neutral: true),
+            CntDelta(null, variant: variant),
+          ]),
+        ),
+      (
+        'Pontos percentuais, dinheiro, os dois e com período',
+        storyRow(const [
+          CntDelta.points(5.8),
+          CntDelta.money(-310.5),
+          CntDelta.money(1240, percent: 2.14),
+          CntDelta(.68, period: 'hoje'),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntRollingNumber',
+    StoryFamily.data,
+    'Só os algarismos que mudam rolam, e só com a tela já montada.\n'
+        'Patrimônio e cotação. Em tabela, nunca.',
+    (_) => [
+      (
+        'Toque para mudar o valor',
+        storyNatural(
+          StoryValue<double>(
+            100,
+            (value, set) => Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: CntSpace.x4,
+              children: [
+                CntRollingNumber(
+                  value,
+                  format: (value) => CntFormat.decimal(value),
+                  flash: true,
+                ),
+                CntButton.secondary(
+                  label: 'Subir',
+                  size: CntControlSize.sm,
+                  onPressed: () => set(value + 7.35),
+                ),
+                CntButton.secondary(
+                  label: 'Cair',
+                  size: CntControlSize.sm,
+                  onPressed: () => set(value - 3.18),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
   CatalogStory(
     'CntMetric',
     StoryFamily.data,

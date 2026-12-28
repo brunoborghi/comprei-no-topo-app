@@ -355,7 +355,7 @@ void main() {
         expect(find.text('Comparar com'), findsNothing);
         expect(find.text('Saúde e risco da carteira'), findsOneWidget);
         expect(find.text('Metas por classe'), findsOneWidget);
-        expect(find.text('-2,25%'), findsWidgets);
+        expect(find.text('−2,25%'), findsWidgets);
         expect(
           find.textContaining('Cálculo diário · Estimado'),
           findsOneWidget,
@@ -376,7 +376,7 @@ void main() {
             .read<PrivacyCubit>();
         await privacy.setMasked(true);
         await tester.pumpAndSettle();
-        expect(find.textContaining('-2,25%'), findsNothing);
+        expect(find.textContaining('−2,25%'), findsNothing);
         expect(find.text('Patrimônio oculto'), findsOneWidget);
         await privacy.setMasked(false);
         await tester.pumpAndSettle();

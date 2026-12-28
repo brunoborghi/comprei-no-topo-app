@@ -49,9 +49,9 @@ part 'risk_cerrado_page_notes.dart';
 enum _Tab { risk, targets, notes, stress }
 
 enum _StressScenario {
-  mild('Queda -10%', -0.10),
-  moderate('Queda -20%', -0.20),
-  severe('Crise -30%', -0.30),
+  mild('Queda −10%', -0.10),
+  moderate('Queda −20%', -0.20),
+  severe('Crise −30%', -0.30),
   selicShock('Selic +2 p.p.', 0);
 
   const _StressScenario(this.label, this.equityShock);

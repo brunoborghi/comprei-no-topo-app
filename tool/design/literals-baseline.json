@@ -114,7 +114,7 @@
     "lib/core/widgets/cnt_analytical_charts.dart": 3,
     "lib/core/widgets/cnt_area_skeleton.dart": 1,
     "lib/core/widgets/cnt_asset_logo.dart": 3,
-    "lib/core/widgets/cnt_card.dart": 5,
+    "lib/core/widgets/cnt_card.dart": 3,
     "lib/core/widgets/cnt_chart_plot.dart": 13,
     "lib/core/widgets/cnt_empty_portfolio_state.dart": 2,
     "lib/core/widgets/cnt_feedback.dart": 3,
@@ -424,12 +424,5 @@
     "lib/widgetbook/direcao_cume.dart": 6
   },
   "arrow": {},
-  "hyphenMinus": {
-    "lib/core/utils/cnt_format.dart": 3,
-    "lib/core/utils/formatters.dart": 1,
-    "lib/core/widgets/cnt_chart_plot.dart": 1,
-    "lib/features/portfolio/presentation/widgets/overview_sections_risk.dart": 1,
-    "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page.dart": 3,
-    "lib/widgetbook/analysis_preview.dart": 1
-  }
+  "hyphenMinus": {}
 }

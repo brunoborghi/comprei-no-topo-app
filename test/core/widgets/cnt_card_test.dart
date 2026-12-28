@@ -160,11 +160,11 @@ void main() {
         );
         expect(featured.color, c.card);
         expect((featured.border! as Border).top.color, c.primary);
-        expect(find.textContaining('-2,60%'), findsOneWidget);
+        expect(find.textContaining('−2,60%'), findsOneWidget);
         expect(find.byIcon(LucideIcons.trendingUp), findsOneWidget);
         await privacy.setMasked(true);
         await tester.pump();
-        expect(find.textContaining('-2,60%'), findsNothing);
+        expect(find.textContaining('−2,60%'), findsNothing);
         expect(find.textContaining('428.750'), findsNothing);
         expect(find.byIcon(LucideIcons.trendingUp), findsNothing);
         expect(

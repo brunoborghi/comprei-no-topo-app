@@ -225,7 +225,7 @@ void main() {
           expect(find.text('R\$ 428.750,42'), findsNothing);
           expect(
             tester.getSemantics(find.byType(CntMaskedValue)).label,
-            contains('Valor protegido'),
+            contains('valor oculto'),
           );
           expect(find.text('N/D'), findsOneWidget);
           expect(find.text('0,00%'), findsOneWidget);

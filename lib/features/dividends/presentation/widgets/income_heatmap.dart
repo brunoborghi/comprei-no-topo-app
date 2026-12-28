@@ -86,7 +86,7 @@ class IncomeHeatmap extends StatelessWidget {
     final label = _label(month, value);
     final period = '${row.ticker} · ${months[index]}/${summary.referenceYear}';
     final detail = masked
-        ? 'Valor protegido'
+        ? 'valor oculto'
         : month == null
         ? (complete ? 'Sem registros' : 'Cobertura não confirmada')
         : [

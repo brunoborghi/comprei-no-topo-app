@@ -121,7 +121,7 @@ void main() {
       expect(find.text('Reação à bolsa'), findsNothing);
       await privacy.setMasked(true);
       await tester.pump();
-      expect(find.text(r'R$ •••'), findsWidgets);
+      expect(find.text(r'R$ •••••'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );

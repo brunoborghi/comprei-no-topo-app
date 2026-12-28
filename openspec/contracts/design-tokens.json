@@ -743,7 +743,8 @@
       "skeleton": 1600,
       "debounce": 300,
       "tooltipWait": 380,
-      "spinner": 800
+      "spinner": 800,
+      "digitStep": 20
     },
     "curve": {
       "standard": [0.2, 0, 0.38, 0.9],

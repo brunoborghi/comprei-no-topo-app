@@ -1,5 +1,23 @@
 import 'package:intl/intl.dart';
 
+/// Moeda de um valor, com o símbolo e o nome lido pelo leitor de tela.
+enum CntCurrency {
+  brl('R\$', 'real', 'reais'),
+  usd('US\$', 'dólar', 'dólares');
+
+  const CntCurrency(this.symbol, this.one, this.many);
+  final String symbol, one, many;
+}
+
+/// Um valor em partes, para cada uma ter o próprio tamanho e cor. [cents] traz
+/// a vírgula e [unit], a magnitude por extenso ("mil").
+typedef CntMoneyParts = ({
+  String sign,
+  String whole,
+  String cents,
+  String unit,
+});
+
 /// Unified Brazilian Portuguese (`pt_BR`) formatter for currency, percentages,
 /// decimals, multiples, index points, dates (`dd/MM/yyyy`), and pluralization.
 ///
@@ -19,6 +37,12 @@ final class CntFormat {
     decimalDigits: 0,
   );
 
+  static final NumberFormat _usd2 = NumberFormat.currency(
+    locale: 'pt_BR',
+    symbol: 'US\$',
+    decimalDigits: 2,
+  );
+
   static final NumberFormat _intPtBr = NumberFormat.decimalPattern('pt_BR');
 
   static final NumberFormat _dec1 = NumberFormat.decimalPatternDigits(
@@ -33,14 +57,93 @@ final class CntFormat {
 
   static final NumberFormat _quantity = NumberFormat('#,##0.########', 'pt_BR');
 
-  static String brl(double value, {int decimals = 2}) {
-    if (decimals == 0) return _brl0.format(value);
-    return _brl2.format(value);
+  /// Sinal de menos tipográfico.
+  static const minus = '\u2212';
+
+  /// Espaço fino, entre o símbolo da moeda e o número.
+  static const thinSpace = '\u2009';
+  static const missing = '—';
+
+  static final _nonZero = RegExp('[1-9]');
+
+  /// Troca o hífen de `NumberFormat` pelo sinal de menos. O que arredonda para
+  /// zero fica sem sinal.
+  static String _signed(String text) => text.startsWith('-')
+      ? '${text.contains(_nonZero) ? minus : ''}${text.substring(1)}'
+      : text;
+
+  static String brl(double value, {int decimals = 2}) =>
+      _signed((decimals == 0 ? _brl0 : _brl2).format(value));
+
+  static String usd(double value) => _signed(_usd2.format(value));
+
+  /// Valor em partes. Com [compact], a partir de mil: uma casa em "mil" e "bi"
+  /// e duas em "mi".
+  static CntMoneyParts moneyParts(
+    double value, {
+    int decimals = 2,
+    bool compact = false,
+    bool signed = false,
+  }) {
+    var abs = value.abs();
+    var unit = '';
+    // Os limites já contam o arredondamento: 999.960 é "1,00 mi".
+    if (compact && abs >= 1000) {
+      final (scale, digits, name) = abs >= 999995000
+          ? (1e9, 1, 'bi')
+          : abs >= 999950
+          ? (1e6, 2, 'mi')
+          : (1e3, 1, 'mil');
+      abs /= scale;
+      decimals = digits;
+      unit = name;
+    }
+    final text = decimal(abs, decimals: decimals);
+    final comma = text.indexOf(',');
+    return (
+      sign: !text.contains(_nonZero)
+          ? ''
+          : value < 0
+          ? minus
+          : signed
+          ? '+'
+          : '',
+      whole: comma < 0 ? text : text.substring(0, comma),
+      cents: comma < 0 ? '' : text.substring(comma),
+      unit: unit,
+    );
+  }
+
+  /// O valor por extenso, para o leitor de tela: "184 mil 213 reais e 56
+  /// centavos".
+  static String moneySpoken(
+    double value, {
+    CntCurrency currency = CntCurrency.brl,
+  }) {
+    final total = (value.abs() * 100).round();
+    final units = total ~/ 100, cents = total % 100;
+    final groups = [
+      for (final (scale, one, many) in const [
+        (1000000000, 'bilhão', 'bilhões'),
+        (1000000, 'milhão', 'milhões'),
+        (1000, 'mil', 'mil'),
+      ])
+        if (units ~/ scale % 1000 case final n when n > 0)
+          n == 1 && scale == 1000 ? one : '$n ${n == 1 ? one : many}',
+      if (units % 1000 > 0) '${units % 1000}',
+    ];
+    final whole = groups.isEmpty
+        ? (cents == 0 ? '0 ${currency.many}' : null)
+        : '${groups.join(' ')} '
+              '${units >= 1000000 && units % 1000000 == 0 ? 'de ' : ''}'
+              '${units == 1 ? currency.one : currency.many}';
+    return '${value < 0 && total > 0 ? 'menos ' : ''}'
+        '${[?whole, if (cents > 0) '$cents ${cents == 1 ? 'centavo' : 'centavos'}'].join(' e ')}';
   }
 
   static String brlCompact(double value) {
     final abs = value.abs();
-    final sign = value < 0 ? '-' : '';
+    final sign = value < 0 ? minus : '';
     if (abs >= 1000000) {
       return '${sign}R\$ ${_dec1.format(abs / 1000000)}M';
     }
@@ -65,17 +168,19 @@ final class CntFormat {
     if (abs < 1000) return brl(value);
     final rounded = double.parse((abs / scale).toStringAsFixed(1));
     final number = _dec1.format(rounded).replaceFirst(RegExp(r',0$'), '');
-    return '${value < 0 ? '-' : ''}R\$ $number ${rounded < 2 ? one : many}';
+    return '${value < 0 ? minus : ''}R\$ $number ${rounded < 2 ? one : many}';
   }
 
   static String decimal(double value, {int decimals = 2}) {
-    if (decimals == 0) return _intPtBr.format(value.round());
-    if (decimals == 1) return _dec1.format(value);
-    if (decimals == 2) return _dec2.format(value);
-    return NumberFormat.decimalPatternDigits(
-      locale: 'pt_BR',
-      decimalDigits: decimals,
-    ).format(value);
+    return _signed(switch (decimals) {
+      0 => _intPtBr.format(value.round()),
+      1 => _dec1.format(value),
+      2 => _dec2.format(value),
+      _ => NumberFormat.decimalPatternDigits(
+        locale: 'pt_BR',
+        decimalDigits: decimals,
+      ).format(value),
+    });
   }
 
   /// Tamanho de arquivo: "840 KB", "1,3 MB".
@@ -84,7 +189,7 @@ final class CntFormat {
       : '${_dec1.format(bytes / 1000 / 1000)} MB';
 
   /// Até oito casas, sem zeros à direita: `100` e `0,0425`.
-  static String quantity(double value) => _quantity.format(value);
+  static String quantity(double value) => _signed(_quantity.format(value));
 
   static String percent(
     double value, {
@@ -92,8 +197,9 @@ final class CntFormat {
     bool showPlusSign = false,
   }) {
     final absStr = decimal(value.abs(), decimals: decimals);
+    if (!absStr.contains(_nonZero)) return '$absStr%';
     if (value > 0 && showPlusSign) return '+$absStr%';
-    if (value < 0) return '-$absStr%';
+    if (value < 0) return '$minus$absStr%';
     return '$absStr%';
   }
 
@@ -102,7 +208,7 @@ final class CntFormat {
   }
 
   static String points(double value, {bool withSuffix = true}) {
-    final formatted = _intPtBr.format(value.round());
+    final formatted = decimal(value, decimals: 0);
     return withSuffix ? '$formatted pts' : formatted;
   }
 

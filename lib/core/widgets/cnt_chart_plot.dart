@@ -160,7 +160,7 @@ class _Scale {
     );
     final fmt = NumberFormat.decimalPattern('pt_BR')
       ..maximumFractionDigits = digits;
-    return '${v < 0 ? '-' : ''}${chart.axisPrefix}${fmt.format(v.abs() / divisor)}$suffix${chart.axisSuffix}';
+    return '${v < 0 ? '−' : ''}${chart.axisPrefix}${fmt.format(v.abs() / divisor)}$suffix${chart.axisSuffix}';
   }
 }
 

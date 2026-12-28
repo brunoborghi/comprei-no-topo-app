@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,7 +15,7 @@ class PrivacyMaskText extends StatelessWidget {
     this.value, {
     super.key,
     this.style,
-    this.maskedText = 'R\$ •••',
+    this.maskedText = 'R\$ •••••',
     this.isSensitive = true,
     this.useTabularMono = true,
     this.textAlign,
@@ -39,13 +40,26 @@ class PrivacyMaskText extends StatelessWidget {
 
     final effectiveStyle = _resolveStyle(context);
 
-    return Text(
-      isMasked ? maskedText : value,
-      semanticsLabel: isMasked ? 'Valor protegido' : null,
-      style: effectiveStyle,
-      textAlign: textAlign,
-      maxLines: maxLines,
-      overflow: overflow,
+    return MaskReveal(
+      masked: isMasked,
+      child: isMasked
+          ? Text.rich(
+              maskedSpan(
+                maskedText,
+                DefaultTextStyle.of(context).style.merge(effectiveStyle),
+              ),
+              semanticsLabel: maskedValueLabel,
+              textAlign: textAlign,
+              maxLines: maxLines,
+              overflow: overflow,
+            )
+          : Text(
+              value,
+              style: effectiveStyle,
+              textAlign: textAlign,
+              maxLines: maxLines,
+              overflow: overflow,
+            ),
     );
   }
 

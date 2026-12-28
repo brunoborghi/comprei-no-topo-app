@@ -209,6 +209,13 @@ class StoryPhone extends StatelessWidget {
 Widget storyNatural(Widget child) =>
     Align(alignment: Alignment.centerLeft, child: child);
 
+/// Exemplos um abaixo do outro, no tamanho natural.
+Widget storyColumn(List<Widget> children) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  spacing: CntSpace.x3,
+  children: children,
+);
+
 /// Exemplos lado a lado, com quebra de linha.
 Widget storyRow(List<Widget> children) => Wrap(
   spacing: CntSpace.x4,

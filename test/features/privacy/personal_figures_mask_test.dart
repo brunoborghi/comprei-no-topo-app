@@ -262,8 +262,8 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('R\$ •••'), findsWidgets);
-    expect(find.textContaining('Você já tem •••%'), findsOneWidget);
+    expect(find.text('R\$ •••••'), findsWidgets);
+    expect(find.textContaining('Você já tem •••••%'), findsOneWidget);
     expect(find.text('••• anos'), findsNWidgets(5));
     expect(find.bySemanticsLabel('Prazo protegido'), findsWidgets);
     expect(find.textContaining('Projeção protegida'), findsOneWidget);
@@ -302,9 +302,9 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('R\$ •••'), findsWidgets);
+    expect(find.text('R\$ •••••'), findsWidgets);
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('•••%'), findsAtLeastNWidgets(2));
+    expect(find.text('•••••%'), findsAtLeastNWidgets(2));
     expect(find.text(asset.ticker), findsNothing);
     expect(find.bySemanticsLabel(RegExp(asset.ticker)), findsNothing);
     expect(find.textContaining('Composição, metas, notas'), findsOneWidget);

@@ -73,7 +73,7 @@ class PortfolioHealthRiskCard extends StatelessWidget {
         term: CntTerm.perdaMesRuim,
         value: metrics.volatilityPct == null
             ? '—'
-            : '-${AppFormatters.brl(metrics.varMonthly95Brl)}',
+            : '−${AppFormatters.brl(metrics.varMonthly95Brl)}',
         caption: metrics.volatilityPct == null
             ? 'Depende da oscilação anual'
             : 'Pode passar em 5 de cada 100 meses',

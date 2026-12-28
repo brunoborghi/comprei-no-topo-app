@@ -474,7 +474,7 @@ void main() {
         expect(find.textContaining('0,00'), findsWidgets);
         expect(find.text(r'R$ 0,00'), findsNothing);
         expect(find.textContaining('1 de 2 sem preço'), findsOneWidget);
-        expect(find.textContaining('-100'), findsNothing);
+        expect(find.textContaining('−100'), findsNothing);
       });
     }
   });
