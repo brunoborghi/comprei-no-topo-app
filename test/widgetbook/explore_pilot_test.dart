@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widge
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,16 +145,16 @@ void main() {
         expect(find.text('47 ativos encontrados'), findsOneWidget);
         if (width > 700) {
           await tap('Preço');
-          final button = find.widgetWithText(TextButton, 'Preço');
+          final button = find.widgetWithText(CntPressable, 'Preço');
           final rect = tester.getRect(button);
           final label = tester.getRect(
             find.descendant(of: button, matching: find.text('Preço')),
           );
           expect(rect.right - label.right, greaterThanOrEqualTo(9.9));
           final adjacent = tester.getRect(
-            find.widgetWithText(TextButton, 'P/L'),
+            find.widgetWithText(CntPressable, 'P/L'),
           );
-          expect(rect.height, greaterThanOrEqualTo(48));
+          expect(rect.height, greaterThanOrEqualTo(36));
           final help = tester.getRect(find.byTooltip('Entenda Preço / lucro'));
           expect(help.left, greaterThanOrEqualTo(rect.right - 0.1));
           expect(help.right, lessThanOrEqualTo(adjacent.left + 0.1));

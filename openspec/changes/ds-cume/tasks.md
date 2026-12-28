@@ -116,7 +116,7 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 
 - [x] 3.10 `CntAmount`, `CntDelta` e `CntRollingNumber` em `cnt_numbers.dart`. Testes: máscara, leitor de tela, negativo, zero, ausente, valor muito grande, forma curta automática, 200%, e ausência de animação na primeira exibição.
 - [x] 3.11 `CntMetric` (tom `hero`), `CntKpiCard`, `CntStatStrip` (F7) e `CntKeyValue` (F5). `CntMetricChange` delega a `CntDelta`.
-- [ ] 3.12 Tabela: `CntTableHeader`, `CntSortHeading`, `CntDataRow`, `CntRecord`, `CntPagedList` com `loading` e `error`, `CntPager` com reticências e variante compacta.
+- [x] 3.12 Tabela: `CntTableHeader`, `CntSortHeading`, `CntDataRow`, `CntRecord`, `CntPagedList` com `loading` e `error`, `CntPager` com reticências e variante compacta.
 - [ ] 3.13 `CntAssetLogo` e `CntAssetCell`.
 - [ ] 3.14 `CntBadge` com o mapa de estados, `CntCount`, e a retirada de `CntStatusText` (C4, F12).
 - [ ] 3.15 `CntProgress` (F3), `CntSplitBar` e `CntLegend`.

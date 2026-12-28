@@ -405,7 +405,7 @@ final dataStories = <CatalogStory>[
   CatalogStory(
     'CntSortHeading',
     StoryFamily.data,
-    'Título de coluna que ordena. O ícone fica do lado de dentro.\n'
+    'Título de coluna que ordena. A seta fica do lado de dentro.\n'
         'Só a coluna ativa mostra a direção.',
     (_) => [
       (
@@ -465,11 +465,28 @@ final dataStories = <CatalogStory>[
             children: [
               for (final i in [0, 1, 2])
                 CntDataRow(
-                  index: i,
                   inset: CntSpace.x3,
                   selected: i == 1,
                   divider: i < 2,
                   onTap: storyNoop,
+                  child: line(i),
+                ),
+            ],
+          ),
+        ),
+        (
+          'Que abre: fechada e aberta',
+          Column(
+            children: [
+              for (final i in [0, 1])
+                CntDataRow(
+                  inset: CntSpace.x3,
+                  onTap: storyNoop,
+                  expanded: i == 1,
+                  detail: const CntKeyValue(
+                    label: 'Preço médio',
+                    value: CntAmount(38.4),
+                  ),
                   child: line(i),
                 ),
             ],
@@ -534,9 +551,42 @@ final dataStories = <CatalogStory>[
         ('Com páginas', list(items)),
         ('Celular, com lotes', StoryPhone(list(items))),
         ('Sem resultado', list(const [])),
+        (
+          'Carregando',
+          CntPagedList<int>(
+            items: const [],
+            pageSize: 3,
+            loading: true,
+            itemBuilder: (_, i, _) => _record(_positions[i]),
+          ),
+        ),
+        (
+          'Falha',
+          CntPagedList<int>(
+            items: const [],
+            error: 'os proventos',
+            onRetry: storyNoop,
+            itemBuilder: (_, i, _) => _record(_positions[i]),
+          ),
+        ),
+        (
+          'Com cabeçalho e total',
+          CntPagedList<int>(
+            items: const [0, 1],
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            header: const CntTableHeader(child: Text('Posições')),
+            footer: const CntKeyValue(
+              label: 'Total',
+              value: CntAmount(18420.5),
+              kind: CntKeyValueKind.emphasis,
+            ),
+            itemBuilder: (_, i, _) => _record(_positions[i]),
+          ),
+        ),
       ];
     },
-    covers: ['CntDensityListRow'],
+    covers: ['CntDensityListRow', 'CntStickyEdges'],
   ),
   CatalogStory(
     'CntAssetLogo',

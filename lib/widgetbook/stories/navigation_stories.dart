@@ -133,6 +133,16 @@ final navigationStories = <CatalogStory>[
             onPageChanged: storyNoop,
           ),
         ),
+      (
+        'Compacto, para painel e celular',
+        storyNatural(
+          const CntPager.compact(
+            page: 2,
+            totalPages: 5,
+            onPageChanged: storyNoop,
+          ),
+        ),
+      ),
     ],
   ),
   CatalogStory(
