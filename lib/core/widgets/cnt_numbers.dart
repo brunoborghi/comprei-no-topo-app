@@ -6,6 +6,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:comprei_no_topo_app/core/utils/cnt_format.dart'
@@ -353,12 +354,8 @@ class CntDelta extends StatelessWidget {
 
   Color _ink(CntColors c, int direction) {
     if (neutral || direction == 0) return c.textSecondary;
-    final ink = direction > 0 ? c.positive : c.negative;
-    // O fundo suave pode cair sobre outra superfície tingida, como uma linha
-    // escolhida. Um pouco da tinta do texto mantém os 4,5:1.
-    return variant == CntDeltaVariant.pill
-        ? Color.lerp(ink, c.textPrimary, .12)!
-        : ink;
+    final tone = direction > 0 ? CntTone.positive : CntTone.negative;
+    return variant == CntDeltaVariant.pill ? tone.onSoft(c) : tone.ink(c);
   }
 
   Widget _surface(BuildContext context, int direction, Widget child) {

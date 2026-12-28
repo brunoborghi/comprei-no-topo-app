@@ -20,6 +20,12 @@ enum CntTone {
     info => c.info,
   };
 
+  /// Texto sobre [soft]. O fundo pode cair sobre outra superfície tingida, como
+  /// uma linha escolhida: um pouco da tinta do texto mantém os 4,5:1.
+  Color onSoft(CntColors c) => this == neutral
+      ? c.textSecondary
+      : Color.lerp(ink(c), c.textPrimary, .12)!;
+
   /// Fundo suave da mesma cor.
   Color soft(CntColors c) => switch (this) {
     neutral => c.elevated,

@@ -632,34 +632,6 @@ class CntMaskedValue extends StatelessWidget {
   }
 }
 
-/// Quiet inline status label — zero pill boxes (`CntStatusText` in `DesignSystem.tsx`).
-class CntStatusText extends StatelessWidget {
-  const CntStatusText(this.status, {super.key});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final color = switch (status) {
-      'Confirmado' || 'Recebido' || 'Novo' => c.positive,
-      'Anunciado' => c.info,
-      'Estimado' || 'Parcial' || 'Conflito' => c.warning,
-      'Referência' => c.accent,
-      _ => c.textSecondary,
-    };
-
-    return Text(
-      status,
-      style: context.cntText.micro.copyWith(
-        height: 1.3,
-        fontWeight: FontWeight.w600,
-        color: color,
-      ),
-    );
-  }
-}
-
 /// Safe-area wrapper for modal bottom sheets on Android (3-button & edge-to-edge)
 /// and iOS, ensuring the bottom-most controls are never obscured by OS bars or keyboard.
 class CntBottomSheetContainer extends StatelessWidget {

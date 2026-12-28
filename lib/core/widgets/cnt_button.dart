@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -226,8 +227,9 @@ class CntIconButton extends StatelessWidget {
   /// Sem a margem invisível de toque. Só dentro de um campo.
   final bool tight;
 
-  /// Contagem no canto. O número também precisa estar em [tooltip].
-  final Widget? badge;
+  /// Contagem no canto, ou só o ponto. O que ela conta precisa estar em
+  /// [tooltip].
+  final CntCount? badge;
   final FocusNode? focusNode;
 
   @override
@@ -250,13 +252,16 @@ class CntIconButton extends StatelessWidget {
             },
       icon: Icon(icon),
     );
+    final badge = this.badge;
     if (badge == null) return button;
+    // O ponto encosta no ícone; o número, no canto.
+    final inset = badge.count == null ? CntSpace.x2 : 0.0;
     return Stack(
       children: [
         button,
         Positioned(
-          top: 0,
-          right: 0,
+          top: inset,
+          right: inset,
           child: IgnorePointer(child: ExcludeSemantics(child: badge)),
         ),
       ],

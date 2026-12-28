@@ -118,7 +118,7 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 - [x] 3.11 `CntMetric` (tom `hero`), `CntKpiCard`, `CntStatStrip` (F7) e `CntKeyValue` (F5). `CntMetricChange` delega a `CntDelta`.
 - [x] 3.12 Tabela: `CntTableHeader`, `CntSortHeading`, `CntDataRow`, `CntRecord`, `CntPagedList` com `loading` e `error`, `CntPager` com reticências e variante compacta.
 - [x] 3.13 `CntAssetLogo` e `CntAssetCell`.
-- [ ] 3.14 `CntBadge` com o mapa de estados, `CntCount`, e a retirada de `CntStatusText` (C4, F12).
+- [x] 3.14 `CntBadge` com o mapa de estados, `CntCount`, e a retirada de `CntStatusText` (C4, F12).
 - [ ] 3.15 `CntProgress` (F3), `CntSplitBar` e `CntLegend`.
 - [ ] 3.16 `CntQuoteTile` (F6), `CntFreshness`, `CntMaskedValue` com largura estável, `CntUserAvatar` e `CntTermHelp` com popover.
 

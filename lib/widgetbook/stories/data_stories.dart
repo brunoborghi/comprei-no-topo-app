@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
@@ -14,7 +15,6 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -721,19 +721,79 @@ final dataStories = <CatalogStory>[
     ],
   ),
   CatalogStory(
-    'CntStatusText',
+    'CntBadge',
     StoryFamily.data,
-    'Situação de um provento ou de um dado, só com texto e cor.\n'
-        'A palavra já explica: a cor é reforço.',
+    'Selo de até três palavras. O texto diz tudo e a cor só reforça.\n'
+        'Estado de dado usa CntBadge.status, com o tom e o desenho do mapa.',
     (_) => [
+      for (final (label, variant) in const [
+        ('Fundo suave', CntBadgeVariant.soft),
+        ('Só borda', CntBadgeVariant.outline),
+        ('Ponto', CntBadgeVariant.dot),
+      ])
+        (
+          label,
+          storyRow([
+            for (final (tone, text) in const [
+              (CntTone.neutral, 'Neutro'),
+              (CntTone.brand, 'Marca'),
+              (CntTone.positive, 'Positivo'),
+              (CntTone.negative, 'Negativo'),
+              (CntTone.warning, 'Atenção'),
+              (CntTone.info, 'Informação'),
+            ])
+              CntBadge(text, tone: tone, variant: variant),
+          ]),
+        ),
       (
-        'Situações',
+        'Com ícone',
         storyRow(const [
-          CntStatusText('Recebido'),
-          CntStatusText('Anunciado'),
-          CntStatusText('Estimado'),
-          CntStatusText('Referência'),
-          CntStatusText('Cancelado'),
+          CntBadge('Destaque', tone: CntTone.brand, icon: LucideIcons.star),
+        ]),
+      ),
+      (
+        'Mapa de estados',
+        storyRow([
+          for (final status in CntStatus.values) CntBadge.status(status),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntCount',
+    StoryFamily.data,
+    'Quantos itens há num filtro, numa aba ou num botão.\n'
+        'O ponto diz só que há algo aqui.',
+    (_) => [
+      for (final (label, tone) in const [
+        ('Neutro', CntCountTone.neutral),
+        ('Marca', CntCountTone.brand),
+        ('Alerta', CntCountTone.alert),
+      ])
+        (
+          label,
+          storyRow([
+            CntCount(3, tone: tone),
+            CntCount(42, tone: tone),
+            CntCount(128, tone: tone),
+            CntCount.dot(tone: tone),
+          ]),
+        ),
+      (
+        'Num botão',
+        storyRow(const [
+          CntIconButton(
+            icon: LucideIcons.bell,
+            tooltip: '3 alertas',
+            onPressed: storyNoop,
+            badge: CntCount(3, tone: CntCountTone.alert),
+          ),
+          CntIconButton(
+            icon: LucideIcons.bell,
+            tooltip: 'Há alertas novos',
+            onPressed: storyNoop,
+            badge: CntCount.dot(),
+          ),
         ]),
       ),
     ],

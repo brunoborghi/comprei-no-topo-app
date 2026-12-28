@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -193,7 +194,9 @@ class _CntFilterBarState<T extends Object>
             : CntControlSize.lg,
         icon: LucideIcons.slidersHorizontal,
         selected: open || tags.isNotEmpty,
-        trailing: tags.isEmpty ? null : _FilterCount(tags.length),
+        trailing: tags.isEmpty
+            ? null
+            : CntCount(tags.length, tone: CntCountTone.brand),
         trailingIcon: compact
             ? null
             : open
@@ -296,29 +299,6 @@ class _CntFilterBarState<T extends Object>
       ),
     );
   }
-}
-
-/// Filtros aplicados. Dá lugar ao `CntCount`, da tarefa 3.14.
-class _FilterCount extends StatelessWidget {
-  const _FilterCount(this.count);
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: CntSize.iconLg),
-    padding: const EdgeInsets.symmetric(horizontal: CntSpace.x1),
-    decoration: BoxDecoration(
-      color: context.cnt.primaryButtonBg,
-      borderRadius: CntRadius.pills,
-    ),
-    child: Text(
-      '$count',
-      textAlign: TextAlign.center,
-      style: context.cntText.caption.copyWith(
-        color: context.cnt.primaryButtonFg,
-      ),
-    ),
-  );
 }
 
 /// Keep only the visible part of the old results while a query is active.

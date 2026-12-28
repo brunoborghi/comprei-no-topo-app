@@ -215,6 +215,9 @@ class CntColors extends ThemeExtension<CntColors> {
 
   Color get sidebar => chrome;
   Color get primaryButtonFg => textOnPrimary;
+
+  /// Borda na cor de um tom, em selo de contorno e zona de risco.
+  Color toneBorder(Color ink) => ink.withValues(alpha: .4);
   Color get accent => focus;
 
   /// Returns whether this token set represents the dark theme.
