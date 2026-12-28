@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:js_interop';
 
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
@@ -13,27 +14,15 @@ import 'package:web/web.dart' as web;
 class CntTradingViewChartImpl extends StatefulWidget {
   const CntTradingViewChartImpl({
     super.key,
-    required this.bars,
-    required this.isDark,
-    required this.chartStyle,
-    required this.indicators,
-    required this.isIntraday,
-    this.intervalSeconds = 300,
-    this.intervalLabel = '5 min',
-    this.drawings = const [],
+    required this.data,
+    this.controller,
     this.disablePointerEvents = false,
     this.onHoverBar,
     this.onChartClick,
   });
 
-  final List<CandleBarEntity> bars;
-  final bool isDark;
-  final CntTvChartStyle chartStyle;
-  final CntTvIndicatorFlags indicators;
-  final bool isIntraday;
-  final int intervalSeconds;
-  final String intervalLabel;
-  final List<CntTvDrawing> drawings;
+  final CntTvChartData data;
+  final CntTvChartController? controller;
   final bool disablePointerEvents;
   final ValueChanged<CandleBarEntity?>? onHoverBar;
   final ValueChanged<CntTvClickPoint>? onChartClick;
@@ -70,6 +59,7 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
   @override
   void initState() {
     super.initState();
+    widget.controller?.addListener(_resetScale);
     _messageSub = web.window.onMessage.listen(_onWindowMessage);
   }
 
@@ -110,7 +100,7 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
 
     if (type == 'ready') {
       _isReady = true;
-      _pushRender();
+      _send(widget.data.render);
     } else if (type == 'hover') {
       widget.onHoverBar?.call(parseTvHoverBar(data));
     } else if (type == 'click') {
@@ -119,28 +109,16 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
     }
   }
 
-  void _pushRender() {
+  void _resetScale() => _send((action: 'resetScale', payload: null));
+
+  void _send(CntTvCommand command) {
     if (!_isReady) return;
-    final contentWindow = _iframe?.contentWindow;
-    if (contentWindow == null) return;
-
-    final payloadMap = buildCntTradingViewPayloadMap(
-      bars: widget.bars,
-      isDark: widget.isDark,
-      chartStyle: widget.chartStyle,
-      indicators: widget.indicators,
-      isIntraday: widget.isIntraday,
-      intervalSeconds: widget.intervalSeconds,
-      intervalLabel: widget.intervalLabel,
-      drawings: widget.drawings,
-    );
-
     final envelope = <String, dynamic>{
       'target': 'cnt_tv_chart',
-      'action': 'render',
-      'payload': payloadMap,
+      'action': command.action,
+      'payload': command.payload,
     };
-    contentWindow.postMessage(envelope.jsify(), '*'.toJS);
+    _iframe?.contentWindow?.postMessage(envelope.jsify(), '*'.toJS);
   }
 
   @override
@@ -151,20 +129,16 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
           ? 'none'
           : 'auto';
     }
-    if (oldWidget.bars != widget.bars ||
-        oldWidget.isDark != widget.isDark ||
-        oldWidget.chartStyle != widget.chartStyle ||
-        oldWidget.indicators != widget.indicators ||
-        oldWidget.isIntraday != widget.isIntraday ||
-        oldWidget.intervalSeconds != widget.intervalSeconds ||
-        oldWidget.intervalLabel != widget.intervalLabel ||
-        oldWidget.drawings != widget.drawings) {
-      _pushRender();
+    widget.data.since(oldWidget.data).forEach(_send);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_resetScale);
+      widget.controller?.addListener(_resetScale);
     }
   }
 
   @override
   void dispose() {
+    widget.controller?.removeListener(_resetScale);
     _iframe = null;
     unawaited(_messageSub.cancel());
     super.dispose();

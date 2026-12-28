@@ -44,6 +44,14 @@ extension _Toolbar on _LiveMarketViewState {
     );
   }
 
+  Widget _resetScaleButton(LiveMarketState state) => CntIconButton(
+    icon: LucideIcons.rotateCcw,
+    tooltip: 'Restaurar escala',
+    onPressed: _visibleSeries(state)?.bars.isNotEmpty == true
+        ? _chartController.resetScale
+        : null,
+  );
+
   Widget _buildToolbarRow(
     BuildContext context,
     LiveMarketState state,
@@ -87,6 +95,7 @@ extension _Toolbar on _LiveMarketViewState {
                 selected: state.indicators.activeCount > 0,
                 onTap: () => _openIndicators(context, bloc),
               ),
+              _resetScaleButton(state),
               _countdown(context),
             ],
           ),
@@ -158,6 +167,7 @@ extension _Toolbar on _LiveMarketViewState {
                 selected: false,
                 onTap: () => bloc.add(const LiveMarketDrawingsCleared()),
               ),
+            _resetScaleButton(state),
           ],
         ),
       ],

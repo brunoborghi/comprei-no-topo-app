@@ -23,6 +23,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/pages/live
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/brazil_market_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -340,6 +341,26 @@ void main() {
     expect(composed, 'VALE3');
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [390.0, 1200.0]) {
+    testWidgets('contador e restaurar escala ficam no Flutter em $width', (
+      tester,
+    ) async {
+      await registerMarket();
+      final market = await pumpMarket(
+        tester,
+        assets: [listed(ticker: 'VALE3', weightPct: 80)],
+        size: Size(width, 900),
+      );
+      expect(find.textContaining('Vela diária · '), findsOneWidget);
+      expect(find.byTooltip('Restaurar escala'), findsOneWidget);
+      market.add(const LiveMarketStyleChanged(CntTvChartStyle.line));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('Vela diária · '), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('símbolo inicial usa o maior peso listado ou o índice', () {
     expect(

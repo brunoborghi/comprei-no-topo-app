@@ -2,7 +2,6 @@ import 'package:clock/clock.dart' as time_source;
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
-import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -10,6 +9,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
@@ -27,6 +27,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/li
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
@@ -187,6 +188,8 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   final ValueNotifier<CandleBarEntity?> _hoveredBarNotifier =
       ValueNotifier<CandleBarEntity?>(null);
 
+  final _chartController = CntTvChartController();
+
   bool _isFullscreen = false;
   int _refreshIntervalSec = 15;
   bool _isAutoRefreshPaused = false;
@@ -251,6 +254,7 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     _marketScroll.dispose();
     _searchCtrl.dispose();
     _hoveredBarNotifier.dispose();
+    _chartController.dispose();
     super.dispose();
   }
 
