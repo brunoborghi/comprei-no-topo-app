@@ -184,7 +184,9 @@ class CntButton extends StatelessWidget {
             ? null
             : () {
                 if (loading) return;
-                CntHaptics.light();
+                kind == CntButtonKind.danger
+                    ? CntHaptics.heavy()
+                    : CntHaptics.light();
                 onPressed!();
               },
         child: !loading && loadingLabel == null

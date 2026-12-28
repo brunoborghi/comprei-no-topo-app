@@ -187,6 +187,7 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
       button: true,
       label: 'Comprei no Topo, ir à Visão geral',
       child: CntPressable(
+        haptic: CntHapticLevel.light,
         focusColor: c.focusOnChrome,
         borderRadius: CntRadius.controls,
         onTap: () =>
@@ -237,6 +238,7 @@ class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
       child: Semantics(
         button: true,
         child: CntPressable(
+          haptic: CntHapticLevel.light,
           focusColor: c.focusOnChrome,
           borderRadius: CntRadius.panels,
           onTap: widget.onOpenAccountSheet,

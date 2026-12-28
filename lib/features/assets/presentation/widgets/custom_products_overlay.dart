@@ -374,7 +374,6 @@ class _CustomProductsOverlayState extends State<CustomProductsOverlay> {
   /// pergunta antes e continua aberto.
   Future<void> _contribute(CustomProductEntity product) async {
     final navigator = Navigator.of(context), route = ModalRoute.of(context);
-    CntHaptics.medium();
     await navigator.maybePop();
     if (route?.isActive == true || !navigator.mounted) return;
     await QuickComposerSheet.show(

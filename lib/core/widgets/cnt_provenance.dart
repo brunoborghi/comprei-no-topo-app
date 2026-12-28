@@ -194,6 +194,7 @@ class CntProvenance extends StatelessWidget {
             label: around == null ? 'Origem de $label' : null,
             hint: 'Abre a origem do dado',
             child: CntPressable(
+              haptic: CntHapticLevel.light,
               focusNode: node,
               borderRadius: around == null
                   ? CntRadius.controls

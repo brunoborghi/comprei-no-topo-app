@@ -156,7 +156,6 @@ extension _Layout on _SecurityRaioXPaneState {
     void chart() {
       final open = widget.onChart;
       if (open != null) return open();
-      CntHaptics.light();
       context.go(
         '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
       );
@@ -165,7 +164,6 @@ extension _Layout on _SecurityRaioXPaneState {
     void alert() {
       final open = widget.onAlert;
       if (open != null) return open();
-      CntHaptics.light();
       context.go(
         '${AppDestination.explorar.path}?tab=alertas&ticker=${Uri.encodeComponent(asset.ticker)}',
       );

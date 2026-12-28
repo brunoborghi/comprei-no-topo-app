@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
@@ -300,6 +301,11 @@ SnackBar cntSnackBar(
     seconds: action != null || type == CntNoticeType.error ? 8 : 5,
   ),
   hasAction: action != null,
+  haptic: switch (type) {
+    CntNoticeType.success => CntHapticLevel.medium,
+    CntNoticeType.error => CntHapticLevel.heavy,
+    _ => CntHapticLevel.none,
+  },
   content: _ToastMessage(message: message, type: type, action: action),
 );
 
@@ -312,6 +318,7 @@ class CntToast extends SnackBar {
     required super.content,
     required super.duration,
     this.hasAction = false,
+    this.haptic = CntHapticLevel.none,
     super.animation,
   }) : super(
          behavior: SnackBarBehavior.floating,
@@ -326,6 +333,9 @@ class CntToast extends SnackBar {
 
   final bool hasAction;
 
+  /// Ao entrar na fila, uma vez.
+  final CntHapticLevel haptic;
+
   /// Número do último aviso de cada mensageiro, que é reconhecido pela animação.
   /// Os anteriores saem.
   static final _latest = Expando<ValueNotifier<int>>();
@@ -333,6 +343,7 @@ class CntToast extends SnackBar {
 
   @override
   SnackBar withAnimation(Animation<double> newAnimation, {Key? fallbackKey}) {
+    CntHaptics.trigger(haptic);
     const motion = CntMotion.regular;
     if (newAnimation is AnimationController) {
       newAnimation

@@ -120,6 +120,7 @@ class CntTermHelpButton extends StatelessWidget {
       builder: (node, onTap) => Semantics(
         button: true,
         child: CntPressable(
+          haptic: CntHapticLevel.light,
           focusNode: node,
           borderRadius: CntRadius.controls,
           onTap: onTap,
@@ -179,6 +180,7 @@ class CntTermHelp extends StatelessWidget {
         button: true,
         hint: 'Abre a explicação',
         child: CntPressable(
+          haptic: CntHapticLevel.light,
           focusNode: node,
           // The metric has no padding: a larger corner would cut its text.
           borderRadius: CntRadius.tags,

@@ -34,6 +34,12 @@ part 'cnt_layers.dart';
 /// Centralized Haptic Touch Engine (Safe no-op on Web; native Taptic Engine / Vibration on iOS & Android).
 enum CntHapticLevel { none, selection, light, medium, heavy }
 
+/// Vibração do aparelho, sem efeito na Web:
+/// - `selection`: trocar de aba, chip, ponto ou passo, e abrir linha ou card.
+/// - `light`: tocar um botão.
+/// - `medium`: uma ação foi concluída. O aviso de sucesso já vibra.
+/// - `heavy`: erro que bloqueia ou confirmação destrutiva. O aviso de erro, o
+///   campo recusado e o botão de perigo já vibram.
 class CntHaptics {
   const CntHaptics._();
 
@@ -70,7 +76,7 @@ class CntPressable extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.borderRadius = CntRadius.panels,
-    this.haptic = CntHapticLevel.light,
+    this.haptic = CntHapticLevel.selection,
     this.focusNode,
     this.focusColor,
     this.focusInset,

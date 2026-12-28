@@ -283,7 +283,13 @@ class RiskCerradoPage extends StatelessWidget {
         listener: (context, portfolio) => context.read<RiskCerradoBloc>().add(
           RiskPortfolioChanged.from(portfolio),
         ),
-        child: _RiskCerradoView(allocation, openTargets: openTargets),
+        child: BlocListener<RiskCerradoBloc, RiskCerradoState>(
+          listenWhen: (before, now) => before.saving && !now.saving,
+          listener: (_, now) => now.writeStatus == CerradoWriteStatus.saved
+              ? CntHaptics.medium()
+              : CntHaptics.heavy(),
+          child: _RiskCerradoView(allocation, openTargets: openTargets),
+        ),
       ),
     );
   }

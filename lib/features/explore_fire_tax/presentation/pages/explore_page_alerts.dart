@@ -10,7 +10,6 @@ extension _Alerts on _ExploreViewState {
       return;
     }
     _updateView(() => _showAlertErrors = false);
-    CntHaptics.medium();
     final now = DateTime.now();
     _pendingAlert = 'alert-${now.microsecondsSinceEpoch}';
     context.read<PriceAlertsBloc>().add(

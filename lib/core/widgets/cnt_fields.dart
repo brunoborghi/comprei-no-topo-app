@@ -3,6 +3,7 @@ part of 'cnt_primitives.dart';
 /// Reveal the label and recovery hint after the validation frame is laid out.
 /// This also works on a second attempt with the same field still focused.
 void focusInvalidField(FocusNode node) {
+  CntHaptics.heavy();
   node.requestFocus();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final context = node.context;

@@ -258,13 +258,14 @@ extension _Custom on _QuickComposerSheetState {
         .firstOrNull;
     final dateMissing = _dateCtrl.text.isEmpty;
     if (invalid != null || dateMissing) {
-      CntHaptics.heavy();
       _updateView(() {
         _showErrors = true;
         _dateMissing = dateMissing;
         _formError = null;
       });
-      if (invalid != null) focusInvalidField(_fieldFocus[invalid]!);
+      invalid == null
+          ? CntHaptics.heavy()
+          : focusInvalidField(_fieldFocus[invalid]!);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -275,7 +276,6 @@ extension _Custom on _QuickComposerSheetState {
       });
       return;
     }
-    CntHaptics.medium();
     final entries = context.read<PortfolioEntries>();
     final draft = order.confirm(
       attemptId: entries.newAttemptId(),

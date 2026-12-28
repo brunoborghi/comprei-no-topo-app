@@ -111,6 +111,7 @@ class CntBreadcrumbs extends StatelessWidget {
     Widget item(int i) => Semantics(
       link: true,
       child: CntPressable(
+        haptic: CntHapticLevel.light,
         onTap: () => onNavigate(i),
         borderRadius: CntRadius.controls,
         child: ConstrainedBox(

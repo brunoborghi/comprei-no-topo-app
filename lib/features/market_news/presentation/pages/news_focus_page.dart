@@ -991,7 +991,6 @@ class _NewsItem extends StatelessWidget {
     final headline = CntPressable(
       pressedScale: 1,
       borderRadius: CntRadius.controls,
-      haptic: CntHapticLevel.light,
       onTap: () => _details(
         context,
         item.title,

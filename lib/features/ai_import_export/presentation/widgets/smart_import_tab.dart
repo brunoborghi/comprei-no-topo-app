@@ -90,7 +90,9 @@ class _SmartImportTabState extends State<_SmartImportTab>
         }
         if (state is SmartImportCompleted) {
           _celebrate = _firstTime(state, origin.ownerId);
+          if (state.batch != null) CntHaptics.medium();
         }
+        if (state is SmartImportError) CntHaptics.heavy();
         if (state is SmartImportCompleted ||
             (state is SmartImportError && state.refresh)) {
           context.read<PortfolioRefresh>().reloadAfterImport(origin);

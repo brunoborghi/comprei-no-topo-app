@@ -220,7 +220,7 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                   cntSnackBar(
                     message,
                     type: state.errorMessage == null
-                        ? CntNoticeType.info
+                        ? CntNoticeType.success
                         : CntNoticeType.error,
                   ),
                 );
@@ -317,7 +317,8 @@ void announceRecord(
   DevicePreferences? preferences,
   VoidCallback? onUndo,
 }) {
-  CntHaptics.medium();
+  // O aviso de sucesso já vibra. O de atenção também encerra um registro.
+  if (state.readFailed) CntHaptics.medium();
   messenger.hideCurrentSnackBar();
   final notice = messenger.showSnackBar(
     cntSnackBar(

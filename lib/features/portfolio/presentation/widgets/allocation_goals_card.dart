@@ -21,6 +21,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/target_pr
 import 'package:comprei_no_topo_app/features/portfolio/domain/services/overview_targets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_event.dart';
+import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -183,119 +184,126 @@ class _AllocationGoalsCardState extends State<AllocationGoalsCard> {
           CntButton.ghost(
             label: sum == 0 ? 'Restaurar padrão' : 'Normalizar para 100%',
             size: CntControlSize.sm,
-            onPressed: () {
-              CntHaptics.selection();
-              _normalizeDraftTargets();
-            },
+            onPressed: _normalizeDraftTargets,
           ),
       ],
     );
 
-    return AbsorbPointer(
-      absorbing: saving,
-      child: CntSectionCard(
-        embedded: true,
-        title: 'Metas e rebalanceamento',
-        subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CntSpace.x3,
-          children: [
-            total,
-            if (!isSumValid)
-              Text(
-                'Ajuste a soma para 100% para simular o aporte e salvar.',
-                style: t.caption,
-              ),
-            if (isDirty)
-              CntActionBar(
-                secondary: CntButton.quiet(
-                  onPressed: () => setState(() {
-                    _draftTargets = Map<AssetClass, double>.from(serverTargets);
-                  }),
-                  label: 'Cancelar edição',
+    return BlocListener<PortfolioBloc, PortfolioState>(
+      // As metas salvas chegam no aviso do app, que já vibra.
+      listenWhen: (before, now) =>
+          before.savingTargets &&
+          !now.savingTargets &&
+          now.targetsError != null,
+      listener: (_, _) => CntHaptics.heavy(),
+      child: AbsorbPointer(
+        absorbing: saving,
+        child: CntSectionCard(
+          embedded: true,
+          title: 'Metas e rebalanceamento',
+          subtitle: 'Compare a posição atual com a meta de cada classe. O aporte é uma simulação. Salvar metas não executa operações.',
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x3,
+            children: [
+              total,
+              if (!isSumValid)
+                Text(
+                  'Ajuste a soma para 100% para simular o aporte e salvar.',
+                  style: t.caption,
                 ),
-                primary: CntButton(
-                  label: 'Salvar metas',
-                  icon: LucideIcons.check,
-                  loading: saving,
-                  loadingLabel: 'Salvando…',
-                  onPressed:
-                      !portfolio.readFailed &&
-                          !portfolio.readInProgress &&
-                          isSumValid
-                      ? () => _saveDraftTargets(context)
-                      : null,
-                ),
-              ),
-          ],
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final width =
-                box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-            final wide = width >= 860;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: CntSpace.x5,
-              children: [
-                if (portfolio.targetsError case final error? when isDirty)
-                  CntNotice(type: CntNoticeType.error, message: error),
-                if (!isDirty &&
-                    portfolio.feedbackMessage == 'Metas de alocação salvas.')
-                  CntNotice(
-                    type: CntNoticeType.success,
-                    message: portfolio.feedbackMessage!,
+              if (isDirty)
+                CntActionBar(
+                  secondary: CntButton.quiet(
+                    onPressed: () => setState(() {
+                      _draftTargets = Map<AssetClass, double>.from(
+                        serverTargets,
+                      );
+                    }),
+                    label: 'Cancelar edição',
                   ),
-                allocation,
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: width < 520 ? double.infinity : 240,
+                  primary: CntButton(
+                    label: 'Salvar metas',
+                    icon: LucideIcons.check,
+                    loading: saving,
+                    loadingLabel: 'Salvando…',
+                    onPressed:
+                        !portfolio.readFailed &&
+                            !portfolio.readInProgress &&
+                            isSumValid
+                        ? () => _saveDraftTargets(context)
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final width =
+                  box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+              final wide = width >= 860;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CntSpace.x5,
+                children: [
+                  if (portfolio.targetsError case final error? when isDirty)
+                    CntNotice(type: CntNoticeType.error, message: error),
+                  if (!isDirty &&
+                      portfolio.feedbackMessage == 'Metas de alocação salvas.')
+                    CntNotice(
+                      type: CntNoticeType.success,
+                      message: portfolio.feedbackMessage!,
                     ),
-                    child: contribution,
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (wide)
-                      CntTableHeader(
-                        child: _goalColumns(
-                          name: const Text('Classe'),
-                          current: const Text('Atual'),
-                          target: const Text('Meta de 0 a 100%'),
-                          gap: const Text('Desvio'),
-                          contribution: const Text('Aporte sugerido'),
-                        ),
+                  allocation,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: width < 520 ? double.infinity : 240,
                       ),
-                    for (final (i, item) in breakdown.indexed)
-                      MouseRegion(
-                        onEnter: (_) =>
-                            setState(() => _selected = item.assetClass),
-                        onExit: (_) => setState(() => _selected = null),
-                        child: CntDataRow(
-                          divider: i < breakdown.length - 1,
-                          selected: _selected == item.assetClass,
-                          child: _GoalRow(
-                            key: ValueKey(item.assetClass),
-                            item: item,
-                            wide: wide,
-                            onChanged: (value) => setState(() {
-                              _draftTargets = {
-                                ...?_draftTargets,
-                                item.assetClass: value,
-                              };
-                            }),
+                      child: contribution,
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (wide)
+                        CntTableHeader(
+                          child: _goalColumns(
+                            name: const Text('Classe'),
+                            current: const Text('Atual'),
+                            target: const Text('Meta de 0 a 100%'),
+                            gap: const Text('Desvio'),
+                            contribution: const Text('Aporte sugerido'),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
-            );
-          },
+                      for (final (i, item) in breakdown.indexed)
+                        MouseRegion(
+                          onEnter: (_) =>
+                              setState(() => _selected = item.assetClass),
+                          onExit: (_) => setState(() => _selected = null),
+                          child: CntDataRow(
+                            divider: i < breakdown.length - 1,
+                            selected: _selected == item.assetClass,
+                            child: _GoalRow(
+                              key: ValueKey(item.assetClass),
+                              item: item,
+                              wide: wide,
+                              onChanged: (value) => setState(() {
+                                _draftTargets = {
+                                  ...?_draftTargets,
+                                  item.assetClass: value,
+                                };
+                              }),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
