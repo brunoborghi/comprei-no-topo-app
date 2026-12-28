@@ -265,18 +265,19 @@ void main() {
 
     await tester.tap(find.text('Comparar').first);
     await tester.pumpAndSettle();
-    expect(find.text('Comparar (1/4)'), findsOneWidget);
+    // A bandeja diz quantos e quais, e esvazia a comparação.
+    expect(find.text('1 de 4'), findsOneWidget);
     expect(find.text('CAT01'), findsNWidgets(2));
-    await tester.tap(find.text('CAT01').first);
+    await tester.tap(find.byTooltip('Esvaziar comparação'));
     await tester.pumpAndSettle();
-    expect(find.text('Comparar (1/4)'), findsNothing);
+    expect(find.text('1 de 4'), findsNothing);
     expect(find.text('CAT01'), findsOneWidget);
     await tester.tap(find.text('Comparar').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Comparar (1/4)'));
+    await tester.tap(find.text('Comparar').last);
     await tester.pumpAndSettle();
     expect(find.text('Comparar até 4 ativos'), findsOneWidget);
-    expect(find.text('Comparar (1/4)'), findsNothing);
+    expect(find.text('1 de 4'), findsNothing);
   });
 
   testWidgets('comparador começa vazio sem ITUB4 e BBAS3', (tester) async {

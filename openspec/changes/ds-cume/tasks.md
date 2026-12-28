@@ -818,3 +818,23 @@ A tarefa 8.6 continua aberta. Entrou a Independência financeira. Explorar e Imp
 | `CntStatStrip` | Com três ou mais colunas, todas têm a mesma área útil. Antes, só as do meio reservavam duas linhas de rótulo e o valor delas descia | Registrar em componentes.md |
 
 Conferência visual em imagens geradas por teste: 390 px nos dois temas, 800 px no claro e 1440 px no escuro. Não vistos: o painel "Editar valores", os valores ocultos, o momento, leitor de tela, aparelhos e `--profile`.
+
+### Onda 8, PR 8.6, Explorar
+
+A tarefa 8.6 continua aberta: o Imposto de Renda é de outro PR. Entrou Explorar inteiro: busca e filtros, fundos imobiliários, bandeja, comparador e alertas.
+
+| Onde | O que ficou diferente | Destino |
+|---|---|---|
+| telas.md 11, heatmap | A seção não descreve um heatmap e a tela não tinha um. Nada entrou | Decidir |
+| telas.md 11, valor ausente | "N/D" nas tabelas, e "s/d" só no gráfico, pela decisão já tomada. A cor é a de `CntMarketValue`, `textSecondary`, e não `textTertiary` | Corrigir telas.md 11 |
+| telas.md 11, filtros | A contagem do rascunho vale para os ativos já carregados. Ao trocar a classe ela some, porque só uma nova consulta responde | Nenhum |
+| telas.md 11, filtros | No fim da faixa, P/VP e P/L mostram 10 e 40 no campo, com "Sem limite" abaixo do deslizante. No limite, o filtro deixa de valer, como antes | Confirmar |
+| `CntFilterBar` | "Aplicar filtros" confirma antes o número que ainda está no campo. Sem isso, o toque aplicava o valor anterior | Registrar em componentes.md |
+| telas.md 11, alertas | A barra mostra a faixa de 52 semanas com o preço atual e a marca do alvo. Do preço atual ao alvo não há progresso a medir: o alerta não guarda o preço de quando foi criado. Sem a faixa no catálogo carregado, não há barra | Decidir |
+| telas.md 11, alertas | Excluir agora pede confirmação. O botão fica ao lado do `CntLinkCard`, que não tem espaço para uma segunda ação | Confirmar |
+| telas.md 11, comparador | No celular continua um indicador por vez, com seletor. Os grupos em `CntDisclosure` são do tablet e do computador | Nenhum |
+| telas.md 11, comparador | O campo procura entre os ativos já carregados. Sem resultado, a ação leva a Buscar ativos com o mesmo texto | Nenhum |
+| telas.md 11, comparador | O gráfico pede dois ativos e pelo menos um valor. Rendimento ou ROE ausente aparece como "s/d" | Nenhum |
+| telas.md 11, listas | Buscar ativos e Fundos imobiliários usam a mesma lista (`explore_asset_list.dart`). Vacância e cap rate só têm coluna quando algum fundo traz o dado | Nenhum |
+
+Conferência visual em imagens geradas por teste, em 390, 800 e 1440 px, com dados fictícios e sem os logotipos reais. Não vistos em imagem: esqueletos, falhas, avisos de lista parcial ou vencida, sugestões abertas, confirmação de exclusão, texto ampliado, leitor de tela, aparelhos e `--profile`.

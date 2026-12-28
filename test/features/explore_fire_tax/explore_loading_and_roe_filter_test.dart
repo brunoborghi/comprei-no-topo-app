@@ -8,7 +8,9 @@ import 'package:comprei_no_topo_app/core/error/failure.dart';
 import 'package:comprei_no_topo_app/core/error/result.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_range_bar.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/explore_catalog_service.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/compare_securities.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/usecases/load_explore_profiles.dart';
@@ -382,9 +384,10 @@ void main() {
       expect(bloc.state.compareSecurities, isEmpty);
       pending.complete(Success(pageOf([item('PETR4')])));
       await tester.pump();
+      // O esqueleto que chegou a aparecer fica 400 ms.
       await tester.pump(const Duration(milliseconds: 350));
-      await tester.pump();
-      final remove = find.bySemanticsLabel('Remover PETR4 da comparação');
+      await tester.pump(const Duration(milliseconds: 450));
+      final remove = find.byTooltip('Remover PETR4 da comparação');
       expect(remove, findsOneWidget);
       final selection = tester.element(remove).read<ExploreComparisonBloc>();
       expect(selection.state.compareSecurities.single.roePct, 22);
@@ -396,6 +399,152 @@ void main() {
       expect(find.textContaining('Adicione de 1 a 4 ativos'), findsOneWidget);
     },
   );
+
+  testWidgets('Comparador compara ativos sem rendimento ou ROE', (
+    tester,
+  ) async {
+    final repo = _MockQuotesRepo();
+    when(
+      () => repo.fetchCatalog(
+        read: any(named: 'read'),
+        market: any(named: 'market'),
+        search: any(named: 'search'),
+        limit: any(named: 'limit'),
+        page: any(named: 'page'),
+      ),
+    ).thenAnswer((_) async => Success(pageOf([item('AAAA3'), item('BBBB3')])));
+    // Um tem ROE e o outro não tem perfil. Nenhum tem rendimento.
+    when(() => repo.fetchAssetProfile('AAAA3', read: any(named: 'read')))
+        .thenAnswer((_) async => Success(profile('AAAA3', 22)));
+    when(() => repo.fetchAssetProfile('BBBB3', read: any(named: 'read')))
+        .thenAnswer((_) async => const Err(NetworkFailure()));
+    await pumpExplore(tester, repo, tab: 'comparador', ticker: 'AAAA3');
+    await tester.pumpAndSettle();
+    expect(find.text('O gráfico precisa de dois ativos'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'bbb');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BBBB3'));
+    await tester.pumpAndSettle();
+    final chart = tester.widget<CntFundamentalsBarChart>(
+      find.byType(CntFundamentalsBarChart),
+    );
+    expect(chart.assets, ['AAAA3', 'BBBB3']);
+    expect(chart.indicators.map((i) => i.values), [
+      [null, null],
+      [22, null],
+    ]);
+    // O campo volta vazio, pronto para o próximo.
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+
+    // O que o catálogo carregado não tem leva a uma nova busca.
+    await tester.enterText(find.byType(TextField), 'zzzz');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Procurar em Buscar ativos'));
+    await tester.pumpAndSettle();
+    final catalog = tester
+        .element(find.text('AAAA3').first)
+        .read<ExploreCatalogBloc>();
+    expect(catalog.state.query, 'zzzz');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Alerta mostra estado, preço atual e exclui com confirmação', (
+    tester,
+  ) async {
+    final repo = _MockQuotesRepo();
+    when(
+      () => repo.fetchCatalog(
+        read: any(named: 'read'),
+        market: any(named: 'market'),
+        limit: any(named: 'limit'),
+        page: any(named: 'page'),
+      ),
+    ).thenAnswer((_) async => Success(pageOf([item('PETR4')])));
+    when(() => repo.fetchAssetProfile('PETR4', read: any(named: 'read')))
+        .thenAnswer((_) async => Success(profile('PETR4', 22)));
+    PriceAlertEntity alert(String ticker, double target) => PriceAlertEntity(
+      id: ticker,
+      ownerId: 'uid',
+      ticker: ticker,
+      ruleType: AlertRuleType.belowPrice,
+      targetValue: target,
+      note: '',
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final alerts = _MockPriceAlertsBloc();
+    final list = [alert('PETR4', 21), alert('VALE3', 50)];
+    when(() => alerts.state).thenReturn(
+      PriceAlertsState(
+        ownerId: 'uid',
+        alerts: list,
+        evaluated: const PriceAlertEvaluatorService().evaluate(
+          alerts: list,
+          livePrices: const {'PETR4': 20},
+        ),
+      ),
+    );
+    when(() => alerts.stream).thenAnswer((_) => const Stream.empty());
+    when(() => alerts.close()).thenAnswer((_) async {});
+    registerFallbackValue(const PriceAlertDeleted(''));
+    await pumpExplore(tester, repo, tab: 'alertas', liveAlerts: alerts);
+    await tester.pumpAndSettle();
+    expect(find.text('Preço atingido'), findsOneWidget);
+    expect(find.text('Sem cotação'), findsOneWidget);
+    // A faixa só aparece com o mínimo e o máximo do catálogo.
+    final bar = tester.widget<CntRangeBar>(find.byType(CntRangeBar));
+    expect(
+      (bar.min, bar.value, bar.max, bar.marks.single.value),
+      (12, 20, 26, 21),
+    );
+    await tester.tap(find.byTooltip('Excluir alerta de VALE3'));
+    await tester.pumpAndSettle();
+    verifyNever(() => alerts.add(any()));
+    await tester.tap(find.text('Excluir alerta'));
+    await tester.pumpAndSettle();
+    verify(() => alerts.add(const PriceAlertDeleted('VALE3'))).called(1);
+  });
+
+  testWidgets('Filtro digitado vale ao aplicar e a contagem acompanha', (
+    tester,
+  ) async {
+    final repo = _MockQuotesRepo();
+    when(
+      () => repo.fetchCatalog(
+        read: any(named: 'read'),
+        market: any(named: 'market'),
+        limit: any(named: 'limit'),
+        page: any(named: 'page'),
+      ),
+    ).thenAnswer((_) async => Success(pageOf([item('LOWW3'), item('HIGH3')])));
+    when(() => repo.fetchAssetProfile(any(), read: any(named: 'read')))
+        .thenAnswer((call) async {
+          final ticker = call.positionalArguments.first as String;
+          return Success(profile(ticker, ticker == 'HIGH3' ? 22 : 8));
+        });
+    await pumpExplore(tester, repo);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Filtros'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 ativos carregados atendem'), findsOneWidget);
+    // ROE mínimo é o último dos quatro.
+    await tester.enterText(find.byType(TextField).last, '15');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('1 ativo carregado atende'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '5');
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
+    final catalog = tester
+        .element(find.text('HIGH3').first)
+        .read<ExploreCatalogBloc>();
+    expect(catalog.state.minRoe, 5);
+  });
 
   testWidgets(
     'alerta mantém a edição na falha e só limpa com confirmação do próprio pedido',
@@ -504,11 +653,11 @@ void main() {
           expect(find.text('Carregando catálogo…'), findsOneWidget);
           catalog.complete(Success(pageOf([item('WEGE3')])));
           await tester.pumpAndSettle();
-          expect(find.text('Escolher ticker...'), findsOneWidget);
+          expect(find.text('Código, nome ou setor'), findsOneWidget);
           expect(find.byKey(const Key('cnt-list-skeleton')), findsNothing);
           await tap(width < 768 ? 'Alertas' : 'Alertas de preço');
           await tap('Criar alerta');
-          expect(find.text('Informe um ticker sem espaços.'), findsOneWidget);
+          expect(find.text('Informe um código sem espaços.'), findsOneWidget);
           await tap(width < 768 ? 'Buscar' : 'Buscar ativos');
           expect(find.text('WEGE3'), findsWidgets);
           expect(tester.takeException(), isNull);

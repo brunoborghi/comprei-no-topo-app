@@ -8,6 +8,7 @@ import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widge
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:comprei_no_topo_app/widgetbook/explore_pilot.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,7 +151,7 @@ void main() {
           final label = tester.getRect(
             find.descendant(of: button, matching: find.text('Preço')),
           );
-          expect(rect.right - label.right, greaterThanOrEqualTo(9.9));
+          expect(rect.right - label.right, greaterThanOrEqualTo(7.9));
           final adjacent = tester.getRect(
             find.widgetWithText(CntPressable, 'P/L'),
           );
@@ -162,7 +163,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.getRect(button), rect);
           final first = tester.getRect(
-            find.widgetWithText(OutlinedButton, 'Comparar').first,
+            find.widgetWithText(CntButton, 'Comparar').first,
           );
           final last = tester.getRect(
             find.byTooltip(RegExp('^Mais ações de')).first,

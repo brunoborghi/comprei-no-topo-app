@@ -20,7 +20,7 @@ class _CompareMetricSpec {
 class _ComparisonMetrics {
   const _ComparisonMetrics({
     required this.rows,
-    required this.available,
+    required this.filled,
     required this.total,
     required this.sameCurrency,
     required this.wins,
@@ -29,10 +29,12 @@ class _ComparisonMetrics {
   });
 
   final List<ComparisonRow> rows;
-  final int available, total;
+  final int filled, total;
   final bool sameCurrency, hasHighlights;
   final Map<String, int> wins;
-  final List<FundamentalBarItem> chart;
+
+  /// Rendimento e ROE de cada ativo. Nulo é "s/d" no gráfico.
+  final List<FundamentalIndicator> chart;
 
   factory _ComparisonMetrics.from(
     ComparisonState comparison, {
@@ -47,9 +49,6 @@ class _ComparisonMetrics {
     String money(double v) => items.first.assetClass == AssetClass.stocksEua
         ? AppFormatters.usd(v)
         : AppFormatters.brl(v);
-    final chartItems = items
-        .where((s) => s.metric(ScreenerMetric.dy) != null && roe(s) != null)
-        .toList();
     final allMetrics = <_CompareMetricSpec>[
       _CompareMetricSpec(
         group: 'Mercado',
@@ -341,18 +340,17 @@ class _ComparisonMetrics {
 
     return _ComparisonMetrics(
       rows: [for (var i = 0; i < metrics.length; i++) comparisonRow(i)],
-      available: available.length,
+      filled: available.length,
       total: allMetrics.length,
       sameCurrency: sameCurrency,
       wins: winCounts,
       hasHighlights: metricBestVal.values.any((v) => v != null),
       chart: [
-        for (final s in chartItems)
-          FundamentalBarItem(
-            label: s.ticker,
-            primaryValue: s.dyPct,
-            secondaryValue: roe(s)!,
-          ),
+        (
+          label: 'Rendimento',
+          values: [for (final s in items) s.metric(ScreenerMetric.dy)],
+        ),
+        (label: 'ROE', values: [for (final s in items) roe(s)]),
       ],
     );
   }
