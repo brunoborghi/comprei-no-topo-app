@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:go_router/go_router.dart';
@@ -19,14 +20,14 @@ class MissingPage extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  'Página não encontrada',
+                  CntVoiceCopy.missingPage,
                   style: context.cntText.pageTitle,
                   textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'O endereço pode ter mudado ou estar incompleto.',
+                'Página não encontrada. O endereço pode ter mudado ou estar incompleto.',
                 style: context.cntText.body,
                 textAlign: TextAlign.center,
               ),

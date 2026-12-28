@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/app/market_actions.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
@@ -283,7 +284,12 @@ class _CompreiNoTopoAppState extends State<CompreiNoTopoApp> {
                             logos: owner == null ? null : getIt<AssetLogos>(),
                             sessionKey: owner,
                             child: AppPortfolioEntry(
-                              child: AppMarketActions(child: themed),
+                              child: AppMarketActions(
+                                child: CntVoice(
+                                  playful: a11y.playfulTone,
+                                  child: themed,
+                                ),
+                              ),
                             ),
                           ),
                         ),

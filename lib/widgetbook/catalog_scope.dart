@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -129,7 +130,11 @@ class _CatalogScopeState extends State<CatalogScope> {
                 ? MediaQuery.textScalerOf(context)
                 : TextScaler.linear(widget.textScale),
           ),
-          child: widget.child,
+          child: BlocSelector<A11yCubit, A11yState, bool>(
+            selector: (state) => state.playfulTone,
+            builder: (_, playful) =>
+                CntVoice(playful: playful, child: widget.child),
+          ),
         ),
       ),
     );

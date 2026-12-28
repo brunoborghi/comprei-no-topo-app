@@ -307,6 +307,14 @@ void main() {
     await tester.tap(find.text('Compacta'));
     await tester.pumpAndSettle();
     expect(prefs.getString('comprei_no_topo_density_mode'), 'compacta');
+
+    clearInteractions(authBloc);
+    await tester.ensureVisible(find.text('Tom descontraído'));
+    await tester.tap(find.text('Tom descontraído'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('comprei_no_topo_playful_tone'), isFalse);
+    // Fica no aparelho: o perfil da conta não tem este campo.
+    verifyNever(() => authBloc.add(any()));
   });
 
   testWidgets('mobile account menu exposes the four accessibility options', (
