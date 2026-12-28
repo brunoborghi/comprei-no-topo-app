@@ -115,10 +115,10 @@ class CntPager extends StatelessWidget {
         horizontal: CntSpace.x3,
         vertical: CntSpace.x1,
       ),
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: c.fieldWell,
-        borderRadius: CntRadius.panels,
-        border: Border.all(
+        radius: CntRadius.panels,
+        side: BorderSide(
           color: c.highContrast ? c.borderStrong : c.borderSubtle,
         ),
       ),
@@ -236,12 +236,12 @@ class _PageButton extends StatelessWidget {
                   minHeight: CntSize.controlSm,
                 ),
                 decoration: current
-                    ? BoxDecoration(
+                    ? CntShape.box(
                         color: c.primarySoft,
-                        borderRadius: CntRadius.controls,
-                        border: c.highContrast
-                            ? Border.all(color: c.primary)
-                            : null,
+                        radius: CntRadius.controls,
+                        side: c.highContrast
+                            ? BorderSide(color: c.primary)
+                            : BorderSide.none,
                       )
                     : null,
                 child: Center(

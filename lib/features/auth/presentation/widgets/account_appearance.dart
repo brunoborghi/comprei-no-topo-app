@@ -108,6 +108,13 @@ class _Appearance extends StatelessWidget {
               value: masked,
               onChanged: privacy.setMasked,
             ),
+            CntPreferenceSwitch(
+              icon: LucideIcons.smile,
+              title: 'Tom descontraído',
+              subtitle: 'Humor em poucos textos, como o do novo topo.',
+              value: prefs.playfulTone,
+              onChanged: a11y.setPlayfulTone,
+            ),
           ],
         ),
       ],

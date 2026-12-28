@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -126,8 +127,8 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                   state.snapshot.consolidatedHistory.isNotEmpty) {
                 return const CntClosedPortfolioState();
               }
-              return const CntEmptyPortfolioState.start(
-                title: 'Sua carteira começa aqui',
+              return CntEmptyPortfolioState.start(
+                title: CntVoice.of(context).emptyPortfolio,
               );
             }
           }

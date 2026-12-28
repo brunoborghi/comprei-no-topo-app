@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -15,7 +16,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_provenance.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_readout_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
@@ -45,6 +48,15 @@ Widget _columns(List<Widget> cells) => Row(
   ],
 );
 
+CntReadout _summit({double? peak = 189400, bool masked = false}) =>
+    summitReadout(
+      current: 184286,
+      peak: peak,
+      asOf: DateTime(2026, 12, 28),
+      peakDate: DateTime(2026, 10, 28),
+      masked: masked,
+    );
+
 Widget _record((String, String, String, double) position) => Builder(
   builder: (context) => CntRecord(
     leading: CntAssetLogo(ticker: position.$1),
@@ -54,7 +66,96 @@ Widget _record((String, String, String, double) position) => Builder(
   ),
 );
 
+/// Uma origem por situação do dado.
+final _origins = [
+  CntOrigin(
+    status: CntOriginStatus.current,
+    source: 'CVM',
+    period: 'Até 30/09/2026',
+    published: DateTime(2026, 11, 12),
+    collected: DateTime(2026, 12, 27),
+    formula: 'Lucro líquido em 12 meses ÷ patrimônio líquido',
+    onOpenDocument: storyNoop,
+  ),
+  CntOrigin(
+    status: CntOriginStatus.stale,
+    source: 'CVM',
+    period: 'Até 30/06/2026',
+    published: DateTime(2026, 8, 14),
+    reason: 'O resultado do trimestre seguinte já foi publicado.',
+  ),
+  const CntOrigin(
+    status: CntOriginStatus.estimated,
+    source: 'Fundamentus',
+    reason: 'Valor de referência, sem documento oficial.',
+  ),
+  const CntOrigin(
+    status: CntOriginStatus.unavailable,
+    source: 'CVM',
+    reason: 'A empresa ainda não publicou o balanço deste ano.',
+  ),
+];
+
 final dataStories = <CatalogStory>[
+  CatalogStory(
+    'CntProvenance',
+    StoryFamily.data,
+    'De onde vem o número. O ponto diz a situação do dado e abre a origem.\n'
+        'Indisponível mostra um travessão e o motivo, nunca zero.',
+    (_) => [
+      (
+        'Atual, defasado, estimado e indisponível',
+        storyRow([
+          for (final (i, origin) in _origins.indexed)
+            SizedBox(
+              width: _column,
+              child: CntMetric.withProvenance(
+                term: CntTerm.retornoPatrimonio,
+                value: Text(['18,4%', '17,9%', '16,2%', '0,0%'][i]),
+                origin: origin,
+              ),
+            ),
+        ]),
+      ),
+      (
+        'Só o ponto, ao lado de um rótulo',
+        storyRow([
+          for (final origin in _origins)
+            CntProvenance(origin, label: 'Preço / lucro'),
+        ]),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntReadoutText',
+    StoryFamily.data,
+    'A resposta de um gráfico em uma frase, antes do desenho. Vem de cnt_readouts.dart.',
+    (_) => [
+      (
+        'Normal',
+        storyColumn([
+          for (final readout in [
+            _summit(),
+            returnReadout(pct: 24.1, months: 16, benchmarkPct: 18.3),
+            contributionReadout(const [
+              (name: 'Ações BR', value: 4600),
+              (name: 'FIIs', value: 2700),
+              (name: 'ETFs', value: 2700),
+            ]),
+          ])
+            CntReadoutText(readout),
+        ]),
+      ),
+      (
+        'Dados insuficientes',
+        storyColumn([
+          CntReadoutText(_summit(peak: null)),
+          CntReadoutText(returnReadout(pct: null, months: 0)),
+        ]),
+      ),
+      ('Valores ocultos', CntReadoutText(_summit(masked: true))),
+    ],
+  ),
   CatalogStory(
     'CntAmount',
     StoryFamily.data,

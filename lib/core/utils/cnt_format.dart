@@ -65,6 +65,7 @@ final class CntFormat {
   static const missing = '—';
 
   static final _nonZero = RegExp('[1-9]');
+  static final _noTenths = RegExp(r',0$');
 
   /// Troca o hífen de `NumberFormat` pelo sinal de menos. O que arredonda para
   /// zero fica sem sinal.
@@ -72,6 +73,9 @@ final class CntFormat {
       ? '${text.contains(_nonZero) ? minus : ''}${text.substring(1)}'
       : text;
 
+  /// Para texto corrido e exportação: o espaço depois do símbolo é o comum sem
+  /// quebra. O espaço fino e os dois tamanhos são de `CntAmount` e `CntDelta`,
+  /// que montam o valor por [moneyParts].
   static String brl(double value, {int decimals = 2}) =>
       _signed((decimals == 0 ? _brl0 : _brl2).format(value));
 
@@ -141,20 +145,19 @@ final class CntFormat {
         '${[?whole, if (cents > 0) '$cents ${cents == 1 ? 'centavo' : 'centavos'}'].join(' e ')}';
   }
 
+  /// Forma curta com a magnitude por extenso: "R\$ 184,2 mil", "R\$ 2,4 mi". Uma
+  /// casa, que some quando é zero.
   static String brlCompact(double value) {
     final abs = value.abs();
-    final sign = value < 0 ? minus : '';
-    if (abs >= 1000000) {
-      return '${sign}R\$ ${_dec1.format(abs / 1000000)}M';
-    }
-    if (abs >= 1000) {
-      final k = abs / 1000;
-      final formatted = k == k.roundToDouble()
-          ? _intPtBr.format(k.round())
-          : _dec1.format(k);
-      return '${sign}R\$ ${formatted}k';
-    }
-    return brl(value);
+    if (abs < 1000) return brl(value);
+    // Os limites já contam o arredondamento: 999.960 é "1 mi".
+    final (scale, unit) = abs >= 999950000
+        ? (1e9, 'bi')
+        : abs >= 999950
+        ? (1e6, 'mi')
+        : (1e3, 'mil');
+    final number = _dec1.format(abs / scale).replaceFirst(_noTenths, '');
+    return '${value < 0 ? minus : ''}R\$\u00A0$number\u00A0$unit';
   }
 
   /// Rounded amount for a sentence, such as `R$ 2,4 milhões`.
@@ -167,7 +170,7 @@ final class CntFormat {
         : (1e3, 'mil', 'mil');
     if (abs < 1000) return brl(value);
     final rounded = double.parse((abs / scale).toStringAsFixed(1));
-    final number = _dec1.format(rounded).replaceFirst(RegExp(r',0$'), '');
+    final number = _dec1.format(rounded).replaceFirst(_noTenths, '');
     return '${value < 0 ? minus : ''}R\$ $number ${rounded < 2 ? one : many}';
   }
 

@@ -671,7 +671,7 @@ class CntDialog extends StatelessWidget {
         child: SizedBox(
           width: size.width,
           // Recortar a camada inteira apagaria a sombra dela.
-          child: ClipRRect(
+          child: ClipRSuperellipse(
             borderRadius: CntRadius.dialogs,
             child: SingleChildScrollView(
               padding:

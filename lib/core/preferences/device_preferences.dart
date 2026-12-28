@@ -18,6 +18,9 @@ abstract interface class DevicePreferences {
   bool get reduceMotion;
   AppDensityPreference get density;
 
+  /// "Tom descontraído". Só deste aparelho: o perfil da conta não a guarda.
+  bool get playfulTone;
+
   /// Barra lateral recolhida pela pessoa, no computador.
   bool get sidebarCollapsed;
 
@@ -31,6 +34,7 @@ abstract interface class DevicePreferences {
   Future<void> setHighContrast(bool enabled);
   Future<void> setReduceMotion(bool enabled);
   Future<void> setDensity(AppDensityPreference density);
+  Future<void> setPlayfulTone(bool enabled);
   Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
 }

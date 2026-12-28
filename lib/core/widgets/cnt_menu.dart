@@ -384,7 +384,7 @@ class _MenuPanelState<T> extends State<_MenuPanel<T>> {
         alignment: widget.origin,
         child: DecoratedBox(
           decoration: CntElevation.raised.decoration(c, CntRadius.panels),
-          child: ClipRRect(
+          child: ClipRSuperellipse(
             borderRadius: CntRadius.panels,
             child: Material(
               type: MaterialType.transparency,
@@ -442,9 +442,9 @@ class _MenuRow<T> extends StatelessWidget {
         horizontal: CntSpace.x3,
         vertical: CntSpace.x1_5,
       ),
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: marked && choice ? c.primarySoft : null,
-        borderRadius: CntRadius.controls,
+        radius: CntRadius.controls,
       ),
       child: Row(
         spacing: CntSpace.x2,

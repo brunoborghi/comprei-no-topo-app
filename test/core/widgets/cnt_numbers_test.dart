@@ -254,6 +254,14 @@ void main() {
       'Sem variação',
       c.textSecondary,
     );
+    // O triângulo é a única pintura do componente. Zero não tem seta.
+    Finder arrow() => find.descendant(
+      of: find.byType(CntDelta),
+      matching: find.byType(CustomPaint),
+    );
+    expect(arrow(), findsNothing);
+    await tester.pumpWidget(app(const CntDelta(2)));
+    expect(arrow(), findsOneWidget);
     await check(
       const CntDelta(3, neutral: true),
       '+3,00%',
@@ -297,9 +305,13 @@ void main() {
       expect(shown(tester), startsWith('−'));
     }
     await privacy.setMasked(true);
-    await tester.pumpWidget(app(const CntDelta.money(-310, percent: -2)));
+    await tester.pumpWidget(app(const CntDelta.money(-310)));
     expect(shown(tester), '•••••');
     expect(arrows(), 0);
+    // O percentual não é dado sensível: só o dinheiro some.
+    await tester.pumpWidget(app(const CntDelta.money(-310, percent: -2)));
+    expect(shown(tester), '••••• · −2,00%');
+    expect(arrows(), 1);
     await tester.pumpWidget(app(const CntDelta(-2)));
     expect(shown(tester), '−2,00%');
   });

@@ -34,6 +34,7 @@ void main() {
         'comprei_no_topo_high_contrast': true,
         'comprei_no_topo_reduce_motion': true,
         'comprei_no_topo_density_mode': 'compacta',
+        'comprei_no_topo_playful_tone': false,
       });
       final services = await GetIt.asNewInstance().init();
       addTearDown(services.reset);
@@ -57,6 +58,7 @@ void main() {
           highContrast: true,
           reduceMotion: true,
           density: AppDensityPreference.compacta,
+          playfulTone: false,
         ),
       );
       expectPreferences(
@@ -80,6 +82,10 @@ void main() {
         density: AppDensityPreference.confortavel,
       );
       expectPreferences(guest.readGuestProfile(), UserProfileEntity.guest());
+      // O perfil da conta não conhece o tom: a escolha do aparelho fica.
+      expect(a11y.state.playfulTone, isFalse);
+      await a11y.setPlayfulTone(true);
+      expect(services<DevicePreferences>().playfulTone, isTrue);
       final edited = await guest.savePreferences(
         theme: AppThemePreference.light,
         startMasked: true,
@@ -126,11 +132,13 @@ void main() {
       'comprei_no_topo_density_mode': 'unknown',
       'comprei_no_topo_high_contrast': 1,
       'comprei_no_topo_reduce_motion': 1,
+      'comprei_no_topo_playful_tone': 'false',
     });
     final prefs = SharedDevicePreferences(
       await SharedPreferences.getInstance(),
     );
     expect(prefs.pageSize, 10);
+    expect(prefs.playfulTone, isTrue);
     expectPreferences(
       AuthLocalDataSourceImpl(prefs).readGuestProfile(),
       UserProfileEntity.guest(startMasked: true),

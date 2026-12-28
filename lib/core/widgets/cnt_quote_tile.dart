@@ -190,12 +190,12 @@ class CntQuoteTile extends StatelessWidget {
       child: _tappable(
         Container(
           padding: const EdgeInsets.all(CntSpace.x3),
-          decoration: BoxDecoration(
+          decoration: CntShape.box(
             color: selected ? c.primarySoft : c.elevated,
-            borderRadius: CntRadius.panels,
-            border: c.highContrast
-                ? Border.all(color: selected ? c.primary : c.borderStrong)
-                : null,
+            radius: CntRadius.panels,
+            side: c.highContrast
+                ? BorderSide(color: selected ? c.primary : c.borderStrong)
+                : BorderSide.none,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -236,9 +236,9 @@ class CntQuoteTile extends StatelessWidget {
           horizontal: CntSpace.x3,
           vertical: CntSpace.x2,
         ),
-        decoration: BoxDecoration(
+        decoration: CntShape.box(
           color: selected ? context.cnt.primarySoft : null,
-          borderRadius: CntRadius.controls,
+          radius: CntRadius.controls,
         ),
         child: Row(
           spacing: CntSpace.x3,
@@ -275,18 +275,18 @@ class CntQuoteTile extends StatelessWidget {
         horizontal: CntSpace.x3,
         vertical: CntSpace.x1,
       ),
-      foregroundDecoration: BoxDecoration(
+      foregroundDecoration: CntShape.box(
         color: states.contains(WidgetState.pressed)
             ? c.pressed
             : states.contains(WidgetState.hovered)
             ? c.hover
             : null,
-        borderRadius: CntRadius.controls,
+        radius: CntRadius.controls,
       ),
-      decoration: BoxDecoration(
+      decoration: CntShape.box(
         color: selected ? c.primarySoft : null,
-        borderRadius: CntRadius.controls,
-        border: Border.all(
+        radius: CntRadius.controls,
+        side: BorderSide(
           color: selected
               ? c.primaryBorder
               : c.highContrast

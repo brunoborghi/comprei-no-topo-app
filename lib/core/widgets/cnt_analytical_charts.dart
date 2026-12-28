@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
@@ -234,6 +235,12 @@ class CntBenchmarkReturnChart extends StatelessWidget {
                     base.extract(data[i]),
                     base.than,
                   ),
+      readout: returnReadout(
+        pct: data.lastOrNull?.personalPct,
+        months: data.length,
+        benchmarkPct: data.isEmpty ? null : base?.extract(data.last),
+        than: base?.than ?? '',
+      ),
       zeroBaseline: true,
       axisSuffix: '%',
       format: AppFormatters.percent,
@@ -808,13 +815,28 @@ class CntFireProjectionChart extends StatelessWidget {
   final double? height;
   final bool loading;
 
+  ({int index, double at})? _reach() =>
+      chartCrossing(data.length, (i) => data[i].baseBrl, fireTargetBrl);
+
+  CntReadout? _readout() {
+    final reach = _reach();
+    final last = int.tryParse(data.lastOrNull?.yearLabel ?? '');
+    if (last == null) return null;
+    return projectionReadout(
+      year: reach == null ? null : int.tryParse(data[reach.index].yearLabel),
+      lastYear: last,
+      age: switch (currentAge) {
+        final age? when reach != null => age + reach.index,
+        _ => null,
+      },
+      reached: reach?.index == 0,
+      masked: isMasked,
+    );
+  }
+
   /// Onde a base alcança a meta e o que se lê ali.
   CntArrivalMark _arrival() {
-    final reach = chartCrossing(
-      data.length,
-      (i) => data[i].baseBrl,
-      fireTargetBrl,
-    );
+    final reach = _reach();
     final age = currentAge;
     return CntArrivalMark(
       // Quem já passou da meta parte de onde está.
@@ -870,6 +892,9 @@ class CntFireProjectionChart extends StatelessWidget {
           reference: true,
         ),
       ],
+      readout: _readout(),
+      // A tela da projeção já abre com a chegada em destaque.
+      showReadout: false,
       marks: [const CntStartMark('Hoje'), if (data.length > 1) _arrival()],
       zeroBaseline: true,
       masked: isMasked,

@@ -4,6 +4,8 @@ import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/features/explore_fire_tax/domain/services/fire_projection_service.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +17,41 @@ void main() {
       expect(term.help, endsWith('.'), reason: term.name);
       expect(term.help, isNot(contains(term.technical)), reason: term.name);
     }
+  });
+
+  test('a conta só aparece onde o app a faz, com os números conferidos', () {
+    final explained = {
+      for (final term in CntTerm.values)
+        if (term.calculation != null) term,
+    };
+    for (final term in explained) {
+      expect(term.calculation, endsWith('.'), reason: term.name);
+    }
+    // Vêm prontos da API ou da fonte do dado.
+    for (final term in [
+      CntTerm.rentabilidade,
+      CntTerm.metodoMensal,
+      CntTerm.proventosAnunciados,
+      CntTerm.reacaoBolsa,
+      CntTerm.retornoPeloRisco,
+      CntTerm.precoLucro,
+      CntTerm.vacancia,
+    ]) {
+      expect(explained, isNot(contains(term)));
+    }
+    expect(PortfolioRiskMetrics.hhi([100]), 10000);
+    expect(PortfolioRiskMetrics.hhi(List.filled(10, 10)), closeTo(1000, 1e-6));
+    expect(FireProjectionService.realRate(10, 4), closeTo(5.8, .05));
+    expect(
+      const FireProjectionService()
+          .project(
+            currentBalanceBrl: 0,
+            monthlyContributionBrl: 0,
+            targetMonthlyIncomeBrl: 8000,
+          )
+          .fireNumberBrl,
+      2400000,
+    );
   });
 
   for (final scale in [1.0, 2.0]) {
@@ -45,6 +82,10 @@ void main() {
         await tester.tap(find.text('12,00%'));
         await tester.pumpAndSettle();
         expect(find.text(term.help), findsOneWidget);
+        expect(
+          find.text('Como calculamos'),
+          term.calculation == null ? findsNothing : findsOneWidget,
+        );
         expect(
           find.text('Também chamado de: ${term.technical}'),
           findsOneWidget,

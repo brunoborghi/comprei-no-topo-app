@@ -269,7 +269,8 @@ enum CntDeltaVariant {
   inline,
 }
 
-/// Variação com seta e sinal, que dizem o mesmo que a cor. Zero é neutro.
+/// Variação com seta e sinal, que dizem o mesmo que a cor. Zero é neutro e não
+/// tem seta.
 class CntDelta extends StatelessWidget {
   /// Variação percentual, como em "+2,14%".
   const CntDelta(
@@ -413,7 +414,8 @@ class CntDelta extends StatelessWidget {
             text: ' $period',
             style: t.caption.copyWith(color: c.textSecondary),
           );
-    if (hidden) {
+    // O percentual não é dado sensível: com valores ocultos, só o dinheiro some.
+    if (hidden && rate == null) {
       return Text.rich(
         TextSpan(
           children: [
@@ -432,7 +434,7 @@ class CntDelta extends StatelessWidget {
     final rateSign = !rateText.contains(RegExp('[1-9]'))
         ? 0
         : rate!.sign.toInt();
-    final parts = money == null
+    final parts = money == null || hidden
         ? null
         : CntFormat.moneyParts(money, signed: true);
     final moneySign = parts == null || parts.sign.isEmpty
@@ -458,6 +460,10 @@ class CntDelta extends StatelessWidget {
                   '${parts.sign}${currency.symbol}${CntFormat.thinSpace}'
                   '${parts.whole}${parts.cents}',
             ),
+          if (hidden && money != null) ...[
+            maskedSpan('•', base.copyWith(color: c.textSecondary)),
+            const TextSpan(text: ' · '),
+          ],
           if (parts != null && rate != null) const TextSpan(text: ' · '),
           if (rate != null) ...[
             TextSpan(text: '${sign(rateSign)}$rateText'),
@@ -468,7 +474,8 @@ class CntDelta extends StatelessWidget {
       ),
     );
     final spoken = [
-      if (money != null) CntFormat.moneySpoken(money.abs(), currency: currency),
+      if (money != null && !hidden)
+        CntFormat.moneySpoken(money.abs(), currency: currency),
       if (rate != null)
         '$rateText ${_points ? 'pontos percentuais' : 'por cento'}',
     ].join(', ');
@@ -485,7 +492,7 @@ class CntDelta extends StatelessWidget {
       child: _surface(
         context,
         direction,
-        variant == CntDeltaVariant.inline
+        variant == CntDeltaVariant.inline || direction == 0
             ? text
             : Row(
                 mainAxisSize: MainAxisSize.min,
@@ -505,8 +512,7 @@ class CntDelta extends StatelessWidget {
   }
 }
 
-/// Triângulo para cima ou para baixo, ou um traço. As fontes do produto não têm
-/// setas.
+/// Triângulo para cima ou para baixo. As fontes do produto não têm setas.
 class _DirectionPainter extends CustomPainter {
   const _DirectionPainter(this.direction, this.color);
   final int direction;
@@ -516,14 +522,6 @@ class _DirectionPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
     final w = size.width, h = size.height;
-    if (direction == 0) {
-      canvas.drawLine(
-        Offset(0, h / 2),
-        Offset(w, h / 2),
-        paint..strokeWidth = CntStroke.emphasis,
-      );
-      return;
-    }
     final (base, tip) = direction > 0 ? (h * .9, h * .1) : (h * .1, h * .9);
     canvas.drawPath(
       Path()
@@ -598,7 +596,7 @@ class _RollingTextState extends State<_RollingText>
     final from = old.span.toPlainText(), to = widget.span.toPlainText();
     if (from == to && old.scaler == widget.scaler) return;
     _stop();
-    final motion = CntMotion.of(context).deliberate;
+    final motion = CntMotion.of(context).base;
     if (from == to ||
         old.value == widget.value ||
         motion == Duration.zero ||

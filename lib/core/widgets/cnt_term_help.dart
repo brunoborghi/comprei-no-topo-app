@@ -15,11 +15,12 @@ Future<void> showCntTermHelp(
   context: context,
   title: term.label,
   closeLabel: 'Fechar explicação',
-  body: _TermText(term, detail),
+  body: CntTermText(term, detail: detail),
 );
 
-class _TermText extends StatelessWidget {
-  const _TermText(this.term, this.detail, {this.title = false});
+/// O texto da explicação, dentro de um balão ou de uma folha.
+class CntTermText extends StatelessWidget {
+  const CntTermText(this.term, {super.key, this.detail, this.title = false});
   final CntTerm term;
   final String? detail;
   final bool title;
@@ -60,25 +61,11 @@ class _TermTrigger extends StatelessWidget {
   final String? detail;
   final Widget Function(FocusNode node, VoidCallback onTap) builder;
 
-  /// O balão aponta para o termo, mesmo quando o alvo é o indicador inteiro.
-  static BuildContext? _label(BuildContext trigger) {
-    BuildContext? found;
-    void visit(Element element) {
-      if (found != null) return;
-      element.widget is CntTermLabel
-          ? found = element
-          : element.visitChildren(visit);
-    }
-
-    trigger.visitChildElements(visit);
-    return found;
-  }
-
   @override
   Widget build(BuildContext context) => CntPopover(
     announce: true,
-    anchorOf: _label,
-    content: (_) => _TermText(term, detail, title: true),
+    anchorOf: CntTermHelp.labelOf,
+    content: (_) => CntTermText(term, detail: detail, title: true),
     builder: (context, node, toggle, _) => builder(node, () {
       if (MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min) {
         showCntTermHelp(context, term, detail: detail);
@@ -168,6 +155,20 @@ class CntTermHelp extends StatelessWidget {
   /// The number behind a reading in words.
   final String? detail;
   final Widget child;
+
+  /// O balão aponta para o termo, mesmo quando o alvo é o indicador inteiro.
+  static BuildContext? labelOf(BuildContext trigger) {
+    BuildContext? found;
+    void visit(Element element) {
+      if (found != null) return;
+      element.widget is CntTermLabel
+          ? found = element
+          : element.visitChildren(visit);
+    }
+
+    trigger.visitChildElements(visit);
+    return found;
+  }
 
   @override
   Widget build(BuildContext context) => _TermTrigger(

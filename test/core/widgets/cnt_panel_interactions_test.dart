@@ -169,7 +169,7 @@ void main() {
         ),
       ),
     );
-    BoxDecoration decoration() =>
+    ShapeDecoration decoration() =>
         tester
                 .widgetList<DecoratedBox>(
                   find.descendant(
@@ -181,7 +181,7 @@ void main() {
                   (box) => box.position == DecorationPosition.foreground,
                 )
                 .decoration
-            as BoxDecoration;
+            as ShapeDecoration;
     final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await pointer.addPointer(location: const Offset(200, 200));
     addTearDown(pointer.removePointer);

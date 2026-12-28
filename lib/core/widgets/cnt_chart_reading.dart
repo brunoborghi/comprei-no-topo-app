@@ -24,6 +24,8 @@ extension on _CntChartFrameState {
     // Uma frase tem perto de sessenta letras.
     final rows = (CntChartTheme.mediumWidth * scale / width).ceil().clamp(1, 4);
     final total = resting && widget.totalLabel != null;
+    final answer = widget.showReadout ? widget.readout : null;
+    final lineStyle = answer == null ? t.label : t.body;
     final span = hover == null ? _measured.value : null;
     final i = hover ?? span?.to ?? index;
     final value = total ? _leadTotal() : _leadValue(i);
@@ -95,20 +97,27 @@ extension on _CntChartFrameState {
             ),
           ),
         ),
-        if (widget.note case final note?)
+        if (widget.note != null || answer != null)
           // O espaço não depende da frase: o desenho não se move.
           SizedBox(
             height:
                 CntSpace.x1 +
-                scale * t.label.fontSize! * t.label.height! * rows,
+                scale * lineStyle.fontSize! * lineStyle.height! * rows,
             child: Padding(
               padding: const EdgeInsets.only(top: CntSpace.x1),
-              child: Text(
-                span == null ? note(total ? null : i) ?? '' : '',
-                style: t.label,
-                maxLines: rows,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: resting && answer != null
+                  // O desenho já diz a frase ao leitor de tela.
+                  ? ExcludeSemantics(
+                      child: CntReadoutText(answer, maxLines: rows),
+                    )
+                  : Text(
+                      span == null
+                          ? widget.note?.call(total ? null : i) ?? ''
+                          : '',
+                      style: t.label,
+                      maxLines: rows,
+                      overflow: TextOverflow.ellipsis,
+                    ),
             ),
           ),
       ],

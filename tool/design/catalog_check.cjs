@@ -19,6 +19,7 @@ const exempt = {
   CntRefreshMark: 'sinal de carga sem tamanho',
   CntTapTarget: 'área de toque; quem usa desenha o controle',
   CntSearchRegion: 'mantém a rolagem durante a busca',
+  CntTermText: 'conteúdo de texto do balão de CntTermHelp',
   CntWebRefresh: 'gesto de atualizar',
   showCntTermHelp: 'conteúdo de texto em showCntRightDrawer',
   showCntTermsHelp: 'conteúdo de texto em showCntRightDrawer',

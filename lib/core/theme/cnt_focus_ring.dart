@@ -12,14 +12,16 @@ void _paintRing(
   bool inset = false,
 }) {
   const half = CntStroke.focus / 2;
-  final shape = radius.toRRect(rect);
-  canvas.drawRRect(
-    inset ? shape.deflate(half) : shape.inflate(CntStroke.focusOffset + half),
-    Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = CntStroke.focus
-      ..color = color,
-  );
+  final by = inset ? -half : CntStroke.focusOffset + half;
+  final pen = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = CntStroke.focus
+    ..color = color;
+  if (CntShape.isSmooth(radius)) {
+    canvas.drawRSuperellipse(radius.toRSuperellipse(rect).inflate(by), pen);
+  } else {
+    canvas.drawRRect(radius.toRRect(rect).inflate(by), pen);
+  }
 }
 
 /// Anel de foco em volta de [child]. Não ocupa espaço e só aparece quando a
@@ -103,7 +105,7 @@ class CntFocusRingPainter extends CustomPainter {
 
 /// O mesmo anel na forma dos botões do Material, que não aceitam um widget em
 /// volta. A borda do controle não muda com o foco.
-class CntFocusBorder extends RoundedRectangleBorder {
+class CntFocusBorder extends RoundedSuperellipseBorder {
   const CntFocusBorder({
     super.side,
     super.borderRadius,
@@ -129,8 +131,8 @@ class CntFocusBorder extends RoundedRectangleBorder {
   );
 
   static CntFocusBorder _mix(
-    RoundedRectangleBorder a,
-    RoundedRectangleBorder b,
+    RoundedSuperellipseBorder a,
+    RoundedSuperellipseBorder b,
     double t,
   ) => CntFocusBorder(
     side: BorderSide.lerp(a.side, b.side, t),
@@ -145,11 +147,11 @@ class CntFocusBorder extends RoundedRectangleBorder {
 
   @override
   ShapeBorder? lerpFrom(ShapeBorder? a, double t) =>
-      a is RoundedRectangleBorder ? _mix(a, this, t) : super.lerpFrom(a, t);
+      a is RoundedSuperellipseBorder ? _mix(a, this, t) : super.lerpFrom(a, t);
 
   @override
   ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
-      b is RoundedRectangleBorder ? _mix(this, b, t) : super.lerpTo(b, t);
+      b is RoundedSuperellipseBorder ? _mix(this, b, t) : super.lerpTo(b, t);
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
