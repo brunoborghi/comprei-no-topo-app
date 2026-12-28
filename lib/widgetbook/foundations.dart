@@ -348,6 +348,7 @@ const _samples = {
   'labelStrong': 'WEGE3',
   'caption': 'Dados com atraso de 15 minutos',
   'overline': 'TOPO',
+  'command': 'Buscar ativo ou seção',
   'axis': 'jan.   fev.   mar.',
   'kbd': 'Ctrl K',
 };

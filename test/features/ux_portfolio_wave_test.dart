@@ -7,6 +7,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/position_insights.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/position_reference.dart';
@@ -61,6 +62,11 @@ PortfolioAssetEntity _asset(
   updatedAt: _day,
 );
 
+/// O valor da leitura do gráfico, que é um [CntAmount].
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
+
 void main() {
   Future<void> pump(
     WidgetTester tester,
@@ -87,7 +93,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('O patrimônio só ganha destaque no gráfico em um ponto', (
+  testWidgets('O gráfico do patrimônio abre com o último valor lido', (
     tester,
   ) async {
     await pump(
@@ -100,11 +106,9 @@ void main() {
         ],
       ),
     );
-    expect(find.textContaining('Escolha um ponto'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(125)), findsNothing);
+    expect(_amount(125), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('cnt-plot')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Escolha um ponto'), findsNothing);
     expect(find.text(AppFormatters.brl(50)), findsWidgets);
   });
 

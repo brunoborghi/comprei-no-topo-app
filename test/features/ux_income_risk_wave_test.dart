@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_ledger_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/presentation/widgets/statement_widgets.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -54,6 +55,11 @@ RiskMetricsSummary _risk({
   cerradoAllocations: const [],
 );
 
+/// O valor da leitura do gráfico, que é um [CntAmount].
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
+
 void main() {
   Future<void> pump(
     WidgetTester tester,
@@ -102,14 +108,14 @@ void main() {
       ),
     );
     expect(find.text('Total de 2026'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(350)), findsOneWidget);
+    expect(_amount(350), findsOneWidget);
     await tester.tap(find.byTooltip('Ponto anterior'));
     await tester.pumpAndSettle();
     expect(find.text('Total de 2026'), findsNothing);
     // Rótulo do eixo e título da leitura.
     expect(find.text('Mês 250.0'), findsNWidgets(2));
-    expect(find.text(AppFormatters.brl(350)), findsNothing);
-    expect(find.text(AppFormatters.brl(250)), findsOneWidget);
+    expect(_amount(350), findsNothing);
+    expect(_amount(250), findsOneWidget);
   });
 
   group('Extrato', () {

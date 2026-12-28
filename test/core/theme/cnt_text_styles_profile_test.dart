@@ -18,6 +18,7 @@ void main() {
     'labelStrong': t.labelStrong,
     'caption': t.caption,
     'overline': t.overline,
+    'command': t.command,
     'axis': t.axis,
     'kbd': t.kbd,
   };
@@ -42,7 +43,7 @@ void main() {
     }
   });
 
-  test('os catorze papéis têm o tamanho publicado', () {
+  test('os quinze papéis têm o tamanho publicado', () {
     CntTextStyles of({bool isMobile = false, bool compact = false}) =>
         CntTextStyles.fromColors(
           CntColors.dark,
@@ -50,14 +51,14 @@ void main() {
           compact: compact,
         );
     expect(sizes(of()), [
-      48, 32, 24, 17, 26, 20, 15, 15, 13, 13, 12, 11, 11, 11, //
+      48, 32, 24, 17, 26, 20, 15, 15, 13, 13, 12, 12, 17, 11, 11, //
     ]);
     expect(sizes(of(isMobile: true)), [
-      36, 28, 22, 16, 22, 18, 16, 16, 14, 14, 13, 12, 11, 11, //
+      36, 28, 22, 16, 22, 18, 16, 16, 14, 14, 13, 12, 17, 11, 11, //
     ]);
     // A densidade compacta tira 1 px de body, bodyStrong e label.
     expect(sizes(of(compact: true)), [
-      48, 32, 24, 17, 26, 20, 14, 14, 12, 13, 12, 11, 11, 11, //
+      48, 32, 24, 17, 26, 20, 14, 14, 12, 13, 12, 12, 17, 11, 11, //
     ]);
   });
 

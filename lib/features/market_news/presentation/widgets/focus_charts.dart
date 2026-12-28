@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
@@ -82,7 +83,7 @@ class FocusCharts extends StatelessWidget {
       return CntChartFrame(
         key: ValueKey(id),
         labels: [for (final point in data) point.label],
-        height: 225,
+        height: CntFocusHistoryChart.defaultHeight,
         selected: selected,
         onSelectionChanged: onSelect,
         series: [

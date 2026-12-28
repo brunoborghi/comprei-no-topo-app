@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
@@ -142,8 +143,8 @@ void main() {
       wrap(
         const Row(
           children: [
-            CntMicroSparkline(values: [1, 2, 3], positive: true),
-            CntMicroSparkline(values: [3, 2, 1], positive: false),
+            CntSparkline(values: [1, 2, 3]),
+            CntSparkline(values: [3, 2, 1]),
           ],
         ),
       ),
@@ -152,36 +153,41 @@ void main() {
     final paints = tester.widgetList<CustomPaint>(find.byType(CustomPaint));
     final painters = paints
         .map((paint) => paint.painter)
-        .whereType<CntMicroSparklinePainter>()
+        .whereType<CntSparklinePainter>()
         .toList();
     expect(painters, hasLength(2));
     expect(painters.first.color, isNot(painters.last.color));
   });
 
-  test('sparkline sem histórico não fabrica cotações', () {
-    final up = CntMicroSparklinePainter(
-      values: const [],
-      color: const Color(0xFF34D399),
-      positive: true,
-    );
-    final down = CntMicroSparklinePainter(
-      values: const [],
-      color: const Color(0xFFFB7185),
-      positive: false,
-    );
-    expect(up.displayValues, isEmpty);
-    expect(down.displayValues, isEmpty);
+  testWidgets('sparkline sem histórico não fabrica cotações', (tester) async {
+    for (final values in const <List<double>>[
+      [],
+      [1, 2],
+      [1, double.nan, 3],
+    ]) {
+      await tester.pumpWidget(wrap(CntSparkline(values: values)));
+      final painter = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<CntSparklinePainter>()
+          .single;
+      expect(painter.values, isEmpty);
+      expect(find.bySemanticsLabel('Histórico insuficiente'), findsOneWidget);
+    }
   });
 
-  test(
-    'sparkline preserva a série mesmo quando a rentabilidade é negativa',
-    () {
-      final painter = CntMicroSparklinePainter(
-        values: const [10, 11, 12, 13],
-        color: const Color(0xFFFB7185),
-        positive: false,
+  testWidgets('sparkline lê a direção pelo sinal da própria série', (
+    tester,
+  ) async {
+    for (final (values, text) in const [
+      (<double>[100, 90, 104.2], 'Alta de 4,2% em 30 dias'),
+      (<double>[100, 110, 95], 'Queda de 5,0% em 30 dias'),
+      (<double>[3, 4, 3], 'Estável em 30 dias'),
+    ]) {
+      await tester.pumpWidget(
+        wrap(CntSparkline(values: values, period: 'em 30 dias')),
       );
-      expect(painter.displayValues, [10, 11, 12, 13]);
-    },
-  );
+      expect(find.bySemanticsLabel(text), findsOneWidget);
+    }
+  });
 }

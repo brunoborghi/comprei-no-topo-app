@@ -6,7 +6,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/pages/assets_page.dart';
@@ -150,7 +150,7 @@ void main() {
       await tester.tap(find.text(AssetClass.acoesBr.label));
       await tester.pumpAndSettle();
       final tickerRect = tester.getRect(find.text('ITUB4'));
-      final sparkRect = tester.getRect(find.byType(CntMicroSparkline));
+      final sparkRect = tester.getRect(find.byType(CntSparkline));
       final balanceRect = tester.getRect(
         find
             .descendant(

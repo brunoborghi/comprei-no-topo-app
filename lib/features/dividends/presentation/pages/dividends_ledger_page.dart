@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
 
 import '../bloc/ledger_bloc.dart';
@@ -239,6 +240,7 @@ class _DividendsLedgerViewState extends State<_DividendsLedgerView> {
 
   _DividendsSubTab _subTab = _DividendsSubTab.analise;
   _YoyChartMode _yoyMode = _YoyChartMode.anual;
+  final _today = DateTime.now();
   int _year = DateTime.now().year;
   int _compareYear = DateTime.now().year - 1;
   _HeatmapScale _heatmapScale = _HeatmapScale.global;

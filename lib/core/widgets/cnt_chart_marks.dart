@@ -27,6 +27,22 @@ void paintHatch(
   canvas.restore();
 }
 
+/// Só as linhas, dentro de uma forma livre, como o vão até o topo.
+void paintHatchLines(Canvas canvas, Path shape, Color color) {
+  canvas
+    ..save()
+    ..clipPath(shape);
+  _diagonals(
+    canvas,
+    shape.getBounds(),
+    Paint()
+      ..color = color
+      ..strokeWidth = CntChartTheme.hatchStroke,
+    CntChartTheme.hatchStep,
+  );
+  canvas.restore();
+}
+
 /// Linhas a 45° em todo o retângulo. Começam na origem, e não na forma, para as
 /// de barras vizinhas ficarem alinhadas.
 void _diagonals(

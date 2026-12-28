@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
-import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -99,10 +98,8 @@ void main() {
     final shellTexts = tester.widgetList<Text>(find.byType(Text));
     for (final text in shellTexts) {
       final size = text.style?.fontSize;
-      // A tecla do atalho e o nome do grupo são os únicos textos de 11 px.
-      if (size == null ||
-          text.style?.fontFamily == 'IBM Plex Mono' ||
-          AppNavGroup.values.any((group) => group.label == text.data)) {
+      // A tecla do atalho é o único texto de 11 px.
+      if (size == null || text.style?.fontFamily == 'IBM Plex Mono') {
         continue;
       }
       expect(size, isNot(11));

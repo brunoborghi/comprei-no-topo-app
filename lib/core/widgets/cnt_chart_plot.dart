@@ -139,6 +139,14 @@ class _Scale {
       low = math.min(low, span.low);
       high = math.max(high, span.high);
     }
+    if (low.isFinite) {
+      for (final mark in chart.marks) {
+        if (mark is CntZoneMark) {
+          low = math.min(low, mark.low);
+          high = math.max(high, mark.high);
+        }
+      }
+    }
     if (!low.isFinite || !high.isFinite) return null;
     final fromZero = chart.zeroBaseline || chart.kind != CntPlotKind.line;
     if (fromZero) {
@@ -150,9 +158,17 @@ class _Scale {
       if (chart.kind == CntPlotKind.line) low -= pad;
       high += pad;
     }
-    final margin = (high - low) * CntChartTheme.scaleMargin;
+    final range = high - low;
+    final margin = range * CntChartTheme.scaleMargin;
     if (!fromZero || low != 0) low -= margin;
     if (!fromZero || high != 0) high += margin;
+    // Os rótulos acima do maior valor usam também o respiro sobre a área.
+    final area = layout.bounds(height);
+    final need = _headroom(chart, layout.scale) - area.top;
+    final room = area.height - need;
+    if (need > 0 && room > area.height / 2) {
+      high = math.max(high, low + (range + margin) * area.height / room);
+    }
     final most = math.min(
       layout.axisInside
           ? 3
@@ -242,8 +258,11 @@ class _EndLabels {
     // A missing observation never borrows the preceding point's label.
     final ends = [
       for (final (i, line) in chart.series.indexed)
-        if (line.at(last) case final v?) (series: i, value: v),
+        if (line.form != CntSeriesForm.band)
+          if (line.at(last) case final v?) (series: i, value: v),
     ];
+    // A faixa não tem rótulo no fim: a legenda precisa continuar à vista.
+    final all = chart.series.every((s) => s.form != CntSeriesForm.band);
     final scaler = MediaQuery.textScalerOf(context);
     final gap = scaler.scale(CntChartTheme.endLabelGap);
     if (ends.isEmpty || ends.length * gap > height * .75) return null;
@@ -271,7 +290,7 @@ class _EndLabels {
       final total = widest.ceilToDouble() + inset + 1;
       return total > width * share
           ? null
-          : _EndLabels(items, total, named: share == .3);
+          : _EndLabels(items, total, named: all && share == .3);
     }
 
     final wide = width >= CntChartTheme.wideWidth;
@@ -284,7 +303,18 @@ class _EndLabels {
                     : '${line.shortLabel} ${chart._short(v)}',
               )
             : null) ??
-        (chart.masked ? null : fit(.25, (_, v) => chart._short(v)));
+        // A referência leva o nome: "Meta R$ 1,2 mi".
+        (chart.masked
+            ? null
+            : (all || width < CntChartTheme.mediumWidth
+                      ? null
+                      : fit(
+                          .3,
+                          (line, v) => line.reference
+                              ? '${line.shortLabel} ${chart._short(v)}'
+                              : chart._short(v),
+                        )) ??
+                  fit(.25, (_, v) => chart._short(v)));
     painter.dispose();
     return labels;
   }
@@ -308,7 +338,7 @@ class _EndLabels {
   }
 }
 
-typedef _DateMark = ({String text, Rect rect});
+typedef _DateMark = ({int index, String text, Rect rect});
 
 /// Datas do eixo e o lugar de cada uma. O cursor usa os mesmos retângulos para
 /// apagar as que ficariam embaixo da etiqueta dele.
@@ -349,9 +379,22 @@ List<_DateMark> _dates(
     longest.ceilToDouble() + 2,
     area.width / indices.length,
   );
+  // O período corrente tem sempre o rótulo. Os vizinhos cedem o lugar.
+  if (chart.currentIndex case final current?
+      when current >= start &&
+          current < start + layout.count &&
+          !indices.contains(current - start)) {
+    final at = layout.x(current - start);
+    indices = [
+      for (final i in indices)
+        if ((layout.x(i) - at).abs() >= cell + CntSpace.x1) i,
+      current - start,
+    ]..sort();
+  }
   return [
     for (final (at, label) in dates(indices).indexed)
       (
+        index: start + indices[at],
         text: label,
         rect: Rect.fromLTWH(
           (layout.x(indices[at]) - cell / 2).clamp(0.0, layout.width - cell),
@@ -378,7 +421,15 @@ Widget _plot(
   final ends = labels?.place(scale, area, layout.scale).toList() ?? const [];
   final ticks = scale.ticks(area).toList();
   final single = chart.labels.length == 1;
+  final low = switch (chart.series[chart.primaryIndex].at(0)) {
+    final v? when single => scale.y(v, area) > area.center.dy + 1,
+    _ => false,
+  };
   const titles = FlTitlesData(show: false);
+  final lineKind = chart.kind == CntPlotKind.line;
+  final lines = lineKind
+      ? _lines(theme, chart, layout)
+      : const <LineChartBarData>[];
   final Widget marks = chart.kind == CntPlotKind.line
       ? LineChart(
           LineChartData(
@@ -390,7 +441,7 @@ Widget _plot(
             gridData: const FlGridData(show: false),
             borderData: FlBorderData(show: false),
             lineTouchData: const LineTouchData(enabled: false),
-            lineBarsData: _lines(theme, chart, layout),
+            lineBarsData: lines,
             extraLinesData: ExtraLinesData(
               horizontalLines: [
                 for (final (i, line) in chart.series.indexed)
@@ -431,7 +482,21 @@ Widget _plot(
                         // O previsto é pintado por cima, com hachura.
                         color: chart.series[bar.series].hatched
                             ? Colors.transparent
-                            : _barColor(chart, layout, bar.series, i, focus),
+                            : CntChartTheme.fade(
+                                _barColor(chart, layout, bar.series, i, focus),
+                                chart.series[bar.series].fill,
+                              ),
+                        borderSide: chart.series[bar.series].fill < 1
+                            ? BorderSide(
+                                color: _barColor(
+                                  chart,
+                                  layout,
+                                  bar.series,
+                                  i,
+                                  focus,
+                                ),
+                              )
+                            : BorderSide.none,
                       ),
                   ],
                 ),
@@ -462,6 +527,20 @@ Widget _plot(
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              if (lineKind)
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _Marks(
+                      chart,
+                      layout,
+                      scale,
+                      area,
+                      theme,
+                      c,
+                      lines,
+                    ),
+                  ),
+                ),
               Positioned.fromRect(rect: area, child: marks),
               Positioned.fill(
                 child: CustomPaint(
@@ -474,6 +553,11 @@ Widget _plot(
                           area,
                           theme,
                           focus,
+                          caption: context.cntText.caption.copyWith(
+                            color: c.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          scaler: MediaQuery.textScalerOf(context),
                           patterns: c.highContrast,
                         ),
                 ),
@@ -482,24 +566,46 @@ Widget _plot(
           ),
         ),
       ),
+      if (chart.marks.isNotEmpty) ...[
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _MarksAbove(chart, layout, scale, area, theme, c),
+          ),
+        ),
+        ..._markLabels(context, chart, layout, scale, area),
+      ],
+      if (chart.growth case final growth?)
+        for (var i = 0; i < layout.count; i++)
+          ?_growth(context, chart, layout, scale, area, i, growth),
       if (single && chart.kind == CntPlotKind.line)
         Positioned(
           left: area.left,
           width: area.width,
-          bottom: layout.heightOf(area) - area.bottom + CntSpace.x4,
-          child: Text(
-            chart.onePointMessage,
-            textAlign: TextAlign.center,
-            style: context.cntText.caption.copyWith(color: c.textSecondary),
+          // Do lado oposto ao ponto, para não cobri-lo.
+          top: low ? area.top + CntSpace.x4 : null,
+          bottom: low
+              ? null
+              : layout.heightOf(area) - area.bottom + CntSpace.x4,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: CntChartTheme.fade(
+                  theme.surface,
+                  CntChartTheme.axisBacking,
+                ),
+                borderRadius: CntRadius.tags,
+              ),
+              child: Text(
+                chart.onePointMessage,
+                textAlign: TextAlign.center,
+                style: context.cntText.caption.copyWith(color: c.textSecondary),
+              ),
+            ),
           ),
         ),
       if (!chart.masked)
         for (final v in ticks)
-          if (ends.every(
-            (end) =>
-                (scale.y(v, area) - end.y).abs() >=
-                CntChartTheme.endLabelGap * layout.scale,
-          ))
+          if (_tickFits(chart, layout, scale, area, v, ends))
             _axisMark(context, chart, layout, scale, area, v, labels),
       for (final date in dates)
         Positioned(
@@ -508,10 +614,75 @@ Widget _plot(
           top: date.rect.top,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(date.text, style: context.cntText.axis, maxLines: 1),
+            child: Text(
+              date.text,
+              style: date.index == chart.currentIndex
+                  ? context.cntText.axis.copyWith(
+                      color: c.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : context.cntText.axis,
+              maxLines: 1,
+            ),
           ),
         ),
     ],
+  );
+}
+
+/// O número do eixo cede lugar ao rótulo do fim da linha, ao da média e ao do
+/// começo.
+bool _tickFits(
+  CntChartFrame chart,
+  CntPlotLayout layout,
+  _Scale scale,
+  Rect area,
+  double tick,
+  List<({int series, String text, double y, double point})> ends,
+) {
+  final y = scale.y(tick, area);
+  final gap = CntChartTheme.endLabelGap * layout.scale;
+  return ends.every((end) => (y - end.y).abs() >= gap) &&
+      chart.marks.every(
+        (mark) => switch (mark) {
+          CntLevelMark(:final value) when !layout.axisInside =>
+            (y - scale.y(value, area)).abs() >= gap,
+          CntStartMark() when layout.axisInside => y - area.top >= gap * 2,
+          _ => true,
+        },
+      );
+}
+
+/// O crescimento sobre o período anterior, acima do valor da barra.
+Widget? _growth(
+  BuildContext context,
+  CntChartFrame chart,
+  CntPlotLayout layout,
+  _Scale scale,
+  Rect area,
+  int local,
+  double? Function(int index) growth,
+) {
+  final change = growth(local + layout.start);
+  final slot = layout.plot / layout.count;
+  if (change == null || slot < CntSize.touch * layout.scale) return null;
+  final top = scale.y(_extent(chart, local + layout.start).high, area);
+  final value = chart.masked || !_valuesAlways(chart, layout)
+      ? 0
+      : CntSpace.x4 * layout.scale;
+  return Positioned(
+    left: layout.x(local) - slot / 2,
+    width: slot,
+    bottom: layout.heightOf(area) - top + value + CntSpace.x1,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: CntDelta(
+        change,
+        variant: CntDeltaVariant.inline,
+        decimals: 1,
+        style: context.cntText.caption.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
   );
 }
 
@@ -584,7 +755,7 @@ List<LineChartBarData> _lines(
   // main line goes last.
   return [
     for (final (i, line) in chart.series.indexed)
-      if (!line.reference)
+      if (!line.reference && line.form != CntSeriesForm.band)
         _line(
           theme,
           layout,
@@ -659,6 +830,10 @@ LineChartBarData _line(
       }
     }
   }
+  // Pontos encostados viram uma corda.
+  final roomy =
+      layout.count == 1 ||
+      layout.plot / (layout.count - 1) >= CntChartTheme.cursorDot * 3;
   final emphasized = (layout.highlight ?? primaryIndex) == seriesIndex;
   final dashes = dash ?? line.dash;
   // O desfoque é caro no Flutter Web.
@@ -686,7 +861,8 @@ LineChartBarData _line(
     dashArray: dashes,
     dotData: FlDotData(
       checkToShowDot: (spot, _) =>
-          !spot.isNull() && (line.showPoints || alone.contains(spot.x)),
+          !spot.isNull() &&
+          (line.showPoints && roomy || alone.contains(spot.x)),
       getDotPainter: (_, _, _, _) => FlDotCirclePainter(
         radius: 3,
         color: color,
@@ -741,11 +917,15 @@ List<_Bar> _bars(
 ) {
   final i = local + layout.start;
   final stacked = chart.kind == CntPlotKind.stacked;
-  final groups = stacked ? 1 : chart.series.length;
-  final width = layout.rod(CntChartTheme.barMaxWidth, groups: groups);
+  final groups = stacked ? 1 : math.max(1, chart._bars);
+  final width = layout.rod(chart.barMaxWidth, groups: groups);
   final left =
       layout.x(local) - (width * groups + layout.gap * (groups - 1)) / 2;
-  final values = [for (final line in chart.series) line.at(i) ?? 0.0];
+  final columns = [
+    for (final (j, line) in chart.series.indexed)
+      if (line.form == CntSeriesForm.auto) j,
+  ];
+  final values = [for (final j in columns) chart.series[j].at(i) ?? 0.0];
   final lastPositive = values.lastIndexWhere((v) => v > 0);
   final lastNegative = values.lastIndexWhere((v) => v < 0);
   final perPixel = (scale.high - scale.low) / area.height;
@@ -777,7 +957,7 @@ List<_Bar> _bars(
     );
     final x = stacked ? left : left + j * (width + layout.gap);
     bars.add((
-      series: j,
+      series: columns[j],
       from: from,
       to: end,
       rect: Rect.fromLTRB(x, top, x + width, bottom),
@@ -915,6 +1095,7 @@ class _LineEnds extends CustomPainter {
           ..strokeWidth = CntStroke.hairline,
       );
     }
+    if (chart.marks.any((mark) => mark is CntArrivalMark)) return;
     final last = layout.count - 1;
     // Na janela ampliada, a linha pode não terminar ali.
     if (layout.start + last != chart.labels.length - 1) return;
@@ -933,7 +1114,8 @@ class _LineEnds extends CustomPainter {
   bool shouldRepaint(_LineEnds old) => true;
 }
 
-/// Hachura do previsto e, no alto contraste, o padrão de cada série.
+/// Hachura do previsto, a série em linha, o valor sobre cada barra e, no alto
+/// contraste, o padrão de cada série.
 class _BarMarks extends CustomPainter {
   const _BarMarks(
     this.chart,
@@ -942,6 +1124,8 @@ class _BarMarks extends CustomPainter {
     this.area,
     this.theme,
     this.focus, {
+    required this.caption,
+    required this.scaler,
     required this.patterns,
   });
   final CntChartFrame chart;
@@ -950,16 +1134,41 @@ class _BarMarks extends CustomPainter {
   final Rect area;
   final CntChartTheme theme;
   final int? focus;
+  final TextStyle caption;
+  final TextScaler scaler;
   final bool patterns;
 
   @override
   void paint(Canvas canvas, Size size) {
     bool marked(CntSeries line) =>
         line.hatched || patterns && line.pattern != CntAreaPattern.solid;
-    if (!chart.series.any(marked)) return;
+    final values = !chart.masked && _valuesAlways(chart, layout);
+    for (final (j, line) in chart.series.indexed) {
+      if (line.form == CntSeriesForm.line) _points(canvas, j);
+    }
+    if (!values && chart.missingMark == null && !chart.series.any(marked)) {
+      return;
+    }
     for (var i = 0; i < layout.count; i++) {
+      if (values) {
+        for (final bar in _barValues(chart, layout, i, scale, area)) {
+          _paintBarValue(
+            canvas,
+            chart._short(bar.value),
+            caption,
+            scaler,
+            area,
+            bar,
+          );
+        }
+      }
       for (final bar in _bars(chart, layout, i, scale, area)) {
         final line = chart.series[bar.series];
+        if (chart.missingMark case final missing?
+            when line.at(i + layout.start) == null) {
+          _missing(canvas, bar.rect, missing);
+          continue;
+        }
         if (!marked(line)) continue;
         final color = _barColor(chart, layout, bar.series, i, focus);
         final shape = bar.radius.toRRect(bar.rect);
@@ -975,6 +1184,61 @@ class _BarMarks extends CustomPainter {
     }
   }
 
+  /// Traço curto na base e o texto acima dele.
+  void _missing(Canvas canvas, Rect bar, String text) {
+    final y = scale.y(0, area);
+    canvas.drawLine(
+      Offset(bar.left, y - 1),
+      Offset(bar.right, y - 1),
+      Paint()
+        ..color = theme.zeroLine
+        ..strokeWidth = CntStroke.focus,
+    );
+    _paintBarValue(
+      canvas,
+      text,
+      caption.copyWith(fontWeight: FontWeight.w500),
+      scaler,
+      area,
+      (
+        at: Offset(bar.center.dx, y),
+        value: 0,
+        below: false,
+        room: bar.width + layout.gap,
+      ),
+    );
+  }
+
+  /// Uma lacuna interrompe a linha.
+  void _points(Canvas canvas, int series) {
+    final line = chart.series[series];
+    final color = layout.color(line, series);
+    final stroke = Paint()
+      ..color = color
+      ..strokeWidth = CntChartTheme.linePrimary
+      ..strokeCap = StrokeCap.round;
+    Offset? at(int i) => switch (line.at(i + layout.start)) {
+      final v? => Offset(layout.x(i), scale.y(v, area)),
+      null => null,
+    };
+    for (var i = 1; i < layout.count; i++) {
+      if ((at(i - 1), at(i)) case (final from?, final to?)) {
+        canvas.drawLine(from, to, stroke);
+      }
+    }
+    for (var i = 0; i < layout.count; i++) {
+      if (at(i) case final point?) {
+        canvas
+          ..drawCircle(
+            point,
+            CntChartTheme.cursorDot + CntStroke.emphasis,
+            Paint()..color = theme.surface,
+          )
+          ..drawCircle(point, CntChartTheme.cursorDot, Paint()..color = color);
+      }
+    }
+  }
+
   @override
   bool shouldRepaint(_BarMarks old) => true;
 }
@@ -986,6 +1250,7 @@ class _Cursor extends CustomPainter {
     required this.colors,
     required this.theme,
     required this.axis,
+    required this.value,
     required this.scaler,
     required this.layout,
     required this.scale,
@@ -998,7 +1263,7 @@ class _Cursor extends CustomPainter {
   final CntChartFrame chart;
   final CntColors colors;
   final CntChartTheme theme;
-  final TextStyle axis;
+  final TextStyle axis, value;
   final TextScaler scaler;
   final CntPlotLayout layout;
   final _Scale scale;
@@ -1037,7 +1302,11 @@ class _Cursor extends CustomPainter {
         if (layout.highlight != null && layout.highlight != j) continue;
         final series = chart.series[j];
         final value = series.at(at);
-        if (value == null || series.reference) continue;
+        if (value == null ||
+            series.reference ||
+            series.form == CntSeriesForm.band) {
+          continue;
+        }
         paintCursorDot(
           canvas,
           Offset(x, scale.y(value, area)),
@@ -1048,7 +1317,12 @@ class _Cursor extends CustomPainter {
     } else {
       final width = math.min(
         area.width / layout.count,
-        layout.rod(CntChartTheme.barMaxWidth) + CntSpace.x1,
+        layout.rod(
+                  chart.barMaxWidth,
+                  groups: chart.kind == CntPlotKind.stacked ? 1 : chart._bars,
+                ) *
+                (chart.kind == CntPlotKind.stacked ? 1 : chart._bars) +
+            CntSpace.x1,
       );
       canvas.drawRRect(
         CntRadius.pills.toRRect(
@@ -1061,8 +1335,35 @@ class _Cursor extends CustomPainter {
         ),
         Paint()..color = colors.primary,
       );
+      _value(canvas, local);
     }
     _date(canvas, size, x, chart.labels[at].split(' · ').first);
+  }
+
+  /// O valor da barra em foco, quando as barras não têm todas o seu. Num grupo,
+  /// só o da série principal: os outros estão na legenda.
+  void _value(Canvas canvas, int local) {
+    if (chart.masked || _valuesAlways(chart, layout)) return;
+    final values = _barValues(chart, layout, local, scale, area);
+    if (values.isEmpty) return;
+    final lead = chart.kind == CntPlotKind.stacked
+        ? null
+        : chart.series[layout.highlight ?? chart.primaryIndex].at(
+            local + layout.start,
+          );
+    final bar = values.firstWhere(
+      (bar) => bar.value == lead,
+      orElse: () => values.first,
+    );
+    _paintBarValue(
+      canvas,
+      chart._short(bar.value),
+      value,
+      scaler,
+      area,
+      bar,
+      backed: theme.surface,
+    );
   }
 
   void _date(Canvas canvas, Size size, double x, String label) {

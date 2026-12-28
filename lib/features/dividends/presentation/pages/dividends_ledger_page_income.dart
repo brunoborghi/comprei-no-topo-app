@@ -200,11 +200,14 @@ class _MonthlyIncomeChart extends StatelessWidget {
     required this.isMasked,
     required this.selectedMonth,
     required this.onMonthTapped,
+    this.averageBrl,
+    this.currentMonth,
   });
   final int year;
   final bool loading, isMasked;
   final List<MonthlyDividendBarPoint> monthlyBars;
-  final int? selectedMonth;
+  final int? selectedMonth, currentMonth;
+  final double? averageBrl;
   final ValueChanged<int?> onMonthTapped;
 
   @override
@@ -219,6 +222,10 @@ class _MonthlyIncomeChart extends StatelessWidget {
         isMasked: isMasked,
         selectedMonthIndex: selectedMonth,
         onMonthTapped: onMonthTapped,
+        tapLabel: (i) =>
+            'Abrir extrato de ${spokenPeriod(monthlyBars[i].monthLabel)}',
+        averageBrl: averageBrl,
+        currentMonthIndex: currentMonth,
         totalLabel: 'Total de $year',
         height: 255,
       ),
@@ -243,6 +250,8 @@ extension _Income on _DividendsLedgerViewState {
             acoesBr: entry.acoes,
             fiis: entry.fiis,
             stocksEua: entry.stocks,
+            expected: y == _year ? summary!.announcedYearBrl : 0,
+            partial: y == _today.year,
           ),
     ];
     final yoyCard = CntSectionCard(
@@ -252,7 +261,7 @@ extension _Income on _DividendsLedgerViewState {
           ? 'Evolução anual dos proventos'
           : 'Comparativo mensal · $_year',
       subtitle: _yoyMode == _YoyChartMode.anual
-          ? 'Valores recebidos por classe em $_compareYear e $_year.'
+          ? 'Total recebido em $_compareYear e $_year.'
           : 'Recebimentos mensais em $_compareYear e $_year.',
       action: Wrap(
         spacing: 8,

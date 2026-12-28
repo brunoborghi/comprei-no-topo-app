@@ -11,6 +11,7 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tr
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
@@ -586,12 +587,7 @@ class _CatalogAssetRow extends StatelessWidget {
             ),
           ),
           if (!isMasked && MediaQuery.sizeOf(context).width >= 420) ...[
-            CntMicroSparkline(
-              values: position.sparkline,
-              positive: position.sparkline.last >= position.sparkline.first,
-              width: 44,
-              height: 20,
-            ),
+            CntSparkline(values: position.sparkline, width: 44),
             const SizedBox(width: 10),
           ],
           Column(

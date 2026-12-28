@@ -1,7 +1,6 @@
 {
   "fontSize": {
     "lib/app/pages/foundation_overview_page.dart": 1,
-    "lib/core/widgets/cnt_analytical_charts.dart": 1,
     "lib/core/widgets/cnt_pin_chart.dart": 1,
     "lib/core/widgets/privacy_mask_text.dart": 1,
     "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 7,
@@ -89,7 +88,6 @@
     "lib/widgetbook/direcao_cume_theme.dart": 18
   },
   "alpha": {
-    "lib/core/widgets/cnt_analytical_charts.dart": 3,
     "lib/core/widgets/cnt_asset_logo.dart": 2,
     "lib/core/widgets/cnt_card.dart": 1,
     "lib/core/widgets/cnt_empty_portfolio_state.dart": 2,

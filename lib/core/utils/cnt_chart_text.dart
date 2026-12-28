@@ -131,3 +131,68 @@ String chartSummary({
       if (end != null) '$name: ${format(end)} no fim',
   ].map((part) => '$part.').join(' ');
 }
+
+/// "Out/2026" como "out 26", para um rótulo dentro do gráfico.
+String shortPeriod(String label) => switch (_split(label)) {
+  (:final short, :final year) =>
+    short.contains('/') ? '$short/$year' : '$short $year',
+  null => label,
+};
+
+final _months12 = RegExp(r'^(\d+)\s*m$', caseSensitive: false);
+
+/// Prazo de uma curva de juros: "12m" vira "1A" e "6m", "6M". Outro texto fica
+/// como está.
+String tenorLabel(String label) {
+  final months = int.tryParse(_months12.firstMatch(label.trim())?[1] ?? '');
+  if (months == null) return label;
+  return months > 0 && months % 12 == 0 ? '${months ~/ 12}A' : '${months}M';
+}
+
+/// Distância entre duas taxas: "5,8 p.p. acima do CDI". [than] traz a
+/// preposição.
+String? pointsApart(double? value, double? base, String than) {
+  final change = chartChange(base, value);
+  if (change == null || !change.amount.isFinite) return null;
+  final gap = CntFormat.decimal(change.amount.abs());
+  if (!gap.contains(RegExp('[1-9]'))) return 'Igual ${_joined(than)}';
+  return '$gap p.p. ${change.amount > 0 ? 'acima' : 'abaixo'} $than';
+}
+
+/// "do CDI" vira "ao CDI", para "Igual ao CDI".
+String _joined(String than) => than.startsWith('do ')
+    ? 'ao ${than.substring(3)}'
+    : than.startsWith('da ')
+    ? 'à ${than.substring(3)}'
+    : 'a ${than.replaceFirst(RegExp('^de '), '')}';
+
+/// Onde a série alcança [target] pela primeira vez: o primeiro ponto no nível
+/// ou acima dele e a posição entre os pontos em que a linha o cruza. Nulo
+/// quando não alcança.
+({int index, double at})? chartCrossing(
+  int count,
+  double? Function(int index) value,
+  double target,
+) {
+  double? before;
+  for (var i = 0; i < count; i++) {
+    final v = value(i);
+    if (v != null && v >= target) {
+      final from = before;
+      return (
+        index: i,
+        at: from == null || v == from
+            ? i.toDouble()
+            : i - 1 + (target - from) / (v - from),
+      );
+    }
+    before = v;
+  }
+  return null;
+}
+
+/// Soma corrente, com o que falta contando como zero.
+List<double> runningTotal(Iterable<double> values) {
+  var sum = 0.0;
+  return [for (final v in values) sum += v.isFinite ? v : 0];
+}

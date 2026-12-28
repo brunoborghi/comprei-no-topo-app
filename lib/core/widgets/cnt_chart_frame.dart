@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_downsample.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
@@ -25,6 +26,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'cnt_chart_annotations.dart';
 part 'cnt_chart_gestures.dart';
 part 'cnt_chart_plot.dart';
 part 'cnt_chart_reading.dart';
@@ -42,6 +44,18 @@ enum CntReadingChange {
   gain,
 }
 
+/// Como a série é desenhada.
+enum CntSeriesForm {
+  /// Linha ou barra, conforme o gráfico.
+  auto,
+
+  /// Linha com pontos sobre as barras. A unidade tem de ser a mesma.
+  line,
+
+  /// Limite de uma faixa entre cenários. Só o vão entre as duas é pintado.
+  band,
+}
+
 /// All readers use the original row index, even while zoomed or over a gap.
 class CntSeries {
   const CntSeries(
@@ -54,6 +68,8 @@ class CntSeries {
     this.legendLabel,
     this.hatched = false,
     this.pattern = CntAreaPattern.solid,
+    this.form = CntSeriesForm.auto,
+    this.fill = 1,
   });
 
   final String label;
@@ -71,6 +87,10 @@ class CntSeries {
 
   /// Segundo sinal da barra no alto contraste.
   final CntAreaPattern pattern;
+  final CntSeriesForm form;
+
+  /// Opacidade do preenchimento da barra. Abaixo de 1, ganha contorno.
+  final double fill;
 
   String get shortLabel => legendLabel ?? label;
 
@@ -102,9 +122,16 @@ class CntChartFrame extends StatefulWidget {
     this.onBarTap,
     this.barTapLabel,
     this.onSelectionChanged,
-    this.readOnExplore = false,
     this.totalLabel,
     this.change = CntReadingChange.none,
+    this.note,
+    this.shortFormat,
+    this.marks = const [],
+    this.currentIndex,
+    this.barMaxWidth = CntChartTheme.barMaxWidth,
+    this.growth,
+    this.missingMark,
+    this.details,
     this.partialFrom,
     this.onePointMessage = 'O gráfico aparece a partir do segundo mês',
     this.freshness,
@@ -130,15 +157,33 @@ class CntChartFrame extends StatefulWidget {
   /// O que o toque na barra faz: "Abrir extrato de março".
   final String Function(int index)? barTapLabel;
 
-  /// Names the series at rest and shows amounts only for a chosen point. Use
-  /// it when the latest value already leads the page.
-  final bool readOnExplore;
-
   /// Names the whole range. At rest the readings show each series' total under
   /// this name, until a point is chosen.
   final String? totalLabel;
 
   final CntReadingChange change;
+
+  /// Frase sob o valor da leitura. Recebe nulo quando a leitura é a do período
+  /// inteiro. Quem escreve cuida dos valores ocultos.
+  final String? Function(int? index)? note;
+
+  /// Valor no fim da linha e sobre a barra. Sem ele, dinheiro usa a forma curta
+  /// e o resto, [format].
+  final String Function(double value)? shortFormat;
+  final List<CntChartMark> marks;
+
+  /// Período corrente, com o rótulo do eixo em destaque.
+  final int? currentIndex;
+  final double barMaxWidth;
+
+  /// Crescimento sobre o período anterior, em porcento, acima da barra.
+  final double? Function(int index)? growth;
+
+  /// Texto na base da categoria sem dado: "s/d".
+  final String? missingMark;
+
+  /// Linhas a mais no tooltip, depois das séries.
+  final List<(String, String)> Function(int index)? details;
 
   /// Primeiro ponto com dado incompleto. Dali em diante a linha principal é
   /// tracejada e a leitura diz "Parcial".
@@ -174,11 +219,16 @@ class CntChartFrame extends StatefulWidget {
 
   /// O valor no rótulo do fim da linha.
   String _short(double value) {
+    if (shortFormat case final short?) return short(value);
     if (!_isMoney) return format(value);
     final parts = CntFormat.moneyParts(value, compact: true);
     return '${parts.sign}R\$${CntFormat.thinSpace}${parts.whole}${parts.cents}'
         '${parts.unit.isEmpty ? '' : '\u00A0${parts.unit}'}';
   }
+
+  /// Barras de cada categoria, fora as séries em linha.
+  int get _bars =>
+      series.where((line) => line.form == CntSeriesForm.auto).length;
 
   /// Soma da pilha em [index]. Nula quando nenhuma parte tem dado.
   double? _stack(int index) {
@@ -458,7 +508,11 @@ class _CntChartFrameState extends State<CntChartFrame>
               flex: 2,
               child: ListenableBuilder(
                 listenable: _inspection,
-                builder: (context, _) => _reading(context, scale),
+                builder: (context, _) => _reading(
+                  context,
+                  scale,
+                  wide && legend != null ? (width - CntSpace.x6) * .4 : width,
+                ),
               ),
             ),
             if (wide && legend != null)
@@ -554,7 +608,9 @@ class _CntChartFrameState extends State<CntChartFrame>
   ) {
     final last = base.start + base.count - 1;
     final labels = _EndLabels.of(context, widget, base.width, height, last);
-    final layout = labels == null ? base : base.withLabels(labels.width);
+    final layout = base.withLabels(
+      labels?.width ?? _levelWidth(context, widget, base),
+    );
     final scale = _Scale.forSeries(widget, layout, height);
     if (scale == null) {
       return cntChartEmpty(context, height, compact: compact);
@@ -770,6 +826,10 @@ class _CntChartFrameState extends State<CntChartFrame>
               colors: context.cnt,
               theme: context.cntChart,
               axis: context.cntText.axis,
+              value: context.cntText.caption.copyWith(
+                color: context.cnt.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
               scaler: MediaQuery.textScalerOf(context),
               layout: layout,
               scale: scale,

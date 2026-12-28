@@ -541,11 +541,20 @@
     },
     "overline": {
       "family": "IBM Plex Sans",
-      "size": 11,
+      "size": 12,
       "sizeCompact": 12,
       "weight": 600,
       "lineHeight": 1.3,
       "letterSpacing": 0.06,
+      "variations": {}
+    },
+    "command": {
+      "family": "IBM Plex Sans",
+      "size": 17,
+      "sizeCompact": 17,
+      "weight": 400,
+      "lineHeight": 1.45,
+      "letterSpacing": 0,
       "variations": {}
     },
     "axis": {
@@ -815,6 +824,8 @@
       "glowBlur": 6,
       "barRadius": 4,
       "barMaxWidth": 28,
+      "barMaxWidthPaired": 14,
+      "comparedFill": 0.4,
       "barGapRatio": 0.42,
       "stackGap": 2,
       "hatchStep": 5,
@@ -823,6 +834,8 @@
       "cursorDot": 3.5,
       "cursorHalo": 6.5,
       "haloFill": 0.28,
+      "bandFill": 0.14,
+      "zoneFill": 0.1,
       "axisBacking": 0.72,
       "endLabelGap": 14,
       "tooltipPadding": 12,
@@ -831,8 +844,6 @@
       "donutStroke": 12,
       "donutGap": 2,
       "sparkStroke": 1.5,
-      "minHeightCompact": 190,
-      "minHeight": 260,
       "scaleMargin": 0.08,
       "mediumWidth": 420,
       "wideWidth": 720,

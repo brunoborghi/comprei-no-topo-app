@@ -159,6 +159,10 @@ extension _Layout on _DividendsLedgerViewState {
                       onMonthTapped: (idx) => _openLedger(monthIndex: idx),
                       loading: loading,
                       monthlyBars: monthlyBars,
+                      averageBrl: summary?.averagePerMonthBrl,
+                      currentMonth: _year == _today.year
+                          ? _today.month - 1
+                          : null,
                       isMasked: isMasked,
                     ),
                     _sectionBreak(context),

@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -30,6 +31,11 @@ Future<TestGesture> _mouse(WidgetTester tester) async {
   addTearDown(mouse.removePointer);
   return mouse;
 }
+
+/// O valor da leitura do gráfico, que é um [CntAmount].
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   final lines = find.byType(LineChart);
@@ -234,8 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.offset, greaterThan(80));
     // Scrolling past the chart is not a choice of point.
-    expect(find.textContaining('Escolha um ponto'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(275)), findsNothing);
+    expect(_amount(275), findsOneWidget);
   });
 
   testWidgets(

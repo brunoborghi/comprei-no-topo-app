@@ -1,4 +1,4 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
@@ -6,6 +6,8 @@ import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Escolhe a série de [CntSparkline] para uma posição.
+///
 /// Keep market history separate from the saved position and its cost basis.
 class PositionSparkline extends StatelessWidget {
   const PositionSparkline({
@@ -32,14 +34,12 @@ class PositionSparkline extends StatelessWidget {
       final quote = quotes?[ticker] ?? quotes?['$ticker.SA'];
       return quote?.sparkline ?? const [];
     });
-    final values = history.length >= 2 ? history : asset.sparkline;
-    if (hideMissing && values.length < 2) return const SizedBox.shrink();
-    final chart = CntMicroSparkline(
-      values: values,
-      positive: values.length >= 2 && values.last >= values.first,
-      width: width,
-    );
-    if (history.length < 2) return chart;
+    final values = history.length >= 3 ? history : asset.sparkline;
+    if (hideMissing && !CntSparkline.hasData(values)) {
+      return const SizedBox.shrink();
+    }
+    final chart = CntSparkline(values: values, width: width);
+    if (history.length < 3) return chart;
     return CntTooltip(
       message: '$ticker · ${history.length} cotações diárias recentes',
       child: chart,

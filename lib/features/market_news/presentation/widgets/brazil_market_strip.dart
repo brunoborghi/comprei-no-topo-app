@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -259,12 +259,7 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
                         ),
                       ),
                       if (delta != null)
-                        CntMicroSparkline(
-                          values: values,
-                          positive: delta >= 0,
-                          width: 44,
-                          height: 18,
-                        ),
+                        CntSparkline(values: values, width: 44),
                     ],
                   ),
               ],

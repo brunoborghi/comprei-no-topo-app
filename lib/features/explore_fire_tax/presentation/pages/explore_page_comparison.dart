@@ -152,10 +152,23 @@ class _ComparisonTab extends StatelessWidget {
                       style: t.label,
                     ),
                   if (metrics.chart.length >= 2)
-                    CntFundamentalsBarChart(
-                      data: metrics.chart,
-                      primaryLabel: 'Rendimento em 12 meses',
-                      secondaryLabel: 'ROE',
+                    CntFundamentalsBarChart.compare(
+                      assets: [for (final item in metrics.chart) item.label],
+                      indicators: [
+                        (
+                          label: 'Rendimento',
+                          values: [
+                            for (final item in metrics.chart) item.primaryValue,
+                          ],
+                        ),
+                        (
+                          label: 'ROE',
+                          values: [
+                            for (final item in metrics.chart)
+                              item.secondaryValue,
+                          ],
+                        ),
+                      ],
                       valueSuffix: '%',
                       height: 200,
                     ),

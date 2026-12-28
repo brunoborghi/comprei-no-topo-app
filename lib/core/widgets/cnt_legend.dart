@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_marks.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
@@ -24,6 +25,9 @@ class CntLegendItem {
     this.mark = CntLegendMark.dot,
     this.dash,
     this.hatched = false,
+    this.fill = 1,
+    this.pattern = CntAreaPattern.solid,
+    this.patternInk,
     this.value,
     this.percent,
     this.masked = false,
@@ -39,6 +43,13 @@ class CntLegendItem {
 
   /// Previsto ou estimado. Só no quadrado.
   final bool hatched;
+
+  /// Opacidade do quadrado. Abaixo de 1, tem contorno na cor cheia.
+  final double fill;
+
+  /// Padrão da classe no alto contraste, em [patternInk]. Só no quadrado.
+  final CntAreaPattern pattern;
+  final Color? patternInk;
   final String? value, percent;
 
   /// Os pontos de [value] viram a máscara de largura fixa.
@@ -55,6 +66,9 @@ class CntLegendItem {
       other.mark == mark &&
       listEquals(other.dash, dash) &&
       other.hatched == hatched &&
+      other.fill == fill &&
+      other.pattern == pattern &&
+      other.patternInk == patternInk &&
       other.value == value &&
       other.percent == percent &&
       other.masked == masked &&
@@ -300,10 +314,16 @@ class CntLegendMarkPainter extends CustomPainter {
       case CntLegendMark.square:
         final shape = CntRadius.tags.toRRect(box);
         if (!hollow && !item.hatched) {
-          canvas.drawRRect(shape, fill);
-          return;
+          canvas.drawRRect(
+            shape,
+            Paint()..color = CntChartTheme.fade(item.color, item.fill),
+          );
+          if (item.patternInk case final ink?) {
+            paintAreaPattern(canvas, shape, item.pattern, ink);
+          }
+          if (item.fill == 1) return;
         }
-        if (!hollow) {
+        if (!hollow && item.hatched) {
           paintHatch(canvas, shape, item.color, step: CntSpace.x1);
         }
         canvas.drawRRect(shape.deflate(line.strokeWidth / 2), line);

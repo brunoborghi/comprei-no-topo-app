@@ -19,6 +19,9 @@ abstract final class CntPinMarks {
 
   /// Nível do topo e réguas da ilustração, sobre a tinta do texto.
   static const level = .24, rule = .05;
+
+  /// Do maior valor até o começo do nível tracejado.
+  static const levelInset = 10.0;
 }
 
 Color fadedInk(Color color, double opacity) =>

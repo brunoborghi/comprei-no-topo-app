@@ -81,6 +81,12 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
   static const barRadius = 4.0;
   static const barMaxWidth = 28.0;
 
+  /// Cada barra de um par, no comparativo de dois anos.
+  static const barMaxWidthPaired = 14.0;
+
+  /// Barra do período de comparação, com contorno na cor cheia.
+  static const comparedFill = .4;
+
   /// Parte vazia da faixa de cada categoria.
   static const barGapRatio = .42;
 
@@ -93,6 +99,10 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
   static const cursorHalo = 6.5;
   static const haloFill = .28;
 
+  /// Faixa entre cenários e faixa aceita de um indicador.
+  static const bandFill = .14;
+  static const zoneFill = .10;
+
   /// Fundo do número do eixo quando ele fica sobre o desenho.
   static const axisBacking = .72;
 
@@ -104,8 +114,6 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
   static const donutStroke = 12.0;
   static const donutGap = 2.0;
   static const sparkStroke = 1.5;
-  static const minHeightCompact = 190.0;
-  static const minHeight = 260.0;
 
   /// Folga do intervalo acima e abaixo dos dados.
   static const scaleMargin = .08;
@@ -134,6 +142,14 @@ class CntChartTheme extends ThemeExtension<CntChartTheme> {
       color.withValues(alpha: color.a * part);
 
   static const investedDash = [6, 4];
+
+  /// Média sobre as barras e linha que é toda projeção.
+  static const averageDash = [3, 3];
+  static const projectionDash = [10, 4];
+
+  /// Curva de juros de uma semana e de um mês atrás.
+  static const weekAgoDash = [4, 3];
+  static const monthAgoDash = [9, 4];
 
   /// Traço de cada índice. Os cinco últimos têm a mesma cor.
   static const benchmarkDash = {

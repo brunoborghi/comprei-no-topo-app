@@ -713,7 +713,7 @@ class CntColors extends ThemeExtension<CntColors> {
   }
 }
 
-/// Os catorze papéis tipográficos. [hero] a [sectionTitle] usam a fonte de
+/// Os quinze papéis tipográficos. [hero] a [sectionTitle] usam a fonte de
 /// display, a partir de 16 px. Os demais usam a IBM Plex Sans.
 @immutable
 class CntTextStyles extends ThemeExtension<CntTextStyles> {
@@ -730,6 +730,7 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
     required this.labelStrong,
     required this.caption,
     required this.overline,
+    required this.command,
     required this.axis,
     required this.kbd,
   });
@@ -757,7 +758,8 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
       label: _sans(c.textSecondary, size(13, 14) - less, FontWeight.w500, 1.35),
       labelStrong: _sans(ink, size(13, 14), FontWeight.w600, 1.35),
       caption: _sans(quiet, size(12, 13), FontWeight.w500, 1.35, .005),
-      overline: _sans(quiet, size(11, 12), FontWeight.w600, 1.3, .06),
+      overline: _sans(quiet, 12, FontWeight.w600, 1.3, .06),
+      command: _sans(ink, 17, FontWeight.w400, 1.45),
       axis: _sans(quiet, 11, FontWeight.w500, 1.2),
       kbd: _sans(
         c.textSecondary,
@@ -832,6 +834,9 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
   /// Rótulo de grupo.
   final TextStyle overline;
 
+  /// Campo da barra de comandos, o único texto de interface acima de [body].
+  final TextStyle command;
+
   /// Eixo de gráfico.
   final TextStyle axis;
 
@@ -845,9 +850,6 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
   TextStyle get bodySemiBold => bodyStrong;
   TextStyle get labelSemiBold => labelStrong;
   TextStyle get micro => caption;
-
-  /// Campo da barra de comandos, o único texto de interface acima de [body].
-  TextStyle get command => body.copyWith(fontSize: 17);
 
   static const List<FontFeature> tabular = [
     FontFeature.tabularFigures(),

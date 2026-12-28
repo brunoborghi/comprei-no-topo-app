@@ -15,27 +15,14 @@ extension on _CntChartFrameState {
       : widget._sum(widget.series[_lead]);
 
   /// O valor em destaque, de que série e de quando é, e a variação.
-  Widget _reading(BuildContext context, double scale) {
+  Widget _reading(BuildContext context, double scale, double width) {
     final c = context.cnt, t = context.cntText;
     final hover = _preview.value;
     final resting = _unchosen(hover);
     final caption = t.caption.copyWith(color: c.textSecondary);
     final line = scale * t.kpiSm.fontSize! * t.kpiSm.height!;
-    final minHeight =
-        scale * caption.fontSize! * caption.height! + CntSpace.x1 + line;
-    if (resting && widget.readOnExplore) {
-      return ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight),
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          heightFactor: 1,
-          child: Text(
-            'Escolha um ponto do gráfico para ver os valores.',
-            style: t.label,
-          ),
-        ),
-      );
-    }
+    // Uma frase tem perto de sessenta letras.
+    final rows = (CntChartTheme.mediumWidth * scale / width).ceil().clamp(1, 4);
     final total = resting && widget.totalLabel != null;
     final span = hover == null ? _measured.value : null;
     final i = hover ?? span?.to ?? index;
@@ -108,6 +95,22 @@ extension on _CntChartFrameState {
             ),
           ),
         ),
+        if (widget.note case final note?)
+          // O espaço não depende da frase: o desenho não se move.
+          SizedBox(
+            height:
+                CntSpace.x1 +
+                scale * t.label.fontSize! * t.label.height! * rows,
+            child: Padding(
+              padding: const EdgeInsets.only(top: CntSpace.x1),
+              child: Text(
+                span == null ? note(total ? null : i) ?? '' : '',
+                style: t.label,
+                maxLines: rows,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -152,16 +155,28 @@ extension on _CntChartFrameState {
 
   CntLegendItem _item(int j, {String? value, String? hint}) {
     final line = widget.series[j];
+    final patterned =
+        context.cnt.highContrast &&
+        widget.kind != CntPlotKind.line &&
+        line.pattern != CntAreaPattern.solid;
     return CntLegendItem(
       label: line.shortLabel,
       color: line.color,
-      mark: widget.kind == CntPlotKind.line
-          ? CntLegendMark.line
-          : line.hatched
-          ? CntLegendMark.square
-          : CntLegendMark.dot,
+      mark: switch (line.form) {
+        CntSeriesForm.band => CntLegendMark.square,
+        CntSeriesForm.line => CntLegendMark.line,
+        _ when widget.kind == CntPlotKind.line => CntLegendMark.line,
+        _ when line.hatched || patterned || line.fill < 1 =>
+          CntLegendMark.square,
+        _ => CntLegendMark.dot,
+      },
       dash: line.dash,
       hatched: line.hatched,
+      fill: line.form == CntSeriesForm.band
+          ? CntChartTheme.bandFill
+          : line.fill,
+      pattern: patterned ? line.pattern : CntAreaPattern.solid,
+      patternInk: patterned ? context.cntChart.inkOn(line.color) : null,
       value: value,
       masked: widget.masked,
       hint: hint,
@@ -183,7 +198,7 @@ extension on _CntChartFrameState {
         for (final (j, line) in widget.series.indexed)
           _item(
             j,
-            value: resting && widget.readOnExplore || !stacked && j == _lead
+            value: !stacked && j == _lead
                 ? null
                 : total
                 ? widget.total(line)
@@ -281,6 +296,15 @@ extension on _CntChartFrameState {
                       ? maskedSpan(CntChartFrame.maskedAmount, strong)
                       : TextSpan(text: widget.reading(line, i)),
                 ),
+              for (final (name, value)
+                  in widget.details?.call(i) ?? const <(String, String)>[])
+                row(
+                  null,
+                  name,
+                  widget.masked
+                      ? maskedSpan(CntChartFrame.maskedAmount, strong)
+                      : TextSpan(text: value),
+                ),
               if (footer != null) ...[
                 const SizedBox(height: CntSpace.x2),
                 DecoratedBox(
@@ -309,7 +333,12 @@ extension on _CntChartFrameState {
       final sum = series.length > 1 ? widget._stack(i) : null;
       return sum == null ? null : ('Total', widget.format(sum));
     }
-    if (series.length != 2 || series.any((line) => line.reference)) return null;
+    if (series.length != 2 ||
+        series.any(
+          (line) => line.reference || line.form != CntSeriesForm.auto,
+        )) {
+      return null;
+    }
     final change = chartChange(
       series[1 - widget.primaryIndex].at(i),
       series[widget.primaryIndex].at(i),
@@ -365,7 +394,7 @@ extension on _CntChartFrameState {
           ],
         ),
         SizedBox(
-          height: math.max(height, CntChartTheme.minHeight),
+          height: math.max(height, CntChartTheme.heightMedium),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(

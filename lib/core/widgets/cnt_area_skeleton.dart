@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -472,7 +473,7 @@ class _ChartBonePainter extends CustomPainter {
         }
       case _ChartShape.ring:
         final radius = size.shortestSide / 2;
-        final width = radius * .28;
+        const width = CntChartTheme.donutStroke;
         canvas.drawCircle(
           size.center(Offset.zero),
           radius - width / 2,
