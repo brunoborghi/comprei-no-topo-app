@@ -127,7 +127,7 @@ Percentuais da alocação e do progresso FIRE na Visão Geral MUST usar vírgula
 - **AND** a classe aparece como `Outros Ativos`
 
 ### Requirement: Distância do topo
-O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da série, a distância entre esse nível e o valor atual e uma frase que descreve essa distância. O cálculo MUST usar a mesma série do gráfico, sem rota nova.
+O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da série e a distância entre esse nível e o valor atual, e MUST ter uma frase que descreve essa distância no rótulo de acessibilidade. A frase MUST aparecer na tela só com a preferência "Mostrar leitura dos gráficos". O cálculo MUST usar a mesma série do gráfico, sem rota nova.
 
 #### Scenario: Carteira abaixo do topo
 - **GIVEN** uma série em que o último valor é menor que o maior valor
@@ -148,10 +148,10 @@ O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da 
 - **AND** a frase não mostra valores em reais
 
 ### Requirement: Visão geral ordenada pela lente
-A Visão geral MUST ordenar seus blocos pela lente escolhida, Preço ou Negócio, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período.
+A Visão geral MUST ordenar seus blocos pela visão escolhida, Técnica ou Fundamentos, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período.
 
 #### Scenario: Troca de lente
-- **GIVEN** a Visão geral com a lente Negócio
-- **WHEN** a pessoa escolhe a lente Preço
-- **THEN** rentabilidade, rentabilidade mês a mês e risco passam a vir antes de proventos e alocação
-- **AND** todos os blocos da lente anterior continuam na página
+- **GIVEN** a Visão geral com a visão Fundamentos
+- **WHEN** a pessoa escolhe a visão Técnica
+- **THEN** rentabilidade, rentabilidade mensal e risco passam a vir antes de proventos e alocação
+- **AND** todos os blocos da visão anterior continuam na página

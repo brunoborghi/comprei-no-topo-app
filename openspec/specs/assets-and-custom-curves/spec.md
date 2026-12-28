@@ -158,16 +158,16 @@ O gráfico de valor de uma posição e o gráfico de velas do ativo MUST marcar 
 - **THEN** alfinetes vizinhos são agrupados em um só, com a contagem
 
 ### Requirement: Raio-X em duas lentes
-O Raio-X de ações, fundos imobiliários, BDRs, ETFs e ações do exterior MUST oferecer as lentes Preço e Negócio. A lente MUST mudar a ordem dos blocos e a aba inicial, e MUST NOT ocultar dados.
+O Raio-X de ações, fundos imobiliários, BDRs, ETFs e ações do exterior MUST oferecer as visões Técnica e Fundamentos. A visão MUST mudar a ordem dos blocos e a aba inicial, e MUST NOT ocultar dados.
 
 #### Scenario: Lente Negócio em ação
-- **WHEN** o Raio-X de uma ação abre com a lente Negócio
-- **THEN** a ordem é: quanto custa, preço-teto, quanto paga, o negócio em dez anos, qualidade
+- **WHEN** o Raio-X de uma ação abre com a visão Fundamentos
+- **THEN** a ordem é: Valuation, preço-teto, Dividendos, Resultados em dez anos, qualidade
 - **AND** o gráfico de preço continua disponível em outra aba
 
 #### Scenario: Ativo sem lente
 - **WHEN** o Raio-X é de renda fixa, Tesouro ou cripto
-- **THEN** o seletor de lente não aparece
+- **THEN** o seletor de visão não aparece
 
 ### Requirement: Origem do indicador
 Cada bloco de fundamentos do Raio-X MUST informar a data da coleta e, quando conhecida, a fonte. Indicador indisponível MUST mostrar travessão e o motivo, nunca zero.
