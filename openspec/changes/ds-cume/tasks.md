@@ -171,15 +171,15 @@ Especificação em [graficos.md](graficos.md) 2 e 3.
 
 **PR 5B. Cada gráfico**
 
-- [ ] 5.10 Patrimônio, com Topo, distância do topo e total investido. Testes: série plana, máximo no último ponto, menos de três pontos, lacunas, valores ocultos.
-- [ ] 5.11 Rentabilidade contra índices.
-- [ ] 5.12 Rosca, com centro, lista e marca de meta.
-- [ ] 5.13 Proventos por mês, por ano e comparativo.
-- [ ] 5.14 Indicadores comparados e a variante de série temporal.
-- [ ] 5.15 Projeção de independência, com faixa de cenários e ponto de chegada.
-- [ ] 5.16 Curva de juros, fluxo de investidores e Boletim Focus.
-- [ ] 5.17 `CntSparkline` e a troca de `CntMicroSparkline` e `PositionSparkline` (G6).
-- [ ] 5.18 Atualizar `chart_gallery.dart` com os nove conjuntos de dados de teste por gráfico e as imagens. Conferir `cnt_chart_integrity_test.dart`, `cnt_chart_interaction_test.dart` e `cnt_analytical_charts_language_test.dart`.
+- [x] 5.10 Patrimônio, com Topo, distância do topo e total investido. Testes: série plana, máximo no último ponto, menos de três pontos, lacunas, valores ocultos.
+- [x] 5.11 Rentabilidade contra índices.
+- [x] 5.12 Rosca, com centro, lista e marca de meta.
+- [x] 5.13 Proventos por mês, por ano e comparativo.
+- [x] 5.14 Indicadores comparados e a variante de série temporal.
+- [x] 5.15 Projeção de independência, com faixa de cenários e ponto de chegada.
+- [x] 5.16 Curva de juros, fluxo de investidores e Boletim Focus.
+- [x] 5.17 `CntSparkline` e a troca de `CntMicroSparkline` e `PositionSparkline` (G6).
+- [x] 5.18 Atualizar `chart_gallery.dart` com os nove conjuntos de dados de teste por gráfico e as imagens. Conferir `cnt_chart_integrity_test.dart`, `cnt_chart_interaction_test.dart` e `cnt_analytical_charts_language_test.dart`.
 
 ## 6. Gráficos: novos
 
@@ -671,3 +671,37 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2433 testes verd
 - **Tokens `minHeight`.** O PR 5B aplica como piso em cada gráfico ou retira os que não usar.
 - **Intervalo de 22 ms no cursor.** Não explicado. Medir de novo nas telas reais na onda 9.
 - **PRs 6A e 6B.** Rodam em paralelo ao 5B, em árvores próprias.
+
+### Onda 5, PR 5B
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| Tokens | Os dois `minHeight` saíram: 210, 260 e 320 por largura já fazem o papel de piso. Entraram `barMaxWidthPaired`, `comparedFill`, `bandFill` e `zoneFill` | Nenhum |
+| 5.10 | O valor aparece em repouso, e `readOnExplore` saiu da moldura. Quatro testes mudaram por isso ou porque a leitura é um `CntAmount` | Nenhum |
+| 5.10 | A leitura não diz há quantos dias o topo aconteceu: os pontos têm rótulo, e não data | 10.4 |
+| 5.10 | Os aportes na base (`showContributions`) existem, e a tela não os passa | 8.1 |
+| 5.11 | A área em degradê continua. A seção 3.2 pede nenhuma, mas a especificação em `specs/` pede o degradê também no modo Retorno % e um teste o confere | **Decidir** |
+| 5.11 | O gráfico não limita a três índices nem troca o seletor da tela. A ordem de `activeBenchmarks` define com quem a leitura compara, e hoje a tela passa a ordem do enum | 8.1 |
+| 5.12 | Uma só fatia abaixo de 1,5% fica com o próprio nome. "Outros" só soma duas ou mais | Confirmar |
+| 5.12 | A lista (`showList`) vem desligada, porque as telas já têm a delas. Abaixo de 480 px a rosca continua: `CntAllocationBar` é do PR 6A | Onda 8 |
+| 5.12 | O toque vale também 24 px para dentro do furo, porque o anel de 12 px é estreito para o dedo | Nenhum |
+| 5.13 | Anunciado e estimado são uma série só, hachurada. Quando há os dois, ela se chama "Previsto" e o tooltip os separa | Nenhum |
+| 5.13 | O empilhamento por classe existe (`receivedByClass`, `expectedByClass`), e a tela não o usa: o domínio não divide o mês por classe | 8.3 |
+| 5.13 | A média é `averagePerMonthBrl`, o recebido dividido por doze, também no ano corrente. É o mesmo número do indicador da tela | Confirmar |
+| 5.13 | O ano em andamento não mostra crescimento. A tela só conhece o anunciado, e a comparação pareceria uma queda | Confirmar |
+| 5.13 | A divisão por classe saiu das barras do ano e foi para a frase da leitura | Nenhum |
+| 5.14 | O comparador de Explorar mantém a regra atual: só entram ativos com rendimento e ROE. O gráfico já aceita `s/d` | 8.6 |
+| 5.15 | A linha da base é toda tracejada 10-4. A seção 3.8 diz "linha cheia" numa linha e "tracejada longa" em outra | Corrigir o texto |
+| 5.15 | A idade na chegada só aparece com `currentAge`, e o simulador não pergunta a idade | 8.6 |
+| 5.16 | As curvas de 1 semana e de 1 mês atrás existem no gráfico, e a API não as fornece. Sem elas, continuam prefixado, juro real e inflação implícita | **Decidir** (contrato da API) |
+| 5.16 | A faixa da meta de inflação existe (`target`), e a API não informa a meta | **Decidir** (contrato da API) |
+| 5.16 | O acumulado do fluxo vem desligado (`showAccumulated`): ele aumenta a escala e achata as barras | Confirmar |
+| 5.17 | `PositionSparkline` continua, só para escolher a série da posição. O desenho é todo de `CntSparkline` | Nenhum |
+| 5.17 | Nas linhas de ativo e na faixa do mercado a largura é 44, e não 56, porque a coluna não comporta | Onda 8 |
+| 5.18 | Alguns conjuntos não se aplicam e ficaram fora, em `ChartSample.of`: barras de mês e de ano não têm lacuna nem 250 pontos, e taxas públicas não se ocultam | Nenhum |
+| 2.3 | O padrão entre classes vizinhas de cor parecida não foi feito. O padrão segue só no alto contraste, agora também na legenda e na rosca | Confirmar |
+| 2.6 | `freshness` e `partialFrom` continuam só na moldura. Todo gráfico tem `loading`, e as telas ainda usam o esqueleto delas | Onda 8 |
+
+No celular, o rótulo da média fica sobre as barras do fim do ano, com o fundo da superfície.
+
+Os gráficos foram vistos em imagens com a fonte real, nos dois temas, em alto contraste e a 340 px. Não houve conferência das telas reais, no navegador, em aparelhos nem em `--profile`.

@@ -183,7 +183,7 @@ Estrutura nova:
 
 | Grupo | Conteúdo |
 |---|---|
-| **Fundamentos** | Cor (semânticas com contraste, rampas, dados com simulação de daltonismo), Tipografia (os 14 papéis, com texto real), Espaço, Raio e traço, Profundidade, Movimento (cada duração e curva em ação), Ícones (o vocabulário), Marca (linha, alfinete, nível do topo, ponto de chegada e os quatro recortes) |
+| **Fundamentos** | Cor (semânticas com contraste, rampas, dados com simulação de daltonismo), Tipografia (os 15 papéis, com texto real), Espaço, Raio e traço, Profundidade, Movimento (cada duração e curva em ação), Ícones (o vocabulário), Marca (linha, alfinete, nível do topo, ponto de chegada e os quatro recortes) |
 | **Componentes** | Uma página por componente de [componentes.md](componentes.md), nas mesmas oito famílias. Cada página: a matriz de variantes por estados, os controles e as regras de uso em duas linhas |
 | **Gráficos** | Uma página por gráfico, com os conjuntos de dados de teste: normal, um ponto, com lacuna, plano, com negativo, 250 pontos, com valores ocultos, vazio, carregando |
 | **Padrões** | Primeira dobra, estados de página, formulário, tabela que vira lista, painel com rodapé, filtros aplicados |

@@ -48,7 +48,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 | Título | Diz o que se vê, sem verbo: "Evolução do patrimônio". Fica no `CntSectionCard`, não dentro da área de desenho |
 | Leitura | Linha acima do desenho com o valor do ponto em foco. Sem cursor, mostra o último valor e a variação do período. Com cursor, mostra o valor da data sob ele. Usa `CntAmount` em `kpiSm` e `CntDelta` |
 | Controles | Período em `CntSegmentedTabs` à direita do título. Séries de comparação em `CntLegend` clicável. No celular, descem para baixo do título |
-| Eixo Y | À direita, para o olho chegar ao último valor. De três a cinco marcas em números redondos ("R$ 60 mil", "R$ 100 mil"). Sem linha de eixo. A primeira marca nunca fica colada na base |
+| Eixo Y | À direita, para o olho chegar ao último valor. Abaixo de 420 px, à esquerda, dentro da área. De três a cinco marcas em números redondos ("R$ 60 mil", "R$ 100 mil"). Sem linha de eixo. A primeira marca nunca fica colada na base |
 | Eixo X | Datas curtas e sem repetição: "fev", "mai", e o ano só quando muda ("jan 26"). Primeiro e último rótulo sempre presentes. Rótulos nunca inclinados: quando não cabem, pula-se de dois em dois |
 | Grade | Só horizontal, cheia, em `borderFaint`. Linha do zero em `borderStrong` quando o zero está no intervalo |
 | Rodapé | `CntFreshness` à esquerda. "Ver como tabela" à direita |
@@ -72,7 +72,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 ### 2.4 Rótulos diretos
 
 - Cada linha tem no fim o nome curto e o valor ("Carteira 189", "CDI 158"), na cor da série. Rótulos a menos de 14 px um do outro são afastados na vertical, com um traço fino até o ponto.
-- Quando os rótulos do fim cabem, a legenda some. No celular, ficam só os valores e a legenda volta para baixo.
+- Quando os rótulos do fim cabem, a legenda some. De 420 a 719 px, ficam só os valores e a legenda volta para baixo. Abaixo de 420 px não há rótulo no fim: a legenda fica embaixo.
 - Barras mostram o valor no topo só na barra em foco ou quando há até seis barras.
 - Fatias da rosca não têm rótulo em cima: a lista ao lado é a legenda e a tabela ao mesmo tempo.
 
@@ -109,7 +109,7 @@ Tooltip: camada `raised`, raio `control`. Primeira linha, a data em `caption`. D
 |---|---|
 | A partir de 720 | Altura de 300 a 340. Rótulos no fim das séries. Até cinco marcas no eixo Y |
 | De 420 a 719 | Altura de 260. Rótulos no fim só com o valor. Legenda abaixo |
-| Abaixo de 420 | Altura de 200 a 220. Três marcas no eixo Y, dentro da área de desenho, para ganhar largura. Legenda abaixo, em linha com rolagem |
+| Abaixo de 420 | Altura de 200 a 220. Três marcas no eixo Y, à esquerda e dentro da área de desenho, para ganhar largura sem cobrir o valor mais recente. Legenda abaixo, em linha com rolagem |
 
 Com texto a 200%, a altura cresce 20% e os rótulos do eixo X caem pela metade.
 

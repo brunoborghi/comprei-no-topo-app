@@ -182,7 +182,11 @@ Em barras empilhadas e na rosca, a ordem de empilhamento é a da tabela e existe
 | IBOV | `#FC9252` | `#B24B02` | 10-4 |
 | IFIX | `#D789C6` | `#9D268C` | 4-2 |
 | S&P 500 | `#93BEF5` | `#3069B2` | 2-3 |
-| Demais | `textSecondary` | `textSecondary` | 3-3, 8-3-2-3, 6-2-2-2 |
+| Nasdaq | `textSecondary` | `textSecondary` | 3-3 |
+| Dow Jones | `textSecondary` | `textSecondary` | 8-3-2-3 |
+| FTSE 100 | `textSecondary` | `textSecondary` | 6-2-2-2 |
+| Nikkei 225 | `textSecondary` | `textSecondary` | 2-4 |
+| DAX | `textSecondary` | `textSecondary` | 8-6 |
 | Total investido | `textTertiary` | `textTertiary` | 6-4 |
 
 No máximo quatro séries coloridas por gráfico. A quinta em diante usa `textSecondary` com traço próprio.
@@ -236,7 +240,8 @@ Todo estilo de texto e dados leva `FontFeature.tabularFigures()` e `FontFeature.
 | `label` | Sans | 13 | 14 | 500 | — | 1,35 | 0 | `textSecondary` |
 | `labelStrong` | Sans | 13 | 14 | 600 | — | 1,35 | 0 | `textPrimary` |
 | `caption` | Sans | 12 | 13 | 500 | — | 1,35 | 0,005 em | `textTertiary` |
-| `overline` | Sans | 11 | 12 | 600 | — | 1,3 | 0,06 em | `textTertiary` |
+| `overline` | Sans | 12 | 12 | 600 | — | 1,3 | 0,06 em | `textTertiary` |
+| `command` | Sans | 17 | 17 | 400 | — | 1,45 | 0 | `textPrimary` |
 | `axis` | Sans | 11 | 11 | 500 | — | 1,2 | 0 | `textTertiary` |
 | `kbd` | Mono | 11 | 11 | 500 | — | 1,2 | 0 | `textSecondary` |
 
@@ -389,7 +394,7 @@ Opacidades (`CntOpacity`): `disabled` 0,4, `dimmed` 0,35 (barras não escolhidas
 | `tooltip` | `CntElevation.raised`, raio `control`, preenchimento 12, largura de 180 a 280 |
 | `donutStroke` | 12, vão de 2, pontas redondas |
 | `sparkStroke` | 1,5 |
-| `minHeight` | 190 no celular, 260 no computador |
+| `heightCompact`, `heightMedium`, `heightWide` | 210 abaixo de 420 px de área, 260 até 719 e 320 a partir de 720. Com texto a 200%, 20% a mais |
 | `indicators` | Tabela 4.4 |
 | `reveal` | `deliberate` com `enter`. Zero com movimento reduzido |
 
