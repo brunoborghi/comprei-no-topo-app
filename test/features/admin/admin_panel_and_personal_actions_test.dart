@@ -159,7 +159,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.byType(AdminStatusCard), findsOneWidget);
-        expect(find.text('Status da API'), findsOneWidget);
+        expect(find.text('Estado da API'), findsOneWidget);
         expect(find.byKey(const Key('admin_page_restricted')), findsNothing);
         for (final key in [
           'admin_upload_dump_button',
