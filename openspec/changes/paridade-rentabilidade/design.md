@@ -173,6 +173,23 @@ Limite: a classe soma saldos, então continua recebendo a variação desses ativ
 - Não altera custo, classe, série estrita nem imposto.
 - As mudanças de código de fundos do catálogo fiscal (`TaxConversion`) não entram agora: a referência não encadeia esses casos. Decisão do titular.
 
+## D9. Provento em duplicidade entre fontes (Onda 9)
+
+Arquivos: `Dom/CorporateDividendCanonicalizer.cs`, `Dom/PortfolioProfitabilityEngine*.cs`, `Dom/ManagementIncome.cs`.
+
+Causa. O feed de mercado publica um total por distribuição, sem data de pagamento, datado no pregão seguinte à data oficial. A fonte oficial publica uma linha por parcela, com data de pagamento. Os dois têm identificador próprio, e eventos identificados não são comparados entre si. O livro de proventos mostra o total do feed como pagamento não encontrado, ao lado das parcelas pagas, e o total de proventos do ativo soma os dois. A Onda 3 só descontou a duplicidade na visão gerencial.
+
+Regra, em `WithoutSettled`, aplicada depois de `Canonicalize` no livro de proventos, no total de proventos do ativo e no resumo por classe:
+- Evento sem data de pagamento é comparado com os eventos de outra fonte, na mesma moeda, com data de pagamento, cuja data-ex ou data-base fica a até 5 dias da sua data-ex.
+- Soma dos valores unitários dessas parcelas ÷ valor unitário do evento ≥ 0,98: o evento sai.
+- Abaixo disso: o evento fica com o valor unitário que falta.
+- Cada parcela desconta um evento só.
+- Eventos da mesma fonte não se descontam: parcela oficial sem data de pagamento continua como está.
+
+`ManagementIncome` deixa de descontar direitos oficiais, porque o livro já chega sem a duplicidade. O desconto por recibo digitado à mão fica.
+
+A regra não entra em `Canonicalize` porque a lista é canonicalizada mais de uma vez no caminho, e descontar duas vezes apagaria o resto.
+
 ## Riscos
 
 - **JCP contado como dividendo** (D3.2) superestima a renda de ações brasileiras cobertas só pelo Yahoo. Mitigação: estimativa visível e D1 reduz os casos, porque a B3 passa a ser preservada.

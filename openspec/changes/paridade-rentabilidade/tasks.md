@@ -92,3 +92,12 @@ Achados da validação (Onda 7). Depende da Onda 6. Só API.
 - [x] 7.2 Deploy da API e do app; `POST /api/v1/portfolio/reconcile` (titular).
 - [x] 7.3 Rodar a comparação e escrever `validacao.md`: grupos dentro e fora da tolerância, com a causa de cada exceção, sem valores do titular.
 - [ ] 7.4 Conferir no app: toda classe com posição mostra rentabilidade ou o motivo; nenhum ativo dos EUA com custo ausente; Tesouro com saldo.
+
+## 9. Provento em duplicidade entre fontes
+
+Achado da validação. Só API.
+
+- [ ] 9.1 Testes em `CorporateDividendCanonicalizerTests` e `IncomeBookTests`: total do feed coberto pelas parcelas de outra fonte some; parcela que falta fica como resto; feed sem outra fonte fica; mesma fonte não desconta.
+- [ ] 9.2 `CorporateDividendCanonicalizer.WithoutSettled` e uso nos três consumidores (D9).
+- [ ] 9.3 `ManagementIncome`: sai o desconto por direito oficial, fica o do recibo digitado; testes movidos.
+- [ ] 9.4 Aceite comum da API.

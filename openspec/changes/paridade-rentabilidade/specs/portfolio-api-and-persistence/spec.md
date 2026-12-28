@@ -120,3 +120,16 @@ A linha de um ativo que sucedeu outro por mudança de código catalogada SHALL e
 - **GIVEN** a venda total de um ativo e a compra de outro no mesmo dia, sem par no catálogo
 - **WHEN** o resumo gerencial é calculado
 - **THEN** os dois ativos seguem separados
+
+### Requirement: Provento publicado por duas fontes
+O livro de proventos e o total de proventos do ativo SHALL contar uma vez a distribuição que o feed publica como total e a fonte oficial publica em parcelas.
+
+#### Scenario: Total coberto pelas parcelas
+- **GIVEN** um total do feed sem data de pagamento e, um dia antes, duas parcelas de outra fonte que somam o mesmo valor unitário
+- **WHEN** o livro de proventos é montado
+- **THEN** o livro tem as duas parcelas e nenhum pagamento não encontrado
+
+#### Scenario: Parcela que falta
+- **GIVEN** um total do feed de 1,00 por cota e uma parcela de outra fonte de 0,60
+- **WHEN** o livro de proventos é montado
+- **THEN** o pagamento não encontrado é de 0,40 por cota
