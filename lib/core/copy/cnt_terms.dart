@@ -105,6 +105,24 @@ enum CntTerm {
     technical: 'P/VP',
     help: 'Preço dividido pelo patrimônio por ação ou cota. Em 1,00, o mercado paga o mesmo valor registrado no patrimônio. Acima disso, paga mais.',
   ),
+  valorSobreEbitda(
+    label: 'Valor da empresa / EBITDA',
+    shortLabel: 'EV/EBITDA',
+    technical: 'EV/EBITDA',
+    help: 'Valor da empresa, com as dívidas e sem o caixa, dividido pelo resultado da operação em 12 meses, antes de juros, impostos, depreciação e amortização.',
+  ),
+  valorMercado(
+    label: 'Valor de mercado',
+    shortLabel: 'Valor de mercado',
+    technical: 'Market cap',
+    help: 'Preço da ação multiplicado por todas as ações da empresa. É quanto custaria comprar a empresa inteira ao preço de hoje.',
+  ),
+  rendimentoFfo(
+    label: 'Rendimento do FFO',
+    shortLabel: 'Rendimento do FFO',
+    technical: 'FFO yield',
+    help: 'O que a operação do fundo gerou de caixa em 12 meses, dividido pelo valor de mercado dele. Não é o que ele distribuiu.',
+  ),
   retornoPatrimonio(
     label: 'Retorno sobre patrimônio',
     shortLabel: 'ROE',

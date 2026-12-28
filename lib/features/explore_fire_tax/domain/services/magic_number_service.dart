@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/magic_number.dart' as rule;
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
 
@@ -33,7 +34,8 @@ final class MagicNumberService {
         asset.isCustomCurveAsset) {
       return 0;
     }
-    return asset.currentPrice * asset.fxRate * dy / 1200;
+    return rule.monthlyIncomePerUnit(asset.currentPrice * asset.fxRate, dy) ??
+        0;
   }
 
   int magicUnits(
@@ -42,8 +44,7 @@ final class MagicNumberService {
   ) {
     final monthly = monthlyIncomePerUnit(asset, transactions);
     if (monthly <= 0) return 0;
-    final units = 1200 / asset.dy12m!;
-    return units.isFinite ? units.ceil() : 0;
+    return rule.magicNumber(asset.dy12m) ?? 0;
   }
 
   double receivedLast12m(

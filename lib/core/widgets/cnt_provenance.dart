@@ -64,6 +64,19 @@ class CntOrigin {
 
   /// Abre o documento da CVM.
   final VoidCallback? onOpenDocument;
+
+  /// A mesma origem, quando o número não veio. Se ela já era indisponível, fica
+  /// o motivo que trazia.
+  CntOrigin missing(String reason) => CntOrigin(
+    status: CntOriginStatus.unavailable,
+    source: source,
+    period: period,
+    published: published,
+    collected: collected,
+    formula: formula,
+    reason: status == CntOriginStatus.unavailable ? this.reason : reason,
+    onOpenDocument: onOpenDocument,
+  );
 }
 
 /// Origem de um número: um ponto pela situação do dado e, ao tocar, a fonte, o
