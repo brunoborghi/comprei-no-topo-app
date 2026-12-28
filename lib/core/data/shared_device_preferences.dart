@@ -15,6 +15,7 @@ final class SharedDevicePreferences implements DevicePreferences {
   static const _contrast = 'comprei_no_topo_high_contrast';
   static const _motion = 'comprei_no_topo_reduce_motion';
   static const _density = 'comprei_no_topo_density_mode';
+  static const _sidebar = 'comprei_no_topo_sidebar_collapsed';
   static const _moments = 'comprei_no_topo_moments';
 
   /// Os mais recentes bastam: um evento antigo não volta a ser disparado.
@@ -48,6 +49,9 @@ final class SharedDevicePreferences implements DevicePreferences {
       AppDensityPreference.fromContract(_value<String>(_density));
 
   @override
+  bool get sidebarCollapsed => _value<bool>(_sidebar) ?? false;
+
+  @override
   Future<void> setLightTheme(bool light) =>
       _store.setString(_theme, light ? 'light' : 'dark');
 
@@ -73,6 +77,10 @@ final class SharedDevicePreferences implements DevicePreferences {
   @override
   Future<void> setDensity(AppDensityPreference density) =>
       _store.setString(_density, density.value);
+
+  @override
+  Future<void> setSidebarCollapsed(bool collapsed) =>
+      _store.setBool(_sidebar, collapsed);
 
   List<String> get _seen => (_value<List<Object?>>(_moments) ?? const [])
       .whereType<String>()

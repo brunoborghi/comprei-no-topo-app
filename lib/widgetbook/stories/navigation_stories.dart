@@ -28,7 +28,7 @@ final navigationStories = <CatalogStory>[
     'Moldura do aplicativo: barra lateral, cabeçalho e barra inferior.\n'
         'Barra lateral a partir de 768 px, barra inferior abaixo disso.',
     (_) {
-      const app = CatalogShellPreview(body: SizedBox.expand());
+      const app = CatalogShellPreview(alerts: 2, body: SizedBox.expand());
       return const [
         ('Computador, 1200', StoryStage(size: Size(1200, 720), child: app)),
         ('Tablet, 768', StoryStage(size: Size(768, 720), child: app)),
@@ -80,6 +80,7 @@ final navigationStories = <CatalogStory>[
         ('Celular', StoryPhone(tabs)),
       ];
     },
+    covers: ['CntSlidingMark'],
   ),
   CatalogStory(
     'CntTabButton',

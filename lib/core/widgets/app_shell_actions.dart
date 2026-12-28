@@ -1,200 +1,18 @@
 part of 'app_shell.dart';
 
-String _alertLabel(int count) =>
-    count == 1 ? '1 alerta de preço' : '$count alertas de preço';
+/// Entrada da busca no cabeçalho. Com espaço, tem o texto e o atalho.
+class _SearchTrigger extends StatefulWidget {
+  const _SearchTrigger({required this.wide, required this.onTap});
 
-class _AlertCount extends StatelessWidget {
-  const _AlertCount({required this.count, this.chrome = false});
-
-  final int count;
-  final bool chrome;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.cnt;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: colors.positiveSoft,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        semanticsLabel: _alertLabel(count),
-        style: context.cntText.micro.copyWith(
-          // O verde não alcança 4,5:1 sobre o fundo suave na moldura clara.
-          color: chrome ? colors.chromeText : colors.positive,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
-      child: LayoutBuilder(
-        builder: (context, box) => Row(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth * .85),
-              child: Text(
-                label,
-                style: context.cntText.labelSemiBold.copyWith(
-                  color: context.cnt.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Divider(color: context.cnt.borderSubtle)),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _DestinationRow extends StatelessWidget {
-  const _DestinationRow({
-    required this.destination,
-    required this.active,
-    required this.alertCount,
-    required this.onTap,
-  });
-
-  final AppDestination destination;
-  final bool active;
-  final int alertCount;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Material(
-      color: active ? c.primarySoft : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: active && c.highContrast
-            ? BorderSide(color: c.primary)
-            : BorderSide.none,
-      ),
-      child: CntPressable(
-        selected: active,
-        borderRadius: BorderRadius.circular(12),
-        haptic: CntHapticLevel.selection,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                destination.icon,
-                size: 20,
-                color: active ? c.primary : c.textSecondary,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      destination.label,
-                      style: t.bodySemiBold.copyWith(
-                        color: active ? c.primary : c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      destination.subtitle,
-                      style: t.label.copyWith(height: 1.25),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              if (destination == AppDestination.explorar && alertCount > 0)
-                _AlertCount(count: alertCount),
-              Icon(
-                active ? LucideIcons.check : LucideIcons.chevronRight,
-                size: 16,
-                color: active ? c.primary : c.textSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickActionTile extends StatelessWidget {
-  const _QuickActionTile({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.isPrimary = false,
-  });
-
-  final String label;
-  final IconData icon;
+  final bool wide;
   final VoidCallback? onTap;
-  final bool isPrimary;
 
   @override
-  Widget build(BuildContext context) {
-    final callback = onTap;
-    final activate = callback == null
-        ? null
-        : () {
-            CntHaptics.light();
-            callback();
-          };
-
-    final title = Text(label, textAlign: TextAlign.center);
-    return isPrimary
-        ? FilledButton.icon(onPressed: activate, icon: Icon(icon), label: title)
-        : TextButton.icon(
-            onPressed: activate,
-            style: const ButtonStyle(
-              padding: WidgetStatePropertyAll(
-                EdgeInsets.symmetric(horizontal: 6),
-              ),
-            ),
-            icon: Icon(icon),
-            label: title,
-          );
-  }
+  State<_SearchTrigger> createState() => _SearchTriggerState();
 }
 
-class _HeaderControlButton extends StatefulWidget {
-  const _HeaderControlButton({
-    required this.child,
-    this.onTap,
-    this.tooltip,
-    this.active = false,
-    this.filled = false,
-  });
-
-  final Widget child;
-  final VoidCallback? onTap;
-  final String? tooltip;
-  final bool active;
-  final bool filled;
-
-  @override
-  State<_HeaderControlButton> createState() => _HeaderControlButtonState();
-}
-
-class _HeaderControlButtonState extends State<_HeaderControlButton> {
+class _SearchTriggerState extends State<_SearchTrigger> {
+  static const _label = 'Buscar ativo ou seção';
   final _focus = FocusNode(debugLabel: 'Header action');
 
   @override
@@ -203,110 +21,186 @@ class _HeaderControlButtonState extends State<_HeaderControlButton> {
     super.dispose();
   }
 
+  void _open() {
+    // O clique não dá foco ao controle. Sem isto, ao fechar a busca o foco não
+    // teria para onde voltar.
+    _focus.requestFocus();
+    Future.microtask(() {
+      if (mounted) widget.onTap?.call();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final active = widget.active;
-    final tooltip = widget.tooltip;
-    final onTap = widget.onTap;
-    final c = context.cnt;
-
-    final button = Material(
-      color: active
-          ? c.primarySoft
-          : widget.filled
-          ? c.elevated
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: CntPressable(
-        focusColor: c.focus,
-        borderRadius: BorderRadius.circular(12),
-        haptic: CntHapticLevel.light,
+    final onTap = widget.onTap == null ? null : _open;
+    if (!widget.wide) {
+      return CntIconButton(
+        icon: CntIcons.search,
+        tooltip: _label,
         focusNode: _focus,
-        onTap: onTap == null
-            ? null
-            : () {
-                // A pointer does not always focus InkWell before a modal takes focus.
-                _focus.requestFocus();
-                Future.microtask(() {
-                  if (mounted) onTap();
-                });
-              },
-        child: Container(
-          height: 44,
-          constraints: const BoxConstraints(minWidth: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          alignment: Alignment.center,
-          child: widget.child,
+        onPressed: onTap,
+      );
+    }
+    final c = context.cnt;
+    return Semantics(
+      button: true,
+      label: _label,
+      child: CntTapTarget(
+        focusNode: _focus,
+        haptic: CntHapticLevel.light,
+        onTap: onTap,
+        builder: (context, states) => CntFocusRing(
+          focused: states.contains(WidgetState.focused),
+          borderRadius: CntRadius.controls,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: CntSize.controlMd),
+            padding: const EdgeInsets.symmetric(horizontal: CntSpace.x3),
+            decoration: BoxDecoration(
+              color: c.elevated,
+              borderRadius: CntRadius.controls,
+              border: c.highContrast
+                  ? Border.all(color: c.borderControl)
+                  : null,
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: CntRadius.controls,
+              color: states.contains(WidgetState.pressed)
+                  ? c.pressed
+                  : states.contains(WidgetState.hovered)
+                  ? c.hover
+                  : null,
+            ),
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    CntIcons.search,
+                    size: CntSize.iconMd,
+                    color: c.textSecondary,
+                  ),
+                  const SizedBox(width: CntSpace.x2),
+                  Text(
+                    _label,
+                    style: context.cntText.label.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: CntSpace.x6),
+                  const CntKbd.command('K'),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
-
-    final labeled = Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: tooltip,
-      selected: active,
-      child: button,
-    );
-    if (tooltip != null) {
-      return Tooltip(
-        excludeFromSemantics: true,
-        message: tooltip,
-        child: labeled,
-      );
-    }
-    return labeled;
   }
 }
 
-class _FlatSquareButton extends StatelessWidget {
-  const _FlatSquareButton({
-    required this.size,
-    required this.radius,
-    required this.child,
-    this.onTap,
-    this.tooltip,
-    this.focusColor,
-  });
+/// Folha do celular com as demais seções, a conta e as ações rápidas.
+class _MoreSections extends StatelessWidget {
+  const _MoreSections({required this.shell, required this.active});
 
-  final double size;
-  final double radius;
-  final Widget child;
-  final VoidCallback? onTap;
-  final String? tooltip;
-  final Color? focusColor;
+  final AppShell shell;
+  final AppDestination active;
 
   @override
   Widget build(BuildContext context) {
-    final btn = Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(radius),
-      child: CntPressable(
-        focusColor: focusColor ?? context.cnt.focusOnChrome,
-        borderRadius: BorderRadius.circular(radius),
-        haptic: CntHapticLevel.light,
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Center(child: child),
-        ),
-      ),
-    );
+    final dark = context.cnt.isDarkPalette;
+    final sections = AppDestination.mobileOverflowFor(isAdmin: shell.isAdmin);
+    VoidCallback? closing(VoidCallback? action) => action == null
+        ? null
+        : () {
+            Navigator.of(context).pop();
+            action();
+          };
 
-    final labeled = Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: tooltip,
-      child: btn,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CntActionGroup(
+          primary: CntButton.secondary(
+            label: 'Conta e preferências',
+            size: CntControlSize.sm,
+            icon: shell.isAccountConnected
+                ? LucideIcons.userCheck
+                : LucideIcons.settings,
+            onPressed: closing(shell.onOpenAccountSheet),
+          ),
+          secondary: [
+            CntButton.quiet(
+              label: dark ? 'Tema claro' : 'Tema escuro',
+              size: CntControlSize.sm,
+              icon: dark ? LucideIcons.sun : LucideIcons.moon,
+              onPressed: closing(
+                shell.onToggleTheme ?? context.read<ThemeCubit>().toggleTheme,
+              ),
+            ),
+          ],
+        ),
+        for (final (i, item) in sections.indexed) ...[
+          if (i == 0 || sections[i - 1].group != item.group)
+            _SheetHeading(
+              item.adminOnly ? 'Acesso restrito' : item.group.label,
+            ),
+          CntLinkCard(
+            flat: true,
+            icon: item.icon,
+            title: item.label,
+            subtitle: item.subtitle,
+            selected: item == active,
+            value:
+                item == AppDestination.explorar &&
+                    shell.triggeredAlertsCount > 0
+                ? Semantics(
+                    label: _alertLabel(shell.triggeredAlertsCount),
+                    excludeSemantics: true,
+                    child: CntCount(
+                      shell.triggeredAlertsCount,
+                      tone: CntCountTone.alert,
+                    ),
+                  )
+                : null,
+            onTap: closing(() => shell.onSelectDestination(item.index)),
+          ),
+        ],
+        const _SheetHeading('Ações rápidas'),
+        const SizedBox(height: CntSpace.x1),
+        CntActionGroup(
+          primary: CntButton(
+            label: 'Registrar movimentação',
+            icon: CntIcons.register,
+            onPressed: closing(shell.onOpenComposer),
+          ),
+          secondary: [
+            CntButton.quiet(
+              label: shell.quotesLoading
+                  ? 'Atualizando preços…'
+                  : 'Atualizar preços',
+              icon: CntIcons.refresh,
+              onPressed: shell.quotesLoading
+                  ? null
+                  : closing(shell.onRefreshQuotes),
+            ),
+          ],
+        ),
+      ],
     );
-    if (tooltip != null) {
-      return Tooltip(
-        excludeFromSemantics: true,
-        message: tooltip!,
-        child: labeled,
-      );
-    }
-    return labeled;
   }
+}
+
+class _SheetHeading extends StatelessWidget {
+  const _SheetHeading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: CntSpace.x4, bottom: CntSpace.x1),
+    child: Semantics(
+      header: true,
+      child: Text(label, style: context.cntText.overline),
+    ),
+  );
 }

@@ -18,6 +18,9 @@ abstract interface class DevicePreferences {
   bool get reduceMotion;
   AppDensityPreference get density;
 
+  /// Barra lateral recolhida pela pessoa, no computador.
+  bool get sidebarCollapsed;
+
   /// Um destaque de `CntMoment` já mostrado. O nome não leva valor.
   bool momentSeen(String event);
 
@@ -28,5 +31,6 @@ abstract interface class DevicePreferences {
   Future<void> setHighContrast(bool enabled);
   Future<void> setReduceMotion(bool enabled);
   Future<void> setDensity(AppDensityPreference density);
+  Future<void> setSidebarCollapsed(bool collapsed);
   Future<void> markMomentSeen(String event);
 }
