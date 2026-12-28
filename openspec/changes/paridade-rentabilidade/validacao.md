@@ -26,7 +26,7 @@ BDRs e Cripto não têm tolerância por ativo em D7; ficaram a menos de 2 pontos
 
 Stocks EUA não tem tolerância: a referência é em dólar e o nosso número é em reais. Dos 11 ativos, 8 ficaram a menos de 5 pontos. A classe ficou cerca de 120 pontos abaixo.
 
-Estado do livro: as 8 classes com posição têm rentabilidade, sem mês bloqueado; nenhum ativo dos EUA sem custo; o título do Tesouro tem preço e saldo. Conferido pela resposta da API, não na tela do app.
+Estado do livro: as 8 classes com posição têm rentabilidade, sem mês bloqueado; nenhum ativo dos EUA sem custo; o título do Tesouro tem preço e saldo. Conferido pela resposta da API e, depois da Onda 9, na tela do app: as 8 classes mostram rentabilidade, os ativos dos EUA mostram ganho sobre o custo e o título do Tesouro mostra saldo. Na lista de ativos, parte das linhas não foi vista, e o rótulo do código anterior não foi conferido no detalhe do ativo.
 
 ## Exceções e causas
 

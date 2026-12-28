@@ -251,7 +251,7 @@ A regra não entra em `Canonicalize` porque a lista é canonicalizada mais de um
 - A comparação registrada em `validacao.md` foi feita à mão, com os números lidos das duas telas. `tool/parity/compare.cjs` existe e tem teste, mas não foi usado na rodada.
 - O script não compara Stocks EUA: sai como "moeda diferente". A comparação em dólar derivada do livro foi feita à parte, só com preço.
 - Três defeitos achados na validação foram corrigidos fora das ondas (API #71): provento parcelado contado em dobro, preço do Tesouro sem snapshot recente e mês com posição aberta e fechada.
-- O item 7.4 foi conferido pela resposta da API, não na tela do app.
+- O item 7.4 foi conferido primeiro pela resposta da API e só depois da Onda 9 na tela do app.
 
 ### Onda 8
 - Mês com perna de conversão segue no cálculo anterior.

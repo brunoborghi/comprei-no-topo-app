@@ -91,7 +91,7 @@ Achados da validação (Onda 7). Depende da Onda 6. Só API.
 - [x] 7.1 `tool/parity/compare.cjs` e entrada ignorada pelo Git (D7), com teste em `node --test`.
 - [x] 7.2 Deploy da API e do app; `POST /api/v1/portfolio/reconcile` (titular).
 - [x] 7.3 Rodar a comparação e escrever `validacao.md`: grupos dentro e fora da tolerância, com a causa de cada exceção, sem valores do titular.
-- [ ] 7.4 Conferir no app: toda classe com posição mostra rentabilidade ou o motivo; nenhum ativo dos EUA com custo ausente; Tesouro com saldo.
+- [x] 7.4 Conferir no app: toda classe com posição mostra rentabilidade ou o motivo; nenhum ativo dos EUA com custo ausente; Tesouro com saldo.
 
 ## 9. Provento em duplicidade entre fontes
 
