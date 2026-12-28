@@ -22,10 +22,10 @@ O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da 
 - **AND** a frase não mostra valores em reais
 
 ### Requirement: Visão geral ordenada pela lente
-A Visão geral MUST ordenar seus blocos pela visão escolhida, Técnica ou Fundamentalista, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período.
+A Visão geral MUST ordenar seus blocos pela visão escolhida, Técnica ou Fundamentos, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período.
 
 #### Scenario: Troca de lente
-- **GIVEN** a Visão geral com a visão Fundamentalista
+- **GIVEN** a Visão geral com a visão Fundamentos
 - **WHEN** a pessoa escolhe a visão Técnica
 - **THEN** rentabilidade, rentabilidade mensal e risco passam a vir antes de proventos e alocação
 - **AND** todos os blocos da visão anterior continuam na página

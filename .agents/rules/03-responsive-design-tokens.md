@@ -60,7 +60,7 @@ A identidade é **a linha e o alfinete**, de `CntPinChart`: a linha do patrimôn
 4. **Proibido valor literal** de cor, fonte, raio, duração ou espaço fora da escala. `node tool/design/literals_check.cjs` compara com o inventário, que só diminui.
 5. **Foco:** um só desenho, `CntFocusRing`, de 2 px afastado 2 px.
 6. **Cantos:** de 10 a 24 são superelípticos, pelas decorações do tema. Selo, barra e pílula são circulares.
-7. **Visões e tabela:** `LensCubit` (Técnica ou Fundamentalista) reordena blocos e colunas, sem esconder dado. `BenchCubit` liga a tabela densa de Meus ativos a partir de `1200px`, só com rolagem vertical.
+7. **Visões e tabela:** `LensCubit` (Técnica ou Fundamentos) reordena blocos e colunas, sem esconder dado. `BenchCubit` liga a tabela densa de Meus ativos a partir de `1200px`, só com rolagem vertical.
 
 ---
 

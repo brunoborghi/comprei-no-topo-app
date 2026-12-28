@@ -214,7 +214,7 @@ class OverviewContributionCard extends StatelessWidget {
 
   final List<CntContributionPart> parts;
 
-  /// Na visão Fundamentalista já estão na faixa do topo.
+  /// Na visão Fundamentos já estão na faixa do topo.
   final Widget invested, result;
   final bool loading;
 
@@ -389,7 +389,7 @@ class OverviewIncomeCard extends StatelessWidget {
 
   final OverviewIncome? income;
 
-  /// Na visão Fundamentalista já está na faixa do topo.
+  /// Na visão Fundamentos já está na faixa do topo.
   final Widget projected;
   final Widget yieldOnCost;
   final bool loading;

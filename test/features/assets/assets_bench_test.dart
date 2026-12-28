@@ -224,7 +224,7 @@ void main() {
   testWidgets('C abre as colunas, grava por lente e restaura', (tester) async {
     final it = await open(tester);
     await press(tester, LogicalKeyboardKey.keyC);
-    expect(find.text('Colunas da visão técnica'), findsOneWidget);
+    expect(find.text('Colunas da visão Técnica'), findsOneWidget);
     await tester.tap(find.widgetWithText(CntCheckbox, 'Volat.'));
     await tester.pump();
     expect(
@@ -255,9 +255,9 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowDown);
     // E o outro balão abre em seguida.
     await press(tester, LogicalKeyboardKey.keyC);
-    expect(find.text('Colunas da visão técnica'), findsOneWidget);
+    expect(find.text('Colunas da visão Técnica'), findsOneWidget);
     await press(tester, LogicalKeyboardKey.escape);
-    expect(find.text('Colunas da visão técnica'), findsNothing);
+    expect(find.text('Colunas da visão Técnica'), findsNothing);
     final target = active(tester);
     await press(tester, LogicalKeyboardKey.keyR);
     expect(

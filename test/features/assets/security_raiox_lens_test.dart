@@ -155,7 +155,7 @@ void main() {
     expect(find.text('1,31x'), findsOneWidget);
     expect(find.textContaining('EV/EBITDA'), findsNothing);
     expect(
-      tester.getTopLeft(tab('Fundamentalista')).dx,
+      tester.getTopLeft(tab('Fundamentos')).dx,
       lessThan(tester.getTopLeft(tab('Técnica')).dx),
     );
 
@@ -185,10 +185,10 @@ void main() {
     expect(find.byType(CntValuationStrip), findsNothing);
     expect(
       tester.getTopLeft(tab('Técnica')).dx,
-      lessThan(tester.getTopLeft(tab('Fundamentalista')).dx),
+      lessThan(tester.getTopLeft(tab('Fundamentos')).dx),
     );
     // O mesmo dado continua a um toque.
-    await open(tester, 'Fundamentalista');
+    await open(tester, 'Fundamentos');
     expect(find.byType(CntValuationStrip), findsOneWidget);
   });
 
@@ -242,7 +242,7 @@ void main() {
       await show(tester, asset);
       expect(find.byType(CntLensSwitch), findsNothing, reason: '$kind');
       expect(tab('Técnica'), findsNothing);
-      expect(tab('Fundamentalista'), findsNothing);
+      expect(tab('Fundamentos'), findsNothing);
       expect(tab('Movimentações'), findsOneWidget);
       // O gráfico do saldo continua junto da posição.
       expect(find.byType(PositionSummit), findsOneWidget);
@@ -376,7 +376,7 @@ void main() {
     expect(find.byType(CntPeriodReturns), findsNothing);
     expect(find.byType(PositionSummit), findsNothing);
     expect(calls.benchmarks, 0);
-    await open(tester, 'Fundamentalista');
+    await open(tester, 'Fundamentos');
     expect(find.text('Rendimento sobre o meu custo'), findsNothing);
   });
 

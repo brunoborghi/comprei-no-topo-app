@@ -31,7 +31,7 @@ class _RaioXData {
 
 enum _RaioXTab {
   price('Técnica'),
-  business('Fundamentalista'),
+  business('Fundamentos'),
   income('Proventos'),
   movements('Movimentações');
 

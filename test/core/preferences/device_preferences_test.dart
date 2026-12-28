@@ -204,7 +204,7 @@ void main() {
   test('a visão gravada antes da troca de nome continua valendo', () async {
     for (final (stored, lens, label) in [
       ('price', CntLens.price, 'Técnica'),
-      ('business', CntLens.business, 'Fundamentalista'),
+      ('business', CntLens.business, 'Fundamentos'),
     ]) {
       SharedPreferences.setMockInitialValues({'comprei_no_topo_lens': stored});
       final cubit = LensCubit(

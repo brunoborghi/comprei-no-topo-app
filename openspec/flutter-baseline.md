@@ -36,7 +36,7 @@ Todas as evoluções futuras de spec no Repo A (AI Studio) devem respeitar integ
 ## 3.1 Design system (mudança `ds-cume`, 28/12/2026)
 
 - **Fonte dos valores:** `lib/core/theme`, publicada em `openspec/contracts/design-tokens.json` 4.0.0. Textos em `docs/design-system/`.
-- **Leitura:** duas visões (Técnica e Fundamentalista), Tabela em Meus ativos a partir de `1200px` e preferências "Mostrar leitura dos gráficos" e "Tom descontraído", desligadas por padrão, todas guardadas só no aparelho.
+- **Leitura:** duas visões (Técnica e Fundamentos), Tabela em Meus ativos a partir de `1200px` e preferências "Mostrar leitura dos gráficos" e "Tom descontraído", desligadas por padrão, todas guardadas só no aparelho.
 - **Gráficos:** componentes próprios de `lib/core/widgets`, com `fl_chart` ou `CustomPainter`, e TradingView `lightweight-charts` local para velas, com as compras do titular marcadas.
 - **Valores ocultos:** só dinheiro e quantidade são cobertos.
 - **Verificação:** imagens de referência em `test/golden` e verificadores em `tool/design`.

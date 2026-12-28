@@ -15,7 +15,7 @@
 - [x] 3.4 Meses positivos, pior mês e faixa central (50%) como indicadores fixos em Rentabilidade mensal e Distribuição de retornos, da mesma conta da frase (teste com a leitura desligada, sem dado e valor igual ao da frase).
 
 ## 4. Lentes, tabela e tom
-- [x] 4.1 Rótulos "Técnica", "Fundamentalista", "Visão"; valores gravados intactos (teste de leitura de preferência antiga).
+- [x] 4.1 Rótulos "Técnica", "Fundamentos", "Visão"; valores gravados intactos (teste de leitura de preferência antiga).
 - [x] 4.2 "Bancada" → "Tabela" na interface.
 - [x] 4.3 Tom descontraído desligado por padrão; quem já escolheu mantém a escolha (teste).
 
@@ -44,6 +44,7 @@
 - As leituras de Beta e Sharpe ("Oscila menos que o Ibovespa", "Rendeu acima do CDI") foram para a ajuda do indicador. `ux-experiencia-clara` foi ajustada.
 - Sem a frase, os dados que só ela trazia ganharam lugar próprio: cotas necessárias e que faltam no Magic Number, crescimento ao ano dos dividendos, distância do topo na leitura do gráfico, meses positivos, pior mês e faixa central dos meses (tarefa 3.4). A Visão geral não tem o bloco Distribuição de retornos: a faixa central aparece só no Raio-X.
 - A busca acha o modo Tabela por "Bancada" e as visões por "Lente" na barra de comandos, e não em Meus ativos: como termo da página, o nome exato esconderia o comando.
+- A visão `business` chama-se "Fundamentos", decisão do responsável depois da primeira entrega ("Fundamentalista"). Na barra de comandos e no menu de colunas o nome aparece com maiúscula: "Visão Fundamentos", "Colunas da visão Fundamentos".
 - A tabela de Meus ativos só existe a partir de 1200 px. Por isso as capturas dela são só de 1440 px.
 - As frases do cabeçalho das páginas ficaram, em forma de substantivo.
 

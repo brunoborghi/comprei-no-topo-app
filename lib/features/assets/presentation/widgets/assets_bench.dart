@@ -910,7 +910,7 @@ class _ColumnPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Colunas da visão ${lens.label.toLowerCase()}',
+          'Colunas da visão ${lens.label}',
           style: context.cntText.sectionTitle,
         ),
         for (final group in BenchGroup.values) ...[

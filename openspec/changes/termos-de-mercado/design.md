@@ -83,7 +83,7 @@ O executor procura outros títulos de página, painel, seção e cartão em form
 
 ## 4. Lentes e tabela
 
-- `CntLens.price` → rótulo "Técnica"; `CntLens.business` → "Fundamentalista". Valores gravados (`price`, `business`) e o padrão (business) não mudam. O rótulo do seletor passa de "Lente" a "Visão".
+- `CntLens.price` → rótulo "Técnica"; `CntLens.business` → "Fundamentos". Valores gravados (`price`, `business`) e o padrão (business) não mudam. O rótulo do seletor passa de "Lente" a "Visão".
 - "Bancada" → "Tabela" em toda a interface (Conta, barra de comandos, botão, atalhos). Nomes de classe e chaves gravadas não mudam.
 - Tom descontraído: padrão passa a desligado (`CntVoice.of` sem ancestral devolve `playful: false`, e o padrão da preferência gravada passa a falso para quem nunca escolheu). `CntVoiceCopy.missingPage` vira "Página não encontrada."
 
@@ -100,6 +100,6 @@ Investing, Investidor10 e Status Invest. O que se toma delas, de memória do pla
 - **Seções com substantivo:** "Cotação", "Proventos"/"Dividendos", "Resultados", "Indicadores", "Comparação com índices".
 - **Variação por janela em rótulos curtos:** `Dia`, `Mês`, `12M`, `Ano` (YTD), `5A`.
 - **Tabela de ativos** com cabeçalhos em sigla e ordenação pelo cabeçalho.
-- **Abas "Técnica" e "Fundamentalista"** são nomes correntes para as duas leituras.
+- **Abas "Técnica" e "Fundamentos"** são nomes correntes para as duas leituras.
 
 Densidade: onde hoje um bloco tem título, frase e nota, o alvo é título e dado. Nada de dado é removido; o que sai é prosa.

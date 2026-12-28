@@ -299,7 +299,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
                     icon: lens == CntLens.price
                         ? LucideIcons.chartCandlestick
                         : LucideIcons.building2,
-                    title: 'Visão ${lens.label.toLowerCase()}',
+                    title: 'Visão ${lens.label}',
                     subtitle: lenses.state == lens
                         ? 'Em uso nas telas de análise'
                         : lens == CntLens.price

@@ -100,9 +100,9 @@ void main() {
     await openSearch(tester, lens: lens);
     await tester.enterText(find.byType(TextField), 'lente');
     await tester.pumpAndSettle();
-    expect(find.text('Visão fundamentalista'), findsOneWidget);
+    expect(find.text('Visão Fundamentos'), findsOneWidget);
     expect(find.text('Em uso nas telas de análise'), findsOneWidget);
-    await tester.tap(find.text('Visão técnica'));
+    await tester.tap(find.text('Visão Técnica'));
     await tester.pumpAndSettle();
     expect(lens.state, CntLens.price);
     expect(find.byType(CntCommandBar), findsNothing);

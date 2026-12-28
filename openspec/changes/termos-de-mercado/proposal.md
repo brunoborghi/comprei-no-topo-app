@@ -12,7 +12,7 @@ Na comparação com outros apps de investimento, o responsável achou o app muit
 1. **Termo de mercado como rótulo.** O rótulo de cada indicador passa a ser o termo ou a sigla de mercado; a descrição leiga vai para a ajuda do termo, que já existe.
 2. **Títulos de bloco diretos.** Substantivos curtos no lugar de perguntas e frases.
 3. **Frase de leitura fora da tela por padrão.** Continua no rótulo de acessibilidade do gráfico (leitor de tela) e volta à tela por uma preferência em Conta, desligada por padrão.
-4. **Lentes e bancada com nomes reconhecíveis.** "Técnica" e "Fundamentalista"; "Tabela".
+4. **Lentes e bancada com nomes reconhecíveis.** "Técnica" e "Fundamentos"; "Tabela".
 
 Junto: o tom descontraído passa a vir desligado por padrão (a preferência continua em Conta).
 

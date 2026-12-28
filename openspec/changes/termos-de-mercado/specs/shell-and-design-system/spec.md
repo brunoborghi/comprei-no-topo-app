@@ -57,7 +57,7 @@ Os textos bem-humorados da marca MUST vir desligados por padrão e MUST ser liga
 ## MODIFIED Requirements
 
 ### Requirement: Lente de leitura
-O app MUST oferecer a preferência de visão das análises, Técnica ou Fundamentalista, guardada no aparelho e trocável no cabeçalho das telas que a usam, em Conta e na barra de comandos. Os valores gravados MUST continuar os mesmos, `price` e `business`.
+O app MUST oferecer a preferência de visão das análises, Técnica ou Fundamentos, guardada no aparelho e trocável no cabeçalho das telas que a usam, em Conta e na barra de comandos. Os valores gravados MUST continuar os mesmos, `price` e `business`.
 
 #### Scenario: Preferência mantida
 - **GIVEN** a visão Técnica escolhida

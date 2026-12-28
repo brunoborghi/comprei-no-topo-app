@@ -38,7 +38,7 @@ Os gráficos analíticos vivem em `lib/core/widgets/`, sobre `CntChartFrame`, `C
 | Proventos, mensal e anual | `CntStackedDividendsChart`, `CntAnnualDividendsChart` |
 | Meus Ativos, comparativo mensal e fundamentos | `CntMonthlyComparisonBarChart`, `CntFundamentalsBarChart` |
 | Visão Técnica: rentabilidade mensal, por período, risco × retorno, atribuição de resultado, distribuição de retornos | `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution`, `CntDistribution` |
-| Visão Fundamentalista: proventos por ação, resultados em 10 anos, Magic Number | `CntDividendLadder`, `CntSmallMultiples`, `CntMagicNumber` |
+| Visão Fundamentos: proventos por ação, resultados em 10 anos, Magic Number | `CntDividendLadder`, `CntSmallMultiples`, `CntMagicNumber` |
 | Notícias e Focus, histórico e curva | `CntFocusHistoryChart`, `CntYieldCurveChart` |
 | Simulador FIRE, projeção | `CntFireProjectionChart` |
 | Entrada e boas-vindas, ilustração da marca | `CntPinChart`, que não recebe dado do usuário e não muda de desenho |

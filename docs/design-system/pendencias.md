@@ -64,7 +64,7 @@ O que a mudança `ds-cume` deixa aberto em 28/12/2026. O motivo de cada decisão
 **Leitura e visões**
 
 - Raio-X: preço-teto com um método só; drawdown máximo sobre o retorno acumulado, e não sobre o saldo; saída das barras de cinco anos e da telha de crescimento; "Ver no Mercado"; nome "Checklist fundamentalista".
-- Visão geral: patrimônio e rentabilidade em blocos separados; metas ao lado da alocação; mercado na coluna lateral a partir de 1200 px; o indicador vira "retorno do mês" em Fundamentalista com "Tudo".
+- Visão geral: patrimônio e rentabilidade em blocos separados; metas ao lado da alocação; mercado na coluna lateral a partir de 1200 px; o indicador vira "retorno do mês" em Fundamentos com "Tudo".
 - Volatilidade anual, de 12 a 36 meses, no gráfico de risco e retorno.
 - Frase da contribuição sobre a soma dos ganhos, e não sobre o saldo.
 - Nem todo gráfico tem frase, mesmo com a leitura ligada: barras, rosca, cascata, mapa e faixas têm só o resumo para leitor de tela.
