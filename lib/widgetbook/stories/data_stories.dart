@@ -262,6 +262,14 @@ final dataStories = <CatalogStory>[
           onTap: storyNoop,
         ),
       ),
+      (
+        'Carregando dentro de outra superfície',
+        const CntKpiCard(
+          label: 'Valor investido',
+          value: null,
+          tone: CntCardTone.inset,
+        ),
+      ),
     ],
   ),
   CatalogStory(

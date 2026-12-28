@@ -519,13 +519,12 @@ class CntSectionCard extends StatelessWidget {
     final t = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
     final density = context.cntDensity;
-    Widget body = child;
-    if (loadingPlaceholder case final placeholder?) {
-      body = CntAreaSkeleton.custom(
-        label: title == null ? 'Carregando' : 'Carregando $title',
-        child: placeholder,
-      );
-    }
+    Widget body = CntPending(
+      loading: loadingPlaceholder != null,
+      label: title == null ? 'Carregando' : 'Carregando $title',
+      placeholder: loadingPlaceholder,
+      child: child,
+    );
     if (footer case final footer?) {
       body = Column(
         mainAxisSize: MainAxisSize.min,

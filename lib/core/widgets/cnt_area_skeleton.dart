@@ -1,25 +1,94 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Replaces only the unresolved part of a component. The owning layout,
 /// controls, labels and independently resolved siblings stay mounted.
-class CntPending extends StatelessWidget {
+///
+/// Um esqueleto que chegou a aparecer fica ao menos [CntMotion.skeletonHold], mesmo
+/// que a resposta venha antes.
+class CntPending extends StatefulWidget {
   const CntPending({
     super.key,
     required this.loading,
     required this.child,
     required this.placeholder,
     this.label = 'Carregando',
+    this.area,
   });
   final bool loading;
-  final Widget child, placeholder;
+  final Widget child;
+
+  /// Pode ser nulo fora da carga. O último continua até o fim da espera.
+  final Widget? placeholder;
   final String label;
+  final SkeletonArea? area;
 
   @override
-  Widget build(BuildContext context) => loading
-      ? CntAreaSkeleton.custom(label: label, child: placeholder)
-      : child;
+  State<CntPending> createState() => _CntPendingState();
+}
+
+class _CntPendingState extends State<CntPending> {
+  Timer? _timer;
+
+  /// O esqueleto está à vista há menos de [CntMotion.skeletonHold].
+  bool _fresh = false;
+  Widget? _placeholder;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loading) _start();
+    _placeholder = widget.placeholder;
+  }
+
+  @override
+  void didUpdateWidget(CntPending old) {
+    super.didUpdateWidget(old);
+    if (widget.placeholder != null) _placeholder = widget.placeholder;
+    if (widget.loading && !old.loading) {
+      _start();
+    } else if (!widget.loading && !_fresh) {
+      _timer?.cancel();
+    }
+  }
+
+  void _start() {
+    // Uma carga nova durante a espera da anterior segue a contagem dela.
+    if (_fresh) return;
+    _timer?.cancel();
+    if (CntSkeletonDelay.anyShown) {
+      _hold();
+    } else {
+      _timer = Timer(CntMotion.skeletonDelay, _hold);
+    }
+  }
+
+  void _hold() {
+    _fresh = true;
+    _timer = Timer(CntMotion.skeletonHold, () {
+      _fresh = false;
+      if (!widget.loading) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.loading || _fresh
+      ? CntAreaSkeleton.custom(
+          label: widget.label,
+          area: widget.area,
+          child: _placeholder!,
+        )
+      : widget.child;
 }
 
 enum SkeletonArea {
@@ -85,28 +154,33 @@ class CntAreaSkeleton extends StatelessWidget {
           );
     return CntRefreshMark(
       label: description,
-      child: Semantics(
-        container: true,
-        label: description,
-        liveRegion: true,
-        excludeSemantics: true,
-        child: !animate
-            ? CntBonePulse(opacity: 1, child: content)
-            : CntLoadingLoop(
-                period: CntSkeleton.pulsePeriod,
-                child: RepaintBoundary(child: content),
-                builder: (context, phase, frame) {
-                  final opacity = CntSkeleton.pulse(c, phase);
-                  // Structural skeletons also contain titles, tabs and card
-                  // surfaces. Keep them still while only the values pulse.
-                  return child == null
-                      ? CntBonePulse(
-                          opacity: 1,
-                          child: Opacity(opacity: opacity, child: frame),
-                        )
-                      : CntBonePulse(opacity: opacity, child: frame!);
-                },
-              ),
+      child: CntSkeletonDelay(
+        builder: (context, shown) {
+          // Structural skeletons also contain titles, tabs and card surfaces.
+          // Keep them still and visible while only the values wait or pulse.
+          Widget at(double opacity, Widget frame) => child == null
+              ? CntBonePulse(
+                  opacity: 1,
+                  child: opacity == 1
+                      ? frame
+                      : Opacity(opacity: opacity, child: frame),
+                )
+              : CntBonePulse(opacity: opacity, child: frame);
+          return Semantics(
+            container: true,
+            label: description,
+            liveRegion: shown,
+            excludeSemantics: true,
+            child: !shown || !animate
+                ? at(shown ? 1 : 0, content)
+                : CntLoadingLoop(
+                    period: CntSkeleton.pulsePeriod,
+                    child: RepaintBoundary(child: content),
+                    builder: (context, phase, frame) =>
+                        at(CntSkeleton.pulse(phase), frame!),
+                  ),
+          );
+        },
       ),
     );
   }
@@ -137,22 +211,20 @@ class _PlaceholderRow extends StatelessWidget {
     // Vary the line lengths without changing the final row height or
     // alignment. This pattern stays stable when the widget rebuilds.
     final rhythm = const [1.0, .78, .92, .68, .86][index % 5];
-    final color = CntSkeleton.fill(context.cnt);
-    Widget shape(double width, double height, {bool secondary = false}) =>
-        Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            color: secondary ? color.withValues(alpha: color.a * .74) : color,
-            borderRadius: CntRadius.smallCorners,
-          ),
-        );
+    Widget shape(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: CntSkeleton.fill(context),
+        borderRadius: CntRadius.tags,
+      ),
+    );
     Widget bar(double width, {bool small = false, bool end = false}) =>
         SizedBox(
           height: (small ? 18 : 22) * scale,
           child: Align(
             alignment: end ? Alignment.centerRight : Alignment.centerLeft,
-            child: shape(width, (small ? 9 : 13) * scale, secondary: small),
+            child: shape(width, (small ? 9 : 13) * scale),
           ),
         );
     return Padding(
@@ -217,21 +289,182 @@ class _PlaceholderRow extends StatelessWidget {
 }
 
 class CntBone extends StatelessWidget {
-  const CntBone(this.fraction, this.height, {super.key});
+  const CntBone(this.fraction, this.height, {super.key, this.end = false});
   final double fraction, height;
+
+  /// Alinha à direita, como um número de tabela.
+  final bool end;
   @override
   Widget build(BuildContext context) => FractionallySizedBox(
     widthFactor: fraction,
-    alignment: Alignment.centerLeft,
+    alignment: end ? Alignment.centerRight : Alignment.centerLeft,
     child: Container(
       height: height,
       decoration: BoxDecoration(
         color: CntSkeleton.fill(
-          context.cnt,
+          context,
           opacity: CntBonePulse.maybeOf(context) ?? 1,
         ),
-        borderRadius: CntRadius.smallCorners,
+        borderRadius: CntRadius.tags,
       ),
     ),
   );
+}
+
+/// Esqueleto com a forma do conteúdo: linhas de texto, tabela, curva, colunas ou
+/// anel. Vai dentro de [CntPending] ou de [CntAreaSkeleton.custom], que anuncia,
+/// espera e pulsa.
+class CntShapedSkeleton extends StatelessWidget {
+  const CntShapedSkeleton.lines({super.key, int count = 3})
+    : _rows = count,
+      _columns = const [1],
+      _shape = null,
+      height = null;
+
+  /// [columns] são as larguras relativas das colunas. A primeira fica à
+  /// esquerda e as demais, à direita, como os números.
+  const CntShapedSkeleton.table({
+    super.key,
+    required this._columns,
+    this._rows = 5,
+  }) : _shape = null,
+       height = null;
+
+  const CntShapedSkeleton.curve({super.key, this.height})
+    : _shape = _ChartShape.curve,
+      _rows = 0,
+      _columns = const [];
+  const CntShapedSkeleton.columns({super.key, this.height})
+    : _shape = _ChartShape.columns,
+      _rows = 0,
+      _columns = const [];
+  const CntShapedSkeleton.ring({super.key, this.height})
+    : _shape = _ChartShape.ring,
+      _rows = 0,
+      _columns = const [];
+
+  final int _rows;
+  final List<int> _columns;
+  final _ChartShape? _shape;
+
+  /// Altura do gráfico. Sem ela, ocupa a altura que houver.
+  final double? height;
+
+  static const _rhythm = [.92, .68, .8, .56, .74];
+
+  @override
+  Widget build(BuildContext context) {
+    if (_shape case final shape?) {
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _ChartBonePainter(
+            shape,
+            CntSkeleton.fill(
+              context,
+              opacity: CntBonePulse.maybeOf(context) ?? 1,
+            ),
+          ),
+        ),
+      );
+    }
+    final t = context.cntText;
+    final scaler = MediaQuery.textScalerOf(context);
+    final line = scaler.scale(t.body.fontSize!);
+    final table = _columns.length > 1;
+    final row = table ? context.cntDensity.rowMinHeight : line * t.body.height!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < _rows; i++)
+          SizedBox(
+            height: math.max(row, line),
+            child: Row(
+              spacing: table ? CntSpace.x4 : 0,
+              children: [
+                for (final (at, flex) in _columns.indexed)
+                  Expanded(
+                    flex: flex,
+                    child: Align(
+                      alignment: at == 0
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
+                      child: CntBone(
+                        !table && i == _rows - 1
+                            ? .4
+                            : _rhythm[(i + at) % _rhythm.length],
+                        line * .8,
+                        end: at > 0,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+enum _ChartShape { curve, columns, ring }
+
+class _ChartBonePainter extends CustomPainter {
+  const _ChartBonePainter(this.shape, this.color);
+  final _ChartShape shape;
+  final Color color;
+
+  static const _heights = [.42, .6, .5, .78, .66, .9, .72, .84];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    switch (shape) {
+      case _ChartShape.curve:
+        final step = size.width / (_heights.length - 1);
+        double y(int i) => size.height * (1 - _heights[i]);
+        final path = Path()
+          ..moveTo(0, size.height)
+          ..lineTo(0, y(0));
+        for (var i = 1; i < _heights.length; i++) {
+          final middle = (i - .5) * step;
+          path.cubicTo(middle, y(i - 1), middle, y(i), i * step, y(i));
+        }
+        canvas.drawPath(
+          path
+            ..lineTo(size.width, size.height)
+            ..close(),
+          paint,
+        );
+      case _ChartShape.columns:
+        final slot = size.width / _heights.length;
+        for (final (i, value) in _heights.indexed) {
+          canvas.drawRRect(
+            CntRadius.tags.toRRect(
+              Rect.fromLTRB(
+                slot * (i + .2),
+                size.height * (1 - value),
+                slot * (i + .8),
+                size.height,
+              ),
+            ),
+            paint,
+          );
+        }
+      case _ChartShape.ring:
+        final radius = size.shortestSide / 2;
+        final width = radius * .28;
+        canvas.drawCircle(
+          size.center(Offset.zero),
+          radius - width / 2,
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = width,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChartBonePainter old) =>
+      shape != old.shape || color != old.color;
 }

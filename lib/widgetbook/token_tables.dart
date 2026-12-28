@@ -177,6 +177,8 @@ final durationTokens = {
   'skeleton': CntMotion.regular.skeleton,
   'debounce': CntMotion.debounce,
   'tooltipWait': CntMotion.tooltipWait,
+  'skeletonDelay': CntMotion.skeletonDelay,
+  'skeletonHold': CntMotion.skeletonHold,
   'spinner': CntMotion.spinner,
   'digitStep': CntMotion.digitStep,
 };

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -22,40 +24,97 @@ class CntSkeleton extends StatelessWidget {
   final double? width;
   final double radius;
 
-  static const pulsePeriod = Duration(milliseconds: 2400);
+  static final pulsePeriod = CntMotion.regular.skeleton;
 
-  /// Keep placeholders quiet on both surfaces, including the dark header.
-  static Color fill(CntColors c, {double opacity = 1}) =>
-      c.textSecondary.withValues(alpha: (c.highContrast ? .36 : .21) * opacity);
+  /// `elevated`, ou `overlay` dentro de um [CntSunkenGround], que já é dessa cor.
+  static Color fill(BuildContext context, {double opacity = 1}) {
+    final c = context.cnt;
+    if (c.highContrast) return c.textSecondary.withValues(alpha: .36 * opacity);
+    final sunken =
+        context.dependOnInheritedWidgetOfExactType<CntSunkenGround>() != null;
+    return (sunken ? c.overlay : c.elevated).withValues(alpha: opacity);
+  }
 
   /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
-  static double pulse(CntColors c, double phase) =>
-      1 -
-      (c.highContrast ? .15 : .34) *
-          Curves.easeInOut.transform(1 - (phase * 2 - 1).abs());
+  static double pulse(double phase) =>
+      1 - .45 * Curves.easeInOut.transform(1 - (phase * 2 - 1).abs());
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     Widget box(double opacity) => Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: fill(c, opacity: opacity),
+        color: fill(context, opacity: opacity),
         borderRadius: BorderRadius.circular(radius),
       ),
     );
     final scoped = CntBonePulse.maybeOf(context);
     if (scoped != null) return box(scoped);
-    if (MediaQuery.disableAnimationsOf(context) ||
-        !TickerMode.valuesOf(context).enabled) {
-      return box(1);
-    }
-    return CntLoadingLoop(
-      period: pulsePeriod,
-      builder: (context, phase, _) => box(pulse(c, phase)),
+    return CntSkeletonDelay(
+      builder: (context, shown) {
+        if (!shown) return box(0);
+        if (MediaQuery.disableAnimationsOf(context) ||
+            !TickerMode.valuesOf(context).enabled) {
+          return box(1);
+        }
+        return CntLoadingLoop(
+          period: pulsePeriod,
+          builder: (context, phase, _) => box(pulse(phase)),
+        );
+      },
     );
   }
+}
+
+/// Espera [CntMotion.skeletonDelay] antes de mostrar um esqueleto. O espaço dele
+/// já fica reservado. Quando outro esqueleto está à vista, aparece junto: uma
+/// carga em etapas não apaga a tela entre elas.
+class CntSkeletonDelay extends StatefulWidget {
+  const CntSkeletonDelay({super.key, required this.builder});
+  final Widget Function(BuildContext context, bool shown) builder;
+
+  static int _onScreen = 0;
+  static bool get anyShown => _onScreen > 0;
+
+  @override
+  State<CntSkeletonDelay> createState() => _CntSkeletonDelayState();
+}
+
+class _CntSkeletonDelayState extends State<CntSkeletonDelay> {
+  Timer? _timer;
+  bool _shown = CntSkeletonDelay.anyShown;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_shown) {
+      CntSkeletonDelay._onScreen++;
+    } else {
+      _timer = Timer(CntMotion.skeletonDelay, () {
+        CntSkeletonDelay._onScreen++;
+        setState(() => _shown = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    if (_shown) CntSkeletonDelay._onScreen--;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _shown);
+}
+
+/// Marca uma superfície na cor `elevated`, a mesma do esqueleto.
+class CntSunkenGround extends InheritedWidget {
+  const CntSunkenGround({super.key, required super.child});
+
+  @override
+  bool updateShouldNotify(CntSunkenGround oldWidget) => false;
 }
 
 /// Shares one pulse with every placeholder below it. An opacity of 1 holds
@@ -154,23 +213,10 @@ class CntTopProgress extends StatelessWidget {
         paused ||
         MediaQuery.disableAnimationsOf(context) ||
         !TickerMode.valuesOf(context).enabled;
-    final pulse = fraction == null && !c.highContrast;
-    final fill = BoxDecoration(
-      color: pulse ? null : c.primary,
-      borderRadius: CntRadius.smallCorners,
-      gradient: pulse
-          ? LinearGradient(
-              colors: [
-                c.primary.withValues(alpha: .18),
-                c.primary,
-                c.primary,
-                c.primary.withValues(alpha: .18),
-              ],
-              stops: const [0, .35, .65, 1],
-            )
-          : null,
+    final bar = DecoratedBox(
+      decoration: BoxDecoration(color: c.primary, borderRadius: CntRadius.tags),
+      child: const SizedBox.expand(),
     );
-    final bar = DecoratedBox(decoration: fill, child: const SizedBox.expand());
     Widget segment(double alignment) => Align(
       alignment: AlignmentDirectional(alignment, 0),
       child: FractionallySizedBox(
@@ -184,7 +230,7 @@ class CntTopProgress extends StatelessWidget {
         value: fraction == null ? null : '${(fraction * 100).round()}%',
         child: RepaintBoundary(
           child: SizedBox(
-            height: 3,
+            height: CntStroke.focus,
             width: double.infinity,
             child: ClipRect(
               child: ColoredBox(

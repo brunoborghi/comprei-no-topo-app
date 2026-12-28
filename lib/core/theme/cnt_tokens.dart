@@ -209,6 +209,11 @@ class CntMotion {
   static const debounce = Duration(milliseconds: 300);
   static const tooltipWait = Duration(milliseconds: 380);
 
+  /// Carga mais rápida que isto não mostra esqueleto. Depois de aparecer, ele
+  /// fica ao menos [skeletonHold], para não piscar.
+  static const skeletonDelay = Duration(milliseconds: 300);
+  static const skeletonHold = Duration(milliseconds: 400);
+
   /// Atraso entre um algarismo e o seguinte, da direita para a esquerda.
   static const digitStep = Duration(milliseconds: 20);
 

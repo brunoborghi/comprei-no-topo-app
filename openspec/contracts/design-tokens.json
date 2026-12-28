@@ -743,6 +743,8 @@
       "skeleton": 1600,
       "debounce": 300,
       "tooltipWait": 380,
+      "skeletonDelay": 300,
+      "skeletonHold": 400,
       "spinner": 800,
       "digitStep": 20
     },

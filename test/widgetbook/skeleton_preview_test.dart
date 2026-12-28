@@ -79,6 +79,7 @@ void main() {
           expect(find.byType(CntAreaSkeleton), findsNothing);
           await tester.tap(find.text('Carregando'));
           await tester.pumpAndSettle();
+          await tester.pump(CntMotion.skeletonDelay);
           await tester.tap(find.byTooltip('Retomar animação'));
           await tester.pump();
           await show(true);

@@ -117,14 +117,18 @@ class CntQuoteTile extends StatelessWidget {
 
   Widget _price(BuildContext context) {
     final t = context.cntText;
-    if (loading) {
-      final height = MediaQuery.textScalerOf(context)
-          .scale(t.kpiSm.fontSize! * t.kpiSm.height!);
-      return CntAreaSkeleton.custom(
-        label: 'Carregando $label',
-        child: SizedBox(width: minWidth / 2, child: CntBone(1, height)),
-      );
-    }
+    final height = MediaQuery.textScalerOf(context)
+        .scale(t.kpiSm.fontSize! * t.kpiSm.height!);
+    return CntPending(
+      loading: loading,
+      label: 'Carregando $label',
+      placeholder: SizedBox(width: minWidth / 2, child: CntBone(1, height)),
+      child: _received(context),
+    );
+  }
+
+  Widget _received(BuildContext context) {
+    final t = context.cntText;
     final price = this.price;
     return price == null || !price.isFinite
         ? Text(

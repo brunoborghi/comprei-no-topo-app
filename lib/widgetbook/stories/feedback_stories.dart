@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/app/portfolio_entry.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_portfolio_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
@@ -414,7 +415,31 @@ final feedbackStories = <CatalogStory>[
       ),
       ('Metade da linha', CntBone(.5, CntSpace.x4)),
     ],
-    covers: ['CntBone'],
+    covers: ['CntBone', 'CntSkeletonDelay', 'CntSunkenGround'],
+  ),
+  CatalogStory(
+    'CntShapedSkeleton',
+    StoryFamily.feedback,
+    'Esqueleto com a forma do conteúdo: texto, tabela ou gráfico.\n'
+        'Vai dentro de CntPending, que espera 300 ms e anuncia uma vez.',
+    (_) => [
+      for (final (label, shape) in const [
+        ('Linhas', CntShapedSkeleton.lines()),
+        (
+          'Colunas da tabela',
+          CntShapedSkeleton.table(columns: [3, 1, 1, 1], rows: 3),
+        ),
+        ('Curva', CntShapedSkeleton.curve(height: 140)),
+        ('Colunas', CntShapedSkeleton.columns(height: 140)),
+        ('Anel', CntShapedSkeleton.ring(height: 140)),
+      ])
+        (
+          label,
+          CntCardSurface(
+            child: CntAreaSkeleton.custom(label: 'Carregando', child: shape),
+          ),
+        ),
+    ],
   ),
   CatalogStory(
     'CntTopProgress',

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
@@ -106,7 +107,7 @@ class CntCardSurface extends StatelessWidget {
         hovered: hovered,
       ),
       clipBehavior: clipBehavior,
-      child: child,
+      child: tone == CntCardTone.inset ? CntSunkenGround(child: child) : child,
     );
     if (onTap == null) return surface();
     return MergeSemantics(
@@ -398,64 +399,70 @@ class CntMetric extends StatelessWidget {
                 child: heading,
               ),
               SizedBox(height: context.cntDensity.labelGap),
-              if (shown == null)
-                CntAreaSkeleton.custom(
-                  area: loadingArea,
-                  label: 'Carregando $label',
-                  // A largura de um valor com sete algarismos.
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth:
-                          size.scaler(context).scale(valueStyle.fontSize!) * 6,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CntBone(_hero ? .5 : .72, valueHeight),
-                        const SizedBox(height: CntSpace.x1),
-                        const CntBone(.58, CntSpace.x4),
-                      ],
-                    ),
+              CntPending(
+                loading: shown == null,
+                area: loadingArea,
+                label: 'Carregando $label',
+                // A largura de um valor com sete algarismos.
+                placeholder: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth:
+                        size.scaler(context).scale(valueStyle.fontSize!) * 6,
                   ),
-                )
-              else ...[
-                SizedBox(
-                  height: valueHeight,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: DefaultTextStyle(
-                      style: valueStyle.copyWith(
-                        color: valueTone?.ink(c) ?? valueColor,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.visible,
-                      child: shown is CntAmount
-                          ? shown
-                          : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: !_hero
-                                  ? shown
-                                  : MediaQuery.withClampedTextScaling(
-                                      maxScaleFactor: 1.3,
-                                      child: shown,
-                                    ),
-                            ),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CntBone(_hero ? .5 : .72, valueHeight),
+                      const SizedBox(height: CntSpace.x1),
+                      const CntBone(.58, CntSpace.x4),
+                    ],
                   ),
                 ),
-                if (change != null) ...[
-                  const SizedBox(height: CntSpace.x1),
-                  change!,
-                ],
-                if (caption != null) ...[
-                  const SizedBox(height: CntSpace.x1),
-                  DefaultTextStyle(
-                    style: captionStyle(context),
-                    child: caption!,
-                  ),
-                ],
-              ],
+                child: shown == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            height: valueHeight,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: DefaultTextStyle(
+                                style: valueStyle.copyWith(
+                                  color: valueTone?.ink(c) ?? valueColor,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.visible,
+                                child: shown is CntAmount
+                                    ? shown
+                                    : FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: !_hero
+                                            ? shown
+                                            : MediaQuery.withClampedTextScaling(
+                                                maxScaleFactor: 1.3,
+                                                child: shown,
+                                              ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                          if (change != null) ...[
+                            const SizedBox(height: CntSpace.x1),
+                            change!,
+                          ],
+                          if (caption != null) ...[
+                            const SizedBox(height: CntSpace.x1),
+                            DefaultTextStyle(
+                              style: captionStyle(context),
+                              child: caption!,
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
             ],
           ),
         );
@@ -468,7 +475,7 @@ class CntMetric extends StatelessWidget {
           );
         }
         final metricTerm = term;
-        return metricTerm == null || value == null
+        return metricTerm == null
             ? metric
             : CntTermHelp(term: metricTerm, detail: helpDetail, child: metric);
       },

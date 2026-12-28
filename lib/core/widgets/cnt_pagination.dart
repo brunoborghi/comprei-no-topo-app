@@ -416,21 +416,25 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
     if (_collection.isEmpty && widget.error != null) {
       return CntLoadFailure(subject: widget.error!, onRetry: widget.onRetry!);
     }
-    if (_collection.isEmpty && widget.loading) {
-      return CntAreaSkeleton.custom(
-        label: 'Carregando a lista',
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min)
-              ?widget.header,
-            for (var i = 0; i < math.min(widget.pageSize ?? 6, 6); i++)
-              widget.skeleton ?? const _SkeletonRecord(),
-          ],
-        ),
-      );
-    }
+    final waiting = _collection.isEmpty && widget.loading;
+    return CntPending(
+      loading: waiting,
+      label: 'Carregando a lista',
+      placeholder: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min)
+            ?widget.header,
+          for (var i = 0; i < math.min(widget.pageSize ?? 6, 6); i++)
+            widget.skeleton ?? const _SkeletonRecord(),
+        ],
+      ),
+      child: waiting ? const SizedBox.shrink() : _loaded(context),
+    );
+  }
+
+  Widget _loaded(BuildContext context) {
     if (_collection.isEmpty) {
       return CntPagedEmptyState(
         message: widget.emptyMessage,

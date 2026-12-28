@@ -100,6 +100,13 @@ void main() {
     await tester.pump();
   }
 
+  /// Antes de o esqueleto aparecer não há quadro agendado: o primeiro `pump` só
+  /// entrega a resposta, e o segundo desenha.
+  Future<void> deliver(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+  }
+
   for (final response in ['success', 'empty', 'error']) {
     testWidgets('CVM ignora $response tardio após trocar de empresa', (
       tester,
@@ -108,7 +115,7 @@ void main() {
       await show(tester, 'BBBB4');
       expect(symbols, ['AAAA3', 'BBBB4']);
       requests.last.complete(data('BBBB4', 'Empresa atual'));
-      await tester.pump();
+      await deliver(tester);
       expect(find.textContaining('Empresa atual'), findsOneWidget);
       if (response == 'error') {
         requests.first.completeError(StateError('anterior'));
@@ -131,7 +138,7 @@ void main() {
       await show(tester, 'AAAA3');
       await show(tester, 'BBBB4');
       requests[1].complete(data('BBBB4', 'Segunda empresa'));
-      await tester.pump();
+      await deliver(tester);
       expect(find.textContaining('Segunda empresa'), findsOneWidget);
       await show(tester, 'AAAA3');
       expect(find.textContaining('Segunda empresa'), findsNothing);
