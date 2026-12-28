@@ -6,10 +6,14 @@ class _TaxSettings extends StatefulWidget {
     required this.start,
     required this.month,
     required this.save,
+    required this.unsaved,
   });
   final TaxData report;
   final int start, month;
   final Future<void> Function(TaxData) save;
+
+  /// Pergunta antes de fechar com alteração.
+  final ValueNotifier<bool> unsaved;
   @override
   State<_TaxSettings> createState() => _TaxSettingsState();
 }
@@ -35,6 +39,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
     });
     try {
       await widget.save(book.encode());
+      widget.unsaved.value = false;
       if (route?.isCurrent == true && navigator.mounted) navigator.pop();
       if (messenger.mounted) {
         messenger.showSnackBar(
@@ -75,6 +80,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
       }
       final previous = book.rights.length;
       book.import(bytes);
+      widget.unsaved.value = true;
       setState(() {
         selected = previous;
         error = null;
@@ -101,27 +107,25 @@ class _TaxSettingsState extends State<_TaxSettings> {
     required Object id,
     bool decimal = false,
     String? hint,
-  }) => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: CntFieldWell(
-      label: label,
-      child: TextFormField(
-        key: ValueKey(id),
-        initialValue: initial,
-        keyboardType: decimal
-            ? const TextInputType.numberWithOptions(decimal: true)
-            : TextInputType.text,
-        autocorrect: false,
-        enableSuggestions: false,
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          border: InputBorder.none,
-          isDense: true,
-          hintText: hint,
-        ),
-      ),
-    ),
+    bool edits = true,
+  }) => _TaxField(
+    key: ValueKey(id),
+    label: label,
+    initial: initial,
+    decimal: decimal,
+    hint: hint,
+    onChanged: (value) {
+      onChanged(value);
+      if (edits) widget.unsaved.value = true;
+    },
   );
+
+  /// Uma alteração do rascunho.
+  void change(VoidCallback update) {
+    setState(update);
+    widget.unsaved.value = true;
+  }
+
   Widget input(
     TaxData row,
     String key,
@@ -140,8 +144,8 @@ class _TaxSettingsState extends State<_TaxSettings> {
   List<Widget> opening() {
     final t = context.cntText;
     return [
-      Text('Prejuízos em 1º de janeiro de ${book.year}', style: t.bodySemiBold),
-      const SizedBox(height: 6),
+      Text('Prejuízos em 1º de janeiro de ${book.year}', style: t.bodyStrong),
+      const SizedBox(height: CntSpace.x1_5),
       Text(
         book.year == 2026
             ? 'Em branco, cada modalidade traz o saldo calculado no fim de 2025. Preencha para substituir esse saldo pelo valor do seu demonstrativo.'
@@ -157,7 +161,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
           decimal: true,
           hint: book.year == 2026 ? 'Usar saldo de 2025' : 'A confirmar',
         ),
-      const SizedBox(height: 14),
+      const SizedBox(height: CntSpace.x4),
       Text(
         'Uma perda já compensada não deve ser informada novamente. Para revisar os valores de outro ano, altere o ano-calendário.',
         style: t.label,
@@ -170,13 +174,13 @@ class _TaxSettingsState extends State<_TaxSettings> {
     final t = context.cntText;
     final row = book.receipts.putIfAbsent(month, () => {});
     return [
-      Text('Retenções e pagamentos', style: t.bodySemiBold),
-      const SizedBox(height: 6),
+      Text('Retenções e pagamentos', style: t.bodyStrong),
+      const SizedBox(height: CntSpace.x1_5),
       Text(
         'Some o imposto retido (IRRF) nas notas de todas as corretoras, por modalidade. Informe zero quando confirmou que nada foi retido. Deixe em branco o que ainda precisa verificar.',
         style: t.label,
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: CntSpace.x3),
       CntSelectField<int>(
         label: 'Mês',
         value: month,
@@ -195,7 +199,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
             decimal: true,
             hint: 'A confirmar',
           ),
-      const SizedBox(height: 12),
+      const SizedBox(height: CntSpace.x3),
       Text(
         'Use o principal do comprovante do mês, sem juros ou multa. Registre cada retenção uma única vez. O saldo inferior ao mínimo em janeiro substitui o valor calculado em dezembro.',
         style: t.label,
@@ -217,14 +221,14 @@ class _TaxSettingsState extends State<_TaxSettings> {
       CntPreferenceSwitch(
         title: 'Estimar taxas ausentes',
         value: book.estimate,
-        onChanged: (v) => setState(() => book.estimate = v),
+        onChanged: (v) => change(() => book.estimate = v),
       ),
       Text(
         'Usa 0,03% como aproximação em compras e vendas comuns de 2025 e 2026 com taxa zerada no extrato. A taxa efetiva depende da nota. Valores informados abaixo sempre prevalecem, inclusive zero.',
         style: t.label,
       ),
-      const SizedBox(height: 12),
-      Text('Notas de negociação', style: t.bodySemiBold),
+      const SizedBox(height: CntSpace.x3),
+      Text('Notas de negociação', style: t.bodyStrong),
       Text(
         'Ajuste as despesas da execução sem incluir IRRF. Compras anteriores também alteram o custo médio. Apague o valor para voltar ao extrato.',
         style: t.label,
@@ -237,34 +241,29 @@ class _TaxSettingsState extends State<_TaxSettings> {
           page = 0;
         }),
         id: 'search',
+        edits: false,
         hint: 'Código ou DD/MM/AAAA',
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: CntSpace.x3),
       if (matches.isEmpty) const Text('Nenhuma execução encontrada.'),
       if (matches.length > 6)
         Wrap(
+          alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            IconButton(
-              tooltip: 'Página anterior',
-              onPressed: page == 0 ? null : () => setState(() => page--),
-              icon: const Icon(LucideIcons.chevronLeft, size: 16),
-            ),
             Text(
               '${page * 6 + 1} a ${page * 6 + visible.length} de ${matches.length}',
               style: t.label,
             ),
-            IconButton(
-              tooltip: 'Próxima página',
-              onPressed: (page + 1) * 6 >= matches.length
-                  ? null
-                  : () => setState(() => page++),
-              icon: const Icon(LucideIcons.chevronRight, size: 16),
+            CntPager.compact(
+              page: page + 1,
+              totalPages: (matches.length / 6).ceil(),
+              onPageChanged: (value) => setState(() => page = value - 1),
             ),
           ],
         ),
       for (final choice in visible) ...[
-        const Divider(height: 18),
+        const CntDivider(gap: CntSpace.x4),
         Builder(
           builder: (context) {
             final id = choice['transaction'] as String;
@@ -272,7 +271,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(choice['label'] as String, style: t.bodySemiBold),
+                Text(choice['label'] as String, style: t.bodyStrong),
                 Text(
                   'Despesa registrada · ${_money(choice["recordedFee"])}',
                   style: t.label,
@@ -285,7 +284,7 @@ class _TaxSettingsState extends State<_TaxSettings> {
                   hint: 'Usar registro',
                 ),
                 if (choice['sameDay'] == true || row['broker'] != null) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: CntSpace.x1_5),
                   Text(
                     'Compra e venda no mesmo dia. Use o mesmo nome para cada corretora e a ordem dos negócios na nota.',
                     style: t.label,
@@ -306,32 +305,32 @@ class _TaxSettingsState extends State<_TaxSettings> {
     final r = book.rights.isEmpty ? null : book.rights[selected];
     final suggested = widget.report['assessment']['suggestedRights'] as int?;
     return [
-      Text('Direitos de subscrição', style: t.bodySemiBold),
+      Text('Direitos de subscrição', style: t.bodyStrong),
       Text(
         'Registre o crédito ou a compra e, em seguida, cada venda ou vencimento entre 2025 e 2026. Use apenas direitos que não estejam no extrato.',
         style: t.label,
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: CntSpace.x2),
       Wrap(
-        spacing: 8,
-        runSpacing: 6,
+        spacing: CntSpace.x2,
+        runSpacing: CntSpace.x1_5,
         children: [
-          OutlinedButton.icon(
-            onPressed: () => setState(() {
+          CntButton.secondary(
+            label: 'Adicionar',
+            icon: CntIcons.register,
+            onPressed: () => change(() {
               selected = book.rights.length;
               book.rights.add({'kind': 'grant'});
             }),
-            icon: const Icon(LucideIcons.plus, size: 16),
-            label: const Text('Adicionar'),
           ),
-          TextButton.icon(
+          CntButton.ghost(
+            label: 'Importar JSON',
+            icon: CntIcons.upload,
             onPressed: pick,
-            icon: const Icon(LucideIcons.upload, size: 16),
-            label: const Text('Importar JSON'),
           ),
-          TextButton(
+          CntButton.ghost(
+            label: instructions ? 'Ocultar modelo' : 'Ver modelo',
             onPressed: () => setState(() => instructions = !instructions),
-            child: Text(instructions ? 'Ocultar modelo' : 'Ver modelo'),
           ),
         ],
       ),
@@ -346,13 +345,15 @@ class _TaxSettingsState extends State<_TaxSettings> {
       ],
       if (suggested != null &&
           !book.rights.any((x) => x['ticker'] == 'VAMO1')) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: CntSpace.x3),
         Text(
           'VAMO1 · $suggested direitos previstos. Confirme a quantidade, a data do crédito e a referência no extrato.',
           style: t.label,
         ),
-        TextButton(
-          onPressed: () => setState(() {
+        CntButton.ghost(
+          label: 'Usar quantidade prevista',
+          size: CntControlSize.sm,
+          onPressed: () => change(() {
             selected = book.rights.length;
             book.rights.add({
               'kind': 'grant',
@@ -360,11 +361,10 @@ class _TaxSettingsState extends State<_TaxSettings> {
               'ticker': 'VAMO1',
             });
           }),
-          child: const Text('Usar quantidade prevista'),
         ),
       ],
       if (r != null) ...[
-        const Divider(height: 26),
+        const CntDivider(gap: CntSpace.x6),
         CntSelectField<int>(
           label: 'Movimento · ${book.rights.length} no total',
           value: selected,
@@ -374,12 +374,12 @@ class _TaxSettingsState extends State<_TaxSettings> {
           },
           onChanged: (i) => setState(() => selected = i),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: CntSpace.x3),
         CntSelectField<String>(
           label: 'Natureza',
           options: TaxBookDraft.kinds,
           value: r['kind'] as String,
-          onChanged: (v) => setState(() {
+          onChanged: (v) => change(() {
             r['kind'] = v;
             if (v == 'grant' || v == 'expire') {
               r.remove('fees');
@@ -400,12 +400,15 @@ class _TaxSettingsState extends State<_TaxSettings> {
           input(r, 'gross', 'Valor bruto total (R\$)', decimal: true),
           input(r, 'fees', 'Despesas (R\$)', decimal: true),
         ],
-        TextButton(
-          onPressed: () => setState(() {
+        const SizedBox(height: CntSpace.x3),
+        CntButton.quiet(
+          label: 'Remover este movimento',
+          icon: CntIcons.delete,
+          size: CntControlSize.sm,
+          onPressed: () => change(() {
             book.rights.removeAt(selected);
             selected = 0;
           }),
-          child: const Text('Remover este movimento'),
         ),
       ],
     ];
@@ -427,30 +430,34 @@ class _TaxSettingsState extends State<_TaxSettings> {
           selected: tab,
           onChanged: (v) => setState(() => tab = v),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: CntSpace.x4),
         ...switch (tab) {
           0 => opening(),
           1 => fees(),
           2 => rights(),
           _ => receipts(),
         },
-        const Divider(height: 28),
+        const CntDivider(gap: CntSpace.x8),
         Text(
           'Salvar atualiza os cálculos fiscais desta carteira, inclusive os meses seguintes. O extrato e o patrimônio permanecem iguais.',
           style: t.label,
         ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              error!,
-              style: t.body.copyWith(color: context.cnt.warning),
-            ),
+        if (error != null) ...[
+          const SizedBox(height: CntSpace.x3),
+          CntNotice(type: CntNoticeType.error, message: error!),
+        ],
+        const SizedBox(height: CntSpace.x4),
+        CntActionBar(
+          primary: CntButton(
+            label: 'Salvar e recalcular',
+            loadingLabel: 'Salvando…',
+            loading: busy,
+            onPressed: save,
           ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: busy ? null : save,
-          child: Text(busy ? 'Salvando…' : 'Salvar e recalcular'),
+          secondary: CntButton.secondary(
+            label: 'Cancelar',
+            onPressed: busy ? null : () => Navigator.of(context).maybePop(),
+          ),
         ),
       ],
     );

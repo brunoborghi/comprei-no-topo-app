@@ -11,6 +11,10 @@ import 'package:flutter/services.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_choice.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/tax_report_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_report_page.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/tax_document.dart';
@@ -288,16 +292,21 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tap(find.text('Ver cálculo'));
-      expect(find.text('Operações comuns'), findsOneWidget);
-      await tap(find.text('Recolher cálculo'));
+      final field = find.descendant(
+        of: find.byType(CntTextField),
+        matching: find.byType(TextField),
+      );
+      expect(find.text('Base de cálculo'), findsNothing);
+      await tap(find.text('Operações comuns'));
+      expect(find.text('Base de cálculo'), findsOneWidget);
+      await tap(find.text('Operações comuns'));
       await tap(find.text('Copiar textos'));
       expect(find.text('Modelos por classe'), findsOneWidget);
       expect(find.text('Copiar descrição'), findsOneWidget);
       expect(
         tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Copiar descrição'),
+            .widget<CntButton>(
+              find.widgetWithText(CntButton, 'Copiar descrição'),
             )
             .onPressed,
         isNull,
@@ -309,8 +318,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Copiar descrição'),
+            .widget<CntButton>(
+              find.widgetWithText(CntButton, 'Copiar descrição'),
             )
             .onPressed,
         isNotNull,
@@ -336,42 +345,49 @@ void main() {
       }
       await tap(find.text('Modelos por classe'));
       expect(find.text('Buscar ativo ou classe'), findsOneWidget);
-      await tap(find.byTooltip('Próximo item'));
+      await tap(find.byTooltip('Próxima página'));
       expect(find.text('Units'), findsOneWidget);
       Navigator.of(tester.element(find.text('Modelos por classe'))).pop();
       await tester.pumpAndSettle();
-      await tap(find.text('Gerar resumo em PDF'));
       expect(find.text('Gerar PDF'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Gerar PDF'))).pop();
-      await tester.pumpAndSettle();
+      expect(find.text('Meses com alertas'), findsOneWidget);
       await tap(find.text('Ajustes fiscais'));
       await tap(find.text('Despesas'));
       expect(find.text('Estimar taxas ausentes'), findsOneWidget);
       await tap(find.text('Retido e pago'));
       expect(find.text('Retenções e pagamentos'), findsOneWidget);
-      await tester.enterText(find.byType(TextFormField).first, '0,57');
+      await tester.enterText(field.first, '0,57');
       await tap(find.text('Direitos'));
       await tap(find.text('Adicionar'));
       expect(find.text('Código do direito'), findsOneWidget);
       await tap(find.text('Remover este movimento'));
       await tap(find.text('Prejuízos'));
-      await tester.enterText(find.byType(TextFormField).first, '123,45');
+      await tester.enterText(field.first, '123,45');
+      // Fechar com alteração pergunta antes.
+      await tap(find.text('Cancelar'));
+      expect(find.text('Descartar alterações?'), findsOneWidget);
+      await tap(find.text('Continuar editando'));
       await tap(find.text('Salvar e recalcular'));
       expect(find.text('Ajustes salvos e cálculo atualizado.'), findsOneWidget);
       await tap(find.text('Revisar Jan'));
       expect(find.text('Ver ano inteiro'), findsOneWidget);
       await tap(find.text('Simular um mês'));
       for (final (i, value) in ['200', '100', '0', '0'].indexed) {
-        await tester.enterText(find.byType(TextFormField).at(i), value);
+        await tester.enterText(field.at(i), value);
       }
       await tap(find.text('Calcular cenário'));
       expect(find.text('Estimativa antes de créditos'), findsOneWidget);
       Navigator.of(tester.element(find.text('Calcular cenário'))).pop();
       await tester.pumpAndSettle();
-      await tap(find.text('Marcar revisão').first);
-      expect(find.text('1 de 18 registros revisados'), findsOneWidget);
+      await tap(find.byType(CntCheckbox).first);
+      expect(find.text('1 de 18 itens conferidos'), findsOneWidget);
       expect(find.text('TEST11'), findsNothing);
-      await tap(find.byTooltip('Ver detalhes').first);
+      await tap(
+        find.descendant(
+          of: find.byType(CntPagedList<TaxData>),
+          matching: find.text('ABCD3'),
+        ),
+      );
       expect(find.text('Confira notas, custos e IRRF.'), findsOneWidget);
       await tap(find.text('Conferir informes'));
       await tap(find.text('Preencher na tela'));
@@ -383,7 +399,7 @@ void main() {
       await privacy.setMasked(true);
       await tester.pumpAndSettle();
       expect(find.text('Conferir dados'), findsNothing);
-      expect(find.text('Gerar resumo em PDF'), findsNothing);
+      expect(find.text('Gerar PDF'), findsNothing);
       expect(find.text('Copiar textos'), findsNothing);
       expect(tester.takeException(), isNull);
     });

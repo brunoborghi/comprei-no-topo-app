@@ -48,7 +48,6 @@ class _LedgerState extends State<_Ledger> {
     setState(() {
       query.clear();
       product = kind = status = '';
-      alphabetical = false;
     });
   }
 
@@ -73,7 +72,7 @@ class _LedgerState extends State<_Ledger> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
+    final t = context.cntText;
     final title = widget.section['title'];
     final list = widget.rows.where(accepts).toList();
     if (alphabetical) {
@@ -87,57 +86,7 @@ class _LedgerState extends State<_Ledger> {
       });
     }
     final active =
-        product != '' ||
-        kind != '' ||
-        status != '' ||
-        query.text.isNotEmpty ||
-        alphabetical;
-    final filters = [
-      TextField(
-        controller: query,
-        onChanged: (_) => setState(() {}),
-        style: t.body,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(LucideIcons.search, size: 17),
-          hintText: 'Buscar ativo, fonte ou nota',
-          suffixIcon: query.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Limpar busca',
-                  icon: const Icon(LucideIcons.x, size: 16),
-                  onPressed: () => setState(query.clear),
-                ),
-        ),
-      ),
-      if (classes.length > 1)
-        CntSelectField<String>(
-          label: 'Classe',
-          options: {'': 'Todas', for (final s in classes) s: s},
-          value: product,
-          onChanged: (x) => setState(() => product = x),
-        ),
-      if (kinds.length > 1)
-        CntSelectField<String>(
-          label: 'Natureza',
-          options: {'': 'Todas', for (final s in kinds) s: s},
-          value: kind,
-          onChanged: (x) => setState(() => kind = x),
-        ),
-      CntSelectField<String>(
-        label: 'Revisão',
-        options: {
-          '': 'Todos',
-          'open': 'Por revisar',
-          'reviewed': 'Revisados',
-          if (widget.rows.any((r) => r['status'] == 'matched'))
-            'matched': 'Sem diferença',
-          if (widget.rows.any((r) => r['status'] == 'incomplete'))
-            'issue': 'A conferir',
-        },
-        value: status,
-        onChanged: (x) => setState(() => status = x),
-      ),
-    ];
+        product != '' || kind != '' || status != '' || query.text.isNotEmpty;
     final intro = switch (title) {
       'Renda variável' => 'Vendas por ativo e mês',
       'Bens e Direitos' => 'Posições para a declaração',
@@ -149,121 +98,110 @@ class _LedgerState extends State<_Ledger> {
       'Operações' => 'Memória por nota e execução',
       _ => 'Movimentação por tipo de operação',
     };
-    return CntCardSurface(
-      padding: EdgeInsets.all(context.cntDensity.compact ? 12 : 18),
+    return CntSectionCard(
+      title: intro,
+      action: widget.rows.isEmpty
+          ? null
+          : CntTooltip(
+              message: 'Inclui todos os registros da seção no ano',
+              child: CntButton.ghost(
+                label: widget.modern ? 'Planilha do ano' : 'Baixar planilha',
+                icon: CntIcons.download,
+                size: CntControlSize.sm,
+                onPressed: widget.export,
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x3,
         children: [
-          if (widget.modern) ...[
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                Text(intro, style: t.sectionTitle),
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (widget.month != 0)
-                      TextButton.icon(
-                        onPressed: widget.clearMonth,
-                        icon: const Icon(LucideIcons.x, size: 14),
-                        label: Text(_months[widget.month - 1]),
-                      ),
-                    if (widget.rows.isNotEmpty)
-                      Tooltip(
-                        message: 'Inclui todos os registros da seção no ano',
-                        child: TextButton.icon(
-                          onPressed: widget.export,
-                          icon: const Icon(LucideIcons.download, size: 16),
-                          label: const Text('Planilha do ano'),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+          if (widget.rows.isEmpty) ...[
+            CntNotice(
+              type: CntNoticeType.info,
+              message: widget.section['empty'] as String,
             ),
-            if (widget.rows.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              LayoutBuilder(
-                builder: (context, box) {
-                  final full = box.maxWidth >= filters.length * 215;
-                  final half = box.maxWidth >= 420;
-                  return Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    children: [
-                      for (var i = 0; i < filters.length; i++)
-                        SizedBox(
-                          width: full
-                              ? (i == 0
-                                    ? box.maxWidth - 204 * (filters.length - 1)
-                                    : 192)
-                              : half
-                              ? (box.maxWidth - 12) / 2
-                              : box.maxWidth,
-                          child: filters[i],
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '${list.length} de ${widget.rows.length} registros',
-                    style: t.label,
-                  ),
-                  Wrap(
-                    children: [
-                      if (active)
-                        TextButton(
-                          onPressed: clear,
-                          child: const Text('Limpar filtros'),
-                        ),
-                      TextButton.icon(
-                        onPressed: () =>
-                            setState(() => alphabetical = !alphabetical),
-                        icon: const Icon(LucideIcons.arrowDownAZ, size: 15),
-                        label: Text(
-                          alphabetical ? 'Ordem original' : 'Ordenar A–Z',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-            if (title == 'Renda variável' && widget.rows.isEmpty)
+            if (widget.modern && title == 'Renda variável')
               Text(
                 'Consulte Negócios para verificar as compras e os dados das notas.',
                 style: t.label,
               ),
-            const SizedBox(height: 6),
-          ],
-          if (widget.rows.isEmpty)
-            CntNotice(
-              type: CntNoticeType.info,
-              message: widget.section['empty'] as String,
-            )
-          else if (list.isEmpty)
-            Text('Nenhum registro para esta seleção.', style: t.body)
-          else
+          ] else ...[
+            if (widget.modern) ...[
+              CntSearchField(
+                controller: query,
+                hint: 'Buscar ativo, fonte ou nota',
+                onChanged: (_) => setState(() {}),
+              ),
+              Wrap(
+                spacing: CntSpace.x2,
+                runSpacing: CntSpace.x1,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (classes.length > 1)
+                    _filter(
+                      'Classe',
+                      {'': 'Todas', for (final s in classes) s: s},
+                      product,
+                      (x) => product = x,
+                    ),
+                  if (kinds.length > 1)
+                    _filter(
+                      'Natureza',
+                      {'': 'Todas', for (final s in kinds) s: s},
+                      kind,
+                      (x) => kind = x,
+                    ),
+                  _filter(
+                    'Conferência',
+                    {
+                      '': 'Todos',
+                      'open': 'Por conferir',
+                      'reviewed': 'Conferidos',
+                      if (widget.rows.any((r) => r['status'] == 'matched'))
+                        'matched': 'Sem diferença',
+                      if (widget.rows.any((r) => r['status'] == 'incomplete'))
+                        'issue': 'A conferir',
+                    },
+                    status,
+                    (x) => status = x,
+                  ),
+                  CntFilterMenu<bool>(
+                    tooltip: 'Ordenar',
+                    prefix: 'Ordenar',
+                    icon: CntIcons.sort,
+                    options: const {false: 'Original', true: 'A–Z'},
+                    selected: alphabetical,
+                    onSelected: (x) => setState(() => alphabetical = x),
+                  ),
+                  if (widget.month != 0)
+                    CntButton.quiet(
+                      label: 'Tirar filtro de ${_months[widget.month - 1]}',
+                      icon: CntIcons.close,
+                      size: CntControlSize.sm,
+                      onPressed: widget.clearMonth,
+                    ),
+                  if (active)
+                    CntButton.quiet(
+                      label: 'Limpar filtros',
+                      size: CntControlSize.sm,
+                      onPressed: clear,
+                    ),
+                ],
+              ),
+              Text(
+                '${list.length} de ${CntFormat.plural(widget.rows.length, 'registro', 'registros')}',
+                style: t.label,
+              ),
+            ],
             CntPagedList<TaxData>(
               items: list,
               filterKey: '$product-$kind-$status-${query.text}-$alphabetical',
               pageSize: 10,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
+              emptyMessage: 'Nenhum registro para esta seleção',
+              onClearFilters: active ? clear : widget.clearMonth,
               itemBuilder: (context, row, index) => CntDataRow(
-                index: index,
-                inset: 8,
                 child: _TaxRow(
                   key: ObjectKey(row),
                   row: row,
@@ -273,18 +211,34 @@ class _LedgerState extends State<_Ledger> {
                 ),
               ),
             ),
+          ],
           if (title == 'Pendências' && list.isNotEmpty)
             Text(
-              'A marca de revisão é pessoal. Para corrigir uma divergência, ajuste o informe e confira novamente.',
-              style: t.label.copyWith(color: c.textSecondary),
+              'A marca de conferido é pessoal. Para corrigir uma divergência, ajuste o informe e confira novamente.',
+              style: t.label,
             ),
         ],
       ),
     );
   }
+
+  Widget _filter(
+    String label,
+    Map<String, String> options,
+    String selected,
+    ValueChanged<String> choose,
+  ) => CntFilterMenu<String>(
+    tooltip: label,
+    prefix: label,
+    options: options,
+    selected: selected,
+    active: selected.isNotEmpty,
+    onSelected: (value) => setState(() => choose(value)),
+  );
 }
 
-class _TaxRow extends StatefulWidget {
+/// Um registro: a marca de conferido fica fora do botão que abre o detalhe.
+class _TaxRow extends StatelessWidget {
   const _TaxRow({
     super.key,
     required this.row,
@@ -295,25 +249,17 @@ class _TaxRow extends StatefulWidget {
   final TaxData row;
   final bool reviewed, modern;
   final VoidCallback review;
-  @override
-  State<_TaxRow> createState() => _TaxRowState();
-}
-
-class _TaxRowState extends State<_TaxRow> {
-  bool expanded = false;
-  Future<void> copy() async {
+  Future<void> copy(BuildContext context) async {
     if (context.read<PrivacyCubit>().state) return;
     try {
-      await Clipboard.setData(
-        ClipboardData(text: widget.row['copy'] as String),
-      );
-      if (mounted) {
+      await Clipboard.setData(ClipboardData(text: row['copy'] as String));
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           cntSnackBar('Referência copiada.', type: CntNoticeType.success),
         );
       }
     } catch (_) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           cntSnackBar('Falha ao copiar.', type: CntNoticeType.error),
         );
@@ -323,12 +269,14 @@ class _TaxRowState extends State<_TaxRow> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
-    final row = widget.row, origin = _origin(row);
+    final t = context.cntText;
+    final origin = _origin(row);
     final sales = _list(origin['sales']);
-    final matched = row['status'] == 'matched';
-    final ticker = origin['ticker'] as String?;
-    final details = expanded || !widget.modern;
+    final title = row['title'] as String;
+    final ticker = origin['ticker'] as String? ?? '';
+    final named = ticker.isNotEmpty && row['documentUrl'] == null;
+    final statement = origin['statement'];
+    final incomplete = row['status'] == 'incomplete';
     final summary = [
       origin['product'],
       if (sales.isEmpty) origin['kind'],
@@ -348,106 +296,77 @@ class _TaxRowState extends State<_TaxRow> {
       if (sales.isNotEmpty)
         '${sales.length} ${sales.length == 1 ? "venda" : "vendas"}',
     ].whereType<String>().where((s) => s.isNotEmpty).join('  ·  ');
-    final identity = Column(
+    final badge = switch (row['status']) {
+      'matched' => CntBadge.status(CntStatus.checked, label: 'Sem diferença'),
+      'incomplete' => CntBadge.status(CntStatus.toCheck),
+      _ => null,
+    };
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x1,
       children: [
-        Text(
-          ticker?.isNotEmpty == true && row['documentUrl'] == null
-              ? ticker!
-              : row['title'] as String,
-          style: t.bodySemiBold,
+        CntCheckbox(
+          label: 'Conferido, $title',
+          labelVisible: false,
+          value: reviewed,
+          onChanged: (_) => review(),
         ),
-        if (summary.isNotEmpty) Text(summary, style: t.label),
-        if (!details && widget.modern && origin['statement'] != null)
-          Text('Informe ${origin["statement"]}', style: t.labelSemiBold),
-        if (!details &&
-            widget.modern &&
-            row['status'] == 'incomplete' &&
-            origin['statement'] != null)
-          Text(
-            row['detail'] as String,
-            style: t.label.copyWith(color: c.warning),
-          ),
-      ],
-    );
-    final controls = Wrap(
-      spacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (sales.isNotEmpty)
-          Text(_money(origin['recordedBrl']), style: t.tableValue),
-        if (matched)
-          Text(
-            'Sem diferença',
-            style: t.labelSemiBold.copyWith(color: c.positive),
-          ),
-        if (widget.modern) ...[
-          TextButton.icon(
-            onPressed: widget.review,
-            icon: Icon(
-              widget.reviewed ? LucideIcons.circleCheck : LucideIcons.circle,
-              size: 16,
-            ),
-            label: Text(widget.reviewed ? 'Revisado' : 'Marcar revisão'),
-          ),
-          IconButton(
-            tooltip: expanded ? 'Recolher' : 'Ver detalhes',
-            onPressed: () => setState(() => expanded = !expanded),
-            icon: Icon(
-              expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-              size: 18,
-            ),
-          ),
-        ],
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) => box.maxWidth >= 630
-              ? Row(
+        Expanded(
+          child: CntDisclosure(
+            title: named ? ticker : title,
+            subtitle: [
+              if (summary.isNotEmpty) summary,
+              if (statement != null) 'Informe $statement',
+            ].join('\n'),
+            // O que falta num informe já aparece aberto.
+            initiallyExpanded: !modern || incomplete && statement != null,
+            summary: sales.isEmpty && badge == null
+                ? null
+                : Wrap(
+                    spacing: CntSpace.x2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (sales.isNotEmpty)
+                        Text(
+                          _money(origin['recordedBrl']),
+                          style: t.tableValue,
+                        ),
+                      ?badge,
+                    ],
+                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CntSpace.x1,
+              children: [
+                if (ticker.isNotEmpty) Text(title, style: t.labelStrong),
+                Text(row['detail'] as String, style: t.body),
+                for (final sale in sales)
+                  Text(
+                    '${_date(sale["date"] as String)}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
+                    style: t.tableValue,
+                  ),
+                Wrap(
+                  spacing: CntSpace.x2,
                   children: [
-                    Expanded(child: identity),
-                    controls,
+                    if (row['documentUrl'] case final String url)
+                      CntButton.ghost(
+                        label: 'Consultar documento',
+                        trailingIcon: CntIcons.openElsewhere,
+                        size: CntControlSize.sm,
+                        onPressed: () => openExternalArticle(context, url),
+                      ),
+                    CntButton.ghost(
+                      label: 'Copiar referência',
+                      icon: CntIcons.copy,
+                      size: CntControlSize.sm,
+                      onPressed: () => copy(context),
+                    ),
                   ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [identity, controls],
                 ),
-        ),
-        if (details) ...[
-          if (ticker?.isNotEmpty == true)
-            Text(row['title'] as String, style: t.labelSemiBold),
-          const SizedBox(height: 4),
-          Text(row['detail'] as String, style: t.body),
-          if (row['documentUrl'] case final String url)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: const Icon(LucideIcons.externalLink, size: 15),
-                label: const Text('Consultar documento'),
-                onPressed: () => openExternalArticle(context, url),
-              ),
-            ),
-          for (final sale in sales)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                '${_date(sale["date"] as String)}  ·  ${sale["status"]}  ·  ${_money(sale["recordedBrl"])}  ·  Despesas ${_money(sale["feesBrl"])}',
-                style: t.tableValue,
-              ),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(LucideIcons.copy, size: 15),
-              label: const Text('Copiar referência'),
-              onPressed: copy,
+              ],
             ),
           ),
-        ],
+        ),
       ],
     );
   }

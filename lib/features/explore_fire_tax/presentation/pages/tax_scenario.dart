@@ -87,7 +87,7 @@ class _ScenarioState extends State<_Scenario> {
           'Use os totais mensais de todas as corretoras para uma modalidade. Cenário para pessoa física residente no Brasil. Nada será gravado na carteira.',
           style: t.body,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: CntSpace.x4),
         CntSelectField<int>(
           label: 'Mês',
           value: month,
@@ -102,7 +102,7 @@ class _ScenarioState extends State<_Scenario> {
                   }
                 },
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: CntSpace.x3),
         CntSelectField<String>(
           label: 'Modalidade',
           value: category,
@@ -121,7 +121,7 @@ class _ScenarioState extends State<_Scenario> {
                   }
                 },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: CntSpace.x3),
         Text(
           stock
               ? r'15% sobre o ganho tributável. A faixa de isenção considera vendas de ações à vista até R$ 20 mil no mês. Exclua day trade, ETFs, BDRs e operações especiais.'
@@ -129,63 +129,54 @@ class _ScenarioState extends State<_Scenario> {
           style: t.label,
         ),
         for (final f in labels.entries)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: CntFieldWell(
-              label: f.value,
-              prefixText: r'R$',
-              child: TextFormField(
-                key: ValueKey((month, category, f.key)),
-                enabled: !busy,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  hintText: '0,00',
-                ),
-                onChanged: (v) {
-                  values[f.key] = v;
-                  reset();
-                },
-              ),
-            ),
+          _TaxField(
+            key: ValueKey((month, category, f.key)),
+            label: f.value,
+            prefix: r'R$',
+            hint: '0,00',
+            decimal: true,
+            enabled: !busy,
+            onChanged: (v) {
+              values[f.key] = v;
+              reset();
+            },
           ),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          icon: const Icon(LucideIcons.calculator, size: 16),
-          onPressed: busy ? null : run,
-          label: Text(busy ? 'Calculando…' : 'Calcular cenário'),
+        const SizedBox(height: CntSpace.x4),
+        CntButton(
+          label: 'Calcular cenário',
+          loadingLabel: 'Calculando…',
+          loading: busy,
+          icon: LucideIcons.calculator,
+          onPressed: run,
         ),
-        if (error != null)
+        if (error != null) ...[
+          const SizedBox(height: CntSpace.x3),
           CntNotice(type: CntNoticeType.error, message: error!),
+        ],
         if (result case final TaxIllustration output) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: CntSpace.x4),
           CntCardSurface(
+            tone: CntCardTone.inset,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CntSpace.x3,
               children: [
-                Text('Estimativa antes de créditos', style: t.labelSemiBold),
-                Text(_money(output.estimatedBeforeCredits), style: t.kpiValue),
-                const Divider(height: 24),
-                for (final item in {
-                  'Resultado líquido': output.result,
-                  'Ganho isento': output.exemptGain,
-                  'Prejuízo utilizado': output.appliedLoss,
-                  'Prejuízo restante': output.remainingLoss,
-                  'Base simulada': output.basis,
-                }.entries)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 8,
-                      children: [
-                        Text(item.key, style: t.body),
-                        Text(_money(item.value), style: t.tableValue),
-                      ],
-                    ),
-                  ),
+                CntMetric(
+                  label: 'Estimativa antes de créditos',
+                  value: _amount(output.estimatedBeforeCredits),
+                ),
+                CntKeyValueList(
+                  children: [
+                    for (final item in {
+                      'Resultado líquido': output.result,
+                      'Ganho isento': output.exemptGain,
+                      'Prejuízo utilizado': output.appliedLoss,
+                      'Prejuízo restante': output.remainingLoss,
+                      'Base simulada': output.basis,
+                    }.entries)
+                      CntKeyValue(label: item.key, value: _amount(item.value)),
+                  ],
+                ),
                 Text(
                   'Alíquota de ${output.ratePercent}% sobre a base simulada.',
                   style: t.label,
@@ -194,19 +185,23 @@ class _ScenarioState extends State<_Scenario> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: CntSpace.x3),
         Text(
           'A simulação não considera IRRF, créditos, mínimos, pagamentos anteriores ou outros regimes. Confirme a apuração antes de emitir uma guia.',
           style: t.label,
         ),
-        TextButton.icon(
-          icon: const Icon(LucideIcons.externalLink, size: 14),
-          label: const Text('Consultar regras na Receita'),
-          onPressed: () => openExternalArticle(
-            context,
-            category == 'fii'
-                ? 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/fundos-de-investimento-no-brasil'
-                : 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/bolsa-de-valores-1/',
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CntButton.ghost(
+            label: 'Consultar regras na Receita',
+            trailingIcon: CntIcons.openElsewhere,
+            size: CntControlSize.sm,
+            onPressed: () => openExternalArticle(
+              context,
+              category == 'fii'
+                  ? 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/fundos-de-investimento-no-brasil'
+                  : 'https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/bolsa-de-valores-1/',
+            ),
           ),
         ),
       ],
