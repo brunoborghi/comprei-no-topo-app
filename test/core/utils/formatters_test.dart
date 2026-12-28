@@ -4,10 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('AppFormatters', () {
     test('formats BRL and USD values in pt_BR locale', () {
-      expect(
-        AppFormatters.brl(1234.56).replaceAll('\u00A0', ' '),
-        'R\$ 1.234,56',
-      );
+      expect(AppFormatters.brl(1234.56).replaceAll('\u00A0', ' '), 'R\$ 1.234,56');
       expect(AppFormatters.usd(98.5).replaceAll('\u00A0', ' '), 'US\$ 98,50');
     });
 
@@ -20,7 +17,10 @@ void main() {
         AppFormatters.percent(0.8, showPlusSign: false, decimals: 1),
         '0,8%',
       );
-      expect(AppFormatters.percent(-0.4, decimals: 1), '−0,4%');
+      expect(
+        AppFormatters.percent(-0.4, decimals: 1),
+        '−0,4%',
+      );
     });
 
     test('sanitizeDocId enforces contract regex and max length 64', () {
