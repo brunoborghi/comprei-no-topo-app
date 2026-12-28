@@ -424,7 +424,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 
 ### CntValuationStrip — Novo (onda 10)
 
-**Pergunta:** quanto custa?
+**Pergunta:** qual é o valuation?
 
 | | |
 |---|---|
@@ -455,12 +455,12 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 
 | | |
 |---|---|
-| Anatomia | Frase em `body` com a quantidade em `bodyStrong`; `CntProgress` com as cotas que o investidor tem sobre as necessárias; abaixo, em `caption`, a conta: preço da cota e provento médio por mês |
-| Frase | "Faltam 38 cotas para o rendimento comprar uma cota por mês." |
+| Anatomia | Cotas necessárias e quantas faltam, em `CntStatStrip`; `CntProgress` com as cotas que o investidor tem sobre as necessárias; abaixo, em `caption`, a conta: preço da cota e provento médio por mês |
+| Frase, com a leitura ligada | "Faltam 38 cotas para o rendimento comprar uma cota por mês." |
 | Alcançado | "O rendimento já compra uma cota por mês." Barra cheia, sem cor de sucesso |
 | Sem histórico | "Faltam N meses de proventos para calcular." Sem barra |
-| Fora da carteira | A frase diz o total necessário: "São necessárias 112 cotas…". Sem barra |
-| Valores ocultos | "Faltam cotas para o rendimento…", sem a quantidade. A barra e "67% do caminho" ficam cobertos: o total necessário sai de dados públicos, e a proporção revelaria quantas cotas a pessoa tem |
+| Fora da carteira | Só as cotas necessárias. Sem barra |
+| Valores ocultos | A quantidade que falta fica coberta. A barra e "67% do caminho" ficam cobertos: o total necessário sai de dados públicos, e a proporção revelaria quantas cotas a pessoa tem |
 | Acessibilidade | A barra é lida como "67% do caminho" |
 
 ### CntProvenance — Novo (onda 10)
@@ -478,13 +478,13 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 
 ### CntDataGrid — Novo (onda 10)
 
-A bancada de Meus ativos. A tarefa 10.1 recusou o pacote de rolagem em dois eixos ([medidas](../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/medidas.md)): não há coluna presa e a rolagem é só vertical.
+A Tabela de Meus ativos, "bancada" no código. A tarefa 10.1 recusou o pacote de rolagem em dois eixos ([medidas](../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/medidas.md)): não há coluna presa e a rolagem é só vertical.
 
 | | |
 |---|---|
 | Técnica | `ListView.builder` com altura fixa de linha (`itemExtent` 32), cabeçalho e rodapé fora da lista. Colunas de largura calculada uma vez por mudança de largura da área, não por linha |
-| Colunas | As que cabem, na ordem da lente. As demais ficam no seletor de colunas, com o aviso "Mais 3 colunas" no cabeçalho. Nunca rolagem horizontal |
-| Cabeçalho | 32 px, com o grupo ("Preço", "Posição", "Negócio") em `overline` acima. `CntSortHeading` na coluna |
+| Colunas | As que cabem, na ordem da visão. As demais ficam no seletor de colunas, com o aviso "Mais 3 colunas" no cabeçalho. Nunca rolagem horizontal |
+| Cabeçalho | 32 px, com o grupo ("Preço", "Posição", "Fundamentos") em `overline` acima. `CntSortHeading` na coluna |
 | Célula | `label` 13 tabular, à direita. Ativo à esquerda, com logo de 20 |
 | Micro-barra | Peso e rendimento: 2 px sob o número, em `primary` a 40%, relativa ao maior da coluna |
 | Linha em foco | Fundo `hover`, contorno de foco de 2 px para dentro. A coluna sob o cursor ganha uma régua de 1 px em `borderSubtle` |

@@ -1,31 +1,55 @@
 # Tarefas
 
 ## 1. Vocabulário
-- [ ] 1.1 Aplicar a tabela de `design.md` 1 a `CntTerm`, conferindo cada termo contra o cálculo; nome leigo antigo em `technical`; ajuda mostra "Também chamado de".
-- [ ] 1.2 Trocar os rótulos escritos fora de `CntTerm` (bancada, Raio-X, Visão geral, Risco e metas, Proventos, Explorar, Independência, Imposto de Renda, Mercado).
-- [ ] 1.3 Busca global continua achando o indicador pelo nome leigo antigo e pelo novo (teste).
+- [x] 1.1 Aplicar a tabela de `design.md` 1 a `CntTerm`, conferindo cada termo contra o cálculo; nome leigo antigo em `technical`; ajuda mostra "Também chamado de".
+- [x] 1.2 Trocar os rótulos escritos fora de `CntTerm` (bancada, Raio-X, Visão geral, Risco e metas, Proventos, Explorar, Independência, Imposto de Renda, Mercado).
+- [x] 1.3 Busca global continua achando o indicador pelo nome leigo antigo e pelo novo (teste).
 
 ## 2. Títulos
-- [ ] 2.1 Aplicar `design.md` 2 e varrer as nove áreas por títulos em forma de pergunta ou frase.
+- [x] 2.1 Aplicar `design.md` 2 e varrer as nove áreas por títulos em forma de pergunta ou frase.
 
 ## 3. Frase de leitura
-- [ ] 3.1 Preferência "Mostrar leitura dos gráficos" (aparelho, padrão desligado), em Conta.
-- [ ] 3.2 Peças de gráfico escondem a frase visível sem a preferência, mantendo-a no `Semantics` (teste por peça representativa e teste de que a altura não é reservada).
-- [ ] 3.3 Retirar textos de apoio redundantes, listando cada um.
+- [x] 3.1 Preferência "Mostrar leitura dos gráficos" (aparelho, padrão desligado), em Conta.
+- [x] 3.2 Peças de gráfico escondem a frase visível sem a preferência, mantendo-a no `Semantics` (teste por peça representativa e teste de que a altura não é reservada).
+- [x] 3.3 Retirar textos de apoio redundantes, listando cada um.
 
 ## 4. Lentes, tabela e tom
-- [ ] 4.1 Rótulos "Técnica", "Fundamentalista", "Visão"; valores gravados intactos (teste de leitura de preferência antiga).
-- [ ] 4.2 "Bancada" → "Tabela" na interface.
-- [ ] 4.3 Tom descontraído desligado por padrão; quem já escolheu mantém a escolha (teste).
+- [x] 4.1 Rótulos "Técnica", "Fundamentalista", "Visão"; valores gravados intactos (teste de leitura de preferência antiga).
+- [x] 4.2 "Bancada" → "Tabela" na interface.
+- [x] 4.3 Tom descontraído desligado por padrão; quem já escolheu mantém a escolha (teste).
 
 ## 5. Especificações e documentos
-- [ ] 5.1 Deltas em `specs/` desta mudança: `MODIFIED "Resposta em frase"` (frase no leitor de tela e opcional na tela), requisito novo "Termos de mercado nos rótulos", e os requisitos vigentes que citam "Preço"/"Negócio", "bancada" ou o tom padrão. `openspec validate termos-de-mercado --strict` válido.
-- [ ] 5.2 Em `ux-experiencia-clara`, ajustar "Vocabulário único de indicadores" para não contradizer esta mudança.
-- [ ] 5.3 Atualizar `AGENTS.md` (item das lentes), `.agents/rules/` e `docs/design-system/` onde citam os nomes antigos.
+- [x] 5.1 Deltas em `specs/` desta mudança: `MODIFIED "Resposta em frase"` (frase no leitor de tela e opcional na tela), requisito novo "Termos de mercado nos rótulos", e os requisitos vigentes que citam "Preço"/"Negócio", "bancada" ou o tom padrão. `openspec validate termos-de-mercado --strict` válido.
+- [x] 5.2 Em `ux-experiencia-clara`, ajustar "Vocabulário único de indicadores" para não contradizer esta mudança.
+- [x] 5.3 Atualizar `AGENTS.md` (item das lentes), `.agents/rules/` e `docs/design-system/` onde citam os nomes antigos.
 
 ## 6. Verificação
-- [ ] 6.1 `flutter analyze`, verificadores de `tool/design`, catálogo, arquitetura, `flutter test --exclude-tags integration --exclude-tags golden`.
-- [ ] 6.2 Imagens conforme `design.md` 5.
-- [ ] 6.3 Capturas por teste, antes e depois, de Visão geral, Raio-X e Meus ativos (tabela) em 390 e 1440 px, em `evidencias/`.
+- [x] 6.1 `flutter analyze`, verificadores de `tool/design`, catálogo, arquitetura, `flutter test --exclude-tags integration --exclude-tags golden`.
+- [x] 6.2 Imagens conforme `design.md` 5.
+- [x] 6.3 Capturas por teste, antes e depois, de Visão geral, Raio-X e Meus ativos (tabela) em 390 e 1440 px, em `evidencias/`.
 
 ## Desvios
+
+**Rótulos mantidos porque o termo de mercado não corresponde ao cálculo**
+
+- "Distância do topo" e "Do topo": a medida é sobre o saldo, que inclui aportes e retiradas. "Drawdown" é a queda do retorno. O drawdown do Raio-X, medido sobre o retorno acumulado, passou a "Drawdown máximo".
+- "Rendimento" na composição do saldo da Independência e "Último rendimento" de FII: são valores, não Dividend Yield.
+
+**Diferenças de aplicação**
+
+- "Renda possível" virou "Renda passiva estimada", como na tabela, mas o cálculo é saldo × taxa de retirada ÷ 12, e não soma de proventos. A ajuda explica.
+- "Operações" no Raio-X conta só compras, como antes ("Suas compras").
+- "Indicadores do fundo" virou "Valuation", por mostrar P/VP e DY.
+- As leituras de Beta e Sharpe ("Oscila menos que o Ibovespa", "Rendeu acima do CDI") foram para a ajuda do indicador. `ux-experiencia-clara` foi ajustada.
+- Sem a frase, três dados que só ela trazia ganharam lugar próprio: cotas necessárias e que faltam no Magic Number, crescimento ao ano dos dividendos e distância do topo na leitura do gráfico. Ficam só com a leitura ligada, na tela: a faixa em que caiu metade dos meses (distribuição de retornos), a contagem de meses positivos e o pior mês. Os meses estão na grade e na tabela do gráfico.
+- A busca acha o modo Tabela por "Bancada" e as visões por "Lente" na barra de comandos, e não em Meus ativos: como termo da página, o nome exato esconderia o comando.
+- A tabela de Meus ativos só existe a partir de 1200 px. Por isso as capturas dela são só de 1440 px.
+- As frases do cabeçalho das páginas ficaram, em forma de substantivo.
+
+**Textos de apoio retirados ou encurtados**
+
+- Visão geral: "O que você recebeu e o que já foi anunciado", "O que a carteira pagou nos últimos 12 meses", "Maior representatividade patrimonial", "Como o dinheiro está distribuído e quanto costuma variar", "Quanto a carteira rendeu em cada mês, em porcento", "Acima da linha tracejada, o risco foi mais bem pago…". Encurtados: metas por classe, atribuição de resultado, altas e quedas, risco × retorno.
+- Raio-X: "Cada ponto é um movimento seu…", "A linha PM é o seu preço médio", descrição por extenso de Bazin, Graham e valor patrimonial, notas de proventos e de resultados.
+- Proventos: "Selecione um mês para conferir os registros", "Renda recebida no ano selecionado". Encurtados: comparação anual e aviso dos filtros.
+- Independência: "Escolha o prazo para comparar o saldo…", resposta em frase trocada por patrimônio alvo, aporte e prazo.
+- Imposto de Renda, Pendências, Mercado e Explorar: resumos das etapas, dois subtítulos de Mercado e a nota do comparador.

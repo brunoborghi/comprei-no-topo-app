@@ -48,7 +48,7 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Valores ocultos | A estrutura sem os números | Máscara | A tela não muda de tamanho |
 | Sem conexão | Que está sem conexão e o que continua valendo | `CntNotice` no topo do conteúdo | Os dados em cache continuam visíveis |
 
-**Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam os percentuais, inclusive peso na carteira, resultado, desvio da meta e correlação, e também as barras de peso, os nomes, as datas e a forma dos gráficos de linha. A máscara protege o tamanho da posição, em dinheiro e quantidade. O resultado em percentual, junto com a cotação pública, permite calcular o preço médio: é uma decisão do responsável. O preço médio fica coberto onde aparece escrito e no trilho de `CntRangeBar`. A proporção que revela uma quantidade, como a do número mágico, também some. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. Telas que hoje trocam tudo por uma frase ("Pendências ocultas", "Consulta indisponível") passam a mostrar a estrutura com máscaras, a não ser onde o texto em si é o dado sensível.
+**Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam os percentuais, inclusive peso na carteira, resultado, desvio da meta e correlação, e também as barras de peso, os nomes, as datas e a forma dos gráficos de linha. A máscara protege o tamanho da posição, em dinheiro e quantidade. O resultado em percentual, junto com a cotação pública, permite calcular o preço médio: é uma decisão do responsável. O preço médio fica coberto onde aparece escrito e no trilho de `CntRangeBar`. A proporção que revela uma quantidade, como a do Magic Number, também some. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. Telas que hoje trocam tudo por uma frase ("Pendências ocultas", "Consulta indisponível") passam a mostrar a estrutura com máscaras, a não ser onde o texto em si é o dado sensível.
 
 **Ação em andamento.** O botão entra em espera e mantém a largura. O formulário fica bloqueado. Se a ação passa de 4 s, aparece uma linha em `caption` dizendo o que está acontecendo ("Consultando cotações…"). Ao terminar, aviso flutuante com o resultado e, quando possível, "Desfazer".
 
@@ -96,7 +96,11 @@ Todo número usa algarismos tabulares. Colunas de número alinham à direita e p
 
 ### 4.2 Texto da interface
 
-O vocabulário é o de `ux-experiencia-clara` (`lib/core/copy/cnt_terms.dart`). Regras de forma:
+O vocabulário é o de `lib/core/copy/cnt_terms.dart`: o rótulo é o termo ou a sigla de mercado (DY, YoC, P/L, Volatilidade, Beta, VaR), e a descrição leiga fica na ajuda e na busca. Se o termo de mercado não corresponde ao cálculo, fica o descritivo. Regras de forma:
+
+- Título é substantivo curto ("Valuation", "Operações", "Risco"), sem pergunta nem frase. Subtítulo só quando traz período, base ou fonte.
+- A frase de leitura do gráfico fica sempre no rótulo do leitor de tela. Na tela, só com "Mostrar leitura dos gráficos" (`CntReadings`, desligada por padrão), e sem espaço reservado. O aviso de dado que falta aparece sempre.
+- O tom descontraído (`CntVoice`) vem desligado.
 
 - Só a primeira palavra em maiúscula em títulos, botões e rótulos. Sem maiúsculas forçadas em rótulos de grupo e de coluna. A única exceção é a marca "TOPO" no gráfico.
 - Botão começa com verbo e diz o que acontece: "Registrar compra", "Salvar metas". O mesmo verbo no aviso de resultado: "Metas salvas".
