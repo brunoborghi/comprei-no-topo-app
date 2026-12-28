@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +23,11 @@ class PortfolioReturnComparison extends StatelessWidget {
     required this.indices,
     required this.toggle,
     required this.load,
+    this.lead,
   });
+
+  /// More lines than this can no longer be told apart by color.
+  static const maxIndices = 3;
 
   final PortfolioSnapshot snapshot;
   final int? limit;
@@ -29,6 +35,10 @@ class PortfolioReturnComparison extends StatelessWidget {
   final Set<BenchmarkSeriesKey> indices;
   final ValueChanged<BenchmarkSeriesKey> toggle;
   final Future<BenchmarkHistory> Function()? load;
+
+  /// Acima do gráfico. Verdadeiro quando a leitura dele já diz o acumulado: há
+  /// dados e o período é o inteiro.
+  final Widget Function(bool said)? lead;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +106,15 @@ class PortfolioReturnComparison extends StatelessWidget {
               ).returns
             : <BenchmarkReturnPoint>[]);
     final available = comparison?.available ?? <BenchmarkSeriesKey>{};
-    final selected = available.intersection(indices);
+    // The order of choice decides which index the reading compares with.
+    final selected = indices.where(available.contains).take(maxIndices).toSet();
+    void pick(BenchmarkSeriesKey key) {
+      if (!selected.contains(key) && selected.length >= maxIndices) {
+        toggle(selected.last);
+      }
+      toggle(key);
+    }
+
     final missing = [
       for (final key in BenchmarkSeriesKey.values)
         if (key.symbol != null && !available.contains(key)) key.label,
@@ -104,17 +122,21 @@ class PortfolioReturnComparison extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?lead?.call(limit == null && points.isNotEmpty),
         if (points.isEmpty)
-          const Text('Sem dados em comum neste período.')
+          const CntEmptyState(
+            kind: CntEmptyKind.unavailable,
+            size: CntStateSize.section,
+            title: 'Sem dados em comum neste período.',
+          )
         else ...[
           CntBenchmarkReturnChart(
-            key: ValueKey((limit, selected.join(), window?.revision)),
             data: points,
             activeBenchmarks: selected,
             height: height,
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: CntSpace.x3),
             child: Text(
               '${window?.label ?? "Série de referência"} · ${points.first.label} – ${points.last.label}${selected.isEmpty ? "" : " · Período comum"}',
               style: context.cntText.label,
@@ -123,20 +145,25 @@ class PortfolioReturnComparison extends StatelessWidget {
         ],
         if (available.isNotEmpty)
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x1,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('Comparar com', style: context.cntText.label),
+              Text(
+                'Comparar com',
+                semanticsLabel: 'Comparar com até três índices',
+                style: context.cntText.label,
+              ),
               for (final b in available)
                 CntChartReference(
                   label: b.displayLabel,
                   color: b.colorFor(context.cnt),
+                  dash: b.dash,
                   selected: selected.contains(b),
                   value: points.isNotEmpty && b.extract(points.last).isFinite
                       ? AppFormatters.percent(b.extract(points.last))
                       : null,
-                  onTap: () => toggle(b),
+                  onTap: () => pick(b),
                 ),
             ],
           ),
@@ -155,15 +182,16 @@ class PortfolioReturnComparison extends StatelessWidget {
           if (missing.isNotEmpty)
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
+              spacing: CntSpace.x2,
               children: [
                 Text(
                   'Sem dados no período · ${missing.join(", ")}',
                   style: context.cntText.label,
                 ),
-                TextButton(
+                CntButton.ghost(
+                  label: 'Recarregar índices',
+                  size: CntControlSize.sm,
                   onPressed: refresh,
-                  child: const Text('Recarregar índices'),
                 ),
               ],
             ),

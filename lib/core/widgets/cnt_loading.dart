@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
@@ -12,47 +17,124 @@ class CntSkeleton extends StatelessWidget {
     super.key,
     this.height = 16,
     this.width,
-    this.radius = CntRadius.compact,
+    this.radius = CntRadius.tag,
   });
 
   final double height;
   final double? width;
   final double radius;
 
-  static const pulsePeriod = Duration(milliseconds: 2400);
+  static final pulsePeriod = CntMotion.regular.skeleton;
 
-  /// Keep placeholders quiet on both surfaces, including the dark header.
-  static Color fill(CntColors c, {double opacity = 1}) =>
-      c.textSecondary.withValues(alpha: (c.highContrast ? .36 : .21) * opacity);
+  /// Um degrau visível acima do fundo: `elevated` sobre card e camada, `overlay`
+  /// sobre a página e sobre `inset`. Quem diz o fundo é [CntGround].
+  static Color fill(BuildContext context, {double opacity = 1}) {
+    final c = context.cnt;
+    if (c.highContrast) {
+      return fadedInk(c.textSecondary, CntOpacity.boneContrast * opacity);
+    }
+    final onSurface = CntGround.of(context) == CntGroundTone.surface;
+    return fadedInk(onSurface ? c.elevated : c.overlay, opacity);
+  }
 
   /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
-  static double pulse(CntColors c, double phase) =>
-      1 -
-      (c.highContrast ? .15 : .34) *
-          Curves.easeInOut.transform(1 - (phase * 2 - 1).abs());
+  static double pulse(double phase) =>
+      1 - .45 * Curves.easeInOut.transform(1 - (phase * 2 - 1).abs());
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     Widget box(double opacity) => Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: fill(c, opacity: opacity),
-        borderRadius: BorderRadius.circular(radius),
+        color: fill(context, opacity: opacity),
+        borderRadius: CntRadius.all(radius),
       ),
     );
     final scoped = CntBonePulse.maybeOf(context);
     if (scoped != null) return box(scoped);
-    if (MediaQuery.disableAnimationsOf(context) ||
-        !TickerMode.valuesOf(context).enabled) {
-      return box(1);
-    }
-    return CntLoadingLoop(
-      period: pulsePeriod,
-      builder: (context, phase, _) => box(pulse(c, phase)),
+    return CntSkeletonDelay(
+      builder: (context, shown) {
+        if (!shown) return box(0);
+        if (MediaQuery.disableAnimationsOf(context) ||
+            !TickerMode.valuesOf(context).enabled) {
+          return box(1);
+        }
+        return CntLoadingLoop(
+          period: pulsePeriod,
+          builder: (context, phase, _) => box(pulse(phase)),
+        );
+      },
     );
   }
+}
+
+/// Espera [CntMotion.skeletonDelay] antes de mostrar um esqueleto. O espaço dele
+/// já fica reservado. Quando outro esqueleto está à vista, aparece junto: uma
+/// carga em etapas não apaga a tela entre elas.
+class CntSkeletonDelay extends StatefulWidget {
+  const CntSkeletonDelay({super.key, required this.builder});
+  final Widget Function(BuildContext context, bool shown) builder;
+
+  static int _onScreen = 0;
+  static bool get anyShown => _onScreen > 0;
+
+  @override
+  State<CntSkeletonDelay> createState() => _CntSkeletonDelayState();
+}
+
+class _CntSkeletonDelayState extends State<CntSkeletonDelay> {
+  Timer? _timer;
+  bool _shown = CntSkeletonDelay.anyShown;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_shown) {
+      CntSkeletonDelay._onScreen++;
+    } else {
+      _timer = Timer(CntMotion.skeletonDelay, () {
+        CntSkeletonDelay._onScreen++;
+        setState(() => _shown = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    if (_shown) CntSkeletonDelay._onScreen--;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _shown);
+}
+
+enum CntGroundTone {
+  /// A página.
+  canvas,
+
+  /// Card, painel, folha e diálogo.
+  surface,
+
+  /// `elevated`: card dentro de card.
+  inset,
+}
+
+/// Diz sobre que fundo o conteúdo está, para o esqueleto e os trilhos não
+/// sumirem nele. Cards e camadas já o declaram.
+class CntGround extends InheritedWidget {
+  const CntGround(this.tone, {super.key, required super.child});
+
+  final CntGroundTone tone;
+
+  static CntGroundTone of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CntGround>()?.tone ??
+      CntGroundTone.canvas;
+
+  @override
+  bool updateShouldNotify(CntGround old) => tone != old.tone;
 }
 
 /// Shares one pulse with every placeholder below it. An opacity of 1 holds
@@ -151,23 +233,10 @@ class CntTopProgress extends StatelessWidget {
         paused ||
         MediaQuery.disableAnimationsOf(context) ||
         !TickerMode.valuesOf(context).enabled;
-    final pulse = fraction == null && !c.highContrast;
-    final fill = BoxDecoration(
-      color: pulse ? null : c.primary,
-      borderRadius: CntRadius.smallCorners,
-      gradient: pulse
-          ? LinearGradient(
-              colors: [
-                c.primary.withValues(alpha: .18),
-                c.primary,
-                c.primary,
-                c.primary.withValues(alpha: .18),
-              ],
-              stops: const [0, .35, .65, 1],
-            )
-          : null,
+    final bar = DecoratedBox(
+      decoration: BoxDecoration(color: c.primary, borderRadius: CntRadius.tags),
+      child: const SizedBox.expand(),
     );
-    final bar = DecoratedBox(decoration: fill, child: const SizedBox.expand());
     Widget segment(double alignment) => Align(
       alignment: AlignmentDirectional(alignment, 0),
       child: FractionallySizedBox(
@@ -181,7 +250,7 @@ class CntTopProgress extends StatelessWidget {
         value: fraction == null ? null : '${(fraction * 100).round()}%',
         child: RepaintBoundary(
           child: SizedBox(
-            height: 3,
+            height: CntStroke.focus,
             width: double.infinity,
             child: ClipRect(
               child: ColoredBox(
@@ -189,7 +258,7 @@ class CntTopProgress extends StatelessWidget {
                 child: fraction != null || still
                     ? segment(fraction == null ? 0 : -1)
                     : CntLoadingLoop(
-                        period: const Duration(milliseconds: 1500),
+                        period: CntMotion.topProgress,
                         child: bar,
                         // Enters from one edge and leaves by the other: no
                         // turn-around, so it never seems to stall.
@@ -342,35 +411,70 @@ class _CntRefreshMarkState extends State<CntRefreshMark> {
       Semantics(label: widget.label, child: const SizedBox.shrink());
 }
 
+/// Falha ao carregar. Com [stale], o conteúdo anterior continua na tela e só um
+/// aviso diz de quando ele é.
 class CntLoadFailure extends StatelessWidget {
   const CntLoadFailure({
     super.key,
     required this.subject,
     required this.onRetry,
     this.stale = false,
+    this.staleSince,
+    this.cause,
+    this.retrying = false,
+    this.size = CntStateSize.section,
   });
+
+  /// Com artigo: "os proventos".
   final String subject;
   final VoidCallback onRetry;
   final bool stale;
+
+  /// Hora do último dado, já escrita: "14:02".
+  final String? staleSince;
+
+  /// Uma frase, quando conhecida: "Você está sem conexão."
+  final String? cause;
+  final bool retrying;
+  final CntStateSize size;
+
   @override
   Widget build(BuildContext context) {
-    final notice = CntNotice(
-      type: stale ? CntNoticeType.warning : CntNoticeType.error,
-      message: stale
-          ? 'Falha ao atualizar $subject. Exibindo os últimos dados disponíveis.'
-          : 'Não foi possível carregar $subject.',
-      action: OutlinedButton.icon(
-        onPressed: onRetry,
-        icon: const Icon(LucideIcons.refreshCw),
-        label: const Text('Tentar novamente'),
-      ),
+    final small = stale || size == CntStateSize.inline;
+    final retry = CntButton(
+      kind: small ? CntButtonKind.ghost : CntButtonKind.secondary,
+      size: small ? CntControlSize.sm : CntControlSize.md,
+      label: 'Tentar de novo',
+      icon: CntIcons.refresh,
+      loading: retrying,
+      onPressed: onRetry,
     );
+    final content = stale
+        ? CntNotice(
+            type: CntNoticeType.warning,
+            message:
+                'Falha ao atualizar $subject. '
+                '${staleSince == null ? 'Exibindo os últimos dados disponíveis.' : 'Exibindo os dados de $staleSince.'}',
+            action: retry,
+          )
+        : CntNotice.announce(
+            CntNoticeType.error,
+            child: CntStateLayout(
+              size: size,
+              title: 'Não foi possível carregar $subject',
+              message: cause,
+              icon: CntNoticeType.error.icon,
+              tone: CntNoticeType.error.tone,
+              scene: CntPinScene.queda,
+              actions: [retry],
+            ),
+          );
     // Full-page failures must leave retry reachable under large text.
     // Inside a feed the surrounding scroll view already owns this gesture.
     return LayoutBuilder(
       builder: (context, box) => box.hasBoundedHeight
-          ? SingleChildScrollView(primary: false, child: notice)
-          : notice,
+          ? SingleChildScrollView(primary: false, child: content)
+          : content,
     );
   }
 }

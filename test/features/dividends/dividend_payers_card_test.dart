@@ -1,3 +1,5 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_month_strip.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -11,6 +13,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   final now = DateTime.utc(2026, 5, 15);
@@ -133,14 +139,7 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
-    final label = find.text(text).last;
-    final menuItem = find.ancestor(
-      of: label,
-      matching: find.byWidgetPredicate(
-        (w) => w is CheckedPopupMenuItem<Object?>,
-      ),
-    );
-    await tester.tap(menuItem.evaluate().isEmpty ? label : menuItem);
+    await tester.tap(find.text(text).last);
     await tester.pumpAndSettle();
   }
 
@@ -172,10 +171,12 @@ void main() {
         '2 meses',
         '01/04/2026',
         '3 registros',
-        AppFormatters.brl(60),
-        AppFormatters.brl(100),
       ]) {
-        expect(find.textContaining(value), findsNothing);
+        expect(find.textContaining(value), findsWidgets);
+      }
+      expect(find.byType(CntMonthStrip), findsWidgets);
+      for (final value in ['60,00', '100,00']) {
+        expect(find.textContaining(value, findRichText: true), findsNothing);
       }
     },
   );
@@ -196,7 +197,7 @@ void main() {
       await tap(tester, 'Ver todas as classes');
       expect(find.text('2 meses'), findsOneWidget);
       expect(find.text('04/06/2026'), findsOneWidget);
-      expect(find.text(AppFormatters.brl(50)), findsOneWidget);
+      expect(_amount(50), findsOneWidget);
       await tap(tester, 'ACAO3');
       expect(opened?.totalBrl, 50);
       expect(opened?.sharePct, 100);

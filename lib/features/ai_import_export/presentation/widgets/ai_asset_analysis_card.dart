@@ -1,20 +1,24 @@
 import 'dart:convert';
 
-import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
+import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'ai_report_loading.dart';
 
-import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
-import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-
-/// Embedded AI Fundamentalist Analysis card inside SecurityRaioXPane.
+/// Leitura do ativo feita pela IA, dentro do Raio-X.
 class AiAssetAnalysisCard extends StatelessWidget {
   const AiAssetAnalysisCard({super.key, required this.asset, this.valuation});
 
@@ -43,124 +47,125 @@ class _AiAssetAnalysisCardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
-
+    final c = context.cnt, t = context.cntText;
     return BlocBuilder<AiAnalystBloc, AiAnalystState>(
       builder: (context, state) {
         final analysis = state.assetAnalysis;
-        final isLoading = state.assetStatus == AiLoadStatus.loading;
+        final loading = state.assetStatus == AiLoadStatus.loading;
+        void request({required bool refresh}) =>
+            context.read<AiAnalystBloc>().add(
+              AiAssetAnalysisRequested(
+                asset: asset,
+                valuation: valuation,
+                forceRefresh: refresh,
+              ),
+            );
 
-        return CntSectionCard(
-          title: 'Análise fundamentalista com IA',
-          action: OutlinedButton.icon(
-            onPressed: isLoading
-                ? null
-                : () {
-                    context.read<AiAnalystBloc>().add(
-                      AiAssetAnalysisRequested(
-                        asset: asset,
-                        valuation: valuation,
-                        forceRefresh: analysis != null,
-                      ),
-                    );
-                  },
-            icon: const Icon(LucideIcons.sparkles, size: 18),
-            label: Text(
-              isLoading
-                  ? 'Analisando...'
-                  : (analysis == null ? 'Analisar ativo' : 'Atualizar'),
+        return CntCardSurface(
+          tone: CntCardTone.inset,
+          padding: const EdgeInsets.all(CntSpace.x4),
+          child: CntSectionCard(
+            embedded: true,
+            title: 'Análise fundamentalista com IA',
+            action: CntButton.secondary(
+              label: analysis == null ? 'Analisar ativo' : 'Atualizar',
+              size: CntControlSize.sm,
+              icon: LucideIcons.sparkles,
+              loading: loading,
+              loadingLabel: 'Analisando…',
+              onPressed: () => request(refresh: analysis != null),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isLoading && analysis == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: AiReportLoading(briefing: false),
-                )
-              else if (state.assetError != null) ...[
-                Text(
-                  state.assetError!.message,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: semantic.negative),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: () {
-                    context.read<AiAnalystBloc>().add(
-                      AiAssetAnalysisRequested(
-                        asset: asset,
-                        valuation: valuation,
-                        forceRefresh: true,
+            child: loading && analysis == null
+                ? const AiReportLoading(briefing: false)
+                : state.assetError != null
+                ? CntLoadFailure(
+                    subject: 'a análise',
+                    cause: state.assetError!.message,
+                    onRetry: () => request(refresh: true),
+                  )
+                : analysis == null
+                ? Text(
+                    'Peça uma leitura educativa deste ativo.',
+                    style: t.body.copyWith(color: c.textSecondary),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CntSpace.x4,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: CntSpace.x1,
+                        children: [
+                          Text(analysis.verdictLabel, style: t.sectionTitle),
+                          Text(analysis.summary, style: t.body),
+                        ],
                       ),
-                    );
-                  },
-                  child: const Text('Tentar novamente'),
-                ),
-              ] else if (analysis == null)
-                Text(
-                  'Peça uma leitura educativa deste ativo.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                )
-              else ...[
-                Text(
-                  analysis.verdictLabel,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: semantic.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  analysis.summary,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                if (analysis.strengths.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'PONTOS FORTES',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: semantic.positive),
-                  ),
-                  for (final s in analysis.strengths)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        '• $s',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      if (analysis.strengths.isNotEmpty)
+                        _Points(
+                          title: 'Pontos fortes',
+                          items: analysis.strengths,
+                          icon: CntIcons.success,
+                          tone: CntTone.positive,
+                        ),
+                      if (analysis.risks.isNotEmpty)
+                        _Points(
+                          title: 'Riscos',
+                          items: analysis.risks,
+                          icon: CntIcons.warning,
+                          tone: CntTone.warning,
+                        ),
+                      Text(
+                        [
+                          'Modelo ${analysis.model}',
+                          if (analysis.usedFallback) 'modelo reserva',
+                          CntFormat.dateTimeBr(analysis.generatedAt),
+                          if (analysis.cached) 'resposta guardada',
+                        ].join(' · '),
+                        style: t.caption.copyWith(color: c.textSecondary),
                       ),
-                    ),
-                ],
-                if (analysis.risks.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'RISCOS',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: semantic.negative),
+                    ],
                   ),
-                  for (final r in analysis.risks)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        '• $r',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  'Modelo: ${analysis.model}${analysis.usedFallback ? ' (fallback rápido)' : ''}${analysis.cached ? ' • cache' : ''}',
-                  style: AppTypography.mono(
-                    fontSize: 12,
-                    color: semantic.textSecondary,
-                  ),
-                ),
-              ],
-            ],
           ),
         );
       },
+    );
+  }
+}
+
+class _Points extends StatelessWidget {
+  const _Points({
+    required this.title,
+    required this.items,
+    required this.icon,
+    required this.tone,
+  });
+
+  final String title;
+  final List<String> items;
+  final IconData icon;
+  final CntTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.cntText;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x2,
+      children: [
+        Text(title, style: t.labelStrong),
+        for (final item in items)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x2,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: CntSpace.x0_5),
+                child: CntIcon(icon, size: CntIconSize.sm, tone: tone),
+              ),
+              Expanded(child: Text(item, style: t.body)),
+            ],
+          ),
+      ],
     );
   }
 }

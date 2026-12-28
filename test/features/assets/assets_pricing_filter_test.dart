@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/dividends_analytics_service.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/income_by_position.dart';
@@ -217,9 +218,20 @@ void main() {
           ),
         ),
       );
-      await tapTab(tester, find.text('Lista (2)'));
+      await tapTab(tester, find.text('Lista'));
       await tester.pumpAndSettle();
 
+      int? listed() => tester
+          .widget<CntUnderlineTabs<dynamic>>(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is CntUnderlineTabs &&
+                  w.items.any((item) => item.label == 'Lista'),
+            ),
+          )
+          .items
+          .last
+          .count;
       Future<void> tap(String label) async {
         final button = find.text(label).first;
         await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
@@ -231,13 +243,13 @@ void main() {
       await tap('Filtros');
       await tap('Dados de avaliação ausentes');
       await tap('Aplicar filtros');
-      expect(find.text('Lista (1)'), findsOneWidget);
+      expect(listed(), 1);
       expect(find.text('ITUB4'), findsNothing);
       expect(find.textContaining('Preço indisponível'), findsOneWidget);
       expect(find.textContaining('Custo R'), findsOneWidget);
       expect(find.textContaining('Sobre o custo 0,00%'), findsNothing);
       expect(find.text('Estratégia'), findsNothing);
-      expect(find.text('Lista (1)'), findsOneWidget);
+      expect(listed(), 1);
       if (width >= 1000) {
         await tap('Cotação · Pregão');
         await tester.tap(find.byTooltip('Detalhes · TAEE11'));
@@ -259,7 +271,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Custo R'), findsOneWidget);
       await tap('Dados de avaliação ausentes');
-      expect(find.text('Lista (2)'), findsOneWidget);
+      expect(listed(), 2);
       expect(tester.takeException(), isNull);
     });
   }

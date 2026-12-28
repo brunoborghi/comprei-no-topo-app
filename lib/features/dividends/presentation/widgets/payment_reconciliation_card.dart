@@ -1,8 +1,12 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/utils/cnt_format.dart';
-import '../../../../core/widgets/cnt_card.dart';
 import '../../../../core/theme/cnt_theme.dart';
 import '../../domain/services/payment_reconciliation.dart';
 
@@ -21,12 +25,18 @@ class PaymentReconciliationCard extends StatefulWidget {
       _PaymentReconciliationCardState();
 }
 
-class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
+class _PaymentReconciliationCardState extends State<PaymentReconciliationCard>
+    with AutomaticKeepAliveClientMixin {
+  /// O filtro continua valendo quando o card sai da tela na rolagem.
+  @override
+  bool get wantKeepAlive => true;
+
   PaymentResult? filter;
   bool all = false;
   int limit = 12;
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final rows = widget.lines
         .where((r) => all || r.day.startsWith('${widget.year}-'))
         .toList();
@@ -48,36 +58,41 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
           (r) => selected == null ? r.result.pending : r.result == selected,
         )
         .toList();
-    final style = context.cntText.label;
-    String money(double? n) => n == null ? '—' : CntFormat.brl(n);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: CntCardSurface(
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          title: Text(
+    final t = context.cntText;
+    final note = switch (selected) {
+      PaymentResult.outside => 'O resumo limita a lista a 500 registros. Nestes dias usamos a referência sem presumir que o pagamento está ausente da carteira.',
+      PaymentResult.principal => 'Devolução de capital na liquidação do fundo. O valor não entra nos rendimentos.',
+      PaymentResult.paired => 'A mesma parcela aparece com um dia de diferença. Mantivemos a data da carteira e contamos uma vez.',
+      PaymentResult.nearby => 'Mantivemos o crédito da carteira quando há outra data em até 7 dias ou valor equivalente em até 31 dias.',
+      _ => null,
+    };
+    final matched = counts[PaymentResult.matched] ?? 0;
+    return CntSectionCard(
+      child: CntDisclosure(
+        heading: true,
+        title:
             'Conferência com o arquivo importado · ${all ? "Histórico" : widget.year}',
-            style: context.cntText.tableValue,
-          ),
-          subtitle: Text(
-            '${counts[PaymentResult.matched] ?? 0} conferem · ${added.length} incluídos (${money(amount)}) · ${rows.length - added.length - pending - (counts[PaymentResult.matched] ?? 0)} classificados · $pending para conferir',
-            style: style,
-          ),
+        subtitle:
+            '$matched conferem · ${added.length} incluídos (${CntFormat.brl(amount)}) · ${rows.length - added.length - pending - matched} classificados · $pending para conferir',
+        summary: pending == 0
+            ? CntBadge.status(CntStatus.checked)
+            : CntBadge.status(CntStatus.toCheck, label: '$pending a conferir'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x3,
           children: [
             Text(
               'Até ${CntFormat.dateBr(widget.through)} · ${rows.length} grupos por ativo e dia. As inclusões já fazem parte dos recebidos desta análise. Diferenças de até R\$ 0,01 contam como iguais. Nos pagamentos automáticos com várias parcelas e data corroborada, usamos o valor líquido do arquivo importado. O extrato original fica preservado.',
-              style: style,
+              style: t.label,
             ),
             if (adjusted.isNotEmpty)
               Text(
-                'Ajuste líquido de ${money(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
-                style: style,
+                'Ajuste líquido de ${CntFormat.brl(delta)} em ${adjusted.length} grupos de parcelas, já incluído no total.',
+                style: t.label,
               ),
-            const SizedBox(height: 8),
             Wrap(
-              spacing: 8,
-              runSpacing: 6,
+              spacing: CntSpace.x2,
+              runSpacing: CntSpace.x1,
               children: [
                 CntFilterChip(
                   multi: true,
@@ -90,9 +105,10 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
                   }),
                 ),
                 for (final s in PaymentResult.values)
-                  if (counts.containsKey(s))
+                  if (counts[s] case final count?)
                     CntFilterChip(
-                      label: '${s.label} · ${counts[s]}',
+                      label: s.label,
+                      count: count,
                       selected: selected == s,
                       onTap: () => setState(() {
                         filter = selected == s ? null : s;
@@ -101,77 +117,74 @@ class _PaymentReconciliationCardState extends State<PaymentReconciliationCard> {
                     ),
               ],
             ),
-            const SizedBox(height: 10),
             Text(
               selected?.label ?? 'Para conferir no extrato',
-              style: context.cntText.tableValue,
+              style: t.bodyStrong,
             ),
-            if (selected == PaymentResult.outside)
-              Text(
-                'O resumo limita a lista a 500 registros. Nestes dias usamos a referência sem presumir que o pagamento está ausente da carteira.',
-                style: style,
-              ),
-            if (selected == PaymentResult.principal)
-              Text(
-                'Devolução de capital na liquidação do fundo. O valor não entra nos rendimentos.',
-                style: style,
-              ),
-            if (selected == PaymentResult.paired)
-              Text(
-                'A mesma parcela aparece com um dia de diferença. Mantivemos a data da carteira e contamos uma vez.',
-                style: style,
-              ),
-            if (selected == PaymentResult.nearby)
-              Text(
-                'Mantivemos o crédito da carteira quando há outra data em até 7 dias ou valor equivalente em até 31 dias.',
-                style: style,
-              ),
+            if (note != null) Text(note, style: t.label),
             if (show.isEmpty)
-              Text(
-                'Sem divergências identificadas neste recorte.',
-                style: style,
-              ),
-            for (final r in show.take(limit))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Wrap(
-                  spacing: 15,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      '${CntFormat.dateBr(r.day)} · ${r.ticker} · ${r.result.label}',
+              const CntEmptyState(
+                kind: CntEmptyKind.done,
+                size: CntStateSize.inline,
+                title: 'Sem divergências identificadas neste recorte',
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, r) in show.take(limit).indexed)
+                    CntDataRow(
+                      divider: i < show.length - 1,
+                      child: _PaymentRow(r),
                     ),
-                    Text(
-                      'Carteira ${money(r.wallet)}   ·   Arquivo ${money(r.reference)}${r.count > 1 ? " (${r.count} parcelas)" : ""}',
-                      style: style,
-                    ),
-                    if (r.parts.length > 1)
-                      Text(
-                        r.parts.map((v) => money(v / 100)).join(' + '),
-                        style: style,
-                      ),
-                    if (r.linkedDay != null)
-                      Text(
-                        'Vínculo com ${CntFormat.dateBr(r.linkedDay)}',
-                        style: style,
-                      ),
-                    if (r.result == PaymentResult.adjusted)
-                      Text(
-                        'Usado no dia ${money(r.appliedCents / 100)}',
-                        style: style,
-                      ),
-                    if (r.dated)
-                      Text('Data presente no calendário', style: style),
-                  ],
-                ),
+                ],
               ),
             if (show.length > limit)
-              TextButton(
-                onPressed: () => setState(() => limit += 24),
-                child: const Text('Ver mais pagamentos'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CntButton.ghost(
+                  label: 'Ver mais pagamentos',
+                  onPressed: () => setState(() => limit += 24),
+                ),
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow(this.line);
+  final PaymentLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    String money(double? n) => n == null ? CntFormat.missing : CntFormat.brl(n);
+    final details = [
+      if (line.parts.length > 1)
+        line.parts.map((v) => money(v / 100)).join(' + '),
+      if (line.linkedDay != null)
+        'Vínculo com ${CntFormat.dateBr(line.linkedDay)}',
+      if (line.result == PaymentResult.adjusted)
+        'Usado no dia ${money(line.appliedCents / 100)}',
+      if (line.dated) 'Data presente no calendário',
+    ];
+    return CntRecord(
+      title: Text('${CntFormat.dateBr(line.day)} · ${line.ticker}'),
+      subtitle: Text(
+        [
+          'Carteira ${money(line.wallet)} · Arquivo ${money(line.reference)}${line.count > 1 ? " (${line.count} parcelas)" : ""}',
+          ...details,
+        ].join('\n'),
+      ),
+      trailing: CntBadge(
+        line.result.label,
+        tone: line.result.pending
+            ? CntTone.warning
+            : line.result == PaymentResult.matched
+            ? CntTone.positive
+            : CntTone.neutral,
       ),
     );
   }

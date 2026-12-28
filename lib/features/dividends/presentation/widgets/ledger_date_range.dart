@@ -1,6 +1,8 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_calendar.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,8 +73,8 @@ class LedgerDateRange extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Período', style: context.cntText.labelSemiBold),
-            const SizedBox(height: 8),
+            Text('Período', style: context.cntText.labelStrong),
+            const SizedBox(height: CntSpace.x2),
             CntSegmentedTabs<int>(
               expand: box.maxWidth < 450 * scale,
               selected: selected,
@@ -82,10 +84,10 @@ class LedgerDateRange extends StatelessWidget {
               ],
               onChanged: (offset) => onChanged({...draft, ...presets[offset]!}),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: CntSpace.x4),
             Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: CntSpace.x3,
+              runSpacing: CntSpace.x3,
               children: [
                 for (final entry in labels.entries)
                   SizedBox(
@@ -157,47 +159,40 @@ class _DateInputState extends State<_DateInput> {
   }
 
   @override
-  Widget build(BuildContext context) => CntFieldWell(
+  Widget build(BuildContext context) => CntTextField(
     label: widget.label,
-    padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
-    errorText: widget.error,
-    child: TextField(
-      controller: controller,
-      style: context.cntText.body.copyWith(
-        fontSize: 14,
-        fontFeatures: CntTheme.tabular,
-      ),
-      keyboardType: TextInputType.number,
-      textInputAction: TextInputAction.next,
-      inputFormatters: [
-        TextInputFormatter.withFunction((old, value) {
-          if (!RegExp(r'^\d{3,8}$').hasMatch(value.text.replaceAll('/', '')) ||
-              value.selection.extentOffset != value.text.length ||
-              old.text.startsWith(value.text) ||
-              value.text.endsWith('/')) {
-            return value;
-          }
-          final digits = value.text.replaceAll('/', '');
-          final text =
-              '${digits.substring(0, 2)}/${digits.substring(2, digits.length < 4 ? digits.length : 4)}${digits.length > 4 ? '/${digits.substring(4)}' : ''}';
-          return TextEditingValue(
-            text: text,
-            selection: TextSelection.collapsed(offset: text.length),
-          );
-        }),
-      ],
-      onChanged: widget.onChanged,
-      decoration: CntFieldWell.innerDecoration(
-        context,
-        hintText: 'DD/MM/AAAA',
-        suffixIcon: IconButton(
-          tooltip: widget.label == 'De'
-              ? 'Escolher data inicial'
-              : 'Escolher data final',
-          icon: Icon(LucideIcons.calendar, size: 17, color: context.cnt.accent),
-          onPressed: pick,
-        ),
-      ),
+    controller: controller,
+    hint: 'DD/MM/AAAA',
+    error: widget.error,
+    reserveMessage: false,
+    keyboardType: TextInputType.number,
+    textInputAction: TextInputAction.next,
+    inputFormatters: [
+      TextInputFormatter.withFunction((old, value) {
+        if (!RegExp(r'^\d{3,8}$').hasMatch(value.text.replaceAll('/', '')) ||
+            value.selection.extentOffset != value.text.length ||
+            old.text.startsWith(value.text) ||
+            value.text.endsWith('/')) {
+          return value;
+        }
+        final digits = value.text.replaceAll('/', '');
+        final text =
+            '${digits.substring(0, 2)}/${digits.substring(2, digits.length < 4 ? digits.length : 4)}${digits.length > 4 ? '/${digits.substring(4)}' : ''}';
+        return TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      }),
+    ],
+    onChanged: widget.onChanged,
+    trailing: CntIconButton(
+      icon: LucideIcons.calendar,
+      tooltip: widget.label == 'De'
+          ? 'Escolher data inicial'
+          : 'Escolher data final',
+      size: CntControlSize.sm,
+      tight: true,
+      onPressed: pick,
     ),
   );
 }

@@ -1,10 +1,13 @@
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
-import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AdminAccess { checking, restricted, allowed }
@@ -16,108 +19,19 @@ class AdminPanelPage extends StatelessWidget {
   final AdminAccess access;
 
   @override
-  Widget build(BuildContext context) {
-    if (access == AdminAccess.checking) {
-      return const _AdminPanelContent(checkingAccess: true);
-    }
-    if (access == AdminAccess.restricted) {
-      return Center(
-        child: SingleChildScrollView(child: _AdminRestrictedView()),
-      );
-    }
-
-    return const _AdminPanelContent();
-  }
-}
-
-class _AdminRestrictedView extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: CntSectionCard(
-            key: const Key('admin_page_restricted'),
-            embedded: true,
-            title: 'Acesso restrito',
-            subtitle: 'Área exclusiva para administradores da plataforma',
-            child: Row(
-              children: [
-                Icon(LucideIcons.shieldAlert, color: c.negative, size: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Sua conta não possui permissão para acessar a administração da plataforma.',
-                    style: t.body.copyWith(color: c.textSecondary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AdminPanelContent extends StatelessWidget {
-  const _AdminPanelContent({this.checkingAccess = false});
-  final bool checkingAccess;
-
-  @override
-  Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= 768;
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isWide ? 24 : 16),
-      child: AdminStatusCard(checkingAccess: checkingAccess),
-    );
-  }
-}
-
-class _AdminMetric extends StatelessWidget {
-  const _AdminMetric({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-    this.pending = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-  final bool pending;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CntCardIcon(icon, color: color),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: CntMetric.captionStyle(context)),
-              const SizedBox(height: 2),
-              CntPending(
-                loading: pending,
-                label: 'Verificando $label',
-                placeholder: const SizedBox(width: 96, child: CntBone(1, 15)),
-                child: Text(value, style: context.cntText.bodySemiBold),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => CntPageScaffold(
+    status: access == AdminAccess.restricted
+        ? CntPageStatus.empty
+        : CntPageStatus.ready,
+    empty: const CntEmptyState(
+      key: Key('admin_page_restricted'),
+      kind: CntEmptyKind.unavailable,
+      size: CntStateSize.page,
+      title: 'Acesso restrito',
+      message: 'Sua conta não tem permissão para acessar a administração da plataforma.',
+    ),
+    body: [AdminStatusCard(checkingAccess: access == AdminAccess.checking)],
+  );
 }
 
 class AdminStatusCard extends StatelessWidget {
@@ -126,13 +40,11 @@ class AdminStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
     final health = checkingAccess
         ? HealthLoadStatus.initial
         : context.select<ApiHealthCubit, HealthLoadStatus>(
             (cubit) => cubit.state.status,
           );
-    final online = health == HealthLoadStatus.online;
     return CntSectionCard(
       key: const Key('admin_api_health_card'),
       embedded: true,
@@ -140,42 +52,37 @@ class AdminStatusCard extends StatelessWidget {
       subtitle: checkingAccess
           ? 'Verificando acesso à administração'
           : 'Acompanhe a disponibilidade da API e confira seu acesso.',
-      child: Wrap(
-        spacing: 32,
-        runSpacing: 16,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _AdminMetric(
-            icon: LucideIcons.server,
-            label: 'Status da API',
-            pending:
-                health == HealthLoadStatus.initial ||
-                health == HealthLoadStatus.loading,
-            value: online ? 'Online' : 'Indisponível',
-            color: online
-                ? c.positive
-                : health == HealthLoadStatus.offline
-                ? c.warning
-                : c.textSecondary,
-          ),
-          if (health == HealthLoadStatus.offline)
-            TextButton.icon(
+      action: checkingAccess
+          ? null
+          : CntButton.secondary(
+              label: 'Verificar conexão',
+              icon: CntIcons.refresh,
+              loading: health == HealthLoadStatus.loading,
+              loadingLabel: 'Verificando…',
               onPressed: context.read<ApiHealthCubit>().checkHealth,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
-              label: const Text('Verificar conexão'),
             ),
-          _AdminMetric(
-            icon: LucideIcons.database,
-            label: 'Escopo',
-            value: 'Dados compartilhados',
-            color: c.primary,
+      child: CntStatStrip(
+        // "Dados compartilhados" cabe sem encolher.
+        minItemWidth: 280,
+        children: [
+          CntMetric(
+            label: 'Estado da API',
+            value: switch (health) {
+              HealthLoadStatus.online => const CntBadge(
+                'Online',
+                tone: CntTone.positive,
+              ),
+              HealthLoadStatus.offline => const CntBadge(
+                'Indisponível',
+                tone: CntTone.warning,
+              ),
+              _ => null,
+            },
           ),
-          _AdminMetric(
-            icon: LucideIcons.shieldCheck,
+          const CntMetric(label: 'Escopo', value: Text('Dados compartilhados')),
+          CntMetric(
             label: 'Perfil',
-            pending: checkingAccess,
-            value: 'Administrador',
-            color: c.info,
+            value: checkingAccess ? null : const Text('Administrador'),
           ),
         ],
       ),

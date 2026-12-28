@@ -5,16 +5,13 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/cnt_app.dart';
+
 void main() {
   late SharedPreferences prefs;
-
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -74,21 +71,17 @@ void main() {
     await pumpShell(tester, const Size(390, 844));
     final handle = tester.ensureSemantics();
 
-    final privacy = tester.getSize(
-      find.bySemanticsLabel('Ocultar valores pessoais'),
-    );
+    final privacy = tester.getSize(findNamed('Ocultar valores pessoais'));
     expect(privacy.width, greaterThanOrEqualTo(44));
     expect(privacy.height, greaterThanOrEqualTo(44));
 
-    final search = tester.getSize(
-      find.bySemanticsLabel('Buscar ativo ou seção'),
-    );
+    final search = tester.getSize(findNamed('Buscar ativo ou seção'));
     expect(search.width, greaterThanOrEqualTo(44));
     expect(search.height, greaterThanOrEqualTo(44));
 
     await tester.tap(find.text('Mais'));
     await tester.pumpAndSettle();
-    final close = tester.getSize(find.bySemanticsLabel('Fechar'));
+    final close = tester.getSize(findNamed('Fechar').last);
     expect(close.width, greaterThanOrEqualTo(44));
     expect(close.height, greaterThanOrEqualTo(44));
 
@@ -99,13 +92,16 @@ void main() {
     await pumpShell(tester, const Size(1200, 900));
     final handle = tester.ensureSemantics();
 
-    expect(find.bySemanticsLabel('Buscar ativo ou seção'), findsOneWidget);
+    expect(findNamed('Buscar ativo ou seção'), findsOneWidget);
     expect(find.bySemanticsLabel('Buscar ativo ou seção...'), findsNothing);
 
     final shellTexts = tester.widgetList<Text>(find.byType(Text));
     for (final text in shellTexts) {
       final size = text.style?.fontSize;
-      if (size == null) continue;
+      // A tecla do atalho é o único texto de 11 px.
+      if (size == null || text.style?.fontFamily == 'IBM Plex Mono') {
+        continue;
+      }
       expect(size, isNot(11));
     }
 

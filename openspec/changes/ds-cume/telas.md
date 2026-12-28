@@ -41,43 +41,37 @@ O que muda em cada tela na adoção (onda 8), com a composição final, os compo
 **Composição no computador (1440)**
 
 ```
-Patrimônio total                                          [6M 1A 2A 5A Tudo]
-R$ 184.213,56        ▲ +R$ 1.240,00 · +0,68% hoje · Agora
-2,7% abaixo do topo de R$ 189,4 mil
+Patrimônio total                                          [Preço | Negócio]
+R$ 184.213,56
+Estimado · 13 ativos · Cotações de 28/12 às 10:48
 
-Investido          Resultado            Proventos em 12 meses   Rentabilidade
-R$ 158.300,00      +R$ 25.913,56        R$ 12.480,00            +24,1%
-                   ▲ +16,4%             R$ 1.040 por mês        5,8 p.p. acima do CDI
-────────────────────────────────────────────────────────────────────────────
-┌ Evolução do patrimônio | Rentabilidade ──────────┐ ┌ Próximos proventos ─┐
-│                                          ● Topo  │ │ R$ 842,00 em jan    │
-│   gráfico                                   ● 184│ ├ Independência ──────┤
-│                                              ┄158│ │ ▓▓▓░░░░░░ 15%       │
-└──────────────────────────────────────────────────┘ ├ Alertas ────────────┤
-                                                     │ 2 ativos            │
-┌ Mapa de posições ────────────────────────────────┐ └─────────────────────┘
-│  (ou altas, quedas e maiores posições)           │ ┌ Metas por classe ───┐
-└──────────────────────────────────────────────────┘ │ desvio por classe   │
-┌ Saúde e risco ───────────────────────────────────┐ └─────────────────────┘
-└──────────────────────────────────────────────────┘
+Valor investido    Resultado sobre o custo   Proventos a receber   Rendimento sobre o custo
+R$ 158.269,20      +R$ 25.944,36             R$ 93,50              4,76%
+┌ Evolução do patrimônio ─────────[6M 1A 2A 5A Tudo]┐ ┌ Próximos proventos ─┐
+│ 2,7% abaixo do topo de R$ 189,4 mil, há 61 dias.  │ ├ Progresso FIRE ─────┤
+│   gráfico com o nível do topo e o investido       │ ├ Alertas monitorados ┤
+└───────────────────────────────────────────────────┘ └─────────────────────┘
+Seis blocos na ordem da lente (lentes.md 3), e depois os demais
 ```
+
+Patrimônio e rentabilidade são dois blocos, e não duas abas de um card. Cada um tem o próprio período, e o histórico dos índices carrega ao abrir a tela. A faixa acima é a da lente Negócio; a da lente Preço está em [lentes.md](lentes.md) 3.
 
 | Região | Antes | Depois |
 |---|---|---|
-| Valor principal | Um dos quatro indicadores da faixa, em 26 px, dentro da grade 13/10/11/11 | `CntMetric` no tom `hero`, fora de card, com `CntAmount` em display e `CntRollingNumber`. Abaixo, `CntDelta` do dia, `CntFreshness` e a distância do topo |
-| Indicadores | Grade com quatro métricas e, abaixo de 560 px, um desenho próprio (`overview_sections.dart:225` a `:447`) | `CntStatStrip` com Investido, Resultado, Proventos em 12 meses e Rentabilidade. A quebra é do componente |
+| Valor principal | Um dos quatro indicadores da faixa, em 26 px, dentro da grade 13/10/11/11 | `CntMetric` no tom `hero`, fora de card, com `CntAmount` em display e `CntRollingNumber`. Abaixo, a contagem de ativos e `CntFreshness`. A variação do dia da carteira não aparece: o domínio só a tem por ativo |
+| Indicadores | Grade com quatro métricas e, abaixo de 560 px, um desenho próprio (`overview_sections.dart:225` a `:447`) | `CntStatStrip` com os indicadores da lente ([lentes.md](lentes.md) 3). A distância do topo é um deles, na lente Preço. A quebra é do componente |
 | Aviso de conferência | `OverviewReviewLink` com fundo de alerta a 7% | `CntBanner` de aviso, acima do valor principal |
 | Dado antigo | Texto e botão feitos à mão (`portfolio_overview_page.dart:104`) | `CntNotice` de aviso com a hora e "Tentar de novo" |
-| Gráfico | `CntChartTabs` e gráfico | Abas sublinhadas no cabeçalho do card. Patrimônio com Topo, total investido tracejado e a leitura "R$ 25,9 mil acima do investido" |
-| Coluna lateral | Três `_TriadCard` numa régua com borda à esquerda | Três `CntLinkCard` empilhados, sem borda em volta do grupo. Independência usa `CntProgress` com a marca de meta |
-| Altas, quedas e maiores posições | Três listas | `CntTreemap` em telas a partir de 1040, com o controle "Hoje, Mês, 12 meses". As listas continuam no celular. Depende da decisão da tarefa 8.8 |
+| Gráfico | `CntChartTabs` e gráfico | Dois blocos, sem abas: `CntSummitChart` no topo e a rentabilidade na posição que a lente pede. Patrimônio com Topo, total investido tracejado e a leitura "R$ 25,9 mil acima do investido" |
+| Coluna lateral | Três `_TriadCard` numa régua com borda à esquerda | Três `CntLinkCard` empilhados, sem borda em volta do grupo. "Progresso FIRE" usa `CntProgress` com a marca de meta |
+| Altas, quedas e maiores posições | Três listas | As listas são o padrão. `CntTreemap` é uma segunda visão a partir de 1040, só com o último pregão: não há mês nem 12 meses por posição |
 | Saúde e risco | Grade com bordas feitas à mão | `CntStatStrip` com três métricas e o link "Ver risco" |
 | Metas por classe | Mini-tabela | `CntDriftChart` com as três classes mais distantes |
 | Mercado hoje | Quatro `_IndexMiniTile` e uma faixa do Focus com `TextStyle` cru | `CntQuoteTile` e `CntKeyValue` |
 
 **Celular (390).** Valor principal em 36 px. Indicadores em grade de duas colunas. Gráfico com 210 de altura. `CntAllocationBar` no lugar do mapa. Os três cartões da coluna lateral vêm depois do gráfico, como lista.
 
-**Estados.** Carregando: o valor principal é um bloco de 48 de altura, a faixa são quatro blocos e o gráfico é o esqueleto de curva. Vazio: `CntEmptyState` no tamanho `page`, com `CntPinArt` `inicio`, "Sua carteira começa aqui" e "Registrar primeira movimentação". Valores ocultos: o valor principal mostra a máscara, o gráfico mantém a curva sem eixo, o mapa mantém as áreas e esconde os valores.
+**Estados.** Carregando: o valor principal é um bloco de 48 de altura, a faixa são quatro blocos e o gráfico é o esqueleto de curva. Vazio: `CntEmptyState` no tamanho `page`, com `CntPinArt` `inicio`, "Sua carteira começa aqui" e "Registrar primeira movimentação". Valores ocultos: o valor principal mostra a máscara, o gráfico mantém a curva sem eixo, o mapa mantém as áreas e esconde os valores em dinheiro. Percentuais continuam.
 
 **Sai do código.** `_QuoteTime`, `OverviewReviewLink`, `_PartialBalance`, `_TriadCard`, `_RankingEmpty`, `_RiskMetricCell` e a grade de bordas (`overview_sections_risk.dart:97`). Os cinco `fontSize` de `overview_sections_operations.dart` (12, 12, 16, 22, 23).
 
@@ -88,7 +82,7 @@ R$ 158.300,00      +R$ 25.913,56        R$ 12.480,00            +24,1%
 | Região | Depois |
 |---|---|
 | Cabeçalho | Contagem em `CntCount` ao lado do título. Quando zero, `CntEmptyState` do tipo `done`: "Tudo em dia" |
-| Para você conferir | Cada pendência é um `CntCardSurface` com título, uma frase, "Como conferir" em `CntDisclosure` com `CntStepHeading` por passo e a ação. Preenchimento 20, no lugar de 22 |
+| Para você conferir | Cada pendência é um `CntCardSurface` com título, uma frase, "Como conferir" em `CntDisclosure` com `CntStepHeading` por passo, de título curto ("Primeiro", "Depois") e a frase no corpo, e a ação. Preenchimento 20, no lugar de 22 |
 | Atualizações automáticas | Lista de `CntDisclosure`, com o resumo à direita |
 | Histórico de rentabilidade | `CntSectionCard` na variante `collapsible` com a `ManagementReturnsTable` |
 | Tabela de rentabilidade | Cabeçalho novo, `CntDelta` na coluna de rentabilidade, linha que abre com o detalhe do cálculo em `CntKeyValueList`, guia de leitura em `CntPopover` |
@@ -101,7 +95,7 @@ Sai: `_SectionHeading`, `_ReviewCard`, `_UpdateRow`, `_Disclosure`, `_StatusCard
 
 | Região | Antes | Depois |
 |---|---|---|
-| Topo | `MarketSnapshotHeader` com barra de altas, estáveis e quedas (altura 7) e legenda em texto colorido | Valor da carteira em `kpi` com `CntDelta` do dia. `CntAllocationBar` por classe. `CntSplitBar` de altas, estáveis e quedas com `CntLegend` |
+| Topo | `MarketSnapshotHeader` com barra de altas, estáveis e quedas (altura 7) e legenda em texto colorido | Valor da carteira em `kpi` e a distância do topo, só sem filtro. `CntAllocationBar` por classe. `CntSplitBar` de altas, estáveis e quedas com `CntLegend` |
 | Abas | Por classe, Lista | Iguais, com `CntCount` |
 | Linha de classe | Faixa de cor, cápsula de contagem (raio 12), mini-barra de peso (altura 5) | Ponto da classe, nome, `CntCount`, `CntProgress` na variante `weight`, saldo e `CntDelta`. A linha abre com `CntDisclosure` |
 | Linha de posição | `AssetPositionRow` com dez colunas montadas à mão | `CntDataRow` com `CntAssetCell`, cotação e sessão, variação do dia (`CntDelta`), rentabilidade, saldo com `CntSparkline` e ações. Custo e resultado em aberto a partir de 1260 |
@@ -110,9 +104,11 @@ Sai: `_SectionHeading`, `_ReviewCard`, `_UpdateRow`, `_Disclosure`, `_StatusCard
 | Sem resultado | Texto | `CntEmptyState` do tipo `filtered` |
 | Sincronizando | Texto "Sincronizando cotação e perfil…" | `CntRefreshMark` e esqueleto só nas células que faltam |
 
-**Celular.** Valor e variação no topo. Barra de alocação. Lista de `CntRecord`: `CntAssetCell` à esquerda, saldo e variação à direita. Tocar abre o Raio-X em página cheia, com `CntBreadcrumbs`.
+**Celular.** Valor e variação no topo. Barra de alocação. Lista de `CntRecord`: `CntAssetCell` à esquerda, saldo e variação à direita. Tocar abre o Raio-X. O detalhe da linha abre por um botão próprio e continua no celular: é onde estão custo, proventos e o registro.
 
-Sai: `_PositionLaunchButton`, `PositionsTotal`, `PositionOrderMenu`, `SessionQuote`, a barra e a legenda de `MarketSnapshotHeader`, a cápsula e a mini-barra de `AssetClassRow`.
+`_PositionLaunchButton` fica, com `CntIconButton` e `CntButton`: registrar pela linha e devolver o foco são comportamento protegido.
+
+Sai: `PositionsTotal`, `PositionOrderMenu`, `SessionQuote`, a barra e a legenda de `MarketSnapshotHeader`, a cápsula e a mini-barra de `AssetClassRow`.
 
 ## 4. Raio-X
 
@@ -163,7 +159,7 @@ Produtos sem código (`custom_products_overlay.dart`): mesmo tratamento. O formu
 |---|---|---|
 | Valor principal | Um dos quatro indicadores | "Recebido em 2026" no tom `hero`, com `CntDelta` contra o ano anterior |
 | Indicadores | `_dividendGrid` com réguas de 1 px | `CntStatStrip`: A receber, Média mensal, Rendimento sobre o custo |
-| Cobertura parcial | Ícone e texto | `CntBanner` de informação |
+| Cobertura parcial | Ícone e texto | `CntNotice` de informação: o aviso não tem ação, e `CntBanner` exige uma |
 | Evolução mensal | Barras com previsto em cinza | Previsto hachurado, linha da média, mês atual marcado |
 | Evolução anual e comparativo | Dois gráficos em abas | Iguais, com `CntDelta` sobre as barras anuais |
 | Proventos por classe | Rosca e legenda feita à mão | Rosca com o total no centro e `CntLegend` em lista, clicável |
@@ -178,7 +174,7 @@ Produtos sem código (`custom_products_overlay.dart`): mesmo tratamento. O formu
 | Controles | `CntSearchField`, dois `CntFilterMenu` e `CntSegmentedTabs` para a escala |
 | Mapa | `CntHeatGrid` com a escala `sequential`, totais por linha e por mês, previsto hachurado |
 | Legenda | `CntLegend` em escala |
-| Detalhe da célula | Painel `narrow` com `CntStatStrip` e as listas de recebidos e previstos |
+| Detalhe da célula | Painel `CntPanelSize.sm` com `CntStatStrip` e as listas de recebidos e previstos |
 
 Sai: `_sectionBreak`, `_dividendGrid`, a legenda da rosca, a legenda de amostras, `_cell`, a mini-barra, `_calendar`, a barra dividida e sua legenda, os seis `fontSize` da área.
 
@@ -188,7 +184,7 @@ Sai: `_sectionBreak`, `_dividendGrid`, a legenda da rosca, a legenda de amostras
 
 | Região | Depois |
 |---|---|
-| Filtros | `CntSearchField`, `CntFilterMenu` de grupo e `CntDateRange`. Chips aplicados numa faixa com "Limpar filtros" |
+| Filtros | `CntSearchField` e `CntFilterMenu` de grupo, com efeito imediato, sem `CntFilterBar`. O intervalo de datas não entra: a consulta não o aceita |
 | Resumo | `CntStatStrip`: Aportes menos retiradas, Proventos recebidos e previstos, Compras, Vendas |
 | Previstos | `CntSectionCard` `collapsible`, com contagem e total no cabeçalho |
 | Realizados | Tabela nova. Coluna Movimentação com `CntBadge` do tipo. Coluna Situação com `CntBadge` do estado. Valor com sinal. Agrupamento por mês com cabeçalho preso e subtotal |
@@ -215,7 +211,7 @@ Sai: `_sectionBreak`, `_dividendGrid`, a legenda da rosca, a legenda de amostras
 | Região | Depois |
 |---|---|
 | Topo | `CntAllocationBar` com a variante `withTarget`: atual em cima, meta embaixo |
-| Aporte planejado | `CntNumberField` de dinheiro |
+| Aporte planejado | `CntNumberField` de dinheiro. Com valores ocultos, este campo e "Aporte simulado" ficam só para leitura |
 | Linhas por classe | Ponto e nome, atual, `CntSliderField` editável para a meta, desvio em `CntDelta` neutro, aporte sugerido em `CntAmount` |
 | Soma | Indicador fixo no rodapé do card: "Soma das metas: 100%" com `CntBadge` positivo, ou "Faltam 4 p.p." em aviso, e "Normalizar para 100%" |
 | Rodapé | `CntActionBar` com "Salvar metas" em espera |
@@ -256,7 +252,7 @@ Sai: `_OhlcvToken`, `_MacroStripTile`, `_ReferenceTile`, `_IndexMiniTile`, `_Quo
 | Notícias | A primeira notícia é um card com título em `pageTitle` (24, no lugar de 20 escrito), fonte, hora e os ativos da carteira citados em `CntBadge`. As demais são linhas com título em `bodyStrong`, fonte e hora em `caption`. Ícone de saída em cada uma |
 | Resumo do dia | `CntCardSurface` `featured`. Sentimento em `CntBadge`. Listas com ícone. "Sobre este resumo" em `CntPopover` |
 | Falha de notícias | Hoje uma falha aparece como lista vazia (`dataOrNull ?? const []`). Passa a mostrar `CntLoadFailure` |
-| Boletim Focus | Tabela nova e gráficos na gramática nova, com a faixa da meta de inflação |
+| Boletim Focus | Tabela nova e gráficos na gramática nova. A faixa da meta de inflação não entra: nenhuma fonte traz a meta |
 | Indicadores | Quatro `CntMetric` `inset` com `CntFreshness` no lugar dos rótulos de procedência |
 | Curva de juros | Eixo em prazo e rótulos no fim |
 | Tesouro Direto | Tabela nova com taxa em destaque e vencimento. Detalhe em `CntKeyValueList` |
@@ -270,13 +266,13 @@ Sai: `_OhlcvToken`, `_MacroStripTile`, `_ReferenceTile`, `_IndexMiniTile`, `_Quo
 | Região | Antes | Depois |
 |---|---|---|
 | Filtros | Chips de classe e quatro deslizantes feitos à mão | Chips e quatro `CntSliderField` editáveis, com a contagem de resultados atualizada ao soltar |
-| Tabela | Cabeçalho próprio com ajuda de termo | Tabela nova, `CntAssetCell`, números à direita, "s/d" em `textTertiary` para dado ausente |
+| Tabela | Cabeçalho próprio com ajuda de termo | Tabela nova, `CntAssetCell`, números à direita, "N/D" em `textSecondary` para dado ausente. "s/d" só no gráfico |
 | Bandeja de comparação | Chips removíveis e "Comparar (n/4)" | Barra presa ao rodapé da lista quando há seleção: `CntAssetLogo` empilhados, contagem e "Comparar" |
 | Cartões do comparador | Cápsula "n destaques" de raio 999, raios 6 e 14 | `CntCardSurface` com `CntAssetCell`, preço, `CntDelta`, `CntBadge` "3 destaques" e remover |
 | Tabela do comparador | Célula com rótulo de destaque | Melhor valor de cada linha com `CntBadge` `brand` em ponto e peso 600. Grupos em `CntDisclosure` |
 | Gráfico | Barras | `CntFundamentalsBarChart` novo |
 | Adicionar | `Dialog` cru de 520 por 570 | `CntCombobox` dentro do cartão "Adicionar" |
-| Alertas | Telha de 34, texto de estado colorido | `CntLinkCard` com `CntBadge` de estado e `CntRangeBar` do preço atual ao alvo. Formulário com `CntCombobox`, `CntSelectField` e `CntNumberField` |
+| Alertas | Telha de 34, texto de estado colorido | `CntLinkCard` com `CntBadge` de estado e `CntRangeBar` com a faixa de 52 semanas, o preço atual e a marca do alvo. Formulário com `CntCombobox`, `CntSelectField` e `CntNumberField` |
 | Listas parciais ou vencidas | Texto solto | `CntNotice` `sm` |
 | Vazios | Texto centrado | `CntEmptyState` com `CntPinArt` `paciencia` |
 
@@ -288,7 +284,7 @@ Sai: `_OhlcvToken`, `_MacroStripTile`, `_ReferenceTile`, `_IndexMiniTile`, `_Quo
 |---|---|---|
 | Resposta | Frase, conselho, premissas e barra de 8 px | A frase é o valor principal: "Você chega lá em 2041" em `display`, com o ano em `hero`. Abaixo, `CntProgress` com a marca de meta e "R$ 184 mil de R$ 1,2 mi · 15% do caminho" |
 | Indicadores | `FireKpiStrip` | `CntStatStrip`. "Valor necessário" deixa de ser `featured`: o destaque da tela é a resposta |
-| Ajuste | Quatro `_FireSliderControl`, chips de retorno, três interruptores | `CntSliderField` editáveis, `CntChoiceChips`, `CntSwitch`. "Editar valores" abre o painel `narrow` com `CntNumberField` |
+| Ajuste | Quatro `_FireSliderControl`, chips de retorno, três interruptores | `CntSliderField` editáveis, `CntChoiceChips`, `CntSwitch`. "Editar valores" abre o painel `CntPanelSize.sm` com `CntNumberField` |
 | Projeção | Três linhas | Linha base, faixa de cenários, linha da meta e ponto de chegada na chegada |
 | Resultado no ano | Tabela de cenários e composição em linhas de rótulo e valor | Três colunas (Conservador, Base, Otimista) com saldo e prazo. Composição em `CntWaterfall`: saldo atual, aportes, rendimento, total |
 | Renda da carteira | Dois indicadores | `CntStatStrip` e o link para os proventos |
@@ -305,12 +301,12 @@ A página é dividida em arquivos por região, como as demais, para o executor t
 |---|---|---|
 | Período | Card com seletor de ano | Cabeçalho da página: ano em `CntSegmentedTabs` (últimos cinco) e `CntFreshness` com a data dos dados |
 | Roteiro | `_TaxStepHeading` feito à mão | `CntStepHeading` nos três passos, com o estado de cada um (a fazer, atual, feito) |
-| Meses | `_MonthTile` com mini-barra e borda de seleção | Grade de 12 células em `CntCardSurface` clicável: mês, vendas em `CntAmount` compacto, `CntBadge` ("Isento", "DARF a pagar", "Sem vendas"). Mês escolhido com `selected` |
-| Cálculo do mês | Tríade de números e grades de rótulo e valor | `CntStatStrip` com Vendas, Resultado e Imposto. `CntWaterfall` do cálculo. Por modalidade, `CntDisclosure` com `CntKeyValueList` |
+| Meses | `_MonthTile` com mini-barra e borda de seleção | Grade de 12 células em `CntCardSurface` clicável: mês, vendas em `CntAmount` compacto, `CntBadge` ("Isento", "DARF a pagar", "DARF pago", "Sem DARF", "Abaixo do mínimo", "A conferir", "Sem vendas"). Mês escolhido com `selected` |
+| Cálculo do mês | Tríade de números e grades de rótulo e valor | `CntStatStrip` com Vendas, Resultado, Imposto e Prejuízo a compensar. `CntWaterfall` das vendas à base de cálculo, uma por modalidade, com seletor: o prejuízo de uma não abate o ganho de outra. O imposto fica numa frase abaixo, porque é a base vezes a alíquota. Por modalidade, `CntDisclosure` com `CntKeyValueList` |
 | Progresso da revisão | `_ReviewProgress` | `CntProgress` com "12 de 30 itens conferidos" |
 | Bens e rendimentos | `_TaxRow` com texto "Sem diferença" e botão de revisão | Linha com `CntCheckbox` de conferido, título, resumo, `CntBadge` e detalhe em `CntDisclosure`. Filtros em `CntFilterMenu` |
 | Resumo | Dois botões | `CntCardSurface` com o que o PDF contém e "Gerar PDF" em espera |
-| Textos para a declaração | Passador anterior e próximo feito à mão | `CntPager` compacto, campos com botão de copiar e aviso flutuante "Copiado" |
+| Textos para a declaração | Passador anterior e próximo feito à mão | `CntPager` compacto, campos com botão de copiar, que confirma "Copiado" no próprio botão: o aviso flutuante ficaria atrás do painel |
 | Falha | Ícone e texto feitos à mão | `CntLoadFailure` |
 | Carregando | Só o card do período tem esqueleto | Esqueleto do roteiro inteiro |
 
@@ -318,7 +314,7 @@ A página é dividida em arquivos por região, como as demais, para o executor t
 
 `auth_account_button.dart`, `account_appearance.dart`, `account_portfolio.dart`.
 
-Painel `narrow`. Identidade com `CntUserAvatar` de 36. Temas: três telhas (Escuro, Claro, Sistema) em `CntCardSurface` clicável com `selected`, e a prévia redesenhada com a moldura, a linha e o ponto de chegada do tema. Tamanho do texto e densidade em `CntSegmentedTabs`. Contraste, movimento e privacidade em `CntPreferenceSwitch`. Aba Carteira: estado da conexão em `CntNotice` `sm`, ferramentas em `CntLinkCard`, detalhes de sincronização em `CntDisclosure` com `CntKeyValueList`. "Sair" como `CntButton.dangerGhost` no rodapé.
+Painel `CntPanelSize.sm`. Identidade com `CntUserAvatar` de 36. Temas: duas telhas (Escuro e Claro; "Sistema" não existe no contrato) em `CntCardSurface` clicável com `selected`, e a prévia redesenhada com a moldura, a linha e o ponto de chegada do tema. Tamanho do texto e densidade em `CntSegmentedTabs`. Contraste, movimento e privacidade em `CntPreferenceSwitch`. Aba Carteira: estado da conexão em `CntNotice` `sm`, ferramentas em `CntLinkCard`, detalhes de sincronização em `CntDisclosure` com `CntKeyValueList`. "Sair" como `CntButton.dangerGhost` no rodapé.
 
 ## 15. Arquivos da carteira
 

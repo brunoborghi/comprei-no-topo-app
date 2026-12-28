@@ -1,9 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:comprei_no_topo_app/core/config/env_config.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dart';
-import 'package:comprei_no_topo_app/core/theme/app_semantic_colors.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
-import 'package:comprei_no_topo_app/core/theme/app_typography.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/privacy_mask_text.dart';
 import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -62,7 +61,7 @@ class FoundationOverviewPage extends StatelessWidget {
   }
 
   Widget _buildAuthSyncCard(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
@@ -81,11 +80,11 @@ class FoundationOverviewPage extends StatelessWidget {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: isCloud ? semantic.positive : semantic.warning,
+                        color: isCloud ? c.positive : c.warning,
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: CntSpace.x2),
                     Expanded(
                       child: Text(
                         isCloud
@@ -133,7 +132,10 @@ class FoundationOverviewPage extends StatelessWidget {
                             : () => context.read<AuthBloc>().add(
                                 const AuthSignInWithGoogleRequested(),
                               ),
-                        icon: const Icon(LucideIcons.logIn, size: 18),
+                        icon: const Icon(
+                          LucideIcons.logIn,
+                          size: CntSize.iconMd,
+                        ),
                         label: Text(
                           state.isBusy
                               ? 'Conectando...'
@@ -147,7 +149,10 @@ class FoundationOverviewPage extends StatelessWidget {
                             : () => context.read<AuthBloc>().add(
                                 const AuthSignOutRequested(),
                               ),
-                        icon: const Icon(LucideIcons.logOut, size: 18),
+                        icon: const Icon(
+                          LucideIcons.logOut,
+                          size: CntSize.iconMd,
+                        ),
                         label: const Text('Sair da conta Google'),
                       ),
                   ],
@@ -161,17 +166,17 @@ class FoundationOverviewPage extends StatelessWidget {
   }
 
   Widget _buildApiHealthCard(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     return BlocBuilder<ApiHealthCubit, ApiHealthState>(
       builder: (context, state) {
         final isOnline = state.status == HealthLoadStatus.online;
         final isLoading = state.status == HealthLoadStatus.loading;
         final dotColor = isOnline
-            ? semantic.positive
+            ? c.positive
             : isLoading
-            ? semantic.info
-            : semantic.negative;
+            ? c.info
+            : c.negative;
         final statusLabel = isOnline
             ? 'Operacional'
             : isLoading
@@ -197,7 +202,10 @@ class FoundationOverviewPage extends StatelessWidget {
                       onPressed: isLoading
                           ? null
                           : () => context.read<ApiHealthCubit>().checkHealth(),
-                      icon: const Icon(LucideIcons.refreshCw, size: 20),
+                      icon: const Icon(
+                        LucideIcons.refreshCw,
+                        size: CntSize.iconLg,
+                      ),
                     ),
                   ],
                 ),
@@ -246,7 +254,7 @@ class FoundationOverviewPage extends StatelessWidget {
                   Text(
                     state.errorMessage!,
                     style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: semantic.textSecondary),
+                        ?.copyWith(color: c.textSecondary),
                   ),
                 ],
               ],
@@ -258,7 +266,7 @@ class FoundationOverviewPage extends StatelessWidget {
   }
 
   Widget _buildPrivacyAndTokensCard(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
 
     return Card(
       child: Padding(
@@ -289,12 +297,10 @@ class FoundationOverviewPage extends StatelessWidget {
                       const SizedBox(height: 4),
                       PrivacyMaskText(
                         AppFormatters.brl(128450.90),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: semantic.textPrimary,
-                            ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: c.textPrimary,
+                        ),
                       ),
                     ],
                   ),
@@ -311,10 +317,8 @@ class FoundationOverviewPage extends StatelessWidget {
                       PrivacyMaskText(
                         '131.420 pts (${AppFormatters.percent(1.24)})',
                         isSensitive: false,
-                        style: AppTypography.mono(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: semantic.positive,
+                        style: context.cntText.bodyStrong.copyWith(
+                          color: c.positive,
                         ),
                       ),
                     ],
@@ -342,7 +346,7 @@ class _KeyValueInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final semantic = context.semanticColors;
+    final c = context.cnt;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -350,13 +354,13 @@ class _KeyValueInfo extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: semantic.textSecondary, letterSpacing: 0.6),
+              ?.copyWith(color: c.textSecondary, letterSpacing: 0.6),
         ),
         const SizedBox(height: 2),
         Text(
           value,
           style: mono
-              ? AppTypography.mono(fontSize: 12.5, color: semantic.textPrimary)
+              ? context.cntText.caption.copyWith(color: c.textPrimary)
               : Theme.of(context).textTheme.bodyMedium,
         ),
       ],

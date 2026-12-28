@@ -1,25 +1,14 @@
-import 'dart:math' as math;
-
+import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Data point for [CntWealthEvolutionChart].
-class WealthPoint {
-  const WealthPoint({
-    required this.label,
-    required this.wealth,
-    required this.invested,
-  });
-
-  final String label;
-  final double? wealth;
-  final double invested;
-}
+export 'package:comprei_no_topo_app/core/widgets/charts/cnt_allocation_donut_chart.dart';
+export 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
 
 /// Data point for [CntBenchmarkReturnChart] (cumulative % returns).
 class BenchmarkReturnPoint {
@@ -63,7 +52,24 @@ enum BenchmarkSeriesKey {
   final String? symbol, currency;
   String get displayLabel => currency == null ? label : '$label · $currency';
 
+  /// Com a preposição, para uma comparação: "acima do CDI".
+  String get than => switch (this) {
+    ftse ||
+    cdi ||
+    ipca ||
+    ibov ||
+    ifix ||
+    sp500 ||
+    dow ||
+    nikkei ||
+    dax => 'do $label',
+    nasdaq => 'da $label',
+  };
+
   Color colorFor(CntColors c) => c.benchmarkColor(name);
+
+  /// O traço da série no gráfico e na legenda.
+  List<int> get dash => CntChartTheme.benchmarkDash[name]!;
 
   double extract(BenchmarkReturnPoint p) => switch (this) {
     BenchmarkSeriesKey.cdi => p.cdiPct,
@@ -75,82 +81,44 @@ enum BenchmarkSeriesKey {
   };
 }
 
-/// Slice for [CntAllocationDonutChart].
-class AllocationSlice {
-  const AllocationSlice({
-    required this.label,
-    required this.valueBrl,
-    required this.percentage,
-    required this.color,
-  });
-
-  final String label;
-  final double valueBrl;
-  final double percentage;
-  final Color color;
-}
-
-/// Evolução com lacunas nos meses sem saldo disponível.
-class CntWealthEvolutionChart extends StatelessWidget {
-  const CntWealthEvolutionChart({
-    super.key,
-    required this.data,
-    required this.isMasked,
-    this.height = 250,
-  });
-
-  final List<WealthPoint> data;
-  final bool isMasked;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    return CntChartFrame(
-      height: height,
-      labels: [for (final p in data) p.label],
-      series: [
-        CntSeries('Patrimônio', c.primary, (i) => data[i].wealth),
-        CntSeries(
-          'Valor investido',
-          c.textSecondary,
-          (i) => data[i].invested,
-          dash: const [6, 4],
-        ),
-      ],
-      missing: 'Indisponível',
-      masked: isMasked,
-      axisPrefix: 'R\$ ',
-      format: AppFormatters.brl,
-      readOnExplore: true,
-    );
-  }
-}
-
-/// Cumulative Return (%) vs Benchmarks (1:1 with `PulsoView.tsx` LineChart).
+/// Rentabilidade acumulada contra os índices escolhidos. A diferença para o
+/// primeiro deles é a leitura principal. Até três índices têm cor distinta.
 class CntBenchmarkReturnChart extends StatelessWidget {
   const CntBenchmarkReturnChart({
     super.key,
     required this.data,
     required this.activeBenchmarks,
-    this.height = 250,
+    this.height,
+    this.loading = false,
   });
 
   final List<BenchmarkReturnPoint> data;
+
+  /// A ordem conta: a leitura compara com o primeiro.
   final Set<BenchmarkSeriesKey> activeBenchmarks;
-  final double height;
+  final double? height;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    bool known(BenchmarkSeriesKey key) =>
+        data.any((point) => key.extract(point).isFinite);
+    final base = activeBenchmarks.where(known).firstOrNull;
     return CntChartFrame(
+      title: 'Rentabilidade da carteira',
       height: height,
+      loading: loading,
       labels: [for (final p in data) p.label],
       series: [
-        CntSeries('Sua carteira', c.primary, (i) => data[i].personalPct),
+        CntSeries(
+          'Sua carteira',
+          c.primary,
+          (i) => data[i].personalPct,
+          legendLabel: 'Carteira',
+        ),
         for (final b in BenchmarkSeriesKey.values)
-          if (activeBenchmarks.contains(b) &&
-              data.any((point) => b.extract(point).isFinite))
+          if (activeBenchmarks.contains(b) && known(b))
             CntSeries(
               b.displayLabel,
               b.colorFor(c),
@@ -158,328 +126,28 @@ class CntBenchmarkReturnChart extends StatelessWidget {
               legendLabel: b == BenchmarkSeriesKey.nasdaq
                   ? 'Nasdaq · USD'
                   : null,
-              dash: switch (b) {
-                BenchmarkSeriesKey.nasdaq => const [8, 4, 2, 4],
-                BenchmarkSeriesKey.dow => const [4, 4],
-                BenchmarkSeriesKey.ftse => const [12, 4, 4, 4],
-                BenchmarkSeriesKey.nikkei => const [2, 4],
-                BenchmarkSeriesKey.dax => const [8, 6],
-                _ => [3 + b.index * 2, 4],
-              },
+              dash: b.dash,
             ),
       ],
+      note: base == null
+          ? null
+          : (i) => i == null
+                ? null
+                : pointsApart(
+                    data[i].personalPct,
+                    base.extract(data[i]),
+                    base.than,
+                  ),
+      readout: returnReadout(
+        pct: data.lastOrNull?.personalPct,
+        months: data.length,
+        benchmarkPct: data.isEmpty ? null : base?.extract(data.last),
+        than: base?.than ?? '',
+      ),
       zeroBaseline: true,
       axisSuffix: '%',
       format: AppFormatters.percent,
-    );
-  }
-}
-
-/// Interactive Thin Donut Ring (1:1 with `PulsoView.tsx` Allocation Dial).
-class CntAllocationDonutChart extends StatefulWidget {
-  const CntAllocationDonutChart({
-    super.key,
-    required this.slices,
-    required this.totalBrl,
-    this.selectedIndex,
-    this.onSliceTapped,
-    this.size = 204,
-  });
-
-  final List<AllocationSlice> slices;
-  final double totalBrl;
-  final int? selectedIndex;
-  final ValueChanged<int?>? onSliceTapped;
-  final double size;
-
-  @override
-  State<CntAllocationDonutChart> createState() =>
-      _CntAllocationDonutChartState();
-}
-
-class _CntAllocationDonutChartState extends State<CntAllocationDonutChart> {
-  int? _hover;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
-    final slices = widget.slices;
-    final size = widget.size;
-
-    final visible = [
-      for (var i = 0; i < slices.length; i++)
-        if (slices[i].percentage > 0 && slices[i].percentage.isFinite) i,
-    ];
-    if (visible.isEmpty) return _emptyPlot(context, size);
-    final selectedIndex = _hover ?? widget.selectedIndex;
-    final hasValidSelection = visible.contains(selectedIndex);
-    final activeSlice = hasValidSelection ? slices[selectedIndex!] : null;
-
-    final sections = [
-      for (final i in visible)
-        PieChartSectionData(
-          value: slices[i].percentage,
-          color: hasValidSelection && selectedIndex != i
-              ? slices[i].color.withValues(alpha: .42)
-              : slices[i].color,
-          cornerRadius: visible.length == 1 || slices[i].percentage < 3
-              ? 0
-              : size * .023,
-          gradient: c.highContrast || (hasValidSelection && selectedIndex != i)
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.lerp(slices[i].color, c.card, .22)!,
-                    slices[i].color,
-                  ],
-                ),
-          radius: selectedIndex == i ? size * .134 : size * .10,
-          showTitle: false,
-        ),
-    ];
-    return RepaintBoundary(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            PieChart(
-              PieChartData(
-                startDegreeOffset: -90,
-                sectionsSpace: visible.length == 1 ? 0 : 4,
-                centerSpaceRadius: size * .36,
-                sections: sections,
-                pieTouchData: PieTouchData(
-                  touchCallback: (event, response) {
-                    final touched =
-                        response?.touchedSection?.touchedSectionIndex;
-                    final slice =
-                        touched != null &&
-                            touched >= 0 &&
-                            touched < visible.length
-                        ? visible[touched]
-                        : null;
-                    if (event is FlPointerHoverEvent ||
-                        event is FlPointerExitEvent) {
-                      final next = event is FlPointerExitEvent ? null : slice;
-                      if (next != _hover) setState(() => _hover = next);
-                    } else if (event is FlTapUpEvent) {
-                      if (_hover != null) setState(() => _hover = null);
-                      widget.onSliceTapped?.call(
-                        slice == widget.selectedIndex ? null : slice,
-                      );
-                    }
-                  },
-                ),
-              ),
-              duration: Duration.zero,
-            ),
-            IgnorePointer(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: size * .18),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: size * .62,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          activeSlice != null
-                              ? activeSlice.label
-                              : visible.length == 1
-                              ? '1 classe'
-                              : '${visible.length} classes',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: t.labelSemiBold.copyWith(
-                            color: activeSlice?.color ?? c.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          activeSlice != null
-                              ? '${activeSlice.percentage.toStringAsFixed(1).replaceAll('.', ',')}%'
-                              : '100%',
-                          style: t.kpiValueSm.copyWith(
-                            fontSize: size * .155,
-                            letterSpacing: -1,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: CntTheme.tabular,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        CntMaskedValue(
-                          AppFormatters.brl(
-                            activeSlice != null
-                                ? activeSlice.valueBrl
-                                : widget.totalBrl,
-                          ),
-                          placeholder: 'R\$ •••',
-                          style: t.label,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Micro sparkline matching `CntSparkline` in `DesignSystem.tsx`.
-class CntMicroSparkline extends StatelessWidget {
-  const CntMicroSparkline({
-    super.key,
-    required this.values,
-    this.positive = true,
-    this.width = 56,
-    this.height = 20,
-  });
-
-  final List<double> values;
-  final bool positive;
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    if (values.length < 2 || values.any((v) => !v.isFinite)) {
-      return SizedBox(
-        width: width,
-        height: height,
-        child: Center(
-          child: Tooltip(
-            message: 'Histórico insuficiente',
-            child: Text('—', style: context.cntText.label),
-          ),
-        ),
-      );
-    }
-    return SizedBox(
-      width: width,
-      height: height,
-      child: CustomPaint(
-        painter: CntMicroSparklinePainter(
-          values: values,
-          color: positive ? c.positive : c.negative,
-          positive: positive,
-        ),
-      ),
-    );
-  }
-}
-
-class CntMicroSparklinePainter extends CustomPainter {
-  CntMicroSparklinePainter({
-    required this.values,
-    required this.color,
-    this.positive = true,
-  });
-
-  final List<double> values;
-  final Color color;
-  final bool positive;
-
-  // A posição pode ter retorno negativo mesmo quando a cotação recente subiu.
-  List<double> get displayValues => values;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pts = displayValues;
-    if (pts.length < 2 || pts.any((v) => !v.isFinite)) return;
-    final minVal = pts.reduce(math.min);
-    final maxVal = pts.reduce(math.max);
-    final range = (maxVal - minVal).abs() < 1e-6 ? 1.0 : (maxVal - minVal);
-
-    final path = Path();
-    for (var i = 0; i < pts.length; i++) {
-      final x = (i / (pts.length - 1)) * size.width;
-      final normalized = maxVal == minVal ? 0.5 : (pts[i] - minVal) / range;
-      final y = size.height - 2 - (normalized * (size.height - 4));
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-
-    final fillPath = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      fillPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0.0)],
-        ).createShader(Offset.zero & size)
-        ..style = PaintingStyle.fill,
-    );
-
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, paint);
-    canvas.drawCircle(
-      Offset(
-        size.width - 1.8,
-        size.height -
-            2 -
-            (maxVal == minVal ? 0.5 : (pts.last - minVal) / range) *
-                (size.height - 4),
-      ),
-      1.8,
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CntMicroSparklinePainter oldDelegate) {
-    return oldDelegate.values != values ||
-        oldDelegate.color != color ||
-        oldDelegate.positive != positive;
-  }
-}
-
-/// Asset Logo / Monogram Badge matching `CntAssetLogo` in `DesignSystem.tsx`.
-/// Delegates to [CntAssetLogo] to display real company logos via `/api/market/logo/:ticker`
-/// with automatic session caching and zero-flash styled monogram fallback.
-class CntAssetMonogram extends StatelessWidget {
-  const CntAssetMonogram({
-    super.key,
-    required this.ticker,
-    this.brandCode = '',
-    this.accentColor,
-    this.size = 34,
-  });
-
-  final String ticker;
-  final String brandCode;
-  final Color? accentColor;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return CntAssetLogo(
-      ticker: ticker,
-      brandCode: brandCode,
-      accentColor: accentColor,
-      size: size,
+      shortFormat: (v) => CntFormat.percent(v, decimals: 1, showPlusSign: true),
     );
   }
 }
@@ -488,7 +156,7 @@ class CntAssetMonogram extends StatelessWidget {
 // Bar & Stacked Bar Charts (Proventos & Meus ativos Raio-X)
 // ---------------------------------------------------------------------------
 
-/// Monthly stacked dividend point for [CntStackedDividendsChart].
+/// Um mês de proventos.
 class MonthlyDividendBarPoint {
   const MonthlyDividendBarPoint({
     required this.monthLabel,
@@ -496,6 +164,8 @@ class MonthlyDividendBarPoint {
     required this.announced,
     required this.estimated,
     this.prevYear = 0,
+    this.receivedByClass = const {},
+    this.expectedByClass = const {},
   });
 
   final String monthLabel;
@@ -504,10 +174,15 @@ class MonthlyDividendBarPoint {
   final double estimated;
   final double prevYear;
 
-  double get totalStack => received + announced + estimated;
+  /// Recebido e previsto por classe, com o nome da tabela de classes. Quando
+  /// existem, as barras se dividem por classe, e não por situação.
+  final Map<String, double> receivedByClass, expectedByClass;
+
+  double get expected => announced + estimated;
+  double get totalStack => received + expected;
 }
 
-/// Clickable 12-month stacked dividend bar chart (1:1 with `FluxoRendaView.tsx`).
+/// Quanto recebi em cada mês e quanto ainda vem.
 class CntStackedDividendsChart extends StatelessWidget {
   const CntStackedDividendsChart({
     super.key,
@@ -515,8 +190,12 @@ class CntStackedDividendsChart extends StatelessWidget {
     required this.isMasked,
     this.selectedMonthIndex,
     this.onMonthTapped,
+    this.tapLabel,
     this.totalLabel,
-    this.height = 250,
+    this.averageBrl,
+    this.currentMonthIndex,
+    this.height,
+    this.loading = false,
   });
 
   /// Leads with the year's total until a month is chosen.
@@ -525,26 +204,100 @@ class CntStackedDividendsChart extends StatelessWidget {
   final bool isMasked;
   final int? selectedMonthIndex;
   final ValueChanged<int?>? onMonthTapped;
-  final double height;
+
+  /// O que o toque faz, no tooltip: "Abrir extrato de março".
+  final String Function(int index)? tapLabel;
+
+  /// Média mensal do período, já calculada por quem chama.
+  final double? averageBrl;
+
+  /// Mês corrente, quando está no período.
+  final int? currentMonthIndex;
+  final double? height;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    bool some(double Function(MonthlyDividendBarPoint) read) =>
+        data.any((p) => read(p) != 0);
+    final classes = [
+      for (final name in c.assetClass.keys)
+        if (data.any(
+          (p) =>
+              p.receivedByClass.containsKey(name) ||
+              p.expectedByClass.containsKey(name),
+        ))
+          name,
+    ];
+    final announced = some((p) => p.announced);
+    final both = announced && some((p) => p.estimated);
+    double sum(double Function(MonthlyDividendBarPoint) read) =>
+        data.fold(0, (total, p) => total + read(p));
+    String split(double received, double expected) =>
+        '${CntFormat.brl(received)} recebidos · '
+        '${CntFormat.brl(expected)} previstos';
+    final average = averageBrl;
     return CntChartFrame(
+      title: 'Proventos por mês',
       height: height,
+      loading: loading,
       labels: [for (final p in data) p.monthLabel],
       kind: CntPlotKind.stacked,
       series: [
-        CntSeries('Recebido', c.primary, (i) => data[i].received),
-        CntSeries('Anunciado', c.info, (i) => data[i].announced),
-        if (data.any((p) => p.estimated != 0))
-          CntSeries('Estimado', c.textSecondary, (i) => data[i].estimated),
+        if (classes.isEmpty) ...[
+          CntSeries('Recebido', c.primary, (i) => data[i].received),
+          if (some((p) => p.expected))
+            CntSeries(
+              both
+                  ? 'Previsto'
+                  : announced
+                  ? 'Anunciado'
+                  : 'Estimado',
+              c.primary,
+              (i) => data[i].expected,
+              hatched: true,
+            ),
+        ] else ...[
+          for (final name in classes)
+            CntSeries(
+              name,
+              c.assetClassColor(name),
+              (i) => data[i].receivedByClass[name] ?? 0,
+              pattern: CntChartTheme.classPattern[name]!,
+            ),
+          for (final name in classes)
+            if (some((p) => p.expectedByClass[name] ?? 0))
+              CntSeries(
+                '$name, previsto',
+                c.assetClassColor(name),
+                (i) => data[i].expectedByClass[name] ?? 0,
+                hatched: true,
+              ),
+        ],
       ],
+      // Sem classes, a legenda já separa o recebido do previsto.
+      note: classes.isEmpty || isMasked
+          ? null
+          : (i) => i == null
+                ? split(sum((p) => p.received), sum((p) => p.expected))
+                : split(data[i].received, data[i].expected),
+      details: !both || classes.isNotEmpty
+          ? null
+          : (i) => [
+              ('Anunciado', AppFormatters.brl(data[i].announced)),
+              ('Estimado', AppFormatters.brl(data[i].estimated)),
+            ],
+      marks: [
+        if (average != null && average > 0) CntLevelMark(average, 'Média'),
+      ],
+      currentIndex: currentMonthIndex,
       selected: selectedMonthIndex,
       totalLabel: totalLabel,
       onBarTap: onMonthTapped == null
           ? null
           : (i) => onMonthTapped!(selectedMonthIndex == i ? null : i),
+      barTapLabel: tapLabel,
       masked: isMasked,
       axisPrefix: 'R\$ ',
       format: AppFormatters.brl,
@@ -552,13 +305,15 @@ class CntStackedDividendsChart extends StatelessWidget {
   }
 }
 
-/// Annual dividend point by class for [CntAnnualDividendsChart].
+/// Um ano de proventos, recebido por classe.
 class AnnualDividendBarPoint {
   const AnnualDividendBarPoint({
     required this.yearLabel,
     required this.acoesBr,
     required this.fiis,
     required this.stocksEua,
+    this.expected = 0,
+    this.partial = false,
   });
 
   final String yearLabel;
@@ -566,44 +321,76 @@ class AnnualDividendBarPoint {
   final double fiis;
   final double stocksEua;
 
+  /// O que ainda deve entrar no ano corrente.
+  final double expected;
+
+  /// Ano em andamento.
+  final bool partial;
+
   double get total => acoesBr + fiis + stocksEua;
+
+  /// Crescimento sobre [previous], em porcento. O ano em andamento não se
+  /// compara: mesmo com o anunciado, faltam meses, e pareceria uma queda.
+  double? growthOver(AnnualDividendBarPoint previous) =>
+      previous.partial || partial
+      ? null
+      : chartChange(previous.total, total)?.percent;
 }
 
-/// 4-Year Stacked Dividends Chart by Asset Class (1:1 with `FluxoRendaView.tsx`).
+/// Proventos de cada ano, com o crescimento sobre o anterior. A divisão por
+/// classe fica na frase da leitura.
 class CntAnnualDividendsChart extends StatelessWidget {
   const CntAnnualDividendsChart({
     super.key,
     required this.data,
     required this.isMasked,
-    this.height = 250,
+    this.height,
     this.otherLabel = 'Stocks EUA',
+    this.loading = false,
   });
 
   final List<AnnualDividendBarPoint> data;
   final bool isMasked;
-  final double height;
+  final double? height;
   final String otherLabel;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Proventos por ano',
       height: height,
+      loading: loading,
       labels: [for (final p in data) p.yearLabel],
       kind: CntPlotKind.stacked,
       series: [
-        CntSeries(
-          'Ações BR',
-          c.assetClassColor('Ações BR'),
-          (i) => data[i].acoesBr,
-        ),
-        CntSeries('FIIs', c.assetClassColor('FIIs'), (i) => data[i].fiis),
-        CntSeries(
-          otherLabel,
-          c.assetClassColor('Stocks EUA'),
-          (i) => data[i].stocksEua,
-        ),
+        CntSeries('Recebido', c.primary, (i) => data[i].total),
+        if (data.any((p) => p.expected != 0))
+          CntSeries(
+            'Previsto',
+            c.primary,
+            (i) => data[i].expected,
+            hatched: true,
+          ),
       ],
+      growth: (i) => i == 0 ? null : data[i].growthOver(data[i - 1]),
+      note: isMasked
+          ? null
+          : (i) => i == null
+                ? null
+                : [
+                    for (final (name, value) in [
+                      ('Ações BR', data[i].acoesBr),
+                      ('FIIs', data[i].fiis),
+                      (otherLabel, data[i].stocksEua),
+                    ])
+                      if (value != 0) '$name ${CntFormat.brl(value)}',
+                  ].join(' · '),
+      currentIndex: switch (data.indexWhere((p) => p.partial)) {
+        -1 => null,
+        final i => i,
+      },
       masked: isMasked,
       axisPrefix: 'R\$ ',
       format: AppFormatters.brl,
@@ -611,7 +398,7 @@ class CntAnnualDividendsChart extends StatelessWidget {
   }
 }
 
-/// Grouped Monthly YoY Comparison Bar Chart (`2025` vs `2026`).
+/// O mesmo mês em dois anos. O de comparação tem a mesma cor, vazada.
 class CntMonthlyComparisonBarChart extends StatelessWidget {
   final String previousLabel, currentLabel;
   const CntMonthlyComparisonBarChart({
@@ -620,31 +407,58 @@ class CntMonthlyComparisonBarChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.isMasked,
-    this.height = 250,
+    this.height,
+    this.loading = false,
   });
 
   final List<MonthlyDividendBarPoint> data;
   final bool isMasked;
-  final double height;
+  final double? height;
+  final bool loading;
+
+  /// "R\$ 120,00 acima de 2025".
+  String? _note(int i) {
+    final gap = data[i].received - data[i].prevYear;
+    if (gap.abs() < .005) return 'Igual a $previousLabel';
+    return '${CntFormat.brl(gap.abs())} ${gap > 0 ? 'acima' : 'abaixo'} '
+        'de $previousLabel';
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Proventos por mês, em dois períodos',
       height: height,
+      loading: loading,
       labels: [for (final p in data) p.monthLabel],
       kind: CntPlotKind.columns,
       primaryIndex: 1,
+      barMaxWidth: CntChartTheme.barMaxWidthPaired,
       series: [
-        CntSeries(previousLabel, c.textSecondary, (i) => data[i].prevYear),
+        CntSeries(
+          previousLabel,
+          c.primary,
+          (i) => data[i].prevYear,
+          fill: CntChartTheme.comparedFill,
+        ),
         CntSeries(currentLabel, c.primary, (i) => data[i].received),
       ],
+      note: isMasked ? null : (i) => i == null ? null : _note(i),
       masked: isMasked,
       axisPrefix: 'R\$ ',
       format: AppFormatters.brl,
     );
   }
 }
+
+/// Cor de uma série sem significado próprio, como um ativo comparado: a ordem é
+/// a da tabela de classes e começa na cor da marca.
+Color _ordered(CntColors c, int i) =>
+    i == 0 ? c.primary : c.assetClass.values.elementAt(i);
+
+CntAreaPattern _orderedPattern(int i) =>
+    CntChartTheme.classPattern.values.elementAt(i);
 
 /// Bar item for [CntFundamentalsBarChart] (DRE 5y / DPA 5y in Raio-X).
 class FundamentalBarItem {
@@ -659,7 +473,12 @@ class FundamentalBarItem {
   final double? secondaryValue;
 }
 
-/// Fundamentals Bar Chart for Raio-X (DRE 5 Anos / DPA 5 Anos).
+/// Um indicador em vários ativos, na ordem deles. Nulo é "sem dado".
+typedef FundamentalIndicator = ({String label, List<double?> values});
+
+/// Indicadores de empresa. O construtor comum mostra uma série por período, com
+/// a segunda, da mesma unidade, em linha. [CntFundamentalsBarChart.compare]
+/// agrupa por indicador, com uma cor por ativo.
 class CntFundamentalsBarChart extends StatelessWidget {
   const CntFundamentalsBarChart({
     super.key,
@@ -667,27 +486,67 @@ class CntFundamentalsBarChart extends StatelessWidget {
     required this.primaryLabel,
     this.secondaryLabel,
     this.valueSuffix = '',
-    this.height = 190,
-  });
+    this.height,
+    this.loading = false,
+  }) : assets = const [],
+       indicators = const [];
+
+  const CntFundamentalsBarChart.compare({
+    super.key,
+    required this.assets,
+    required this.indicators,
+    this.valueSuffix = '',
+    this.height,
+    this.loading = false,
+  }) : data = const [],
+       primaryLabel = '',
+       secondaryLabel = null;
+
+  static const maxAssets = 4;
 
   final List<FundamentalBarItem> data;
   final String primaryLabel;
   final String? secondaryLabel;
+  final List<String> assets;
+  final List<FundamentalIndicator> indicators;
   final String valueSuffix;
-  final double height;
+  final double? height;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final compare = assets.isNotEmpty;
+    assert(assets.length <= maxAssets, 'até $maxAssets ativos');
     return CntChartFrame(
+      title: compare ? 'Indicadores comparados' : '$primaryLabel por período',
       height: height,
-      labels: [for (final p in data) p.label],
+      loading: loading,
+      labels: compare
+          ? [for (final item in indicators) item.label]
+          : [for (final p in data) p.label],
       kind: CntPlotKind.columns,
-      series: [
-        CntSeries(primaryLabel, c.primary, (i) => data[i].primaryValue),
-        if (secondaryLabel != null)
-          CntSeries(secondaryLabel!, c.positive, (i) => data[i].secondaryValue),
-      ],
+      series: compare
+          ? [
+              for (final (j, asset) in assets.indexed)
+                CntSeries(
+                  asset,
+                  _ordered(c, j),
+                  (i) => indicators[i].values.elementAtOrNull(j),
+                  pattern: _orderedPattern(j),
+                ),
+            ]
+          : [
+              CntSeries(primaryLabel, c.primary, (i) => data[i].primaryValue),
+              if (secondaryLabel != null)
+                CntSeries(
+                  secondaryLabel!,
+                  _ordered(c, 1),
+                  (i) => data[i].secondaryValue,
+                  form: CntSeriesForm.line,
+                ),
+            ],
+      missingMark: 's/d',
       axisSuffix: valueSuffix,
       format: (v) => _reading(v, valueSuffix),
     );
@@ -715,42 +574,74 @@ class FocusHistoryPoint {
   final double? value2029;
 }
 
-/// Focus BCB Expectations Line Chart (1:1 with `NoticiasFocusView.tsx`).
+/// Faixa aceita de um indicador, como a meta de inflação.
+typedef CntTargetRange = ({double low, double high});
+
+/// Como a mediana do Focus mudou, semana a semana. O ano em foco tem a cor da
+/// marca.
 class CntFocusHistoryChart extends StatelessWidget {
   const CntFocusHistoryChart({
     super.key,
     required this.data,
     required this.unitSuffix,
-    this.height = 230,
+    this.height = defaultHeight,
+    this.focusYear = 2026,
+    this.target,
+    this.loading = false,
   });
+
+  static const defaultHeight = 240.0;
 
   final List<FocusHistoryPoint> data;
   final String unitSuffix;
   final double height;
+  final int focusYear;
+
+  /// Só quando o indicador tem meta, como o IPCA.
+  final CntTargetRange? target;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final years = [
+      (2026, (FocusHistoryPoint p) => p.value2026 as double?),
+      (2027, (FocusHistoryPoint p) => p.value2027 as double?),
+      if (data.any((p) => p.value2028 != null))
+        (2028, (FocusHistoryPoint p) => p.value2028),
+      if (data.any((p) => p.value2029 != null))
+        (2029, (FocusHistoryPoint p) => p.value2029),
+    ];
+    final lead = years.indexWhere((year) => year.$1 == focusYear);
+    final primary = lead < 0 ? 0 : lead;
+    // O ano em foco fica com a marca. Os outros seguem a ordem das classes.
+    int rank(int i) => i == primary
+        ? 0
+        : i < primary
+        ? i + 1
+        : i;
     return CntChartFrame(
+      title: 'Expectativas do Focus',
+      onePointMessage: 'O gráfico aparece a partir da segunda semana',
       height: height,
+      loading: loading,
       labels: [for (final p in data) p.label],
+      primaryIndex: primary,
       series: [
-        CntSeries('2026', c.primary, (i) => data[i].value2026),
-        CntSeries('2027', c.info, (i) => data[i].value2027, dash: const [5, 4]),
-        if (data.any((p) => p.value2028 != null))
+        for (final (i, (year, read)) in years.indexed)
           CntSeries(
-            '2028',
-            c.positive,
-            (i) => data[i].value2028,
-            dash: const [2, 3],
+            '$year',
+            _ordered(c, rank(i)),
+            (at) => read(data[at]),
+            showPoints: i == primary,
+            dash: i == primary
+                ? null
+                : CntChartTheme.classDash.values.elementAt(rank(i) - 1),
           ),
-        if (data.any((p) => p.value2029 != null))
-          CntSeries(
-            '2029',
-            c.warning,
-            (i) => data[i].value2029,
-            dash: const [9, 4],
-          ),
+      ],
+      marks: [
+        if (target case (:final low, :final high))
+          CntZoneMark(low: low, high: high, label: 'Meta'),
       ],
       axisSuffix: unitSuffix,
       format: (v) => _reading(v, unitSuffix),
@@ -773,7 +664,8 @@ class FireChartPoint {
   final double optimisticBrl;
 }
 
-/// Multi-Scenario FIRE Projection Area/Line Chart (1:1 with `FireSimulatorView.tsx`).
+/// Quando chego lá. Tudo é projeção: a base é tracejada, e os outros cenários
+/// formam uma faixa em volta dela.
 class CntFireProjectionChart extends StatelessWidget {
   const CntFireProjectionChart({
     super.key,
@@ -781,45 +673,103 @@ class CntFireProjectionChart extends StatelessWidget {
     required this.fireTargetBrl,
     required this.isMasked,
     required this.showScenarios,
-    this.height = 280,
+    this.currentAge,
+    this.height,
+    this.loading = false,
   });
 
   final List<FireChartPoint> data;
   final double fireTargetBrl;
   final bool isMasked;
   final bool showScenarios;
-  final double height;
+
+  /// Idade no primeiro ponto, com um ponto por ano. Completa o rótulo da
+  /// chegada: "2041 · aos 52 anos".
+  final int? currentAge;
+  final double? height;
+  final bool loading;
+
+  ({int index, double at})? _reach() =>
+      chartCrossing(data.length, (i) => data[i].baseBrl, fireTargetBrl);
+
+  CntReadout? _readout() {
+    final reach = _reach();
+    final last = int.tryParse(data.lastOrNull?.yearLabel ?? '');
+    if (last == null) return null;
+    return projectionReadout(
+      year: reach == null ? null : int.tryParse(data[reach.index].yearLabel),
+      lastYear: last,
+      age: switch (currentAge) {
+        final age? when reach != null => age + reach.index,
+        _ => null,
+      },
+      reached: reach?.index == 0,
+      masked: isMasked,
+    );
+  }
+
+  /// Onde a base alcança a meta e o que se lê ali.
+  CntArrivalMark _arrival() {
+    final reach = _reach();
+    final age = currentAge;
+    return CntArrivalMark(
+      // Quem já passou da meta parte de onde está.
+      value: reach?.index == 0 ? data.first.baseBrl : fireTargetBrl,
+      at: reach?.at,
+      label: reach == null
+          ? 'Depois de ${data.last.yearLabel}'
+          : reach.index == 0
+          ? 'Meta já alcançada'
+          : [
+              data[reach.index].yearLabel,
+              if (age != null) 'aos ${age + reach.index} anos',
+            ].join(' · '),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     return CntChartFrame(
+      title: 'Projeção do patrimônio',
+      onePointMessage: 'O gráfico aparece a partir do segundo ano',
       height: height,
+      loading: loading,
       labels: [for (final p in data) p.yearLabel],
       series: [
-        CntSeries('Base', c.primary, (i) => data[i].baseBrl),
+        CntSeries(
+          'Base',
+          c.primary,
+          (i) => data[i].baseBrl,
+          dash: CntChartTheme.projectionDash,
+        ),
         if (showScenarios) ...[
           CntSeries(
             'Otimista',
-            c.positive,
+            c.primary,
             (i) => data[i].optimisticBrl,
-            dash: const [7, 4],
+            form: CntSeriesForm.band,
           ),
           CntSeries(
             'Conservador',
-            c.textSecondary,
+            c.primary,
             (i) => data[i].conservativeBrl,
-            dash: const [3, 4],
+            form: CntSeriesForm.band,
           ),
         ],
         CntSeries(
           'Valor necessário',
-          c.warning,
+          c.textSecondary,
           (_) => fireTargetBrl,
+          legendLabel: 'Meta',
           dash: const [9, 4],
           reference: true,
         ),
       ],
+      readout: _readout(),
+      // A tela da projeção já abre com a chegada em destaque.
+      showReadout: false,
+      marks: [const CntStartMark('Hoje'), if (data.length > 1) _arrival()],
       zeroBaseline: true,
       masked: isMasked,
       axisPrefix: 'R\$ ',
@@ -829,14 +779,7 @@ class CntFireProjectionChart extends StatelessWidget {
 }
 
 String _reading(double value, String unit) =>
-    '${value.toStringAsFixed(2).replaceAll('.', ',')}$unit';
-
-Widget _emptyPlot(BuildContext context, double height) => SizedBox(
-  height: height,
-  child: Center(
-    child: Text('Sem dados para este período', style: context.cntText.body),
-  ),
-);
+    '${CntFormat.decimal(value)}$unit';
 
 /// Annualized spot rates by term. Labels are supplied by the market feed.
 typedef CntYieldPoint = ({
@@ -846,30 +789,86 @@ typedef CntYieldPoint = ({
   double implied,
 });
 
+/// Taxa por prazo. Com [weekAgo] ou [monthAgo], a curva prefixada de hoje contra
+/// as anteriores. Sem elas, prefixado, juro real e inflação implícita.
 class CntYieldCurveChart extends StatelessWidget {
-  const CntYieldCurveChart({super.key, required this.data});
+  const CntYieldCurveChart({
+    super.key,
+    required this.data,
+    this.weekAgo,
+    this.monthAgo,
+    this.height,
+    this.loading = false,
+  });
   final List<CntYieldPoint> data;
+
+  /// Taxas prefixadas de antes, uma por prazo de [data].
+  final List<double?>? weekAgo, monthAgo;
+  final double? height;
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final past = [
+      (weekAgo, 'Há 1 semana', 'de 1 semana atrás', CntChartTheme.weekAgoDash),
+      (monthAgo, 'Há 1 mês', 'de 1 mês atrás', CntChartTheme.monthAgoDash),
+    ].where((curve) => curve.$1 != null).toList();
     return CntChartFrame(
-      height: 260,
-      labels: [for (final row in data) row.label],
-      series: [
-        CntSeries('Pré · % a.a.', c.primary, (i) => data[i].pre),
-        CntSeries(
-          'IPCA+ · % a.a.',
-          c.benchmarkColor('cdi'),
-          (i) => data[i].real,
-          dash: const [4, 3],
-        ),
-        CntSeries(
-          'Inflação implícita',
-          c.benchmarkColor('ipca'),
-          (i) => data[i].implied,
-          dash: const [9, 4],
-        ),
+      title: 'Curva de juros',
+      height: height,
+      loading: loading,
+      onePointMessage: 'A curva precisa de pelo menos dois prazos',
+      labels: [
+        for (final row in data)
+          switch (row.label.split(' · ')) {
+            [final term, ...final rest] => [
+              tenorLabel(term),
+              ...rest,
+            ].join(' · '),
+            _ => row.label,
+          },
       ],
+      series: [
+        CntSeries(
+          past.isEmpty ? 'Pré · % a.a.' : 'Hoje',
+          c.primary,
+          (i) => data[i].pre,
+          showPoints: true,
+        ),
+        for (final (rates, name, _, dash) in past)
+          CntSeries(
+            name,
+            c.textSecondary,
+            (i) => rates!.elementAtOrNull(i),
+            dash: dash,
+          ),
+        if (past.isEmpty) ...[
+          CntSeries(
+            'IPCA+ · % a.a.',
+            _ordered(c, 1),
+            (i) => data[i].real,
+            legendLabel: 'IPCA+',
+            dash: CntChartTheme.weekAgoDash,
+          ),
+          CntSeries(
+            'Inflação implícita',
+            _ordered(c, 2),
+            (i) => data[i].implied,
+            legendLabel: 'Implícita',
+            dash: CntChartTheme.monthAgoDash,
+          ),
+        ],
+      ],
+      note: past.isEmpty
+          ? null
+          : (i) => i == null
+                ? null
+                : pointsApart(
+                    data[i].pre,
+                    past.first.$1!.elementAtOrNull(i),
+                    past.first.$3,
+                  ),
       axisSuffix: '%',
       format: (v) => _reading(v, '%'),
     );
@@ -883,31 +882,61 @@ typedef CntFlowPoint = ({
   double individual,
 });
 
-/// Signed flow amounts supplied in millions of reais.
+/// Entrada e saída por tipo de investidor, em milhões de reais. Entrar não é
+/// ganho: a cor diz quem, e a posição, a direção.
 class CntInvestorFlowChart extends StatelessWidget {
-  const CntInvestorFlowChart({required this.data, super.key});
+  const CntInvestorFlowChart({
+    required this.data,
+    this.showAccumulated = false,
+    this.height,
+    this.loading = false,
+    super.key,
+  });
   final List<CntFlowPoint> data;
+
+  /// Soma corrente dos estrangeiros, em linha sobre as barras.
+  final bool showAccumulated;
+  final double? height;
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final total = showAccumulated
+        ? runningTotal([for (final row in data) row.foreign])
+        : const <double>[];
     return CntChartFrame(
-      height: 248,
+      title: 'Fluxo de investidores',
+      height: height,
+      loading: loading,
       labels: [for (final row in data) row.date],
       kind: CntPlotKind.columns,
       series: [
-        CntSeries('Estrangeiros', c.primary, (i) => data[i].foreign),
-        CntSeries(
-          'Institucionais',
-          c.benchmarkColor('cdi'),
-          (i) => data[i].institutional,
-        ),
-        CntSeries(
-          'Pessoas físicas',
-          c.benchmarkColor('ipca'),
-          (i) => data[i].individual,
-        ),
+        for (final (i, (name, read)) in [
+          ('Estrangeiros', (CntFlowPoint row) => row.foreign),
+          ('Institucionais', (CntFlowPoint row) => row.institutional),
+          ('Pessoas físicas', (CntFlowPoint row) => row.individual),
+        ].indexed)
+          CntSeries(
+            name,
+            _ordered(c, i),
+            (at) => read(data[at]),
+            pattern: _orderedPattern(i),
+          ),
+        if (showAccumulated)
+          CntSeries(
+            'Acumulado dos estrangeiros',
+            c.textSecondary,
+            (i) => total[i],
+            legendLabel: 'Acumulado',
+            form: CntSeriesForm.line,
+          ),
       ],
-      format: (v) => 'R\$ ${_reading(v, ' mi')}',
+      format: (v) => _money(v),
     );
   }
+
+  static String _money(double value) =>
+      '${value < 0 ? CntFormat.minus : ''}R\$ '
+      '${CntFormat.decimal(value.abs())} mi';
 }

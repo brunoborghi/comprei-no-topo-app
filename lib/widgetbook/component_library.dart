@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
@@ -9,18 +10,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum LibraryCase {
-  colors(
-    'Cores e superfícies',
-    'Compare a hierarquia das camadas e o contraste dos estados no tema selecionado.',
-  ),
-  type(
-    'Tipografia e números',
-    'IBM Plex Sans · Compare colunas de números com dígitos tabulares.',
-  ),
-  space(
-    'Espaçamento e bordas',
-    'Unidade de 4 dp. Compare os valores da densidade padrão e compacta.',
-  ),
   actions(
     'Botões e menu de ações',
     'Use uma ação principal por grupo. As ações secundárias continuam acessíveis pelo teclado.',
@@ -106,7 +95,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
               children: [
                 Text(
                   'Design System   /   Comprei no Topo',
-                  style: t.labelSemiBold.copyWith(color: c.primary),
+                  style: t.labelStrong.copyWith(color: c.primary),
                 ),
                 const SizedBox(height: 8),
                 Text(example.title, style: t.pageTitle),
@@ -129,7 +118,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
   void announce(String value) => setState(() => message = value);
 
   List<Widget> content(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
+    final t = context.cntText;
     Widget group(String title, List<Widget> children) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: CntSectionCard(
@@ -149,140 +138,10 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: children,
     );
-    Widget swatch(String label, Color color) => SizedBox(
-      width: MediaQuery.sizeOf(context).width < 420 ? 118 : 152,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 52,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: CntRadius.controls,
-              border: Border.all(color: c.borderStrong),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(label, style: t.bodySemiBold),
-          Text(
-            '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}${color.a < 1 ? ' · ${(color.a * 100).round()}%' : ''}',
-            style: t.label,
-          ),
-        ],
-      ),
-    );
     Widget feedback() => message.isEmpty
         ? const SizedBox.shrink()
         : CntNotice(type: CntNoticeType.info, message: message);
     switch (widget.example) {
-      case LibraryCase.colors:
-        return [
-          group('Camadas e elevação', [
-            flow([
-              swatch('Canvas', c.canvas),
-              swatch('Superfície', c.surface),
-              swatch('Cartão', c.card),
-              swatch('Elevada', c.elevated),
-              swatch('Campo', c.fieldWell),
-            ]),
-          ]),
-          group('Texto e interação', [
-            flow([
-              swatch('Principal', c.textPrimary),
-              swatch('Secundário', c.textSecondary),
-              swatch('Ação', c.primary),
-              swatch('Foco', c.focus),
-              swatch('Borda', c.borderStrong),
-            ]),
-          ]),
-          group('Estados', [
-            flow([
-              swatch('Positivo', c.positive),
-              swatch('Negativo', c.negative),
-              swatch('Aviso', c.warning),
-              swatch('Informação', c.info),
-            ]),
-          ]),
-        ];
-      case LibraryCase.type:
-        return [
-          group('Escala responsiva', [
-            for (final (label, style, sample) in [
-              ('pageTitle', t.pageTitle, 'Minha carteira'),
-              ('sectionTitle', t.sectionTitle, 'Renda acumulada'),
-              ('body', t.body, 'Valores no período'),
-              ('label', t.label, 'Última atualização'),
-              ('kpiValue', t.kpiValue, 'R\$ 9.807,62'),
-              ('tableValue', t.tableValue, '1.811,11   8.000,00'),
-              ('chartAxis', t.chartAxis, 'Jan   Fev   Mar'),
-            ]) ...[
-              Text('$label  ·  ${style.fontSize} sp', style: t.label),
-              const SizedBox(height: 6),
-              Text(sample, style: style),
-              Divider(height: 32, color: c.borderSubtle),
-            ],
-          ]),
-        ];
-      case LibraryCase.space:
-        return [
-          for (final d in [const CntDensity(), const CntDensity(compact: true)])
-            group(d.compact ? 'Compacta' : 'Padrão', [
-              for (final (label, v) in [
-                ('Intervalo da lista', d.listGap),
-                ('Interior do cartão', d.cardPadding),
-                ('Interior da seção', d.sectionPadding),
-                ('Altura mínima da linha', d.rowMinHeight),
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 64,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            width: v,
-                            height: 12,
-                            color: c.primary,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text('$label · ${v.toInt()} dp', style: t.body),
-                      ),
-                    ],
-                  ),
-                ),
-            ]),
-          group('Arredondamento', [
-            flow([
-              for (final (name, radius) in [
-                ('Compacto', CntRadius.compact),
-                ('Controle', CntRadius.control),
-                ('Painel', CntRadius.panel),
-                ('Cartão', CntRadius.card),
-                ('Diálogo', CntRadius.overlay),
-              ])
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    border: Border.all(color: c.primary),
-                    borderRadius: BorderRadius.circular(radius),
-                  ),
-                  child: Text('$name · ${radius.toInt()} dp', style: t.body),
-                ),
-            ]),
-          ]),
-          group('Bordas', [
-            flow([
-              swatch('Sutil', c.borderSubtle),
-              swatch('Forte', c.borderStrong),
-              swatch('Foco', c.focus),
-            ]),
-          ]),
-        ];
       case LibraryCase.actions:
         return [
           group('Carteira', [
@@ -312,7 +171,8 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                 icon: const Icon(LucideIcons.rotateCcw),
                 label: const Text('Redefinir'),
               ),
-              secondary: CntCancelButton(
+              secondary: CntButton.quiet(
+                label: 'Cancelar',
                 onPressed: () => announce('Alterações descartadas.'),
               ),
               primary: FilledButton.icon(
@@ -332,7 +192,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('ALFA3', style: t.bodySemiBold),
+                    Text('ALFA3', style: t.bodyStrong),
                     Text('Energia', style: t.label),
                   ],
                 ),
@@ -446,7 +306,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
           group('Ativos', [
             Text(
               'Itens ${(page - 1) * size + 1} a ${(page * size).clamp(1, 47)} de 47',
-              style: t.bodySemiBold,
+              style: t.bodyStrong,
             ),
             CntPager(
               page: page,
@@ -484,7 +344,7 @@ class _ComponentLibraryState extends State<ComponentLibrary> {
               path: path.take(level + 1).toList(),
               onNavigate: (i) => setState(() => level = i),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: CntSpace.x4),
             Text(path[level], style: t.sectionTitle),
             if (level < 2)
               Align(
@@ -652,7 +512,7 @@ class _MovementFormState extends State<_MovementForm> {
               onChanged: refresh,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.characters,
-              style: context.cntText.bodySemiBold,
+              style: context.cntText.bodyStrong,
               decoration: CntFieldWell.innerDecoration(
                 context,
                 hintText: 'Ticker',
@@ -681,7 +541,7 @@ class _MovementFormState extends State<_MovementForm> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              style: context.cntText.tableValue,
+              style: context.cntText.bodyStrong,
               decoration: CntFieldWell.innerDecoration(context, hintText: '0'),
             ),
           ),
@@ -697,7 +557,7 @@ class _MovementFormState extends State<_MovementForm> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              style: context.cntText.tableValue,
+              style: context.cntText.bodyStrong,
               decoration: CntFieldWell.innerDecoration(
                 context,
                 hintText: '0,00',

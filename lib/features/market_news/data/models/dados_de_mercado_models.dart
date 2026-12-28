@@ -204,11 +204,11 @@ final class CvmFinancialsModel {
           return CvmIncomeRowEntity(
             year: _toInt(m['year']),
             period: _toStr(m['period'], fallback: '${_toInt(m['year'])}'),
-            revenueBn: _toDouble(m['revenueBn']),
+            revenueBn: _toNullableDouble(m['revenueBn']),
             grossProfitBn: _toNullableDouble(m['grossProfitBn']),
             ebitdaBn: _toNullableDouble(m['ebitdaBn']),
             ebitBn: _toNullableDouble(m['ebitBn']),
-            netIncomeBn: _toDouble(m['netIncomeBn']),
+            netIncomeBn: _toNullableDouble(m['netIncomeBn']),
             netMarginPct: _toNullableDouble(m['netMarginPct']),
           );
         })
@@ -231,10 +231,10 @@ final class CvmFinancialsModel {
         .map((m) {
           return CvmCashFlowRowEntity(
             year: _toInt(m['year']),
-            operatingCfBn: _toDouble(m['operatingCfBn']),
-            investingCfBn: _toDouble(m['investingCfBn']),
-            financingCfBn: _toDouble(m['financingCfBn']),
-            freeCashFlowBn: _toDouble(m['freeCashFlowBn']),
+            operatingCfBn: _toNullableDouble(m['operatingCfBn']),
+            investingCfBn: _toNullableDouble(m['investingCfBn']),
+            financingCfBn: _toNullableDouble(m['financingCfBn']),
+            freeCashFlowBn: _toNullableDouble(m['freeCashFlowBn']),
           );
         })
         .toList(growable: false);

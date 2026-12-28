@@ -5,14 +5,12 @@ import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/pump_loading.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
   setUp(() => SharedPreferences.setMockInitialValues({}));
   final progress = find.byType(CntTopProgress);
 
@@ -77,7 +75,7 @@ void main() {
         expect(tester.getRect(mark), logoRect);
         expect(tester.widget<CntBrandMark>(mark).loop, phase != 4);
         if (phase != 4) {
-          expect(tester.getRect(progress), rect.topLeft & Size(rect.width, 3));
+          expect(tester.getRect(progress), rect.topLeft & Size(rect.width, 2));
         }
       }
       await tester.drag(
@@ -327,5 +325,103 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(CntLoadingLoop), findsNothing);
     expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  group('Tempo do esqueleto', () {
+    Widget app(bool loading) => MaterialApp(
+      theme: CntTheme.dark(),
+      home: Scaffold(
+        body: CntPending(
+          loading: loading,
+          label: 'Carregando proventos',
+          placeholder: const CntBone(.5, 20),
+          child: const Text('Recebido'),
+        ),
+      ),
+    );
+    double alpha(WidgetTester tester) =>
+        ((tester
+                        .widget<Container>(
+                          find.descendant(
+                            of: find.byType(CntBone),
+                            matching: find.byType(Container),
+                          ),
+                        )
+                        .decoration
+                    as BoxDecoration)
+                .color!)
+            .a;
+
+    testWidgets('Carga curta não mostra esqueleto', (tester) async {
+      await tester.pumpWidget(app(true));
+      await tester.pump(const Duration(milliseconds: 280));
+      expect(alpha(tester), 0);
+      await tester.pumpWidget(app(false));
+      expect(find.text('Recebido'), findsOneWidget);
+      expect(find.byType(CntBone), findsNothing);
+    });
+
+    testWidgets('Depois de aparecer, fica 400 ms', (tester) async {
+      await tester.pumpWidget(app(true));
+      await tester.pump(const Duration(milliseconds: 310));
+      expect(alpha(tester), greaterThan(.5));
+      await tester.pumpWidget(app(false));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(CntBone), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump();
+      expect(find.text('Recebido'), findsOneWidget);
+      // Passado o mínimo, a resposta entra na hora.
+      await tester.pumpWidget(app(true));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(app(false));
+      expect(find.text('Recebido'), findsOneWidget);
+    });
+
+    testWidgets('A etapa seguinte de uma carga aparece sem nova espera', (
+      tester,
+    ) async {
+      Widget step(int id) => MaterialApp(
+        theme: CntTheme.dark(),
+        home: CntAreaSkeleton.custom(
+          key: ValueKey(id),
+          label: 'Etapa $id',
+          child: const CntBone(.5, 20),
+        ),
+      );
+      await tester.pumpWidget(step(1));
+      await tester.pump(const Duration(milliseconds: 310));
+      await tester.pumpWidget(step(2));
+      expect(alpha(tester), greaterThan(.5));
+    });
+
+    testWidgets('Um anúncio por região, com as formas mudas', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CntTheme.dark(),
+          home: const Scaffold(
+            body: CntAreaSkeleton.custom(
+              label: 'Carregando proventos',
+              child: Column(
+                children: [
+                  CntShapedSkeleton.lines(),
+                  CntShapedSkeleton.table(columns: [2, 1, 1], rows: 2),
+                  CntShapedSkeleton.curve(height: 60),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 310));
+      expect(
+        tester.getSemantics(find.byType(CntAreaSkeleton)),
+        isSemantics(label: 'Carregando proventos', isLiveRegion: true),
+      );
+      expect(find.bySemanticsLabel(RegExp('Carregando')), findsOneWidget);
+      semantics.dispose();
+    });
   });
 }

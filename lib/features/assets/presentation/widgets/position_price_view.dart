@@ -1,0 +1,248 @@
+import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_return_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_distribution.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_period_returns.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_returns_table.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/features/assets/domain/services/position_returns.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_enums.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_transaction_entity.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/portfolio_risk_metrics.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../bloc/benchmark_months_cubit.dart';
+import 'position_candles.dart';
+import 'position_summit.dart';
+
+/// Como o preço se comportou, quando eu comprei e quanto risco carrego.
+class PositionPriceView extends StatefulWidget {
+  const PositionPriceView({
+    super.key,
+    required this.asset,
+    required this.report,
+    required this.transactions,
+    required this.masked,
+    required this.rangeShown,
+    this.marketOnly = false,
+  });
+
+  final PortfolioAssetEntity asset;
+  final ReturnReport? report;
+
+  /// Só as do ativo.
+  final List<PortfolioTransactionEntity> transactions;
+  final bool masked, rangeShown;
+
+  /// Consulta de mercado: não há posição, compra nem retorno a mostrar.
+  final bool marketOnly;
+
+  @override
+  State<PositionPriceView> createState() => _PositionPriceViewState();
+}
+
+class _PositionPriceViewState extends State<PositionPriceView> {
+  late List<CntMonthReturn> _months;
+  late List<WealthPoint> _points;
+  late ({CntHighWater? water, int months}) _returns;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  @override
+  void didUpdateWidget(PositionPriceView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.report, oldWidget.report) ||
+        widget.asset.ticker != oldWidget.asset.ticker) {
+      _read();
+    }
+  }
+
+  void _read() {
+    final ticker = widget.asset.ticker;
+    _months = positionMonths(widget.report, ticker);
+    _points = positionPoints(WealthHistory.position(widget.report, ticker));
+    _returns = returnHighWater(_months);
+  }
+
+  DateTime? get _firstPurchase {
+    DateTime? first;
+    for (final tx in widget.transactions) {
+      final date = tx.type == TransactionType.compra ? tx.parsedDate : null;
+      if (date != null && (first == null || date.isBefore(first))) first = date;
+    }
+    return first;
+  }
+
+  static String? _note(WindowGap? gap) => switch (gap) {
+    null => null,
+    (kind: WindowGapKind.short, months: 1) => 'Falta 1 mês fechado',
+    (kind: WindowGapKind.short, :final months) =>
+      'Faltam $months meses fechados',
+    (kind: WindowGapKind.hole, months: _) => 'Há mês sem dado no período',
+    (kind: WindowGapKind.unknownStart, months: _) =>
+      'O histórico não alcança a primeira compra',
+  };
+
+  List<CntPeriodReturn> _rows(Map<String, double> ibov) => [
+    for (final window in positionWindows(
+      _months,
+      firstPurchase: _firstPurchase,
+      ibov: ibov,
+    ))
+      if (window.months case final months?)
+        CntPeriodReturn(
+          months,
+          pct: window.pct,
+          cdiPct: window.cdiPct,
+          ibovPct: window.ibovPct,
+          note: _note(window.gap),
+        )
+      else
+        CntPeriodReturn.sinceFirst(
+          pct: window.pct,
+          cdiPct: window.cdiPct,
+          ibovPct: window.ibovPct,
+          note: _note(window.gap),
+        ),
+  ];
+
+  List<Widget> _risk() {
+    final row = positionRisk(widget.report?.risk, widget.asset.ticker);
+    CntMetric metric(
+      CntTerm term,
+      String key,
+      String Function(double value) show, [
+      String? Function(double? value)? reading,
+    ]) {
+      final sample = row?.metric(key);
+      final value = PortfolioRiskMetrics.read(sample);
+      final caption = [
+        ?reading?.call(value),
+        row == null
+            ? 'Fora do relatório de risco'
+            : PortfolioRiskMetrics.sampleCaption(sample),
+      ];
+      return CntMetric(
+        term: term,
+        value: value == null
+            ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
+            : Text(show(value)),
+        caption: Text(caption.join(' · ')),
+      );
+    }
+
+    final (:water, months: count) = _returns;
+    return [
+      metric(
+        CntTerm.oscilacao,
+        'volatility',
+        (value) => CntFormat.percent(value, decimals: 1),
+      ),
+      metric(
+        CntTerm.reacaoBolsa,
+        'beta',
+        CntFormat.decimal,
+        PortfolioRiskMetrics.betaReading,
+      ),
+      metric(
+        CntTerm.retornoPeloRisco,
+        'sharpe',
+        CntFormat.decimal,
+        PortfolioRiskMetrics.sharpeReading,
+      ),
+      CntMetric(
+        label: 'Pior queda',
+        value: water == null
+            ? const Text(CntFormat.missing, semanticsLabel: 'sem dado')
+            : Text(CntFormat.percent(-water.worst, decimals: 1)),
+        caption: Text(
+          water == null
+              ? 'Precisa de 2 meses seguidos com retorno'
+              : 'Do retorno acumulado, em '
+                    '${CntFormat.plural(count, 'mês', 'meses')}',
+        ),
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = widget.asset;
+    final candles = [
+      if (asset.effectiveDisplayProfile.hasLiveChart)
+        PositionCandles(ticker: asset.ticker, owned: !widget.marketOnly),
+    ];
+    final closed = closedMonths(_months).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x6,
+      children: [
+        ...candles,
+        if (!widget.marketOnly) ...[
+          if (_firstPurchase != null)
+            PositionSummit.purchases(
+              asset: asset,
+              transactions: widget.transactions,
+              masked: widget.masked,
+              rangeShown: widget.rangeShown,
+            ),
+          if (closed == 0)
+            const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              size: CntStateSize.inline,
+              title: 'Sem retorno mensal deste ativo',
+              message: 'Ele aparece depois do primeiro mês fechado.',
+            )
+          else ...[
+            CntSectionCard(
+              embedded: true,
+              title: 'Retorno por período',
+              subtitle: 'Em meses fechados',
+              child: BlocBuilder<BenchmarkMonthsCubit, Map<String, double>>(
+                builder: (context, ibov) =>
+                    CntPeriodReturns(name: asset.ticker, rows: _rows(ibov)),
+              ),
+            ),
+            CntSectionCard(
+              embedded: true,
+              title: 'Risco',
+              child: CntStatStrip(minItemWidth: 160, children: _risk()),
+            ),
+            CntSectionCard(
+              embedded: true,
+              title: 'Rentabilidade mês a mês',
+              child: CntReturnsTable(months: _months),
+            ),
+            if (closed >= CntDistribution.monthsNeeded)
+              CntSectionCard(
+                embedded: true,
+                title: 'Distribuição dos meses',
+                child: CntDistribution(months: _months),
+              ),
+          ],
+          if (!asset.hasPricingGap && _points.isNotEmpty)
+            PositionSummit.chart(
+              asset: asset,
+              points: _points,
+              transactions: widget.transactions,
+              masked: widget.masked,
+            ),
+        ],
+      ],
+    );
+  }
+}

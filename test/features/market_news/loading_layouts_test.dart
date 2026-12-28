@@ -47,7 +47,7 @@ void main() {
         expect(find.text('Peso das 3 maiores'), findsOneWidget);
         await show(const TaxPeriodCard());
         expect(find.text('Imposto de Renda'), findsOneWidget);
-        expect(find.text('Ano'), findsOneWidget);
+        expect(find.bySemanticsLabel('Carregando os anos'), findsOneWidget);
         await show(const SingleChildScrollView(child: FocusIndicatorGrid()));
         expect(find.byType(FocusIndicatorGrid), findsOneWidget);
         await show(

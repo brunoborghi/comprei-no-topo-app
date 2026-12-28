@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 /// a new browser tab (`_blank` on Web).
 ///
 /// - Validates `http://` or `https://` scheme before launching.
-/// - Triggers [CntHaptics.light].
 /// - Falls back to copying the URL to the clipboard with a clean toast if
 ///   launching fails or is blocked by the platform.
 Future<void> openExternalArticle(BuildContext context, String rawUrl) async {
@@ -30,7 +28,6 @@ Future<void> openExternalArticle(BuildContext context, String rawUrl) async {
     return;
   }
 
-  CntHaptics.light();
   var launched = false;
   try {
     launched = await launchUrl(

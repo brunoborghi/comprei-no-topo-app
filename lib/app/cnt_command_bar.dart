@@ -1,15 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/app/account_tools.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/pages/news_focus_page.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/pages/explore_page.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/custom_products_overlay.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
@@ -28,15 +36,16 @@ final class _MarketLookup {
   final String query;
 }
 
-/// Global ⌘K / Ctrl+K search across destinations, portfolio and quick actions.
+/// Busca global, por ⌘K ou Ctrl K: ações, posições da carteira, seções e mercado.
+/// Camada no alto da janela e, no celular, tela cheia.
 class CntCommandBar extends StatefulWidget {
   const CntCommandBar({super.key, this.isAdmin = false});
   final bool isAdmin;
 
   static Future<void> show(BuildContext context, {bool isAdmin = false}) async {
-    final transfer = await showDialog<Object>(
+    final transfer = await showCntDialog<Object>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
+      safeArea: false,
       builder: (_) => CntCommandBar(isAdmin: isAdmin),
     );
     if (!context.mounted) return;
@@ -59,9 +68,9 @@ class CntCommandBar extends StatefulWidget {
               title: Text(
                 calendar ? AppDestination.noticias.label : 'Explorar ativos',
               ),
-              leading: IconButton(
+              leading: CntIconButton(
                 tooltip: 'Voltar à origem',
-                icon: const Icon(LucideIcons.arrowLeft),
+                icon: LucideIcons.arrowLeft,
                 onPressed: () => Navigator.of(ctx).pop(),
               ),
             ),
@@ -101,8 +110,18 @@ String _searchKey(String value) => value
     .replaceAll('ú', 'u')
     .replaceAll('ç', 'c');
 
+enum _Group {
+  actions('Ações rápidas'),
+  portfolio('Minha carteira'),
+  sections('Ir para'),
+  market('Mercado');
+
+  const _Group(this.label);
+  final String label;
+}
+
 typedef _Command = ({
-  String group,
+  _Group group,
   Widget leading,
   String title,
   String subtitle,
@@ -251,6 +270,39 @@ class _CntCommandBarState extends State<CntCommandBar> {
                   Navigator.of(context).pop();
                 },
               ),
+              if (context.read<BenchCubit?>() case final bench?
+                  when MediaQuery.sizeOf(context).width >=
+                      CntBreakpoint.desktop.min)
+                (
+                  icon: LucideIcons.table2,
+                  title: bench.state.enabled
+                      ? 'Sair da bancada'
+                      : 'Abrir a bancada',
+                  subtitle: 'Meus ativos em tabela densa, com atalhos',
+                  onTap: () {
+                    final open = !bench.state.enabled;
+                    bench.setEnabled(open);
+                    Navigator.of(context).pop();
+                    if (open) context.go(AppDestination.ativos.path);
+                  },
+                ),
+              if (context.read<LensCubit?>() case final lenses?)
+                for (final lens in CntLens.values)
+                  (
+                    icon: lens == CntLens.price
+                        ? LucideIcons.chartCandlestick
+                        : LucideIcons.building2,
+                    title: 'Lente ${lens.label}',
+                    subtitle: lenses.state == lens
+                        ? 'Em uso nas telas de análise'
+                        : lens == CntLens.price
+                        ? 'Preço, retorno e risco primeiro'
+                        : 'Valor, resultados e proventos primeiro',
+                    onTap: () {
+                      lenses.setLens(lens);
+                      Navigator.of(context).pop();
+                    },
+                  ),
               (
                 icon: LucideIcons.settings,
                 title: 'Conta e preferências',
@@ -267,19 +319,12 @@ class _CntCommandBarState extends State<CntCommandBar> {
             })
             .toList(growable: false);
 
-    Widget icon(IconData data, {bool action = false}) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: action ? c.primarySoft : c.elevated,
-        borderRadius: CntRadius.panels,
-      ),
-      child: SizedBox.square(
-        dimension: 34,
-        child: Icon(
-          data,
-          size: 17,
-          color: action ? c.primary : c.textSecondary,
-        ),
-      ),
+    Widget icon(IconData data) => Container(
+      width: CntSize.controlSm,
+      height: CntSize.controlSm,
+      alignment: Alignment.center,
+      decoration: CntShape.box(color: c.elevated, radius: CntRadius.controls),
+      child: Icon(data, size: CntSize.iconMd, color: c.textSecondary),
     );
     final panoramaMatches = [
       if (q.length >= 2 && exact == null)
@@ -295,7 +340,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
     final navigation = <_Command>[
       for (final section in panoramaMatches)
         (
-          group: 'NAVEGAÇÃO',
+          group: _Group.sections,
           leading: icon(AppDestination.noticias.icon),
           title: section.label,
           subtitle: AppDestination.noticias.label,
@@ -306,7 +351,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
         ),
       for (final dest in matchedSections)
         (
-          group: 'NAVEGAÇÃO',
+          group: _Group.sections,
           leading: icon(dest.icon),
           title: dest.label,
           subtitle: dest.subtitle,
@@ -325,8 +370,8 @@ class _CntCommandBarState extends State<CntCommandBar> {
       if (exact == null)
         for (final act in quickActions)
           (
-            group: 'AÇÕES RÁPIDAS',
-            leading: icon(act.icon, action: true),
+            group: _Group.actions,
+            leading: icon(act.icon),
             title: act.title,
             subtitle: act.subtitle,
             onTap: act.onTap,
@@ -334,12 +379,11 @@ class _CntCommandBarState extends State<CntCommandBar> {
       if (exact != null) ...navigation,
       for (final asset in matchedAssets)
         (
-          group: 'MINHA CARTEIRA',
-          leading: CntAssetMonogram(
+          group: _Group.portfolio,
+          leading: CntAssetLogo(
             ticker: asset.ticker,
             brandCode: asset.brandCode,
             accentColor: c.assetClassColor(asset.assetClass.label),
-            size: 34,
           ),
           title: '${asset.ticker} · Minha posição',
           subtitle: '${asset.name} · ${asset.assetClass.label}',
@@ -350,7 +394,7 @@ class _CntCommandBarState extends State<CntCommandBar> {
           (matchedAssets.isNotEmpty ||
               (quickActions.isEmpty && exact == null && !exactPanorama)))
         (
-          group: 'MERCADO',
+          group: _Group.market,
           leading: icon(LucideIcons.search),
           title: 'Buscar $marketQuery no mercado',
           subtitle: 'Explorar ativos · consultar catálogo',
@@ -369,159 +413,241 @@ class _CntCommandBarState extends State<CntCommandBar> {
     }
 
     final media = MediaQuery.of(context);
-    final desktop =
-        media.size.width >= 680 &&
-        media.size.height - media.viewInsets.bottom >= 450 &&
-        media.textScaler.scale(1) <= 1.3;
-    return Dialog(
-      backgroundColor: c.card,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(12),
-      shape: RoundedRectangleBorder(
-        borderRadius: CntRadius.dialogs,
-        side: BorderSide(color: c.borderStrong),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 580, maxHeight: 560),
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                desktop ? 16 : 10,
-                desktop ? 16 : 10,
-                8,
-                desktop ? 14 : 10,
-              ),
-              child: Row(
+    final free = media.size.height - media.viewInsets.bottom;
+    final full = media.size.width < CntBreakpoint.tablet.min;
+    final hints = !full && free >= 450 && media.textScaler.scale(1) <= 1.3;
+    final edge = full ? CntSpace.x4 : CntSpace.x5;
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(edge, 0, CntSpace.x2, 0),
+          child: _field(
+            context,
+            full: full,
+            count: commands.length,
+            choose: choose,
+          ),
+        ),
+        Divider(height: 1, color: c.borderFaint),
+        Expanded(
+          child: ListView.builder(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(
+              CntSpace.x2,
+              CntSpace.x1,
+              CntSpace.x2,
+              CntSpace.x3,
+            ),
+            itemCount: commands.length,
+            itemBuilder: (context, index) {
+              final command = commands[index];
+              final heading =
+                  index == 0 || commands[index - 1].group != command.group;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Focus(
-                      canRequestFocus: false,
-                      onKeyEvent: (_, event) {
-                        // Let the clear button, IME and platform editing shortcuts
-                        // handle their own keys when the text field isn't active.
-                        if (!_input.hasPrimaryFocus ||
-                            !_queryCtrl.value.composing.isCollapsed ||
-                            event is KeyUpEvent ||
-                            HardwareKeyboard.instance.isShiftPressed ||
-                            HardwareKeyboard.instance.isControlPressed ||
-                            HardwareKeyboard.instance.isAltPressed ||
-                            HardwareKeyboard.instance.isMetaPressed) {
-                          return KeyEventResult.ignored;
-                        }
-                        switch (event.logicalKey) {
-                          case LogicalKeyboardKey.arrowDown:
-                            _move(1, commands.length);
-                          case LogicalKeyboardKey.arrowUp:
-                            _move(-1, commands.length);
-                          case LogicalKeyboardKey.enter ||
-                              LogicalKeyboardKey.numpadEnter:
-                            if (event is KeyDownEvent) choose();
-                          default:
-                            return KeyEventResult.ignored;
-                        }
-                        return KeyEventResult.handled;
-                      },
-                      child: TextField(
-                        controller: _queryCtrl,
-                        autofocus: true,
-                        focusNode: _input,
-                        onChanged: _queryChanged,
-                        onEditingComplete: () {},
-                        onSubmitted: (_) => choose(),
-                        style: t.body,
-                        textInputAction: TextInputAction.search,
-                        decoration: cntSearchDecoration(
-                          context,
-                          hintText: 'Ativo, seção ou ação',
-                          suffixIcon: _queryCtrl.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Limpar busca',
-                                  icon: const Icon(
-                                    LucideIcons.circleX,
-                                    size: 17,
-                                  ),
-                                  onPressed: () {
-                                    _queryCtrl.clear();
-                                    _queryChanged('');
-                                    _input.requestFocus();
-                                  },
-                                ),
-                        ).copyWith(hintMaxLines: 1),
+                  if (index == 0 && noLocalResults)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          CntSpace.x3,
+                          CntSpace.x4,
+                          CntSpace.x3,
+                          CntSpace.x1,
+                        ),
+                        child: Text(
+                          'Nada encontrado para “${_queryCtrl.text.trim()}”.',
+                          style: t.body.copyWith(color: c.textSecondary),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    tooltip: 'Fechar busca',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(LucideIcons.x, size: 18),
+                  if (heading) _GroupLabel(command.group.label),
+                  ListenableBuilder(
+                    key: _rows.putIfAbsent(index, () => GlobalKey()),
+                    listenable: Listenable.merge([_selected, _input]),
+                    builder: (_, _) => _CommandRow(
+                      key: command.group == _Group.market
+                          ? const Key('command_market_lookup')
+                          : null,
+                      command: command,
+                      selected: _input.hasFocus && _selected.value == index,
+                    ),
                   ),
                 ],
-              ),
+              );
+            },
+          ),
+        ),
+        if (hints) ...[
+          Divider(height: 1, color: c.borderFaint),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: edge,
+              vertical: CntSpace.x3,
             ),
-            Divider(height: 1, color: c.borderSubtle),
-            Expanded(
-              child: ListView.builder(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
-                itemCount: commands.length,
-                itemBuilder: (context, index) {
-                  final command = commands[index];
-                  final heading =
-                      index == 0 || commands[index - 1].group != command.group;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (index == 0 && noLocalResults)
-                        Semantics(
-                          liveRegion: true,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 14, 10, 2),
-                            child: Text(
-                              'Nenhuma correspondência local.',
-                              style: t.label,
-                            ),
-                          ),
-                        ),
-                      if (heading) _GroupLabel(command.group),
-                      ListenableBuilder(
-                        key: _rows.putIfAbsent(index, () => GlobalKey()),
-                        listenable: Listenable.merge([_selected, _input]),
-                        builder: (_, _) => _CommandRow(
-                          key: command.group == 'MERCADO'
-                              ? const Key('command_market_lookup')
-                              : null,
-                          command: command,
-                          selected: _input.hasFocus && _selected.value == index,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
+            child: const Wrap(
+              spacing: CntSpace.x5,
+              runSpacing: CntSpace.x2,
+              children: [
+                CntKbdHint(['↑', '↓'], 'navegar'),
+                CntKbdHint(['Enter'], 'abrir'),
+                CntKbdHint(['Esc'], 'fechar'),
+              ],
             ),
-            if (desktop) ...[
-              Divider(height: 1, color: c.borderSubtle),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                child: Wrap(
-                  spacing: 20,
-                  runSpacing: 8,
-                  children: [
-                    _ShortcutHint('↑ ↓', 'Navegar'),
-                    _ShortcutHint('Enter', 'Abrir'),
-                    _ShortcutHint('Esc', 'Fechar'),
-                  ],
-                ),
-              ),
-            ],
-          ],
+          ),
+        ],
+      ],
+    );
+    final surface = Semantics(
+      namesRoute: true,
+      label: 'Busca',
+      explicitChildNodes: true,
+      child: CntGround(
+        CntGroundTone.surface,
+        child: Material(type: MaterialType.transparency, child: content),
+      ),
+    );
+    if (full) {
+      return ColoredBox(
+        color: CntElevation.floating.surface(c),
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+            child: surface,
+          ),
+        ),
+      );
+    }
+    // A barra fica no alto, para a lista crescer e encolher sem mover o campo.
+    final top = math.max(media.padding.top, media.size.height * .12);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: EdgeInsets.only(top: top),
+        child: Container(
+          width: CntSize.dialogWide,
+          height: (free - top - CntSpace.x6).clamp(0.0, _maxHeight),
+          decoration: CntElevation.floating.decoration(c, CntRadius.dialogs),
+          child: ClipRSuperellipse(
+            borderRadius: CntRadius.dialogs,
+            child: surface,
+          ),
         ),
       ),
     );
+  }
+
+  static const _maxHeight = 560.0;
+  static const _fieldHeight = 52.0;
+
+  Widget _field(
+    BuildContext context, {
+    required bool full,
+    required int count,
+    required VoidCallback choose,
+  }) {
+    final c = context.cnt;
+    final t = context.cntText;
+    void close() => Navigator.of(context).pop();
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _fieldHeight),
+      child: Row(
+        children: [
+          Icon(CntIcons.search, size: CntSize.iconLg, color: c.textSecondary),
+          const SizedBox(width: CntSpace.x3),
+          Expanded(
+            child: Focus(
+              canRequestFocus: false,
+              onKeyEvent: (_, event) => _onKey(event, count, choose),
+              child: TextField(
+                controller: _queryCtrl,
+                autofocus: true,
+                focusNode: _input,
+                onChanged: _queryChanged,
+                onEditingComplete: () {},
+                onSubmitted: (_) => choose(),
+                style: t.command,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  filled: false,
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: CntSpace.x3,
+                  ),
+                  hintText: 'Ativo, seção ou ação',
+                  hintMaxLines: 1,
+                  hintStyle: t.command.copyWith(color: c.textSecondary),
+                ),
+              ),
+            ),
+          ),
+          if (_queryCtrl.text.isNotEmpty)
+            CntIconButton(
+              icon: LucideIcons.circleX,
+              tooltip: 'Limpar busca',
+              onPressed: () {
+                _queryCtrl.clear();
+                _queryChanged('');
+                _input.requestFocus();
+              },
+            ),
+          if (full)
+            CntIconButton(
+              icon: CntIcons.close,
+              tooltip: 'Fechar busca',
+              onPressed: close,
+            )
+          else
+            CntTooltip(
+              message: 'Fechar busca',
+              excludeFromSemantics: true,
+              child: Semantics(
+                button: true,
+                label: 'Fechar busca',
+                child: CntTapTarget(
+                  onTap: close,
+                  builder: (_, states) => CntFocusRing(
+                    focused: states.contains(WidgetState.focused),
+                    borderRadius: CntRadius.tags,
+                    child: const ExcludeSemantics(child: CntKbd('Esc')),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  KeyEventResult _onKey(KeyEvent event, int count, VoidCallback choose) {
+    // Let the clear button, IME and platform editing shortcuts handle their own
+    // keys when the text field isn't active.
+    if (!_input.hasPrimaryFocus ||
+        !_queryCtrl.value.composing.isCollapsed ||
+        event is KeyUpEvent ||
+        HardwareKeyboard.instance.isShiftPressed ||
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isAltPressed ||
+        HardwareKeyboard.instance.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowDown:
+        _move(1, count);
+      case LogicalKeyboardKey.arrowUp:
+        _move(-1, count);
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+        if (event is KeyDownEvent) choose();
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
   }
 }
 
@@ -534,58 +660,64 @@ class _CommandRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText;
-    final compact =
-        MediaQuery.sizeOf(context).width < 380 ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    final market = command.group == _Group.market;
     return Semantics(
       button: true,
       selected: selected,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: CntRadius.panels,
-          color: selected ? c.primarySoft : Colors.transparent,
-          border: selected && c.highContrast
-              ? Border.all(color: c.focus)
-              : null,
-        ),
-        child: CntPressable(
-          onTap: command.onTap,
-          haptic: CntHapticLevel.selection,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 6 : 10,
-              vertical: 9,
-            ),
-            child: Row(
-              children: [
-                command.leading,
-                SizedBox(width: compact ? 8 : 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        command.title,
-                        maxLines: command.group == 'MERCADO' ? 3 : null,
-                        overflow: command.group == 'MERCADO'
-                            ? TextOverflow.ellipsis
-                            : null,
-                        style: t.bodySemiBold,
+      // O foco fica no campo. No alto contraste, a linha ativa ganha o anel.
+      child: CntFocusRing(
+        focused: selected && c.highContrast,
+        borderRadius: CntRadius.controls,
+        inset: true,
+        child: DecoratedBox(
+          decoration: CntShape.box(
+            radius: CntRadius.controls,
+            color: selected ? c.primarySoft : null,
+          ),
+          child: CntPressable(
+            onTap: command.onTap,
+            haptic: CntHapticLevel.selection,
+            borderRadius: CntRadius.controls,
+            focusInset: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: CntSize.touch),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CntSpace.x3,
+                  vertical: CntSpace.x1,
+                ),
+                child: Row(
+                  spacing: CntSpace.x3,
+                  children: [
+                    command.leading,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            command.title,
+                            maxLines: market ? 3 : null,
+                            overflow: market ? TextOverflow.ellipsis : null,
+                            style: t.bodyStrong,
+                          ),
+                          Text(
+                            command.subtitle,
+                            style: t.caption.copyWith(color: c.textSecondary),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(command.subtitle, style: t.label),
-                    ],
-                  ),
+                    ),
+                    if (selected)
+                      Icon(
+                        LucideIcons.cornerDownLeft,
+                        size: CntSize.iconSm,
+                        color: c.primary,
+                      )
+                    else
+                      const SizedBox(width: CntSize.iconSm),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Icon(
-                  selected
-                      ? LucideIcons.cornerDownLeft
-                      : LucideIcons.chevronRight,
-                  size: 16,
-                  color: selected ? c.primary : c.textSecondary,
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -602,45 +734,13 @@ class _GroupLabel extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 5),
-      child: Text(
-        text,
-        style: context.cntText.micro.copyWith(
-          fontWeight: FontWeight.w600,
-          letterSpacing: .7,
-        ),
+      padding: const EdgeInsets.fromLTRB(
+        CntSpace.x3,
+        CntSpace.x3,
+        CntSpace.x3,
+        CntSpace.x1_5,
       ),
+      child: Text(text, style: context.cntText.overline),
     ),
   );
-}
-
-class _ShortcutHint extends StatelessWidget {
-  const _ShortcutHint(this.keys, this.label);
-  final String keys;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.surface,
-              border: Border.all(color: c.borderStrong),
-              borderRadius: CntRadius.smallCorners,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text(keys, style: t.labelSemiBold),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(label, style: t.label),
-        ],
-      ),
-    );
-  }
 }

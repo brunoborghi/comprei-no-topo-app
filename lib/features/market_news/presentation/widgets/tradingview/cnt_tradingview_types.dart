@@ -1,7 +1,7 @@
-import 'dart:convert';
-
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/live_refresh_status.dart';
@@ -136,7 +136,7 @@ final class CntTvDrawing extends Equatable {
     required this.id,
     required this.price,
     required this.label,
-    this.color = '#F59E0B',
+    this.color,
   }) : kind = 'horizontal',
        p1 = null,
        p2 = null;
@@ -145,7 +145,7 @@ final class CntTvDrawing extends Equatable {
     required this.id,
     required this.p1,
     required this.p2,
-    this.color = '#38BDF8',
+    this.color,
   }) : kind = 'trendline',
        price = null,
        label = '';
@@ -156,7 +156,9 @@ final class CntTvDrawing extends Equatable {
   final String label;
   final CntTvClickPoint? p1;
   final CntTvClickPoint? p2;
-  final String color;
+
+  /// Sem ela, a página usa a cor de desenho do tema.
+  final String? color;
 
   Map<String, dynamic> toJson() {
     if (kind == 'horizontal') {
@@ -165,7 +167,7 @@ final class CntTvDrawing extends Equatable {
         'kind': 'horizontal',
         'price': price,
         'label': label,
-        'color': color,
+        'color': ?color,
       };
     }
     return {
@@ -173,71 +175,12 @@ final class CntTvDrawing extends Equatable {
       'kind': 'trendline',
       'p1': p1?.toJson(),
       'p2': p2?.toJson(),
-      'color': color,
+      'color': ?color,
     };
   }
 
   @override
   List<Object?> get props => [id, kind, price, label, p1, p2, color];
-}
-
-/// Builds the exact payload expected by `window.renderCntChart(payload)` in
-/// `assets/charts/tv_chart.html`.
-Map<String, dynamic> buildCntTradingViewPayloadMap({
-  required List<CandleBarEntity> bars,
-  required bool isDark,
-  required CntTvChartStyle chartStyle,
-  required CntTvIndicatorFlags indicators,
-  required bool isIntraday,
-  int intervalSeconds = 300,
-  String intervalLabel = '5 min',
-  List<CntTvDrawing> drawings = const [],
-}) {
-  return {
-    'bars': bars
-        .map(
-          (b) => {
-            'time': b.time,
-            'open': b.open,
-            'high': b.high,
-            'low': b.low,
-            'close': b.close,
-            'volume': b.volume,
-          },
-        )
-        .toList(growable: false),
-    'theme': isDark ? 'dark' : 'light',
-    'chartStyle': chartStyle.wireValue,
-    'indicators': indicators.toJson(),
-    'isIntraday': isIntraday,
-    'intervalSeconds': intervalSeconds,
-    'intervalLabel': intervalLabel,
-    'drawings': drawings.map((d) => d.toJson()).toList(growable: false),
-  };
-}
-
-String buildCntTradingViewPayloadJson({
-  required List<CandleBarEntity> bars,
-  required bool isDark,
-  required CntTvChartStyle chartStyle,
-  required CntTvIndicatorFlags indicators,
-  required bool isIntraday,
-  int intervalSeconds = 300,
-  String intervalLabel = '5 min',
-  List<CntTvDrawing> drawings = const [],
-}) {
-  return jsonEncode(
-    buildCntTradingViewPayloadMap(
-      bars: bars,
-      isDark: isDark,
-      chartStyle: chartStyle,
-      indicators: indicators,
-      isIntraday: isIntraday,
-      intervalSeconds: intervalSeconds,
-      intervalLabel: intervalLabel,
-      drawings: drawings,
-    ),
-  );
 }
 
 CandleBarEntity? parseTvHoverBar(Object? raw) {
@@ -265,6 +208,52 @@ CandleBarEntity? parseTvHoverBar(Object? raw) {
   );
 }
 
+/// Um painel de indicador abaixo do preço, em pixels do gráfico.
+final class CntTvPane extends Equatable {
+  const CntTvPane({
+    required this.name,
+    required this.top,
+    required this.height,
+  });
+
+  final String name;
+  final double top, height;
+
+  /// O mesmo nome curto em todo lugar, com os períodos do cálculo.
+  String get title => switch (name) {
+    'rsi' => 'RSI 14',
+    'macd' => 'MACD 12, 26, 9',
+    _ => name.toUpperCase(),
+  };
+
+  @override
+  List<Object?> get props => [name, top, height];
+}
+
+/// A lista vazia é um gráfico sem painel próprio. Um item incompleto é
+/// ignorado.
+List<CntTvPane> parseTvPanes(Object? raw) => [
+  if (raw is List)
+    for (final item in raw)
+      if (item case {
+        'name': final String name,
+        'top': final num top,
+        'height': final num height,
+      })
+        CntTvPane(name: name, top: top.toDouble(), height: height.toDouble()),
+];
+
+/// Onde está o marcador sob o ponteiro, em pixels do gráfico.
+typedef CntTvMarkerSpot = ({String id, Offset at});
+
+/// Nulo quando o ponteiro saiu do marcador ou a mensagem não serve.
+CntTvMarkerSpot? parseTvMarker(Object? raw) => switch (raw) {
+  {'id': final String id, 'x': final num x, 'y': final num y}
+      when x.isFinite && y.isFinite =>
+    (id: id, at: Offset(x.toDouble(), y.toDouble())),
+  _ => null,
+};
+
 CntTvClickPoint? parseTvClickPoint(Object? raw) {
   if (raw is! Map) return null;
   final time = raw['time'];
@@ -276,23 +265,6 @@ CntTvClickPoint? parseTvClickPoint(Object? raw) {
   );
 }
 
-final class CntTradingViewHeightHelper {
-  const CntTradingViewHeightHelper._();
-
-  static double computeHeight({
-    required bool isMobile,
-    required bool isFullscreen,
-    required CntTvIndicatorFlags indicators,
-  }) {
-    if (isFullscreen) return double.infinity;
-    final extraPanes = (indicators.rsi ? 1 : 0) + (indicators.macd ? 1 : 0);
-    if (isMobile) {
-      return extraPanes == 2 ? 390 : (extraPanes == 1 ? 330 : 280);
-    }
-    return extraPanes == 2 ? 580 : (extraPanes == 1 ? 490 : 410);
-  }
-}
-
 /// Domain helpers to guarantee 1:1 parity in LiveMarketView (Onda 2).
 final class CntLiveMarketHelpers {
   const CntLiveMarketHelpers._();
@@ -301,7 +273,7 @@ final class CntLiveMarketHelpers {
   static final NumberFormat _dec2Br = NumberFormat('#,##0.00', 'pt_BR');
 
   /// Maps timeframe button IDs (`1D`, `5D`, `1M`, `3M`, `6M`, `1A`, `5A`)
-  /// to candlestick duration in seconds for `#candle-timer` in `tv_chart.html`.
+  /// to candlestick duration in seconds for `CntCandleCountdown`.
   static int timeframeIntervalSeconds(String timeframeId) =>
       switch (timeframeId.toUpperCase()) {
         '1D' => 300, // 5 min
@@ -311,13 +283,13 @@ final class CntLiveMarketHelpers {
         _ => 86400, // Diário
       };
 
-  static String timeframeIntervalLabel(String timeframeId) =>
+  static String candleLabel(String timeframeId) =>
       switch (timeframeId.toUpperCase()) {
-        '1D' => '5 min',
-        '5D' => '15 min',
-        '1M' => '1 hora',
-        '5A' => 'Semanal',
-        _ => 'Diário',
+        '1D' => 'Vela de 5 min',
+        '5D' => 'Vela de 15 min',
+        '1M' => 'Vela de 1 hora',
+        '5A' => 'Vela semanal',
+        _ => 'Vela diária',
       };
 
   /// Filters out non-exchange-traded instruments (Tesouro Direto, CDB, LCI, LCA, Previdência)
@@ -472,66 +444,29 @@ class _CntIsolatedLiveCountdownState
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-
-    if (!widget.isPaused && widget.condition == LiveRefreshCondition.absent) {
+    final paused = widget.isPaused;
+    if (!paused && widget.condition == LiveRefreshCondition.absent) {
       return const SizedBox.shrink();
     }
-    final stale =
-        !widget.isPaused && widget.condition == LiveRefreshCondition.stale;
-    final current =
-        !widget.isPaused && widget.condition == LiveRefreshCondition.current;
-    final color = stale
-        ? c.warning
-        : current
-        ? c.positive
-        : c.textSecondary;
-    return Tooltip(
-      message: widget.isPaused
+    final stale = !paused && widget.condition == LiveRefreshCondition.stale;
+    return CntTooltip(
+      message: paused
           ? 'Retomar a atualização automática'
           : stale
-          ? 'Tentar novamente'
+          ? 'Tentar de novo'
           : 'Pausar a atualização automática',
-      child: CntPressable(
-        borderRadius: BorderRadius.circular(8),
-        haptic: CntHapticLevel.selection,
-        onTap: stale && widget.onRetry != null
+      child: CntButton(
+        kind: stale ? CntButtonKind.secondary : CntButtonKind.quiet,
+        size: CntControlSize.sm,
+        icon: paused
+            ? LucideIcons.play
+            : stale
+            ? CntIcons.refresh
+            : LucideIcons.pause,
+        label: paused ? 'Pausado · Retomar' : _label,
+        onPressed: stale && widget.onRetry != null
             ? widget.onRetry
             : widget.onTogglePause,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: current ? c.positiveSoft : c.elevated,
-            borderRadius: BorderRadius.circular(8),
-            border: c.highContrast ? Border.all(color: c.borderStrong) : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                widget.isPaused
-                    ? LucideIcons.play
-                    : stale
-                    ? LucideIcons.refreshCw
-                    : LucideIcons.pause,
-                size: 13,
-                color: color,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  widget.isPaused ? 'Pausado · Retomar' : _label,
-                  style: t.micro.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

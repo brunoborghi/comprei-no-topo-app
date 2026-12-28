@@ -22,7 +22,7 @@ O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da 
 - **AND** a frase não mostra valores em reais
 
 ### Requirement: Visão geral ordenada pela lente
-A Visão geral MUST ordenar seus blocos pela lente escolhida, Preço ou Negócio, sem remover nenhum bloco.
+A Visão geral MUST ordenar seus blocos pela lente escolhida, Preço ou Negócio, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período.
 
 #### Scenario: Troca de lente
 - **GIVEN** a Visão geral com a lente Negócio

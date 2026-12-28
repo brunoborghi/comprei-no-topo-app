@@ -5,6 +5,7 @@ library;
 
 import 'dart:ui_web' as ui_web;
 
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart_web.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter/services.dart';
@@ -51,11 +52,13 @@ void main() {
     Widget chart({bool covered = false}) => Directionality(
       textDirection: TextDirection.ltr,
       child: CntTradingViewChartImpl(
-        bars: const [],
-        isDark: covered,
-        chartStyle: CntTvChartStyle.line,
-        indicators: const CntTvIndicatorFlags(),
-        isIntraday: false,
+        data: CntTvChartData(
+          bars: const [],
+          theme: CntTvTheme({'mode': covered ? 'dark' : 'light'}),
+          chartStyle: CntTvChartStyle.line,
+          indicators: const CntTvIndicatorFlags(),
+          isIntraday: false,
+        ),
         disablePointerEvents: covered,
       ),
     );

@@ -4,10 +4,11 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/repositories/live_market_repository.dart';
@@ -65,9 +66,9 @@ class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
     if (oldWidget.pendingPortfolio && !widget.pendingPortfolio) _loadNews();
   }
 
-  void _loadNews() {
+  void _loadNews({bool retry = false}) {
     if (widget.news == null) {
-      _bloc?.add(OverviewNewsRequested(widget.portfolioTickers));
+      _bloc?.add(OverviewNewsRequested(widget.portfolioTickers, retry: retry));
     }
   }
 
@@ -99,16 +100,23 @@ class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
           widget.focusIndicators == null &&
           state.focus == null,
       loadingQuotes: widget.pendingPortfolio || widget.quotesPending,
+      onRetryFocus:
+          widget.focusIndicators == null && (state.focus?.isErr ?? false)
+          ? () => _bloc?.add(const OverviewFocusRequested(retry: true))
+          : null,
     );
     final newsCard = _RecentNewsPreviewCard(
       news: widget.news ?? state.news?.dataOrNull ?? const [],
       loading: _bloc != null && widget.news == null && state.news == null,
+      onRetry: widget.news == null && (state.news?.isErr ?? false)
+          ? () => _loadNews(retry: true)
+          : null,
     );
     final isWide = widget.isWide;
 
     if (isWide) {
       return CntEqualHeightRow(
-        gap: 32,
+        gap: CntSpace.x8,
         flexes: const [5, 7],
         children: [indicesCard, newsCard],
       );
@@ -118,7 +126,7 @@ class _MarketIndicesAndNewsRowState extends State<MarketIndicesAndNewsRow> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         indicesCard,
-        Divider(height: 40, color: context.cnt.borderSubtle),
+        SizedBox(height: context.cntDensity.sectionGap),
         newsCard,
       ],
     );
@@ -131,50 +139,49 @@ class _MarketPulseFocusCard extends StatelessWidget {
     required this.focusIndicators,
     required this.loadingFocus,
     required this.loadingQuotes,
+    this.onRetryFocus,
   });
 
   final Map<String, LiveQuoteEntity> liveQuotes;
   final List<FocusIndicatorEntity> focusIndicators;
   final bool loadingFocus, loadingQuotes;
 
+  /// A leitura do Focus falhou.
+  final VoidCallback? onRetryFocus;
+
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-
-    final ibov = liveQuotes['^BVSP'];
-    final usd = liveQuotes['USDBRL=X'];
-    final sp500 = liveQuotes['^GSPC'];
     final ifix =
         liveQuotes['IFIX.SA'] ?? liveQuotes['IFIX'] ?? liveQuotes['^IFIX'];
-
-    final indices = [
-      (
-        label: 'IBOVESPA',
-        value: ibov != null ? CntFormat.points(ibov.price) : '—',
-        change: ibov?.changePct,
+    Widget tile(
+      String label,
+      String symbol,
+      LiveQuoteEntity? quote,
+      String Function(double) format,
+    ) => CntQuoteTile(
+      label: label,
+      price: quote?.price,
+      format: format,
+      change: quote?.changePct,
+      loading: loadingQuotes && quote == null,
+      onTap: () => context.go(
+        '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(symbol)}',
       ),
-      (
-        label: 'Dólar (USD/BRL)',
-        value: usd != null ? AppFormatters.brl(usd.price) : '—',
-        change: usd?.changePct,
-      ),
-      (
-        label: 'S&P 500',
-        value: sp500 != null ? CntFormat.points(sp500.price) : '—',
-        change: sp500?.changePct,
-      ),
-      (
-        label: 'IFIX',
-        value:
-            ifix != null && CntFormat.isPlausibleMarketPrice('IFIX', ifix.price)
-            ? CntFormat.points(ifix.price)
-            : '—',
-        change:
-            ifix != null && CntFormat.isPlausibleMarketPrice('IFIX', ifix.price)
-            ? ifix.changePct
+    );
+    final tiles = [
+      tile('IBOVESPA', '^BVSP', liveQuotes['^BVSP'], CntFormat.points),
+      tile('Dólar', 'USDBRL=X', liveQuotes['USDBRL=X'], CntFormat.brl),
+      tile('S&P 500', '^GSPC', liveQuotes['^GSPC'], CntFormat.points),
+      tile(
+        'IFIX',
+        'IFIX.SA',
+        ifix != null && CntFormat.isPlausibleMarketPrice('IFIX', ifix.price)
+            ? ifix
             : null,
+        CntFormat.points,
       ),
     ];
+    final focus = [_focusLabel('Selic'), _focusLabel('IPCA')];
 
     return CntSectionCard(
       embedded: true,
@@ -187,90 +194,29 @@ class _MarketPulseFocusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CntEqualHeightRow(
-            gap: 10,
-            children: [
-              _IndexMiniTile(loading: loadingQuotes, item: indices[0]),
-              _IndexMiniTile(loading: loadingQuotes, item: indices[1]),
-            ],
-          ),
-          const SizedBox(height: 10),
-          CntEqualHeightRow(
-            gap: 10,
-            children: [
-              _IndexMiniTile(loading: loadingQuotes, item: indices[2]),
-              _IndexMiniTile(loading: loadingQuotes, item: indices[3]),
-            ],
-          ),
-          const SizedBox(height: 14),
-          CntPressable(
-            onTap: () => context.go(PanoramaSection.focus.path),
-            borderRadius: CntRadius.panels,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: c.elevated.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 6,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.landmark, size: 15, color: c.primary),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'Boletim Focus',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (loadingFocus)
-                    const SizedBox(
-                      width: 160,
-                      child: CntAreaSkeleton.custom(
-                        label: 'Carregando Focus',
-                        child: CntBone(1, 14),
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          _focusLabel('Selic'),
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.info,
-                          ),
-                        ),
-                        Text(
-                          _focusLabel('IPCA'),
-                          style: CntTheme.monoNum(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: c.warning,
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
+          for (final pair in [tiles.take(2), tiles.skip(2)]) ...[
+            CntEqualHeightRow(gap: CntSpace.x2, children: pair.toList()),
+            const SizedBox(height: CntSpace.x2),
+          ],
+          if (onRetryFocus case final retry?)
+            CntLoadFailure(
+              subject: 'o Boletim Focus',
+              size: CntStateSize.inline,
+              onRetry: retry,
+            )
+          else
+            CntPending(
+              loading: loadingFocus,
+              label: 'Carregando Focus',
+              placeholder: const CntBone(1, CntSize.touch),
+              child: CntLinkCard(
+                icon: LucideIcons.landmark,
+                title: 'Boletim Focus',
+                subtitle: focus.join(' · '),
+                flat: true,
+                onTap: () => context.go(PanoramaSection.focus.path),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -287,63 +233,26 @@ class _MarketPulseFocusCard extends StatelessWidget {
   }
 }
 
-class _IndexMiniTile extends StatelessWidget {
-  const _IndexMiniTile({required this.item, required this.loading});
-  final bool loading;
-
-  final ({String label, String value, double? change}) item;
-
-  @override
-  Widget build(BuildContext context) {
-    final change = item.change;
-
-    final symbol = switch (item.label.toUpperCase()) {
-      'IBOV' || 'IBOVESPA' => '^BVSP',
-      'S&P 500' => '^GSPC',
-      'DÓLAR' || 'USD/BRL' || 'DÓLAR (USD/BRL)' => 'USDBRL=X',
-      'IFIX' => 'IFIX.SA',
-      'BTC' || 'BITCOIN' => 'BTC-USD',
-      _ => item.label,
-    };
-
-    return CntPressable(
-      borderRadius: CntRadius.panels,
-      haptic: CntHapticLevel.light,
-      onTap: () => context.go(
-        '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(symbol)}',
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: CntMetric(
-          tone: CntCardTone.inset,
-          label: item.label,
-          value: loading && item.value == '—' ? null : Text(item.value),
-          caption: change == null
-              ? (loading
-                    ? const CntSkeleton(height: 12, width: 44)
-                    : const Text('—'))
-              : CntMetricChange(
-                  change: change,
-                  child: Text(AppFormatters.percent(change)),
-                ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RecentNewsPreviewCard extends StatelessWidget {
-  const _RecentNewsPreviewCard({required this.news, required this.loading});
+  const _RecentNewsPreviewCard({
+    required this.news,
+    required this.loading,
+    this.onRetry,
+  });
 
   final List<NewsItemEntity> news;
   final bool loading;
+
+  /// A leitura falhou: não é uma lista vazia.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
 
     final t = context.cntText;
-    final isMobile = MediaQuery.sizeOf(context).width < 768;
+    final isMobile =
+        MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
     final headlines = news.take(4).toList(growable: false);
 
     return CntSectionCard(
@@ -356,17 +265,17 @@ class _RecentNewsPreviewCard extends StatelessWidget {
       ),
       loadingPlaceholder: loading
           ? Column(
-              spacing: 16,
+              spacing: CntSpace.x4,
               children: [
                 for (var i = 0; i < 4; i++)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
+                    spacing: CntSpace.x2,
                     children: [
                       const Row(
-                        spacing: 12,
+                        spacing: CntSpace.x3,
                         children: [
-                          SizedBox(width: 56, child: CntBone(1, 16)),
+                          SizedBox(width: CntSpace.x12, child: CntBone(1, 16)),
                           Expanded(child: CntBone(.48, 12)),
                         ],
                       ),
@@ -377,47 +286,39 @@ class _RecentNewsPreviewCard extends StatelessWidget {
               ],
             )
           : null,
-      child: headlines.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                'Nenhuma notícia disponível no momento.',
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
-              ),
+      child: onRetry != null
+          ? CntLoadFailure(subject: 'as notícias', onRetry: onRetry!)
+          : headlines.isEmpty
+          ? const CntEmptyState(
+              kind: CntEmptyKind.unavailable,
+              title: 'Sem notícias agora',
+              message: 'Nenhuma notícia disponível no momento.',
             )
           : Column(
               children: [
                 for (var i = 0; i < headlines.length; i++)
                   CntDataRow(
-                    inset: 12,
+                    inset: CntSpace.x3,
                     divider: i < headlines.length - 1,
                     onTap: () => context.go(AppDestination.noticias.path),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 5,
+                      spacing: CntSpace.x1,
                       children: [
                         Text(
                           headlines[i].title,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: t.bodySemiBold.copyWith(height: 1.35),
+                          style: t.bodyStrong,
                         ),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 4,
-                          children: [
+                        Text(
+                          [
+                            headlines[i].publisher,
+                            CntFormat.dateTimeBr(headlines[i].publishedAt),
                             if (headlines[i].category.isNotEmpty)
-                              Text(
-                                headlines[i].category,
-                                style: t.labelSemiBold.copyWith(
-                                  color: c.accent,
-                                ),
-                              ),
-                            Text(
-                              '${headlines[i].publisher} · ${CntFormat.dateTimeBr(headlines[i].publishedAt)}',
-                              style: t.micro,
-                            ),
-                          ],
+                              headlines[i].category,
+                          ].join(' · '),
+                          style: t.caption.copyWith(color: c.textSecondary),
                         ),
                       ],
                     ),

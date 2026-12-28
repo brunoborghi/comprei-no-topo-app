@@ -59,7 +59,7 @@ void main() {
       } else {
         expect(tester.getTopLeft(last).dy, tester.getTopLeft(first).dy);
         await tester.drag(
-          find.byType(MarketQuoteStrip),
+          find.byType(SingleChildScrollView),
           const Offset(-2200, 0),
         );
         await tester.pumpAndSettle();

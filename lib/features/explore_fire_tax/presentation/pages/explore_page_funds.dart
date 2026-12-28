@@ -12,20 +12,75 @@ extension _Funds on _ExploreViewState {
     ),
   };
 
+  void _searchFunds(String value) {
+    final catalog = context.read<ExploreCatalogBloc>();
+    _updateView(() => _fundQuery = value);
+    cancelFilter();
+    if (value.trim().isEmpty) {
+      catalog.add(const FundsRequested(search: ''));
+    } else {
+      debounceFilter(CntMotion.debounce, () {
+        if (mounted) catalog.add(FundsRequested(search: value));
+      });
+    }
+  }
+
+  void _clearFunds() {
+    _fundSearch.clear();
+    _fiiSegmentFilter = 'Todos';
+    _searchFunds('');
+  }
+
+  List<ExploreColumn> _fundColumns(List<Security> funds) {
+    ExploreColumn percent(
+      String label,
+      CntTerm term,
+      double? Function(Security) read,
+    ) => ExploreColumn(
+      label: label,
+      term: term,
+      cell: (fund, {mobile = false}) => CntMarketValue(
+        label: label,
+        value: read(fund),
+        unit: CntMarketUnit.percent,
+        decimals: 1,
+        showLabel: mobile,
+      ),
+    );
+    return [
+      ExploreColumn.market(MarketColumn.price),
+      ExploreColumn.market(MarketColumn.pvp),
+      ExploreColumn.market(MarketColumn.dy, flex: 4),
+      // A fonte ainda não preenche estes para todos os fundos.
+      if (funds.any((s) => s.vacancyPct != null))
+        percent('Vacância', CntTerm.vacancia, (s) => s.vacancyPct),
+      if (funds.any((s) => s.capRatePct != null))
+        percent('Cap rate', CntTerm.rendaImoveis, (s) => s.capRatePct),
+      ExploreColumn(
+        label: 'Último rendimento',
+        cell: (fund, {mobile = false}) => CntMarketValue(
+          label: 'Último rendimento',
+          value: fund.lastDividendBrl,
+          unit: CntMarketUnit.brl,
+          showLabel: mobile,
+        ),
+      ),
+      ExploreColumn(
+        label: 'Liquidez',
+        cell: (fund, {mobile = false}) => _FundLiquidity(fund, mobile: mobile),
+      ),
+    ];
+  }
+
   Widget _buildFiisTab(
     BuildContext context,
     ExploreState state,
     List<String> tickers,
-    bool isDesktopTable,
   ) {
-    final c = context.cnt;
-    final t = context.cntText;
     final catalog = context.read<ExploreCatalogBloc>();
-    final allFiis = state.fiiItems;
-    final hasVacancy = allFiis.any((s) => s.vacancyPct != null);
-    final hasCapRate = allFiis.any((s) => s.capRatePct != null);
+    final all = state.fiiItems;
     final segments =
-        allFiis
+        all
             .map((s) => s.fiiSegment)
             .whereType<String>()
             .where((s) => s.isNotEmpty && s != 'Todos')
@@ -36,440 +91,184 @@ extension _Funds on _ExploreViewState {
         ? _fiiSegmentFilter
         : 'Todos';
     final q = _fundQuery.trim().toLowerCase();
-    final fiis = _sorted(
-      allFiis
-          .where(
-            (s) =>
-                (selected == 'Todos' || s.fiiSegment == selected) &&
-                [
-                  s.ticker,
-                  s.name,
-                  s.sector,
-                ].any((v) => v.toLowerCase().contains(q)),
-          )
-          .toList(),
+    final funds =
+        all
+            .where(
+              (s) =>
+                  (selected == 'Todos' || s.fiiSegment == selected) &&
+                  [
+                    s.ticker,
+                    s.name,
+                    s.sector,
+                  ].any((v) => v.toLowerCase().contains(q)),
+            )
+            .toList()
+          ..sort((a, b) => _sort.compare(a, b, _sortAsc));
+    final filtered = q.isNotEmpty || selected != 'Todos';
+    final waiting = state.loadingFiis && all.isEmpty;
+    final loaded = CntFormat.plural(
+      all.length,
+      'fundo carregado',
+      'fundos carregados',
     );
     return CntSectionCard(
       embedded: true,
       title: 'Fundos imobiliários (FIIs)',
-      subtitle: state.loadingFiis && allFiis.isEmpty
+      subtitle: waiting
           ? 'Buscando fundos…'
-          : state.failedFiis && allFiis.isEmpty
+          : state.failedFiis && all.isEmpty
           ? 'Consulta indisponível'
-          : '${fiis.length == allFiis.length ? "FIIs carregados: ${allFiis.length}" : "${fiis.length} resultados entre ${allFiis.length} FIIs carregados"}${state.fiiStatus == "end" ? " · classificação desconhecida: ${state.fiiUnknown}" : " · consulta parcial"} · N/D indica dado indisponível.',
+          : [
+              funds.length == all.length
+                  ? loaded
+                  : '${funds.length} de $loaded',
+              if (state.fiiStatus != 'end')
+                'consulta parcial'
+              else if (state.fiiUnknown > 0)
+                'classificação desconhecida: ${state.fiiUnknown}',
+            ].join(' · '),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x3,
         children: [
-          TextField(
+          CntSearchField(
             controller: _fundSearch,
-            onChanged: (value) {
-              _updateView(() => _fundQuery = value);
-              debounceFilter(const Duration(milliseconds: 350), () {
-                if (mounted) catalog.add(FundsRequested(search: value));
-              });
-            },
-            decoration: cntSearchDecoration(
-              context,
-              hintText: 'Ticker ou nome do fundo',
-              suffixIcon: q.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Limpar busca',
-                      onPressed: () {
-                        cancelFilter();
-                        _fundSearch.clear();
-                        catalog.add(FundsRequested(search: ''));
-                        _updateView(() => _fundQuery = '');
-                      },
-                      icon: const Icon(LucideIcons.x, size: 18),
-                    ),
-            ),
+            hint: 'Código ou nome do fundo',
+            onChanged: _searchFunds,
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            spacing: CntSpace.x2,
             children: [
               if (segments.isNotEmpty)
-                CntFilterMenu<String>(
-                  tooltip: 'Filtrar por setor',
-                  icon: LucideIcons.layers,
-                  active: selected != 'Todos',
-                  selected: selected,
-                  options: {
-                    'Todos': 'Todos os setores',
-                    for (final seg in segments) seg: seg,
-                  },
-                  onSelected: (value) =>
-                      _updateView(() => _fiiSegmentFilter = value),
-                ),
-              if (!isDesktopTable) ...[
-                CntFilterMenu<_SortColumn>(
-                  tooltip: 'Ordenar fundos',
-                  selected: _sortColumn,
-                  options: {
-                    for (final col in _SortColumn.values)
-                      col: ['Ativo', 'Preço', 'P/VP', 'Rend. 12m'][col.index],
-                  },
-                  onSelected: (col) {
-                    if (col != _sortColumn) _toggleSort(col);
-                  },
-                ),
-                IconButton(
-                  tooltip: _sortAsc ? 'Ordem crescente' : 'Ordem decrescente',
-                  onPressed: () => _toggleSort(_sortColumn),
-                  icon: Icon(
-                    _sortAsc ? LucideIcons.arrowUp : LucideIcons.arrowDown,
-                    size: 18,
+                Flexible(
+                  child: CntFilterMenu<String>(
+                    tooltip: 'Filtrar por setor',
+                    icon: LucideIcons.layers,
+                    active: selected != 'Todos',
+                    selected: selected,
+                    options: {
+                      'Todos': 'Todos os setores',
+                      for (final segment in segments) segment: segment,
+                    },
+                    onSelected: (value) =>
+                        _updateView(() => _fiiSegmentFilter = value),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Entenda os indicadores',
-                  onPressed: () => showCntTermsHelp(context, 'Indicadores', [
-                    CntTerm.precoPatrimonio,
-                    CntTerm.rendimento12m,
-                    if (hasVacancy) CntTerm.vacancia,
-                    if (hasCapRate) CntTerm.rendaImoveis,
-                  ]),
-                  icon: const Icon(LucideIcons.circleQuestionMark, size: 18),
-                ),
-              ],
-              IconButton(
+              CntIconButton(
                 tooltip: 'Atualizar fundos',
+                icon: LucideIcons.refreshCw,
                 onPressed: state.loadingFiis
                     ? null
                     : () => catalog.add(const FundsRequested()),
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          if (state.fiiStatus == "expired")
-            const Text("A revisão expirou. Atualize os fundos."),
+          if (state.fiiStatus == 'expired')
+            const CntNotice(
+              type: CntNoticeType.warning,
+              size: CntNoticeSize.sm,
+              message: 'A lista de fundos mudou. Atualize para ver a atual.',
+            ),
           if (state.failedFiis)
             CntLoadFailure(
               subject: 'os fundos',
-              stale: allFiis.isNotEmpty,
+              stale: all.isNotEmpty,
               onRetry: () => catalog.add(const FundsRequested()),
             ),
-          if (state.loadingFiis && allFiis.isNotEmpty) const CntRefreshMark(),
-          if (state.loadingFiis && allFiis.isEmpty && !isDesktopTable)
-            const CntAreaSkeleton(
-              rows: 3,
-              area: SkeletonArea.explore,
-              label: 'Carregando FIIs',
-            )
-          else if (allFiis.isEmpty && state.failedFiis)
+          if (state.loadingFiis && all.isNotEmpty) const CntRefreshMark(),
+          if (all.isEmpty && state.failedFiis)
             const SizedBox.shrink()
-          else if (fiis.isEmpty && state.fiiStatus == "partial")
-            const Text(
-              "Consulta parcial. Refine a busca para verificar outros fundos.",
-            )
-          else if (fiis.isEmpty && state.fiiStatus == "continue")
-            const Text(
-              "Sem correspondência no recorte carregado. Há mais páginas.",
-            )
-          else if (fiis.isEmpty && !state.loadingFiis)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Column(
-                children: [
-                  Text(
-                    allFiis.isEmpty
-                        ? 'Nenhum fundo disponível.'
-                        : 'Nenhum fundo corresponde à pesquisa.',
-                    style: t.bodySemiBold,
-                  ),
-                  if (allFiis.isNotEmpty)
-                    TextButton(
-                      onPressed: () {
-                        cancelFilter();
-                        _fundSearch.clear();
-                        catalog.add(FundsRequested(search: ''));
-                        _updateView(() {
-                          _fiiSegmentFilter = 'Todos';
-                          _fundQuery = '';
-                        });
-                      },
-                      child: const Text('Mostrar todos'),
+          else
+            CntCardSurface(
+              padding: const EdgeInsets.all(CntSpace.x4),
+              child: funds.isEmpty && !waiting
+                  ? _noFunds(state, filtered: filtered)
+                  : ExploreAssetList(
+                      items: funds,
+                      columns: _fundColumns(all),
+                      tableMinWidth: 1000,
+                      metricMinWidth: 120,
+                      sort: _sort,
+                      ascending: _sortAsc,
+                      onSort: _toggleSort,
+                      filterKey: '$selected|$q',
+                      loading: waiting,
+                      loadingLabel: 'Carregando FIIs',
+                      compared: tickers,
+                      onCompare: (fund) => _toggle(fund.ticker),
+                      onOpen: _detail,
+                      aboutFor: (fund) => [
+                        ?fund.fiiSegment,
+                        if (fund.name != fund.ticker) fund.name,
+                      ].join(' · '),
+                      onVisible: (visible) => catalog.add(
+                        VisibleProfilesRequested(visible, funds: true),
+                      ),
+                      actionsFor: _otherActions,
                     ),
-                ],
-              ),
-            )
-          else if (isDesktopTable) ...[
-            _buildTableHeader(
-              context,
-              columns: [
-                (
-                  flex: 4,
-                  label: 'Fundo / segmento',
-                  alignRight: false,
-                  sort: _SortColumn.ticker,
-                  term: null,
-                ),
-                (
-                  flex: 3,
-                  label: 'Cotação',
-                  alignRight: true,
-                  sort: _SortColumn.price,
-                  term: null,
-                ),
-                (
-                  flex: 2,
-                  label: 'P/VP',
-                  alignRight: true,
-                  sort: _SortColumn.pvp,
-                  term: CntTerm.precoPatrimonio,
-                ),
-                (
-                  flex: 2,
-                  label: 'Rend. 12m',
-                  alignRight: true,
-                  sort: _SortColumn.dy,
-                  term: CntTerm.rendimento12m,
-                ),
-                if (hasVacancy)
-                  (
-                    flex: 2,
-                    label: 'Vacância',
-                    alignRight: true,
-                    sort: null,
-                    term: CntTerm.vacancia,
-                  ),
-                if (hasCapRate)
-                  (
-                    flex: 2,
-                    label: 'Cap rate',
-                    alignRight: true,
-                    sort: null,
-                    term: CntTerm.rendaImoveis,
-                  ),
-                (
-                  flex: 3,
-                  label: 'Último rendimento',
-                  alignRight: true,
-                  sort: null,
-                  term: null,
-                ),
-                (
-                  flex: 3,
-                  label: 'Liquidez',
-                  alignRight: true,
-                  sort: null,
-                  term: null,
-                ),
-              ],
-              trailingWidth: 188,
             ),
-            if (state.loadingFiis && allFiis.isEmpty)
-              CntAreaSkeleton.custom(
-                label: 'Carregando FIIs',
-                area: SkeletonArea.explore,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < 6; i++)
-                      Container(
-                        height: 72,
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: c.borderSubtle),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            for (final flex in [
-                              4,
-                              3,
-                              2,
-                              2,
-                              if (hasVacancy) 2,
-                              if (hasCapRate) 2,
-                              3,
-                              3,
-                            ])
-                              Expanded(
-                                flex: flex,
-                                child: const CntBone(.75, 14),
-                              ),
-                            const SizedBox(width: 188, child: CntBone(.85, 36)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              )
-            else
-              CntPagedList<ScreenerSecurityEntity>(
-                items: fiis,
-                filterKey: (selected, q, _sortColumn, _sortAsc).toString(),
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                onVisibleItems: (visible) =>
-                    catalog.add(VisibleProfilesRequested(visible, funds: true)),
-                itemBuilder: (_, fii, i) {
-                  final compared = tickers.contains(fii.ticker);
-                  Widget number(String value, {int flex = 2}) => Expanded(
-                    flex: flex,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        value,
-                        textAlign: TextAlign.end,
-                        style: t.tableValue,
-                      ),
-                    ),
-                  );
-                  return CntDataRow(
-                    index: i,
-                    selected: compared,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 4,
-                          child: CntPressable(
-                            onTap: () => _detail(fii),
-                            borderRadius: CntRadius.controls,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  CntAssetMonogram(
-                                    ticker: fii.ticker,
-                                    accentColor: c.info,
-                                    size: 32,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          fii.ticker,
-                                          style: t.bodySemiBold.copyWith(
-                                            color: c.primary,
-                                          ),
-                                        ),
-                                        Tooltip(
-                                          message: fii.name,
-                                          child: Text(
-                                            fii.fiiSegment ?? fii.name,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: t.micro,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        number(
-                          fii.metric(ScreenerMetric.price) == null
-                              ? 'N/D'
-                              : AppFormatters.brl(fii.price),
-                          flex: 3,
-                        ),
-                        number(
-                          fii.metric(ScreenerMetric.pvp) == null
-                              ? 'N/D'
-                              : CntFormat.multiple(fii.pvp),
-                        ),
-                        number(
-                          fii.metric(ScreenerMetric.dy) == null
-                              ? 'N/D'
-                              : CntFormat.percent(
-                                  fii.dyPct,
-                                  decimals: 1,
-                                  showPlusSign: false,
-                                ),
-                        ),
-                        if (hasVacancy)
-                          number(
-                            fii.vacancyPct == null
-                                ? 'N/D'
-                                : CntFormat.percent(
-                                    fii.vacancyPct!,
-                                    decimals: 1,
-                                    showPlusSign: false,
-                                  ),
-                          ),
-                        if (hasCapRate)
-                          number(
-                            fii.capRatePct == null
-                                ? 'N/D'
-                                : CntFormat.percent(
-                                    fii.capRatePct!,
-                                    decimals: 1,
-                                    showPlusSign: false,
-                                  ),
-                          ),
-                        number(
-                          fii.lastDividendBrl == null
-                              ? 'N/D'
-                              : AppFormatters.brl(fii.lastDividendBrl!),
-                          flex: 3,
-                        ),
-                        number(
-                          fii.dailyLiquidityM == null
-                              ? 'N/D'
-                              : CntFormat.brlCompact(
-                                  fii.dailyLiquidityM! * 1e6,
-                                ),
-                          flex: 3,
-                        ),
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: 188,
-                          child: ExploreAssetActions(
-                            ticker: fii.ticker,
-                            compared: compared,
-                            alignment: WrapAlignment.center,
-                            onCompare: !compared && tickers.length >= 4
-                                ? null
-                                : () => _toggle(fii.ticker),
-                            others: _otherActions(fii),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-          ] else
-            CntPagedList<ScreenerSecurityEntity>(
-              items: fiis,
-              filterKey: (selected, q, _sortColumn, _sortAsc).toString(),
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              onVisibleItems: (visible) =>
-                  catalog.add(VisibleProfilesRequested(visible, funds: true)),
-              itemBuilder: (_, fii, i) => _ScreenerMobileCard(
-                sec: fii,
-                isCompared: tickers.contains(fii.ticker),
-                onOpen: () => _detail(fii),
-                others: _otherActions(fii),
-                onToggleCompare:
-                    tickers.length >= 4 && !tickers.contains(fii.ticker)
+          if (state.fiiStatus == 'continue')
+            Center(
+              child: CntButton.ghost(
+                label: 'Carregar mais fundos',
+                onPressed: state.loadingFiis
                     ? null
-                    : () => _toggle(fii.ticker),
+                    : () => catalog.add(const FundsRequested(append: true)),
               ),
-            ),
-          if (state.fiiStatus == "continue")
-            TextButton(
-              onPressed: state.loadingFiis
-                  ? null
-                  : () => catalog.add(FundsRequested(append: true)),
-              child: const Text("Carregar mais fundos"),
             ),
         ],
       ),
+    );
+  }
+
+  Widget _noFunds(
+    ExploreState state, {
+    required bool filtered,
+  }) => CntEmptyState(
+    kind: filtered ? CntEmptyKind.filtered : CntEmptyKind.unavailable,
+    title: filtered
+        ? 'Nenhum fundo atende a esses critérios'
+        : 'Nenhum fundo disponível',
+    message: switch (state.fiiStatus) {
+      'partial' =>
+        'A consulta veio incompleta. Refine a busca para ver outros fundos.',
+      'continue' => 'Há mais fundos para carregar.',
+      _ => null,
+    },
+    actionLabel: filtered ? null : 'Atualizar lista',
+    onAction: filtered
+        ? _clearFunds
+        : () => context.read<ExploreCatalogBloc>().add(const FundsRequested()),
+  );
+}
+
+/// Volume médio por dia, na forma curta.
+class _FundLiquidity extends StatelessWidget {
+  const _FundLiquidity(this.fund, {required this.mobile});
+  final Security fund;
+  final bool mobile;
+
+  @override
+  Widget build(BuildContext context) {
+    final millions = fund.dailyLiquidityM;
+    if (millions == null) {
+      return CntMarketValue(
+        label: 'Liquidez',
+        value: null,
+        unit: CntMarketUnit.brl,
+        showLabel: mobile,
+      );
+    }
+    final t = context.cntText;
+    return Column(
+      crossAxisAlignment: mobile
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      spacing: CntSpace.x0_5,
+      children: [
+        if (mobile) Text('Liquidez', style: t.caption),
+        Text(CntFormat.brlCompact(millions * 1e6), style: t.bodyStrong),
+      ],
     );
   }
 }

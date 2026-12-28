@@ -28,15 +28,24 @@ CandleSeriesEntity? _visibleSeries(LiveMarketState state) {
 
 /// Hovering a candle updates the readout independently of TradingView.
 class _OhlcvStrip extends StatelessWidget {
-  const _OhlcvStrip({required this.series, required this.hoveredBar});
+  const _OhlcvStrip({
+    required this.series,
+    required this.hoveredBar,
+    this.countdown,
+  });
 
   final CandleSeriesEntity? series;
   final ValueNotifier<CandleBarEntity?> hoveredBar;
 
+  /// Fora do construtor do cursor: mover sobre as velas não o refaz.
+  final Widget? countdown;
+
+  /// Largura de um indicador, com o recuo da faixa.
+  static const _itemWidth = 128.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final t = context.cntText;
     final series = this.series;
     if (series == null) return const SizedBox.shrink();
     final bars = series.bars;
@@ -44,10 +53,23 @@ class _OhlcvStrip extends StatelessWidget {
     final timeFmt = isIntraday
         ? DateFormat('dd/MM HH:mm', 'pt_BR')
         : DateFormat('dd/MM/yyyy', 'pt_BR');
+    Widget metric(
+      String label,
+      String value, {
+      CntTone? tone,
+      Widget? change,
+    }) => CntMetric(
+      tone: CntCardTone.inset,
+      label: label,
+      value: Text(value),
+      valueTone: tone,
+      change: change,
+    );
 
     return ValueListenableBuilder<CandleBarEntity?>(
       valueListenable: hoveredBar,
-      builder: (_, hovered, _) {
+      child: countdown,
+      builder: (context, hovered, countdown) {
         final bar = hovered ?? (bars.isNotEmpty ? bars.last : null);
         if (bar == null) return const SizedBox.shrink();
 
@@ -59,65 +81,66 @@ class _OhlcvStrip extends StatelessWidget {
           bars,
           upToTime: bar.time,
         );
-        final rsiColor = rsi14 == null
-            ? c.textSecondary
-            : (rsi14 >= 70
-                  ? c.negative
-                  : (rsi14 <= 30 ? c.positive : c.accent));
-
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: c.elevated.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(10),
+        final prices = [
+          metric('Abertura', CntFormat.decimal(bar.open)),
+          metric('Máxima', CntFormat.decimal(bar.high)),
+          metric('Mínima', CntFormat.decimal(bar.low)),
+          metric(
+            'Fechamento',
+            CntFormat.decimal(bar.close),
+            change: changePct == null ? null : CntDelta(changePct),
           ),
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                "${hovered == null ? 'Última vela' : 'Vela selecionada'} · ${timeFmt.format(isIntraday ? dt : dt.toUtc())}${isIntraday ? ' local' : ''}",
-                style: t.micro.copyWith(fontWeight: FontWeight.w600),
-              ),
-              _OhlcvToken('Abertura', CntFormat.decimal(bar.open, decimals: 2)),
-              _OhlcvToken(
-                'Máxima',
-                CntFormat.decimal(bar.high, decimals: 2),
-                color: c.positive,
-              ),
-              _OhlcvToken(
-                'Mínima',
-                CntFormat.decimal(bar.low, decimals: 2),
-                color: c.negative,
-              ),
-              _OhlcvToken(
-                'Fechamento',
-                CntFormat.decimal(bar.close, decimals: 2),
-              ),
-              Text(
-                changePct == null ? '—' : AppFormatters.percent(changePct),
-                style: t.micro.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: changePct == null || changePct == 0
-                      ? c.textSecondary
-                      : changePct > 0
-                      ? c.positive
-                      : c.negative,
-                ),
-              ),
-              _OhlcvToken(
-                'Volume',
-                NumberFormat.compact(locale: 'pt_BR').format(bar.volume),
-              ),
-              if (rsi14 != null)
-                _OhlcvToken(
-                  'Força relativa',
-                  CntFormat.decimal(rsi14, decimals: 1),
-                  color: rsiColor,
-                ),
-            ],
+        ];
+        final rest = [
+          metric(
+            'Volume',
+            NumberFormat.compact(locale: 'pt_BR').format(bar.volume),
           ),
+          if (rsi14 != null)
+            metric(
+              'Força relativa',
+              CntFormat.decimal(rsi14, decimals: 1),
+              tone: rsi14 >= 70
+                  ? CntTone.negative
+                  : rsi14 <= 30
+                  ? CntTone.positive
+                  : null,
+            ),
+          ?countdown,
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x2,
+          children: [
+            Text(
+              "${hovered == null ? 'Última vela' : 'Vela selecionada'} · ${timeFmt.format(isIntraday ? dt : dt.toUtc())}${isIntraday ? ' local' : ''}",
+              style: context.cntText.caption.copyWith(color: c.textSecondary),
+            ),
+            LayoutBuilder(
+              builder: (context, box) {
+                final item = MediaQuery.textScalerOf(context).scale(_itemWidth);
+                final all = [...prices, ...rest];
+                // No tablet os quatro preços ficam juntos, sem cair para duas
+                // colunas.
+                return box.maxWidth >= item * all.length ||
+                        box.maxWidth < item * prices.length
+                    ? CntStatStrip(minItemWidth: _itemWidth, children: all)
+                    : Column(
+                        spacing: CntSpace.x3,
+                        children: [
+                          CntStatStrip(
+                            minItemWidth: _itemWidth,
+                            children: prices,
+                          ),
+                          CntStatStrip(
+                            minItemWidth: _itemWidth,
+                            children: rest,
+                          ),
+                        ],
+                      );
+              },
+            ),
+          ],
         );
       },
     );
@@ -125,16 +148,30 @@ class _OhlcvStrip extends StatelessWidget {
 }
 
 extension _Chart on _LiveMarketViewState {
+  Widget _ohlcv(LiveMarketState state) => _OhlcvStrip(
+    series: _visibleSeries(state),
+    hoveredBar: _hoveredBarNotifier,
+    countdown: state.chartStyle == CntTvChartStyle.candlestick
+        ? CntMetric(
+            tone: CntCardTone.inset,
+            label: CntLiveMarketHelpers.candleLabel(state.timeframe.label),
+            value: CntCandleCountdown(
+              intervalSeconds: CntLiveMarketHelpers.timeframeIntervalSeconds(
+                state.timeframe.label,
+              ),
+            ),
+          )
+        : null,
+  );
+
   Widget _buildTradingViewCanvas(
     BuildContext context,
     LiveMarketState state, {
-    required bool isDark,
     required bool isMobile,
     required bool disablePointerEvents,
     double? overrideHeight,
   }) {
     final c = context.cnt;
-    final t = context.cntText;
     final bloc = context.read<LiveMarketBloc>();
     final series = _visibleSeries(state);
     final chartHeight =
@@ -157,80 +194,79 @@ extension _Chart on _LiveMarketViewState {
                       state.status == LiveMarketStatus.initial
                   ? const MarketChartLoadingLayout()
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
+                      child: CntEmptyState(
+                        kind: CntEmptyKind.unavailable,
+                        size: CntStateSize.section,
+                        title: 'Gráfico indisponível',
+                        message:
                             state.errorMessage ??
-                                'Sem velas para este período.',
-                            style: t.label,
+                            'Sem velas para este período.',
+                        actionLabel: 'Tentar de novo',
+                        onAction: () => bloc.add(
+                          LiveMarketSymbolRequested(
+                            symbol: state.symbol,
+                            timeframe: state.timeframe,
                           ),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            icon: const Icon(LucideIcons.refreshCw, size: 16),
-                            label: const Text('Tentar novamente'),
-                            onPressed: () => bloc.add(
-                              LiveMarketSymbolRequested(
-                                symbol: state.symbol,
-                                timeframe: state.timeframe,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
             )
-          : CntTradingViewChart(
-              bars: series.bars,
-              isDark: isDark,
-              chartStyle: state.chartStyle,
-              indicators: state.indicators,
-              isIntraday: series.isIntraday,
-              intervalSeconds: CntLiveMarketHelpers.timeframeIntervalSeconds(
-                state.timeframe.label,
+          : _withTrades(
+              context,
+              series.symbol,
+              (context, trades, averagePrice, label) => CntTradingViewChart(
+                bars: series.bars,
+                chartStyle: state.chartStyle,
+                indicators: state.indicators,
+                isIntraday: series.isIntraday,
+                seriesKey:
+                    '${series.symbol}|${series.range}|${series.interval}',
+                controller: _chartController,
+                drawings: state.activeDrawings,
+                disablePointerEvents: disablePointerEvents,
+                onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
+                onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
+                trades: trades,
+                averagePrice: averagePrice,
+                tradeLabel: label,
               ),
-              intervalLabel: CntLiveMarketHelpers.timeframeIntervalLabel(
-                state.timeframe.label,
-              ),
-              drawings: state.activeDrawings,
-              disablePointerEvents: disablePointerEvents,
-              onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
-              onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
             ),
     );
   }
 
+  /// Quem conhece a carteira entrega os movimentos do titular.
+  Widget _withTrades(
+    BuildContext context,
+    String symbol,
+    TradesBuilder builder,
+  ) =>
+      MarketActions.of(context).trades
+          ?.call(symbol: symbol, builder: builder) ??
+      builder(context, const [], null, null);
+
   Widget _buildFullscreenChart(
     BuildContext context,
     LiveMarketState state, {
-    required bool isDark,
     required bool isMobile,
     required bool disablePointerEvents,
   }) {
-    final c = context.cnt;
-
     return Container(
-      color: c.canvas,
-      padding: const EdgeInsets.all(16),
+      color: context.cnt.canvas,
+      padding: const EdgeInsets.all(CntSpace.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildChartHeaderRow(context, state, isMobile),
-          const SizedBox(height: 10),
-          _buildToolbarRow(context, state, isMobile),
-          const SizedBox(height: 8),
-          _OhlcvStrip(
-            series: _visibleSeries(state),
-            hoveredBar: _hoveredBarNotifier,
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: CntSpace.x3),
+          _buildToolbarRow(context, state),
+          const SizedBox(height: CntSpace.x2),
+          _ohlcv(state),
+          const SizedBox(height: CntSpace.x3),
           Expanded(
             child: LayoutBuilder(
               builder: (ctx, box) => _buildTradingViewCanvas(
                 ctx,
                 state,
-                isDark: isDark,
                 isMobile: isMobile,
                 disablePointerEvents: disablePointerEvents,
                 overrideHeight: box.maxHeight,

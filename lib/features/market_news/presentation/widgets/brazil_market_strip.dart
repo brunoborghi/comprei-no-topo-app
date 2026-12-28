@@ -1,18 +1,18 @@
 import 'dart:math' as math;
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/utils/formatters.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_sparkline.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_quote_tile.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/quote_validity.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/brazil_reference.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BrazilMarketStrip extends StatefulWidget {
@@ -40,7 +40,6 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final c = context.cnt;
       final t = context.cntText;
       final count = box.maxWidth >= 720
           ? 4
@@ -49,84 +48,67 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
           : box.maxWidth >= 276
           ? 2
           : 1;
+      final tile = (box.maxWidth - CntSpace.x2 * (count - 1)) / count;
       final items = BrazilReference.sections[section]!;
       final pages = (items.length / count).ceil();
       final current = math.min(page, pages - 1);
       final visible = items.skip(current * count).take(count);
-      final picker = PopupMenuButton<String>(
-        tooltip: 'Filtrar referências internacionais',
-        initialValue: section,
-        itemBuilder: (_) => [
-          for (final e in BrazilReference.sections.entries)
-            PopupMenuItem(
-              value: e.key,
-              child: Text('${e.key}  ·  ${e.value.length}'),
-            ),
-        ],
-        onSelected: (s) => setState(() {
-          section = s;
-          page = 0;
-        }),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(section, style: t.labelSemiBold.copyWith(color: c.primary)),
-              Icon(LucideIcons.chevronDown, size: 15, color: c.primary),
-            ],
-          ),
-        ),
-      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: CntSpace.x3,
+            runSpacing: CntSpace.x1,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: CntSpace.x2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(LucideIcons.globe, size: 16, color: c.primary),
-                  const SizedBox(width: 7),
-                  Text('Brasil no exterior', style: t.labelSemiBold),
-                  const SizedBox(width: 8),
-                  Text('5D', style: t.micro),
+                  Text('Brasil no exterior', style: t.sectionTitle),
+                  Text(
+                    'Últimos 5 dias',
+                    style: t.caption.copyWith(color: context.cnt.textSecondary),
+                  ),
                 ],
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: CntSpace.x2,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  picker,
-                  if (pages > 1) ...[
-                    IconButton(
-                      tooltip: 'Referências anteriores',
-                      onPressed: () =>
-                          setState(() => page = (current + pages - 1) % pages),
-                      icon: const Icon(LucideIcons.chevronLeft, size: 16),
+                  CntFilterMenu<String>(
+                    tooltip: 'Filtrar referências internacionais',
+                    options: {
+                      for (final MapEntry(:key, :value)
+                          in BrazilReference.sections.entries)
+                        key: '$key · ${value.length}',
+                    },
+                    selected: section,
+                    onSelected: (next) => setState(() {
+                      section = next;
+                      page = 0;
+                    }),
+                  ),
+                  if (pages > 1)
+                    CntPager.compact(
+                      page: current + 1,
+                      totalPages: pages,
+                      onPageChanged: (next) => setState(() => page = next - 1),
                     ),
-                    Text('${current + 1}/$pages', style: t.micro),
-                    IconButton(
-                      tooltip: 'Próximas referências',
-                      onPressed: () =>
-                          setState(() => page = (current + 1) % pages),
-                      icon: const Icon(LucideIcons.chevronRight, size: 16),
-                    ),
-                  ],
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: CntSpace.x2),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: CntSpace.x2,
+            runSpacing: CntSpace.x2,
             children: [
               for (final item in visible)
                 SizedBox(
                   key: ValueKey(item.symbol),
-                  width: (box.maxWidth - 8 * (count - 1)) / count,
+                  width: tile,
                   child: BlocProvider(
                     create: (_) => widget.createReference(),
                     child: _ReferenceTile(item: item, strip: widget),
@@ -169,108 +151,39 @@ class _ReferenceTileState extends VisibleRefreshState<_ReferenceTile> {
       (MarketReferenceBloc b) => (data: b.state.data, failed: b.state.failed),
     );
     final item = widget.item;
-    final c = context.cnt;
-    final t = context.cntText;
-    final selected = widget.strip.selected == item.symbol;
     final values = data?.bars.map((b) => b.close).toList() ?? const <double>[];
     final delta = values.length < 2
         ? null
         : (values.last / values.first - 1) * 100;
-    final pending = values.isEmpty && !failed;
-    final price = values.isEmpty ? 'Indisponível' : item.format(values.last);
-    final stamp = values.isEmpty
-        ? ''
-        : DateTime.fromMillisecondsSinceEpoch(data!.bars.last.time * 1000)
-              .toLocal()
-              .toString()
-              .substring(0, 16);
-    return Tooltip(
-      message:
-          '${item.name} · ${item.symbol}\nÚltima vela $stamp · 5 dias · 15 min',
-      child: DecoratedBox(
-        decoration: CntCardSurface.decoration(c, selected: selected),
-        child: CntPressable(
-          borderRadius: CntRadius.cards,
-          haptic: CntHapticLevel.selection,
-          onTap: () => widget.strip.onSelect(item.symbol),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.name,
-                  style: t.labelSemiBold.copyWith(
-                    color: selected ? c.primary : c.textPrimary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-                if (data != null && values.isNotEmpty)
-                  QuoteStatusText(
-                    QuoteValidity.fromClock(
-                      data.clock,
-                      received: DateTime.fromMillisecondsSinceEpoch(
-                        data.bars.last.time * 1000,
-                        isUtc: true,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 5),
-                if (pending)
-                  Semantics(
-                    label: 'Carregando ${item.name}',
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 3),
-                      child: CntSkeleton(height: 14, width: 72),
-                    ),
-                  )
-                else
-                  Text(
-                    price,
-                    style: t.tableValue.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                const SizedBox(height: 5),
-                if (pending)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 3),
-                    child: CntSkeleton(height: 12, width: 44),
-                  )
-                else
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          failed && data != null
-                              ? 'Anterior'
-                              : delta == null
-                              ? '—'
-                              : AppFormatters.percent(delta),
-                          style: t.labelSemiBold.copyWith(
-                            color: failed || delta == null || delta == 0
-                                ? c.textSecondary
-                                : delta > 0
-                                ? c.positive
-                                : c.negative,
-                          ),
-                        ),
-                      ),
-                      if (delta != null)
-                        CntMicroSparkline(
-                          values: values,
-                          positive: delta >= 0,
-                          width: 44,
-                          height: 18,
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
+    final last = values.isEmpty
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(
+            data!.bars.last.time * 1000,
+            isUtc: true,
+          );
+    return CntTooltip(
+      message: [
+        '${item.name} · ${item.symbol}',
+        if (last != null)
+          'Última vela ${CntFormat.dateTimeBr(last)} · 5 dias · 15 min',
+      ].join('\n'),
+      child: CntQuoteTile(
+        label: item.name,
+        price: values.lastOrNull,
+        format: item.format,
+        change: delta,
+        loading: values.isEmpty && !failed,
+        previous: failed && data != null,
+        sparkline: delta == null
+            ? null
+            : CntSparkline(values: values, width: 56, period: 'em 5 dias'),
+        freshness: last == null
+            ? null
+            : QuoteFreshness(
+                QuoteValidity.fromClock(data!.clock, received: last),
+              ),
+        selected: widget.strip.selected == item.symbol,
+        onTap: () => widget.strip.onSelect(item.symbol),
       ),
     );
   }

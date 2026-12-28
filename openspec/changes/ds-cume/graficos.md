@@ -8,7 +8,7 @@ Nenhuma tela usa `fl_chart` direto. Todos os gráficos passam por `lib/core/widg
 
 | Gráfico | Onde aparece hoje | Ação |
 |---|---|---|
-| `CntWealthEvolutionChart` | Visão geral | Redesenho, com Topo |
+| `CntSummitChart` (era `CntWealthEvolutionChart`) | Visão geral, posição no Raio-X | Redesenho, com Topo |
 | `CntBenchmarkReturnChart` | Visão geral (aba Rentabilidade) | Redesenho |
 | `CntAllocationDonutChart` | Metas, Proventos por classe | Redesenho |
 | `CntStackedDividendsChart` | Proventos, evolução mensal | Redesenho, com hachura |
@@ -48,7 +48,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 | Título | Diz o que se vê, sem verbo: "Evolução do patrimônio". Fica no `CntSectionCard`, não dentro da área de desenho |
 | Leitura | Linha acima do desenho com o valor do ponto em foco. Sem cursor, mostra o último valor e a variação do período. Com cursor, mostra o valor da data sob ele. Usa `CntAmount` em `kpiSm` e `CntDelta` |
 | Controles | Período em `CntSegmentedTabs` à direita do título. Séries de comparação em `CntLegend` clicável. No celular, descem para baixo do título |
-| Eixo Y | À direita, para o olho chegar ao último valor. De três a cinco marcas em números redondos ("R$ 60 mil", "R$ 100 mil"). Sem linha de eixo. A primeira marca nunca fica colada na base |
+| Eixo Y | À direita, para o olho chegar ao último valor. Abaixo de 420 px, à esquerda, dentro da área. De três a cinco marcas em números redondos ("R$ 60 mil", "R$ 100 mil"). Sem linha de eixo. A primeira marca nunca fica colada na base |
 | Eixo X | Datas curtas e sem repetição: "fev", "mai", e o ano só quando muda ("jan 26"). Primeiro e último rótulo sempre presentes. Rótulos nunca inclinados: quando não cabem, pula-se de dois em dois |
 | Grade | Só horizontal, cheia, em `borderFaint`. Linha do zero em `borderStrong` quando o zero está no intervalo |
 | Rodapé | `CntFreshness` à esquerda. "Ver como tabela" à direita |
@@ -72,7 +72,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 ### 2.4 Rótulos diretos
 
 - Cada linha tem no fim o nome curto e o valor ("Carteira 189", "CDI 158"), na cor da série. Rótulos a menos de 14 px um do outro são afastados na vertical, com um traço fino até o ponto.
-- Quando os rótulos do fim cabem, a legenda some. No celular, ficam só os valores e a legenda volta para baixo.
+- Quando os rótulos do fim cabem, a legenda some em repouso e volta com o valor do ponto escolhido, no lugar que já estava reservado. De 420 a 719 px, ficam só os valores e a legenda volta para baixo. Abaixo de 420 px não há rótulo no fim: a legenda fica embaixo.
 - Barras mostram o valor no topo só na barra em foco ou quando há até seis barras.
 - Fatias da rosca não têm rótulo em cima: a lista ao lado é a legenda e a tabela ao mesmo tempo.
 
@@ -88,7 +88,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 | Legenda | Clicar isola a série. Passar o mouse destaca e leva as outras a 35% |
 | Barra clicável | Quando leva a outro lugar (mês que abre o Extrato), o cursor vira mão e o tooltip diz "Abrir extrato de março" |
 
-Tooltip: camada `raised`, raio `panel`. Primeira linha, a data em `caption`. Depois uma linha por série, ordenada pelo valor, com a marca, o nome e o valor à direita. Linha final, separada por divisor, com a diferença ou o total. Nunca cobre o ponto em foco: fica do lado com mais espaço. Com valores ocultos, mostra só percentuais.
+Tooltip: camada `raised`, raio `control`. Primeira linha, a data em `caption`. Depois uma linha por série, ordenada pelo valor, com a marca, o nome e o valor à direita. Linha final, separada por divisor, com a diferença ou o total. Nunca cobre o ponto em foco: fica do lado com mais espaço. Com valores ocultos, mostra só percentuais.
 
 ### 2.6 Estados
 
@@ -109,7 +109,7 @@ Tooltip: camada `raised`, raio `panel`. Primeira linha, a data em `caption`. Dep
 |---|---|
 | A partir de 720 | Altura de 300 a 340. Rótulos no fim das séries. Até cinco marcas no eixo Y |
 | De 420 a 719 | Altura de 260. Rótulos no fim só com o valor. Legenda abaixo |
-| Abaixo de 420 | Altura de 200 a 220. Três marcas no eixo Y, dentro da área de desenho, para ganhar largura. Legenda abaixo, em linha com rolagem |
+| Abaixo de 420 | Altura de 200 a 220. Três marcas no eixo Y, à esquerda e dentro da área de desenho, para ganhar largura sem cobrir o valor mais recente. Legenda abaixo: em linha com rolagem nos gráficos de linha, e em mais de uma linha, sem rolar, nos de barras |
 
 Com texto a 200%, a altura cresce 20% e os rótulos do eixo X caem pela metade.
 
@@ -131,15 +131,22 @@ A linha se revela da esquerda para a direita por um recorte sobre o `RepaintBoun
 
 ## 3. Gráficos existentes
 
-### 3.1 Evolução do patrimônio (`CntWealthEvolutionChart`)
+### 3.1 O topo (`CntSummitChart`)
 
-**Pergunta:** quanto tenho e como cheguei até aqui?
+Substitui `CntWealthEvolutionChart` a partir da onda 10. Medidas e fases em [assinatura.md](assinatura.md) 1.1 e 1.2.
+
+**Pergunta:** quanto tenho, como cheguei até aqui e quão longe estou do topo?
 
 | | |
 |---|---|
 | Séries | Patrimônio (linha `primary` de 2 px, com área). Total investido (linha tracejada 6-4 em `textTertiary`, sem área) |
 | Topo | Nível do topo tracejado (4 e 5, 1 px, `textPrimary` a 24%) do maior valor até a borda direita, distância hachurada entre o nível e a série, e o rótulo "TOPO" em `overline` e "R$ 189,4 mil · out 26" em `caption`. Se o maior valor é o último ponto, o rótulo vira "Novo topo" e o ponto do fim da linha é o próprio Topo. Se a série é plana ou tem menos de três pontos, não há Topo |
-| Distância do topo | A leitura, sem cursor, mostra "2,7% abaixo do topo" quando o último valor não é o máximo |
+| Frase | Acima do desenho: "2,7% abaixo do topo de R$ 189,4 mil, há 61 dias.", "No topo desde 12 de dezembro." com o selo "Novo topo", ou "Ainda sem histórico para medir o topo." |
+| Período | Cortar o período corta o desenho, não o topo: a frase é sempre sobre a série inteira. Com o topo fora do período, não há nível, hachura nem fase |
+| Fases | Com o tom descontraído, o cursor diz a fase do ponto ao lado da data |
+| Alfinetes | Só no gráfico de uma posição, um por compra. `pin` quando a compra foi perto da máxima, `textPrimary` nas demais. Acima de 24, os vizinhos se juntam |
+| Variante `compact` | 120 px, sem eixo, sem cursor e sem aporte. A frase vira uma linha |
+| Valores ocultos | Os eixos e os valores somem. O percentual da distância fica |
 | Fim da linha | Ponto de chegada e o valor |
 | Faixa entre as linhas | Não se preenche. O ganho aparece na leitura: "R$ 25,9 mil acima do investido" |
 | Aportes | Opcional (`showContributions`): pequenos traços na base nos meses com aporte, com o valor no tooltip |
@@ -208,11 +215,11 @@ Barras agrupadas por indicador, uma cor por ativo (na ordem de classes, começan
 
 | | |
 |---|---|
-| Séries | Cenário base em `primary`, linha cheia. Conservador e otimista não são linhas: formam uma faixa em `primary` a 14% em volta da base |
+| Séries | Cenário base em `primary`, linha tracejada longa (10-4), porque tudo aqui é projeção. Conservador e otimista não são linhas: formam uma faixa em `primary` a 14% em volta da base |
 | Meta | Linha horizontal tracejada em `textSecondary`, com o rótulo "Meta R$ 1,2 mi" à direita |
 | Chegada | Ponto de chegada onde a base cruza a meta, com o rótulo "2041 · aos 52 anos". Se não cruza no horizonte, o rótulo fica na borda direita: "Depois de 2066" |
 | Hoje | Linha vertical fina no início, com "Hoje" |
-| Tudo é projeção | A linha da base é tracejada longa (10-4) depois de hoje. Não há trecho realizado neste gráfico |
+| Tudo é projeção | A linha da base é toda tracejada. Não há trecho realizado neste gráfico |
 | Leitura | Saldo do ano em foco nos três cenários |
 | Antes | Três linhas de cores diferentes, sem relação visual entre si |
 
@@ -230,7 +237,7 @@ Linha com pontos, lacunas respeitadas. A projeção para o ano em foco em `prima
 
 ## 4. Gráficos novos
 
-Todos em `lib/core/widgets/charts/`, com `CustomPainter`, sem pacote novo. Cada um tem tabela de dados, navegação por teclado, resumo para leitor de tela, máscara, esqueleto, história e imagem de referência.
+Em `lib/core/widgets/`, com `CustomPainter`, sem pacote novo. A pasta `charts/` tem só `CntSparkline`, `CntSummitChart` e a rosca. `CntRiskReturnScatter` usa o `fl_chart`. Cada um tem tabela de dados, navegação por teclado, resumo para leitor de tela, máscara, esqueleto, história e imagem de referência.
 
 ### 4.1 CntSparkline
 
@@ -342,6 +349,100 @@ Doze células pequenas (altura 14, raio 2, vão de 2) com as iniciais dos meses 
 | Celular | Altura de 280, e o toque abre uma folha com o detalhe |
 | Decisão pendente | Se substitui ou acompanha as listas de altas e quedas na Visão geral (pergunta 3 do [design.md](design.md)) |
 
+### 4.11 CntReturnsTable
+
+**Pergunta:** em que meses ganhei e perdi?
+
+| | |
+|---|---|
+| Desenho | As medidas de [lentes.md](lentes.md) 5.1: anos nas linhas, doze meses, "Ano" e "CDI". Célula de 30 px, raio 4, vão de 2 |
+| Cor | Escala `gainLoss` em sete passos, com o meio em `elevated`. Satura em −3% e +3%. "Ano" e "CDI" não têm cor |
+| Texto | `caption` em peso 600, com sinal e uma casa. Tinta escolhida pela luminância do fundo |
+| Mês em andamento | Borda tracejada 3-3 em `borderStrong`. Não entra em "Ano" nem na frase |
+| Frase | "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026." |
+| Foco | Contorno `primary` de 2 px, cabeçalhos da linha e da coluna em `textPrimary`, leitura com o mês por extenso e o CDI do mês |
+| Teclado | Setas entre células; Início e Fim na linha |
+| Celular | Abaixo de 600 px, `CntHeatGrid` sem número; o toque abre o valor na leitura |
+| Carregando e sem dado | Esqueleto com a forma da grade. Sem mês fechado, só a frase "Ainda sem mês fechado." |
+| Valores ocultos | Nada some: são percentuais |
+
+### 4.12 CntRiskReturnScatter
+
+**Pergunta:** o risco que corro está sendo pago?
+
+| | |
+|---|---|
+| Desenho | As medidas de [lentes.md](lentes.md) 5.2, em `ScatterChart` do `fl_chart` |
+| Rótulos | Diretos, em `caption`, afastados entre si. O que não couber fica sem rótulo e aparece no foco |
+| Eixos | "Oscilação em 12 meses" e "Rentabilidade em 12 meses", a partir de zero no X. Linha do zero do Y em `borderStrong` |
+| Frase | "Ações BR renderam mais que a carteira com oscilação maior." Fala da classe de maior peso |
+| Foco | O círculo mais próximo do ponteiro, num raio de 24 px. Os demais a 35%. Leitura com as duas medidas e o peso |
+| Teclado | Setas percorrem do maior para o menor peso |
+| Sem dado | Com menos de duas classes medidas, "Faltam N meses para medir a oscilação." e nenhum desenho |
+| Tabela | Classe, oscilação, rentabilidade e peso |
+| Valores ocultos | Nada some: não há dinheiro no gráfico |
+
+### 4.13 CntContribution
+
+**Pergunta:** de onde veio o resultado?
+
+| | |
+|---|---|
+| Desenho | Uma barra horizontal por classe ou ativo, de 10 px, a partir do zero: ganho para a direita em `positive`, perda para a esquerda em `negative` |
+| Ordem | Do maior ganho para a maior perda. Até oito linhas; as demais somam em "Outros", que abre a tabela |
+| Rótulos | Nome à esquerda, valor em `CntDelta` de dinheiro à direita e, em `caption`, a parte do total |
+| Parte do total | Só quando todos têm o mesmo sinal. Com ganhos e perdas juntos, a parte é sobre a soma dos ganhos, e a legenda diz isso |
+| Frase | "Ações BR responderam por 46% do resultado." |
+| Sem dado | "Sem resultado no período." Posição sem preço fica fora, e o rodapé diz quantas |
+| Valores ocultos | O dinheiro some. A barra e a parte ficam |
+| Teclado e toque | Cada linha é um alvo de 44 px e abre a classe ou o ativo |
+
+### 4.14 CntDistribution
+
+**Pergunta:** como se distribuem meus meses?
+
+| | |
+|---|---|
+| Desenho | Histograma de nove faixas de largura igual, com a do meio centrada no zero. Largura da faixa: o maior mês em módulo dividido por 4,5, arredondado para cima em passos de 0,5 ponto |
+| Cor | Faixas acima de zero em `positive`, abaixo em `negative`, a do meio em `textTertiary` |
+| Marcas | Média em linha tracejada 3-3 com rótulo. Mês mais recente com ponto de chegada sobre a barra dele |
+| Rótulos | Quantidade de meses sobre cada barra; limites das faixas no eixo |
+| Frase | "Metade dos meses ficou entre −0,8% e +1,9%." |
+| Sem dado | Com menos de 12 meses fechados, "Faltam N meses para mostrar a distribuição." |
+| Foco | A faixa inteira. Leitura com os limites e os meses que caíram nela |
+| Valores ocultos | Nada some: são percentuais |
+
+### 4.15 CntDividendLadder
+
+**Pergunta:** quanto paga e está crescendo?
+
+| | |
+|---|---|
+| Desenho | Cinco barras, uma por ano, de proventos por ação. Largura máxima de 40, raio 4 no topo, `primary`. O ano corrente é cheio até o recebido e hachurado no previsto |
+| Rótulos | Valor por ação sobre a barra; ano abaixo |
+| Ao lado | Dois `CntMetric`: rendimento sobre o preço de hoje e **rendimento sobre o meu custo**. O segundo só com posição e preço médio conhecido |
+| Frase | "Proventos por ação cresceram 8% ao ano em 5 anos." O ano corrente não entra no crescimento |
+| Ano sem provento | Traço de 2 px na base, com "0,00". Ano sem dado: vão e "s/d" |
+| Sem dado | "Menos de dois anos de proventos." |
+| Valores ocultos | O provento por ação é dado público e fica. O rendimento sobre o custo é percentual e fica |
+| Celular | As métricas vão para baixo do desenho |
+
+### 4.16 CntSmallMultiples
+
+**Pergunta:** como o negócio andou em 10 anos?
+
+| | |
+|---|---|
+| Desenho | As medidas de [lentes.md](lentes.md) 5.3: seis quadros de 120 px, com a mesma escala de tempo e cada um com a própria escala de valor, a partir do zero |
+| Cabeçalho | Nome em `label`, último valor em `kpiSm`, crescimento composto de 5 anos em `CntDelta`. Se um dos extremos é negativo ou zero, não há crescimento: "—" |
+| Frase | "Receita cresceu 9% ao ano e o lucro, 12%, em 5 anos." |
+| Cursor | Um só para os seis. O quadro sob o ponteiro mostra o ano, e os seis trocam o último valor pelo do ano |
+| Teclado | Um ponto de tabulação; as setas mudam o ano |
+| Dívida líquida | Negativa é caixa: fica abaixo do zero em `textSecondary`, e não em `negative` |
+| Sem dado | Quadro sem série: o nome e "Indisponível". Sem demonstrativo nenhum, só a frase "Demonstrativos indisponíveis para este ativo." |
+| Tabela | Anos nas linhas e as seis medidas nas colunas |
+| Valores ocultos | Nada some: são dados públicos da empresa |
+
 ## 5. Regras de escolha
 
 | Quero mostrar | Uso | Não uso |
@@ -364,7 +465,7 @@ Proibido em todo o produto: três dimensões, eixo duplo, pizza com mais de cinc
 
 O gráfico de preço continua no `lightweight-charts` 5.4.0 local. Muda o que o Flutter envia e o que a página deixa de decidir sozinha.
 
-### 6.1 Problemas de hoje
+### 6.1 Problemas de antes da onda 7
 
 | Problema | Evidência |
 |---|---|
@@ -374,7 +475,7 @@ O gráfico de preço continua no `lightweight-charts` 5.4.0 local. Muda o que o 
 | O tema chega só como "dark" ou "light" | Alto contraste, escala de texto e movimento reduzido não chegam |
 | Qualquer mudança destrói e recria o gráfico | `tv_chart.html:234`. O zoom se perde ao ligar um indicador |
 | A página usa `backdrop-filter` no contador | `tv_chart.html:46`. É o desfoque que o resto do produto evita |
-| `CntTradingViewHeightHelper` e `CandlestickChartWidget` não têm quem os chame | Código morto |
+| Dois itens de velas sem quem os chamasse | Removidos na onda 9 |
 
 ### 6.2 Contrato novo
 
@@ -386,40 +487,63 @@ A mensagem `render` ganha o campo `theme` como objeto. Sem ele, a página usa os
     "mode": "dark",
     "background": "#19191E", "text": "#91919B", "grid": "rgba(255,255,255,0.07)",
     "border": "rgba(255,255,255,0.12)", "crosshair": "rgba(255,255,255,0.22)",
-    "up": "#4BDBA0", "down": "#FC7182", "volumeAlpha": 0.34,
+    "crosshairLabel": "#2A2A31", "priceLabel": "#7B3AEC", "priceLabelText": "#FFFFFF",
+    "up": "#4BDBA0", "down": "#FF7686", "volumeAlpha": 0.34,
     "line": "#AF97FF", "areaTop": "rgba(175,151,255,0.20)", "areaBottom": "rgba(175,151,255,0)",
-    "pin": "#FC7182",
+    "pin": "#FF7686",
     "indicators": { "ema9": "#6EE4FF", "ema21": "#F8C829", "sma50": "#AF97FF", "sma200": "#D789C6",
-                    "bollinger": "#93BEF5", "rsi": "#AF97FF", "macd": "#6EE4FF", "macdSignal": "#F8C829" },
+                    "bollinger": "#93BEF5", "bollingerSoft": "…", "rsi": "#AF97FF", "rsiUpper": "…", "rsiLower": "…",
+                    "macd": "#6EE4FF", "macdSignal": "#F8C829", "macdUp": "…", "macdDown": "…" },
     "drawing": { "horizontal": "#F8C829", "trend": "#6EE4FF" },
     "fontFamily": "IBM Plex Mono", "fontSize": 11, "reducedMotion": false, "highContrast": false
   }
 }
 ```
 
-Entram duas ações novas: `applyTheme` (troca as cores com `applyOptions`, sem recriar) e `setIndicators` (liga e desliga séries sem recriar e sem perder o zoom). `render` passa a recriar só quando o ativo ou o intervalo mudam.
+Entram duas ações novas: `applyTheme` (troca as cores com `applyOptions`, sem recriar) e `setIndicators` (liga e desliga séries sem recriar e sem perder o zoom). As chaves com "…" são as mesmas cores com a transparência de [tokens.md](tokens.md) 4.4.
+
+`render` leva `seriesKey`, formada por ativo, período e intervalo. Com a mesma chave, a página atualiza as velas e o tipo do gráfico sem recriar e sem perder o trecho visível. Com outra chave, ou sem ela, recria. O período entra na chave porque 3M, 6M e 1A têm o mesmo intervalo.
+
+A página responde com `panes`, que traz o nome, o topo e a altura de cada painel de indicador, também enquanto o separador é arrastado. O Flutter usa a mensagem para escrever o título de cada um.
+
+**Marcadores e níveis (onda 10).** Mais duas ações, `setMarkers` e `setPriceLines`. Os mesmos campos podem vir no `render`, que só os leva quando há o que marcar. Sem eles, a página desenha como antes.
+
+```json
+{
+  "markers": [
+    { "id": "0", "time": 1773446400, "kind": "purchase", "color": "#FF7686" },
+    { "id": "1", "time": 1778716800, "kind": "sale", "color": "#EDEDF2" },
+    { "id": "2", "time": 1781481600, "kind": "income", "color": "#4BDBA0" }
+  ],
+  "priceLines": [
+    { "price": 9.38, "title": "PM", "color": "#B9B9C3", "labelColor": "#2A2A31", "labelText": "#EDEDF2" }
+  ]
+}
+```
+
+`time` é o de uma vela que está no gráfico: o Flutter leva cada movimento à vela dele e junta os do mesmo tipo. A página responde com `marker`, que traz `{ id, x, y }` quando o ponteiro ou o toque chega a um marcador e `null` quando sai. A etiqueta é do Flutter, e o quadro fica sem eventos de ponteiro enquanto ela está aberta. O preço médio não é enviado com valores ocultos.
 
 ### 6.3 Aparência
 
 | Elemento | Especificação |
 |---|---|
-| Fundo | `card`, igual ao do card em volta. A página fica transparente e o card dá a cor |
+| Fundo | `theme.background`, a cor do card em volta. A página só é transparente antes do primeiro desenho |
 | Velas | Corpo cheio em `positive` e `negative`, pavio de 1 px na mesma cor, sem borda. Em alto contraste, a vela de baixa é vazada, como segundo sinal |
-| Linha e área | `primary`, 2 px, área de 20% a 0% |
+| Linha e área | `primary`, 2 px, área de 20% a 0% no escuro e de 14% a 0% no claro |
 | Preço atual | Linha tracejada fina em `borderStrong` e a etiqueta do eixo em `primaryButtonBg` com texto branco. Na série em linha, o último ponto é o ponto de chegada |
 | Grade | Só horizontal, em `borderFaint` |
-| Cursor | Linhas de 1 px em `borderStrong`, etiquetas do eixo em `overlay` com texto `textPrimary` |
-| Eixos | `IBM Plex Mono` 11 (10 abaixo de 640 px), em `textTertiary`. A fonte passa a ser embutida na página por `@font-face` a partir de `assets/fonts` |
+| Cursor | Linhas de 1 px em `borderStrong`, etiquetas do eixo em `overlay`. O texto é preto ou branco, escolhido pela biblioteca |
+| Eixos | `IBM Plex Mono` 11 (10 abaixo de 640 px), em `textTertiary`. A fonte vai embutida na página por `@font-face`, num recorte de 104 sinais. Número a partir de 1 milhão não tem casas; a partir de 10 tem duas; abaixo de 10, de duas a seis |
 | Contador da vela | Sai da página e passa para o Flutter, na faixa OHLCV, como `CntBadge` com o tempo restante. Elimina o desfoque e os dois temas escritos na página |
 | "Restaurar escala" | Sai da página e vira um `CntIconButton` na faixa de controles do Flutter |
-| Painéis de RSI e MACD | Separador em `borderSubtle`. Título do painel em `caption` no canto ("RSI 14"), desenhado pelo Flutter por cima |
+| Painéis de RSI e MACD | Separador em `borderSubtle`. Título do painel em `caption` no canto ("RSI 14", "MACD 12, 26, 9"), desenhado pelo Flutter por cima, na posição que a mensagem `panes` informa |
 | Movimento | Com movimento reduzido, a página desliga a animação de rolagem do `lightweight-charts` |
 
 ### 6.4 Faixa de controles (Flutter)
 
-Uma só linha, com rolagem horizontal no celular: período em `CntSegmentedTabs`, tipo em `CntSegmentedTabs` com ícones (velas, linha, área), "Indicadores" como `CntButton.secondary` com `CntCount`, ferramentas de desenho como `CntIconButton` com estado selecionado, restaurar escala e tela cheia. Hoje a faixa mistura abas sublinhadas, segmentadas e chips.
+Uma só linha, com rolagem horizontal no celular: período em `CntSegmentedTabs`, tipo em `CntSegmentedTabs` com texto (Velas, Linha, Área), "Indicadores" como `CntButton.secondary` com `CntCount`, ferramentas de desenho como `CntIconButton` com estado selecionado, restaurar escala e tela cheia. No celular, as ferramentas de desenho também ficam na faixa.
 
-A faixa OHLCV vira um `CntStatStrip` compacto: Abertura, Máxima, Mínima, Fechamento, Volume e variação (`CntDelta`), com os valores da vela sob o cursor ou da última.
+A faixa OHLCV vira um `CntStatStrip` compacto: Abertura, Máxima, Mínima, Fechamento com a variação (`CntDelta`), Volume, Força relativa e o tempo restante da vela, com os valores da vela sob o cursor ou da última.
 
 ### 6.5 Testes
 

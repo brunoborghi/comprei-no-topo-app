@@ -1,6 +1,7 @@
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/benchmark_api.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -169,5 +170,73 @@ void main() {
     expect(chart().activeBenchmarks, isEmpty);
     expect(calls, 2);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('A ordem de escolha é a da comparação, com até três índices', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final picked = <BenchmarkSeriesKey>{};
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (context, setState) => PortfolioReturnComparison(
+                snapshot: snapshot,
+                height: 260,
+                limit: null,
+                load: () async => {
+                  for (final b in BenchmarkSeriesKey.values)
+                    if (b.symbol != null)
+                      b.symbol!: (
+                        currency: b.currency!,
+                        returnsPct: {'2026-01': 1, '2026-02': 2},
+                      ),
+                },
+                indices: picked,
+                toggle: (b) => setState(() {
+                  if (!picked.add(b)) picked.remove(b);
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Set<BenchmarkSeriesKey> shown() => tester
+        .widget<CntBenchmarkReturnChart>(find.byType(CntBenchmarkReturnChart))
+        .activeBenchmarks;
+    final chart = tester.element(find.byType(CntBenchmarkReturnChart));
+    Future<void> tap(BenchmarkSeriesKey key) async {
+      final label = find.descendant(
+        of: find.byType(CntChartReference),
+        matching: find.text(key.displayLabel),
+      );
+      await tester.ensureVisible(label);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(BenchmarkSeriesKey.sp500);
+    await tap(BenchmarkSeriesKey.cdi);
+    await tap(BenchmarkSeriesKey.ibov);
+    expect(shown().toList(), [
+      BenchmarkSeriesKey.sp500,
+      BenchmarkSeriesKey.cdi,
+      BenchmarkSeriesKey.ibov,
+    ]);
+    await tap(BenchmarkSeriesKey.ipca);
+    expect(shown().toList(), [
+      BenchmarkSeriesKey.sp500,
+      BenchmarkSeriesKey.cdi,
+      BenchmarkSeriesKey.ipca,
+    ]);
+    // Same chart all along: the entrance does not run again.
+    expect(tester.element(find.byType(CntBenchmarkReturnChart)), same(chart));
   });
 }

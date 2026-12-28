@@ -33,16 +33,16 @@ O Raio-X de ações, fundos imobiliários, BDRs, ETFs e ações do exterior MUST
 - **THEN** o seletor de lente não aparece
 
 ### Requirement: Origem do indicador
-Todo indicador de fundamento exibido MUST informar fonte, período de referência e defasagem, a partir do que a API devolve. Indicador indisponível MUST mostrar travessão e o motivo, nunca zero.
+Cada bloco de fundamentos do Raio-X MUST informar a data da coleta e, quando conhecida, a fonte. Indicador indisponível MUST mostrar travessão e o motivo, nunca zero.
 
-#### Scenario: Indicador defasado
-- **GIVEN** um indicador que a API marca como defasado
-- **WHEN** ele é exibido
-- **THEN** uma marca de aviso acompanha o rótulo
-- **AND** ao focar a marca, aparecem fonte, período e data de publicação
+#### Scenario: Indicador indisponível
+- **GIVEN** um indicador que a fonte não informa
+- **WHEN** o bloco é exibido
+- **THEN** o valor aparece como travessão, com o motivo
+- **AND** o bloco continua dizendo de quando são os dados
 
 ### Requirement: Número mágico de fundo imobiliário
-O Raio-X de fundo imobiliário MUST mostrar quantas cotas fazem o rendimento mensal comprar uma cota: preço da cota dividido pelo provento mensal médio por cota dos últimos 12 meses, arredondado para cima.
+O Raio-X de fundo imobiliário MUST mostrar quantas cotas fazem o rendimento mensal comprar uma cota: 1.200 dividido pelo rendimento em 12 meses, em porcento, arredondado para cima, o que equivale ao preço da cota dividido pelo provento mensal médio. Com valores ocultos, a quantidade que falta e a proporção já alcançada MUST ficar cobertas.
 
 #### Scenario: Menos de 12 meses de proventos
 - **GIVEN** um fundo com menos de 12 meses de proventos conhecidos

@@ -10,7 +10,7 @@ void main() {
 
     test('formats percentages with explicit sign', () {
       expect(AppFormatters.percent(12.34), '+12,34%');
-      expect(AppFormatters.percent(-4.5), '-4,50%');
+      expect(AppFormatters.percent(-4.5), '−4,50%');
       expect(AppFormatters.percent(0), '0,00%');
       expect(AppFormatters.percent(12.34, showPlusSign: false), '12,34%');
       expect(
@@ -19,7 +19,7 @@ void main() {
       );
       expect(
         AppFormatters.percent(-0.4, decimals: 1),
-        '-0,4%',
+        '−0,4%',
       );
     });
 

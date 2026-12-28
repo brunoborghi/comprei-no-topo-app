@@ -2,19 +2,26 @@ import 'package:clock/clock.dart' as time_source;
 import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
-import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
-import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/visible_refresh.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/services/live_refresh_status.dart';
@@ -26,11 +33,13 @@ import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/br
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_macro_strip.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/live_market_portfolio_chips.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
-import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_status_text.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/quote_freshness.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_chart.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_feed.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/portfolio_quote_pulse.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -42,7 +51,6 @@ part 'live_market_page_layout.dart';
 part 'live_market_page_quote.dart';
 part 'live_market_page_toolbar.dart';
 part 'live_market_page_chart.dart';
-part 'live_market_page_tokens.dart';
 
 String _barTimeLabel(CandleSeriesEntity series) {
   final time = DateTime.fromMillisecondsSinceEpoch(
@@ -76,15 +84,16 @@ String resolveLiveMarketStartSymbol({
   return best?.ticker.toUpperCase() ?? '^BVSP';
 }
 
-/// 1:1 Flutter parity with `openspec/_web_ref/src/views/LiveMarketView.tsx` (Onda 2):
+/// Mercado ao vivo:
 /// - 5 Global Indices strip (`IBOV`, `S&P 500`, `Dólar`, `IFIX`, `BTC`) via `CntLiveMarketHelpers.formatBenchmarkPrice`
-/// - Instant live autocomplete search (zero manual "Carregar" button) + Web Overlay Guard (`disablePointerEvents`)
+/// - `CntCombobox` search. Its list is an overlay, so it takes the chart's pointer on the Web (`disablePointerEvents`)
 /// - Exchange-only `Carteira:` quick chips (`CntLiveMarketHelpers.isExchangeTradedAsset`)
 /// - Isolated live countdown (`CntIsolatedLiveCountdown`) that NEVER rebuilds the chart
-/// - Ticker actions: `Raio-X`, `Registrar`, `Tela cheia` (with ESC support). Source, times and
-///   refresh interval stay in `Opções do gráfico`
-/// - 8 Indicators by full name in one panel (`CntColors.tvIndicatorDotColors`)
-/// - Isolated `ValueNotifier<CandleBarEntity?>` OHLCV + timestamp + `RSI(14)` hover readout
+/// - Ticker actions: `Raio-X` and `Registrar`. Source, times and refresh interval stay in
+///   `Opções do gráfico`
+/// - One row of chart controls (`_buildToolbarRow`), full screen included (with ESC support)
+/// - 8 Indicators by full name in one panel (`CntChartTheme.indicators`)
+/// - Isolated `ValueNotifier<CandleBarEntity?>` OHLCV + `RSI(14)` hover readout in `CntStatStrip`
 /// - Interactive Drawings (`Linha horizontal`, `Linha de tendência`, `Limpar (N)`)
 class LiveMarketPage extends StatelessWidget {
   const LiveMarketPage({super.key, this.initialSymbol});
@@ -126,7 +135,7 @@ class MarketChartLoadingLayout extends StatelessWidget {
   Widget build(BuildContext context) => const CntAreaSkeleton.custom(
     label: 'Carregando gráfico',
     child: Padding(
-      padding: EdgeInsets.all(12),
+      padding: EdgeInsets.all(CntSpace.x3),
       child: Column(
         children: [
           Expanded(
@@ -135,9 +144,9 @@ class MarketChartLoadingLayout extends StatelessWidget {
                 Expanded(
                   child: SizedBox.expand(child: CntBone(1, double.infinity)),
                 ),
-                SizedBox(width: 12),
+                SizedBox(width: CntSpace.x3),
                 SizedBox(
-                  width: 44,
+                  width: CntSize.touch,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [CntBone(1, 10), CntBone(1, 10), CntBone(1, 10)],
@@ -146,13 +155,13 @@ class MarketChartLoadingLayout extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: 12),
+          SizedBox(height: CntSpace.x3),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SizedBox(width: 42, child: CntBone(1, 10)),
-              SizedBox(width: 42, child: CntBone(1, 10)),
-              SizedBox(width: 42, child: CntBone(1, 10)),
+              SizedBox(width: CntSpace.x10, child: CntBone(1, 10)),
+              SizedBox(width: CntSpace.x10, child: CntBone(1, 10)),
+              SizedBox(width: CntSpace.x10, child: CntBone(1, 10)),
             ],
           ),
         ],
@@ -183,14 +192,26 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
   }
 
   final _marketScroll = ScrollController();
-  final TextEditingController _searchCtrl = TextEditingController();
+  late final TextEditingController _searchCtrl = TextEditingController()
+    ..addListener(_onSearchText);
+  String _searched = '';
   final ValueNotifier<CandleBarEntity?> _hoveredBarNotifier =
       ValueNotifier<CandleBarEntity?>(null);
+
+  final _chartController = CntTvChartController();
 
   bool _isFullscreen = false;
   int _refreshIntervalSec = 15;
   bool _isAutoRefreshPaused = false;
   bool _modalOverlayOpen = false;
+
+  /// A lista da busca é uma camada sem rota própria.
+  bool _searchOpen = false;
+
+  // A mesma lista enquanto os resultados não mudam: uma nova tira da busca a
+  // linha percorrida pelo teclado.
+  List<MarketSearchItemEntity>? _suggestedFrom;
+  List<CntSuggestion<String>> _suggestions = const [];
 
   static const List<({String key, String label, String detail})>
   _indicatorDefs = [
@@ -251,7 +272,19 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     _marketScroll.dispose();
     _searchCtrl.dispose();
     _hoveredBarNotifier.dispose();
+    _chartController.dispose();
     super.dispose();
+  }
+
+  void _onSearchText() {
+    final text = _searchCtrl.text.trim();
+    if (!mounted || text == _searched) return;
+    _searched = text;
+    context.read<MarketSearchBloc>().add(
+      text.isEmpty
+          ? const MarketSearchCleared()
+          : MarketSearchQueryChanged(text),
+    );
   }
 
   void _selectSymbol(BuildContext context, String raw) {
@@ -259,7 +292,6 @@ class _LiveMarketViewState extends VisibleScreenState<_LiveMarketView> {
     if (clean.isEmpty) return;
     _searchCtrl.clear();
     _hoveredBarNotifier.value = null;
-    context.read<MarketSearchBloc>().add(const MarketSearchCleared());
     context.read<LiveMarketBloc>().add(
       LiveMarketSymbolRequested(
         symbol: clean,

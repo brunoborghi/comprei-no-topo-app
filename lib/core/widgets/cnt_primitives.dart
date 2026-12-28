@@ -1,24 +1,45 @@
+import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_sliding_mark.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show HapticFeedback, KeyEvent, KeyUpEvent, LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'cnt_tabs.dart';
 part 'cnt_fields.dart';
+part 'cnt_slider.dart';
+part 'cnt_chips.dart';
+part 'cnt_layers.dart';
 
 /// Centralized Haptic Touch Engine (Safe no-op on Web; native Taptic Engine / Vibration on iOS & Android).
 enum CntHapticLevel { none, selection, light, medium, heavy }
 
+/// Vibração do aparelho, sem efeito na Web:
+/// - `selection`: trocar de aba, chip, ponto ou passo, e abrir linha ou card.
+/// - `light`: tocar um botão.
+/// - `medium`: uma ação foi concluída. O aviso de sucesso já vibra.
+/// - `heavy`: erro que bloqueia ou confirmação destrutiva. O aviso de erro, o
+///   campo recusado e o botão de perigo já vibram.
 class CntHaptics {
   const CntHaptics._();
 
@@ -55,9 +76,10 @@ class CntPressable extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.borderRadius = CntRadius.panels,
-    this.haptic = CntHapticLevel.light,
+    this.haptic = CntHapticLevel.selection,
     this.focusNode,
     this.focusColor,
+    this.focusInset,
     this.pressedScale = 0.985,
     this.enabled = true,
     this.cursor = SystemMouseCursors.click,
@@ -65,12 +87,21 @@ class CntPressable extends StatefulWidget {
   });
 
   final Widget child;
+
+  /// Nulo, a área não responde e mantém a aparência: é só conteúdo.
   final VoidCallback? onTap;
   final BorderRadius borderRadius;
   final CntHapticLevel haptic;
   final FocusNode? focusNode;
   final Color? focusColor;
+
+  /// Anel de foco por dentro, para alvos que encostam na borda de um recorte.
+  /// Sem valor, vale para alvos de cantos retos.
+  final bool? focusInset;
   final double pressedScale;
+
+  /// Falso, o controle existe e não pode ser usado agora: esmaece e sai da
+  /// ordem de foco.
   final bool enabled;
   final MouseCursor cursor;
   final bool? selected;
@@ -94,12 +125,13 @@ class _CntPressableState extends State<CntPressable> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final active = widget.enabled && widget.onTap != null;
     final c = context.cnt;
-    final ink = widget.focusColor ?? c.focus;
     // Opaque children (chips, tiles and table rows) would mask an InkWell
     // highlight. Paint it once, above the child, within the same clipped area.
     final tint = !active || (!_pressed && !_hovered)
         ? null
-        : ink.withValues(alpha: _pressed ? .10 : .055);
+        : _pressed
+        ? c.pressed
+        : c.hover;
 
     return Semantics(
       enabled: active,
@@ -108,54 +140,137 @@ class _CntPressableState extends State<CntPressable> {
         scale: (_pressed && active && !reduceMotion)
             ? widget.pressedScale
             : 1.0,
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 140),
-        curve: Curves.easeOutCubic,
-        child: ClipRRect(
+        duration: CntMotion.of(context).fast,
+        curve: CntMotion.standard,
+        child: CntFocusRing(
+          focused: _focused && active,
+          color: widget.focusColor,
           borderRadius: widget.borderRadius,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              focusNode: widget.focusNode,
-              onTap: active
-                  ? () {
-                      CntHaptics.trigger(widget.haptic);
-                      widget.onTap?.call();
-                    }
-                  : null,
-              onHighlightChanged: _setPressed,
-              onHover: (hovered) {
-                if (mounted && _hovered != hovered) {
-                  setState(() => _hovered = hovered);
-                }
-              },
-              onFocusChange: (focused) {
-                if (mounted && _focused != focused) {
-                  setState(() => _focused = focused);
-                }
-              },
-              borderRadius: widget.borderRadius,
-              splashFactory: NoSplash.splashFactory,
-              splashColor: Colors.transparent,
-              hoverColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              focusColor: Colors.transparent,
-              mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: widget.borderRadius,
-                  border: _focused && active
-                      ? Border.all(color: ink, width: 2)
-                      : _hovered && active && c.highContrast
-                      ? Border.all(color: ink)
-                      : null,
+          inset: widget.focusInset ?? widget.borderRadius == BorderRadius.zero,
+          child: ClipRRect(
+            borderRadius: widget.borderRadius,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                focusNode: widget.focusNode,
+                onTap: active
+                    ? () {
+                        CntHaptics.trigger(widget.haptic);
+                        widget.onTap?.call();
+                      }
+                    : null,
+                onHighlightChanged: _setPressed,
+                onHover: (hovered) {
+                  if (mounted && _hovered != hovered) {
+                    setState(() => _hovered = hovered);
+                  }
+                },
+                onFocusChange: (focused) {
+                  if (mounted && _focused != focused) {
+                    setState(() => _focused = focused);
+                  }
+                },
+                borderRadius: widget.borderRadius,
+                splashFactory: NoSplash.splashFactory,
+                splashColor: Colors.transparent,
+                hoverColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                focusColor: Colors.transparent,
+                mouseCursor: active ? widget.cursor : SystemMouseCursors.basic,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: CntShape.box(
+                    color: tint,
+                    radius: widget.borderRadius,
+                    side: _hovered && active && c.highContrast
+                        ? BorderSide(color: widget.focusColor ?? c.focus)
+                        : BorderSide.none,
+                  ),
+                  child: Opacity(
+                    opacity: widget.enabled ? 1 : CntOpacity.disabled,
+                    child: widget.child,
+                  ),
                 ),
-                child: widget.child,
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Alvo de 44 px para um controle de desenho menor. [builder] recebe os estados
+/// e desenha o próprio véu e o próprio anel de foco.
+class CntTapTarget extends StatefulWidget {
+  const CntTapTarget({
+    super.key,
+    required this.onTap,
+    required this.builder,
+    this.focusNode,
+    this.haptic = CntHapticLevel.selection,
+    this.alignment = Alignment.center,
+  });
+
+  /// Nulo desabilita e tira da ordem de foco.
+  final VoidCallback? onTap;
+  final Widget Function(BuildContext context, Set<WidgetState> states) builder;
+  final FocusNode? focusNode;
+  final CntHapticLevel haptic;
+  final Alignment alignment;
+
+  @override
+  State<CntTapTarget> createState() => _CntTapTargetState();
+}
+
+class _CntTapTargetState extends State<CntTapTarget> {
+  final _states = <WidgetState>{};
+
+  void _set(WidgetState state, bool on) {
+    if (mounted && _states.contains(state) != on) {
+      setState(() => on ? _states.add(state) : _states.remove(state));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        focusNode: widget.focusNode,
+        canRequestFocus: enabled,
+        onTap: !enabled
+            ? null
+            : () {
+                CntHaptics.trigger(widget.haptic);
+                widget.onTap!();
+              },
+        onHover: (on) => _set(WidgetState.hovered, on),
+        onHighlightChanged: (on) => _set(WidgetState.pressed, on),
+        onFocusChange: (on) => _set(WidgetState.focused, on),
+        splashFactory: NoSplash.splashFactory,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: CntSize.touch,
+            minHeight: CntSize.touch,
+          ),
+          child: Align(
+            alignment: widget.alignment,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: enabled
+                ? widget.builder(context, _states)
+                : Opacity(
+                    opacity: CntOpacity.disabled,
+                    child: widget.builder(context, const {}),
+                  ),
           ),
         ),
       ),
@@ -210,7 +325,7 @@ class _BrandMotionState extends State<_BrandMotion>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: CntMotion.brandMark,
       upperBound: 36,
     );
     if (widget.loop) {
@@ -234,19 +349,18 @@ class _BrandMotionState extends State<_BrandMotion>
 
 /// Circular authenticated user avatar displaying the Google profile photo
 /// when available, with graceful fallback to user initials.
+/// Foto da conta, iniciais ou ícone, em círculo.
 class CntUserAvatar extends StatelessWidget {
   const CntUserAvatar({
     super.key,
     required this.initials,
     this.photoUrl,
-    this.size = 36,
-    this.fontSize,
+    this.size = CntSize.avatarMd,
   });
 
   final String initials;
   final String? photoUrl;
   final double size;
-  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -264,15 +378,11 @@ class CntUserAvatar extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: letters.isEmpty
-            ? Icon(LucideIcons.userRound, size: size * .5, color: c.accent)
+            ? Icon(LucideIcons.userRound, size: size * .5, color: c.focus)
             : Text(
                 letters,
                 maxLines: 1,
-                style: t.bodySemiBold.copyWith(
-                  fontSize: fontSize ?? (size * 0.36).clamp(11.0, 18.0),
-                  height: 1.1,
-                  color: c.accent,
-                ),
+                style: t.labelStrong.copyWith(color: c.focus),
               ),
       ),
     );
@@ -284,9 +394,7 @@ class CntUserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         // Keep initials legible on both the graphite rail and the account card.
         color: Color.alphaBlend(c.primarySoft, c.card),
-        border: Border.all(
-          color: c.highContrast ? c.focus : c.primary.withValues(alpha: .38),
-        ),
+        border: Border.all(color: c.highContrast ? c.focus : c.borderFaint),
       ),
       child: ClipOval(
         child: hasValidPhoto
@@ -349,9 +457,7 @@ class _CntBrandMarkPainter extends CustomPainter {
       canvas.drawPath(
         mountain,
         Paint()
-          ..color = Colors.white.withValues(
-            alpha: .2 * opacity * _progress(13, 24),
-          ),
+          ..color = fadedInk(Colors.white, .2 * opacity * _progress(13, 24)),
       );
     }
     if (frame <= 0 || size.isEmpty) return;
@@ -363,7 +469,7 @@ class _CntBrandMarkPainter extends CustomPainter {
     canvas.drawPath(
       line,
       Paint()
-        ..color = Colors.white.withValues(alpha: opacity)
+        ..color = fadedInk(Colors.white, opacity)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.1 * sx
         ..strokeCap = StrokeCap.round
@@ -377,7 +483,7 @@ class _CntBrandMarkPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(13.8 * sx, 11.5 * sy),
         radius * sx,
-        Paint()..color = CntColors.brandPeakDot.withValues(alpha: opacity),
+        Paint()..color = fadedInk(CntColors.brandPeakDot, opacity),
       );
     }
   }
@@ -387,60 +493,110 @@ class _CntBrandMarkPainter extends CustomPainter {
       animation != oldDelegate.animation || loop != oldDelegate.loop;
 }
 
-/// Calm Premium Flat Bordered Surface Card (1:1 with `CntSectionCard` in `DesignSystem.tsx`).
+/// Seção de uma tela: título, apoio, ações, conteúdo e rodapé.
 class CntSectionCard extends StatelessWidget {
   const CntSectionCard({
     super.key,
     this.title,
     this.subtitle,
+    this.count,
     this.action,
     required this.child,
+    this.footer,
     this.padding,
     this.loadingPlaceholder,
     this.embedded = false,
-  });
+    this.collapsible = false,
+    this.initiallyExpanded = true,
+    this.rememberAs,
+  }) : assert(!collapsible || title != null);
 
-  /// Reuse the section header and loading state in an existing surface.
+  /// Só o cabeçalho e o conteúdo, sobre uma superfície que já existe.
   final bool embedded;
   final String? title;
   final String? subtitle;
+
+  /// Quantos itens a seção tem, junto do título.
+  final int? count;
+
+  /// No máximo duas ações à vista. As demais ficam em `CntActionMenu`.
   final Widget? action;
   final Widget child;
+
+  /// "Ver todos" ou o total, depois de um divisor.
+  final Widget? footer;
   final Widget? loadingPlaceholder;
   final EdgeInsetsGeometry? padding;
+
+  /// O cabeçalho abre e fecha o conteúdo.
+  final bool collapsible, initiallyExpanded;
+
+  /// Nome com que o estado de [collapsible] fica guardado na página.
+  final String? rememberAs;
 
   @override
   Widget build(BuildContext context) {
     final t = context.cntText;
     final width = MediaQuery.sizeOf(context).width;
     final density = context.cntDensity;
-    final isCompactPadding = width < 640 || density.compact;
+    Widget body = CntPending(
+      loading: loadingPlaceholder != null,
+      label: title == null ? 'Carregando' : 'Carregando $title',
+      placeholder: loadingPlaceholder,
+      child: child,
+    );
+    if (footer case final footer?) {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          body,
+          SizedBox(height: density.titleGap),
+          const CntDivider(),
+          const SizedBox(height: CntSpace.x3),
+          footer,
+        ],
+      );
+    }
+    Widget surface(Widget content) => embedded
+        ? content
+        : CntCardSurface(
+            padding:
+                padding ??
+                EdgeInsets.all(width < 640 ? CntSpace.x4 : density.cardPadding),
+            child: content,
+          );
+    if (collapsible) {
+      return surface(
+        CntDisclosure(
+          title: title!,
+          subtitle: subtitle,
+          count: count,
+          action: action,
+          heading: true,
+          initiallyExpanded: initiallyExpanded,
+          rememberAs: rememberAs,
+          child: body,
+        ),
+      );
+    }
 
+    final heading = title == null
+        ? null
+        : Semantics(header: true, child: Text(title!, style: t.sectionTitle));
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x1,
       children: [
-        if (title != null)
-          Semantics(
-            header: true,
-            child: Text(
-              title!,
-              style: t.sectionTitle.copyWith(
-                fontSize: isCompactPadding ? 16 : 17,
-                height: 1.25,
-                letterSpacing: -.3,
-              ),
-            ),
-          ),
-        if (subtitle != null) ...[
-          if (title != null) const SizedBox(height: 5),
-          Text(
-            subtitle!,
-            style: t.label.copyWith(
-              height: 1.4,
-              fontFeatures: CntTheme.tabular,
-            ),
-          ),
-        ],
+        if (heading != null)
+          count == null
+              ? heading
+              : Wrap(
+                  spacing: CntSpace.x2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [heading, CntCount(count!)],
+                ),
+        if (subtitle != null) Text(subtitle!, style: t.caption),
       ],
     );
 
@@ -452,59 +608,46 @@ class CntSectionCard extends StatelessWidget {
                 MediaQuery.textScalerOf(context).scale(14) > 18) &&
             action != null;
 
-        final content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (title != null || subtitle != null || action != null) ...[
-              if (stackHeader) ...[
-                if (title != null || subtitle != null) ...[
-                  titleBlock,
-                  const SizedBox(height: 12),
-                ],
-                action!,
-              ] else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(child: titleBlock),
-                    if (action != null) ...[
-                      const SizedBox(width: 12),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: constraints.maxWidth * .56,
-                        ),
-                        child: action!,
-                      ),
-                    ],
+        return surface(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title != null || subtitle != null || action != null) ...[
+                if (stackHeader) ...[
+                  if (title != null || subtitle != null) ...[
+                    titleBlock,
+                    const SizedBox(height: CntSpace.x3),
                   ],
-                ),
-              SizedBox(height: isCompactPadding ? 16 : 20),
+                  action!,
+                ] else
+                  Row(
+                    spacing: CntSpace.x3,
+                    children: [
+                      Expanded(child: titleBlock),
+                      if (action != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * .56,
+                          ),
+                          child: action!,
+                        ),
+                    ],
+                  ),
+                SizedBox(height: density.titleGap),
+              ],
+              body,
             ],
-            if (loadingPlaceholder case final placeholder?)
-              CntAreaSkeleton.custom(
-                label: title == null ? 'Carregando' : 'Carregando $title',
-                child: placeholder,
-              )
-            else
-              child,
-          ],
-        );
-        if (embedded) return content;
-        return CntCardSurface(
-          padding:
-              padding ??
-              EdgeInsets.all(
-                isCompactPadding ? density.cardPadding : density.sectionPadding,
-              ),
-          child: content,
+          ),
         );
       },
     );
   }
 }
 
-/// Inline value masking matching `CntMaskedValue` in `DesignSystem.tsx`.
+/// Texto da carteira que some com os valores ocultos. A máscara tem sempre
+/// cinco pontos e a mesma largura num estilo. Para um valor em dinheiro que é o
+/// dado principal, use `CntAmount`.
 class CntMaskedValue extends StatelessWidget {
   const CntMaskedValue(
     this.value, {
@@ -516,6 +659,8 @@ class CntMaskedValue extends StatelessWidget {
   });
 
   final String value;
+
+  /// Texto da máscara. Cada grupo de pontos vira cinco.
   final String placeholder;
   final TextStyle? style;
   final int? maxLines;
@@ -527,284 +672,27 @@ class CntMaskedValue extends StatelessWidget {
     final baseStyle = (style ?? const TextStyle()).copyWith(
       fontFeatures: CntTheme.tabular,
     );
+    // Without a line limit an ellipsis would still cut at the first line.
+    final cut = maxLines == null && overflow == TextOverflow.ellipsis
+        ? null
+        : overflow;
 
-    return Text(
-      isMasked ? placeholder : value,
-      semanticsLabel: isMasked ? 'Valor protegido' : null,
-      maxLines: maxLines,
-      // Without a line limit an ellipsis would still cut at the first line.
-      overflow: maxLines == null && overflow == TextOverflow.ellipsis
-          ? null
-          : overflow,
-      style: isMasked
-          ? baseStyle.copyWith(
-              letterSpacing: 1.2,
-              color: context.cnt.textSecondary,
+    return MaskReveal(
+      masked: isMasked,
+      child: isMasked
+          ? Text.rich(
+              maskedSpan(
+                placeholder,
+                DefaultTextStyle.of(context).style
+                    .merge(baseStyle)
+                    .copyWith(color: context.cnt.textSecondary),
+              ),
+              semanticsLabel: maskedValueLabel,
+              maxLines: maxLines,
+              overflow: cut,
             )
-          : baseStyle,
+          : Text(value, maxLines: maxLines, overflow: cut, style: baseStyle),
     );
-  }
-}
-
-/// Quiet inline status label — zero pill boxes (`CntStatusText` in `DesignSystem.tsx`).
-class CntStatusText extends StatelessWidget {
-  const CntStatusText(this.status, {super.key});
-
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final color = switch (status) {
-      'Confirmado' || 'Recebido' || 'Novo' => c.positive,
-      'Anunciado' => c.info,
-      'Estimado' || 'Parcial' || 'Conflito' => c.warning,
-      'Referência' => c.accent,
-      _ => c.textSecondary,
-    };
-
-    return Text(
-      status,
-      style: context.cntText.micro.copyWith(
-        height: 1.3,
-        fontWeight: FontWeight.w600,
-        color: color,
-      ),
-    );
-  }
-}
-
-/// Choices and removable applied filters share a stable 44 px tap target.
-class CntFilterChip extends StatelessWidget {
-  const CntFilterChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.multi = false,
-    this.icon,
-    this.dotColor,
-    this.removeTooltip,
-  });
-
-  final String label;
-  final bool selected, multi;
-  final String? removeTooltip;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final Color? dotColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final ink = selected ? c.accent : c.textSecondary;
-    final removable = removeTooltip != null;
-    final chip = CntPressable(
-      borderRadius: CntRadius.controls,
-      haptic: CntHapticLevel.selection,
-      onTap: onTap,
-      selected: removable ? null : selected,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 140),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        constraints: const BoxConstraints(minHeight: 36, minWidth: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? c.primarySoft : c.card,
-          borderRadius: CntRadius.controls,
-          border: Border.all(
-            color: selected
-                ? c.primary.withValues(alpha: c.highContrast ? 1 : 0.45)
-                : c.highContrast
-                ? c.borderStrong
-                : c.borderSubtle,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: multi
-              ? MainAxisAlignment.start
-              : MainAxisAlignment.center,
-          children: [
-            if (dotColor != null) ...[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? dotColor : dotColor!.withValues(alpha: .45),
-                ),
-                child: const SizedBox.square(dimension: 8),
-              ),
-              const SizedBox(width: 7),
-            ] else if (multi || icon != null) ...[
-              Icon(
-                icon ??
-                    (selected ? LucideIcons.checkSquare : LucideIcons.square),
-                size: 15,
-                color: ink,
-              ),
-              const SizedBox(width: 7),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                textAlign: multi ? TextAlign.start : TextAlign.center,
-                style: context.cntText.labelSemiBold.copyWith(
-                  fontSize: 13,
-                  color: ink,
-                  fontFeatures: CntTheme.tabular,
-                ),
-              ),
-            ),
-            if (removable) ...[
-              const SizedBox(width: 6),
-              Icon(LucideIcons.x, size: 14, color: ink),
-            ],
-          ],
-        ),
-      ),
-    );
-    return removable ? Tooltip(message: removeTooltip!, child: chip) : chip;
-  }
-}
-
-/// Safe-area wrapper for modal bottom sheets on Android (3-button & edge-to-edge)
-/// and iOS, ensuring the bottom-most controls are never obscured by OS bars or keyboard.
-class CntBottomSheetContainer extends StatelessWidget {
-  const CntBottomSheetContainer({
-    super.key,
-    required this.child,
-    this.minBottomPadding = 16,
-  });
-
-  final Widget child;
-  final double minBottomPadding;
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final systemBottom = mq.viewPadding.bottom > mq.padding.bottom
-        ? mq.viewPadding.bottom
-        : mq.padding.bottom;
-    final keyboardBottom = mq.viewInsets.bottom;
-    final extraBottom = keyboardBottom > 0
-        ? keyboardBottom + 12
-        : (systemBottom > 0
-              ? systemBottom + minBottomPadding
-              : minBottomPadding);
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: extraBottom),
-      child: child,
-    );
-  }
-}
-
-/// Editorial slim slider control (`2dp` track, compact thumb, no cluttered tick dots,
-/// and subtle haptic selection feedback on mobile).
-class CntSlider extends StatelessWidget {
-  const CntSlider({
-    super.key,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.onChangeEnd,
-    this.divisions,
-    this.activeColor,
-    this.padding,
-    this.semanticFormatterCallback,
-  });
-
-  final double value;
-  final double min;
-  final double max;
-  final ValueChanged<double>? onChanged;
-  final ValueChanged<double>? onChangeEnd;
-  final int? divisions;
-  final Color? activeColor;
-  final EdgeInsetsGeometry? padding;
-  final SemanticFormatterCallback? semanticFormatterCallback;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final accent = activeColor ?? c.primary;
-
-    return SliderTheme(
-      data: SliderTheme.of(context).copyWith(
-        activeTrackColor: accent,
-        thumbColor: accent,
-        overlayShape: const _CntSliderHalo(),
-        disabledActiveTrackColor: c.borderStrong,
-        disabledInactiveTrackColor: c.borderSubtle,
-        disabledThumbColor: c.textSecondary,
-      ),
-      child: Slider(
-        value: value.clamp(min, max),
-        min: min,
-        max: max,
-        divisions: divisions,
-        padding: padding,
-        semanticFormatterCallback: semanticFormatterCallback,
-        overlayColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) return Colors.transparent;
-          if (states.contains(WidgetState.focused)) return c.focus;
-          if (states.contains(WidgetState.dragged)) return accent;
-          return accent.withValues(alpha: c.highContrast ? .8 : .45);
-        }),
-        onChanged: onChanged == null
-            ? null
-            : (next) {
-                if ((next - value).abs() > 1e-6) {
-                  CntHaptics.selection();
-                }
-                onChanged!(next);
-              },
-        onChangeEnd: onChangeEnd,
-      ),
-    );
-  }
-}
-
-/// The focus ring follows the selected value and does not change the track
-/// geometry, including at either end of a discrete range.
-class _CntSliderHalo extends RoundSliderOverlayShape {
-  const _CntSliderHalo() : super(overlayRadius: 14);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final ink = sliderTheme.overlayColor!;
-    final opacity = activationAnimation.value * ink.a;
-    final radius = overlayRadius - 1;
-    context.canvas
-      ..drawCircle(
-        center,
-        radius,
-        Paint()..color = ink.withValues(alpha: opacity * .12),
-      )
-      ..drawCircle(
-        center,
-        radius,
-        Paint()
-          ..color = ink.withValues(alpha: opacity)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
   }
 }
 
@@ -951,331 +839,4 @@ class _RenderCntEqualHeightRow extends RenderBox
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     return defaultHitTestChildren(result, position: position);
   }
-}
-
-/// A single route keeps the draft and scroll position when the window changes
-/// size. Compact windows get a draggable sheet, larger windows a right panel.
-Future<T?> showCntAdaptivePanel<T>({
-  required BuildContext context,
-  required WidgetBuilder builder,
-  String closeLabel = 'Fechar painel',
-  double width = AppLayoutTokens.drawerMinWidth,
-  double? maxWidth,
-  bool useRootNavigator = true,
-}) {
-  final contentKey = GlobalKey();
-  return showGeneralDialog<T>(
-    context: context,
-    useRootNavigator: useRootNavigator,
-    barrierDismissible: true,
-    barrierLabel: closeLabel,
-    barrierColor: Colors.black.withValues(
-      alpha: context.cnt.isDarkPalette ? .58 : .36,
-    ),
-    transitionDuration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220),
-    pageBuilder: (ctx, _, _) {
-      final mq = MediaQuery.of(ctx);
-      final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
-      final content = Material(
-        key: contentKey,
-        color: Colors.transparent,
-        child: CntModalEscape(
-          child: CntLoadingHost(child: Builder(builder: builder)),
-        ),
-      );
-      return SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
-          child: Align(
-            alignment: mobile ? Alignment.bottomCenter : Alignment.centerRight,
-            child: mobile
-                ? FractionallySizedBox(
-                    heightFactor: .90,
-                    widthFactor: 1,
-                    child: _CntMobilePanel(child: content),
-                  )
-                : SizedBox(
-                    key: const ValueKey('cnt-detail-drawer'),
-                    width: AppLayoutTokens.drawerWidth(
-                      mq.size.width,
-                      minimum: width,
-                    ).clamp(0.0, maxWidth ?? double.infinity).toDouble(),
-                    height: double.infinity,
-                    child: content,
-                  ),
-          ),
-        ),
-      );
-    },
-    transitionBuilder: (ctx, animation, _, child) {
-      final mobile =
-          MediaQuery.sizeOf(ctx).width < AppLayoutTokens.tabletMinWidth;
-      return SlideTransition(
-        position: Tween<Offset>(
-          begin: mobile ? const Offset(0, 1) : const Offset(1, 0),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
-        child: child,
-      );
-    },
-  );
-}
-
-class _CntMobilePanel extends StatefulWidget {
-  const _CntMobilePanel({required this.child});
-  final Widget child;
-  @override
-  State<_CntMobilePanel> createState() => _CntMobilePanelState();
-}
-
-class _CntMobilePanelState extends State<_CntMobilePanel>
-    with SingleTickerProviderStateMixin {
-  late final _drag = BottomSheet.createAnimationController(this)..value = 1;
-
-  Future<void> _dismiss() async {
-    final route = ModalRoute.of(context);
-    if (route?.isCurrent != true) return;
-    // A PopScope may veto the drag or open a discard confirmation. Keep the
-    // sheet in view until the route is actually dismissed.
-    await Navigator.of(context).maybePop();
-    if (mounted && route!.isActive) _drag.forward();
-  }
-
-  @override
-  void dispose() {
-    _drag.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SlideTransition(
-    position: Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(_drag),
-    child: BottomSheet(
-      animationController: _drag,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      showDragHandle: false,
-      constraints: const BoxConstraints.expand(),
-      onClosing: _dismiss,
-      builder: (context) => Stack(
-        fit: StackFit.expand,
-        children: [
-          widget.child,
-          Positioned(
-            top: 7,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: context.cnt.highContrast
-                        ? context.cnt.textSecondary
-                        : context.cnt.borderStrong,
-                    borderRadius: CntRadius.smallCorners,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-Future<T?> showCntRightDrawer<T>({
-  required BuildContext context,
-  required String title,
-  String? subtitle,
-  required Widget body,
-  Widget? footer,
-  double width = AppLayoutTokens.drawerMinWidth,
-  double? maxWidth,
-  bool scrollBody = true,
-  bool useRootNavigator = true,
-  String closeLabel = 'Fechar painel',
-  bool useCardSurface = false,
-}) {
-  Widget buildContent(BuildContext sheetCtx) {
-    final c = sheetCtx.cnt;
-    final t = sheetCtx.cntText;
-    final mq = MediaQuery.of(sheetCtx);
-    final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
-    final bottomInset = mq.viewInsets.bottom == 0 ? mq.viewPadding.bottom : 0.0;
-    final edge = c.highContrast ? c.borderStrong : c.borderSubtle;
-    final surface = useCardSurface ? c.card : c.surface;
-    final chrome = useCardSurface ? c.surface : c.card;
-    final inset = scrollBody ? (mobile ? 16.0 : 20.0) : 12.0;
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: mobile
-            ? CntRadius.sheets
-            : const BorderRadius.horizontal(
-                left: Radius.circular(CntRadius.overlay),
-              ),
-        border: Border.all(color: edge),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          // Keep the close action and the form reachable with the keyboard
-          // open, even if the title or footer wraps at larger text scales.
-          final short = box.maxHeight < 340;
-          final compact = short || context.cntDensity.compact;
-          final gap = compact ? 8.0 : 16.0;
-          final bodyPadding = EdgeInsets.fromLTRB(
-            inset,
-            short ? 8 : inset,
-            inset,
-            inset + (footer == null ? 4 + bottomInset : 0),
-          );
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Material(
-                color: chrome,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    inset,
-                    mobile ? (short ? 12 : 20) : gap,
-                    12,
-                    gap,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: box.maxHeight * .30,
-                          ),
-                          child: SingleChildScrollView(
-                            primary: false,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Semantics(
-                                  header: true,
-                                  namesRoute: true,
-                                  child: Text(
-                                    title,
-                                    style: t.pageTitle.copyWith(
-                                      fontSize: compact ? 18 : 20,
-                                      height: 1.24,
-                                      fontFeatures: CntTheme.tabular,
-                                    ),
-                                  ),
-                                ),
-                                if (subtitle != null &&
-                                    subtitle.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    subtitle,
-                                    style: t.label.copyWith(
-                                      height: 1.4,
-                                      fontFeatures: CntTheme.tabular,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      IconButton(
-                        tooltip: closeLabel,
-                        onPressed: () => Navigator.of(sheetCtx).maybePop(),
-                        style: ButtonStyle(
-                          backgroundColor: WidgetStatePropertyAll(surface),
-                          side: WidgetStateProperty.resolveWith((states) {
-                            if (states.contains(WidgetState.focused)) {
-                              return BorderSide(color: c.focus, width: 2);
-                            }
-                            return BorderSide(
-                              color: states.contains(WidgetState.hovered)
-                                  ? c.primary
-                                  : edge,
-                            );
-                          }),
-                        ),
-                        icon: const Icon(LucideIcons.x, size: 18),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: edge),
-              Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: scrollBody
-                      ? SingleChildScrollView(padding: bodyPadding, child: body)
-                      : Padding(padding: bodyPadding, child: body),
-                ),
-              ),
-              if (footer != null) ...[
-                Divider(height: 1, color: edge),
-                Material(
-                  color: chrome,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: box.maxHeight * .36),
-                    child: SingleChildScrollView(
-                      primary: false,
-                      padding: EdgeInsets.fromLTRB(
-                        inset,
-                        compact ? 8 : 12,
-                        inset,
-                        gap + bottomInset,
-                      ),
-                      child: footer,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  return showCntAdaptivePanel<T>(
-    context: context,
-    builder: buildContent,
-    width: width,
-    maxWidth: maxWidth,
-    closeLabel: closeLabel,
-    useRootNavigator: useRootNavigator,
-  );
-}
-
-/// Keyboard equivalent of system back for non-dismissible modal barriers.
-/// maybePop preserves PopScope guards during writes and nested confirmations.
-class CntModalEscape extends StatelessWidget {
-  const CntModalEscape({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => CallbackShortcuts(
-    bindings: {
-      const SingleActivator(LogicalKeyboardKey.escape): () {
-        if (ModalRoute.of(context)?.isCurrent == true) {
-          Navigator.of(context).maybePop();
-        }
-      },
-    },
-    child: child,
-  );
 }

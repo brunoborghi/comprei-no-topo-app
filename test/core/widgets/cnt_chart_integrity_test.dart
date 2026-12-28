@@ -7,25 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test(
-    'Cada índice tem cor própria e distinta da carteira em todos os temas',
-    () {
-      for (final theme in [
-        CntColors.dark,
-        CntColors.light,
-        CntColors.darkHighContrast,
-        CntColors.lightHighContrast,
-      ]) {
-        final palette = {
-          theme.primary.toARGB32(),
-          for (final key in BenchmarkSeriesKey.values)
-            key.colorFor(theme).toARGB32(),
-        };
-        expect(palette, hasLength(BenchmarkSeriesKey.values.length + 1));
-      }
-    },
-  );
-
   Widget canvas(Widget child, {double width = 340}) => MaterialApp(
     theme: CntTheme.dark(),
     home: Scaffold(
@@ -34,12 +15,65 @@ void main() {
       ),
     ),
   );
+
+  test('Cinco índices têm cor própria e os demais usam o texto de apoio', () {
+    for (final theme in [
+      CntColors.dark,
+      CntColors.light,
+      CntColors.darkHighContrast,
+      CntColors.lightHighContrast,
+    ]) {
+      final colored = BenchmarkSeriesKey.values.take(5);
+      expect({
+        theme.primary,
+        for (final key in colored) key.colorFor(theme),
+      }, hasLength(6));
+      for (final key in BenchmarkSeriesKey.values.skip(5)) {
+        expect(key.colorFor(theme), theme.textSecondary);
+      }
+    }
+  });
+
+  testWidgets('Índices sem cor própria se distinguem pelo traço', (
+    tester,
+  ) async {
+    final muted = BenchmarkSeriesKey.values.skip(5).toSet();
+    await tester.pumpWidget(
+      canvas(
+        CntBenchmarkReturnChart(
+          activeBenchmarks: muted,
+          data: [
+            for (var i = 0; i < 3; i++)
+              BenchmarkReturnPoint(
+                label: 'M$i',
+                personalPct: i * 1.0,
+                cdiPct: 0,
+                ipcaPct: 0,
+                ibovPct: 0,
+                ifixPct: 0,
+                sp500Pct: 0,
+                additional: {for (final key in muted) key: i * 2.0},
+              ),
+          ],
+        ),
+      ),
+    );
+    final lines = tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .where((line) => line.color == CntColors.dark.textSecondary);
+    expect({
+      for (final line in lines) line.dashArray!.join('-'),
+    }, hasLength(muted.length));
+  });
+
   testWidgets('Ampliação mantém escala vertical, posição e valor exato', (
     tester,
   ) async {
     await tester.pumpWidget(
       canvas(
-        CntWealthEvolutionChart(
+        CntSummitChart(
           data: [
             for (var i = 0; i < 12; i++)
               WealthPoint(

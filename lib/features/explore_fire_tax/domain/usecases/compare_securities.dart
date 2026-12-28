@@ -60,10 +60,10 @@ final class CompareSecurities {
         ebitdaMarginPct: r.ebitdaMarginPct,
         netDebtToEbitda: r.netDebtToEbitda,
         currentLiquidity: r.currentLiquidity,
-        cagrRevenue5yPct: fullPeriod && rows.every((r) => r.revenueBn > 0)
+        cagrRevenue5yPct: fullPeriod && rows.every((r) => (r.revenueBn ?? 0) > 0)
             ? r.cagrRevenue5yPct
             : null,
-        cagrNetIncome5yPct: fullPeriod && rows.every((r) => r.netIncomeBn > 0)
+        cagrNetIncome5yPct: fullPeriod && rows.every((r) => (r.netIncomeBn ?? 0) > 0)
             ? r.cagrNetIncome5yPct
             : null,
       );

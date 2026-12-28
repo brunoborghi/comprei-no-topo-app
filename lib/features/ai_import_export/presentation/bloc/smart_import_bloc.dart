@@ -26,11 +26,14 @@ sealed class SmartImportEvent extends Equatable {
 }
 
 final class SmartImportPickRequested extends SmartImportEvent {
-  const SmartImportPickRequested(this.ownerId, this.snapshot);
+  const SmartImportPickRequested(this.ownerId, this.snapshot, {this.dropped});
   final String ownerId;
   final PortfolioSnapshot snapshot;
+
+  /// Arquivo solto na área. Nulo abre o seletor.
+  final ImportSource? dropped;
   @override
-  List<Object?> get props => [ownerId, snapshot];
+  List<Object?> get props => [ownerId, snapshot, dropped];
 }
 
 final class SmartImportFileSelected extends SmartImportEvent {
@@ -215,10 +218,16 @@ final class SmartImportCompleted extends SmartImportState {
   const SmartImportCompleted({
     required this.importedCount,
     required this.ignoredCount,
+    this.batch,
   });
 
   final int importedCount;
   final int ignoredCount;
+
+  /// Identifica o arquivo que esta tela acabou de enviar, para o destaque
+  /// aparecer uma vez. Nulo quando ele já estava importado. Não diferencia dois
+  /// resultados.
+  final String? batch;
 
   @override
   List<Object?> get props => [importedCount, ignoredCount];
@@ -343,18 +352,21 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     _invalidate();
     final signal = _pending = CancellationSignal();
     bool active() => !isClosed && !emit.isDone && !signal.cancelled;
-    emit(const SmartImportSelecting());
-    final picked = await _files.select();
-    if (!active()) return;
-    final source = picked.dataOrNull;
+    var source = event.dropped;
     if (source == null) {
-      final error = picked.failureOrNull;
-      emit(
-        error == null
-            ? const SmartImportIdle()
-            : SmartImportError.fromFailure(error),
-      );
-      return;
+      emit(const SmartImportSelecting());
+      final picked = await _files.select();
+      if (!active()) return;
+      source = picked.dataOrNull;
+      if (source == null) {
+        final error = picked.failureOrNull;
+        emit(
+          error == null
+              ? const SmartImportIdle()
+              : SmartImportError.fromFailure(error),
+        );
+        return;
+      }
     }
     emit(SmartImportReadingFile(source.name));
     final result = await _read(source, signal);
@@ -756,6 +768,7 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
         SmartImportCompleted(
           importedCount: imported,
           ignoredCount: skippedByServer,
+          batch: _fileId,
         ),
       );
       return;
@@ -830,7 +843,11 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     }
 
     emit(
-      SmartImportCompleted(importedCount: imported, ignoredCount: ignoredCount),
+      SmartImportCompleted(
+        importedCount: imported,
+        ignoredCount: ignoredCount,
+        batch: _fileId,
+      ),
     );
   }
 

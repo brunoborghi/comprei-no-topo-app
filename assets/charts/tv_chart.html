@@ -5,51 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Comprei no Topo — TradingView Lightweight Charts v5</title>
   <style>
+    /* IBM Plex Mono (OFL, assets/fonts/LICENSE.txt), só os sinais dos eixos.
+       Embutida porque a página entra por iframe.srcdoc na Web, onde caminho
+       relativo não resolve. Gerada de assets/fonts/IBMPlexMono-Regular.ttf:
+       python -m fontTools.subset IBMPlexMono-Regular.ttf --flavor=woff
+         --unicodes=U+0020-007E,U+00A0,U+00B7,U+00C7,U+00E7,U+00E3,U+00E1,U+00E9,U+202F,U+2212
+         --layout-features= --no-hinting --desubroutinize */
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      font-weight: 400;
+      src: url(data:font/woff;base64,d09GRgABAAAAABt0AA4AAAAAKQAAAgFHAAAAAAAAAAAAAAAAAAAAAAAAAABHREVGAAAbCAAAABwAAAAcAHcAmUdQT1MAABskAAAAIAAAACBEdkx1R1NVQgAAG0QAAAAwAAAAMCN+JIxPUy8yAAAXvAAAAFgAAABgZ50Jf2NtYXAAABgUAAAApAAAAO4wkysQZ2FzcAAAGvgAAAAQAAAAEAAYACNnbHlmAAABRAAAFH4AAB8WXEH+PGhlYWQAABa8AAAANgAAADYsvLltaGhlYQAAF5wAAAAgAAAAJAWIAENobXR4AAAW9AAAAKYAAADYFHsRuGxvY2EAABXkAAAA2AAAANi1Nr3ZbWF4cAAAFcQAAAAdAAAAIACfAmNuYW1lAAAYuAAAAicAAATkc2Kfk3Bvc3QAABrgAAAAGAAAACD/dwA9eJyVWQt0G9WZvv8dPezYljWWRrJlPTwavWXLtkajkayHHVmWJdtyFFuyHWPiPEwSEh4FQnjTNGVJKQVy2p5DX2nLwunSAIHTshwqlrJnaRPaUrI8Ds1227PQk92WE7a0XdMmNB7tuSPJsUN2lz3yzEieO3f+77////2PizBKVZaxC2sRi3oRYu0uN6cBzu4SQuEYCCEXZ1ep3UmKDxoYmmecwSROAGdXWUBvgA96PUolPT64edvVN183FAul9OEN9uCQ+4p9WelfbbyLuS6bivY5evhiLjvJR6NezqN3WeiFKelMRmzt4PQlj4vxeBHCaLGyjM34DNIiO0I6nubD5I16FWd3cwwnBsMJILJosAX0VrxYUASvXdy3b/HaoKLwViafz3T2ORjG0YfPSK9ue/DgwQe3FWOlzFympOl0m8omd6cGASpWlrECy29Q2gNYCCUxHzQY1QFYnZgPhkWjBiAZmY3buuIz4vhWw5BmYx8nunQ6V8QRSuujxu3N7sxSIrE06koJdk+30Tdgn7MP+Ix9PncojTCKV5bhfB2Lk1NVtckHjTzN05xbVmEogOta/O4aLIV7akA6M/l8sYoEQivm2CoOGRXR2HBlGTNYiyzItxaPFVuAZS5CoWRorBAKYBAiWwbtXHJWCJXiXdIhgzfmCE3oY8Z9U2zEawQP4xSaXaM7E8mlUZdreEF0tVdheULD8Mt2X9SubrJHvAaEAOUQwl34DNIjJPI0J/CyvTAcwzMczTPs9PHnnxdjT506dep5aSwNd6b3hlLpb6Sle9IIUWi40o378RiKogwqIqTU13QkCgFYvRA0xvq0VmD0GszZXW4NxegNMQga1CGXH1TVH2GqbiGyTnH/oUN3XdvtMbQLnj7BLIz1DHSb7Yv7zVZLaLynpb252WTQBJw3Ls2PB5PfD4UHJzOTL8aj0Xg8EolNjqeSvkBTc5Pd5PFsUDBTojvVa2IarZ4M157ykh8Y48ZWfYuxdXzY5mT67f1+mI4ELAFRDFgCEaKfHQjBBXwGtVetueZAHF01YobmdhQUDe1cX9fmHYVkvD3gMBSI7eo4k3b3VunvITE60tzu6pC+hjDaixC24/dRCzIiBHZXAog1GSygVwHRPUsUDhOc2cxxZrP013IZNhyXsviAxaA1WOTTymtwZ1oaItZ5ZSUCJ/H7aAORzcjTrMDSepUf1k+86yNpBabF2Gmw1+a9B6fTK8dCKSp5cVqC9GqEcBKfQS1VpIPAq3UcpWa4qwuK+Sd3vP3Bzp9sIdh6St/8qXQCmje/QJ4qIIQb8BnUWLMfGUPh2WdB8ayUTeOF9Mq2NBkXlrFrkQMhnuYZPgnEZauXuj5Va76ExxTN3f6ebiWlCQUG/WOdji7PWCfX5cWKuNXX4+ACc1PS12BLivf6pL+pXy+umJZopfqmS5fsYyuGFcXLrhdhVAPWIh1i13smMWH3OkOF7vBsoqsrMRuuX4enpoaHp6aIHyYJxbhGlxLJnaOukUJxrFiQT1W+jGAz1tb5klnLlzSn+8R8qaiRjHQGqEsIU2ayCJyvv2Udkwk8zVH/XyYrroSAupTJAOURwr1YcZFLyDITryfT8gybf/jh3yq1W0ay20dKj0i3EjY5lBgpFDb+WxqBzIPNWIt4omuXW7QCHwwTuuuFAHWR4yliHnortoGVYvQqCG6+2Rt2ziXj+VZTV9vmzsEQZ4tM9GR2O0ONne6QPbGx1cTSm83JEHdLsxjodfv8AX2ntpFqVmhsIZ876tZ1u/ubjLpmn2fN//NFgsiNENbgMtLJEVUgmMiK8DV2hJGY+ORBE5M/e/ZsKgRjacZ0+LkqNwJaqCzDn7GC2KGT01BE5TRP6w18MInJNw6+cylzFGp2COPSy8QOnSbYtXIBARpCCLdjBfEynuJtQLyTOv+DzWMFRWFs0w+w4vR7752WR1oRwgNYgVqJNdU/FEc+1tFY49zcXGNsZNOeqYbiHqyQUvBDcqxcgGekAgKUQAibsQLRCPE6d+1Fah3XC1wrJP7xhW2TSUU8v/DiP22bjSmiRVBJ187MXLsinb9tauo2BEioRDBXfR540FB+EHhRFliENwsV1Giw+iwTtw7889RsXpHHipX7DSzTlH4QPjr9ox8hQCQgUjWcArACywDLlCAv/RC+Kn0fZvNwUzovPZAmNm2TkZaRGjUhxLo5NafjdcBRPLwb+zA2+/b1b0t/btzx85MncXklg7dLTyMKzSGEbbiMaNSJnERDsq+p61GJreUnfmBqnucHZu4/53cl+mITZn7EI334p4FUauCbR4R4XDiCyzumBrOtlCaf842FbblQ2CsIK5Dq7XP39f0HsYFMZRmb8IlqplJ1OSuuGTHxNGILolFDwfDBu+462JcJ2luyje1sT9f05s3TXT1se2O2xR7MNJeffrps6hbNrNFra7v76huvvrvN5jWylnC3iXCIHMPLqAG1rWLywyoWevHlg3ffffDll4qlUnEfLj/z1FPP5PbvvWbv/pXTCNC8zOBlokWeZpn6Zx6OS9+BSel7MI/LubO55VxtbBsuy+tTH0vPw/PSNyAjleVx0ssIUKSyjDfgE8h70fYvxS4nNgngCAHBPygb250hx43X3/7p/ixvb8o2GtmArbhJ64z50xNfenfySr3L0vb8k8+u1cI1wuwQN7UxOyz93cVIJOMAluZonmZlL3tW+kOxCNpiERLSy7gsvQqhlQzJIhHCihpuIoTAyj5dPH4cnjl+fBiHhodXXh0mM49VluEdXEYMQkDXshfRShF6ojkB3rGKEz2FPdqCkrb4LNHBC7i88tfubLBzepxmnJ3ajSPwVA7VrDuFyyTCgpq8TI6ylI6DlqVikVp47aoPL+yAmQPv4LL05f3npF9K1yBAtyKEjbiMlHI8o1nm1iKM4/LKQ/KcxBX0uIy0CIHANQFHIp3s9DQHJxu+9KWG/DV3qO7Yk4etv5a+Crt/Lf3tGh2s0ZmOqz5IdPaoeuKW36snbsETK8/i8sqzeGIlg7C8ql34BNKRdf14PFwNIrVgBd1DC3GzOb4wVL/6Blw07Rrw1a7N/Qv3zpQOL/T3Lxwuzdy70J9j4yXhxtBMnGXjM6EbhVKcJZ4+X/PaDSSy8HTdwDtIgKia+Ly0fdeu7cceF2Ix4XFc3ru4uFc6DTcI/aF+gcwQqSzIkneQ2kjJkQypHlOI9Co1w19G/rM3x0QhH2yvQ9ix9+GXLoHwWCrkVItXfHqyDuPoC5rZo5eBUUXhlFffiBDP1WCQHKteFvmBPl6Utu+aK35v67HrL4Ip7WqQ3gDfqAynQla9p7KMrfgE8q+Pla5qqAyvVkMkq64HSt/WW90J7xWDE4WB7CQ/4mu7e1/xJi5mmdo4OhEdG+cz/rZPN4+Eg3wwM8hHm1saHXyC3bYjwvOuvni8N9bS0ugIJu3br0OAOhDCgzL3IqA52XdgpvgeduEbVh7CN+QIVxQqy7JtdSCko2V3r8Y92YECWKAfU5nE/n7RpCq29s6Ojs72tuKydCVfiFqt0QIPj0o3TO6fdLsn90/CQwhI5ohDNe6h+E4gf9R/ndqyc1w5vnPmFC5Lj0rnoAGulC2bQwgLMtOT0Tqj7BJiLRTOi+OW1oaFrQsNrZaceFupoYTL0qfehKek6TfhyEoGHpEWESBTDSWNEFsNgZxuNfriwcXpBcXi3MKZXyxunlXMFBdO3/+Vr9wPSzBz+IEHDktPkHWiEcKjVf9i6dVHacB/3LZUUswubf0jtMHjz33rW89Jc9LvyRN9CGFPFaUX6iEQe6QGuF+6F96W9sPRcezKja/8ktRfaz1S/CQ+Ka6vOj7uoXFnW5sz7qtfuc5Ojuvs/CSe+u9mvUFvlk8kE0AIe9ewq9otkmy89Ir6mf4ffPb5HOYfE56qcdhGhHAHPkEiuhcEMQm1xLrar6hCaQUWd0iB9/hUauPQCD2+gQvn+dBm0WL0RrmX4Y6ZNwLbw82DIxvDZlssYLaGx7o9maGE9RjRaWUZq/AJFEUIVrP2tZOrGeIiVbusMXvVHwXQ5HKj0ciIYbDFxQ/7eyYHWMYZNFvCvg5ucEs4MCp6tYMaqzvIjm3K56fhixt5dSTS7+ljvF16Y0/KZw97zGqFqtOfcPeMC1a93WfsY+wdmvRgQzKdJdxkRwgHZXbTIMQKrABEURzjZGkObpceh8Dte/ZIj0KL4r4x+K2kH7nvNXiCVO5y36CMPCTeUXIlVUVzCQoZq46FD6VX9GrTUCSQj3R1Jeci3SOCRzuosbj6urL5yVxQNI52wJ34BulDzmuJbOL5UsK+Ku7kSMPIpL1jAxxEGA1VlnE7LiNLlX+qNifyGkptvCjFJfVRjziXYHtz8/5rolvSgVZlx9TGwETEZk/MhrObNmWzmzY1O0eWkpP33TDb6Z0sbU9gf9QaKfQTKUYnRxtGJ+VTzVp0craDeGAZmXueAlp6bRzekJbxjYd+OrZyBFFIrCxjFp+QpYzW5ax3JtYnfutl1V1S2SUWErbJocjGA3v3HtgYGZq0Ja9IjBWnx8eni2Pp0VwqlRtttoXH/Nki3aArxQuLi4V4SddAF7P+sbBtNBU3xFPyCWYGwprwgHwiK1/N6qsSIiB2yCUp0U3adhf9WL2+IdLeO7alrkPT5o2BvGhjk7MC0e77NUVC+RItbgoSLTpHlp5Yo0iEUUdlGcfxCRRBwwgZ6+tYb9nIyVqtRWjFNswnQeQZjqwyR3qL7mCYyEqk+pfAaL+p2drvMjst/SknK/os6lRLyN0jNNCduvmcUq3AD4xTqoYNjbcvzio1M73+lO54wJVttgoZjyki9OscEz2uZE+7zurS2W1e0d+gtbKu9uvn3Ut9w+0+j9d4ZHdocNTR9YYl528NDyGMkpUjuAWfQP1oUI7pa6iP5oTV5qcMhK82QGUkMSL52gU+ccfE7sFOW3xLLF4Kd4wqNwS6E9lswsC2a5XK0cKWvNY/Hr9jk8Pvd/j8/k/xu7+2Z//RbV5X6oqQ9IWoyb/7+uv3NOvbW9pLO+57+DMDV437X/C4vuryRIcTw4Ry0NdBBS/CPKIQ0gks83Wwg6oo15fxyiw2Vx4hd4wCy8Thne+OjSFAv6n8BQ6gz5BMUXkJY3tZ1utl2Ua7qc1kl0+VSnU8bsEukg8iNTnDFxCgVys3wSH0OTK/k6c4gM/cNPw56WylUr0jP5FZ+wSo4BRM4TPkCaB5GlQTcAoY6SyqVNBxOAVP4DPYhbKPI6RC2S3EiqrvJvmpDiEnJfAMpV4vs9k8Z9bW5H4PVD/7mfTRny6KT+bIV/4CEj6BzKQHKgqXjQBqZv20H8zsGB6IZzXjGxzieF9fPmy1h0c4R+09vziqGE5rIpEUb2Zj3abO/oy/dzRoU131zto3A/p55QD8Hp9DBoR0NRaTrcTIBaifs9EJ3+bufMxuj+W7N/smoiyIucP7r+xiZ3ffMjQzdMvuWda2df9hBGhv5QDcX52n7sly5HXzVgrulyfyT5KJJv0XJ9pqWzNR15X7DxOJ3q0cgPP4HMmtjHS1JnkX2t988/PUoeSFj5II0GLlANxSHQE0K9cucIv0uzffxOcu3J2kVGTM1ZUD8AE+h2J1C0piMUn2AUhJLueK7gCRsNqV1RuMhAlrhKhSE7fmGRj0+Zq0+ka6JZOenExnWuhGvbbJ53vmpXYtbY3xfMxKa9tf+nwvN9jp6epo0lu0Li7JubQWfVOHzds5yPUm895uxtDb5QupFeqQr6vXwHR780m0XkKQV1SD1RqQ28CkYyTLRNZCRSSW5b3YUg7LSQInQMcnkhCfIyJ6bZeI2OX530QENF85ABI+J3sn8DAPC1npsc9Thy7cjdbfVQIP8Jz0WBYWqrdVqK2yjDP4BGpCHciCWNRDcOpqjERizyUkxFOcmqc45f844rup6ekUORw9PQ5HTw/clv129snst7Nw9NI7S1vm5raQIxzsC/YF5RN0SW/tkN5qvswtBNBYOQCbaliI1zdmqjgA+VEE92APyU1Et+gWjQLPiEa1Ue1+OnrnSebk2Enm5J3RuyK+Y6nU0OnTQ6nUMd+TCJN6FGfl/M+IkMgJvHwQDuLVPMPJB/fle44YP/uQK3dHDvicq/bjdOre1OmVDC7LX+RqB2zYX6s2KI5ykz7Pey8qXky+Mf8G2GBGOmaDO6V7EKAQ+jF2wFFSczjtxGKqHCL3mq1AIhjZFPqiS7CYPDqLW5ugMzFXyGz26FhXS8KQ/bHfbncl85qFJR/rcMH4oGaf3NlMoiQ2YQfJZp0C2SSRO4AMqF55ZeKVV5Kvp19/Pf06GQet2ATTdaZPwq+gNS13q5LoSWyC5xFFUJB7yup9yQG/gv3p9Ctp0gMtIS2m8FR1jJNRMkqmBMelo7ATGgvnp3/S8JPS+lGiU3AKSkZZgp3SUTguTe0kY84XzhOpf4POwgG4mUQR5+WjyNk1ZEihYOUh7KH8yI0CJH9XBoBUlkbaLReVosAzViA5gZsxyiWlmuEovcEoaABCLjeTBDBOX+dIOAqCMZTxtV27mBy5yjXYORK0kuLy2l3JO6LD8SGIJTKD6SblcDDYE1SCUtHo5Aftpe3qXbuUUb7H0a38UNno4Ie4ub0Nu/Bt/RHN+6qYdCgcaf5InapUqvucVBN2IYxIFNr9BxKbqrufp1f/u+sPRAPFSr+8U1jlmMvtELaCsepu9bbOaiVdS4Qgcbmtw4XxDZROb3G32TwGb2+Tq9Fq0HWYfGbNwlVd8Rms/diGIj+M+ymVvYvp0m/o1Hib6FathlEp0poHrye7A5VKdR9QxqWq4sLVDmK/3EFMkB2jdT3D/0PycL3dBsNrmols/3Cg8bKSt+zbs7YDie+62GY0h/2dcFnpW597ZE1jksh7D16Ct/Bp4oFwGQ+sbcvebHJp29kW2tTKagLc2h94qa2hpUnT4tGzq1/IvBWcg6NUk5yXuEUj8KFSDufaj3EI0As4B1uq93SiUf1CrhTCv+OOtaP/BgIydE0AAHicY2BkYGDIZvzBoMWQycDGAOIhADMDIwAwygIEAAAAAAAAAAAAAEMAdQCpANwBGwE6AasB0QH4AiACOwJPAoQCqQLbAw4DQQNgA6oDyAPuBAMEIgRCBGIEeASSBMoE/QUcBTIFRgWABZgFrQXRBewF+wYaBjEGbQaOBtAG9gc2B0gHcAeHB6kHygfjB/oIRwhdCI0I3Aj4CTUJdAmICdkKGQp4Cs0K2grmCv4LCgsXCyMLMQs8C14Lmwu/C+QL9QwHDFgMqQy4DMcNHg0rDUcNbQ2CDa4Nwg3PDeIN9Q4JDiEOdA5/DooO4A7rD0MPbw99D4sPiw+LAAEAAAACAUfPf68OXw889QAJA+gAAAAA5g1ILwAAAADmDSwQ/vz+ogKIBF8AAAAJAAIAAAAAAAB4nB3NMWrCAABA0WcHoVvrpkMrVugggkhtM0SJSREUhAwJSGgJuMUTeABv0Tv0Al7BHsJcxEL42//Dv9vpI1bKhBJrib2Db5XUu33TQluJV18iT+Zmcs92VkqFQiCV2cgdfUoFjSuMdaWGXvQ8mgjMLE0MrEWWPkS6Fn6EarWLS6vtV23rz8FVqVI1j07r3siDsTeLhlyuNhWLZRIrJzdn+AdyNiI4AAB4nGNgZGBgYfz3loGBKeLfn39/mDoYGBlQASMApZUGzHicY2BhimCcwMDKwMDUxRTBwMDgDaEZ4xhsGE05OJm4WTlZmZgZmJgbGBiYGZCAp5OvAqMDg4KSEDPPfxVGHRZGRmEGBgZGkBwTC9MuBgYGBQZmAMJtCIZ4nHXKTUpCARhA0fNUWkC0gMfbgE41CC3zpyy10tJKdNYaUqqVRM3aQUuItpAQRYNwFV/QuO7kTC5yyGNDXvJrwRsyqYKcorKqsalrNx48e/Hpy7dVWszWI5Aqqag5NzP/51kjlsQj8RpPcR93cRuLmH9svrclMmyhhZ6/SuxpOzV1oqql48DQWMO2uiO7mi5dmNhXc+hY15kdV3oG+kY/oe8x0nicnZO/btNQGMV/ScqfilIGpA6dLhIjddMIhNQipBYpolKilhYxdLMTxzGx42A7DWHkCXgGBkZGBgaeg6fgGdA9uUnTqCwoinRsf+f7znfuucADflKjsrYOXIDDFba5cLjKJqXDNV7w2eG1pZpbbPPL4dts8dvhO3zlj8N32ap8cXidXuWbw/doVDcc3uBx9aXD9yumGji8ydPafO5DytoPXpExYkpOTESfEkODOns8x3DMEW2MqnJGeBgOSUgwS4xCTyEFITmXhHTxFtxTEkI+YmiTMSTjjJCIMQk+OQ086tR5xsGCM0dz7py5s8J9p4kFsb6bpV4381c1fccQS7+PoSTHp0tIqu4DDBm9G3x44jaOxC6lwm5tu1kdlj9kiuE9YzlV0CWmQ+m02pkTdUvoMiHWXI8jMr2Zu9XFZ0qbmAGh3A8INGUgFaf4csNwqZlGfXIMLXy9mVXFhE7nVeUZGYW0WjeGOsuSEfvssstEP4/AKUqX9Hh0yEj/wYgJSBc1b+k7j5vqYBN2Ll9LJvLZ7jWrSOSR1WKzZF0Ya+ZMd0lftecc08Jwwki1y51b1zrY3Vczsoenv1lSdn3uVSasU7GyFsgje2axdMwS0+SQN8Il+5gVPwo6OvuR7ognDQmeTj1ilxOatP6L85qMiTLo80nfAnw6DNhR4lJGykiEoUdORqSNOu7k7S72ntrc2An2dlrGB8bO94gpKUN85bvg0V+x5chBAHicY2BmAIP/JQw2DAwMjBAeAgAAJ84BtAABAAMACAAKABAAB///AA8AAQAAAAwAAAAAAAAAAgACAAIANQABAGEAZQABAAEAAAAKABwAHgABREZMVAAIAAQAAAAA//8AAAAAAAAAAQAAAAoALAAuAANERkxUABRjeXJsAB5sYXRuAB4ABAAAAAD//wAAAAAAAAAAAAA=) format('woff');
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #chart {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #12151C;
-      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: transparent;
       -webkit-tap-highlight-color: transparent;
-      position: relative;
-    }
-    body { display: flex; flex-direction: column; }
-    #chart { flex: 1; min-height: 0; }
-    #chart-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      flex-wrap: wrap;
-      padding: 4px;
-    }
-    #reset-scale {
-      padding: 8px;
-      font: 12px system-ui;
-      border: 1px solid;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    #candle-timer {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      pointer-events: none;
-      font-variant-numeric: tabular-nums;
-      backdrop-filter: blur(6px);
-    }
-    #candle-timer .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: #9D7BFF;
     }
   </style>
   <!-- Local bundled TradingView Lightweight Charts v5.4.0 (Apache-2.0) — zero CDN dependency -->
@@ -57,51 +30,36 @@
 </head>
 <body>
   <div id="chart"></div>
-  <div id="chart-controls">
-    <button id="reset-scale" hidden>Restaurar escala</button>
-    <div id="candle-timer"><span class="dot"></span><span id="candle-timer-text"></span></div>
-  </div>
   <script>
     (function () {
+      const MONO = 'IBM Plex Mono';
+      const MONO_FALLBACK = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+
+      let LWC = null;
       let chart = null;
       let resizeObserver = null;
-      let candleCountdownTimer = null;
+      let seriesKey = null;
+      let theme = null;
+      let themed = false;
+      let bars = [];
+      let flags = {};
+      let drawings = [];
+      let isIntraday = false;
+      let main = null;
+      let mainStyle = null;
+      let priceLine = null;
+      let drawn = [];
+      let markers = [];
+      let priceLines = [];
+      let purchases = null;
+      let tradeLines = [];
+      let requestTrades = null;
+      let hoveredMarker = null;
+      let parts = {};
       let lastBarsByTime = new Map();
       let lastRsiByTime = new Map();
-
-      function formatCandleRemaining(sec) {
-        const s = Math.max(0, Math.floor(sec));
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        const r = s % 60;
-        const pad = (n) => String(n).padStart(2, '0');
-        return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
-      }
-
-      function updateCandleCountdown(intervalSeconds, intervalLabel, isDark, show) {
-        const el = document.getElementById('candle-timer');
-        const txt = document.getElementById('candle-timer-text');
-        if (candleCountdownTimer) {
-          clearInterval(candleCountdownTimer);
-          candleCountdownTimer = null;
-        }
-        if (!el || !txt || !show || !intervalSeconds || intervalSeconds <= 0) {
-          if (el) el.style.display = 'none';
-          return;
-        }
-        el.style.display = 'inline-flex';
-        el.style.background = isDark ? 'rgba(27, 21, 46, 0.88)' : 'rgba(255, 255, 255, 0.92)';
-        el.style.border = isDark ? '1px solid rgba(157, 123, 255, 0.32)' : '1px solid rgba(99, 53, 201, 0.24)';
-        el.style.color = isDark ? '#E9D5FF' : '#5933A6';
-
-        const tick = () => {
-          const nowSec = Math.floor(Date.now() / 1000);
-          const remaining = intervalSeconds - (nowSec % intervalSeconds);
-          txt.textContent = `Vela ${intervalLabel || ''} · ${formatCandleRemaining(remaining)}`;
-        };
-        tick();
-        candleCountdownTimer = setInterval(tick, 1000);
-      }
+      let panesFrame = 0;
+      let panesSent = '[]';
 
       function postToFlutter(type, data) {
         const msg = JSON.stringify({ type, data });
@@ -202,7 +160,7 @@
           histogram.push({
             time: t,
             value: diff,
-            color: diff >= 0 ? 'rgba(34, 197, 94, 0.55)' : 'rgba(239, 68, 68, 0.55)',
+            color: diff >= 0 ? theme.indicators.macdUp : theme.indicators.macdDown,
           });
         pushHist(macd[sig - 1].time, macd[sig - 1].value - s);
         for (let i = sig; i < macd.length; i++) {
@@ -213,223 +171,512 @@
         return { macd, signal, histogram };
       }
 
-      function renderCntChart(payload) {
-        const host = document.getElementById('chart');
-        if (!host || !window.LightweightCharts) return;
+      // Cores de antes do campo `theme`. Só valem quando ele não vem.
+      function legacyTheme(isDark) {
+        return {
+          mode: isDark ? 'dark' : 'light',
+          background: isDark ? '#12151C' : '#FFFFFF',
+          text: isDark ? '#9BA3B4' : '#475569',
+          grid: isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(15, 23, 42, 0.06)',
+          border: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.12)',
+          separator: 'rgba(' + (isDark ? '255, 255, 255' : '15, 23, 42') + ', 0.12)',
+          separatorHover: '#8B5CF6',
+          crosshair: isDark ? 'rgba(167, 139, 250, 0.45)' : 'rgba(109, 40, 217, 0.4)',
+          up: '#22C55E',
+          down: '#EF4444',
+          volumeAlpha: 0.34,
+          line: '#8B5CF6',
+          areaTop: 'rgba(139, 92, 246, 0.32)',
+          areaBottom: 'rgba(139, 92, 246, 0.02)',
+          indicators: {
+            ema9: '#38BDF8',
+            ema21: '#F59E0B',
+            sma50: '#A78BFA',
+            sma200: '#EC4899',
+            bollinger: 'rgba(99, 102, 241, 0.65)',
+            bollingerSoft: 'rgba(99, 102, 241, 0.45)',
+            rsi: '#A78BFA',
+            rsiUpper: 'rgba(239, 68, 68, 0.45)',
+            rsiLower: 'rgba(34, 197, 94, 0.45)',
+            macd: '#38BDF8',
+            macdSignal: '#F59E0B',
+            macdUp: 'rgba(34, 197, 94, 0.55)',
+            macdDown: 'rgba(239, 68, 68, 0.55)',
+          },
+          drawing: { horizontal: '#F59E0B', trend: '#38BDF8' },
+          fontFamily: MONO,
+          fontSize: window.innerWidth < 640 ? 10 : 11,
+          reducedMotion: false,
+          highContrast: false,
+        };
+      }
 
-        const LWC = window.LightweightCharts;
-        const bars = Array.isArray(payload.bars) ? payload.bars : [];
-        const isDark = payload.theme !== 'light';
-        const chartStyle = payload.chartStyle || 'candlestick';
-        const indicators = payload.indicators || { volume: true, ema9: true, ema21: true, rsi: true };
-        const drawings = Array.isArray(payload.drawings) ? payload.drawings : [];
-        const isIntraday = Boolean(payload.isIntraday);
-        const intervalSeconds = Number(payload.intervalSeconds) || (isIntraday ? 300 : 86400);
-        const intervalLabel = payload.intervalLabel || (isIntraday ? '5m' : '1D');
-
-        if (resizeObserver) {
-          resizeObserver.disconnect();
-          resizeObserver = null;
+      // O Flutter manda o tema inteiro. Um campo que falte cai no valor antigo.
+      function useTheme(value) {
+        themed = Boolean(value) && typeof value === 'object';
+        const base = legacyTheme(themed ? value.mode !== 'light' : value !== 'light');
+        if (themed) {
+          delete base.separator;
+          delete base.separatorHover;
+          theme = {
+            ...base,
+            ...value,
+            indicators: { ...base.indicators, ...value.indicators },
+            drawing: { ...base.drawing, ...value.drawing },
+          };
+        } else {
+          theme = base;
         }
-        if (chart) {
-          chart.remove();
-          chart = null;
-        }
-        host.innerHTML = '';
+        // Com tema, quem dá a cor em volta é o card do Flutter. O fundo atrás do
+        // canvas aparece nos separadores, que são translúcidos.
+        document.body.style.background = themed ? 'transparent' : theme.background;
+        document.getElementById('chart').style.background = chart ? theme.background : '';
+      }
 
-        const bg = isDark ? '#12151C' : '#FFFFFF';
-        const textCol = isDark ? '#9BA3B4' : '#475569';
-        const gridCol = isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(15, 23, 42, 0.06)';
-        const borderCol = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.12)';
-        const sepCol = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.12)';
+      function withAlpha(color, alpha) {
+        const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+        if (!hex) return color;
+        return `rgba(${hex.slice(1).map((v) => parseInt(v, 16)).join(', ')}, ${alpha})`;
+      }
 
-        document.body.style.background = bg;
-        host.style.background = bg;
-        const reset = document.getElementById('reset-scale');
-        reset.hidden = true;
-        reset.style.background = bg;
-        reset.style.color = textCol;
-
-        if (bars.length === 0) {
-          updateCandleCountdown(0, '', isDark, false);
-          return;
-        }
-
-        lastBarsByTime = new Map(bars.map((b) => [b.time, b]));
-        lastRsiByTime = new Map(computeRsi(bars, 14).map((p) => [p.time, p.value]));
-        updateCandleCountdown(intervalSeconds, intervalLabel, isDark, chartStyle === 'candlestick');
-
-        reset.hidden = false;
-        chart = LWC.createChart(host, {
-          localization: { locale: 'pt-BR', priceFormatter: new Intl.NumberFormat('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 6}).format },
-          width: host.clientWidth || window.innerWidth || 360,
-          height: host.clientHeight || window.innerHeight || 360,
+      function chartOptions() {
+        const cursor = {
+          color: theme.crosshair,
+          width: 1,
+          style: themed ? LWC.LineStyle.Solid : LWC.LineStyle.Dashed,
+          ...(theme.crosshairLabel ? { labelBackgroundColor: theme.crosshairLabel } : {}),
+        };
+        const kinetic = !theme.reducedMotion;
+        return {
           layout: {
-            background: { type: LWC.ColorType.Solid, color: bg },
-            textColor: textCol,
-            fontFamily: 'IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace',
-            fontSize: window.innerWidth < 640 ? 10 : 11,
+            background: { type: LWC.ColorType.Solid, color: theme.background },
+            textColor: theme.text,
+            fontFamily: `'${theme.fontFamily}', ${MONO_FALLBACK}`,
+            fontSize: theme.fontSize,
             panes: {
-              separatorColor: sepCol,
-              separatorHoverColor: '#8B5CF6',
+              separatorColor: theme.separator || theme.border,
+              separatorHoverColor: theme.separatorHover || theme.crosshair,
             },
           },
           grid: {
-            vertLines: { color: gridCol },
-            horzLines: { color: gridCol },
+            vertLines: { color: theme.grid, visible: !themed },
+            horzLines: { color: theme.grid },
           },
-          crosshair: {
-            mode: LWC.CrosshairMode.Normal,
-            vertLine: {
-              color: isDark ? 'rgba(167, 139, 250, 0.45)' : 'rgba(109, 40, 217, 0.4)',
-              width: 1,
-              style: LWC.LineStyle.Dashed,
-            },
-            horzLine: {
-              color: isDark ? 'rgba(167, 139, 250, 0.45)' : 'rgba(109, 40, 217, 0.4)',
-              width: 1,
-              style: LWC.LineStyle.Dashed,
-            },
-          },
-          rightPriceScale: {
-            borderColor: borderCol,
-            scaleMargins: {
-              top: 0.08,
-              bottom: indicators.volume ? 0.24 : 0.08,
-            },
-          },
-          timeScale: {
-            borderColor: borderCol,
-            timeVisible: isIntraday,
-            secondsVisible: false,
-          },
+          crosshair: { mode: LWC.CrosshairMode.Normal, vertLine: cursor, horzLine: cursor },
+          rightPriceScale: { borderColor: theme.border },
+          timeScale: { borderColor: theme.border },
+          kineticScroll: { touch: kinetic, mouse: false },
+        };
+      }
+
+      function mainOptions() {
+        // Com tema, a linha do preço atual é nossa: a da biblioteca usa uma só
+        // cor na linha e na etiqueta do eixo.
+        const price = { priceLineVisible: !themed, lastValueVisible: !themed };
+        if (mainStyle === 'candlestick') {
+          const hollow = themed && theme.highContrast;
+          return {
+            ...price,
+            upColor: theme.up,
+            downColor: hollow ? theme.background : theme.down,
+            borderVisible: !themed || hollow,
+            borderUpColor: theme.up,
+            borderDownColor: theme.down,
+            wickUpColor: theme.up,
+            wickDownColor: theme.down,
+          };
+        }
+        if (mainStyle === 'line') return { ...price, color: theme.line, lineWidth: 2 };
+        return {
+          ...price,
+          lineColor: theme.line,
+          topColor: theme.areaTop,
+          bottomColor: theme.areaBottom,
+          lineWidth: 2,
+        };
+      }
+
+      function mainData() {
+        return mainStyle === 'candlestick'
+          ? bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))
+          : bars.map((b) => ({ time: b.time, value: b.close }));
+      }
+
+      // Ponto de chegada: o último preço da série em linha, contornado pela cor
+      // do fundo, como `paintEndDot` no Flutter.
+      const endDot = {
+        paneViews: () => [{
+          zOrder: () => 'top',
+          renderer: () => ({
+            draw: (target) => target.useMediaCoordinateSpace(({ context }) => {
+              if (!chart || !main || !themed || mainStyle === 'candlestick' || !bars.length) return;
+              const last = bars[bars.length - 1];
+              const x = chart.timeScale().timeToCoordinate(last.time);
+              const y = main.priceToCoordinate(last.close);
+              if (x === null || y === null) return;
+              for (const [radius, color] of [[6.5, theme.background], [4.5, theme.line]]) {
+                context.beginPath();
+                context.arc(x, y, radius, 0, 2 * Math.PI);
+                context.fillStyle = color;
+                context.fill();
+              }
+            }),
+          }),
+        }],
+      };
+
+      // Vendas e proventos do titular. As compras são os marcadores da
+      // biblioteca, que não tem círculo vazado nem ponto na base.
+      const MARK = { sale: 4.5, income: 2 };
+      function tradeSpots() {
+        if (!chart || !main || !LWC) return [];
+        const scale = chart.timeScale();
+        const floor = chart.panes()[0].getHeight() - 6;
+        return markers.flatMap((m) => {
+          const radius = MARK[m.kind], bar = lastBarsByTime.get(m.time);
+          if (!radius || !bar) return [];
+          const x = scale.timeToCoordinate(m.time);
+          const top = main.priceToCoordinate(mainStyle === 'candlestick' ? bar.high : bar.close);
+          if (x === null || top === null) return [];
+          return [{ ...m, x, y: m.kind === 'sale' ? top - 12 : floor, radius }];
         });
+      }
 
-        // 1. Primary Price Series (Pane 0) — Exact match with LiveMarketView.tsx
-        let mainSeries;
-        if (chartStyle === 'candlestick') {
-          mainSeries = chart.addSeries(LWC.CandlestickSeries, {
-            upColor: '#22C55E',
-            downColor: '#EF4444',
-            borderUpColor: '#22C55E',
-            borderDownColor: '#EF4444',
-            wickUpColor: '#22C55E',
-            wickDownColor: '#EF4444',
-          }, 0);
-          mainSeries.setData(bars.map((b) => ({
-            time: b.time, open: b.open, high: b.high, low: b.low, close: b.close,
-          })));
-        } else if (chartStyle === 'line') {
-          mainSeries = chart.addSeries(LWC.LineSeries, { color: '#8B5CF6', lineWidth: 2 }, 0);
-          mainSeries.setData(bars.map((b) => ({ time: b.time, value: b.close })));
+      const tradeDots = {
+        attached: ({ requestUpdate }) => { requestTrades = requestUpdate; },
+        detached: () => {},
+        hitTest: (x, y) => {
+          const spot = tradeSpots().find((s) => Math.hypot(s.x - x, s.y - y) <= 9);
+          return spot ? { externalId: spot.id, zOrder: 'top', cursorStyle: 'pointer' } : null;
+        },
+        paneViews: () => [{
+          zOrder: () => 'top',
+          renderer: () => ({
+            draw: (target) => target.useMediaCoordinateSpace(({ context }) => {
+              for (const { x, y, radius, kind, color } of tradeSpots()) {
+                context.beginPath();
+                context.arc(x, y, radius, 0, 2 * Math.PI);
+                context.fillStyle = kind === 'sale' ? theme.background : color;
+                context.fill();
+                if (kind !== 'sale') continue;
+                context.strokeStyle = color;
+                context.lineWidth = 1.5;
+                context.stroke();
+              }
+            }),
+          }),
+        }],
+      };
+
+      function syncMarkers() {
+        const own = markers
+          .filter((m) => m.kind === 'purchase' && lastBarsByTime.has(m.time))
+          .sort((a, b) => a.time - b.time)
+          .map(({ id, time, color }) => ({ id, time, color, position: 'belowBar', shape: 'circle' }));
+        if (purchases) purchases.setMarkers(own);
+        else if (own.length) purchases = LWC.createSeriesMarkers(main, own);
+        if (requestTrades) requestTrades();
+      }
+
+      function syncTradeLines() {
+        for (const line of tradeLines) main.removePriceLine(line);
+        tradeLines = priceLines.map((line) => main.createPriceLine({
+          price: line.price,
+          color: line.color || theme.text,
+          lineWidth: 1,
+          lineStyle: LWC.LineStyle.Dashed,
+          axisLabelVisible: true,
+          axisLabelColor: line.labelColor || '',
+          axisLabelTextColor: line.labelText || '',
+          title: line.title || '',
+        }));
+      }
+
+      // Diz ao Flutter qual marcador está sob o ponteiro, e onde. A etiqueta é
+      // dele.
+      function reportMarker(param) {
+        const id = (param && param.hoveredObjectId) || null;
+        const marker = id && markers.find((m) => m.id === id);
+        const next = marker ? marker.id : null;
+        if (next === hoveredMarker) return;
+        hoveredMarker = next;
+        postToFlutter('marker', marker
+          ? { id: marker.id, x: chart.timeScale().timeToCoordinate(marker.time) ?? param.point.x, y: param.point.y }
+          : null);
+      }
+
+      function syncPriceLine() {
+        if (priceLine) main.removePriceLine(priceLine);
+        priceLine = null;
+        if (!themed) return;
+        priceLine = main.createPriceLine({
+          price: bars[bars.length - 1].close,
+          color: theme.crosshair,
+          lineWidth: 1,
+          lineStyle: LWC.LineStyle.Dashed,
+          axisLabelVisible: true,
+          axisLabelColor: theme.priceLabel || theme.line,
+          axisLabelTextColor: theme.priceLabelText || '',
+          title: '',
+        });
+      }
+
+      function syncMain(style) {
+        if (!main || style !== mainStyle) {
+          clearDrawings();
+          const previous = main;
+          const type = {
+            candlestick: LWC.CandlestickSeries,
+            line: LWC.LineSeries,
+          }[style] || LWC.AreaSeries;
+          mainStyle = style;
+          priceLine = null;
+          purchases = null;
+          tradeLines = [];
+          main = chart.addSeries(type, mainOptions(), 0);
+          main.attachPrimitive(endDot);
+          main.attachPrimitive(tradeDots);
+          main.setData(mainData());
+          // A anterior sai depois: sem série, o painel do preço seria removido.
+          if (previous) {
+            chart.removeSeries(previous);
+            main.setSeriesOrder(0);
+          }
         } else {
-          mainSeries = chart.addSeries(LWC.AreaSeries, {
-            lineColor: '#8B5CF6',
-            topColor: 'rgba(139, 92, 246, 0.32)',
-            bottomColor: 'rgba(139, 92, 246, 0.02)',
-            lineWidth: 2,
-          }, 0);
-          mainSeries.setData(bars.map((b) => ({ time: b.time, value: b.close })));
+          main.applyOptions(mainOptions());
+          main.setData(mainData());
         }
+        syncPriceLine();
+      }
 
-        // 2. Volume Histogram Overlay
-        if (indicators.volume) {
-          const vol = chart.addSeries(LWC.HistogramSeries, {
-            priceFormat: { type: 'volume' },
-            priceScaleId: 'vol',
-          }, 0);
-          chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-          vol.setData(bars.map((b) => ({
-            time: b.time,
-            value: b.volume || 0,
-            color: b.close >= b.open ? 'rgba(34, 197, 94, 0.34)' : 'rgba(239, 68, 68, 0.34)',
-          })));
-        }
-
-        // 3. Overlays (EMA 9/21, SMA 50/200, Bollinger 20,2)
-        const addOverlay = (pts, color, lineStyle, lineWidth) => {
-          if (!pts.length) return;
-          const s = chart.addSeries(LWC.LineSeries, {
+      // Cada indicador é uma lista de séries: tipo, opções fixas, cor e pontos.
+      function indicatorSeries(name) {
+        const c = theme.indicators;
+        const S = LWC.LineStyle;
+        const overlay = (points, color, lineWidth, lineStyle) => ({
+          type: LWC.LineSeries,
+          options: {
             color,
-            lineWidth: lineWidth || 1,
-            lineStyle: lineStyle ?? LWC.LineStyle.Solid,
+            lineWidth,
+            lineStyle: lineStyle ?? S.Solid,
             priceLineVisible: false,
             lastValueVisible: false,
             crosshairMarkerVisible: false,
-          }, 0);
-          s.setData(pts);
-        };
-
-        if (indicators.ema9) addOverlay(computeEma(bars, 9), '#38BDF8', LWC.LineStyle.Solid, 1);
-        if (indicators.ema21) addOverlay(computeEma(bars, 21), '#F59E0B', LWC.LineStyle.Solid, 1);
-        if (indicators.sma50) addOverlay(computeSma(bars, 50), '#A78BFA', LWC.LineStyle.Solid, 2);
-        if (indicators.sma200) addOverlay(computeSma(bars, 200), '#EC4899', LWC.LineStyle.Solid, 2);
-        if (indicators.bollinger) {
-          const bb = computeBollinger(bars, 20, 2);
-          addOverlay(bb.upper, 'rgba(99, 102, 241, 0.65)', LWC.LineStyle.Dashed, 1);
-          addOverlay(bb.middle, 'rgba(99, 102, 241, 0.45)', LWC.LineStyle.Dotted, 1);
-          addOverlay(bb.lower, 'rgba(99, 102, 241, 0.65)', LWC.LineStyle.Dashed, 1);
+          },
+          points,
+        });
+        switch (name) {
+          case 'volume':
+            return [{
+              type: LWC.HistogramSeries,
+              options: { priceFormat: { type: 'volume' }, priceScaleId: 'vol' },
+              points: bars.map((b) => ({
+                time: b.time,
+                value: b.volume || 0,
+                color: withAlpha(b.close >= b.open ? theme.up : theme.down, theme.volumeAlpha),
+              })),
+            }];
+          case 'ema9': return [overlay(computeEma(bars, 9), c.ema9, 1)];
+          case 'ema21': return [overlay(computeEma(bars, 21), c.ema21, 1)];
+          case 'sma50': return [overlay(computeSma(bars, 50), c.sma50, 2)];
+          case 'sma200': return [overlay(computeSma(bars, 200), c.sma200, 2)];
+          case 'bollinger': {
+            const bb = computeBollinger(bars, 20, 2);
+            return [
+              overlay(bb.upper, c.bollinger, 1, S.Dashed),
+              overlay(bb.middle, c.bollingerSoft, 1, S.Dotted),
+              overlay(bb.lower, c.bollinger, 1, S.Dashed),
+            ];
+          }
+          case 'rsi':
+            return [{
+              type: LWC.LineSeries,
+              options: { color: c.rsi, lineWidth: 2, priceLineVisible: false },
+              points: computeRsi(bars, 14),
+              levels: [[70, c.rsiUpper], [30, c.rsiLower]],
+            }];
+          default: {
+            const m = computeMacd(bars, 12, 26, 9);
+            const line = (points, color, lineWidth) => ({
+              type: LWC.LineSeries,
+              options: { color, lineWidth, priceLineVisible: false },
+              points,
+            });
+            return [
+              { type: LWC.HistogramSeries, options: { priceLineVisible: false, lastValueVisible: false }, points: m.histogram },
+              line(m.macd, c.macd, 2),
+              line(m.signal, c.macdSignal, 1),
+            ];
+          }
         }
+      }
 
-        // 4. User Drawings (Horizontal Support/Resistance + Trendlines)
+      const INDICATORS = ['volume', 'ema9', 'ema21', 'sma50', 'sma200', 'bollinger', 'rsi', 'macd'];
+      const OWN_PANE = ['rsi', 'macd'];
+
+      function levelOptions([price, color]) {
+        return { price, color, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: String(price) };
+      }
+
+      // Acrescenta e retira só o que mudou. `refresh` também atualiza os pontos
+      // e as cores do que já está no gráfico.
+      function syncIndicators(refresh) {
+        for (const name of INDICATORS) {
+          const current = parts[name];
+          if (!flags[name]) {
+            if (current) for (const item of current) chart.removeSeries(item.series);
+            delete parts[name];
+            continue;
+          }
+          if (current && !refresh) continue;
+          const next = indicatorSeries(name);
+          if (!next[0].points.length) {
+            if (current) for (const item of current) chart.removeSeries(item.series);
+            delete parts[name];
+            continue;
+          }
+          if (current) {
+            next.forEach((spec, i) => {
+              const { series, levels } = current[i];
+              series.applyOptions(spec.options);
+              series.setData(spec.points);
+              levels.forEach((level, j) => level.applyOptions(levelOptions(spec.levels[j])));
+            });
+            continue;
+          }
+          const pane = OWN_PANE.includes(name) ? chart.panes().length : 0;
+          parts[name] = next.map((spec) => {
+            const series = chart.addSeries(spec.type, spec.options, pane);
+            series.setData(spec.points);
+            return {
+              series,
+              levels: (spec.levels || []).map((level) => series.createPriceLine(levelOptions(level))),
+            };
+          });
+          // O volume fica atrás das médias, e o RSI acima do MACD, qualquer que
+          // seja a ordem em que a pessoa os liga.
+          if (name === 'volume') {
+            chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+            parts.volume[0].series.setSeriesOrder(1);
+          }
+          if (name === 'rsi' && pane > 1) parts.rsi[0].series.getPane().moveTo(1);
+        }
+        chart.priceScale('right').applyOptions({
+          scaleMargins: { top: 0.08, bottom: flags.volume ? 0.24 : 0.08 },
+        });
+      }
+
+      // Onde estão os painéis próprios, para o Flutter escrever o título de cada
+      // um por cima. A altura só vale depois que a biblioteca redesenha.
+      function reportPanes() {
+        if (panesFrame) return;
+        panesFrame = requestAnimationFrame(() => requestAnimationFrame(() => {
+          panesFrame = 0;
+          const own = [];
+          let top = 0;
+          (chart ? chart.panes() : []).forEach((pane, index) => {
+            const height = pane.getHeight();
+            const name = OWN_PANE.find((n) => parts[n] && parts[n][0].series.getPane().paneIndex() === index);
+            if (name) own.push({ name, top, height });
+            top += height + 1; // o separador
+          });
+          const next = JSON.stringify(own);
+          if (next === panesSent) return;
+          panesSent = next;
+          postToFlutter('panes', own);
+        }));
+      }
+
+      function clearDrawings() {
+        for (const item of drawn) {
+          if (item.line) main.removePriceLine(item.line);
+          else chart.removeSeries(item.series);
+        }
+        drawn = [];
+      }
+
+      function syncDrawings() {
+        clearDrawings();
         for (const d of drawings) {
           const kind = d.kind || d.type;
           if (kind === 'horizontal') {
-            mainSeries.createPriceLine({
+            drawn.push({ line: main.createPriceLine({
               price: d.price,
-              color: d.color || '#F59E0B',
+              color: d.color || theme.drawing.horizontal,
               lineWidth: 2,
               lineStyle: LWC.LineStyle.Dashed,
               axisLabelVisible: true,
               title: d.label || d.title || '',
-            });
+            }) });
           } else if (kind === 'trendline' && d.p1 && d.p2 && d.p1.time !== d.p2.time) {
             const pts = d.p1.time < d.p2.time ? [d.p1, d.p2] : [d.p2, d.p1];
-            const t = chart.addSeries(LWC.LineSeries, {
-              color: d.color || '#38BDF8',
+            const series = chart.addSeries(LWC.LineSeries, {
+              color: d.color || theme.drawing.trend,
               lineWidth: 2,
               priceLineVisible: false,
               lastValueVisible: false,
             }, 0);
-            t.setData(pts.map((p) => ({ time: p.time, value: p.price })));
+            series.setData(pts.map((p) => ({ time: p.time, value: p.price })));
+            drawn.push({ series });
           }
         }
+      }
 
-        // 5. Sub-Panes: RSI (14) & MACD (12, 26, 9)
-        let nextPane = 1;
-        if (indicators.rsi) {
-          const rsiPts = computeRsi(bars, 14);
-          if (rsiPts.length) {
-            const rsiSeries = chart.addSeries(LWC.LineSeries, {
-              color: '#A78BFA',
-              lineWidth: 2,
-              priceLineVisible: false,
-            }, nextPane++);
-            rsiSeries.setData(rsiPts);
-            rsiSeries.createPriceLine({ price: 70, color: 'rgba(239, 68, 68, 0.45)', lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: '70' });
-            rsiSeries.createPriceLine({ price: 30, color: 'rgba(34, 197, 94, 0.45)', lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: '30' });
-          }
-        }
-        if (indicators.macd) {
-          const m = computeMacd(bars, 12, 26, 9);
-          if (m.macd.length) {
-            const paneIdx = nextPane++;
-            const hist = chart.addSeries(LWC.HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, paneIdx);
-            hist.setData(m.histogram);
-            const ml = chart.addSeries(LWC.LineSeries, { color: '#38BDF8', lineWidth: 2, priceLineVisible: false }, paneIdx);
-            ml.setData(m.macd);
-            const sl = chart.addSeries(LWC.LineSeries, { color: '#F59E0B', lineWidth: 1, priceLineVisible: false }, paneIdx);
-            sl.setData(m.signal);
-          }
-        }
-
-        chart.timeScale().fitContent();
-        reset.onclick = () => {
-          chart.priceScale('right').applyOptions({ autoScale: true });
-          chart.timeScale().fitContent();
+      // Um painel ou uma fonte maior mudam a largura do eixo, e com ela o trecho
+      // visível. O trecho volta agora e depois que a largura nova valer.
+      function keepRange(change) {
+        const scale = chart.timeScale();
+        const range = scale.getVisibleLogicalRange();
+        change();
+        if (!range) return;
+        const target = chart;
+        const restore = () => {
+          if (chart === target) scale.setVisibleLogicalRange(range);
         };
+        restore();
+        requestAnimationFrame(() => requestAnimationFrame(restore));
+      }
+
+      function destroyChart() {
+        if (resizeObserver) resizeObserver.disconnect();
+        resizeObserver = null;
+        if (chart) chart.remove();
+        chart = null;
+        document.getElementById('chart').style.background = '';
+        main = null;
+        mainStyle = null;
+        priceLine = null;
+        drawn = [];
+        purchases = null;
+        tradeLines = [];
+        requestTrades = null;
+        hoveredMarker = null;
+        parts = {};
+      }
+
+      // Seis casas só abaixo de 10, onde uma cripto ou um câmbio precisa delas. O
+      // volume, que divide o eixo com o preço, não tem centavos.
+      const axisFormats = [[0, 0], [2, 2], [2, 6]].map(([min, max]) => new Intl.NumberFormat('pt-BR',
+        { minimumFractionDigits: min, maximumFractionDigits: max }).format);
+      function axisNumber(value) {
+        const size = Math.abs(value);
+        return axisFormats[size >= 1e6 ? 0 : size >= 10 ? 1 : 2](value);
+      }
+
+      function createChart(host) {
+        const options = chartOptions();
+        chart = LWC.createChart(host, {
+          ...options,
+          localization: { locale: 'pt-BR', priceFormatter: axisNumber },
+          width: host.clientWidth || window.innerWidth || 360,
+          height: host.clientHeight || window.innerHeight || 360,
+          // Espaço para o ponto de chegada. Só na criação: aplicada depois, a
+          // opção rolaria o gráfico para o fim.
+          timeScale: { ...options.timeScale, secondsVisible: false, ...(themed ? { rightOffsetPixels: 12 } : {}) },
+        });
 
         chart.subscribeCrosshairMove((param) => {
+          reportMarker(param);
           if (!param || !param.time) {
             postToFlutter('hover', null);
             return;
@@ -442,8 +689,12 @@
         });
 
         chart.subscribeClick((param) => {
+          // No toque não há ponteiro parado, e o segundo toque no mesmo marcador
+          // também conta.
+          hoveredMarker = null;
+          reportMarker(param);
           if (!param || !param.point || !param.time) return;
-          const price = mainSeries.coordinateToPrice(param.point.y);
+          const price = main.coordinateToPrice(param.point.y);
           if (price !== null && price !== undefined) {
             postToFlutter('click', { time: param.time, price });
           }
@@ -454,21 +705,113 @@
           const rect = entries[0].contentRect;
           if (rect.width > 0 && rect.height > 0) {
             chart.applyOptions({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+            reportPanes();
           }
         });
         resizeObserver.observe(host);
+        host.style.background = theme.background;
       }
 
-      window.renderCntChart = renderCntChart;
+      // Recria só quando `seriesKey` (ativo, período e intervalo) muda ou não vem.
+      function renderCntChart(payload) {
+        const host = document.getElementById('chart');
+        LWC = window.LightweightCharts;
+        if (!host || !LWC) return;
 
-      // Support Flutter Web iframe postMessage commands
+        const key = payload.seriesKey || null;
+        const sameDrawings = JSON.stringify(payload.drawings || []) === JSON.stringify(drawings);
+        const style = payload.chartStyle || 'candlestick';
+        bars = Array.isArray(payload.bars) ? payload.bars : [];
+        flags = payload.indicators || { volume: true, ema9: true, ema21: true, rsi: true };
+        drawings = Array.isArray(payload.drawings) ? payload.drawings : [];
+        isIntraday = Boolean(payload.isIntraday);
+        markers = Array.isArray(payload.markers) ? payload.markers : [];
+        priceLines = Array.isArray(payload.priceLines) ? payload.priceLines : [];
+        const before = JSON.stringify(theme);
+        useTheme(payload.theme);
+        const recolored = before !== JSON.stringify(theme);
+
+        const fresh = !chart || !key || key !== seriesKey || bars.length === 0;
+        seriesKey = key;
+        if (fresh) destroyChart();
+        if (bars.length === 0) return;
+
+        lastBarsByTime = new Map(bars.map((b) => [b.time, b]));
+        lastRsiByTime = new Map(computeRsi(bars, 14).map((p) => [p.time, p.value]));
+
+        if (fresh) createChart(host);
+        else chart.applyOptions(chartOptions());
+        chart.timeScale().applyOptions({ timeVisible: isIntraday });
+        const restyled = style !== mainStyle;
+        syncMain(style);
+        syncIndicators(true);
+        if (fresh || restyled || recolored || !sameDrawings) syncDrawings();
+        syncMarkers();
+        syncTradeLines();
+        if (fresh) chart.timeScale().fitContent();
+      }
+
+      function applyTheme(value) {
+        useTheme(value);
+        if (!chart) return;
+        keepRange(() => {
+          chart.applyOptions(chartOptions());
+          main.applyOptions(mainOptions());
+          syncPriceLine();
+          syncIndicators(true);
+          syncDrawings();
+        });
+      }
+
+      function setIndicators(value) {
+        flags = value || {};
+        if (chart) keepRange(() => syncIndicators(false));
+      }
+
+      function setMarkers(value) {
+        markers = Array.isArray(value) ? value : [];
+        if (chart) syncMarkers();
+      }
+
+      function setPriceLines(value) {
+        priceLines = Array.isArray(value) ? value : [];
+        if (chart) syncTradeLines();
+      }
+
+      function resetScale() {
+        if (!chart) return;
+        chart.priceScale('right').applyOptions({ autoScale: true });
+        chart.timeScale().fitContent();
+      }
+
+      const actions = { render: renderCntChart, applyTheme, setIndicators, setMarkers, setPriceLines, resetScale };
+
+      function cntChartCommand(action, payload) {
+        if (typeof actions[action] !== 'function') return;
+        actions[action](payload);
+        reportPanes();
+      }
+
+      // Android e iOS chamam por `runJavaScript`. A Web manda por `postMessage`.
+      window.cntChartCommand = cntChartCommand;
+      window.renderCntChart = renderCntChart;
       window.addEventListener('message', (event) => {
-        if (event.data && event.data.target === 'cnt_tv_chart' && event.data.action === 'render') {
-          renderCntChart(event.data.payload);
+        if (event.data && event.data.target === 'cnt_tv_chart') {
+          cntChartCommand(event.data.action, event.data.payload);
         }
       });
 
-      postToFlutter('ready', { version: '5.4.0' });
+      // Arrastar um separador muda a altura dos painéis, e a biblioteca não avisa.
+      for (const type of ['pointermove', 'pointerup', 'touchmove', 'touchend']) {
+        window.addEventListener(type, (event) => {
+          if (type.endsWith('move') && !event.buttons && !event.touches) return;
+          reportPanes();
+        }, { passive: true, capture: true });
+      }
+
+      // O canvas não redesenha quando a fonte chega: só pede o desenho depois.
+      const ready = () => postToFlutter('ready', { version: '5.4.0' });
+      document.fonts.load(`11px '${MONO}'`).then(ready, ready);
     })();
   </script>
 </body>

@@ -14,7 +14,7 @@ The Android application SHALL provide an adaptive launcher icon matching the Com
 - **THEN** the launcher renders the Comprei no Topo brand mark cleanly without clipping the peak geometry or showing default Flutter placeholder icons
 
 ### Requirement: Seamless Obsidian Splash and Web Preloader
-The application SHALL display a branded launch screen with the centered Comprei no Topo brand mark on Android (Android 12+ SplashScreen API and pre-12 fallback) and Web (`web/index.html` preloader) before the first Flutter frame renders. The launch background MUST use the canvas of the identity visual vigente: grafite sóbrio no tema escuro padrão e papel quente quando o tema claro já estiver persistido. The previous `#120E20` canvas MUST NOT remain as the launch color.
+The application SHALL display a branded launch screen with the centered Comprei no Topo brand mark on Android (Android 12+ SplashScreen API and pre-12 fallback) and Web (`web/index.html` preloader) before the first Flutter frame renders. The launch background MUST use the canvas of the identity visual vigente: `#0E0E12` no tema escuro padrão e `#F5F5F8`, claro neutro, quando o tema claro já estiver persistido. The previous `#120E20` canvas MUST NOT remain as the launch color.
 
 #### Scenario: Opening the app on Android or Web
 - **WHEN** the user launches the app on Android or opens the Web URL

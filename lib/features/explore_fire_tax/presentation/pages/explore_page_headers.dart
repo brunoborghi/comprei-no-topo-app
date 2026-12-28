@@ -1,74 +1,11 @@
 part of 'explore_page.dart';
 
-extension _Headers on _ExploreViewState {
-  Widget _buildTableHeader(
-    BuildContext context, {
-    required List<
-      ({
-        int flex,
-        String label,
-        bool alignRight,
-        _SortColumn? sort,
-        CntTerm? term,
-      })
-    >
-    columns,
-    required double trailingWidth,
-  }) {
-    final style = CntTableHeader.style(context);
-    return CntTableHeader(
-      child: Row(
-        children: [
-          for (final col in columns)
-            Expanded(
-              flex: col.flex,
-              child: col.sort == null
-                  ? Row(
-                      children: [
-                        if (col.term case final term?) CntTermHelpButton(term),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(
-                              col.label,
-                              textAlign: col.alignRight
-                                  ? TextAlign.right
-                                  : TextAlign.left,
-                              style: style,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : CntSortHeading(
-                      inset: 10,
-                      label: col.label,
-                      term: col.term,
-                      active: _sortColumn == col.sort,
-                      ascending: _sortAsc,
-                      right: col.alignRight,
-                      onPressed: () => _toggleSort(col.sort!),
-                    ),
-            ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: trailingWidth,
-            child: Text('Ações', textAlign: TextAlign.center, style: style),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ExploreTabs extends StatelessWidget {
   const _ExploreTabs({
-    required this.width,
     required this.selected,
     required this.onChanged,
     required this.comparedCount,
   });
-  final double width;
   final _ExploreSubTab selected;
   final ValueChanged<_ExploreSubTab> onChanged;
   final int comparedCount;
@@ -81,6 +18,7 @@ class _ExploreTabs extends StatelessWidget {
           ? state.triggeredCount
           : state.alerts.length;
     });
+    final narrow = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
 
     return CntUnderlineTabs<_ExploreSubTab>(
       expand: false,
@@ -98,22 +36,22 @@ class _ExploreTabs extends StatelessWidget {
       items: [
         (
           id: _ExploreSubTab.buscador,
-          label: width < 768 ? 'Buscar' : 'Buscar ativos',
+          label: narrow ? 'Buscar' : 'Buscar ativos',
           count: null,
         ),
         (
           id: _ExploreSubTab.fiis,
-          label: width < 768 ? 'FIIs' : 'Fundos imobiliários',
+          label: narrow ? 'FIIs' : 'Fundos imobiliários',
           count: null,
         ),
         (
           id: _ExploreSubTab.comparador,
-          label: width < 768 ? 'Comparar' : 'Comparador',
+          label: narrow ? 'Comparar' : 'Comparador',
           count: comparedCount,
         ),
         (
           id: _ExploreSubTab.alertas,
-          label: width < 768 ? 'Alertas' : 'Alertas de preço',
+          label: narrow ? 'Alertas' : 'Alertas de preço',
           count: alertsBadge,
         ),
       ],

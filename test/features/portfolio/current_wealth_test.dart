@@ -94,12 +94,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.dark(),
-        home: Scaffold(
-          body: CntWealthEvolutionChart(data: points, isMasked: false),
-        ),
+        home: Scaffold(body: CntSummitChart(data: points, isMasked: false)),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('dez/2026'), findsWidgets);
+    // O eixo encurta a data. O ano aparece no cursor e na tabela.
+    expect(find.text('dez'), findsOneWidget);
   });
 }

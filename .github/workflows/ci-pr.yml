@@ -29,6 +29,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/contracts" --ignore-scripts --no-audit --no-fund js-yaml@5.6.1
           export NODE_PATH="$RUNNER_TEMP/contracts/node_modules"
           node tool/architecture/check.cjs
+          node tool/design/literals_check.cjs
+          node tool/design/catalog_check.cjs
+          node tool/design/material_check.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
           node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs
@@ -83,8 +86,9 @@ jobs:
           path: unit-${{ matrix.shard }}.json
           retention-days: 1
 
-  integration:
-    name: Typed Responses & Chrome
+  # Fila própria para não atrasar os testes de unidade. Tolerância zero.
+  golden:
+    name: Reference Images
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -100,11 +104,68 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Compare reference images
+        run: |
+          node tool/ci/test-shards.cjs list golden > "$RUNNER_TEMP/files.txt"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          flutter test --no-pub --tags golden --file-reporter json:golden.json "${files[@]}"
+
+      # As diferenças e as imagens como o CI as desenha. Quem revisa aprova uma
+      # a uma e versiona as aceitas.
+      - name: Collect the differences
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/golden"
+          if [ -d test/golden/failures ]; then mv test/golden/failures "$RUNNER_TEMP/golden/failures"; fi
+          flutter test --no-pub --update-goldens --tags golden test/golden
+          git add --intent-to-add test/golden
+          git diff --name-only -z -- test/golden | xargs -0 -r cp --parents -t "$RUNNER_TEMP/golden"
+
+      - name: Upload the differences
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-diff
+          path: ${{ runner.temp }}/golden
+          retention-days: 7
+
+      - name: Golden report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-golden
+          path: golden.json
+          retention-days: 1
+
+  integration:
+    name: Typed Responses & Chrome
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
       - name: Run typed .NET response and recovery tests
         run: flutter test --no-pub --tags integration --file-reporter json:integration.json test/features/e01_contract_test.dart test/features/stage23_acceptance_test.dart
 
-      - name: Verify Web chart lifecycle in Chrome
-        run: flutter test --platform chrome --no-pub -r expanded test/tradingview_web_lifecycle_test.dart
+      - name: Verify Web chart lifecycle and file drop in Chrome
+        run: flutter test --platform chrome --no-pub -r expanded test/tradingview_web_lifecycle_test.dart test/file_drop_web_test.dart
+
+      - name: Verify the candlestick page in Chrome
+        run: node tool/charts/tv_chart_check.cjs
 
       - name: Integration report
         if: always()
@@ -137,7 +198,7 @@ jobs:
   # Check obrigatório no ruleset protect-main. Não renomear.
   ci:
     name: CI (Flutter Analyze & Test)
-    needs: [static, unit, integration, web]
+    needs: [static, unit, golden, integration, web]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -164,7 +225,8 @@ jobs:
       - name: Require the complete suite
         run: |
           for shard in 0 1 2 3; do node tool/contracts/check-reports.cjs "unit-$shard.json" integration.json; done
-          node tool/ci/test-shards.cjs check unit-*.json
+          node tool/contracts/check-reports.cjs golden.json integration.json
+          node tool/ci/test-shards.cjs check unit-*.json golden.json
 
       - name: Test reports
         uses: actions/upload-artifact@v4
@@ -172,4 +234,5 @@ jobs:
           name: flutter-tests-${{ github.sha }}
           path: |
             unit-*.json
+            golden.json
             integration.json

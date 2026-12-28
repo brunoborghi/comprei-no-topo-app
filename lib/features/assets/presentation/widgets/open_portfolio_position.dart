@@ -14,11 +14,12 @@ Future<void> openPortfolioPosition(
   PortfolioAssetEntity asset, {
   String? subtitle,
 }) async {
-  if (MediaQuery.sizeOf(context).width >= 768) {
+  if (MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min) {
     await showCntRightDrawer<void>(
       context: context,
-      title: asset.ticker,
-      subtitle: subtitle ?? asset.name,
+      title: 'Raio-X',
+      subtitle: subtitle,
+      size: CntPanelSize.lg,
       scrollBody: false,
       body: SecurityRaioXPane(
         asset: asset,

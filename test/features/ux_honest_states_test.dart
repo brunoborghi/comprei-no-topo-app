@@ -434,7 +434,6 @@ void main() {
               assetCount: 3,
               unpricedCount: 1,
               partial: true,
-              columns: width >= 1040 ? 4 : 2,
             ),
           ),
           width: width,
@@ -467,7 +466,6 @@ void main() {
                   group: group,
                   classReturn: 4,
                   returnNote: note,
-                  masked: false,
                   expanded: false,
                   onToggle: () {},
                 ),
@@ -488,7 +486,6 @@ void main() {
         Widget row(AssetClassGroupSummary g) => AssetClassRow(
           group: g,
           classReturn: g.profitabilityPct,
-          masked: false,
           expanded: false,
           onToggle: () {},
         );
@@ -506,7 +503,7 @@ void main() {
         expect(find.textContaining('0,00'), findsWidgets);
         expect(find.text(r'R$ 0,00'), findsNothing);
         expect(find.textContaining('1 de 2 sem preço'), findsOneWidget);
-        expect(find.textContaining('-100'), findsNothing);
+        expect(find.textContaining('−100'), findsNothing);
       });
     }
   });

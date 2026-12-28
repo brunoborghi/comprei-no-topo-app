@@ -1,4 +1,6 @@
+import 'package:comprei_no_topo_app/app/position_chart.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_candles.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/security_raiox_pane.dart';
 import 'package:comprei_no_topo_app/features/portfolio/application/portfolio_actions.dart';
@@ -30,6 +32,7 @@ class AppPortfolioScope extends MultiProvider {
              ),
            ),
            Provider<AssetAnalysisBuilder>.value(value: AiAssetAnalysisCard.new),
+           Provider<PositionChartBuilder>.value(value: positionChart),
            InheritedProvider<PortfolioFeed>.value(
              value: PortfolioFeed(value),
              startListening: (element, feed) {

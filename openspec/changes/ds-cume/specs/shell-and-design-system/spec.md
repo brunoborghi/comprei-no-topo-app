@@ -20,7 +20,7 @@ O sistema MUST usar a gramática de `CntPinChart` como identidade: alfinete para
 - **AND** a arte não fica atrás de número nem de tabela
 
 ### Requirement: Tipografia em duas vozes
-Títulos de página e de painel, o valor principal de cada tela e os títulos de vazio e de entrada MUST usar a fonte de display publicada no contrato visual. Todo o restante MUST usar IBM Plex Sans. A fonte de display MUST NOT aparecer em tabela, eixo, botão, campo, selo ou texto menor que `20px`.
+Títulos de página, de painel e de seção, o valor principal de cada tela e os títulos de vazio e de entrada MUST usar a fonte de display publicada no contrato visual. Todo o restante MUST usar IBM Plex Sans. A fonte de display MUST NOT aparecer em tabela, eixo, botão, campo, selo ou texto menor que `16px`.
 
 #### Scenario: Um valor em destaque por tela
 - **WHEN** uma tela mostra vários indicadores
@@ -92,7 +92,7 @@ As cores de classe de ativo MUST seguir uma ordem fixa, cobrir todas as classes 
 - **THEN** o estimado usa hachura sobre a cor da série
 
 ### Requirement: Regressão visual automatizada
-Cada componente e gráfico do catálogo MUST ter imagem de referência nos temas escuro e claro, em alto contraste e na densidade compacta. O contrato visual publicado MUST ser gerado do tema e comparado em teste.
+Cada componente e gráfico do catálogo MUST ter imagem de referência nos temas escuro e claro. Alto contraste, densidade compacta, valores ocultos e texto a 200% MUST ter teste de renderização. O contrato visual publicado MUST ser gerado do tema e comparado em teste.
 
 #### Scenario: Mudança de token
 - **WHEN** um valor de token muda
@@ -100,13 +100,18 @@ Cada componente e gráfico do catálogo MUST ter imagem de referência nos temas
 - **AND** o teste de publicação falha até o contrato ser atualizado
 
 ### Requirement: Item ativo da navegação
-O item ativo da barra lateral MUST usar fundo suave, texto principal e uma marca lateral na cor da marca, sem preenchimento cheio. O item ativo da barra inferior MUST mostrar o ponto do cume. A ação de registrar MUST ser o único controle em roxo cheio na moldura.
+O item ativo da barra lateral MUST usar fundo suave, texto principal e uma marca lateral na cor da marca, sem preenchimento cheio. O item ativo da barra inferior MUST mostrar um traço na cor da marca acima do ícone. As duas marcas MUST deslizar até o novo item, e trocar de lugar sem animação com o movimento reduzido. A ação de registrar MUST ser o único controle em roxo cheio na moldura.
 
 #### Scenario: Barra lateral
 - **GIVEN** viewport `>= 768px`
 - **WHEN** o shell renderiza em qualquer tema
 - **THEN** o item ativo se distingue por fundo suave e marca lateral
 - **AND** nenhum item de navegação usa roxo cheio
+
+#### Scenario: Barra lateral recolhida é lembrada
+- **GIVEN** viewport `>= 1200px` e a barra lateral recolhida pela pessoa
+- **WHEN** o app abre de novo no mesmo aparelho
+- **THEN** a barra lateral abre recolhida
 
 #### Scenario: Barra inferior
 - **GIVEN** viewport `< 768px`
@@ -184,7 +189,7 @@ O app MUST oferecer a preferência de lente, Preço ou Negócio, guardada no apa
 - **THEN** as telas abrem na lente Preço
 
 ### Requirement: Resposta em frase
-Todo gráfico analítico MUST abrir com uma frase gerada dos mesmos dados do desenho, sem recomendação de investimento. A frase MUST ter forma própria para dados insuficientes e para valores ocultos.
+Os gráficos de topo, rentabilidade contra índices, rentabilidade mensal, risco e retorno, origem do resultado, proventos por ação, resultados da empresa, número mágico, correlação e projeção MUST trazer uma frase gerada dos mesmos dados do desenho, sem recomendação de investimento. A frase MUST ter forma própria para dados insuficientes e para valores ocultos.
 
 #### Scenario: Dados insuficientes
 - **GIVEN** um gráfico sem dados suficientes para o cálculo
@@ -193,7 +198,7 @@ Todo gráfico analítico MUST abrir com uma frase gerada dos mesmos dados do des
 - **AND** nenhum número estimado é mostrado
 
 ### Requirement: Numerais de precisão
-Valores negativos MUST usar o sinal de menos tipográfico. Setas de variação MUST ser desenhadas, não escritas como caractere. Valores ocultos MUST manter a largura do valor original.
+Valores negativos MUST usar o sinal de menos tipográfico. Setas de variação MUST ser desenhadas, não escritas como caractere. Valores ocultos MUST usar uma máscara de largura fixa por papel tipográfico, que não revele a ordem de grandeza.
 
 #### Scenario: Variação negativa
 - **WHEN** uma variação negativa é exibida
@@ -201,14 +206,47 @@ Valores negativos MUST usar o sinal de menos tipográfico. Setas de variação M
 - **AND** a seta é um desenho, legível com a fonte do app
 
 ### Requirement: Tabela em modo bancada
-A partir de 1200 px, Meus ativos MUST oferecer o modo bancada: linhas de 32 px, cabeçalho preso, totais no rodapé e navegação por teclado. Atalhos de uma tecla MUST NOT agir com um campo de texto em foco.
+A partir de 1200 px, Meus ativos MUST oferecer o modo bancada: linhas de 32 px, cabeçalho e totais sempre à vista, rolagem só na vertical e navegação por teclado. Atalhos de uma tecla MUST NOT agir com um campo de texto em foco.
 
 #### Scenario: Navegar pelo teclado
 - **GIVEN** a tabela em modo bancada com uma linha em foco
 - **WHEN** a pessoa pressiona Enter
 - **THEN** o Raio-X do ativo da linha abre
 
+### Requirement: Temas grafite sóbrio e claro neutro
+O sistema MUST oferecer tema escuro grafite sóbrio (padrão) e tema claro neutro. O roxo MUST permanecer como marca: BrandMark, ação principal, seleção, foco e série principal dos gráficos. Superfícies de conteúdo MUST NOT ser lavadas de violeta. Cada tema MUST publicar três níveis de texto e quatro forças de borda.
+
+#### Scenario: Tema escuro sóbrio
+- **WHEN** o tema escuro está ativo
+- **THEN** canvas, surface, card, elevated e a superfície de camada usam grafite quase neutro, do mais escuro ao mais claro
+- **AND** a moldura é mais escura que o canvas
+- **AND** o roxo aparece só como acento, ação, seleção, foco ou série principal
+
+#### Scenario: Tema claro neutro
+- **WHEN** o tema claro está ativo
+- **THEN** o card é branco sobre um canvas levemente tingido, e elevated usa cinza claro
+- **AND** texto principal usa tinta escura e a ação de conteúdo usa o roxo do tema claro
+
+#### Scenario: Contraste do texto
+- **WHEN** qualquer nível de texto é exibido sobre canvas, card ou superfície de camada
+- **THEN** o contraste é de pelo menos `4.5:1`
+
 ## MODIFIED Requirements
+
+### Requirement: Privacidade Inline Seletiva
+The system MUST allow toggling monetary privacy (`isMasked`) from the header and persisting `startMasked` in user preferences. Com privacidade ativa, a UI MUST mascarar apenas dinheiro e quantidade da pessoa. Percentuais, meses de pagamento e métricas públicas MUST permanecer visíveis. A exceção é a proporção que revele uma quantidade.
+
+#### Scenario: Mascaramento apenas de valores pessoais
+- **GIVEN** `isMasked` é `true`
+- **WHEN** o usuário abre qualquer tela
+- **THEN** saldos, custos, preço médio, resultados em reais, proventos recebidos e previstos, valores de Bens e Direitos, DARF, aportes, metas em reais, cotas e quantidades aparecem mascarados, como `R$ •••••`
+- **AND** preço, P/L, P/VP, DY público, variação do dia, Ibovespa e Focus continuam visíveis
+
+#### Scenario: Percentual continua visível
+- **GIVEN** `isMasked` é `true`
+- **WHEN** o usuário abre Meus ativos, o Raio-X, Risco e metas ou Proventos
+- **THEN** peso, variação, resultado e rentabilidade em percentual, proventos sobre o custo, comparação de proventos entre anos, percentual da independência, meta, desvio da meta, correlação e meses de pagamento aparecem com o valor real
+- **AND** nenhum valor em reais ou quantidade da carteira aparece ao lado deles
 
 ### Requirement: Sistema de Temas e Tipografia Tabular
 The system MUST consume colors, typography, radii, spacing, stroke, motion, chrome, and elevation strictly from `openspec/contracts/design-tokens.json`, supporting instant switching between the default sober graphite dark theme and the neutral light theme, with Flutter as the visual source of truth and device-adaptive typography.
@@ -241,23 +279,24 @@ The system MUST consume colors, typography, radii, spacing, stroke, motion, chro
 - WHEN composing cards and metadata
 - THEN panels MUST use single-elevation separation, a nested panel MUST use the inset surface without its own border, and controls MUST NOT use Material 3 generic ripples or pills.
 
-### Requirement: Temas grafite sóbrio e claro neutro
-O sistema MUST oferecer tema escuro grafite sóbrio (padrão) e tema claro neutro. O roxo MUST permanecer como marca: BrandMark, ação principal, seleção, foco e série principal dos gráficos. Superfícies de conteúdo MUST NOT ser lavadas de violeta. Cada tema MUST publicar três níveis de texto e quatro forças de borda.
+### Requirement: Chrome grafite no tema claro
+No tema claro, sidebar e bottom bar MUST usar o chrome claro publicado no contrato visual, um degrau mais escuro que o canvas, com texto, muted, acento e borda próprios. O header MUST usar a superfície do canvas nos dois temas. Conteúdo, drawers, command bar e sheets MUST permanecer nas superfícies claras do tema. O CTA `Registrar` MUST usar o roxo de CTA do tema ativo. O painel da marca na tela de entrada MUST permanecer grafite nos dois temas.
 
-#### Scenario: Tema escuro sóbrio
-- **WHEN** o tema escuro está ativo
-- **THEN** canvas, surface, card, elevated e a superfície de camada usam grafite quase neutro, do mais escuro ao mais claro
-- **AND** a moldura é mais escura que o canvas
-- **AND** o roxo aparece só como acento, ação, seleção, foco ou série principal
+#### Scenario: Desktop claro com lombada e header grafite
+- **GIVEN** viewport `>= 768px` e tema claro
+- **WHEN** o shell renderiza
+- **THEN** a sidebar usa o chrome claro com texto escuro e o header usa a superfície do canvas
+- **AND** a área de conteúdo permanece no canvas claro, separada da sidebar pela diferença de tom
 
-#### Scenario: Tema claro neutro
-- **WHEN** o tema claro está ativo
-- **THEN** o card é branco sobre um canvas levemente tingido, e elevated usa cinza claro
-- **AND** texto principal usa tinta escura e a ação de conteúdo usa o roxo do tema claro
+#### Scenario: Mobile claro emoldurado
+- **GIVEN** viewport `< 768px` e tema claro
+- **WHEN** o shell renderiza
+- **THEN** a bottom bar usa o chrome claro e o header usa a superfície do canvas
+- **AND** o sheet `Mais` e os demais overlays de conteúdo permanecem nas superfícies claras do tema
 
-#### Scenario: Contraste do texto
-- **WHEN** qualquer nível de texto é exibido sobre canvas, card ou superfície de camada
-- **THEN** o contraste é de pelo menos `4.5:1`
+#### Scenario: Painel da marca na entrada
+- **WHEN** a tela de entrada é exibida no tema claro ou no escuro
+- **THEN** o painel da marca com a ilustração do alfinete permanece grafite
 
 ### Requirement: Theme-Calibrated Chart Color Palette
 The design system SHALL provide distinct chart color palettes for the sober graphite dark theme and the neutral light theme, generated in a perceptual color space, harmonized with the violet brand identity and reaching `3:1` against the card surface in both themes.
@@ -305,3 +344,37 @@ O tema SHALL publicar raios no contrato visual e no Widgetbook.
 #### Scenario: Alternância dos temas
 - **WHEN** a pessoa troca de tema
 - **THEN** selos, controles, painéis, cartões e camadas flutuantes preservam raios de 4, 10, 12, 16 e 24 dp respectivamente e a folha arredonda apenas o topo
+
+### Requirement: Preferências de acessibilidade no menu do usuário
+O menu `Conta, Nuvem & Preferências` MUST oferecer tamanho de texto (`100`, `115`, `130`, `150`, `200`), alto contraste, reduzir movimento e densidade (`confortavel`, `compacta`), além de tema e privacidade. A escala efetiva de texto MUST ser o máximo entre a escala do sistema e a escolha do menu. Reduzir movimento MUST valer se o menu ou o sistema pedirem. Alto contraste MUST modificar o tema ativo, sem criar um terceiro tema.
+
+#### Scenario: Menu completo no desktop e no mobile
+- **WHEN** o usuário abre `Conta, Nuvem & Preferências`
+- **THEN** vê tema, privacidade, tamanho de texto, alto contraste, reduzir movimento e densidade
+- **AND** no mobile o mesmo conjunto aparece a partir de `Mais` e `Conta e preferências`
+
+#### Scenario: Alto contraste reforça o tema ativo
+- **GIVEN** tema claro neutro
+- **WHEN** o usuário liga alto contraste
+- **THEN** texto de apoio, bordas e foco ficam mais fortes sobre o mesmo canvas e a mesma moldura clara
+
+#### Scenario: Densidade compacta preserva alvo de toque
+- **GIVEN** densidade `compacta`
+- **WHEN** listas e cards renderizam
+- **THEN** padding e altura de linha diminuem
+- **AND** alvos interativos permanecem com pelo menos `44x44dp`
+
+### Requirement: Chrome sem linhas de separação no header
+O header e a faixa da marca na sidebar MUST NOT desenhar linha de borda entre o chrome e o conteúdo, nem sob a marca.
+
+#### Scenario: Header no tema claro
+- **GIVEN** viewport desktop e tema claro
+- **WHEN** o shell renderiza
+- **THEN** o header usa a cor do canvas e encontra o conteúdo sem linha horizontal
+- **AND** a faixa da marca na sidebar também fica sem essa linha
+
+## REMOVED Requirements
+
+### Requirement: Temas grafite sóbrio e papel quente
+**Reason**: O tema claro é branco e cinza neutro, e não papel quente.
+**Migration**: Substituído por `Temas grafite sóbrio e claro neutro`.

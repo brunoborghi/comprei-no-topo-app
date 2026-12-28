@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/widgets/asset_comparison.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +50,7 @@ void main() {
     await render(360);
     expect(find.text(r'R$ 1,20'), findsOneWidget);
     expect(find.text('14,0%'), findsNothing);
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(find.byType(CntDropdown<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ROE').last);
     await tester.pumpAndSettle();
@@ -57,7 +58,7 @@ void main() {
     expect(find.text('N/D'), findsOneWidget);
     expect(find.text('Exercício 2025'), findsOneWidget);
     await render(1440);
-    expect(find.byType(DropdownButton<String>), findsNothing);
+    expect(find.byType(CntDropdown<String>), findsNothing);
     expect(
       tester.getTopRight(find.text(r'R$ 1,20')).dx,
       tester.getTopRight(find.text('14,0%')).dx,

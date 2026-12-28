@@ -10,20 +10,16 @@ import 'package:comprei_no_topo_app/features/auth/presentation/bloc/auth_state.d
 import 'package:comprei_no_topo_app/features/auth/presentation/widgets/auth_login_gate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:bloc_test/bloc_test.dart';
+
 import '../../../../support/pump_loading.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
 
 void main() {
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
-
   test('web preloader and manifest no longer use the old violet canvas', () {
     final index = File('web/index.html').readAsStringSync();
     expect(
@@ -36,12 +32,13 @@ void main() {
     final manifest = File('web/manifest.json').readAsStringSync();
     expect(index.contains('#120E20'), isFalse);
     expect(manifest.contains('#120E20'), isFalse);
-    expect(index.contains('#101114'), isTrue);
+    expect(index.contains('#0E0E12'), isTrue);
+    expect(index, contains('#F5F5F8'));
     expect(index, contains('prefers-reduced-motion: no-preference'));
     expect(index, contains('flutter.comprei_no_topo_reduce_motion'));
     expect(index, contains('flutter-first-frame'));
     expect(index, isNot(contains('infinite')));
-    expect(manifest.contains('#101114'), isTrue);
+    expect(manifest.contains('#0E0E12'), isTrue);
   });
 
   Finder markPaint() => find.descendant(
@@ -117,7 +114,7 @@ void main() {
     );
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, const Color(0xFF101114));
+    expect(scaffold.backgroundColor, CntColors.dark.canvas);
     expect(find.text('Preparando sua carteira...'), findsOneWidget);
     expect(find.text('#120E20'), findsNothing);
     expect(markPaint(), paints..circle(color: CntColors.brandPeakDot));

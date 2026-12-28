@@ -45,10 +45,13 @@ Para fluxos periódicos use [VisibleRefreshState](../lib/core/widgets/visible_re
 
 ## Design e acessibilidade
 
-- Reuse o tema `CntTheme`, `context.cntText`, os tokens semânticos e componentes do catálogo. Use IBM Plex Sans com números tabulares para valores financeiros. Use IBM Plex Mono apenas nas exceções registradas em AGENTS. Cores de marca e valores de tema são definidos centralmente.
+- As regras do design system estão em [tokens](design-system/tokens.md), [componentes](design-system/componentes.md), [gráficos](design-system/graficos.md), [padrões](design-system/padroes.md) e [acessibilidade](design-system/acessibilidade.md). O que falta está em [pendências](design-system/pendencias.md).
+- Reuse o tema `CntTheme`, `context.cntText`, os tokens semânticos e componentes do catálogo. A tipografia tem duas vozes: Bricolage Grotesque para display a partir de 16 px, no valor principal e nos títulos, e IBM Plex Sans no restante, com números tabulares. A Bricolage embarcada é recortada (239 KB, eixos `wght` 400–800, `wdth` 96–100 e `opsz` 12–96). Use IBM Plex Mono apenas nas exceções registradas em AGENTS. O grafismo da marca é a linha e o alfinete de [CntPinChart](../lib/core/widgets/cnt_pin_chart.dart).
+- Cor, fonte, raio, espaço, duração e profundidade vêm de `lib/core/theme`. O [contrato visual](../openspec/contracts/design-tokens.json) é gerado do tema por `flutter test tool/design/publish_tokens.dart` e comparado em teste. O [verificador de literais](../tool/design/literals_check.cjs) mantém um inventário por arquivo que só diminui: ao retirar um valor, rode com `--update`. A paleta é conferida por [palette_check_test.dart](../test/tool/palette_check_test.dart).
+- Os gráficos analíticos usam `fl_chart` pelos componentes de [cnt_analytical_charts.dart](../lib/core/widgets/cnt_analytical_charts.dart). O gráfico de mercado usa o TradingView local. Não acrescente outra biblioteca.
 - Preserve a hierarquia de título, dado principal, período e ação. Diferencie indisponível, estimado e zero. Para ganhos e perdas, use sinal ou texto junto à cor. Respeite a máscara em cards, gráficos, tooltips, acessibilidade, prévias e transições.
 - Teste 390, 768, 1.200 e 1.440 px nos dois temas. Verifique foco por teclado, escala de texto, contraste, leitores de tela, movimento reduzido, toque, rolagem e ausência de sobreposição. Garanta ação acessível também nas telas vazias e de erro.
-- Ao mudar um componente reutilizável, atualize os casos do Widgetbook. Preserve a interface vigente durante refatorações. Use os testes de renderização e de interação para detectar alterações inadvertidas.
+- Ao mudar um componente reutilizável, atualize a história em `lib/widgetbook/stories` e as [imagens de referência](../tool/contracts/README.md#teste-de-imagem). `tool/design/catalog_check.cjs` exige as duas. Preserve a interface vigente durante refatorações. Use os testes de renderização e de interação para detectar alterações inadvertidas.
 
 ## Composição global da E07
 

@@ -6,19 +6,16 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/widgetbook/analysis_preview.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   test('Larguras publicadas respeitam o espaço da janela', () {
-    final shell = jsonDecode(
+    final size = jsonDecode(
       File('openspec/contracts/design-tokens.json').readAsStringSync(),
-    )['layout']['shell'];
-    expect(shell['detailDrawerWidthFraction'], AppLayoutTokens.drawerFraction);
-    expect(shell['detailDrawerMinWidthPx'], AppLayoutTokens.drawerMinWidth);
-    expect(shell['detailDrawerMaxWidthPx'], AppLayoutTokens.drawerMaxWidth);
+    )['size'];
+    expect(size['drawerFraction'], AppLayoutTokens.drawerFraction);
+    expect(size['drawerMin'], AppLayoutTokens.drawerMinWidth);
+    expect(size['drawerMax'], AppLayoutTokens.drawerMaxWidth);
     expect(AppLayoutTokens.drawerWidth(768, minimum: 700), 692);
     expect(AppLayoutTokens.drawerWidth(1366), 683);
     expect(AppLayoutTokens.drawerWidth(2560), 960);

@@ -100,5 +100,9 @@ void main() {
       returnReasonLabel('ex_date_income'),
       'Provento estimado pela data-ex',
     );
+    expect(
+      returnReasonLabel('split_adjusted'),
+      'Quantidade ajustada pelo desdobramento',
+    );
   });
 }

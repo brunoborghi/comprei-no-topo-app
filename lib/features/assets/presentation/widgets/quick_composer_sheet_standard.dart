@@ -1,452 +1,406 @@
 part of 'quick_composer_sheet.dart';
 
+/// Compra e venda ficam à vista. O resto do que se registra abre um seletor.
+enum _Movement {
+  buy('Compra'),
+  sell('Venda'),
+  other('Outros');
+
+  const _Movement(this.label);
+  final String label;
+}
+
 extension _Standard on _QuickComposerSheetState {
+  static const _otherTypes = [
+    TransactionType.dividendo,
+    TransactionType.rendimento,
+    TransactionType.jcp,
+    TransactionType.aporte,
+    TransactionType.retirada,
+    TransactionType.taxaCorretagem,
+    TransactionType.desdobramento,
+    TransactionType.grupamento,
+    TransactionType.bonificacao,
+  ];
+
+  void _setType(TransactionType type) {
+    if (_txType == type) return;
+    CntHaptics.selection();
+    _updateView(() {
+      _clearAmounts();
+      _txType = type;
+    });
+  }
+
   Widget _buildStandardFields(
     BuildContext context,
     PortfolioAssetEntity? matchedAsset,
+    List<PortfolioAssetEntity> held,
   ) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final typedTicker = _tickerCtrl.text.trim().toUpperCase();
-    final classColor =
-        CntColors.assetClassColors[_assetClass.label] ?? c.primary;
-    final currencyPrefix = _currency == CurrencyCode.usd ? 'US\$' : 'R\$';
+    final usd = _currency == CurrencyCode.usd;
+    final movement = switch (_txType) {
+      TransactionType.compra => _Movement.buy,
+      TransactionType.venda => _Movement.sell,
+      _ => _Movement.other,
+    };
+    final quote = matchedAsset != null
+        ? (matchedAsset.canSuggestQuote ? matchedAsset.currentPrice : null)
+        : _found?.price;
+    void useQuote() => _updateView(() {
+      _unitPriceCtrl.text = OrderAmounts.plain(quote!);
+      if (matchedAsset != null) {
+        _assetClass = matchedAsset.assetClass;
+        _currency = matchedAsset.currency;
+      }
+      _recalcTotal();
+    });
+    final assetClass = CntSelectField<AssetClass>(
+      label: 'Classe',
+      value: _assetClass,
+      options: {
+        for (final option in AssetClass.values)
+          if (option != AssetClass.previdenciaOutros) option: option.label,
+      },
+      onChanged: (option) {
+        CntHaptics.selection();
+        _updateView(() {
+          if (_assetClass != option) _clearAmounts();
+          _classChosen = true;
+          _classFilled = false;
+          _assetClass = option;
+          _currency = option == AssetClass.stocksEua
+              ? CurrencyCode.usd
+              : CurrencyCode.brl;
+        });
+      },
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CntSpace.x4,
       children: [
-        // Preview Card with Real Company Logo + Reference Quote
-        if (typedTicker.isNotEmpty) ...[
-          _ComposerAssetPreview(
-            typedTicker: typedTicker,
-            classColor: classColor,
-            matchedAsset: matchedAsset,
-            fallbackName: _nameCtrl.text.trim().isNotEmpty
-                ? _nameCtrl.text.trim()
-                : _assetClass.label,
-            onUse: (matchedAsset) {
-              _updateView(() {
-                _unitPriceCtrl.text = OrderAmounts.plain(
-                  matchedAsset.currentPrice,
-                );
-                _assetClass = matchedAsset.assetClass;
-                _currency = matchedAsset.currency;
-                _recalcTotal();
-              });
-            },
-          ),
-          const SizedBox(height: 12),
-        ],
-
-        CntFieldWell(
-          label: 'Ticker do ativo',
-          hint: 'B3, EUA ou Cripto',
-
-          errorText: _showErrors ? _validate(_tickerCtrl) : null,
-          child: TextField(
-            controller: _tickerCtrl,
-            focusNode: _fieldFocus[_tickerCtrl],
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.characters,
-            style: t.bodySemiBold,
-            decoration: CntFieldWell.innerDecoration(
-              context,
-              hintText: 'Ex.: ITUB4, HGLG11, NVDA',
-            ),
-            onChanged: (value) {
-              _updateView(() {
-                _nameCtrl.clear();
-                _clearAmounts();
-                _classChosen = false;
-                _recognizeHeld();
-              });
-              context.read<MarketSearchBloc>().add(
-                MarketSearchQueryChanged(value),
-              );
-            },
-          ),
+        CntSegmentedTabs<_Movement>(
+          expand: true,
+          items: [for (final m in _Movement.values) (id: m, label: m.label)],
+          selected: movement,
+          onChanged: (next) => _setType(switch (next) {
+            _Movement.buy => TransactionType.compra,
+            _Movement.sell => TransactionType.venda,
+            _Movement.other =>
+              _otherTypes.contains(_txType) ? _txType : _otherTypes.first,
+          }),
         ),
-        BlocConsumer<MarketSearchBloc, MarketSearchState>(
-          listener: (context, search) {
-            final match = search.results
-                .where((item) => item.displayTicker.toUpperCase() == _symbol)
-                .firstOrNull;
-            if (match == null) return;
-            final (assetClass, currency) = _classOf(match);
-            _updateView(() {
-              // A position already in the portfolio keeps its own class.
-              if (!_classFilled) _recognize(assetClass, currency);
-              if (_nameCtrl.text.isEmpty) _nameCtrl.text = match.name;
-            });
-          },
-          builder: (context, searchState) {
-            if (searchState.results.isEmpty) {
-              // The first answer of a search is on its way.
-              if (searchState.status != MarketSearchStatus.searching) {
-                return const SizedBox.shrink();
-              }
-              return const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: CntAreaSkeleton.custom(
-                  label: 'Buscando ativos',
-                  child: Column(
-                    spacing: 10,
-                    children: [CntBone(1, 28), CntBone(.7, 28)],
-                  ),
-                ),
-              );
-            }
-            return Container(
-              margin: const EdgeInsets.only(top: 6),
-              decoration: BoxDecoration(
-                color: c.elevated,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: c.borderSubtle),
+        if (_chosen)
+          _ChosenAsset(
+            ticker: _symbol,
+            name:
+                matchedAsset?.name ??
+                (_nameCtrl.text.trim().isEmpty
+                    ? _assetClass.label
+                    : _nameCtrl.text.trim()),
+            brandCode: matchedAsset?.brandCode ?? '',
+            accentColor: context.cnt.assetClassColor(_assetClass.label),
+            price: matchedAsset?.currentPrice ?? _found?.price,
+            changePct: matchedAsset?.dailyChangePct ?? _found?.changePct,
+            usd: usd,
+            note: matchedAsset != null && matchedAsset.showPricingContext
+                ? matchedAsset.pricingLabel
+                : null,
+            onChange: _changeAsset,
+          )
+        else
+          _search(context, held),
+        if (movement == _Movement.other)
+          CntFieldPair(
+            minFieldWidth: 150,
+            first: CntSelectField<TransactionType>(
+              label: 'Tipo',
+              value: _txType,
+              options: {for (final type in _otherTypes) type: type.label},
+              onChanged: _setType,
+            ),
+            second: assetClass,
+          )
+        else
+          assetClass,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x2,
+          children: [
+            CntFieldPair(
+              minFieldWidth: 150,
+              first: _amount(
+                _qtyCtrl,
+                key: const Key('composer_quantity'),
+                label: 'Quantidade',
+                kind: CntNumberKind.quantity,
+                suffix: 'un',
+                cents: false,
+                onChanged: () => _updateView(_recalcTotal),
               ),
-              child: Column(
+              second: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final item in searchState.results.take(4))
-                    CntPressable(
-                      borderRadius: BorderRadius.circular(8),
-                      haptic: CntHapticLevel.selection,
-                      onTap: () {
-                        _updateView(() {
-                          final (assetClass, currency) = _classOf(item);
-                          _classChosen = false;
-                          if (typedTicker != item.displayTicker.toUpperCase() ||
-                              _currency != currency ||
-                              _assetClass != assetClass) {
-                            _clearAmounts();
-                          }
-                          _assetClass = assetClass;
-                          _currency = currency;
-                          _classFilled = true;
-                          _tickerCtrl.text = item.displayTicker;
-                          _nameCtrl.text = item.name;
-                        });
-                        context.read<MarketSearchBloc>().add(
-                          const MarketSearchCleared(),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            CntAssetLogo(ticker: item.displayTicker, size: 28),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.displayTicker,
-                                    style: t.bodySemiBold,
-                                  ),
-                                  Text(
-                                    '${item.name} • ${item.exchange}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.micro,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                  _amount(
+                    _unitPriceCtrl,
+                    key: const Key('composer_unit_price'),
+                    label: 'Preço unitário',
+                    currency: usd ? 'US\$' : 'R\$',
+                    hint: '0,00',
+                    helper: matchedAsset != null && quote == null
+                        ? 'Informe o preço da operação.'
+                        : null,
+                    cents: false,
+                    onChanged: () {
+                      _recalcTotal();
+                      _revalidate('');
+                    },
+                  ),
+                  if (quote != null && quote > 0)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: CntButton.ghost(
+                        label: 'Usar preço atual',
+                        size: CntControlSize.sm,
+                        onPressed: useQuote,
                       ),
                     ),
                 ],
               ),
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-        CntFieldPair(
-          minFieldWidth: 150,
-          first: CntFieldWell(
-            label: 'Tipo',
-            padding: EdgeInsets.zero,
-            child: CntDropdown<TransactionType>(
-              value: _txType,
-              items: TransactionType.values
-                  .map(
-                    (item) =>
-                        DropdownMenuItem(value: item, child: Text(item.label)),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  CntHaptics.selection();
-                  _updateView(() {
-                    if (_txType != v) _clearAmounts();
-                    _txType = v;
-                  });
-                }
+            ),
+            CntChoiceChips<int>(
+              label: 'Quantidades rápidas',
+              options: const {
+                10: '10 un',
+                25: '25 un',
+                50: '50 un',
+                100: '100 un',
               },
-            ),
-          ),
-          second: CntFieldWell(
-            label: 'Classe',
-            padding: EdgeInsets.zero,
-            child: CntDropdown<AssetClass>(
-              value: _assetClass,
-              items: AssetClass.values
-                  .where((cls) => cls != AssetClass.previdenciaOutros)
-                  .map(
-                    (cls) =>
-                        DropdownMenuItem(value: cls, child: Text(cls.label)),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) {
-                  CntHaptics.selection();
-                  _updateView(() {
-                    if (_assetClass != v) _clearAmounts();
-                    _classChosen = true;
-                    _classFilled = false;
-                    _assetClass = v;
-                    _currency = v == AssetClass.stocksEua
-                        ? CurrencyCode.usd
-                        : CurrencyCode.brl;
-                  });
-                }
+              value: switch (OrderAmounts.number(_qtyCtrl.text)) {
+                final amount? when amount == amount.roundToDouble() =>
+                  amount.round(),
+                _ => null,
               },
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        CntFieldPair(
-          minFieldWidth: 150,
-          first: CntFieldWell(
-            label: 'Quantidade',
-            suffixText: 'un',
-
-            errorText: _showErrors ? _validate(_qtyCtrl) : null,
-            child: TextField(
-              key: const Key('composer_quantity'),
-              controller: _qtyCtrl,
-              focusNode: _fieldFocus[_qtyCtrl],
-              textInputAction: TextInputAction.next,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              style: t.tableValue,
-              decoration: CntFieldWell.innerDecoration(context),
-              onChanged: (_) => _updateView(_recalcTotal),
-            ),
-          ),
-          second: CntFieldWell(
-            label: 'Preço unitário',
-            prefixText: currencyPrefix,
-
-            errorText: _showErrors ? _validate(_unitPriceCtrl) : null,
-            child: TextField(
-              key: const Key('composer_unit_price'),
-              controller: _unitPriceCtrl,
-              focusNode: _fieldFocus[_unitPriceCtrl],
-              textInputAction: TextInputAction.next,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              style: t.tableValue,
-              decoration: CntFieldWell.innerDecoration(
-                context,
-                hintText: '0,00',
-              ),
-              onChanged: (_) {
+              onChanged: (quantity) => _updateView(() {
+                _qtyCtrl.text = '$quantity';
                 _recalcTotal();
-                if (_showErrors) _updateView(() {});
-              },
+              }),
             ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final qty in const [10, 25, 50, 100])
-              CntFilterChip(
-                label: '$qty un',
-                selected: OrderAmounts.number(_qtyCtrl.text) == qty,
-                onTap: () {
-                  _updateView(() {
-                    _qtyCtrl.text = '$qty';
-                    _recalcTotal();
-                  });
-                },
-              ),
           ],
         ),
-        const SizedBox(height: 12),
-        CntFieldWell(
+        _amount(
+          _totalCtrl,
           label: 'Total da operação (BRL)',
-          errorText: _showErrors ? _validate(_totalCtrl) : null,
-          prefixText: 'R\$',
-          child: TextField(
-            controller: _totalCtrl,
-            focusNode: _fieldFocus[_totalCtrl],
-            textInputAction: TextInputAction.next,
-            onChanged: (_) {
-              if (_showErrors) _updateView(() {});
-            },
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: t.bodySemiBold,
-            decoration: CntFieldWell.innerDecoration(
-              context,
-              hintText: 'Ex.: 1.250,50',
-            ),
-          ),
+          hint: 'Ex.: 1.250,50',
+          helper: usd ? 'Informe o total em reais da nota da corretora.' : null,
+          onChanged: () => _revalidate(''),
         ),
-        if (_currency == CurrencyCode.usd)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'Informe o total em reais da nota da corretora.',
-              style: t.label,
-            ),
-          ),
       ],
     );
   }
+
+  Widget _search(BuildContext context, List<PortfolioAssetEntity> held) =>
+      BlocConsumer<MarketSearchBloc, MarketSearchState>(
+        listener: (context, search) {
+          final match = search.results
+              .where((item) => item.displayTicker.toUpperCase() == _symbol)
+              .firstOrNull;
+          if (match == null) return;
+          final (assetClass, currency) = _classOf(match);
+          _updateView(() {
+            // Quem já está na carteira fica com a classe que tem lá.
+            if (!_classFilled) _recognize(assetClass, currency);
+            if (_nameCtrl.text.isEmpty) _nameCtrl.text = match.name;
+          });
+        },
+        builder: (context, search) {
+          final query = _symbol;
+          final mine = query.isEmpty
+              ? const <PortfolioAssetEntity>[]
+              : held
+                    .where(
+                      (asset) =>
+                          asset.assetClass != AssetClass.previdenciaOutros &&
+                          asset.ticker.toUpperCase().startsWith(query),
+                    )
+                    .take(3)
+                    .toList();
+          final current = search.query.toUpperCase() == query;
+          final market = !current
+              ? const <MarketSearchItemEntity>[]
+              : search.results
+                    .where(
+                      (item) => !mine.any(
+                        (asset) =>
+                            asset.ticker.toUpperCase() ==
+                            item.displayTicker.toUpperCase(),
+                      ),
+                    )
+                    .take(6)
+                    .toList();
+          Widget? quote(double? price, double? change, {required bool usd}) =>
+              price == null || price <= 0
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    CntAmount(
+                      price,
+                      size: CntAmountSize.body,
+                      currency: usd ? CntCurrency.usd : CntCurrency.brl,
+                      masked: false,
+                    ),
+                    if (change != null) CntDelta(change),
+                  ],
+                );
+          return CntCombobox<Object>(
+            label: 'Ativo',
+            hint: 'Ex.: ITUB4, HGLG11, NVDA',
+            helper: 'Código da B3, dos EUA ou cripto.',
+            error: _showErrors ? _validate(_tickerCtrl) : null,
+            controller: _tickerCtrl,
+            focusNode: _fieldFocus[_tickerCtrl],
+            status: mine.isNotEmpty || market.isNotEmpty || query.isEmpty
+                ? CntSuggestionStatus.ready
+                : current && search.status == MarketSearchStatus.failure
+                ? CntSuggestionStatus.failed
+                : current && search.status == MarketSearchStatus.ready
+                ? CntSuggestionStatus.ready
+                : CntSuggestionStatus.loading,
+            suggestions: [
+              for (final asset in mine)
+                CntSuggestion(
+                  value: asset,
+                  title: asset.ticker,
+                  subtitle: '${asset.name} · Na carteira',
+                  brandCode: asset.brandCode,
+                  accentColor: context.cnt.assetClassColor(
+                    asset.assetClass.label,
+                  ),
+                  trailing: quote(
+                    asset.canSuggestQuote ? asset.currentPrice : null,
+                    asset.dailyChangePct,
+                    usd: asset.currency == CurrencyCode.usd,
+                  ),
+                ),
+              for (final item in market)
+                CntSuggestion(
+                  value: item,
+                  title: item.displayTicker,
+                  subtitle: '${item.name} · ${item.exchange}',
+                  trailing: quote(
+                    item.price,
+                    item.changePct,
+                    usd: item.currency == 'USD',
+                  ),
+                ),
+            ],
+            onSearch: (text) => context.read<MarketSearchBloc>().add(
+              MarketSearchQueryChanged(text),
+            ),
+            onRetry: () => context.read<MarketSearchBloc>().add(
+              MarketSearchQueryChanged(_tickerCtrl.text),
+            ),
+            emptyAction: 'Usar este código',
+            onEmptyAction: (_) => _updateView(() => _chosen = true),
+            onSelected: (choice) => switch (choice) {
+              final MarketSearchItemEntity item => _choose(item),
+              final PortfolioAssetEntity asset => _chooseHeld(asset),
+              _ => null,
+            },
+          );
+        },
+      );
+
+  void _chooseHeld(PortfolioAssetEntity asset) {
+    _updateView(() {
+      _clearAmounts();
+      _setTicker(asset.ticker);
+      _nameCtrl.text = asset.name;
+      _classChosen = false;
+      _recognizeHeld();
+      _found = null;
+      _chosen = true;
+    });
+    context.read<MarketSearchBloc>().add(const MarketSearchCleared());
+    _fieldFocus[_qtyCtrl]!.requestFocus();
+  }
 }
 
-class _ComposerAssetPreview extends StatelessWidget {
-  const _ComposerAssetPreview({
-    required this.typedTicker,
-    required this.classColor,
-    required this.matchedAsset,
-    required this.fallbackName,
-    required this.onUse,
+/// O ativo do registro, com o preço de agora e a volta para a busca.
+class _ChosenAsset extends StatelessWidget {
+  const _ChosenAsset({
+    required this.ticker,
+    required this.name,
+    required this.brandCode,
+    required this.accentColor,
+    required this.price,
+    required this.changePct,
+    required this.usd,
+    required this.note,
+    required this.onChange,
   });
 
-  final String typedTicker, fallbackName;
-  final Color classColor;
-  final PortfolioAssetEntity? matchedAsset;
-  final ValueChanged<PortfolioAssetEntity> onUse;
+  final String ticker, name, brandCode;
+  final Color accentColor;
+  final double? price, changePct;
+  final bool usd;
+
+  /// De quando é o preço, quando não é a cotação do dia.
+  final String? note;
+  final VoidCallback onChange;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final matchedAsset = this.matchedAsset;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.elevated.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.borderSubtle),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final identity = Row(
+    final price = this.price, change = changePct, note = this.note;
+    return CntCardSurface(
+      tone: CntCardTone.inset,
+      padding: const EdgeInsets.all(CntSpace.x3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CntSpace.x2,
+        children: [
+          Row(
+            spacing: CntSpace.x2,
             children: [
-              CntAssetLogo(
-                ticker: typedTicker,
-                accentColor: classColor,
-                size: 38,
-              ),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(typedTicker, style: t.bodySemiBold),
-                    Text(
-                      matchedAsset?.name ?? fallbackName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.micro,
-                    ),
-                  ],
+                child: CntAssetCell(
+                  ticker: ticker,
+                  name: name,
+                  brandCode: brandCode,
+                  accentColor: accentColor,
                 ),
               ),
+              CntButton.ghost(
+                label: 'Trocar',
+                size: CntControlSize.sm,
+                onPressed: onChange,
+              ),
             ],
-          );
-          if (matchedAsset != null && !matchedAsset.canSuggestQuote) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          if (price != null && price > 0)
+            Wrap(
+              spacing: CntSpace.x2,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                identity,
-                Text('Informe o preço da operação.', style: t.micro),
-              ],
-            );
-          }
-          if (matchedAsset == null) {
-            return identity;
-          }
-          final quote = Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    matchedAsset.showPricingContext
-                        ? matchedAsset.pricingLabel
-                        : 'Cotação ref.',
-                    style: t.micro,
-                  ),
-                  Text(
-                    matchedAsset.currency == CurrencyCode.usd
-                        ? AppFormatters.usd(matchedAsset.currentPrice)
-                        : AppFormatters.brl(matchedAsset.currentPrice),
-                    style: t.tableValue.copyWith(color: c.primary),
-                  ),
-                ],
-              ),
-
-              CntPressable(
-                borderRadius: BorderRadius.circular(8),
-                haptic: CntHapticLevel.selection,
-                onTap: () => onUse(matchedAsset),
-                child: Container(
-                  alignment: Alignment.center,
-                  width: 88,
-                  constraints: const BoxConstraints(minHeight: 44),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.primarySoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: c.primary.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Text(
-                    'Usar',
-                    semanticsLabel: 'Usar cotação de referência',
-                    style: t.micro.copyWith(
-                      color: c.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                CntAmount(
+                  price,
+                  size: CntAmountSize.body,
+                  currency: usd ? CntCurrency.usd : CntCurrency.brl,
+                  masked: false,
                 ),
-              ),
-            ],
-          );
-          if (constraints.maxWidth < 420 ||
-              MediaQuery.textScalerOf(context).scale(14) > 18) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [identity, const SizedBox(height: 12), quote],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: identity),
-              const SizedBox(width: 8),
-              Flexible(child: quote),
-            ],
-          );
-        },
+                if (change != null && note == null)
+                  CntDelta(change, period: 'hoje'),
+                if (note != null)
+                  Text(
+                    note,
+                    style: context.cntText.caption.copyWith(
+                      color: context.cnt.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+        ],
       ),
     );
   }

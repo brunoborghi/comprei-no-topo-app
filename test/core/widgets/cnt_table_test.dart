@@ -1,12 +1,16 @@
+import 'dart:ui' show Tristate;
+
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+import '../../support/cnt_app.dart';
 
+void main() {
   for (final (width, scale) in [(720.0, 1.0), (320.0, 2.0)]) {
     testWidgets('Valor alinhado à direita sem cobrir a descrição em $width', (
       tester,
@@ -92,7 +96,7 @@ void main() {
       final header = find.text('Valor');
       final before = tester.getRect(header);
       final hit = tester.getRect(find.byType(CntSortHeading));
-      expect(hit.height, greaterThanOrEqualTo(48));
+      expect(hit.height, 36);
       expect(
         before.right,
         closeTo(tester.getRect(find.text('10,00')).right, .1),
@@ -139,4 +143,108 @@ void main() {
       }
     },
   );
+
+  group('Linha e ordenação', () {
+    late PrivacyCubit privacy;
+    setUp(() async => privacy = await testPrivacy());
+    tearDown(() => privacy.close());
+
+    testWidgets('Só a coluna ativa tem seta, e no celular o alvo é de 44', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      Widget heading(bool active) => CntTableHeader(
+        child: CntSortHeading(
+          label: 'Saldo',
+          active: active,
+          ascending: false,
+          onPressed: () {},
+        ),
+      );
+      await tester.pumpWidget(cntApp(heading(false), privacy: privacy));
+      expect(find.byType(Icon), findsNothing);
+      await tester.pumpWidget(
+        cntApp(heading(true), privacy: privacy, screen: const Size(390, 800)),
+      );
+      expect(find.byIcon(LucideIcons.arrowDown), findsOneWidget);
+      expect(tester.getSize(find.byType(CntSortHeading)).height, 44);
+      expect(
+        tester.getSemantics(find.text('Saldo')),
+        isSemantics(
+          label: 'Saldo',
+          value: 'Decrescente',
+          isButton: true,
+          isSelected: true,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('A seta de destino só aparece no hover', (tester) async {
+      await tester.pumpWidget(
+        cntApp(
+          CntDataRow(inset: 12, onTap: () {}, child: const Text('ALFA3')),
+          privacy: privacy,
+        ),
+      );
+      expect(find.byIcon(LucideIcons.chevronRight), findsNothing);
+      final text = tester.getRect(find.text('ALFA3'));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(1000, 700));
+      await mouse.moveTo(text.center);
+      await tester.pump();
+      expect(find.byIcon(LucideIcons.chevronRight), findsOneWidget);
+      expect(tester.getRect(find.text('ALFA3')), text);
+    });
+
+    testWidgets('A linha abre o detalhe e conta isso ao leitor de tela', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      var open = false;
+      await tester.pumpWidget(
+        cntApp(
+          StatefulBuilder(
+            builder: (context, update) => Column(
+              children: [
+                const CntTableHeader(
+                  inset: 12,
+                  expandable: true,
+                  child: Text('Ativo'),
+                ),
+                CntDataRow(
+                  inset: 12,
+                  expanded: open,
+                  onTap: () => update(() => open = !open),
+                  detail: const Text('Detalhe'),
+                  child: const Text('ALFA3'),
+                ),
+              ],
+            ),
+          ),
+          privacy: privacy,
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.text('Ativo')).dx,
+        tester.getTopLeft(find.text('ALFA3')).dx,
+      );
+      expect(find.text('Detalhe'), findsNothing);
+      final closed = tester.getSize(find.byType(CntDataRow)).height;
+      await tester.tap(find.text('ALFA3'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detalhe'), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(CntDataRow)).height,
+        greaterThan(closed),
+      );
+      expect(
+        tester.getSemantics(find.text('ALFA3')).flagsCollection.isExpanded,
+        Tristate.isTrue,
+      );
+      semantics.dispose();
+    });
+  });
 }

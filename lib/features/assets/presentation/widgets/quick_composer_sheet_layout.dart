@@ -1,9 +1,11 @@
 part of 'quick_composer_sheet.dart';
 
+/// Formulário mais a coluna do resumo.
+const _sideWidth = 260.0;
+const _wideWidth = CntSize.dialogWide + _sideWidth + CntSpace.x6 * 2;
+
 extension _Layout on _QuickComposerSheetState {
   Widget _content(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
     final portfolioState = context.select((PortfolioFeed feed) {
       final state = feed.state;
       return (
@@ -23,18 +25,16 @@ extension _Layout on _QuickComposerSheetState {
     if (!sameAccount) _lostContext = true;
     if (_lostContext) {
       return Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Conta alterada. O rascunho pertence à conta de origem.',
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Fechar'),
-            ),
-          ],
+        padding: const EdgeInsets.all(CntSpace.x5),
+        child: CntNotice(
+          type: CntNoticeType.warning,
+          title: 'Conta alterada',
+          message: 'O rascunho pertence à conta de origem.',
+          action: CntButton.ghost(
+            label: 'Fechar',
+            size: CntControlSize.sm,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
       );
     }
@@ -46,7 +46,6 @@ extension _Layout on _QuickComposerSheetState {
     final busy =
         _pending ||
         portfolioState.transactionStatus == PortfolioTransactionStatus.pending;
-    final customProducts = portfolioState.customProducts;
     final matchedAsset = _findMatchingAsset(portfolioState.assets);
 
     return BlocListener<PortfolioFeed, PortfolioView>(
@@ -81,241 +80,327 @@ extension _Layout on _QuickComposerSheetState {
           });
         }
       },
-      child: PopScope(
-        canPop: !busy,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: _layout(
-            context,
-            header: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_action, style: t.pageTitle),
-                      const SizedBox(height: 2),
-                      Text(
-                        _txType == TransactionType.venda
-                            ? 'O registro reduz a quantidade do ativo na sua carteira.'
-                            : 'Registre compras, vendas, proventos ou aportes',
-                        style: t.label,
-                      ),
-                    ],
+      child: PopScope<Object?>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !busy) _leave();
+        },
+        child: _frame(
+          context,
+          header: _header(context, busy: busy),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CntSpace.x4,
+            children: [
+              if (_formError != null || blocked)
+                CntNotice(
+                  type: CntNoticeType.error,
+                  message:
+                      portfolioState.transactionError ??
+                      _formError ??
+                      'Atualize a carteira antes de registrar.',
+                  action: blocked
+                      ? CntButton.ghost(
+                          label: 'Atualizar extrato',
+                          size: CntControlSize.sm,
+                          onPressed: busy || portfolioState.readInProgress
+                              ? null
+                              : () => context.read<PortfolioRefresh>().retry(
+                                  context.read<PortfolioFeed>().state,
+                                ),
+                        )
+                      : null,
+                ),
+              if (_reviewing)
+                _reviewSteps()
+              else
+                AbsorbPointer(
+                  absorbing: busy,
+                  child: _form(
+                    context,
+                    matchedAsset: matchedAsset,
+                    held: portfolioState.assets,
+                    products: portfolioState.customProducts,
                   ),
                 ),
-                IconButton(
-                  autofocus: true,
-                  tooltip: 'Cancelar',
-                  onPressed: busy ? null : _cancel,
-                  icon: Icon(LucideIcons.x, size: 18, color: c.textSecondary),
-                ),
-              ],
-            ),
-            form: (header) => SingleChildScrollView(
-              key: ValueKey(_reviewing),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ?header,
-                  const SizedBox(height: 14),
-                  if (_reviewing)
-                    _summary()
-                  else
-                    AbsorbPointer(
-                      absorbing: busy,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          CntUnderlineTabs<bool>.labels(
-                            selected: _isCustomMode,
-                            items: const [
-                              (id: false, label: 'Bolsa e cripto'),
-                              (id: true, label: 'Previdência e outros'),
-                            ],
-                            onChanged: (isCustom) {
-                              if (isCustom == _isCustomMode) return;
-                              _updateView(() {
-                                _resetProduct();
-                                _isCustomMode = isCustom;
-                                _classChosen = false;
-                                if (_isCustomMode) {
-                                  _assetClass = AssetClass.previdenciaOutros;
-                                  _txType = TransactionType.aporte;
-                                } else {
-                                  _assetClass = AssetClass.acoesBr;
-                                  _txType =
-                                      widget.initialTxType ??
-                                      TransactionType.compra;
-                                }
-                              });
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          if (!_isCustomMode) ...[
-                            _buildStandardFields(context, matchedAsset),
-                          ] else ...[
-                            _buildCustomProductFields(context, customProducts),
-                          ],
-                          const SizedBox(height: 12),
-                          CntFieldPair(
-                            minFieldWidth: 158,
-                            first: CntFieldWell(
-                              label: 'Data',
-                              padding: EdgeInsets.zero,
-                              child: InkWell(
-                                borderRadius: CntRadius.fields,
-                                onTap: () async {
-                                  final current =
-                                      DateTime.tryParse(_dateCtrl.text) ??
-                                      DateTime.now();
-                                  final picked = await showCntCalendar(
-                                    context: context,
-                                    helpText: 'Data da movimentação',
-                                    confirmText: 'Confirmar',
-                                    initialDate: current,
-                                    firstDate: DateTime(2000),
-                                    lastDate: DateTime(2100),
-                                  );
-                                  if (picked != null && mounted) {
-                                    final iso =
-                                        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-                                    _updateView(() => _dateCtrl.text = iso);
-                                  }
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 12,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          CntFormat.dateBr(_dateCtrl.text),
-                                          style: t.tableValue,
-                                        ),
-                                      ),
-                                      Icon(
-                                        LucideIcons.calendar,
-                                        size: 15,
-                                        color: c.textSecondary,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            second: CntFieldWell(
-                              label: 'Taxas',
-                              prefixText: 'R\$',
-
-                              errorText: _showErrors
-                                  ? _validate(_feesCtrl)
-                                  : null,
-                              child: TextField(
-                                controller: _feesCtrl,
-                                focusNode: _fieldFocus[_feesCtrl],
-                                textInputAction: TextInputAction.next,
-                                onChanged: (_) {
-                                  if (_showErrors) _updateView(() {});
-                                },
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                style: t.tableValue,
-                                decoration: CntFieldWell.innerDecoration(
-                                  context,
-                                  hintText: '0,00',
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          CntFieldWell(
-                            label: 'Observações',
-                            hint: 'Opcional',
-                            child: TextField(
-                              controller: _notesCtrl,
-                              maxLength: 280,
-                              style: t.body,
-                              decoration: CntFieldWell.innerDecoration(
-                                context,
-                                hintText: 'Corretora, tese do aporte, número da nota...',
-                              ).copyWith(counterText: ''),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (_formError != null || blocked) ...[
-                    const SizedBox(height: 8),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        portfolioState.transactionError ??
-                            _formError ??
-                            'Atualize a carteira antes de registrar.',
-                        style: t.body.copyWith(color: c.textSecondary),
-                      ),
-                    ),
-                  ],
-                  if (blocked)
-                    OutlinedButton(
-                      onPressed: busy || portfolioState.readInProgress
-                          ? null
-                          : () {
-                              context.read<PortfolioRefresh>().retry(
-                                context.read<PortfolioFeed>().state,
-                              );
-                            },
-                      child: const Text('Atualizar extrato para conferência'),
-                    ),
-                  const SizedBox(height: 18),
-                  CntActionBar(
-                    leading: _reviewing
-                        ? TextButton(
-                            onPressed: busy
-                                ? null
-                                : () => _updateView(() => _review = null),
-                            child: const Text('Editar venda'),
-                          )
-                        : null,
-                    secondary: CntCancelButton(
-                      onPressed: busy ? null : _cancel,
-                    ),
-                    primary: FilledButton.icon(
-                      onPressed: busy || blocked
-                          ? null
-                          : (_txType == TransactionType.venda && !_reviewing
-                                ? _reviewSale
-                                : _submit),
-                      icon: Icon(
-                        busy
-                            ? LucideIcons.clock
-                            : _txType == TransactionType.venda && !_reviewing
-                            ? LucideIcons.arrowRight
-                            : LucideIcons.check,
-                      ),
-                      label: Text(
-                        busy
-                            ? 'Registrando…'
-                            : _txType == TransactionType.venda && !_reviewing
-                            ? 'Revisar venda'
-                            : _action,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ],
           ),
+          actions: _actions(busy: busy, blocked: blocked),
         ),
       ),
     );
   }
+
+  Widget _header(BuildContext context, {required bool busy}) {
+    final t = context.cntText;
+    final sale = _txType == TransactionType.venda;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x3,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x1,
+            children: [
+              Semantics(
+                header: true,
+                namesRoute: true,
+                child: Text(
+                  _action,
+                  style: context.cntDensity.compact
+                      ? t.sectionTitle
+                      : t.pageTitle,
+                ),
+              ),
+              if (sale)
+                Text(
+                  _reviewing
+                      ? 'Passo 2 de 2'
+                      : 'Passo 1 de 2 · Reduz a quantidade na carteira',
+                  style: t.caption,
+                ),
+            ],
+          ),
+        ),
+        CntIconButton(
+          icon: CntIcons.close,
+          tooltip: 'Cancelar',
+          onPressed: busy ? null : () => _leave(cancel: true),
+        ),
+      ],
+    );
+  }
+
+  /// O resumo fica ao lado quando cabe. Sem espaço, o total fica preso acima
+  /// das ações. Numa tela muito baixa, tudo rola junto.
+  Widget _frame(
+    BuildContext context, {
+    required Widget header,
+    required Widget body,
+    required Widget actions,
+  }) => LayoutBuilder(
+    builder: (context, outer) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final wide = outer.maxWidth >= _wideWidth && scale <= 1.3 && !_reviewing;
+      final width = wide ? _wideWidth : CntSize.dialogWide;
+      final sheet = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
+      final short = outer.maxHeight < 420 * scale;
+      final edge = sheet ? CntSpace.x4 : CntSpace.x6;
+      final top = Padding(
+        padding: EdgeInsets.fromLTRB(
+          edge,
+          sheet ? CntSpace.x5 : CntSpace.x4,
+          CntSpace.x3,
+          CntSpace.x3,
+        ),
+        child: header,
+      );
+      final foot = Padding(
+        padding: EdgeInsets.fromLTRB(edge, CntSpace.x3, edge, CntSpace.x4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x3,
+          children: [
+            if (!wide && !_reviewing)
+              ListenableBuilder(
+                listenable: _totalCtrl,
+                builder: (_, _) => ComposerTotal(_totalLabel),
+              ),
+            actions,
+          ],
+        ),
+      );
+      final fields = SingleChildScrollView(
+        key: ValueKey(_reviewing),
+        padding: short
+            ? EdgeInsets.zero
+            : EdgeInsets.fromLTRB(edge, CntSpace.x1, edge, CntSpace.x4),
+        child: short
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  top,
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: edge),
+                    child: body,
+                  ),
+                  foot,
+                ],
+              )
+            : body,
+      );
+      return SizedBox(
+        width: sheet ? null : width,
+        // A folha mantém a altura quando o passo tem menos conteúdo.
+        height: sheet ? double.infinity : null,
+        child: Material(
+          type: MaterialType.transparency,
+          child: short
+              ? fields
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    top,
+                    Flexible(
+                      fit: sheet ? FlexFit.tight : FlexFit.loose,
+                      child: wide
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: fields),
+                                _side(edge),
+                              ],
+                            )
+                          : fields,
+                    ),
+                    // O total já traz a linha de cima.
+                    if (wide || _reviewing) const CntDivider(),
+                    foot,
+                  ],
+                ),
+        ),
+      );
+    },
+  );
+
+  Widget _side(double edge) => SizedBox(
+    width: _sideWidth + edge,
+    child: SingleChildScrollView(
+      padding: EdgeInsets.only(right: edge, bottom: CntSpace.x4),
+      child: CntCardSurface(
+        tone: CntCardTone.inset,
+        child: CntSectionCard(
+          embedded: true,
+          title: 'Resumo',
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              _qtyCtrl,
+              _tickerCtrl,
+              _dateCtrl,
+              _totalCtrl,
+              _feesCtrl,
+              _unitPriceCtrl,
+            ]),
+            builder: (_, _) => _summary(),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _reviewSteps() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      CntStepHeading(
+        number: 1,
+        title: 'Dados',
+        state: CntStepState.done,
+        summary: '${_review!.quantityText} ${_review!.symbol}',
+      ),
+      CntStepHeading(
+        number: 2,
+        title: 'Revisão',
+        state: CntStepState.current,
+        last: true,
+        child: _summary(),
+      ),
+    ],
+  );
+
+  Widget _actions({required bool busy, required bool blocked}) {
+    final review = _txType == TransactionType.venda && !_reviewing;
+    return CntActionBar(
+      leading: _reviewing
+          ? CntButton.ghost(
+              label: 'Editar venda',
+              onPressed: busy ? null : () => _updateView(() => _review = null),
+            )
+          : null,
+      secondary: CntButton.quiet(
+        label: 'Cancelar',
+        onPressed: busy ? null : () => _leave(cancel: true),
+      ),
+      primary: CntButton(
+        label: review ? 'Revisar venda' : _action,
+        loading: busy,
+        loadingLabel: 'Registrando…',
+        onPressed: blocked ? null : (review ? _reviewSale : _submit),
+      ),
+    );
+  }
+
+  Widget _form(
+    BuildContext context, {
+    required PortfolioAssetEntity? matchedAsset,
+    required List<PortfolioAssetEntity> held,
+    required List<CustomProductEntity> products,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: CntSpace.x4,
+    children: [
+      CntUnderlineTabs<bool>.labels(
+        selected: _isCustomMode,
+        items: const [
+          (id: false, label: 'Bolsa e cripto'),
+          (id: true, label: 'Previdência e outros'),
+        ],
+        onChanged: (isCustom) {
+          if (isCustom == _isCustomMode) return;
+          _updateView(() {
+            _isCustomMode = isCustom;
+            _resetProduct();
+            _classChosen = false;
+            _classFilled = false;
+            if (isCustom) {
+              _assetClass = AssetClass.previdenciaOutros;
+              _txType = TransactionType.aporte;
+            } else {
+              _assetClass = AssetClass.acoesBr;
+              _txType = widget.initialTxType ?? TransactionType.compra;
+            }
+          });
+        },
+      ),
+      if (_isCustomMode)
+        _buildCustomProductFields(context, products)
+      else
+        _buildStandardFields(context, matchedAsset, held),
+      CntFieldPair(
+        minFieldWidth: 150,
+        first: CntDateField(
+          label: 'Data',
+          value: DateTime.tryParse(_dateCtrl.text),
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2100),
+          errorText: _dateMissing ? 'Informe a data.' : null,
+          onChanged: (date) => _updateView(() {
+            _dateMissing = false;
+            _dateCtrl.text = _isoDay(date);
+          }),
+          onCleared: () => _updateView(_dateCtrl.clear),
+        ),
+        second: _amount(
+          _feesCtrl,
+          label: 'Taxas',
+          hint: '0,00',
+          onChanged: () => _revalidate(''),
+        ),
+      ),
+      CntTextField(
+        label: 'Observações',
+        hint: 'Corretora, motivo ou número da nota',
+        optional: true,
+        reserveMessage: false,
+        controller: _notesCtrl,
+        inputFormatters: [LengthLimitingTextInputFormatter(280)],
+      ),
+    ],
+  );
 }
+
+String _isoDay(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

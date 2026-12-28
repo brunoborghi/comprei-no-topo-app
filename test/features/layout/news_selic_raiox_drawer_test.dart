@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/bloc/ai_analyst_bloc.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/services/security_valuation_service.dart';
 import 'package:comprei_no_topo_app/features/assets/domain/usecases/compute_valuation_usecase.dart';
@@ -233,7 +234,7 @@ void main() {
     expect(find.textContaining('11,75%'), findsNothing);
   });
 
-  testWidgets('Raio-X usa metade da largura em desktop de 1200 px', (
+  testWidgets('Raio-X usa a largura do painel grande em desktop de 1200 px', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -281,7 +282,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
@@ -289,6 +290,6 @@ void main() {
     expect(find.byType(SecurityRaioXPane), findsOneWidget);
     final drawer = find.byKey(const ValueKey('cnt-detail-drawer'));
     expect(drawer, findsOneWidget);
-    expect(tester.getSize(drawer).width, 600);
+    expect(tester.getSize(drawer).width, CntPanelSize.lg.width);
   });
 }

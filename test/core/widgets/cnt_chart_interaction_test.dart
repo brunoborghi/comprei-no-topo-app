@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/chart_gallery.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -30,6 +31,11 @@ Future<TestGesture> _mouse(WidgetTester tester) async {
   addTearDown(mouse.removePointer);
   return mouse;
 }
+
+/// O valor da leitura do gráfico, que é um [CntAmount].
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   final lines = find.byType(LineChart);
@@ -97,7 +103,7 @@ void main() {
     const changes = <double?>[1, 3, 2, 1.99, null, 2, 4];
     await tester.pumpWidget(
       _canvas(
-        CntWealthEvolutionChart(
+        CntSummitChart(
           data: [
             for (final (i, v) in changes.indexed)
               WealthPoint(label: 'M$i', wealth: v, invested: 1),
@@ -209,7 +215,7 @@ void main() {
             controller: controller,
             child: Column(
               children: [
-                CntWealthEvolutionChart(
+                CntSummitChart(
                   isMasked: false,
                   data: List.generate(
                     12,
@@ -234,8 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.offset, greaterThan(80));
     // Scrolling past the chart is not a choice of point.
-    expect(find.textContaining('Escolha um ponto'), findsOneWidget);
-    expect(find.text(AppFormatters.brl(275)), findsNothing);
+    expect(_amount(275), findsOneWidget);
   });
 
   testWidgets(
@@ -243,7 +248,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         _canvas(
-          const CntWealthEvolutionChart(
+          const CntSummitChart(
             isMasked: false,
             data: [
               WealthPoint(label: 'Jan', wealth: 310, invested: 300),
@@ -265,12 +270,15 @@ void main() {
       );
       expect(find.text('Indisponível'), findsNWidgets(2));
       expect(find.text(AppFormatters.brl(400)), findsNWidgets(2));
-      expect(find.text(AppFormatters.brl(310)), findsNothing);
+      expect(find.textContaining('310,00'), findsNothing);
+      // O rótulo no fim da linha tem o último valor. A leitura e o tooltip, não.
       expect(find.text(AppFormatters.brl(540)), findsNothing);
+      expect(find.text('R\$\u2009540,00'), findsNothing);
       await mouse.moveTo(Offset.zero);
       await tester.pump();
       expect(tooltip, findsNothing);
-      expect(find.text(AppFormatters.brl(310)), findsOneWidget);
+      // A leitura em destaque usa o espaço fino do `CntAmount`.
+      expect(find.text('R\$\u2009310,00'), findsOneWidget);
     },
   );
 
@@ -441,7 +449,7 @@ void main() {
       for (final value in [0.0, .007, -3.1, 9876543210.12]) {
         await tester.pumpWidget(
           _canvas(
-            CntWealthEvolutionChart(
+            CntSummitChart(
               isMasked: false,
               data: [
                 WealthPoint(label: 'Único', wealth: null, invested: value),

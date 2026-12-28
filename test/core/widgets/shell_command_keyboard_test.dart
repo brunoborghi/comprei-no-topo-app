@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
@@ -12,7 +15,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,9 +22,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Portfolio extends Mock implements PortfolioBloc {}
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
-  Future<void> openSearch(WidgetTester tester, {bool compact = false}) async {
+  Future<void> openSearch(
+    WidgetTester tester, {
+    bool compact = false,
+    LensCubit? lens,
+    BenchCubit? bench,
+  }) async {
     tester.view.physicalSize = compact
         ? const Size(320, 568)
         : const Size(1200, 900);
@@ -55,18 +60,28 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
+    Widget scope(Widget child) {
+      if (lens != null) child = BlocProvider.value(value: lens, child: child);
+      if (bench != null) child = BlocProvider.value(value: bench, child: child);
+      return child;
+    }
+
     await tester.pumpWidget(
-      AppPortfolioScope.value(
-        value: portfolio,
-        child: MaterialApp.router(
-          theme: compact ? CntTheme.light(highContrast: true) : CntTheme.dark(),
-          routerConfig: router,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(compact ? 2 : 1),
-              disableAnimations: compact,
+      scope(
+        AppPortfolioScope.value(
+          value: portfolio,
+          child: MaterialApp.router(
+            theme: compact
+                ? CntTheme.light(highContrast: true)
+                : CntTheme.dark(),
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(compact ? 2 : 1),
+                disableAnimations: compact,
+              ),
+              child: child!,
             ),
-            child: child!,
           ),
         ),
       ),
@@ -75,6 +90,40 @@ void main() {
     await tester.tap(find.text('Abrir busca'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a lente se troca pela barra de comandos', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final lens = LensCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
+    addTearDown(lens.close);
+    await openSearch(tester, lens: lens);
+    await tester.enterText(find.byType(TextField), 'lente');
+    await tester.pumpAndSettle();
+    expect(find.text('Lente Negócio'), findsOneWidget);
+    expect(find.text('Em uso nas telas de análise'), findsOneWidget);
+    await tester.tap(find.text('Lente Preço'));
+    await tester.pumpAndSettle();
+    expect(lens.state, CntLens.price);
+    expect(find.byType(CntCommandBar), findsNothing);
+  });
+
+  testWidgets('a bancada abre pela barra de comandos, em Meus ativos', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final bench = BenchCubit(
+      SharedDevicePreferences(await SharedPreferences.getInstance()),
+    );
+    addTearDown(bench.close);
+    await openSearch(tester, bench: bench);
+    await tester.enterText(find.byType(TextField), 'bancada');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir a bancada'));
+    await tester.pumpAndSettle();
+    expect(bench.state.enabled, isTrue);
+    expect(find.text('Destino: Meus ativos'), findsOneWidget);
+  });
 
   testWidgets('Setas mantêm o foco no campo e Enter abre a seção destacada', (
     tester,
@@ -138,11 +187,11 @@ void main() {
       final field = find.byType(TextField);
       await tester.enterText(field, 'ativo-ainda-inexistente');
       await tester.pumpAndSettle();
-      expect(find.textContaining('Nenhuma correspondência'), findsOneWidget);
+      expect(find.textContaining('Nada encontrado para'), findsOneWidget);
       expect(find.byKey(const Key('command_market_lookup')), findsOneWidget);
       await tester.tap(find.byTooltip('Limpar busca'));
       await tester.pumpAndSettle();
-      expect(find.text('AÇÕES RÁPIDAS'), findsOneWidget);
+      expect(find.text('Ações rápidas'), findsOneWidget);
       expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -196,8 +245,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('3'), findsOneWidget);
       expect(
-        tester.widget<Text>(find.text('3')).semanticsLabel,
-        '3 alertas de preço',
+        find.bySemanticsLabel(RegExp('Explorar ativos[^]*3 alertas de preço')),
+        findsOneWidget,
       );
       final refresh = find.text('Atualizando preços…');
       await tester.ensureVisible(refresh);
@@ -212,4 +261,38 @@ void main() {
       expect(selected, AppDestination.explorar.index);
     },
   );
+
+  testWidgets('A barra fica a 12% do topo no computador e enche o celular', (
+    tester,
+  ) async {
+    await openSearch(tester);
+    final surface = find.descendant(
+      of: find.byType(CntCommandBar),
+      matching: find.byType(ClipRSuperellipse),
+    );
+    final rect = tester.getRect(surface.first);
+    expect(rect.top, closeTo(900 * .12, 2));
+    expect(rect.width, closeTo(CntSize.dialogWide, 2));
+    expect(find.text('Esc'), findsNWidgets(2));
+    await tester.tap(find.bySemanticsLabel('Fechar busca'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CntCommandBar), findsNothing);
+
+    await openSearch(tester, compact: true);
+    expect(tester.getSize(find.byType(CntCommandBar)), const Size(320, 568));
+    expect(find.text('Esc'), findsNothing);
+  });
+
+  testWidgets('Em alto contraste a linha ativa usa o anel de foco comum', (
+    tester,
+  ) async {
+    await openSearch(tester, compact: true);
+    bool ringed() => tester
+        .widgetList<CntFocusRing>(find.byType(CntFocusRing))
+        .any((ring) => ring.focused);
+    expect(ringed(), isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(ringed(), isTrue);
+  });
 }

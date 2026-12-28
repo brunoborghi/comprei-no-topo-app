@@ -1,8 +1,10 @@
 part of 'explore_page.dart';
 
 extension _Screener on _ExploreViewState {
-  void _openChart(Security asset) => context.go(
-    '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(asset.ticker)}',
+  void _openChart(Security asset) => _openTickerChart(asset.ticker);
+
+  void _openTickerChart(String ticker) => context.go(
+    '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
   );
 
   void _toggle(String ticker) =>
@@ -56,6 +58,7 @@ extension _Screener on _ExploreViewState {
           ExploreFilters(
             controller: _searchCtrl,
             applied: state,
+            count: catalog.countFor,
             onSearch: (q) => catalog.add(CatalogRequested(query: q)),
             onApply: (next) {
               final changed = next.selectedClass != state.selectedClass;
@@ -72,12 +75,24 @@ extension _Screener on _ExploreViewState {
               );
             },
           ),
-          if (state.catalogStatus == "continue")
-            const Text('Há mais ativos para carregar.'),
-          if (state.catalogStatus == "partial")
-            const Text('Lista incompleta. Refine a busca.'),
-          if (state.catalogStatus == "expired")
-            const Text('A lista mudou. Atualize a busca.'),
+          if (state.catalogStatus case 'partial' || 'expired')
+            Padding(
+              padding: const EdgeInsets.only(top: CntSpace.x3),
+              child: CntNotice(
+                type: CntNoticeType.warning,
+                size: CntNoticeSize.sm,
+                message: state.catalogStatus == 'partial'
+                    ? 'Lista incompleta. Refine a busca.'
+                    : 'A lista mudou desde a consulta.',
+                action: state.catalogStatus == 'partial'
+                    ? null
+                    : CntButton.ghost(
+                        label: 'Atualizar lista',
+                        size: CntControlSize.sm,
+                        onPressed: () => catalog.add(const CatalogRequested()),
+                      ),
+              ),
+            ),
         ],
       ),
     );

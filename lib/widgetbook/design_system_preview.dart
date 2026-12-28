@@ -76,7 +76,7 @@ class _CatalogControlsPreviewState extends State<CatalogControlsPreview> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Ações BR · ${target.round()}%', style: t.labelSemiBold),
+            Text('Ações BR · ${target.round()}%', style: t.labelStrong),
             CntSlider(
               value: target,
               min: 0,
@@ -199,7 +199,7 @@ class CatalogFinancialPreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CntMaskedValue('R\$ 428.750,42', style: t.kpiValue, maxLines: null),
+            CntMaskedValue('R\$ 428.750,42', style: t.kpi, maxLines: null),
             const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () => context.read<PrivacyCubit>().setMasked(!masked),
@@ -231,7 +231,7 @@ class CatalogFinancialPreview extends StatelessWidget {
                   ('Preço sobre lucro', 'P/L', null, CntMarketUnit.multiple),
                 ])
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: CntSpace.x4),
                 decoration: BoxDecoration(
                   border: Border(
                     top: BorderSide(color: context.cnt.borderSubtle),
@@ -243,7 +243,7 @@ class CatalogFinancialPreview extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(label, style: t.bodySemiBold),
+                          Text(label, style: t.bodyStrong),
                           Text(name, style: t.label),
                         ],
                       ),

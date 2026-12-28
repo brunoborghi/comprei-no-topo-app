@@ -4,7 +4,13 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/external_url_helper.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -44,11 +50,11 @@ class FocusIndicatorGrid extends StatelessWidget {
         return CntAreaSkeleton.custom(
           label: 'Carregando Boletim Focus',
           child: Column(
-            spacing: 20,
+            spacing: CntSpace.x5,
             children: [
               for (var i = 0; i < 4; i++)
                 const Row(
-                  spacing: 12,
+                  spacing: CntSpace.x3,
                   children: [
                     Expanded(flex: 2, child: CntBone(.7, 15)),
                     Expanded(child: CntBone(.85, 16)),
@@ -81,10 +87,10 @@ class FocusIndicatorGrid extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: row == null
                     ? CntTableHeader.style(context)
-                    : t.tableValue,
+                    : t.bodyStrong,
               ),
             ),
-          const SizedBox(width: 26),
+          const SizedBox(width: CntSpace.x6),
         ],
       );
       return Column(
@@ -92,7 +98,7 @@ class FocusIndicatorGrid extends StatelessWidget {
         children: [
           if (asTable)
             CntTableHeader(
-              inset: 12,
+              inset: CntSpace.x3,
               child: columns(const Text('Indicador'), null),
             ),
           for (final (i, indicator) in indicators.indexed)
@@ -101,14 +107,14 @@ class FocusIndicatorGrid extends StatelessWidget {
                 final selected = i == selectedIndex;
                 final name = Text(
                   indicator.name,
-                  style: t.bodySemiBold.copyWith(
-                    color: selected ? c.accent : c.textPrimary,
+                  style: t.bodyStrong.copyWith(
+                    color: selected ? c.focus : c.textPrimary,
                   ),
                 );
                 return Semantics(
                   selected: selected,
                   child: CntDataRow(
-                    inset: 12,
+                    inset: CntSpace.x3,
                     divider: false,
                     selected: selected,
                     onTap: onSelect == null ? null : () => onSelect!(i),
@@ -119,25 +125,30 @@ class FocusIndicatorGrid extends StatelessWidget {
                           columns(name, rows[i])
                         else
                           Padding(
-                            padding: const EdgeInsets.only(right: 24),
+                            padding: const EdgeInsets.only(right: CntSpace.x6),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 8,
+                              spacing: CntSpace.x2,
                               children: [
                                 name,
                                 Wrap(
-                                  spacing: 14,
-                                  runSpacing: 8,
+                                  spacing: CntSpace.x4,
+                                  runSpacing: CntSpace.x2,
                                   children: [
                                     for (final entry in rows[i].entries)
                                       Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(entry.key, style: t.micro),
+                                          Text(
+                                            entry.key,
+                                            style: t.caption.copyWith(
+                                              color: c.textSecondary,
+                                            ),
+                                          ),
                                           Text(
                                             entry.value,
-                                            style: t.labelSemiBold,
+                                            style: t.bodyStrong,
                                           ),
                                         ],
                                       ),
@@ -148,8 +159,8 @@ class FocusIndicatorGrid extends StatelessWidget {
                           ),
                         Icon(
                           selected ? LucideIcons.check : LucideIcons.chartArea,
-                          size: 16,
-                          color: selected ? c.accent : c.textSecondary,
+                          size: CntSize.iconSm,
+                          color: selected ? c.focus : c.textSecondary,
                         ),
                       ],
                     ),
@@ -267,7 +278,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= 768;
+    final isWide = MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min;
 
     return BlocListener<PortfolioFeed, PortfolioView>(
       listenWhen: (prev, next) =>
@@ -315,8 +326,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
 
           return SingleChildScrollView(
             padding: EdgeInsets.symmetric(
-              horizontal: isWide ? 24 : 16,
-              vertical: 16,
+              horizontal: isWide ? CntSpace.x6 : CntSpace.x4,
+              vertical: CntSpace.x4,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -324,8 +335,8 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 6,
+                  spacing: CntSpace.x3,
+                  runSpacing: CntSpace.x1,
                   children: [
                     CntUnderlineTabs<_NewsMainTab>.labels(
                       expand: !isWide,
@@ -353,7 +364,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: CntSpace.x5),
 
                 Visibility(
                   visible: _tab == _NewsMainTab.noticias,
@@ -362,7 +373,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildNewsTab(context, state, filteredNews),
-                      Divider(height: 40, color: context.cnt.borderSubtle),
+                      SizedBox(height: context.cntDensity.sectionGap),
                       MarketActions.of(context).briefing(
                         headlines: state.allNews
                             .map((n) => n.title)
@@ -394,7 +405,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                       onChanged: _select,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: CntSpace.x5),
                 ],
                 if (_section == PanoramaSection.focus)
                   _buildFocusTab(context, state)
@@ -408,7 +419,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   )
                 else if (_section == PanoramaSection.calendario)
                   _buildCalendarTab(context, state, filteredEvents),
-                const SizedBox(height: 24),
+                const SizedBox(height: CntSpace.x6),
               ],
             ),
           );
@@ -433,25 +444,24 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
+      spacing: CntSpace.x2,
       children: [
         if (showCount)
           Text(
             calendar ? 'Eventos: $eventCount' : 'Resultados: $newsCount',
-            style: context.cntText.labelSemiBold,
+            style: context.cntText.labelStrong,
           ),
-        TextButton.icon(
+        CntButton.ghost(
+          label: 'Atualizar',
+          icon: CntIcons.refresh,
+          size: CntControlSize.sm,
           onPressed: busy
               ? null
-              : () {
-                  context.read<NewsFocusBloc>().add(
-                    NewsSectionRequested(
-                      calendar ? NewsSection.calendar : NewsSection.feed,
-                    ),
-                  );
-                },
-          icon: const Icon(LucideIcons.refreshCw, size: 15),
-          label: const Text('Atualizar'),
+              : () => context.read<NewsFocusBloc>().add(
+                  NewsSectionRequested(
+                    calendar ? NewsSection.calendar : NewsSection.feed,
+                  ),
+                ),
         ),
       ],
     );
@@ -462,7 +472,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
     NewsFocusState state,
     List<NewsItemEntity> items,
   ) {
-    final c = context.cnt;
     final bloc = context.read<NewsFocusBloc>();
 
     final notices = [
@@ -492,7 +501,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               }
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: CntSpace.x4),
           if (state.status == NewsFocusStatus.failure)
             CntLoadFailure(
               subject: 'as notícias',
@@ -504,23 +513,31 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   state.status == NewsFocusStatus.loading) &&
               state.allNews.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.symmetric(vertical: CntSpace.x4),
               child: CntAreaSkeleton(
                 area: SkeletonArea.news,
                 label: 'Carregando notícias',
               ),
             )
           else if (items.isEmpty && state.status != NewsFocusStatus.failure)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28),
-              child: Text(
-                state.onlyPortfolio || _newsQuery.trim().isNotEmpty
-                    ? 'Nenhuma notícia encontrada para os filtros selecionados.'
-                    : 'Nenhuma notícia disponível no momento.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
-              ),
-            )
+            state.onlyPortfolio || _newsQuery.trim().isNotEmpty
+                ? CntEmptyState(
+                    kind: CntEmptyKind.filtered,
+                    title: 'Nada nestes filtros',
+                    message: 'Nenhuma notícia encontrada para os filtros selecionados.',
+                    onAction: () {
+                      _newsSearchCtrl.clear();
+                      setState(() => _newsQuery = '');
+                      if (state.onlyPortfolio) {
+                        bloc.add(const NewsPortfolioOnlyToggled(false));
+                      }
+                    },
+                  )
+                : const CntEmptyState(
+                    kind: CntEmptyKind.unavailable,
+                    title: 'Sem notícias agora',
+                    message: 'Nenhuma notícia disponível no momento.',
+                  )
           else if (items.isNotEmpty)
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -532,10 +549,22 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   filterKey: '${state.onlyPortfolio}|$_newsQuery',
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemBuilder: (_, item, i) => CntDataRow(
-                    divider: i < items.length - 1,
-                    child: _NewsItemCard(item: item, featured: i == 0),
-                  ),
+                  itemBuilder: (_, item, i) {
+                    final news = _NewsItem(
+                      item: item,
+                      featured: i == 0,
+                      owned: state.portfolioTickers,
+                    );
+                    return i == 0
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: CntSpace.x2),
+                            child: CntCardSurface(child: news),
+                          )
+                        : CntDataRow(
+                            divider: i < items.length - 1,
+                            child: news,
+                          );
+                  },
                 ),
               ],
             ),
@@ -545,7 +574,6 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   }
 
   Widget _buildFocusTab(BuildContext context, NewsFocusState state) {
-    final c = context.cnt;
     final indicators = state.focusIndicators;
     final loading =
         (state.focusPending || state.status == NewsFocusStatus.initial) &&
@@ -574,21 +602,22 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               subtitle: loading
                   ? "Consultando boletim…"
                   : _focusMetaLabel(state),
-              action: TextButton.icon(
+              action: CntButton.ghost(
+                label: 'Atualizar',
+                icon: CntIcons.refresh,
+                size: CntControlSize.sm,
                 onPressed: state.focusPending
                     ? null
-                    : () {
-                        context.read<NewsFocusBloc>().add(
-                          const NewsSectionRequested(NewsSection.focus),
-                        );
-                      },
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
-                label: const Text('Atualizar'),
+                    : () => context.read<NewsFocusBloc>().add(
+                        const NewsSectionRequested(NewsSection.focus),
+                      ),
               ),
               child: selected == null && !loading
-                  ? Text(
-                      "Nenhuma projeção disponível no boletim recebido.",
-                      style: TextStyle(color: c.textSecondary),
+                  ? const CntEmptyState(
+                      kind: CntEmptyKind.unavailable,
+                      title: 'Boletim sem projeções',
+                      message:
+                          'Nenhuma projeção disponível no boletim recebido.',
                     )
                   : state.focusPending
                   ? const CntRefreshMark(
@@ -608,7 +637,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                       'Selecione um indicador para comparar as projeções por ano.',
                     ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: CntSpace.x3),
             if (loading || selected != null)
               FocusIndicatorGrid(
                 indicators: indicators,
@@ -617,7 +646,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                     setState(() => _selectedIndicator = indicators[i].name),
               ),
             if (loading || selected != null) ...[
-              const SizedBox(height: 24),
+              SizedBox(height: context.cntDensity.sectionGap),
               if (selected == null)
                 const CntAreaSkeleton.custom(
                   label: 'Carregando projeções anuais',
@@ -641,9 +670,13 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
     NewsFocusState state,
     List<MarketEventEntity> events,
   ) {
-    final c = context.cnt;
+    final c = context.cnt, t = context.cntText;
     final bloc = context.read<NewsFocusBloc>();
 
+    final calendarFiltered =
+        state.calendarOnlyPortfolio ||
+        state.selectedEventCategory != null ||
+        _calQuery.trim().isNotEmpty;
     return CntSectionCard(
       embedded: true,
       subtitle: [
@@ -675,7 +708,7 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               }
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: CntSpace.x4),
           if (state.calendarFailed)
             CntLoadFailure(
               subject: 'o calendário',
@@ -689,21 +722,34 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                   state.status == NewsFocusStatus.initial) &&
               state.allEvents.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.symmetric(vertical: CntSpace.x4),
               child: CntAreaSkeleton(
                 area: SkeletonArea.calendar,
                 label: 'Carregando calendário',
               ),
             )
           else if (events.isEmpty && !state.calendarFailed)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28),
-              child: Text(
-                'Nenhum evento encontrado.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
-              ),
-            )
+            calendarFiltered
+                ? CntEmptyState(
+                    kind: CntEmptyKind.filtered,
+                    title: 'Nada nestes filtros',
+                    message: 'Nenhum evento encontrado.',
+                    onAction: () {
+                      _calSearchCtrl.clear();
+                      setState(() => _calQuery = '');
+                      if (state.calendarOnlyPortfolio) {
+                        bloc.add(const NewsCalendarPortfolioOnlyToggled(false));
+                      }
+                      if (state.selectedEventCategory != null) {
+                        bloc.add(const NewsCalendarCategoryChanged(null));
+                      }
+                    },
+                  )
+                : const CntEmptyState(
+                    kind: CntEmptyKind.unavailable,
+                    title: 'Agenda vazia',
+                    message: 'Nenhum evento encontrado.',
+                  )
           else if (events.isNotEmpty)
             CntPagedList<MarketEventEntity>(
               items: events,
@@ -713,22 +759,26 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, e, i) {
                 return CntDataRow(
-                  inset: 12,
+                  inset: CntSpace.x3,
                   divider: i < events.length - 1,
-                  onTap: () => _details(context, _calendarTitle(e.title), [
-                    'Data · ${_eventDate(e.date)}',
-                    'Tipo · ${e.category}',
-                    if (e.source != null) 'Fonte · ${e.source}',
-                    if (e.confirmation != null)
-                      'Confirmação · ${const {'scheduled': 'agendado', 'estimated': 'estimativa'}[e.confirmation] ?? 'a confirmar'}',
-                    if (e.recordDate != null)
-                      'Direito · ${_eventDate(e.recordDate!)}',
-                    if (e.exDate != null) 'Data ex · ${_eventDate(e.exDate!)}',
-                    if (e.paymentDate != null)
-                      'Pagamento · ${_eventDate(e.paymentDate!)}',
-                    if (e.ticker?.isNotEmpty == true)
-                      'Ativo · ${CntFormat.friendlyTicker(e.ticker!)}',
-                    switch (e.category) {
+                  onTap: () => _details(
+                    context,
+                    _calendarTitle(e.title),
+                    [
+                      ('Data', _eventDate(e.date)),
+                      ('Tipo', e.category),
+                      if (e.source != null) ('Fonte', e.source!),
+                      if (e.confirmation != null)
+                        ('Confirmação', _confirmation(e.confirmation!)),
+                      if (e.recordDate != null)
+                        ('Direito', _eventDate(e.recordDate!)),
+                      if (e.exDate != null) ('Data ex', _eventDate(e.exDate!)),
+                      if (e.paymentDate != null)
+                        ('Pagamento', _eventDate(e.paymentDate!)),
+                      if (e.ticker?.isNotEmpty == true)
+                        ('Ativo', CntFormat.friendlyTicker(e.ticker!)),
+                    ],
+                    note: switch (e.category) {
                       'Datas-Com' => 'A data-com indica a data de referência do direito ao provento. O pagamento pode ocorrer em outro dia.',
                       'Copom' => 'Reunião de política monetária do Banco Central do Brasil.',
                       'Fed' =>
@@ -736,44 +786,36 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
                       'Balanços' => 'Previsão de divulgação de resultados. A empresa pode alterar a data.',
                       _ => 'Consulte a fonte oficial para confirmar a programação.',
                     },
-                  ], ticker: e.ticker),
+                    ticker: e.ticker,
+                  ),
                   child: Row(
+                    spacing: CntSpace.x3,
                     children: [
-                      _CalendarDate(date: _eventDate(e.date)),
-                      const SizedBox(width: 14),
+                      _CalendarDate(e.date),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: CntSpace.x0_5,
                           children: [
-                            Text(
-                              _calendarTitle(e.title),
-                              style: context.cntText.bodySemiBold,
-                            ),
-                            const SizedBox(height: 6),
+                            Text(_calendarTitle(e.title), style: t.bodyStrong),
                             Text(
                               [
+                                if (_parseDate(e.date) == null)
+                                  'Data a confirmar',
                                 if (e.ticker?.isNotEmpty == true)
                                   CntFormat.friendlyTicker(e.ticker!),
-                                e.ticker?.isNotEmpty != true &&
-                                        e.confirmation == null
-                                    ? 'Tipo · ${e.category}'
-                                    : e.category,
+                                e.category,
                                 if (e.confirmation != null)
-                                  const {
-                                        'scheduled': 'Agendado',
-                                        'estimated': 'Estimativa',
-                                      }[e.confirmation] ??
-                                      'A confirmar',
+                                  _confirmation(e.confirmation!),
                               ].join(' · '),
-                              style: context.cntText.label,
+                              style: t.caption.copyWith(color: c.textSecondary),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Icon(
-                        LucideIcons.chevronRight,
-                        size: 16,
+                        CntIcons.expand,
+                        size: CntSize.iconSm,
                         color: c.textSecondary,
                       ),
                     ],
@@ -799,49 +841,80 @@ class _NewsFocusViewState extends State<_NewsFocusView> {
   }
 }
 
+/// O dia e o mês num quadrado. O ano, a leitura de tela e os detalhes dizem.
 class _CalendarDate extends StatelessWidget {
-  const _CalendarDate({required this.date});
+  const _CalendarDate(this.date);
   final String date;
+
   @override
   Widget build(BuildContext context) {
     final t = context.cntText, c = context.cnt;
-    final parts = date.split('/');
-    return SizedBox(
-      width: MediaQuery.textScalerOf(context).scale(64),
-      child: parts.length != 3
-          ? Text(date, style: t.micro, textAlign: TextAlign.center)
-          : Semantics(
-              label: date,
-              excludeSemantics: true,
-              child: Column(
-                children: [
-                  Text(
-                    '${parts[0]}/${parts[1]}',
-                    style: t.bodySemiBold.copyWith(color: c.accent),
-                  ),
-                  Text(parts[2], style: t.micro),
-                ],
+    final day = _parseDate(date);
+    final side = MediaQuery.textScalerOf(context).scale(CntSize.touch);
+    return Semantics(
+      label: _eventDate(date),
+      excludeSemantics: true,
+      child: Container(
+        width: side,
+        height: side,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: c.elevated,
+          borderRadius: CntRadius.controls,
+          border: c.highContrast ? Border.all(color: c.borderStrong) : null,
+        ),
+        child: day == null
+            ? Icon(CntIcons.date, size: CntSize.iconMd, color: c.textSecondary)
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${day.day}'.padLeft(2, '0'),
+                      style: t.kpiSm.copyWith(height: 1.1),
+                    ),
+                    Text(
+                      CntFormat.month(day).split('/').first,
+                      style: t.overline.copyWith(color: c.textSecondary),
+                    ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 }
 
-String _eventDate(String input) {
+DateTime? _parseDate(String input) {
   final value = input.trim();
   final parsed = DateTime.tryParse(value);
-  if (parsed == null ||
-      value.length < 10 ||
-      parsed.toIso8601String().substring(0, 10) != value.substring(0, 10)) {
-    return 'Data a confirmar';
-  }
-  return CntFormat.dateBr(value);
+  return parsed == null ||
+          value.length < 10 ||
+          parsed.toIso8601String().substring(0, 10) != value.substring(0, 10)
+      ? null
+      : parsed;
 }
+
+String _eventDate(String input) => _parseDate(input) == null
+    ? 'Data a confirmar'
+    : CntFormat.dateBr(input.trim());
+
+String _confirmation(String value) => switch (value) {
+  'scheduled' => 'Agendado',
+  'estimated' => 'Estimativa',
+  _ => 'A confirmar',
+};
+
+void _openInMarket(BuildContext context, String ticker) => context.go(
+  '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
+);
 
 void _details(
   BuildContext context,
   String title,
-  List<String> lines, {
+  List<(String, String)> rows, {
+  String? note,
   String? ticker,
   String? link,
 }) {
@@ -853,157 +926,159 @@ void _details(
     body: Builder(
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: CntSpace.x4,
         children: [
           Text(title, style: sheet.cntText.sectionTitle),
-          const SizedBox(height: 12),
-          for (final line in lines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(line),
+          CntKeyValueList(
+            children: [
+              for (final (name, value) in rows)
+                CntKeyValue(label: name, value: Text(value)),
+            ],
+          ),
+          if (note != null)
+            Text(
+              note,
+              style: sheet.cntText.body.copyWith(
+                color: sheet.cnt.textSecondary,
+              ),
             ),
           if (ticker != null && ticker.trim().isNotEmpty)
-            OutlinedButton(
+            CntButton.secondary(
+              label: 'Ver ${CntFormat.friendlyTicker(ticker)} no mercado',
+              expand: true,
               onPressed: () {
                 Navigator.pop(sheet);
-                context.go(
-                  '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
-                );
+                _openInMarket(context, ticker);
               },
-              child: Text('Ver ${CntFormat.friendlyTicker(ticker)} no mercado'),
             ),
-          if (link != null) ...[
-            const SizedBox(height: 8),
-            FilledButton.icon(
+          if (link != null)
+            CntButton(
+              label: 'Ler na fonte',
+              trailingIcon: CntIcons.openElsewhere,
+              expand: true,
               onPressed: () => openExternalArticle(sheet, link),
-              icon: const Icon(LucideIcons.externalLink, size: 16),
-              label: const Text('Ler na fonte'),
             ),
-          ],
         ],
       ),
     ),
   );
 }
 
-class _NewsItemCard extends StatelessWidget {
-  const _NewsItemCard({required this.item, required this.featured});
-  final bool featured;
+class _NewsItem extends StatelessWidget {
+  const _NewsItem({
+    required this.item,
+    required this.featured,
+    required this.owned,
+  });
 
   final NewsItemEntity item;
 
+  /// A primeira da lista, em card e com título de página.
+  final bool featured;
+
+  /// Códigos da carteira, para destacar os que a notícia cita.
+  final List<String> owned;
+
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final hasLink =
-        item.link.trim().startsWith('http://') ||
-        item.link.trim().startsWith('https://');
+    final c = context.cnt, t = context.cntText;
+    final link = item.link.trim();
+    final hasLink = link.startsWith('http://') || link.startsWith('https://');
+    final published = item.publishedAt == null
+        ? null
+        : CntFormat.dateTimeBr(item.publishedAt);
 
     final headline = CntPressable(
       pressedScale: 1,
       borderRadius: CntRadius.controls,
-      haptic: CntHapticLevel.light,
-      onTap: () => _details(context, item.title, [
-        item.publisher,
-        item.publishedAt == null
-            ? 'Publicação sem data informada'
-            : CntFormat.dateTimeBr(item.publishedAt),
-        item.category,
-        if (item.relatedTickers.isNotEmpty)
-          'Ativos relacionados · ${item.relatedTickers.join(', ')}',
-        if (item.language != null) 'Idioma · ${item.language}',
-        if (item.collectedAt != null)
-          'Coleta · ${CntFormat.dateTimeBr(item.collectedAt)}',
-        if (!hasLink) 'Link da publicação indisponível.',
-      ], link: hasLink ? item.link : null),
+      onTap: () => _details(
+        context,
+        item.title,
+        [
+          ('Veículo', item.publisher),
+          ('Publicação', published ?? 'Publicação sem data informada'),
+          if (item.category.trim().isNotEmpty) ('Assunto', item.category),
+          if (item.relatedTickers.isNotEmpty)
+            ('Ativos relacionados', item.relatedTickers.join(', ')),
+          if (item.language != null) ('Idioma', item.language!),
+          if (item.collectedAt != null)
+            ('Coleta', CntFormat.dateTimeBr(item.collectedAt)),
+        ],
+        note: hasLink ? null : 'Link da publicação indisponível.',
+        link: hasLink ? item.link : null,
+      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: CntSpace.x1_5),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CntSpace.x1,
           children: [
+            featured
+                ? MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: CntTextStyles.displayScaler(context),
+                    ),
+                    child: Text(
+                      item.title,
+                      style: t.pageTitle.atSize(CntSpace.x6),
+                    ),
+                  )
+                : Text(item.title, style: t.bodyStrong),
             Text(
-              item.title,
-              style: featured
-                  ? t.sectionTitle.copyWith(
-                      fontSize: 20,
-                      letterSpacing: -.45,
-                      height: 1.28,
-                    )
-                  : t.bodySemiBold.copyWith(fontSize: 16, height: 1.35),
-            ),
-            Wrap(
-              spacing: 10,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(item.publisher, style: t.labelSemiBold),
-                Text(
-                  item.publishedAt == null
-                      ? 'Data não informada'
-                      : CntFormat.dateTimeBr(item.publishedAt),
-                  style: t.label,
-                ),
-                if (item.category.trim().isNotEmpty)
-                  Text(item.category, style: t.micro),
-              ],
+              [
+                item.publisher,
+                published ?? 'Data não informada',
+                if (item.category.trim().isNotEmpty) item.category,
+              ].join(' · '),
+              style: t.caption.copyWith(color: c.textSecondary),
             ),
           ],
         ),
       ),
     );
-    if (item.relatedTickers.isEmpty && !hasLink) return headline;
-    final actions = Wrap(
-      spacing: 4,
-      runSpacing: 2,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final mine = {for (final ticker in owned) ticker.toUpperCase()};
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x2,
       children: [
-        for (final ticker in item.relatedTickers.take(4))
-          TextButton(
-            onPressed: () => context.go(
-              '${AppDestination.mercado.path}?symbol=${Uri.encodeComponent(ticker)}',
-            ),
-            style: TextButton.styleFrom(
-              foregroundColor: c.accent,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            child: Text(
-              CntFormat.friendlyTicker(ticker),
-              style: t.labelSemiBold.copyWith(color: c.accent),
-            ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              headline,
+              if (item.relatedTickers.isNotEmpty)
+                Wrap(
+                  spacing: CntSpace.x2,
+                  children: [
+                    for (final ticker in item.relatedTickers.take(4))
+                      Semantics(
+                        button: true,
+                        child: CntTapTarget(
+                          alignment: Alignment.centerLeft,
+                          onTap: () => _openInMarket(context, ticker),
+                          builder: (_, states) => CntFocusRing(
+                            focused: states.contains(WidgetState.focused),
+                            child: CntBadge(
+                              CntFormat.friendlyTicker(ticker),
+                              tone: mine.contains(ticker.toUpperCase())
+                                  ? CntTone.brand
+                                  : CntTone.neutral,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
           ),
+        ),
         if (hasLink)
-          TextButton.icon(
-            onPressed: () {
-              CntHaptics.light();
-              openExternalArticle(context, item.link);
-            },
-            iconAlignment: IconAlignment.end,
-            icon: const Icon(LucideIcons.externalLink, size: 15),
-            label: const Text('Ler matéria'),
+          CntIconButton(
+            icon: CntIcons.openElsewhere,
+            tooltip: 'Ler na fonte',
+            onPressed: () => openExternalArticle(context, item.link),
           ),
       ],
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth < MediaQuery.textScalerOf(context).scale(820)) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [headline, actions],
-          );
-        }
-        return Row(
-          spacing: 24,
-          children: [
-            Expanded(child: headline),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: box.maxWidth * .38),
-              child: actions,
-            ),
-          ],
-        );
-      },
     );
   }
 }

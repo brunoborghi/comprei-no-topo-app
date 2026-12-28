@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
@@ -14,28 +15,20 @@ import 'package:webview_flutter/webview_flutter.dart';
 class CntTradingViewChartImpl extends StatefulWidget {
   const CntTradingViewChartImpl({
     super.key,
-    required this.bars,
-    required this.isDark,
-    required this.chartStyle,
-    required this.indicators,
-    required this.isIntraday,
-    this.intervalSeconds = 300,
-    this.intervalLabel = '5 min',
-    this.drawings = const [],
+    required this.data,
+    this.controller,
     this.disablePointerEvents = false,
+    this.onPanes,
+    this.onMarker,
     this.onHoverBar,
     this.onChartClick,
   });
 
-  final List<CandleBarEntity> bars;
-  final bool isDark;
-  final CntTvChartStyle chartStyle;
-  final CntTvIndicatorFlags indicators;
-  final bool isIntraday;
-  final int intervalSeconds;
-  final String intervalLabel;
-  final List<CntTvDrawing> drawings;
+  final CntTvChartData data;
+  final CntTvChartController? controller;
   final bool disablePointerEvents;
+  final ValueChanged<List<CntTvPane>>? onPanes;
+  final ValueChanged<CntTvMarkerSpot?>? onMarker;
   final ValueChanged<CandleBarEntity?>? onHoverBar;
   final ValueChanged<CntTvClickPoint>? onChartClick;
 
@@ -54,6 +47,7 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
   @override
   void initState() {
     super.initState();
+    widget.controller?.addListener(_resetScale);
     _initController();
   }
 
@@ -106,6 +100,7 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
 
   @override
   void dispose() {
+    widget.controller?.removeListener(_resetScale);
     final controller = _controller;
     _controller = null;
     if (controller != null) unawaited(_detachBridge(controller));
@@ -121,9 +116,13 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
       final data = decoded['data'];
       if (type == 'ready') {
         _isReady = true;
-        _pushRender();
+        _send(widget.data.render);
       } else if (type == 'hover') {
         widget.onHoverBar?.call(parseTvHoverBar(data));
+      } else if (type == 'marker') {
+        widget.onMarker?.call(parseTvMarker(data));
+      } else if (type == 'panes') {
+        widget.onPanes?.call(parseTvPanes(data));
       } else if (type == 'click') {
         final pt = parseTvClickPoint(data);
         if (pt != null) widget.onChartClick?.call(pt);
@@ -133,44 +132,33 @@ class _CntTradingViewChartImplState extends State<CntTradingViewChartImpl> {
     }
   }
 
-  void _pushRender() {
+  void _resetScale() => _send((action: 'resetScale', payload: null));
+
+  void _send(CntTvCommand command) {
     if (!_isReady || _controller == null) return;
-    final payloadJson = buildCntTradingViewPayloadJson(
-      bars: widget.bars,
-      isDark: widget.isDark,
-      chartStyle: widget.chartStyle,
-      indicators: widget.indicators,
-      isIntraday: widget.isIntraday,
-      intervalSeconds: widget.intervalSeconds,
-      intervalLabel: widget.intervalLabel,
-      drawings: widget.drawings,
+    final payload = jsonEncode(command.payload);
+    _controller!.runJavaScript(
+      'window.cntChartCommand("${command.action}", $payload);',
     );
-    _controller!.runJavaScript('window.renderCntChart($payloadJson);');
   }
 
   @override
   void didUpdateWidget(covariant CntTradingViewChartImpl oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.bars != widget.bars ||
-        oldWidget.isDark != widget.isDark ||
-        oldWidget.chartStyle != widget.chartStyle ||
-        oldWidget.indicators != widget.indicators ||
-        oldWidget.isIntraday != widget.isIntraday ||
-        oldWidget.intervalSeconds != widget.intervalSeconds ||
-        oldWidget.intervalLabel != widget.intervalLabel ||
-        oldWidget.drawings != widget.drawings) {
-      _pushRender();
+    widget.data.since(oldWidget.data).forEach(_send);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_resetScale);
+      widget.controller?.addListener(_resetScale);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_unsupportedPlatform || _controller == null) {
-      final c = context.cnt;
       return Center(
         child: Text(
-          'TradingView Lightweight Charts v5 (${widget.bars.length} velas)',
-          style: TextStyle(fontSize: 12, color: c.textSecondary),
+          'TradingView Lightweight Charts v5 (${widget.data.bars.length} velas)',
+          style: context.cntText.caption,
         ),
       );
     }

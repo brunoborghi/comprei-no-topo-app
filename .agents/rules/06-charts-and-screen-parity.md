@@ -1,6 +1,6 @@
 ---
 name: charts-and-screen-parity
-description: Regras obrigatórias para gráficos TradingView Lightweight Charts v5 (local offline em Android/iOS/Web), Syncfusion Charts (paridade Recharts) e paridade tela-a-tela consultando openspec/_web_ref/src/.
+description: Regras obrigatórias para o gráfico de mercado (TradingView Lightweight Charts v5 local em Android/iOS/Web), os gráficos analíticos em fl_chart e a conferência de cada tela no Flutter.
 ---
 
 # Regra 06 — Gráficos Institucionais & Paridade Tela-a-Tela
@@ -20,51 +20,44 @@ description: Regras obrigatórias para gráficos TradingView Lightweight Charts 
       - assets/charts/lightweight-charts.standalone.production.js
   ```
 - Use o bundle local sincronizado automaticamente em `assets/charts/` (TradingView Lightweight Charts v5.4.0, Apache-2.0) seguindo `openspec/antigravity/reference/cnt_tradingview_chart.dart`:
-  - **Android / iOS:** `webview_flutter` carregando `assets/charts/tv_chart.html` + `JavaScriptChannel('CntChartBridge')` + `runJavaScript('window.renderCntChart($json)')`.
+  - **Android / iOS:** `webview_flutter` carregando `assets/charts/tv_chart.html` + `JavaScriptChannel('CntChartBridge')` + `runJavaScript('window.cntChartCommand("render", $json)')`.
   - **Flutter Web:** `HtmlElementView` (`HTMLIFrameElement` via `package:web` + `dart:ui_web`) com **`iframe.srcdoc`** contendo `tv_chart.html` com `lightweight-charts.standalone.production.js` injetado inline via `rootBundle.loadString` (elimina 100% bugs de `base-href` e caminhos `assets/assets/`) + comunicação `postMessage`.
 - Isso entrega **100% de fidelidade** ao `LiveMarketView.tsx`: Candlestick/Line/Area, Volume overlay, EMA 9/21, SMA 50/200, Bollinger (20,2), sub-painéis RSI (14) e MACD (12,26,9), crosshair OHLCV e desenhos interativos.
 
 ---
 
-## 2. Gráficos Analíticos: `syncfusion_flutter_charts` (Paridade 1:1 com Recharts)
+## 2. Gráficos analíticos: `fl_chart`
 
-Substitua `fl_chart` por **`syncfusion_flutter_charts`** em todos os gráficos analíticos, seguindo `openspec/antigravity/reference/cnt_analytical_charts.dart`:
+Os gráficos analíticos vivem em `lib/core/widgets/`, sobre `CntChartFrame`, `CntPlotLayout`, o `fl_chart` e pintores próprios. Telas usam os componentes, não o pacote. Não acrescentar outra biblioteca de gráficos.
 
-| Tela / Gráfico | Web (Recharts) | Flutter (`syncfusion_flutter_charts`) |
-| :--- | :--- | :--- |
-| Visão Geral — Evolução Patrimonial | `AreaChart` roxo `#A78BFA` + gradiente `#8B5CF6` + linha tracejada aplicada | `SfCartesianChart` com `SplineAreaSeries` + `SplineSeries(dashArray: [5,5])` + `TrackballBehavior` |
-| Visão Geral — Comparativo Benchmarks | `LineChart` multi-série (`CDI`, `IPCA`, `IBOV`, `IFIX`, `S&P 500`) | `SfCartesianChart` com múltiplas `SplineSeries` usando `CntColors.benchmark*` |
-| Visão Geral — Alocação Donut | SVG donut fino `16px` + hover `20px` + texto central | `SfCircularChart` + `DoughnutSeries(innerRadius: '78%', explode: true)` + `Stack` central |
-| Proventos — Mensal Empilhado & Anual | `BarChart` empilhado clicável por classe/ano | `SfCartesianChart` com `StackedColumnSeries` / `ColumnSeries` + `SelectionBehavior` |
-| Meus Ativos — Receita/Lucro & Proventos | `BarChart` no Raio-X do ativo | `SfCartesianChart` com `ColumnSeries` arredondado no topo (`borderRadius: BorderRadius.vertical(top: Radius.circular(6))`) |
-| Notícias & Focus BCB — Histórico Selic/IPCA | `LineChart` multi-indicador | `SfCartesianChart` com `LineSeries` + `TrackballBehavior` |
-| Simulador FIRE — Projeção Patrimonial | `AreaChart` composto cenários | `SfCartesianChart` com `SplineAreaSeries` + `TrackballBehavior` |
+| Tela / Gráfico | Componente |
+| :--- | :--- |
+| Visão Geral e Raio-X, evolução do valor e topo | `CntSummitChart` |
+| Visão Geral, rentabilidade e índices | `CntBenchmarkReturnChart` |
+| Visão Geral, alocação | `CntAllocationDonutChart` |
+| Proventos, mensal e anual | `CntStackedDividendsChart`, `CntAnnualDividendsChart` |
+| Meus Ativos, comparativo mensal e fundamentos | `CntMonthlyComparisonBarChart`, `CntFundamentalsBarChart` |
+| Lente Preço: rentabilidade mensal, janelas, risco e retorno, origem do resultado, distribuição | `CntReturnsTable`, `CntPeriodReturns`, `CntRiskReturnScatter`, `CntContribution`, `CntDistribution` |
+| Lente Negócio: proventos por ação, resultados em 10 anos, número mágico | `CntDividendLadder`, `CntSmallMultiples`, `CntMagicNumber` |
+| Notícias e Focus, histórico e curva | `CntFocusHistoryChart`, `CntYieldCurveChart` |
+| Simulador FIRE, projeção | `CntFireProjectionChart` |
+| Entrada e boas-vindas, ilustração da marca | `CntPinChart`, que não recebe dado do usuário e não muda de desenho |
 
-**Estilização obrigatória em TODOS os `SfCartesianChart`:**
-- `plotAreaBorderWidth: 0` (nunca moldura fechada)
-- Eixo X sem linha de eixo, sem ticks, sem grade vertical
-- Eixo Y sem linha de eixo, sem ticks, grade horizontal tracejada `[3, 4]` com `cnt.borderSubtle`
-- Tooltip via `TrackballBehavior` com fundo `cnt.elevated` (`#241C3B`), borda `1px cnt.borderStrong`, texto `12px tabular`
+**Estilo comum:**
+- Sem moldura em volta do desenho. Grade só horizontal, eixos sem linha nem marcas, texto em `axis`.
+- Cores de `context.cnt` e `context.cntChart`. Classe e índice têm cor fixa. No máximo quatro séries coloridas; as demais usam `textSecondary` com traço próprio.
+- O traço distingue a série quando a cor não basta. Texto sobre cor cheia usa `CntChartTheme.inkOn`.
+- Sem animação a cada mudança de filtro ou de controle (`Duration.zero`), com `RepaintBoundary` em volta.
+- Leitura por mouse, toque e teclado, com resumo para o leitor de tela. Com valores ocultos, dinheiro e quantidade somem também do tooltip e da semântica; percentuais ficam.
+
+O alvo de cada gráfico, com o nível do topo e o ponto de chegada, está em `docs/design-system/graficos.md`.
 
 ---
 
-## 3. Regra Anti-Cegueira: Ler `openspec/_web_ref/src/` Antes de Codar Qualquer Tela
+## 3. Conferir a tela antes de mudar
 
-**NUNCA** implemente ou refatore uma tela adivinhando o layout apenas a partir do texto da spec.
-Antes de editar qualquer tela em `lib/features/<feature>/presentation/`, **LEIA o componente React correspondente em `openspec/_web_ref/src/`** e garanta paridade estrutural de todas as seções, KPIs, filtros, gráficos e modais:
+O protótipo React foi retirado do escopo e não é fonte. Antes de editar uma tela em `lib/features/<feature>/presentation/`:
 
-| Rota Flutter | Arquivo React de Referência (`openspec/_web_ref/src/`) |
-| :--- | :--- |
-| Shell, Sidebar, Header, BottomBar | `components/Shell.tsx` + `components/DesignSystem.tsx` + `components/FluidOverlays.tsx` |
-| `visao-geral` (Visão Geral) | `views/PulsoView.tsx` + `components/OverviewWidgets.tsx` |
-| `ativos` (Meus Ativos) | `views/AtivosView.tsx` + `components/CustomProductsModal.tsx` |
-| `proventos` (Proventos e Extrato) | `views/FluxoRendaView.tsx` |
-| `risco` (Risco e Metas / Cerrado) | `views/RiskCerradoView.tsx` |
-| `mercado` (Mercado ao Vivo) | `views/LiveMarketView.tsx` + `utils/technicalIndicators.ts` |
-| `noticias` (Notícias e Focus BCB) | `views/NoticiasFocusView.tsx` |
-| `explorar` (Explorar Ativos) | `views/ExplorarView.tsx` + `views/ScreenerView.tsx` + `views/FiiRadarView.tsx` + `views/ComparatorView.tsx` + `views/AlertsView.tsx` |
-| `fire` (Simulador FIRE) | `views/FireSimulatorView.tsx` |
-| `ir` (Imposto de Renda) | `views/TaxIrView.tsx` |
-| Importação / Exportação IA | `components/ImportExportModal.tsx` + `utils/portfolioImportExport.ts` |
-
-Ao finalizar cada tela, faça um checklist mental/explícito conferindo que **nenhuma seção principal do arquivo React de referência foi omitida ou simplificada**.
+1. Leia a página atual e seus testes, a `openspec/specs/<capability>/spec.md` e `openspec/flutter-overrides.md`.
+2. Abra o estado no catálogo Widgetbook.
+3. Liste seções, KPIs, filtros, gráficos e ações que já existem. Ao terminar, confira que nada foi omitido sem decisão registrada.

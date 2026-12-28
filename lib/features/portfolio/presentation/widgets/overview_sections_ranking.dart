@@ -1,13 +1,14 @@
 part of 'overview_sections.dart';
 
-/// Section 3: Maiores Altas e Baixas + 5 maiores posições
-/// (1:1 with `MoversAndTopPositionsGrid` in `OverviewWidgets.tsx`).
-class MoversAndTopPositionsGrid extends StatelessWidget {
+/// Movers and largest positions. On wide pages a map of every position is the
+/// second view of the same section.
+class MoversAndTopPositionsGrid extends StatefulWidget {
   const MoversAndTopPositionsGrid({
     super.key,
     required this.summary,
     required this.isWide,
     this.quotesPending = false,
+    this.positions = const [],
   });
 
   final PortfolioSummaryEntity? summary;
@@ -16,9 +17,55 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
   /// No quote has answered yet: an empty column is unknown, not "none".
   final bool quotesPending;
 
+  /// Every position, for the map. Without them the map is not offered.
+  final List<PortfolioAssetEntity> positions;
+
+  @override
+  State<MoversAndTopPositionsGrid> createState() =>
+      _MoversAndTopPositionsGridState();
+}
+
+class _MoversAndTopPositionsGridState extends State<MoversAndTopPositionsGrid> {
+  bool _map = false;
+
+  Widget _treemap(BuildContext context) => CntTreemap(
+    masked: context.select<PrivacyCubit, bool>((c) => c.state),
+    items: [
+      for (final asset in widget.positions)
+        if (!asset.lacksValuation)
+          CntTreemapItem(
+            label: asset.ticker,
+            assetClass: asset.assetClass.label,
+            value: asset.balanceBrl,
+            change: asset.dailyChangePct,
+          ),
+    ],
+    onOpen: (item) => context.go(_positionPath(item.label)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final MoversAndTopPositionsGrid(:summary, :isWide, :quotesPending) = widget;
+    final offersMap = isWide && widget.positions.isNotEmpty;
+    final view = !offersMap
+        ? null
+        : CntSegmentedTabs<bool>(
+            items: const [
+              (id: false, label: 'Listas'),
+              (id: true, label: 'Mapa'),
+            ],
+            selected: _map,
+            onChanged: (map) => setState(() => _map = map),
+          );
+    if (offersMap && _map) {
+      return CntSectionCard(
+        title: 'Mapa de posições',
+        subtitle: 'O tamanho é o peso na carteira e a cor, a variação do dia.',
+        action: view,
+        child: _treemap(context),
+      );
+    }
     const movers = CntSectionCard(
       embedded: true,
       title: 'Maiores altas e quedas da carteira',
@@ -49,13 +96,13 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
           .toList(growable: false);
       return [
         CntTableHeader(
-          inset: 12,
+          inset: CntSpace.x3,
           child: Row(
-            spacing: 6,
+            spacing: CntSpace.x2,
             children: [
               Icon(
                 gains ? LucideIcons.arrowUpRight : LucideIcons.arrowDownRight,
-                size: 14,
+                size: CntSize.iconXs,
                 color: gains ? c.positive : c.negative,
               ),
               Flexible(child: Text(title)),
@@ -68,8 +115,10 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
             child: const _PositionRows(),
           )
         else if (items.isEmpty)
-          _RankingEmpty(
-            gains ? 'Sem altas confirmadas' : 'Sem quedas confirmadas',
+          CntEmptyState(
+            size: CntStateSize.inline,
+            kind: CntEmptyKind.unavailable,
+            title: gains ? 'Sem altas confirmadas' : 'Sem quedas confirmadas',
           )
         else
           for (final asset in items) _MoverItemTile(asset: asset),
@@ -81,9 +130,9 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
     final assets = summary?.topPositions;
     final top = [
       const CntTableHeader(
-        inset: 12,
+        inset: CntSpace.x3,
         child: Row(
-          spacing: 8,
+          spacing: CntSpace.x2,
           children: [
             Expanded(child: Text('Ativo e peso')),
             Expanded(child: Text('Saldo e retorno', textAlign: TextAlign.end)),
@@ -96,8 +145,9 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
           child: _PositionRows(),
         )
       else if (assets.isEmpty)
-        const _RankingEmpty(
-          'Adicione ativos para acompanhar suas maiores posições.',
+        const CntEmptyState(
+          size: CntStateSize.inline,
+          title: 'Adicione ativos para acompanhar suas maiores posições.',
         )
       else
         for (final asset in assets.take(5)) _TopPositionRow(asset: asset),
@@ -110,7 +160,7 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
         children: [
           for (var i = 0; i < count; i++)
             CntEqualHeightRow(
-              gap: 16,
+              gap: CntSpace.x4,
               flexes: columns.length == 3 ? const [1, 1, 2] : null,
               children: [
                 for (final list in columns)
@@ -121,61 +171,68 @@ class MoversAndTopPositionsGrid extends StatelessWidget {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-        final topHeader = width < 410
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [positions, all],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  const Expanded(child: positions),
-                  all,
-                ],
-              );
-        if (isWide && width >= 1000) {
+    return CntCardSurface(
+      padding: EdgeInsets.all(
+        MediaQuery.sizeOf(context).width < 640
+            ? CntSpace.x4
+            : context.cntDensity.cardPadding,
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final width =
+              box.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+          Widget heading(Widget title, Widget? action) => action == null
+              ? title
+              : width < 410
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title, action],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: CntSpace.x3,
+                  children: [
+                    Expanded(child: title),
+                    action,
+                  ],
+                );
+          final moversHeader = heading(movers, view);
+          final topHeader = heading(positions, all);
+          if (isWide && width >= 1000) {
+            return Column(
+              children: [
+                CntEqualHeightRow(
+                  gap: CntSpace.x8,
+                  children: [moversHeader, topHeader],
+                ),
+                rows([gainers, losers, top]),
+              ],
+            );
+          }
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CntEqualHeightRow(gap: 32, children: [movers, topHeader]),
-              rows([gainers, losers, top]),
+              moversHeader,
+              if (width >= 500)
+                rows([gainers, losers])
+              else ...[
+                ...gainers,
+                const SizedBox(height: CntSpace.x4),
+                ...losers,
+              ],
+              const CntDivider(gap: CntSpace.x6),
+              topHeader,
+              ...top,
             ],
           );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            movers,
-            if (width >= 500)
-              rows([gainers, losers])
-            else ...[
-              ...gainers,
-              const SizedBox(height: 16),
-              ...losers,
-            ],
-            Divider(height: 40, color: c.borderSubtle),
-            topHeader,
-            ...top,
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
 
-class _RankingEmpty extends StatelessWidget {
-  const _RankingEmpty(this.message);
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Text(message, style: context.cntText.label),
-  );
-}
+String _positionPath(String ticker) =>
+    '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(ticker)}';
 
 class _MoverItemTile extends StatelessWidget {
   const _MoverItemTile({required this.asset});
@@ -184,30 +241,22 @@ class _MoverItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final change = asset.effectiveDailyChangePct;
-    final color = change >= 0 ? c.positive : c.negative;
     return CntDataRow(
-      inset: 12,
-      onTap: () => context.go(
-        '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(asset.ticker)}',
-      ),
+      inset: CntSpace.x3,
+      onTap: () => context.go(_positionPath(asset.ticker)),
       child: CntRecord(
         minInlineWidth: 218,
-        leading: CntAssetMonogram(
+        leading: CntAssetLogo(
           ticker: asset.ticker,
           brandCode: asset.brandCode,
-          accentColor: c.assetClassColor(asset.assetClass.label),
-          size: 32,
+          accentColor: context.cnt.assetClassColor(asset.assetClass.label),
+          size: CntSize.controlSm,
         ),
         title: Text(asset.ticker),
         subtitle: asset.sector.isEmpty
             ? null
             : Text(asset.sector, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: Text(
-          AppFormatters.percent(change),
-          style: context.cntText.tableValue.copyWith(color: color),
-        ),
+        trailing: CntDelta(asset.effectiveDailyChangePct),
       ),
     );
   }
@@ -216,29 +265,8 @@ class _MoverItemTile extends StatelessWidget {
 class _PositionRows extends StatelessWidget {
   const _PositionRows();
   @override
-  Widget build(BuildContext context) => Column(
-    spacing: 8,
-    children: [
-      for (var i = 0; i < 5; i++)
-        const SizedBox(
-          height: 52,
-          child: Row(
-            spacing: 10,
-            children: [
-              SizedBox(width: 30, child: CntBone(1, 30)),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [CntBone(.68, 14), CntBone(.48, 10)],
-                ),
-              ),
-              SizedBox(width: 54, child: CntBone(1, 14)),
-            ],
-          ),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      const CntShapedSkeleton.table(columns: [1, 4, 2], rows: 5);
 }
 
 class _TopPositionRow extends StatelessWidget {
@@ -249,34 +277,29 @@ class _TopPositionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final positive = asset.profitPct >= 0;
-    final masked = context.select<PrivacyCubit, bool>((c) => c.state);
     final t = context.cntText;
     return CntDataRow(
-      inset: 12,
-      onTap: () => context.go(
-        '${AppDestination.ativos.path}?ticker=${Uri.encodeComponent(asset.ticker)}',
-      ),
+      inset: CntSpace.x3,
+      onTap: () => context.go(_positionPath(asset.ticker)),
       child: LayoutBuilder(
         builder: (context, box) {
           final compact =
               box.maxWidth < 420 * MediaQuery.textScalerOf(context).scale(1);
           return CntRecord(
-            leading: CntAssetMonogram(
+            leading: CntAssetLogo(
               ticker: asset.ticker,
               brandCode: asset.brandCode,
               accentColor: c.assetClassColor(asset.assetClass.label),
-              size: 34,
+              size: CntSize.logoMd,
             ),
             title: Wrap(
-              spacing: 6,
+              spacing: CntSpace.x1_5,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(asset.ticker),
-                CntMaskedValue(
+                Text(
                   CntFormat.percent(asset.weightPct, decimals: 1),
-                  placeholder: '•••%',
-                  style: t.micro,
+                  style: t.caption,
                 ),
               ],
             ),
@@ -284,33 +307,22 @@ class _TopPositionRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(asset.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                if (compact && !masked)
-                  PositionSparkline(asset: asset, hideMissing: true),
+                if (compact)
+                  PositionSparkline(asset: asset, width: 44, hideMissing: true),
               ],
             ),
             trailing: Wrap(
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
+              spacing: CntSpace.x3,
               children: [
-                if (!compact && !masked) PositionSparkline(asset: asset),
+                if (!compact) PositionSparkline(asset: asset, width: 44),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: 2,
+                  spacing: CntSpace.x0_5,
                   children: [
-                    CntMaskedValue(
-                      AppFormatters.brl(asset.balanceBrl),
-                      placeholder: 'R\$ •••',
-                      style: t.tableValue,
-                      maxLines: null,
-                      overflow: TextOverflow.clip,
-                    ),
-                    Text(
-                      AppFormatters.percent(asset.profitPct),
-                      style: t.labelSemiBold.copyWith(
-                        color: positive ? c.positive : c.negative,
-                      ),
-                    ),
+                    CntAmount(asset.balanceBrl, size: CntAmountSize.body),
+                    CntDelta(asset.profitPct),
                   ],
                 ),
               ],

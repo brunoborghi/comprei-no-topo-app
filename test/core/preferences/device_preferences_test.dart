@@ -1,7 +1,10 @@
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/di/injection.config.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/a11y_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/bench_cubit.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
@@ -34,6 +37,7 @@ void main() {
         'comprei_no_topo_high_contrast': true,
         'comprei_no_topo_reduce_motion': true,
         'comprei_no_topo_density_mode': 'compacta',
+        'comprei_no_topo_playful_tone': false,
       });
       final services = await GetIt.asNewInstance().init();
       addTearDown(services.reset);
@@ -57,6 +61,7 @@ void main() {
           highContrast: true,
           reduceMotion: true,
           density: AppDensityPreference.compacta,
+          playfulTone: false,
         ),
       );
       expectPreferences(
@@ -80,6 +85,10 @@ void main() {
         density: AppDensityPreference.confortavel,
       );
       expectPreferences(guest.readGuestProfile(), UserProfileEntity.guest());
+      // O perfil da conta não conhece o tom: a escolha do aparelho fica.
+      expect(a11y.state.playfulTone, isFalse);
+      await a11y.setPlayfulTone(true);
+      expect(services<DevicePreferences>().playfulTone, isTrue);
       final edited = await guest.savePreferences(
         theme: AppThemePreference.light,
         startMasked: true,
@@ -101,6 +110,9 @@ void main() {
       expect(edited.theme, AppThemePreference.light);
       expect(edited.highContrast && edited.reduceMotion, isTrue);
       expect(edited.density, AppDensityPreference.compacta);
+      expect(next.sidebarCollapsed, isFalse);
+      await next.setSidebarCollapsed(true);
+      expect(SharedDevicePreferences(store).sidebarCollapsed, isTrue);
       await page.setPageSize(13);
       await guest.savePreferences(textScale: 500);
       expect(services<DevicePreferences>().pageSize, 10);
@@ -108,6 +120,59 @@ void main() {
       expect(next.masked, isTrue);
     },
   );
+
+  test('a lente nasce em Negócio e fica no aparelho', () async {
+    SharedPreferences.setMockInitialValues({});
+    final services = await GetIt.asNewInstance().init();
+    addTearDown(services.reset);
+    final lens = services<LensCubit>();
+    addTearDown(lens.close);
+    expect(lens.state, CntLens.business);
+    expect(services<LensCubit>(), same(lens));
+    await lens.setLens(CntLens.price);
+    expect(lens.state, CntLens.price);
+    final store = services<SharedPreferences>();
+    expect(store.getString('comprei_no_topo_lens'), 'price');
+    expect(SharedDevicePreferences(store).lens, CntLens.price);
+    for (final broken in ['outra', '']) {
+      await store.setString('comprei_no_topo_lens', broken);
+      expect(SharedDevicePreferences(store).lens, CntLens.business);
+    }
+    await store.setInt('comprei_no_topo_lens', 1);
+    expect(SharedDevicePreferences(store).lens, CntLens.business);
+  });
+
+  test('a bancada fica no aparelho, com colunas por lente', () async {
+    SharedPreferences.setMockInitialValues({});
+    final services = await GetIt.asNewInstance().init();
+    addTearDown(services.reset);
+    final bench = services<BenchCubit>();
+    addTearDown(bench.close);
+    expect(bench.state, const BenchState());
+    await bench.setEnabled(true);
+    await bench.setColumns(CntLens.price, ['quote', 'balance']);
+    await bench.setColumns(CntLens.business, []);
+    final store = services<SharedPreferences>();
+    BenchState again() {
+      final cubit = BenchCubit(SharedDevicePreferences(store));
+      addTearDown(cubit.close);
+      return cubit.state;
+    }
+
+    expect(again(), bench.state);
+    expect(again().columns[CntLens.business], isEmpty);
+    // As outras duas densidades não mudam.
+    expect(
+      services<DevicePreferences>().density,
+      AppDensityPreference.confortavel,
+    );
+    await bench.setColumns(CntLens.price, null);
+    expect(again().columns.keys, [CntLens.business]);
+    // Um valor de outro tipo não derruba a abertura.
+    await store.setString('comprei_no_topo_bench', 'sim');
+    await store.setInt('comprei_no_topo_bench_columns_business', 1);
+    expect(again(), const BenchState());
+  });
 
   test('absent privacy uses default, malformed privacy stays masked', () async {
     SharedPreferences.setMockInitialValues({});
@@ -123,11 +188,13 @@ void main() {
       'comprei_no_topo_density_mode': 'unknown',
       'comprei_no_topo_high_contrast': 1,
       'comprei_no_topo_reduce_motion': 1,
+      'comprei_no_topo_playful_tone': 'false',
     });
     final prefs = SharedDevicePreferences(
       await SharedPreferences.getInstance(),
     );
     expect(prefs.pageSize, 10);
+    expect(prefs.playfulTone, isTrue);
     expectPreferences(
       AuthLocalDataSourceImpl(prefs).readGuestProfile(),
       UserProfileEntity.guest(startMasked: true),

@@ -27,7 +27,7 @@ Não há curvas de nível, relevo nem montanha em nenhuma tela. Essa direção f
 | Linha | 2,4 px na ilustração, 2 px nos gráficos de dado. Pontas e junções redondas | `chartPortfolioLine` (violeta). Em alto contraste, `textPrimary` |
 | Área | Degradê vertical de 20% a 0% da cor da linha | |
 | Alfinete | Círculo de raio 5, halo de raio 11 a 18%. Cai 22 px com `easeOutBack` | `pin` |
-| Etiqueta do alfinete | Caixa de raio `compact`, 9 px de respiro lateral e 6 vertical, 12 px acima do ponto; vira de lado antes de sair do gráfico | Fundo `surfaceElevated`, borda `borderStrong` |
+| Etiqueta do alfinete | Caixa de raio `control`, 9 px de respiro lateral e 6 vertical, 12 px acima do ponto; vira de lado antes de sair do gráfico | Fundo `surfaceElevated`, borda `borderStrong` |
 | Nível do topo | Tracejado de 4 px, vão de 5, 1 px, começando 10 px depois do máximo | `textPrimary` a 24% |
 | Ponto de chegada | Raio 4,5. Onda única de 5 a 35 px, traço de 1,5 px | Cor da linha |
 | Réguas de tempo | Cinco verticais de 1 px | `textPrimary` a 5%. Só na ilustração |
@@ -99,7 +99,7 @@ No login, o alfinete diz "Você comprou aqui". No produto, ele diz a mesma coisa
 
 **Cálculo.** `features/assets/domain/services/purchase_reading.dart`, função pura sobre as movimentações e as velas diárias já carregadas (`/api/market/candles`, até 5 anos). Compra anterior ao início das velas fica fora da contagem e a frase diz "8 de 11 avaliadas". A regra do terço é nova e está escrita em [specs/assets-and-custom-curves/spec.md](specs/assets-and-custom-curves/spec.md) para aprovação do responsável; nada entra sem esse aceite (tarefa 10.9).
 
-**Flutter.** No `CntSummitChart`, `paintPin` no pintor. Nas velas, a biblioteca local já traz `createSeriesMarkers` (forma `circle`) e `createPriceLine`, conferidos no arquivo em `assets/charts`. Entram duas ações na ponte: `setMarkers` e `setPriceLines` ([graficos.md](graficos.md) 6.2). O marcador da biblioteca não desenha halo; nas velas o alfinete é só o círculo. A etiqueta é do Flutter, posicionada pelas coordenadas do evento de cursor que a ponte já envia.
+**Flutter.** No `CntSummitChart`, `paintPin` no pintor. Nas velas, a biblioteca local já traz `createSeriesMarkers` (forma `circle`) e `createPriceLine`, conferidos no arquivo em `assets/charts`. Entram duas ações na ponte: `setMarkers` e `setPriceLines` ([graficos.md](graficos.md) 6.2). O marcador da biblioteca não desenha halo; nas velas o alfinete é só o círculo. A etiqueta é do Flutter, posicionada pelas coordenadas da mensagem `marker`. Venda e provento são de um desenho próprio da página: a biblioteca não tem círculo vazado nem ponto na base.
 
 ### 1.4 Recortes da história: CntPinArt
 
@@ -131,7 +131,7 @@ O número é o produto. Dez regras, todas em `CntAmount`, `CntDelta` e `cnt_form
 | 9 | Zero é neutro | "0,00%" em `textSecondary`, sem seta |
 | 10 | Só os dígitos que mudam se movem | `CntRollingNumber` desliza por coluna de dígito, 220 ms, e só quando o valor muda por dado novo, nunca ao entrar na tela |
 
-Valores ocultos: os dígitos viram "•" em mesma quantidade e largura tabular, o símbolo e a vírgula ficam. A tela não pula.
+Valores ocultos: o símbolo fica e o número vira cinco "•" de largura tabular, sempre cinco, para não revelar a ordem de grandeza. A largura é fixa por papel tipográfico, então a tela não pula ao alternar.
 
 ## 3. Matéria
 
@@ -152,7 +152,7 @@ Cada gráfico e cada card analítico abre com uma frase de uma linha que respond
 
 - Texto em `body`, com o dado principal em `bodyStrong` e `textPrimary`. Nos gráficos principais, em `display` ("Você chega lá em 2040").
 - Gerada por modelos fixos, sem IA: `lib/core/utils/cnt_readouts.dart`, uma função pura por gráfico, que recebe os mesmos dados do desenho e devolve a frase e o resumo para leitor de tela.
-- Três formas por gráfico: normal, dados insuficientes ("Faltam 3 meses de histórico para medir a oscilação.") e valores ocultos (frase sem número: "Abaixo do topo.").
+- Três formas por gráfico: normal, dados insuficientes ("Faltam 3 meses de histórico para medir a oscilação.") e valores ocultos (saem dinheiro e quantidade, e o percentual fica: "2,7% abaixo do topo, há 61 dias.").
 - Nunca aconselha. Descreve: "FIIs e Ações BR andam juntos", não "diversifique".
 
 Tabela de frases por gráfico: [lentes.md](lentes.md) 6.
@@ -180,7 +180,7 @@ Especificação completa em [lentes.md](lentes.md).
 
 ## 7. Voz
 
-O humor do nome aparece em cinco lugares exatos e em nenhum outro. Fora deles, o tom é seco e preciso.
+O humor do nome aparece em seis lugares exatos e em nenhum outro. Fora deles, o tom é seco e preciso.
 
 | Lugar | Texto |
 |---|---|
@@ -188,9 +188,10 @@ O humor do nome aparece em cinco lugares exatos e em nenhum outro. Fora deles, o
 | Novo topo | "Novo topo. Desta vez ele é seu." |
 | Etiqueta do alfinete rosa | "Você comprou aqui" e, na leitura de compras, "Perto da máxima de 52 semanas. Acontece nas melhores carteiras." |
 | Cursor do gráfico do topo | Os cinco momentos: Euforia, Topo, Arrependimento, Paciência, Novo topo |
+| Nota de versão das cores de classe, na Visão geral | "As classes trocaram de cor. O topo continua onde estava." |
 | Página não encontrada | "Nada por aqui. Nem topo, nem fundo." |
 
-Todos, menos o da página não encontrada, podem ser desligados em Conta, na preferência "Tom descontraído", ligada por padrão. Desligada, os textos viram "Sua carteira começa aqui.", "Novo topo." e "Perto da máxima de 52 semanas."; a etiqueta do alfinete rosa mostra só os dados da compra e o cursor não nomeia momentos.
+Todos, menos o da página não encontrada, podem ser desligados em Conta, na preferência "Tom descontraído", ligada por padrão. Desligada, os textos viram "Sua carteira começa aqui.", "Novo topo.", "Perto da máxima de 52 semanas." e "As cores das classes mudaram."; a etiqueta do alfinete rosa mostra só os dados da compra e o cursor não nomeia momentos.
 
 ## Onde cada assinatura aparece
 

@@ -1,15 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:comprei_no_topo_app/core/pagination/cnt_paged_collection.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/page_size_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_sticky_edges.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Density-aware list row. Compact and comfortable both keep the 44dp floor.
-class CntDensityListRow extends StatelessWidget {
-  const CntDensityListRow({super.key, required this.child});
+class _DensityRow extends StatelessWidget {
+  const _DensityRow({required this.child});
 
   final Widget child;
 
@@ -32,14 +40,35 @@ class CntPager extends StatelessWidget {
     required this.onPageChanged,
     this.pageSize,
     this.onPageSizeChanged,
-  });
+  }) : compact = false;
 
+  /// "2 de 5" entre duas setas, para painéis e celular.
+  const CntPager.compact({
+    super.key,
+    required this.page,
+    required this.totalPages,
+    required this.onPageChanged,
+  }) : compact = true,
+       totalItems = totalPages,
+       pageSize = null,
+       onPageSizeChanged = null;
+
+  final bool compact;
   final int page;
   final int totalPages;
   final int totalItems;
   final ValueChanged<int> onPageChanged;
   final int? pageSize;
   final ValueChanged<int>? onPageSizeChanged;
+
+  Widget _arrow({required bool back}) => CntIconButton(
+    icon: back ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+    tooltip: back ? 'Página anterior' : 'Próxima página',
+    size: CntControlSize.sm,
+    onPressed: (back ? page > 1 : page < totalPages)
+        ? () => onPageChanged(page + (back ? -1 : 1))
+        : null,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +82,23 @@ class CntPager extends StatelessWidget {
       color: c.textSecondary,
       fontFeatures: CntTheme.tabular,
     );
-    final canPrev = page > 1;
-    final canNext = page < totalPages;
+    if (compact) {
+      if (totalPages == 1) return const SizedBox.shrink();
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _arrow(back: true),
+          Flexible(
+            child: Semantics(
+              label: 'Página $page de $totalPages',
+              excludeSemantics: true,
+              child: Text('$page de $totalPages', style: style),
+            ),
+          ),
+          _arrow(back: false),
+        ],
+      );
+    }
     final sizes = PageSizeCubit.options;
     final adjustable =
         onPageSizeChanged != null &&
@@ -64,12 +108,17 @@ class CntPager extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(top: context.cntDensity.compact ? 4 : 8),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
+      margin: EdgeInsets.only(
+        top: context.cntDensity.compact ? CntSpace.x1 : CntSpace.x2,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: CntSpace.x3,
+        vertical: CntSpace.x1,
+      ),
+      decoration: CntShape.box(
         color: c.fieldWell,
-        borderRadius: CntRadius.panels,
-        border: Border.all(
+        radius: CntRadius.panels,
+        side: BorderSide(
           color: c.highContrast ? c.borderStrong : c.borderSubtle,
         ),
       ),
@@ -79,53 +128,30 @@ class CntPager extends StatelessWidget {
           final numbered = wide && totalPages < 1000;
           final info = Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
+            spacing: CntSpace.x3,
             children: [
               if (adjustable)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(child: Text('Itens por página', style: style)),
-                    const SizedBox(width: 8),
-                    Semantics(
-                      label: 'Itens por página',
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<int>(
-                          value: pageSize,
-                          icon: Icon(
-                            LucideIcons.chevronDown,
-                            size: 16,
-                            color: c.textSecondary,
-                          ),
-                          style: style.copyWith(
-                            color: c.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          borderRadius: CntRadius.controls,
-                          items: [
-                            for (final size in sizes)
-                              DropdownMenuItem(
-                                value: size,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  child: Text('$size'),
-                                ),
-                              ),
-                          ],
-                          onChanged: (size) {
-                            if (size != null && size != pageSize) {
-                              onPageSizeChanged!(size);
-                            }
-                          },
-                        ),
-                      ),
+                    const SizedBox(width: CntSpace.x2),
+                    CntFilterMenu<int>(
+                      tooltip: 'Itens por página',
+                      options: {for (final size in sizes) size: '$size'},
+                      selected: pageSize!,
+                      onSelected: (size) {
+                        if (size != pageSize) onPageSizeChanged!(size);
+                      },
                     ),
                   ],
                 ),
               if (adjustable && wide)
-                Container(width: 1, height: 18, color: c.borderSubtle),
+                Container(
+                  width: CntStroke.hairline,
+                  height: CntSpace.x4,
+                  color: c.borderSubtle,
+                ),
               Text('$totalItems itens', style: style),
               if (numbered && totalPages > 1)
                 Text('Página $page de $totalPages', style: style),
@@ -141,65 +167,26 @@ class CntPager extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   alignment: WrapAlignment.center,
                   children: [
-                    _PagerButton(
-                      icon: LucideIcons.chevronLeft,
-                      enabled: canPrev,
-                      tooltip: 'Página anterior',
-                      onTap: canPrev ? () => onPageChanged(page - 1) : null,
-                    ),
+                    _arrow(back: true),
                     if (!numbered)
                       Text('Página $page de $totalPages', style: style)
                     else
                       for (final n in _visiblePages(page, totalPages))
-                        Semantics(
-                          button: true,
-                          selected: n == page,
-                          label: 'Página $n',
-                          child: CntPressable(
-                            enabled: n != page,
-                            onTap: n == page ? null : () => onPageChanged(n),
-                            borderRadius: CntRadius.smallCorners,
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Center(
-                                child: Container(
-                                  constraints: const BoxConstraints(
-                                    minWidth: 32,
-                                    minHeight: 32,
-                                  ),
-                                  decoration: n == page
-                                      ? BoxDecoration(
-                                          color: c.primaryButtonBg,
-                                          borderRadius: CntRadius.controls,
-                                        )
-                                      : null,
-                                  child: Center(
-                                    widthFactor: 1,
-                                    heightFactor: 1,
-                                    child: Text(
-                                      '$n',
-                                      style: style.copyWith(
-                                        color: n == page
-                                            ? c.primaryButtonFg
-                                            : c.textPrimary,
-                                        fontWeight: n == page
-                                            ? FontWeight.w700
-                                            : FontWeight.w400,
-                                      ),
-                                    ),
-                                  ),
+                        n == null
+                            ? SizedBox(
+                                width: CntSize.controlSm,
+                                child: Text(
+                                  '…',
+                                  textAlign: TextAlign.center,
+                                  style: style,
                                 ),
+                              )
+                            : _PageButton(
+                                n,
+                                current: n == page,
+                                onTap: () => onPageChanged(n),
                               ),
-                            ),
-                          ),
-                        ),
-                    _PagerButton(
-                      icon: LucideIcons.chevronRight,
-                      enabled: canNext,
-                      tooltip: 'Próxima página',
-                      onTap: canNext ? () => onPageChanged(page + 1) : null,
-                    ),
+                    _arrow(back: false),
                   ],
                 ),
             ],
@@ -210,95 +197,68 @@ class CntPager extends StatelessWidget {
   }
 }
 
-List<int> _visiblePages(int page, int totalPages) {
-  if (totalPages <= 7) {
-    return [for (var i = 1; i <= totalPages; i++) i];
-  }
-  final start = (page - 2).clamp(1, totalPages - 4);
-  final end = (start + 4).clamp(1, totalPages);
-  return [for (var i = start; i <= end; i++) i];
+/// Até sete páginas aparecem todas. Acima disso ficam a primeira, a última e as
+/// vizinhas da atual, sempre com sete posições. Nulo é uma reticência.
+List<int?> _visiblePages(int page, int total) {
+  List<int> range(int from, int to) => [for (var i = from; i <= to; i++) i];
+  if (total <= 7) return range(1, total);
+  if (page <= 4) return [...range(1, 5), null, total];
+  if (page >= total - 3) return [1, null, ...range(total - 4, total)];
+  return [1, null, ...range(page - 1, page + 1), null, total];
 }
 
-class _PagerButton extends StatelessWidget {
-  const _PagerButton({
-    required this.icon,
-    required this.enabled,
-    required this.tooltip,
-    required this.onTap,
-  });
+class _PageButton extends StatelessWidget {
+  const _PageButton(this.number, {required this.current, required this.onTap});
 
-  final IconData icon;
-  final bool enabled;
-  final String tooltip;
-  final VoidCallback? onTap;
+  final int number;
+  final bool current;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: tooltip,
-      child: Tooltip(
-        message: tooltip,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        label: 'Página $number',
         child: CntPressable(
-          onTap: onTap,
-          enabled: enabled,
-          borderRadius: CntRadius.smallCorners,
+          selected: current,
+          onTap: current ? null : onTap,
+          haptic: CntHapticLevel.selection,
+          borderRadius: CntRadius.controls,
           child: SizedBox(
-            width: AppLayoutTokens.touchTargetMin,
-            height: AppLayoutTokens.touchTargetMin,
-            child: Icon(
-              icon,
-              size: 18,
-              color: enabled
-                  ? c.accent
-                  : c.textSecondary.withValues(alpha: 0.4),
+            width: CntSize.touch,
+            height: CntSize.touch,
+            child: Center(
+              child: Container(
+                constraints: const BoxConstraints(
+                  minWidth: CntSize.controlSm,
+                  minHeight: CntSize.controlSm,
+                ),
+                decoration: current
+                    ? CntShape.box(
+                        color: c.primarySoft,
+                        radius: CntRadius.controls,
+                        side: c.highContrast
+                            ? BorderSide(color: c.primary)
+                            : BorderSide.none,
+                      )
+                    : null,
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    '$number',
+                    style: context.cntText.labelStrong.copyWith(
+                      color: current ? c.primary : c.textPrimary,
+                      fontFeatures: CntTheme.tabular,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Empty result for a filtered paged list. Hides the pager.
-class CntPagedEmptyState extends StatelessWidget {
-  const CntPagedEmptyState({
-    super.key,
-    this.message = 'Nenhum item encontrado para os filtros atuais.',
-    this.onClearFilters,
-  });
-
-  final String message;
-  final VoidCallback? onClearFilters;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: t.body.copyWith(color: c.textSecondary),
-          ),
-          if (onClearFilters != null) ...[
-            const SizedBox(height: 12),
-            TextButton.icon(
-              onPressed: () {
-                CntHaptics.light();
-                onClearFilters!();
-              },
-              icon: const Icon(LucideIcons.rotateCcw),
-              label: const Text('Limpar filtros'),
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -313,12 +273,18 @@ class CntPagedList<T> extends StatefulWidget {
     this.filterKey = '',
     this.pageSize,
     this.onClearFilters,
-    this.emptyMessage = 'Nenhum item encontrado para os filtros atuais.',
+    this.emptyMessage = 'Nenhum resultado',
     this.shrinkWrap = false,
     this.physics,
     this.padding,
     this.onVisibleItems,
-  });
+    this.header,
+    this.footer,
+    this.loading = false,
+    this.skeleton,
+    this.error,
+    this.onRetry,
+  }) : assert(error == null || onRetry != null);
 
   final List<T> items;
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
@@ -330,6 +296,23 @@ class CntPagedList<T> extends StatefulWidget {
   final ScrollPhysics? physics;
   final EdgeInsetsGeometry? padding;
   final ValueChanged<List<T>>? onVisibleItems;
+
+  /// Nomes das colunas, a partir de 768 px. Com mais de 12 linhas na página,
+  /// fica à vista durante a rolagem, e [footer] também.
+  final Widget? header;
+
+  /// Linha de total, depois da última linha.
+  final Widget? footer;
+
+  /// Primeira carga. Com itens à vista, eles continuam na tela.
+  final bool loading;
+
+  /// Uma linha de esqueleto com a forma das colunas. Padrão: a de [CntRecord].
+  final Widget? skeleton;
+
+  /// O que não carregou, como em "Não foi possível carregar os proventos".
+  final String? error;
+  final VoidCallback? onRetry;
 
   @override
   State<CntPagedList<T>> createState() => _CntPagedListState<T>();
@@ -407,10 +390,36 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
 
   @override
   Widget build(BuildContext context) {
+    if (_collection.isEmpty && widget.error != null) {
+      return CntLoadFailure(subject: widget.error!, onRetry: widget.onRetry!);
+    }
+    final waiting = _collection.isEmpty && widget.loading;
+    return CntPending(
+      loading: waiting,
+      label: 'Carregando a lista',
+      placeholder: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (MediaQuery.sizeOf(context).width >= CntBreakpoint.tablet.min)
+            ?widget.header,
+          for (var i = 0; i < math.min(widget.pageSize ?? 6, 6); i++)
+            widget.skeleton ?? const _SkeletonRecord(),
+        ],
+      ),
+      child: waiting ? const SizedBox.shrink() : _loaded(context),
+    );
+  }
+
+  Widget _loaded(BuildContext context) {
     if (_collection.isEmpty) {
-      return CntPagedEmptyState(
-        message: widget.emptyMessage,
-        onClearFilters: widget.onClearFilters,
+      return CntEmptyState(
+        size: CntStateSize.inline,
+        kind: widget.onClearFilters == null
+            ? CntEmptyKind.unavailable
+            : CntEmptyKind.filtered,
+        title: widget.emptyMessage,
+        onAction: widget.onClearFilters,
       );
     }
 
@@ -440,32 +449,38 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
   Widget _buildPaged(BuildContext context, int pageSize) {
     final items = _collection.pageItems;
     _notifyVisible(items);
+    final list = ListView.builder(
+      shrinkWrap: true,
+      physics: widget.physics ?? const NeverScrollableScrollPhysics(),
+      padding: widget.padding,
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final absoluteIndex =
+            (_collection.safePage - 1) * _collection.pageSize + index;
+        return _DensityRow(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: double.infinity,
+              child: widget.itemBuilder(context, items[index], absoluteIndex),
+            ),
+          ),
+        );
+      },
+    );
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListView.builder(
-          shrinkWrap: true,
-          physics: widget.physics ?? const NeverScrollableScrollPhysics(),
-          padding: widget.padding,
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final absoluteIndex =
-                (_collection.safePage - 1) * _collection.pageSize + index;
-            return CntDensityListRow(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: widget.itemBuilder(
-                    context,
-                    items[index],
-                    absoluteIndex,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
+        if (widget.header == null && widget.footer == null)
+          list
+        else
+          CntStickyEdges(
+            header: widget.header,
+            body: list,
+            footer: widget.footer,
+            pinned: items.length > 12,
+            background: context.cnt.card,
+          ),
         CntPager(
           page: _collection.safePage,
           totalPages: _collection.totalPages,
@@ -516,12 +531,13 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
       shrinkWrap: widget.shrinkWrap,
       physics: widget.physics,
       padding: widget.padding,
-      itemCount: items.length + (hasMore ? 1 : 0),
+      itemCount: items.length + (hasMore || widget.footer != null ? 1 : 0),
       itemBuilder: (context, index) {
+        if (index >= items.length && !hasMore) return widget.footer;
         if (index >= items.length) {
           return _LazyLoadSentinel(parent: parent, onVisible: _loadNextLot);
         }
-        return CntDensityListRow(
+        return _DensityRow(
           child: Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(
@@ -533,6 +549,30 @@ class _CntPagedListState<T> extends State<CntPagedList<T>> {
       },
     );
   }
+}
+
+class _SkeletonRecord extends StatelessWidget {
+  const _SkeletonRecord();
+
+  @override
+  Widget build(BuildContext context) => const _DensityRow(
+    child: Row(
+      spacing: CntSpace.x3,
+      children: [
+        SizedBox(width: CntSize.logoMd, child: CntBone(1, CntSize.logoMd)),
+        Expanded(
+          flex: 3,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: CntSpace.x1_5,
+            children: [CntBone(.3, CntSpace.x3), CntBone(.55, CntSpace.x3)],
+          ),
+        ),
+        Expanded(child: CntBone(1, CntSpace.x4)),
+      ],
+    ),
+  );
 }
 
 /// Loads the next lot when the sentinel enters the viewport, including when

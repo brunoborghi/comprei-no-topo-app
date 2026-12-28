@@ -104,7 +104,7 @@ Neutros com matiz 285 e croma entre 0,004 e 0,015. Contraste medido sobre `card`
 | `borderFaint` | branco 7% | tinta 8% | Divisor interno. **Novo** |
 | `borderSubtle` | branco 12% | tinta 14% | Contorno de card |
 | `borderStrong` | branco 22% | tinta 26% | Contorno de campo e de camada |
-| `borderControl` | branco 34% (3,1) | tinta 46% | Contorno de controle que precisa de 3:1. **Novo** |
+| `borderControl` | branco 34% (3,1) | tinta 48% (3,1) | Contorno de controle que precisa de 3:1. **Novo** |
 
 `textTertiary` cai para 4,45 sobre `elevated` no claro. Sobre `elevated`, usar `textSecondary`.
 
@@ -117,11 +117,11 @@ Neutros com matiz 285 e croma entre 0,004 e 0,015. Contraste medido sobre `card`
 | `primaryButtonBg` | `#7B3AEC` | `#6725CC` | Fundo do botão principal. Branco em 5,7 e 7,7 |
 | `primaryButtonHover` | `#8853F6` (4,55) | `#5D25B8` | **Novo**, substitui o véu preto |
 | `primarySoft` | `primary` 14% | `primary` 9% | Fundo de seleção |
-| `pin` | `#FC7182` | `#B6143F` | Alfinete de compra perto da máxima. Igual a `negative`; sobre o chrome, sempre o valor do tema escuro. **Novo** |
-| `positive` | `#4BDBA0` (10,0) | `#00764F` (5,7) | Ganho |
-| `negative` | `#FC7182` (6,5) | `#B6143F` (6,6) | Perda e erro |
-| `warning` | `#F7C243` (10,6) | `#856302` (5,6) | Atenção |
-| `info` | `#55C4FE` (8,9) | `#006C97` (5,8) | Informação |
+| `pin` | `#FF7686` | `#B6143F` | Alfinete de compra perto da máxima. Igual a `negative`; sobre o chrome, sempre o valor do tema escuro. **Novo** |
+| `positive` | `#4BDBA0` (10,0) | `#006D49` (6,4) | Ganho |
+| `negative` | `#FF7686` (6,8) | `#B6143F` (6,6) | Perda e erro |
+| `warning` | `#F7C243` (10,6) | `#795A00` (6,4) | Atenção |
+| `info` | `#55C4FE` (8,9) | `#00668E` (6,4) | Informação |
 | `focus` | `#C6B9FE` | `#5D25B8` | Anel de foco |
 
 Os fundos suaves (`*Soft`) seguem a regra de `primarySoft`: 14% no escuro e 9% no claro.
@@ -139,7 +139,7 @@ A cor continua com significado, como na D7 de `ux-experiencia-clara`. Ganho e pe
 | Ações BR | `#AF97FF` | `#5D25B8` |
 | FIIs | `#2BDAC1` | `#056D5F` |
 | Stocks EUA | `#93BEF5` | `#3069B2` |
-| BDRs | `#6EE4FF` | `#2C8396` |
+| BDRs | `#6EE4FF` | `#487C8E` |
 | ETFs | `#D789C6` | `#9D268C` |
 | Cripto | `#FC9252` | `#B24B02` |
 | Tesouro | `#F8C829` | `#AB8704` |
@@ -166,8 +166,8 @@ No escuro, o passo mais claro marca o maior valor. O texto sobre cada passo é e
 
 **Divergente de resultado** (variação do dia no mapa de posições): rosa, neutro, verde, sempre com o número visível.
 
-- Escuro: `#FC7182 #97464F #4F2D2F #28282F #204C38 #248860 #4BDBA0`
-- Claro: `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #00764F`
+- Escuro: `#FF7686 #97464F #4F2D2F #28282F #204C38 #288B63 #4BDBA0`
+- Claro: `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #006D49`
 
 ### D3. Tipografia em duas vozes
 
@@ -351,7 +351,7 @@ Tema próprio em `CntChartTheme`, lido por `CntChartFrame` e pelos gráficos nov
 | Topo | Não existe | Nível do topo tracejado a partir do máximo e rótulo "Topo · valor · mês". Opcional por gráfico (`markPeak`). Com máscara, some o valor |
 | Cursor | Linha com gradiente | Linha de 1 px em `textPrimary` a 22%. Ponto de raio 3,5 com halo de 6,5 em cada série, como no cursor de `CntPinChart`. Rótulo da data preso ao eixo |
 | Faixa de leitura | Não existe | Ao arrastar, a área entre o início e o cursor escurece 6% e a leitura mostra a variação desde o início |
-| Tooltip | Card `elevated` com raio 14 | Nível `raised`, raio `panel`. Data em `caption`, séries ordenadas por valor, linha final com a variação |
+| Tooltip | Card `elevated` com raio 14 | Nível `raised`, raio `control`. Data em `caption`, séries ordenadas por valor, linha final com a variação |
 | Seleção de barra | Faixa em gradiente | Barras não escolhidas a 35%. Marca de 2 px sob a barra escolhida |
 | Carregando | Blocos genéricos | Esqueleto com a forma do tipo: curva, colunas ou anel |
 | Vazio | Texto | Arte do alfinete pequena e o texto |
@@ -448,7 +448,7 @@ Para voltar atrás: cada onda é um PR revertível. A onda 1 concentra os valore
 ## Open Questions
 
 1. **Fonte de display.** Resolvida em 27/12/2026: Bricolage Grotesque.
-2. **Chrome no tema claro.** Claro, como proposto, ou grafite, como hoje. Decide o responsável na onda 0. Em qualquer decisão, o painel da marca na tela de entrada continua grafite nos dois temas, porque `CntPinChart` foi desenhado para ele.
+2. **Chrome no tema claro.** Decidido em 27/12/2026: chrome claro, por delegação do responsável; reversível. Para voltar ao grafite, `chrome` no claro fica em `#131318` e a coluna "Claro" de [tokens.md](tokens.md) 3.3 repete a "Escuro". As duas versões estão lado a lado em [evidencias/](evidencias/medidas.md). O painel da marca na tela de entrada continua grafite nos dois temas, porque `CntPinChart` foi desenhado para ele.
 3. **Mapa de posições.** Substitui as listas de altas e baixas em telas largas ou entra como alternativa. Depende do teste de compreensão da tarefa 0.3 de `ux-experiencia-clara`.
 4. **Cor por classe em daltonismo.** Resolvida: as nove cores da D2 passam no critério nos dois temas.
 5. **Remoção de código sem uso.** Os oito itens listados em [telas.md](telas.md) podem estar reservados para as ondas 5 e 6 de `ux-experiencia-clara`. Confirma o responsável na tarefa 8.9.

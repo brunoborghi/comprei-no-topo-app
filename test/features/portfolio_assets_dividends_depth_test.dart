@@ -1,3 +1,7 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_cells.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_heat_grid.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/income_report.dart';
@@ -6,13 +10,17 @@ import 'package:comprei_no_topo_app/features/dividends/domain/services/dividend_
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/asset_destinations.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_catalog_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/explore_comparison_bloc.dart';
 import 'package:comprei_no_topo_app/features/explore_fire_tax/presentation/bloc/price_alerts_bloc.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/asset_class_row.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/core/presentation/bloc/market_search_bloc.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
@@ -83,6 +91,20 @@ class _MockPortfolioRepository extends Mock implements PortfolioRepository {}
 
 class _MockMarketQuotesRepository extends Mock
     implements MarketQuotesRepository {}
+
+/// The tab with its count.
+Finder _list(int count) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) =>
+        w is CntUnderlineTabs &&
+        w.items.any((item) => item.label == 'Lista' && item.count == count),
+  ),
+  matching: find.text('Lista'),
+);
+
+Finder _amount(double value) => find.byWidgetPredicate(
+  (widget) => widget is CntAmount && widget.value == value,
+);
 
 void main() {
   setUp(registerEmptyCvm);
@@ -318,7 +340,10 @@ void main() {
           await tester.pumpAndSettle();
           final shortcut = find.text('10 un');
           final inactiveColor = tester.widget<Text>(shortcut).style!.color;
-          final quantity = find.byKey(const Key('composer_quantity'));
+          final quantity = find.descendant(
+            of: find.byKey(const Key('composer_quantity')),
+            matching: find.byType(TextField),
+          );
           expect(tester.widget<TextField>(quantity).controller!.text, isEmpty);
           await tester.enterText(quantity, '1');
           await tester.pump();
@@ -427,11 +452,11 @@ void main() {
               ),
             ),
           );
-          await tapTab(tester, find.text('Lista (2)'));
+          await tapTab(tester, _list(2));
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField).first, 'ITUB');
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
-          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(_list(1), findsOneWidget);
           if (width < 768) {
             expect(
               find.byTooltip('Registrar movimentação · ITUB4'),
@@ -455,32 +480,27 @@ void main() {
           expect(find.byType(QuickComposerSheet), findsNothing);
           final launchFocus = width < 768
               ? tester
-                    .widget<TextButton>(
-                      find.descendant(
-                        of: launch,
-                        matching: find.byWidgetPredicate(
-                          (w) => w is TextButton,
-                        ),
-                      ),
+                    .widget<CntButton>(
+                      find.widgetWithText(CntButton, 'Registrar movimentação'),
                     )
                     .focusNode
               : tester
-                    .widget<IconButton>(
+                    .widget<CntIconButton>(
                       find.byWidgetPredicate(
                         (w) =>
-                            w is IconButton &&
+                            w is CntIconButton &&
                             w.tooltip == 'Registrar movimentação · ITUB4',
                       ),
                     )
                     .focusNode;
           expect(FocusManager.instance.primaryFocus, same(launchFocus));
-          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(_list(1), findsOneWidget);
           await tester.tap(find.text('ITUB4').first);
           await tester.pumpAndSettle();
           expect(find.byType(SecurityRaioXPane), findsOneWidget);
           Navigator.of(tester.element(find.byType(SecurityRaioXPane))).pop();
           await tester.pumpAndSettle();
-          expect(find.text('Lista (1)'), findsOneWidget);
+          expect(_list(1), findsOneWidget);
           expect(
             tester
                 .widget<TextField>(find.byType(TextField).first)
@@ -492,9 +512,9 @@ void main() {
           await tester.pumpAndSettle(const Duration(milliseconds: 400));
           expect(find.text('Nenhuma posição neste filtro'), findsOneWidget);
           expect(find.text('Importar'), findsNothing);
-          await tester.tap(find.widgetWithText(OutlinedButton, 'Limpar busca'));
+          await tester.tap(find.text('Limpar busca'));
           await tester.pumpAndSettle();
-          expect(find.text('Lista (2)'), findsOneWidget);
+          expect(_list(2), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
@@ -611,7 +631,7 @@ void main() {
             await emitState(PortfolioLoadStatus.failure);
             expect(skeleton, findsNothing);
             expect(find.text('Nenhuma posição na carteira'), findsNothing);
-            final retry = find.text('Tentar novamente');
+            final retry = find.text('Tentar de novo');
             await tester.ensureVisible(retry);
             await tester.pumpAndSettle();
             await tester.tap(retry);
@@ -621,12 +641,12 @@ void main() {
             await emitState(PortfolioLoadStatus.ready, data: true);
             if (!ledger) {
               expect(find.byType(AssetPositionRow), findsNothing);
-              await tester.tap(find.text(AssetClass.acoesBr.label));
+              await tester.tap(find.text(AssetClass.acoesBr.label).last);
               await tester.pumpAndSettle();
             }
             final content = ledger
                 ? find.textContaining(
-                    statement ? 'Todos os períodos' : 'Quem mais pagou',
+                    statement ? 'Todos os períodos' : 'Recebido em',
                   )
                 : find.text('ITUB4');
             expect(content, findsWidgets);
@@ -723,16 +743,16 @@ void main() {
       of: find.byType(MarketSnapshotHeader),
       matching: find.byType(AssetSurface),
     );
-    expect(cards, findsNWidgets(4));
+    expect(cards, findsNWidgets(3));
     expect(
       tester.getRect(cards.at(0)).right,
       lessThan(tester.getRect(cards.at(1)).left),
     );
     expect(
       tester.getSize(cards.at(0)).height,
-      tester.getSize(cards.at(3)).height,
+      tester.getSize(cards.at(2)).height,
     );
-    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     expect(find.text('Cotação · Pregão'), findsOneWidget);
     expect(find.text('ITUB4'), findsOneWidget);
@@ -746,10 +766,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ITUB4'), findsOneWidget);
     expect(find.text('HGLG11'), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label).first);
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow), findsNothing);
-    await tester.tap(find.text(AssetClass.acoesBr.label));
+    await tester.tap(find.text(AssetClass.acoesBr.label).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('ITUB4').first);
     await tester.pumpAndSettle();
@@ -808,39 +828,66 @@ void main() {
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     );
     expect(vertical, findsOneWidget);
-    expect(find.byType(MarketSnapshotHeader), findsNothing);
+    // On a phone the summary has no cards of its own.
+    expect(
+      find.descendant(
+        of: find.byType(MarketSnapshotHeader),
+        matching: find.byType(AssetSurface),
+      ),
+      findsNothing,
+    );
     expect(find.text('Saldo da seleção'), findsNothing);
     expect(find.byTooltip('Ordenar posições'), findsOneWidget);
-    await tester.tap(find.text('Ações BR'));
+    await tester.tap(find.text('Ações BR').last);
     await tester.pumpAndSettle();
     expect(find.byType(AssetPositionRow).evaluate().length, lessThan(38));
     await tester.scrollUntilVisible(
-      find.text('FIIs'),
+      find.descendant(
+        of: find.byType(AssetClassRow),
+        matching: find.text('FIIs'),
+      ),
       360,
       scrollable: vertical,
     );
     await tester.pumpAndSettle();
     expect(find.text('Filtros').hitTestable(), findsNothing);
     expect(find.text('AC473').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('FIIs'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AssetClassRow),
+        matching: find.text('FIIs'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('HGLG11').hitTestable(), findsOneWidget);
+    Finder inRow(Finder matching) => find.descendant(
+      of: find.ancestor(
+        of: find.text('HGLG11'),
+        matching: find.byType(AssetPositionRow),
+      ),
+      matching: matching,
+    );
     expect(find.text('2,6% da carteira'), findsOneWidget);
-    expect(find.text('Pregão'), findsNothing);
-    // The line itself carries the return, so the details do not repeat it.
-    expect(find.text('Rentabilidade +4,50%'), findsNWidgets(2));
+    // The line itself carries the session and the return, so the details do
+    // not repeat them.
+    expect(inRow(find.textContaining('Pregão')), findsOneWidget);
+    expect(inRow(find.text('+1,25%')), findsOneWidget);
+    expect(find.text('+4,50%'), findsNWidgets(2));
     expect(find.text('Registrar movimentação'), findsNothing);
     await tester.tap(find.byTooltip('Detalhes · HGLG11'));
     await tester.pumpAndSettle();
-    expect(find.text('Pregão'), findsOneWidget);
+    expect(inRow(find.textContaining('Pregão')), findsOneWidget);
+    expect(find.text('Custo'), findsOneWidget);
     expect(find.text('Rentabilidade'), findsNothing);
+    expect(find.text('Abrir Raio-X'), findsOneWidget);
+    await tester.ensureVisible(find.text('Registrar movimentação'));
+    await tester.pumpAndSettle();
     expect(find.text('Registrar movimentação').hitTestable(), findsOneWidget);
     await privacy.setMasked(true);
     await tester.pumpAndSettle();
-    expect(find.text('2,6% da carteira'), findsNothing);
-    expect(find.textContaining('4,50%'), findsNothing);
-    expect(find.textContaining('120,00'), findsNothing);
-    expect(find.text('•••% da carteira'), findsWidgets);
+    expect(find.text('2,6% da carteira'), findsWidgets);
+    expect(find.textContaining('4,50%'), findsWidgets);
+    expect(find.textContaining('120,00', findRichText: true), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Filtros'),
       -360,
@@ -850,7 +897,7 @@ void main() {
     await tester.drag(vertical, const Offset(0, 180));
     await tester.pumpAndSettle();
     expect(reloads, 0);
-    await tapTab(tester, find.text('Lista (39)'));
+    await tapTab(tester, _list(39));
     await tester.pumpAndSettle();
     expect(vertical, findsOneWidget);
     await tester.scrollUntilVisible(
@@ -912,9 +959,9 @@ void main() {
         ),
       );
       expect(find.byType(AssetPositionRow), findsNothing);
-      await tester.tap(find.text(AssetClass.acoesBr.label));
+      await tester.tap(find.text(AssetClass.acoesBr.label).last);
       await tester.pumpAndSettle();
-      final syncing = find.text('Sincronizando cotação e perfil…');
+      final syncing = find.byType(CntRefreshMark);
       if (scale == 2) {
         await tester.scrollUntilVisible(
           syncing,
@@ -1158,20 +1205,21 @@ void main() {
     await tester.pumpAndSettle();
     checkHeader();
     expect(find.text('Recebido em 2023'), findsOneWidget);
-    Rect cell(String ticker, int index) =>
-        tester.getRect(find.byKey(ValueKey('income-$ticker-$index')));
-    final jan = cell('HGLG11', 0);
-    final feb = cell('HGLG11', 1);
-    final next = cell('ITUB4', 0);
-    expect(jan.height, greaterThanOrEqualTo(44));
-    expect(next.left, jan.left);
-    expect(next.top - jan.bottom, closeTo(feb.left - jan.right, .1));
-    expect(cell('HGLG11', 11).top, jan.top);
+    final board = tester.widget<ChartCellBoard>(find.byType(ChartCellBoard));
+    final cells = board.cells;
+    // Células de 44 px alinhadas em coluna, com o mesmo vão nos dois sentidos.
+    expect(cells.first.height, greaterThanOrEqualTo(44));
+    expect(cells[12].left, cells.first.left);
+    expect(
+      cells[12].top - cells.first.bottom,
+      closeTo(cells[1].left - cells.first.right, .1),
+    );
+    expect(cells[11].top, cells.first.top);
     final search = find.byType(EditableText);
     final searchTop = tester.getTopLeft(search).dy;
     await tester.enterText(search, 'ZZZ999');
     await tester.pumpAndSettle();
-    expect(find.text('Nenhum ativo encontrado.'), findsOneWidget);
+    expect(find.text('Nenhum ativo encontrado'), findsOneWidget);
     expect(tester.getTopLeft(search).dy, searchTop);
     expect(tester.widget<EditableText>(search).focusNode.hasFocus, isTrue);
     await tester.tap(find.byTooltip('Limpar busca'));
@@ -1179,14 +1227,13 @@ void main() {
     for (final width in [780.0, 390.0, 320.0]) {
       tester.view.physicalSize = Size(width, 900);
       await tester.pumpAndSettle();
-      final positions = [for (int i = 0; i < 12; i++) cell('HGLG11', i)];
-      final firstLine = positions.where((r) => r.top == positions.first.top);
-      expect(12 % firstLine.length, 0);
-      expect(positions.last.right, closeTo(firstLine.last.right, .1));
-      expect(
-        positions.last.right,
-        closeTo(width - (width >= 680 ? 24 : 16), .1),
-      );
+      final cells = tester
+          .widget<ChartCellBoard>(find.byType(ChartCellBoard))
+          .cells;
+      expect(cells.take(12).every((r) => r.top == cells.first.top), isTrue);
+      expect(cells.first.width, greaterThanOrEqualTo(44));
+      final grid = tester.getRect(find.byType(CntHeatGrid));
+      expect(grid.right, lessThanOrEqualTo(width - 16));
       expect(tester.takeException(), isNull);
     }
     await tester.tap(find.text('Análise'));
@@ -1211,7 +1258,7 @@ void main() {
       expect(find.text('Mapa anual'), findsNothing);
       expect(find.text('Registrar aporte / provento'), findsNothing);
       expect(find.textContaining('Extrato '), findsWidgets);
-      expect(find.text(AppFormatters.brl(20)), findsWidgets);
+      expect(_amount(20), findsWidgets);
       await tester.tap(find.text('Valor'));
       await tester.pumpAndSettle();
       expect(firstTicker(), 'HGLG11');
@@ -1225,7 +1272,7 @@ void main() {
       expect(firstTicker(), 'WEGE3');
       expect(find.textContaining('Extrato '), findsNothing);
       expect(find.text(AppFormatters.brl(20)), findsNothing);
-      expect(find.text('R\$ •••'), findsWidgets);
+      expect(find.textContaining('•••••'), findsWidgets);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
       expect(firstTicker(), 'HGLG11');
@@ -1255,12 +1302,7 @@ void main() {
     Future<void> choose(String option) async {
       await tester.tap(menu);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(
-          CheckedPopupMenuItem<MapEntry<TransactionGroup?, String>>,
-          option,
-        ),
-      );
+      await tester.tap(find.text(option).last);
       await tester.pumpAndSettle();
     }
 
@@ -1453,12 +1495,7 @@ void main() {
             if (width < 680) {
               await tester.tap(find.byTooltip('Ano de referência'));
               await tester.pumpAndSettle();
-              await tester.tap(
-                find.widgetWithText(
-                  CheckedPopupMenuItem<MapEntry<int, String>>,
-                  '2023',
-                ),
-              );
+              await tester.tap(find.text('2023').last);
             } else {
               await tester.tap(find.text('2023').first);
             }
@@ -1469,7 +1506,8 @@ void main() {
             );
             await privacy.setMasked(true);
             await tester.pumpAndSettle();
-            expect(find.text('200'), findsNothing);
+            CntHeatGrid grid() => tester.widget(find.byType(CntHeatGrid));
+            expect(grid().masked, isTrue);
             expect(find.text('Escala geral'), findsNothing);
             expect(
               find.textContaining('Modo privacidade ativo.'),
@@ -1477,8 +1515,19 @@ void main() {
             );
             await privacy.setMasked(false);
             await tester.pumpAndSettle();
-            await tester.ensureVisible(find.text('200'));
-            await tester.tap(find.text('200'));
+            expect(grid().masked, isFalse);
+            final payer = grid().rows.indexWhere((r) => r.label == 'HGLG11');
+            expect(grid().rows[payer].values[4]?.value, 200);
+            final cells = find.byKey(const ValueKey('chart-cells'));
+            await tester.ensureVisible(cells);
+            await tester.pumpAndSettle();
+            await tester.tapAt(
+              tester.getTopLeft(cells) +
+                  tester
+                      .widget<ChartCellBoard>(find.byType(ChartCellBoard))
+                      .cells[payer * 12 + 4]
+                      .center,
+            );
             await tester.pumpAndSettle();
             expect(find.text('HGLG11 · Mai/2023'), findsOneWidget);
             await tester.tap(find.text('Conferir no extrato'));
@@ -1515,12 +1564,9 @@ void main() {
         final average = tester.getTopLeft(
           find.textContaining('Média mensal').first,
         );
-        if (width >= 680) {
-          expect(pending.dy, received.dy);
-          expect(average.dy, received.dy);
-        } else {
-          expect(pending.dy, greaterThan(received.dy));
-        }
+        // O recebido é o número principal; o anunciado abre a faixa abaixo.
+        expect(pending.dy, greaterThan(received.dy));
+        if (width >= 680) expect(average.dy, pending.dy);
         expect(
           pending.dy < average.dy ||
               (pending.dy == average.dy && pending.dx < average.dx),
@@ -1558,7 +1604,7 @@ void main() {
         await pumpLedger(tester, dark: dark, openLedger: true);
         await checkRapidClear(
           tester,
-          find.textContaining('47 movimentações'),
+          find.textContaining('47 movimentações', skipOffstage: false),
           find.textContaining('Nenhuma movimentação corresponde'),
         );
       });

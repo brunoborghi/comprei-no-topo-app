@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,6 +71,16 @@ class FireAnswer {
         : '$start, você chega a $needed em ${CntFormat.month(_arrival(now, years))}';
   }
 
+  /// A resposta curta, com o ano à parte para ganhar destaque.
+  (String, String?) get verdict {
+    final years = this.years;
+    if (years == null) {
+      return ('Você ainda não chega lá em $horizonYears anos', null);
+    }
+    if (years <= 0) return ('Você já chegou lá', null);
+    return ('Você chega lá em', '${_arrival(now, years).year}');
+  }
+
   /// What can change the outcome, only when the target is out of reach.
   String? get advice => years != null
       ? null
@@ -89,26 +100,32 @@ class FireAnswerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt, t = context.cntText;
+    final t = context.cntText;
     final answer = this.answer;
     if (answer == null) {
       return const CntAreaSkeleton.custom(
         label: 'Calculando a projeção',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [CntBone(.8, 26), CntBone(.5, 14), CntBone(1, 8)],
+          spacing: CntSpace.x3,
+          children: [
+            CntBone(.6, CntSpace.x12),
+            CntBone(.8, CntSpace.x5),
+            CntBone(1, CntSize.progress),
+          ],
         ),
       );
     }
+    final scaler = CntTextStyles.displayScaler(context);
     if (context.select((PrivacyCubit p) => p.state)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 6,
+        spacing: CntSpace.x2,
         children: [
           Text(
             'Mostre os valores para ver quando você chega lá',
-            style: t.pageTitle,
+            style: t.display,
+            textScaler: scaler,
           ),
           Text(answer.premises, style: t.label),
         ],
@@ -119,35 +136,36 @@ class FireAnswerPanel extends StatelessWidget {
       decimals: 1,
       showPlusSign: false,
     );
+    final (lead, year) = answer.verdict;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CntSpace.x2,
       children: [
         Semantics(
           liveRegion: true,
-          child: Text(answer.headline, style: t.pageTitle),
-        ),
-        if (answer.advice case final advice?) ...[
-          const SizedBox(height: 6),
-          Text(advice, style: t.bodySemiBold),
-        ],
-        const SizedBox(height: 6),
-        Text(answer.premises, style: t.label),
-        const SizedBox(height: 16),
-        ExcludeSemantics(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: (answer.progressPct / 100).clamp(0, 1),
-              minHeight: 8,
-              backgroundColor: c.elevated,
-              valueColor: AlwaysStoppedAnimation(c.primary),
+          header: true,
+          child: Text.rich(
+            TextSpan(
+              text: lead,
+              children: [
+                if (year != null) TextSpan(text: ' $year', style: t.hero),
+              ],
             ),
+            style: t.display,
+            textScaler: scaler,
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          '${CntFormat.brlWords(answer.balanceBrl)} de ${CntFormat.brlWords(answer.neededBrl)} · $progress do caminho',
-          style: t.labelSemiBold,
+        Text(answer.headline, style: t.body),
+        if (answer.advice case final advice?) Text(advice, style: t.bodyStrong),
+        Text(answer.premises, style: t.caption),
+        const SizedBox(height: CntSpace.x2),
+        CntProgress(
+          answer.progressPct / 100,
+          label: 'Quanto você já tem',
+          target: 1,
+          detail: Text(
+            '${CntFormat.brlWords(answer.balanceBrl)} de ${CntFormat.brlWords(answer.neededBrl)} · $progress do caminho',
+          ),
         ),
       ],
     );

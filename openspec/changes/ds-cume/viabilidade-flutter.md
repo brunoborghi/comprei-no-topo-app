@@ -102,9 +102,11 @@ Regras de pintor, para as seis leis de desempenho:
 
 | Técnica | API | Estado | Limite e saída |
 |---|---|---|---|
-| Lista suspensa, tooltip e popover | `OverlayPortal` com `CompositedTransformTarget` e `Follower` | Conferido | Fecha com Esc e com toque fora; devolve o foco |
+| Menu, seleção e filtro | `PopupRoute` | Conferido | Prende o foco, atende ao voltar do Android e avisa o iframe do TradingView |
+| Sugestões do `CntCombobox` e popover | `OverlayPortal` | Conferido | Só para o que não prende foco. Fecha com Esc e com toque fora. Não é rota: a tela avisa o iframe |
+| Tooltip | `Tooltip` do `material_ui` 1.14, com `showOnFocus` | Conferido | Fecha com Esc |
 | Número que desliza por dígito | Uma coluna por dígito com `ClipRect` e `SlideTransition`, 220 ms, dentro de `RepaintBoundary` | A provar (9.1) | Com movimento reduzido (`MediaQuery.disableAnimationsOf`), troca seca |
-| Indicador de aba que desliza | `AnimatedPositioned` sob a linha de abas | Conferido | |
+| Indicador de aba que desliza | `CustomPaint` que lê a área da aba escolhida ao pintar | Conferido | Sem deslizar entre linhas diferentes |
 | 5.3 Tabela com coluna e cabeçalho presos | `TableView.builder` de `two_dimensional_scrollables`, com `pinnedRowCount` e `pinnedColumnCount` | A provar (10.1) | Pacote do time do Flutter, único acréscimo. Recusado, a bancada rola só na vertical |
 | Teclado na bancada | `Shortcuts`, `Actions` e `FocusTraversalGroup` | Conferido: o app já usa na barra de comandos | Tecla de uma letra desligada com campo em foco |
 | Vibração ao percorrer o gráfico | `HapticFeedback.selectionClick()` a cada ponto novo | Conferido: `CntHaptics` existe | Sem efeito na Web, sem erro |

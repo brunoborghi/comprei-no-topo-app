@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_legend.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +33,8 @@ class CntChartTabs<T> extends StatelessWidget {
         );
 }
 
+/// Liga ou desliga uma série de comparação e mostra a marca que ela tem no
+/// gráfico.
 class CntChartReference extends StatelessWidget {
   const CntChartReference({
     super.key,
@@ -40,11 +43,15 @@ class CntChartReference extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.value,
+    this.dash,
   });
 
   final String label;
   final String? value;
   final Color color;
+
+  /// O tracejado da série. Distingue as que têm a mesma cor.
+  final List<int>? dash;
   final bool selected;
   final VoidCallback onTap;
 
@@ -56,31 +63,40 @@ class CntChartReference extends StatelessWidget {
       haptic: CntHapticLevel.selection,
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        constraints: const BoxConstraints(
+          minHeight: CntSize.touch,
+          minWidth: CntSize.touch,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: CntSpace.x1_5,
+          vertical: CntSpace.x2,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected ? color : null,
-                border: selected ? null : Border.all(color: c.textSecondary),
+            CustomPaint(
+              size: CntLegendMarkPainter.sizeOf(CntLegendMark.line),
+              painter: CntLegendMarkPainter(
+                CntLegendItem(
+                  label: label,
+                  color: selected ? color : c.textSecondary,
+                  mark: CntLegendMark.line,
+                  dash: dash,
+                ),
+                hollow: !selected,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: CntSpace.x1_5),
             Flexible(
               child: Text(
                 label,
-                style: t.labelSemiBold.copyWith(
+                style: t.labelStrong.copyWith(
                   color: selected ? c.textPrimary : c.textSecondary,
                 ),
               ),
             ),
             if (selected && value != null) ...[
-              const SizedBox(width: 5),
+              const SizedBox(width: CntSpace.x1_5),
               Flexible(
                 child: Text(
                   value!,
