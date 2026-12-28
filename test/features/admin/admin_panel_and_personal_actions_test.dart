@@ -384,7 +384,7 @@ void main() {
           findsNothing,
         );
         // The shape stays without its values. The return has no shape to show.
-        expect(find.byType(CntWealthEvolutionChart), findsOneWidget);
+        expect(find.byType(CntSummitChart), findsOneWidget);
         await tapTab(tester, find.text('Rentabilidade').last);
         await tester.pumpAndSettle();
         expect(find.text('Rentabilidade oculta'), findsOneWidget);

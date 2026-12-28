@@ -13,7 +13,7 @@ String _monthYear(DateTime date) {
 class _Summit {
   _Summit(List<WealthPoint> points)
     : values = [for (final p in points) p.wealth!],
-      invested = [for (final p in points) p.invested],
+      invested = [for (final p in points) p.invested!],
       dates = [for (final p in points) _monthEnd(p.label)] {
     for (var i = 1; i < values.length; i++) {
       if (values[i] >= values[peak]) peak = i;

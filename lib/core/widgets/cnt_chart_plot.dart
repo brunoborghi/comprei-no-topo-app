@@ -573,6 +573,12 @@ Widget _plot(
           ),
         ),
         ..._markLabels(context, chart, layout, scale, area),
+        if (chart.marks.any((mark) => mark is CntPinMark))
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _Pins(chart, layout, scale, area, c, reveal),
+            ),
+          ),
       ],
       if (chart.growth case final growth?)
         for (var i = 0; i < layout.count; i++)

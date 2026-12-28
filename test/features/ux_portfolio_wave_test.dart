@@ -98,7 +98,7 @@ void main() {
   ) async {
     await pump(
       tester,
-      CntWealthEvolutionChart(
+      CntSummitChart(
         isMasked: false,
         data: [
           for (var i = 1; i < 6; i++)

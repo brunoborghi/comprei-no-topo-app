@@ -127,7 +127,7 @@ Widget chartSample(
       ),
   ];
   return switch (chart) {
-    ChartCase.wealth => CntWealthEvolutionChart(
+    ChartCase.wealth => CntSummitChart(
       height: height,
       loading: loading,
       isMasked: masked,
@@ -427,7 +427,7 @@ class _ChartGalleryState extends State<ChartGallery> {
     final graph = sample != null
         ? chartSample(context, item, sample!, height: height)
         : switch (item) {
-            ChartCase.wealth => CntWealthEvolutionChart(
+            ChartCase.wealth => CntSummitChart(
               height: height,
               isMasked: masked,
               data: [

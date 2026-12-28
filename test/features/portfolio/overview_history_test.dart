@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_summit_text.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
@@ -122,20 +123,24 @@ void main() {
     () {
       WealthPoint at(double? wealth) =>
           WealthPoint(label: 'm', wealth: wealth, invested: 0);
+      CntSummitSentenceText say(
+        List<WealthPoint> points, {
+        bool masked = false,
+      }) => summitSentence(WealthPoint.highWater(points), masked: masked);
       final falling = [at(100000), at(200000), at(null), at(190000)];
       expect(
-        OverviewHistory.belowPeak(falling),
-        allOf(startsWith('5,0% abaixo do topo de'), contains('200')),
+        say(falling),
+        (lead: '5,0%', rest: ' abaixo do topo de R\$ 200 mil.'),
       );
       expect(
-        OverviewHistory.belowPeak(falling, masked: true),
-        '5,0% abaixo do topo',
+        say(falling, masked: true),
+        (lead: '5,0%', rest: ' abaixo do topo.'),
       );
       expect(
-        OverviewHistory.belowPeak([at(100), at(110), at(120)]),
-        'No topo da carteira',
+        say([at(100), at(110), at(120)]),
+        (lead: 'No topo', rest: '.'),
       );
-      expect(OverviewHistory.belowPeak([]), isNull);
+      expect(say([]).rest, 'Ainda sem histórico para medir o topo.');
     },
   );
 }

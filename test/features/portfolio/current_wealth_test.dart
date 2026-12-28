@@ -95,7 +95,7 @@ void main() {
       MaterialApp(
         theme: CntTheme.dark(),
         home: Scaffold(
-          body: CntWealthEvolutionChart(data: points, isMasked: false),
+          body: CntSummitChart(data: points, isMasked: false),
         ),
       ),
     );

@@ -1,5 +1,4 @@
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_reports.dart';
 
 import '../../domain/entities/benchmark_history.dart';
@@ -7,6 +6,7 @@ import '../../domain/entities/management_report.dart';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_snapshot.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 
 /// Both views share the same calendar window. Only a contiguous run may be
 /// drawn as a line. A missing month ends the run, never a zero-value point.
@@ -112,88 +112,32 @@ class OverviewHistory {
     List<MonthlyWealthPointEntity> history,
     ReturnReport? report,
     int? limit, {
-    ({String month, double balance, double invested})? current,
+    CurrentBalance? current,
     bool omitCurrent = false,
   }) {
-    // The month's external flow. A withdrawal is not a contribution.
-    final flows = {
-      for (final point in report?.portfolio?.points ?? const <ReturnPoint>[])
-        if ((point.input.month, point.input.flow)
-            case (final month?, final flow?) when flow > 0)
-          month: flow,
-    };
-    final byMonth = {
-      for (final p in history)
-        p.month: WealthPoint(
-          label: CntFormat.monthKey(p.label),
-          wealth: p.wealthBrl,
-          invested: p.investedBrl,
-          contribution: flows[p.month],
-        ),
-    };
-    for (final point in report?.portfolio?.points ?? const <ReturnPoint>[]) {
-      final input = point.input;
-      final month = input.month, capital = input.capital;
-      if (month == null ||
-          ManagementReport.monthIndex(month) == null ||
-          capital == null) {
-        continue;
-      }
-      byMonth.putIfAbsent(
-        month,
-        () => WealthPoint(
-          label: CntFormat.monthKey(month),
-          wealth: input.balance,
-          invested: capital,
-          contribution: flows[month],
-        ),
-      );
-    }
-    // A position without a price would draw a loss that never happened.
-    if (omitCurrent && current != null) byMonth.remove(current.month);
-    final keys = byMonth.keys.toList()..sort();
-    // Only the provisional point may follow live quotes from the overview.
-    final last = report?.management.daily?.months.lastOrNull;
-    final through = report?.through;
-    if (current != null &&
-        current.balance.isFinite &&
-        current.balance > 0 &&
-        current.invested.isFinite &&
-        keys.lastOrNull == current.month &&
-        through != null &&
-        through.startsWith('${current.month}-') &&
-        last != null &&
-        last.month == current.month &&
-        last.provisional) {
-      byMonth[current.month] = WealthPoint(
-        label: byMonth[current.month]!.label,
-        wealth: current.balance,
-        invested: current.invested,
-        contribution: flows[current.month],
-      );
-    }
-    return keys.reversed
-        .take(limit ?? keys.length)
-        .map((k) => byMonth[k]!)
-        .toList()
-        .reversed
-        .toList();
+    final months = WealthHistory.wallet(
+      history,
+      report,
+      current: current,
+      omitCurrent: omitCurrent,
+    );
+    return points(
+      limit == null || months.length <= limit
+          ? months
+          : months.sublist(months.length - limit),
+    );
   }
 
-  /// "5,2% abaixo do topo de R\$ 299,9 mil", over the same series as the chart.
-  /// Without the amount when [masked]. Null when there is no peak to compare.
-  static String? belowPeak(List<WealthPoint> points, {bool masked = false}) {
-    final high = CntHighWater.of(points.length, (i) => points[i].wealth);
-    if (high == null) return null;
-    if (high.atTop) return 'No topo da carteira';
-    final below = CntFormat.percent(
-      high.below(points[high.last].wealth!),
-      decimals: 1,
-    );
-    return masked
-        ? '$below abaixo do topo'
-        : '$below abaixo do topo de ${CntFormat.brlWords(high.top)}';
-  }
+  static List<WealthPoint> points(Iterable<MonthBalance> months) => [
+    for (final p in months)
+      WealthPoint(
+        label: CntFormat.monthKey(p.label),
+        date: p.date,
+        wealth: p.wealth,
+        invested: p.invested,
+        contribution: p.contribution,
+      ),
+  ];
 
   const OverviewHistory(this.wealth, this.returns, this.months);
   final List<WealthPoint> wealth;

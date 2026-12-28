@@ -103,7 +103,7 @@ void main() {
     const changes = <double?>[1, 3, 2, 1.99, null, 2, 4];
     await tester.pumpWidget(
       _canvas(
-        CntWealthEvolutionChart(
+        CntSummitChart(
           data: [
             for (final (i, v) in changes.indexed)
               WealthPoint(label: 'M$i', wealth: v, invested: 1),
@@ -215,7 +215,7 @@ void main() {
             controller: controller,
             child: Column(
               children: [
-                CntWealthEvolutionChart(
+                CntSummitChart(
                   isMasked: false,
                   data: List.generate(
                     12,
@@ -248,7 +248,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         _canvas(
-          const CntWealthEvolutionChart(
+          const CntSummitChart(
             isMasked: false,
             data: [
               WealthPoint(label: 'Jan', wealth: 310, invested: 300),
@@ -449,7 +449,7 @@ void main() {
       for (final value in [0.0, .007, -3.1, 9876543210.12]) {
         await tester.pumpWidget(
           _canvas(
-            CntWealthEvolutionChart(
+            CntSummitChart(
               isMasked: false,
               data: [
                 WealthPoint(label: 'Único', wealth: null, invested: value),

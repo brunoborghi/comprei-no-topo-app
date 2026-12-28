@@ -23,6 +23,7 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
@@ -74,7 +75,7 @@ class ExecutiveKpiStrip extends StatelessWidget {
     required this.summary,
     required this.assetCount,
     this.quotedAt,
-    this.peak,
+    this.summit,
     this.monthlyReturn,
     this.monthLabel,
     this.totalProfitabilityPct,
@@ -91,8 +92,8 @@ class ExecutiveKpiStrip extends StatelessWidget {
   /// When the quotes were read, already written: "28/12 às 14:02".
   final String? quotedAt;
 
-  /// Distance to the highest balance, from the same series as the chart.
-  final String? peak;
+  /// The highest balance, from the same series as the chart.
+  final CntHighWater? summit;
   final int assetCount;
   final double? monthlyReturn;
   final String? monthLabel;
@@ -151,8 +152,6 @@ class ExecutiveKpiStrip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: CntSpace.x1,
                   children: [
-                    if (peak != null)
-                      Text(peak!, style: context.cntText.labelStrong),
                     Wrap(
                       spacing: CntSpace.x3,
                       runSpacing: CntSpace.x1,
@@ -181,6 +180,14 @@ class ExecutiveKpiStrip extends StatelessWidget {
         ),
         CntStatStrip(
           children: [
+            CntSummitMetric(
+              summit,
+              loadingArea: SkeletonArea.overview,
+              loading: summary == null,
+              missing: unpricedCount > 0
+                  ? 'Há ativos sem preço'
+                  : 'Ainda sem histórico',
+            ),
             CntMetric(
               loadingArea: SkeletonArea.overview,
               term: CntTerm.valorInvestido,

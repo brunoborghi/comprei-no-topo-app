@@ -458,7 +458,7 @@ class _OverviewFixture extends StatelessWidget {
         const SizedBox(height: 16),
         CntSectionCard(
           title: 'Evolução',
-          child: CntWealthEvolutionChart(
+          child: CntSummitChart(
             data: catalogWealth,
             isMasked: context.select<PrivacyCubit, bool>((c) => c.state),
           ),

@@ -107,7 +107,7 @@ class _SkeletonPreviewState extends State<SkeletonPreview> {
                             child: const CntBone(1, 256),
                           )
                         : area == SkeletonArea.overview
-                        ? const CntWealthEvolutionChart(
+                        ? const CntSummitChart(
                             data: catalogWealth,
                             isMasked: false,
                             height: 256,

@@ -1,7 +1,9 @@
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/benchmark_history.dart';
+import 'package:comprei_no_topo_app/features/portfolio/domain/services/wealth_history.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_web_refresh.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
@@ -17,6 +19,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_drift_chart.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_moment.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 
 import 'package:intl/intl.dart' show DateFormat;
@@ -74,6 +77,32 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
   bool _returns = false;
   final _indices = <BenchmarkSeriesKey>{};
   _ChartHorizon _horizon = _ChartHorizon.all;
+
+  /// Topos já festejados nesta tela. O aparelho guarda os das outras vezes.
+  final _summits = <String>{};
+
+  /// Um novo topo desde a última visita. Festeja uma vez por mês de topo: a onda
+  /// no último ponto e o aviso.
+  bool _reachedSummit(String owner, CntHighWater? summit) {
+    final day = summit != null && summit.atTop ? summit.date : null;
+    if (day == null) return false;
+    final event = 'novo-topo/$owner/${day.toIso8601String().substring(0, 7)}';
+    if (_summits.contains(event)) return true;
+    final preferences = ScreenFactory.devicePreferences();
+    if (preferences == null || preferences.momentSeen(event)) return false;
+    _summits.add(event);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showCntMoment(
+        context,
+        preferences: preferences,
+        event: event,
+        title: 'Novo topo',
+        message: 'Desta vez ele é seu.',
+      );
+    });
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,23 +190,19 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                 final unpriced = state.snapshot.assets
                     .where((asset) => asset.lacksValuation)
                     .length;
-                final history = OverviewHistory.balances(
-                  state.snapshot.consolidatedHistory,
-                  report,
-                  null,
-                  current: summary == null
-                      ? null
-                      : (
-                          month: DateTime.now()
-                              .toUtc()
-                              .subtract(const Duration(hours: 3))
-                              .toIso8601String()
-                              .substring(0, 7),
-                          balance: summary.totalBalanceBrl,
-                          invested: summary.totalInvestedBrl,
-                        ),
-                  omitCurrent: unpriced > 0,
+                final history = OverviewHistory.points(
+                  WealthHistory.ofSnapshot(
+                    state.snapshot,
+                    balance: summary?.totalBalanceBrl,
+                    invested: summary?.totalInvestedBrl,
+                  ),
                 );
+                // Sempre do histórico inteiro: o período do gráfico não muda o
+                // topo da carteira.
+                // Sem o preço de um ativo, falta o saldo de agora.
+                final known = WealthPoint.highWater(history);
+                final summit = summary == null || unpriced > 0 ? null : known;
+                final celebrate = _reachedSummit(state.ownerId, summit);
                 final months = _horizon.points;
                 final balances = months == null || history.length <= months
                     ? history
@@ -253,13 +278,15 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                         )
                       else ...[
                         // The period changes the data, never the chart.
-                        CntWealthEvolutionChart(
+                        CntSummitChart(
                           key: ValueKey(state.ownerId),
                           data: balances,
                           isMasked: isMasked,
                           height: height,
                           showContributions: true,
                           loading: summary == null,
+                          celebrate: celebrate,
+                          summit: known,
                         ),
                         if (summary != null) ...[
                           const SizedBox(height: CntSpace.x2),
@@ -379,12 +406,7 @@ class _PortfolioOverviewPageState extends State<PortfolioOverviewPage> {
                       ),
                     ExecutiveKpiStrip(
                       quotedAt: quotedAt,
-                      peak: summary == null || unpriced > 0
-                          ? null
-                          : OverviewHistory.belowPeak(
-                              history,
-                              masked: isMasked,
-                            ),
+                      summit: summit,
                       estimated: state.snapshot.assets.any(
                         (asset) => asset.estimatedValuation,
                       ),

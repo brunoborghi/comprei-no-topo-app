@@ -81,31 +81,6 @@ final chartStories = <CatalogStory>[
     },
   ),
   CatalogStory(
-    'CntWealthEvolutionChart',
-    StoryFamily.charts,
-    'Patrimônio e valor investido ao longo do tempo, com o nível do topo.\n'
-        'Mês sem saldo fica como lacuna, nunca como zero.',
-    (context) => [
-      ..._samples(context, ChartCase.wealth),
-      (
-        'No topo, com aportes',
-        CntWealthEvolutionChart(
-          isMasked: false,
-          showContributions: true,
-          data: [
-            for (var i = 0; i < 12; i++)
-              WealthPoint(
-                label: '${_months[i]}/2025',
-                invested: 150000 + (i ~/ 3) * 6000,
-                wealth: 150000 + i * 3100 + (i ~/ 3) * 1500,
-                contribution: i % 3 == 0 && i > 0 ? 6000 : null,
-              ),
-          ],
-        ),
-      ),
-    ],
-  ),
-  CatalogStory(
     'CntBenchmarkReturnChart',
     StoryFamily.charts,
     'Retorno acumulado da carteira contra índices.\n'

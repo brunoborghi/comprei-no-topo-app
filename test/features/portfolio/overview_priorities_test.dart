@@ -208,7 +208,7 @@ void main() {
           upcoming: 617.26,
           dark: width < 600,
         );
-        final chart = find.byType(CntWealthEvolutionChart);
+        final chart = find.byType(CntSummitChart);
         final agenda = find.text('Próximos proventos');
         Finder shown(String text) =>
             find.textContaining(text, findRichText: true);
