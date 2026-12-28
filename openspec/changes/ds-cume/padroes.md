@@ -48,7 +48,7 @@ Toda região com dado remoto tem cinco estados desenhados. Nenhum é deixado com
 | Valores ocultos | A estrutura sem os números | Máscara | A tela não muda de tamanho |
 | Sem conexão | Que está sem conexão e o que continua valendo | `CntNotice` no topo do conteúdo | Os dados em cache continuam visíveis |
 
-**Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam percentuais de variação de mercado, nomes, datas e a forma dos gráficos de linha. Somem barras de peso e mini-barras que revelariam proporção de saldo entre posições, a não ser no mapa de posições e na alocação, onde a proporção é o próprio conteúdo e é o que o usuário escolhe mostrar ao abrir a tela. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. Telas que hoje trocam tudo por uma frase ("Pendências ocultas", "Consulta indisponível") passam a mostrar a estrutura com máscaras, a não ser onde o texto em si é o dado sensível.
+**Valores ocultos.** Somem valores em dinheiro, quantidades e saldos. Continuam os percentuais, inclusive peso na carteira, resultado, desvio da meta e correlação, e também as barras de peso, os nomes, as datas e a forma dos gráficos de linha. A máscara protege o tamanho da posição, em dinheiro e quantidade. O resultado em percentual, junto com a cotação pública, permite calcular o preço médio: é uma decisão do responsável. O preço médio fica coberto onde aparece escrito e no trilho de `CntRangeBar`. A proporção que revela uma quantidade, como a do número mágico, também some. Ocultar e mostrar não desloca nada: a máscara tem a largura do valor. Telas que hoje trocam tudo por uma frase ("Pendências ocultas", "Consulta indisponível") passam a mostrar a estrutura com máscaras, a não ser onde o texto em si é o dado sensível.
 
 **Ação em andamento.** O botão entra em espera e mantém a largura. O formulário fica bloqueado. Se a ação passa de 4 s, aparece uma linha em `caption` dizendo o que está acontecendo ("Consultando cotações…"). Ao terminar, aviso flutuante com o resultado e, quando possível, "Desfazer".
 
@@ -132,7 +132,7 @@ O vocabulário é o de `ux-experiencia-clara` (`lib/core/copy/cnt_terms.dart`). 
 | Recolher a barra lateral | Largura. Rótulos esmaecem antes de a largura fechar | `slow`, `standard` |
 | Trocar de seção no menu | Barra do item ativo desliza. A página troca direto | `base` |
 | Aviso flutuante | Sobe 8 px e esmaece | `base`. Sai em `fast` |
-| Valor muda | Algarismos rolam | `deliberate`, `expressive` |
+| Valor muda | Algarismos rolam | `base`, `expressive` |
 | Gráfico monta | Revelação única | `deliberate`, `enter` |
 | Barra de progresso | Cresce do zero na montagem | `deliberate` |
 | Lista carrega | Sem escalonamento. As linhas aparecem juntas |
@@ -147,12 +147,12 @@ Entre páginas do menu não há transição: a troca é imediata, como hoje, e o
 
 | Vibração | Quando |
 |---|---|
-| `selection` | Trocar de aba, de chip, de ponto no gráfico, de passo no deslizante |
-| `light` | Tocar um botão ou uma linha |
+| `selection` | Tocar uma linha ou um card. Trocar de aba, de chip, de ponto no gráfico, de passo no deslizante |
+| `light` | Tocar um botão |
 | `medium` | Concluir uma ação (registrar, salvar) |
 | `heavy` | Erro que bloqueia e confirmação destrutiva |
 
-Hoje `CntPressable` vibra em `light` por padrão em cerca de 57 lugares, incluindo linhas de tabela. Linhas e cards passam a `selection`.
+O nível vem do componente: aviso de sucesso em `medium`; aviso de erro, campo recusado e botão de perigo em `heavy`.
 
 ## 6. Acessibilidade
 
@@ -173,7 +173,7 @@ Mantém tudo o que `ux-phase-5-accessibility-quality` entregou. Esta mudança ac
 | Teclado | Tudo o que o mouse faz. Atalhos: `⌘K` ou `Ctrl K` busca, `Esc` fecha, setas em abas, menus, gráficos e listas de sugestão |
 | Idioma | `pt-BR` declarado, para a leitura de números e datas |
 
-Roteiro de conferência por tela, na onda 9: teclado do início ao fim sem mouse, TalkBack, VoiceOver, alto contraste, 200%, movimento reduzido, valores ocultos, 320 px de largura.
+Roteiro de conferência por tela ([acessibilidade.md](acessibilidade.md)): teclado do início ao fim sem mouse, TalkBack, VoiceOver, alto contraste, 200%, movimento reduzido, valores ocultos, 320 px de largura.
 
 ## 7. Catálogo (Widgetbook)
 
@@ -198,7 +198,7 @@ Controles globais: tema (escuro, claro, e os dois em alto contraste), densidade,
 | | |
 |---|---|
 | Ferramenta | `alchemist`, que separa imagens de CI (texto em blocos, estáveis entre sistemas) das de plataforma (texto real, locais). O CI compara só as de CI |
-| Cobertura | Cada história de Componentes e de Gráficos, em quatro temas e duas densidades. Cada história de Telas em quatro larguras e dois temas |
+| Cobertura | Cada história de Componentes e de Gráficos, nos dois temas e na densidade confortável. Alto contraste, densidade compacta, valores ocultos e texto a 200% têm teste de renderização, sem imagem |
 | Pasta | `test/golden/<família>/<componente>/` |
 | Atualização | `flutter test --update-goldens --tags golden`. O PR mostra as imagens alteradas e a revisão as aprova uma a uma |
 | CI | Fila própria em `tool/ci/test-shards.cjs`, para não atrasar os testes de unidade |
@@ -229,7 +229,7 @@ Os três primeiros funcionam por inventário que só pode diminuir, como `tool/a
 | Mudança de valor de token | PR próprio, com as imagens alteradas e o verificador de paleta verde |
 | Retirada | Marca-se `@Deprecated` com o substituto, mantém-se por uma onda e remove-se |
 | Nome | `Cnt` mais o substantivo em inglês, como hoje. Variante é enumeração, não construtor com outro nome, a não ser os atalhos de `CntButton` |
-| Documento | `docs/arquitetura-e-design.md` aponta para [tokens.md](tokens.md), [componentes.md](componentes.md) e [graficos.md](graficos.md), que passam a morar em `docs/design-system/` quando esta mudança for arquivada |
+| Documento | `docs/arquitetura-e-design.md` aponta para [tokens.md](tokens.md), [componentes.md](componentes.md) e [graficos.md](graficos.md), com cópia em `docs/design-system/`, que passa a ser a única quando esta mudança for arquivada |
 | Quem decide | Mudança de direção (cor, fonte, forma) é do responsável. Mudança dentro da direção é de quem implementa, com imagem de referência |
 
 ## 11. Como saber que deu certo

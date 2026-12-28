@@ -92,7 +92,7 @@ As cores de classe de ativo MUST seguir uma ordem fixa, cobrir todas as classes 
 - **THEN** o estimado usa hachura sobre a cor da série
 
 ### Requirement: Regressão visual automatizada
-Cada componente e gráfico do catálogo MUST ter imagem de referência nos temas escuro e claro, em alto contraste e na densidade compacta. O contrato visual publicado MUST ser gerado do tema e comparado em teste.
+Cada componente e gráfico do catálogo MUST ter imagem de referência nos temas escuro e claro. Alto contraste, densidade compacta, valores ocultos e texto a 200% MUST ter teste de renderização. O contrato visual publicado MUST ser gerado do tema e comparado em teste.
 
 #### Scenario: Mudança de token
 - **WHEN** um valor de token muda
@@ -189,7 +189,7 @@ O app MUST oferecer a preferência de lente, Preço ou Negócio, guardada no apa
 - **THEN** as telas abrem na lente Preço
 
 ### Requirement: Resposta em frase
-Todo gráfico analítico MUST abrir com uma frase gerada dos mesmos dados do desenho, sem recomendação de investimento. A frase MUST ter forma própria para dados insuficientes e para valores ocultos.
+Os gráficos de topo, rentabilidade contra índices, rentabilidade mensal, risco e retorno, origem do resultado, proventos por ação, resultados da empresa, número mágico, correlação e projeção MUST trazer uma frase gerada dos mesmos dados do desenho, sem recomendação de investimento. A frase MUST ter forma própria para dados insuficientes e para valores ocultos.
 
 #### Scenario: Dados insuficientes
 - **GIVEN** um gráfico sem dados suficientes para o cálculo
@@ -206,28 +206,46 @@ Valores negativos MUST usar o sinal de menos tipográfico. Setas de variação M
 - **AND** a seta é um desenho, legível com a fonte do app
 
 ### Requirement: Tabela em modo bancada
-A partir de 1200 px, Meus ativos MUST oferecer o modo bancada: linhas de 32 px, cabeçalho preso, totais no rodapé e navegação por teclado. Atalhos de uma tecla MUST NOT agir com um campo de texto em foco.
+A partir de 1200 px, Meus ativos MUST oferecer o modo bancada: linhas de 32 px, cabeçalho e totais sempre à vista, rolagem só na vertical e navegação por teclado. Atalhos de uma tecla MUST NOT agir com um campo de texto em foco.
 
 #### Scenario: Navegar pelo teclado
 - **GIVEN** a tabela em modo bancada com uma linha em foco
 - **WHEN** a pessoa pressiona Enter
 - **THEN** o Raio-X do ativo da linha abre
 
+### Requirement: Temas grafite sóbrio e claro neutro
+O sistema MUST oferecer tema escuro grafite sóbrio (padrão) e tema claro neutro. O roxo MUST permanecer como marca: BrandMark, ação principal, seleção, foco e série principal dos gráficos. Superfícies de conteúdo MUST NOT ser lavadas de violeta. Cada tema MUST publicar três níveis de texto e quatro forças de borda.
+
+#### Scenario: Tema escuro sóbrio
+- **WHEN** o tema escuro está ativo
+- **THEN** canvas, surface, card, elevated e a superfície de camada usam grafite quase neutro, do mais escuro ao mais claro
+- **AND** a moldura é mais escura que o canvas
+- **AND** o roxo aparece só como acento, ação, seleção, foco ou série principal
+
+#### Scenario: Tema claro neutro
+- **WHEN** o tema claro está ativo
+- **THEN** o card é branco sobre um canvas levemente tingido, e elevated usa cinza claro
+- **AND** texto principal usa tinta escura e a ação de conteúdo usa o roxo do tema claro
+
+#### Scenario: Contraste do texto
+- **WHEN** qualquer nível de texto é exibido sobre canvas, card ou superfície de camada
+- **THEN** o contraste é de pelo menos `4.5:1`
+
 ## MODIFIED Requirements
 
 ### Requirement: Privacidade Inline Seletiva
-The system MUST allow toggling monetary privacy (`isMasked`) from the header and persisting `startMasked` in user preferences. Com privacidade ativa, a UI MUST mascarar apenas dinheiro e quantidade da pessoa: saldos, custos, preço médio, resultados em reais, proventos recebidos e previstos, valores de Bens e Direitos, DARF, aportes, metas em reais, cotas e quantidades. Percentuais MUST permanecer visíveis: peso na carteira, variação, resultado e rentabilidade, proventos sobre o custo, comparação de proventos entre anos, percentual da independência, meta e desvio da meta e correlação. A faixa de meses de pagamento e as métricas públicas (preço, P/L, P/VP, DY público, variação do dia, Ibovespa e Focus) também MUST permanecer visíveis.
+The system MUST allow toggling monetary privacy (`isMasked`) from the header and persisting `startMasked` in user preferences. Com privacidade ativa, a UI MUST mascarar apenas dinheiro e quantidade da pessoa. Percentuais, meses de pagamento e métricas públicas MUST permanecer visíveis. A exceção é a proporção que revele uma quantidade.
 
 #### Scenario: Mascaramento apenas de valores pessoais
 - **GIVEN** `isMasked` é `true`
 - **WHEN** o usuário abre qualquer tela
-- **THEN** saldos, quantidades, custos, preço médio, proventos recebidos e valores de DARF aparecem mascarados, como `R$ •••••`
-- **AND** métricas públicas de mercado continuam visíveis
+- **THEN** saldos, custos, preço médio, resultados em reais, proventos recebidos e previstos, valores de Bens e Direitos, DARF, aportes, metas em reais, cotas e quantidades aparecem mascarados, como `R$ •••••`
+- **AND** preço, P/L, P/VP, DY público, variação do dia, Ibovespa e Focus continuam visíveis
 
 #### Scenario: Percentual continua visível
 - **GIVEN** `isMasked` é `true`
 - **WHEN** o usuário abre Meus ativos, o Raio-X, Risco e metas ou Proventos
-- **THEN** peso, variação, resultado percentual, proventos sobre o custo, desvio da meta, correlação e meses de pagamento aparecem com o valor real
+- **THEN** peso, variação, resultado e rentabilidade em percentual, proventos sobre o custo, comparação de proventos entre anos, percentual da independência, meta, desvio da meta, correlação e meses de pagamento aparecem com o valor real
 - **AND** nenhum valor em reais ou quantidade da carteira aparece ao lado deles
 
 ### Requirement: Sistema de Temas e Tipografia Tabular
@@ -260,24 +278,6 @@ The system MUST consume colors, typography, radii, spacing, stroke, motion, chro
 - GIVEN a dashboard or detail screen renders data panels
 - WHEN composing cards and metadata
 - THEN panels MUST use single-elevation separation, a nested panel MUST use the inset surface without its own border, and controls MUST NOT use Material 3 generic ripples or pills.
-
-### Requirement: Temas grafite sóbrio e claro neutro
-O sistema MUST oferecer tema escuro grafite sóbrio (padrão) e tema claro neutro. O roxo MUST permanecer como marca: BrandMark, ação principal, seleção, foco e série principal dos gráficos. Superfícies de conteúdo MUST NOT ser lavadas de violeta. Cada tema MUST publicar três níveis de texto e quatro forças de borda.
-
-#### Scenario: Tema escuro sóbrio
-- **WHEN** o tema escuro está ativo
-- **THEN** canvas, surface, card, elevated e a superfície de camada usam grafite quase neutro, do mais escuro ao mais claro
-- **AND** a moldura é mais escura que o canvas
-- **AND** o roxo aparece só como acento, ação, seleção, foco ou série principal
-
-#### Scenario: Tema claro neutro
-- **WHEN** o tema claro está ativo
-- **THEN** o card é branco sobre um canvas levemente tingido, e elevated usa cinza claro
-- **AND** texto principal usa tinta escura e a ação de conteúdo usa o roxo do tema claro
-
-#### Scenario: Contraste do texto
-- **WHEN** qualquer nível de texto é exibido sobre canvas, card ou superfície de camada
-- **THEN** o contraste é de pelo menos `4.5:1`
 
 ### Requirement: Chrome grafite no tema claro
 No tema claro, sidebar e bottom bar MUST usar o chrome claro publicado no contrato visual, um degrau mais escuro que o canvas, com texto, muted, acento e borda próprios. O header MUST usar a superfície do canvas nos dois temas. Conteúdo, drawers, command bar e sheets MUST permanecer nas superfícies claras do tema. O CTA `Registrar` MUST usar o roxo de CTA do tema ativo. O painel da marca na tela de entrada MUST permanecer grafite nos dois temas.
@@ -372,3 +372,9 @@ O header e a faixa da marca na sidebar MUST NOT desenhar linha de borda entre o 
 - **WHEN** o shell renderiza
 - **THEN** o header usa a cor do canvas e encontra o conteúdo sem linha horizontal
 - **AND** a faixa da marca na sidebar também fica sem essa linha
+
+## REMOVED Requirements
+
+### Requirement: Temas grafite sóbrio e papel quente
+**Reason**: O tema claro é branco e cinza neutro, e não papel quente.
+**Migration**: Substituído por `Temas grafite sóbrio e claro neutro`.

@@ -72,7 +72,7 @@ Gráficos novos: `CntSparkline`, `CntAllocationBar`, `CntDriftChart`, `CntCorrel
 ### 2.4 Rótulos diretos
 
 - Cada linha tem no fim o nome curto e o valor ("Carteira 189", "CDI 158"), na cor da série. Rótulos a menos de 14 px um do outro são afastados na vertical, com um traço fino até o ponto.
-- Quando os rótulos do fim cabem, a legenda some. De 420 a 719 px, ficam só os valores e a legenda volta para baixo. Abaixo de 420 px não há rótulo no fim: a legenda fica embaixo.
+- Quando os rótulos do fim cabem, a legenda some em repouso e volta com o valor do ponto escolhido, no lugar que já estava reservado. De 420 a 719 px, ficam só os valores e a legenda volta para baixo. Abaixo de 420 px não há rótulo no fim: a legenda fica embaixo.
 - Barras mostram o valor no topo só na barra em foco ou quando há até seis barras.
 - Fatias da rosca não têm rótulo em cima: a lista ao lado é a legenda e a tabela ao mesmo tempo.
 
@@ -109,7 +109,7 @@ Tooltip: camada `raised`, raio `control`. Primeira linha, a data em `caption`. D
 |---|---|
 | A partir de 720 | Altura de 300 a 340. Rótulos no fim das séries. Até cinco marcas no eixo Y |
 | De 420 a 719 | Altura de 260. Rótulos no fim só com o valor. Legenda abaixo |
-| Abaixo de 420 | Altura de 200 a 220. Três marcas no eixo Y, à esquerda e dentro da área de desenho, para ganhar largura sem cobrir o valor mais recente. Legenda abaixo, em linha com rolagem |
+| Abaixo de 420 | Altura de 200 a 220. Três marcas no eixo Y, à esquerda e dentro da área de desenho, para ganhar largura sem cobrir o valor mais recente. Legenda abaixo: em linha com rolagem nos gráficos de linha, e em mais de uma linha, sem rolar, nos de barras |
 
 Com texto a 200%, a altura cresce 20% e os rótulos do eixo X caem pela metade.
 
@@ -215,11 +215,11 @@ Barras agrupadas por indicador, uma cor por ativo (na ordem de classes, começan
 
 | | |
 |---|---|
-| Séries | Cenário base em `primary`, linha cheia. Conservador e otimista não são linhas: formam uma faixa em `primary` a 14% em volta da base |
+| Séries | Cenário base em `primary`, linha tracejada longa (10-4), porque tudo aqui é projeção. Conservador e otimista não são linhas: formam uma faixa em `primary` a 14% em volta da base |
 | Meta | Linha horizontal tracejada em `textSecondary`, com o rótulo "Meta R$ 1,2 mi" à direita |
 | Chegada | Ponto de chegada onde a base cruza a meta, com o rótulo "2041 · aos 52 anos". Se não cruza no horizonte, o rótulo fica na borda direita: "Depois de 2066" |
 | Hoje | Linha vertical fina no início, com "Hoje" |
-| Tudo é projeção | A linha da base é tracejada longa (10-4) depois de hoje. Não há trecho realizado neste gráfico |
+| Tudo é projeção | A linha da base é toda tracejada. Não há trecho realizado neste gráfico |
 | Leitura | Saldo do ano em foco nos três cenários |
 | Antes | Três linhas de cores diferentes, sem relação visual entre si |
 
@@ -237,7 +237,7 @@ Linha com pontos, lacunas respeitadas. A projeção para o ano em foco em `prima
 
 ## 4. Gráficos novos
 
-Todos em `lib/core/widgets/charts/`, com `CustomPainter`, sem pacote novo. Cada um tem tabela de dados, navegação por teclado, resumo para leitor de tela, máscara, esqueleto, história e imagem de referência.
+Em `lib/core/widgets/`, com `CustomPainter`, sem pacote novo. A pasta `charts/` tem só `CntSparkline`, `CntSummitChart` e a rosca. `CntRiskReturnScatter` usa o `fl_chart`. Cada um tem tabela de dados, navegação por teclado, resumo para leitor de tela, máscara, esqueleto, história e imagem de referência.
 
 ### 4.1 CntSparkline
 
@@ -465,7 +465,7 @@ Proibido em todo o produto: três dimensões, eixo duplo, pizza com mais de cinc
 
 O gráfico de preço continua no `lightweight-charts` 5.4.0 local. Muda o que o Flutter envia e o que a página deixa de decidir sozinha.
 
-### 6.1 Problemas de hoje
+### 6.1 Problemas de antes da onda 7
 
 | Problema | Evidência |
 |---|---|
@@ -475,7 +475,7 @@ O gráfico de preço continua no `lightweight-charts` 5.4.0 local. Muda o que o 
 | O tema chega só como "dark" ou "light" | Alto contraste, escala de texto e movimento reduzido não chegam |
 | Qualquer mudança destrói e recria o gráfico | `tv_chart.html:234`. O zoom se perde ao ligar um indicador |
 | A página usa `backdrop-filter` no contador | `tv_chart.html:46`. É o desfoque que o resto do produto evita |
-| `CntTradingViewHeightHelper` e `CandlestickChartWidget` não têm quem os chame | Código morto |
+| Dois itens de velas sem quem os chamasse | Removidos na onda 9 |
 
 ### 6.2 Contrato novo
 
@@ -487,18 +487,24 @@ A mensagem `render` ganha o campo `theme` como objeto. Sem ele, a página usa os
     "mode": "dark",
     "background": "#19191E", "text": "#91919B", "grid": "rgba(255,255,255,0.07)",
     "border": "rgba(255,255,255,0.12)", "crosshair": "rgba(255,255,255,0.22)",
+    "crosshairLabel": "#2A2A31", "priceLabel": "#7B3AEC", "priceLabelText": "#FFFFFF",
     "up": "#4BDBA0", "down": "#FF7686", "volumeAlpha": 0.34,
     "line": "#AF97FF", "areaTop": "rgba(175,151,255,0.20)", "areaBottom": "rgba(175,151,255,0)",
     "pin": "#FF7686",
     "indicators": { "ema9": "#6EE4FF", "ema21": "#F8C829", "sma50": "#AF97FF", "sma200": "#D789C6",
-                    "bollinger": "#93BEF5", "rsi": "#AF97FF", "macd": "#6EE4FF", "macdSignal": "#F8C829" },
+                    "bollinger": "#93BEF5", "bollingerSoft": "…", "rsi": "#AF97FF", "rsiUpper": "…", "rsiLower": "…",
+                    "macd": "#6EE4FF", "macdSignal": "#F8C829", "macdUp": "…", "macdDown": "…" },
     "drawing": { "horizontal": "#F8C829", "trend": "#6EE4FF" },
     "fontFamily": "IBM Plex Mono", "fontSize": 11, "reducedMotion": false, "highContrast": false
   }
 }
 ```
 
-Entram duas ações novas: `applyTheme` (troca as cores com `applyOptions`, sem recriar) e `setIndicators` (liga e desliga séries sem recriar e sem perder o zoom). `render` passa a recriar só quando o ativo ou o intervalo mudam.
+Entram duas ações novas: `applyTheme` (troca as cores com `applyOptions`, sem recriar) e `setIndicators` (liga e desliga séries sem recriar e sem perder o zoom). As chaves com "…" são as mesmas cores com a transparência de [tokens.md](tokens.md) 4.4.
+
+`render` leva `seriesKey`, formada por ativo, período e intervalo. Com a mesma chave, a página atualiza as velas e o tipo do gráfico sem recriar e sem perder o trecho visível. Com outra chave, ou sem ela, recria. O período entra na chave porque 3M, 6M e 1A têm o mesmo intervalo.
+
+A página responde com `panes`, que traz o nome, o topo e a altura de cada painel de indicador, também enquanto o separador é arrastado. O Flutter usa a mensagem para escrever o título de cada um.
 
 **Marcadores e níveis (onda 10).** Mais duas ações, `setMarkers` e `setPriceLines`. Os mesmos campos podem vir no `render`, que só os leva quando há o que marcar. Sem eles, a página desenha como antes.
 
@@ -521,23 +527,23 @@ Entram duas ações novas: `applyTheme` (troca as cores com `applyOptions`, sem 
 
 | Elemento | Especificação |
 |---|---|
-| Fundo | `card`, igual ao do card em volta. A página fica transparente e o card dá a cor |
+| Fundo | `theme.background`, a cor do card em volta. A página só é transparente antes do primeiro desenho |
 | Velas | Corpo cheio em `positive` e `negative`, pavio de 1 px na mesma cor, sem borda. Em alto contraste, a vela de baixa é vazada, como segundo sinal |
-| Linha e área | `primary`, 2 px, área de 20% a 0% |
+| Linha e área | `primary`, 2 px, área de 20% a 0% no escuro e de 14% a 0% no claro |
 | Preço atual | Linha tracejada fina em `borderStrong` e a etiqueta do eixo em `primaryButtonBg` com texto branco. Na série em linha, o último ponto é o ponto de chegada |
 | Grade | Só horizontal, em `borderFaint` |
-| Cursor | Linhas de 1 px em `borderStrong`, etiquetas do eixo em `overlay` com texto `textPrimary` |
-| Eixos | `IBM Plex Mono` 11 (10 abaixo de 640 px), em `textTertiary`. A fonte passa a ser embutida na página por `@font-face` a partir de `assets/fonts` |
+| Cursor | Linhas de 1 px em `borderStrong`, etiquetas do eixo em `overlay`. O texto é preto ou branco, escolhido pela biblioteca |
+| Eixos | `IBM Plex Mono` 11 (10 abaixo de 640 px), em `textTertiary`. A fonte vai embutida na página por `@font-face`, num recorte de 104 sinais. Número a partir de 1 milhão não tem casas; a partir de 10 tem duas; abaixo de 10, de duas a seis |
 | Contador da vela | Sai da página e passa para o Flutter, na faixa OHLCV, como `CntBadge` com o tempo restante. Elimina o desfoque e os dois temas escritos na página |
 | "Restaurar escala" | Sai da página e vira um `CntIconButton` na faixa de controles do Flutter |
-| Painéis de RSI e MACD | Separador em `borderSubtle`. Título do painel em `caption` no canto ("RSI 14"), desenhado pelo Flutter por cima |
+| Painéis de RSI e MACD | Separador em `borderSubtle`. Título do painel em `caption` no canto ("RSI 14", "MACD 12, 26, 9"), desenhado pelo Flutter por cima, na posição que a mensagem `panes` informa |
 | Movimento | Com movimento reduzido, a página desliga a animação de rolagem do `lightweight-charts` |
 
 ### 6.4 Faixa de controles (Flutter)
 
-Uma só linha, com rolagem horizontal no celular: período em `CntSegmentedTabs`, tipo em `CntSegmentedTabs` com ícones (velas, linha, área), "Indicadores" como `CntButton.secondary` com `CntCount`, ferramentas de desenho como `CntIconButton` com estado selecionado, restaurar escala e tela cheia. Hoje a faixa mistura abas sublinhadas, segmentadas e chips.
+Uma só linha, com rolagem horizontal no celular: período em `CntSegmentedTabs`, tipo em `CntSegmentedTabs` com texto (Velas, Linha, Área), "Indicadores" como `CntButton.secondary` com `CntCount`, ferramentas de desenho como `CntIconButton` com estado selecionado, restaurar escala e tela cheia. No celular, as ferramentas de desenho também ficam na faixa.
 
-A faixa OHLCV vira um `CntStatStrip` compacto: Abertura, Máxima, Mínima, Fechamento, Volume e variação (`CntDelta`), com os valores da vela sob o cursor ou da última.
+A faixa OHLCV vira um `CntStatStrip` compacto: Abertura, Máxima, Mínima, Fechamento com a variação (`CntDelta`), Volume, Força relativa e o tempo restante da vela, com os valores da vela sob o cursor ou da última.
 
 ### 6.5 Testes
 

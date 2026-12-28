@@ -16,7 +16,7 @@ Toda peça deste documento usa dado que a API já entrega. A coluna "Origem" cit
 | O que não muda | Nenhum dado some. Tudo da outra lente está a uma aba ou a um rolar de distância |
 | Primeira abertura | Sem pergunta. O padrão vale, e a troca fica visível no cabeçalho |
 
-Estado: `Cubit` simples (`LensCubit`) fornecido no topo do app, lido com `BlocSelector` nas páginas que reordenam. A troca reordena com `AnimatedSwitcher` de 220 ms; com movimento reduzido, troca seca.
+Estado: `Cubit` simples (`LensCubit`) fornecido no topo do app, lido com `BlocSelector` nas páginas que reordenam. A troca reordena com `CntLensFade`: o conteúdo esmaece em 220 ms e a ordem muda de uma vez. Com movimento reduzido, troca seca.
 
 ## 2. Raio-X em duas lentes
 
@@ -30,7 +30,7 @@ Faixa "Minha posição" comum às duas: quantidade, preço médio, saldo, result
 |---|---|---|---|
 | 1 | Preço e minhas compras | Velas com os alfinetes de compra, as marcas de venda e provento e a linha do preço médio ([assinatura.md](assinatura.md) 1.3). Períodos em `CntSegmentedTabs` | `/api/market/candles`, movimentações |
 | 2 | Leitura de compras | `CntStatStrip`: preço médio na faixa de 52 semanas (`CntRangeBar`), compras perto da máxima, melhor e pior compra | velas, movimentações, `fiftyTwoWeekHigh/Low` |
-| 3 | Retorno por período | `CntPeriodReturns`: 1 mês, 3, 6, 12, desde a primeira compra. Por linha: ativo, CDI, IBOV e a diferença em p.p. | `ReturnReport.instruments`, `/portfolio/benchmarks` |
+| 3 | Retorno por período | `CntPeriodReturns`: 1 mês, 3, 6, 12, desde a primeira compra. Por linha: ativo, CDI, Ibovespa e a diferença em p.p. | `ReturnReport.instruments`, `/portfolio/benchmarks` |
 | 4 | Risco | `CntStatStrip`: oscilação, reação à bolsa (beta), retorno pelo risco (Sharpe), pior queda e tempo de recuperação. Cada métrica com `n` de meses usados e o motivo quando falta dado | `RiskReport.rows` (`volatility`, `beta`, `sharpe`, `n`, `reason`), `cnt_high_water` |
 | 5 | Rentabilidade mês a mês | `CntReturnsTable` do ativo | `ReturnSeries.points.returnPct` |
 | 6 | Valor da posição e topo | `CntSummitChart` | `ReturnSeries.points.balance` |
@@ -46,7 +46,7 @@ Abas seguintes: Negócio, Proventos, Movimentações.
 | 3 | Quanto paga | `CntDividendLadder`: proventos por ação nos últimos 5 anos, em barras, com o rendimento sobre o preço de hoje e o **rendimento sobre o meu custo** ao lado. `CntPayoutBar`: parte do lucro distribuída | `annualDps5y`, `dy12m`, `lpa`, `avgPrice` |
 | 4 | O negócio em 10 anos | `CntSmallMultiples`: seis quadros pequenos com a mesma escala de tempo: receita, lucro líquido, margem EBITDA, patrimônio líquido, dívida líquida, caixa livre. Cada quadro com o último valor e o crescimento anual composto | `/api/market/financials/{ticker}`: `revenueBn`, `netIncomeBn`, `ebitdaBn`, `equityBn`, `netDebtBn`, `freeCashFlowBn`, `ratios.cagr*` |
 | 5 | Qualidade | Grade de `CntMetric.withProvenance`: ROE, ROIC, margem líquida, dívida líquida sobre EBITDA, liquidez corrente. Sem semáforo: o produto não inventa limite de "bom" ou "ruim" | `ratios` |
-| 6 | Diagrama do Cerrado | Nota em `CntMeter` linear e a lista de critérios com resposta e porquê | o que já existe em `security_raiox_pane_checklist.dart` |
+| 6 | Checklist fundamentalista | Nota em `CntMeter` linear e a lista de critérios com resposta e porquê | o que já existe em `security_raiox_pane_checklist.dart` |
 | 7 | Documentos | Lista dos últimos documentos da CVM com data e tipo, abrindo fora do app | `documents` |
 
 Abas seguintes: Preço, Proventos, Movimentações.
@@ -60,7 +60,7 @@ Na lente Negócio, os blocos 4 e 5 trocam por:
 | Indicadores do fundo | P/VP, vacância, rendimento do FFO, rendimento em 12 meses, com `CntProvenance` | `FundamentusRow.pvp`, `vacancyPct`, `ffoYieldPct`, `dividendYieldPct` |
 | Número mágico | `CntMagicNumber`: quantas cotas fazem o rendimento mensal comprar uma cota nova. Barra de progresso com as cotas que o investidor já tem e a frase "Faltam 38 cotas para o rendimento comprar uma cota por mês." | `price`, proventos dos últimos 12 meses por cota, `quantity` |
 
-Cálculo do número mágico: preço da cota dividido pelo provento mensal médio por cota dos últimos 12 meses, arredondado para cima. Função pura em `features/dividends/domain/services/magic_number.dart`. Sem 12 meses de proventos, o bloco mostra "Faltam N meses de proventos para calcular."
+Cálculo do número mágico: 1.200 dividido pelo rendimento em 12 meses, em porcento, arredondado para cima. É o preço da cota dividido pelo provento mensal médio quando o rendimento é exato. Função pura em `lib/core/utils/magic_number.dart`, usada também pela Independência financeira. Sem 12 meses de proventos, o bloco mostra "Faltam N meses de proventos para calcular."
 
 ### 2.4 Renda fixa, Tesouro e cripto
 
@@ -79,7 +79,9 @@ Primeira dobra comum: patrimônio em `hero`, variação do dia, `CntSummitChart`
 | 5 | Alocação e desvio da meta | Rentabilidade contra índices |
 | 6 | Proventos por mês | Risco e retorno por classe |
 
-Faixa de indicadores: na lente Preço, rentabilidade, diferença para o CDI, oscilação e distância do topo; na lente Negócio, investido, resultado, proventos em 12 meses e rendimento sobre o custo.
+Depois dos seis blocos da lente vêm os demais: nada some. Maiores posições mostra a lista atual, sem P/L, P/VP e rendimento, que não têm modelo no app.
+
+Faixa de indicadores: na lente Preço, rentabilidade, oscilação e distância do topo; na lente Negócio, investido, resultado, proventos em 12 meses e rendimento sobre o custo.
 
 ## 4. Meus ativos e a bancada
 
@@ -87,10 +89,10 @@ Faixa de indicadores: na lente Preço, rentabilidade, diferença para o CDI, osc
 
 | Lente | Colunas padrão depois de Ativo |
 |---|---|
-| Preço | Cotação, hoje, 30 dias (`CntSparkline`), rentabilidade, do topo, oscilação, saldo |
-| Negócio | Cotação, preço médio, P/L, P/VP, rendimento, rendimento sobre o custo, proventos recebidos, saldo |
+| Preço | Cotação, hoje, "Recente" (`CntSparkline`, até cinco fechamentos), rentabilidade, do topo, oscilação, saldo |
+| Negócio | Cotação, preço médio, rendimento, rendimento sobre o custo, proventos recebidos, saldo |
 
-Seletor de colunas em `CntFilterMenu` com caixas de seleção, e "Restaurar padrão da lente". A escolha fica gravada por lente.
+P/L e P/VP ficam fora até o app ler `/api/v1/portfolio/fundamentals`. Seletor de colunas em `CntPopover` com caixas de seleção, e "Restaurar padrão da lente". A escolha fica gravada por lente.
 
 ### 4.2 Bancada
 
@@ -98,10 +100,10 @@ Terceiro nível de densidade, acima de "Compacto", só a partir de 1200 px. Ativ
 
 | Item | Medida |
 |---|---|
-| Altura da linha | 32 px (confortável 56, compacto 44) |
+| Altura da linha | 32 px (confortável 52, compacto 44) |
 | Corpo | `label` 13 px, algarismos tabulares |
 | Logo | 20 px |
-| Primeira coluna | Presa ao rolar para o lado |
+| Largura | Rola só na vertical, sem coluna presa. As colunas que não cabem saem pela direita, menos o saldo, e "Mais N colunas" abre o seletor |
 | Cabeçalho | Preso, com grupos de colunas ("Preço", "Posição", "Negócio") em `overline` |
 | Rodapé | Preso, com totais e médias ponderadas |
 | Micro-barra na célula | Em colunas de peso e rendimento, barra de 2 px sob o número, relativa ao maior da coluna |
@@ -123,7 +125,7 @@ Teclado, com `Shortcuts` e `Actions`:
 
 As teclas aparecem em `CntKbd` no rodapé da tabela e num `CntPopover` aberto por "?". Nenhuma tecla de uma letra vale com um campo em foco.
 
-**Flutter.** Duas `ListView.builder` não bastam para coluna presa com rolagem nos dois eixos. Usar `TableView.builder` do pacote `two_dimensional_scrollables`, mantido pelo time do Flutter, com `pinnedRowCount: 1` e `pinnedColumnCount: 1`. É a única dependência nova desta frente; a tarefa 10.1 confere a licença e mede o peso antes de adotar. Se for recusada, a bancada fica sem coluna presa e rola só na vertical.
+**Flutter.** Um `ListView.builder` de altura fixa, com o cabeçalho e o rodapé fora dele. O pacote `two_dimensional_scrollables` foi medido na tarefa 10.1 e recusado: não mantinha 60 quadros por segundo na rolagem rápida ([medidas.md](evidencias/medidas.md)). Nenhuma dependência nova.
 
 ## 5. Componentes e gráficos novos
 
@@ -138,10 +140,10 @@ As teclas aparecem em `CntKbd` no rodapé da tabela e num `CntPopover` aberto po
 | `CntValuationStrip` | faixa | Quanto custa? | `CntStatStrip` com `CntProvenance` |
 | `CntDividendLadder` | gráfico | Quanto paga e está crescendo? | barras em `CustomPainter`, com o ano corrente hachurado |
 | `CntPayoutBar` | barra | Quanto do lucro vira provento? | `CntSplitBar` com rótulo |
-| `CntSmallMultiples` | gráfico | Como o negócio andou em 10 anos? | seis `CntSparkline` de barras com a mesma escala de tempo |
+| `CntSmallMultiples` | gráfico | Como o negócio andou em 10 anos? | seis quadros de barras em `CustomPainter`, com a mesma escala de tempo |
 | `CntMagicNumber` | bloco | Quanto falta para a renda se reinvestir sozinha? | `CntProgress` e frase |
 | `CntProvenance` | marca | De onde vem este número? | ponto e `CntPopover` |
-| `CntDataGrid` | tabela | a bancada | `TableView.builder` |
+| Bancada de Meus ativos | tabela | Como comparo todas as posições? | `ListView.builder` de altura fixa |
 
 Especificação de anatomia, estados e acessibilidade de cada um: mesma forma de [componentes.md](componentes.md) e [graficos.md](graficos.md), escrita pelo executor na primeira tarefa de cada PR e revisada antes do código (tarefa 10.2).
 
@@ -156,9 +158,9 @@ Especificação de anatomia, estados e acessibilidade de cada um: mesma forma de
 
 ### 5.2 CntRiskReturnScatter
 
-- Eixo X: oscilação em 12 meses. Eixo Y: rentabilidade no mesmo período. Um círculo por classe (ou por ativo, em `CntSegmentedTabs`).
+- Eixo X: oscilação anual, medida pelo servidor em 12 a 36 meses. Eixo Y: rentabilidade no mesmo período. Um círculo por classe (ou por ativo, em `CntSegmentedTabs`).
 - Raio pelo peso, de 5 a 16 px. Preenchimento na cor da classe a 35% e contorno cheio de 1,5 px.
-- Referências: carteira com o ponto de chegada; CDI e IBOV como losangos com rótulo.
+- Referências: carteira com o ponto de chegada; CDI e Ibovespa como losangos com rótulo, quando a tela tiver a oscilação deles. Hoje o domínio não a entrega, e só a carteira aparece.
 - Linha tracejada da origem até o ponto da carteira, para ler "acima da linha, o risco foi mais bem pago que o da carteira".
 - Classe com menos de 12 meses fica fora, e a legenda diz quantas ficaram.
 
@@ -178,7 +180,7 @@ Especificação de anatomia, estados e acessibilidade de cada um: mesma forma de
 | Rentabilidade contra índices | "24,1% em 16 meses, 5,8 p.p. acima do CDI." | "A comparação começa com o primeiro mês fechado." |
 | `CntReturnsTable` | "19 de 24 meses positivos. Pior mês: −3,1%, em março de 2026." | "Ainda sem mês fechado." |
 | `CntRiskReturnScatter` | "Ações BR renderam mais que a carteira com oscilação maior." | "Faltam N meses para medir a oscilação." |
-| `CntContribution` | "Ações BR responderam por 46% do resultado." | "Sem resultado no período." |
+| `CntContribution` | "Ações BR responderam por 46% dos ganhos." | "Sem resultado no período." |
 | `CntDividendLadder` | "Proventos por ação cresceram 8% ao ano em 5 anos." | "Menos de dois anos de proventos." |
 | `CntSmallMultiples` | "Receita cresceu 9% ao ano e o lucro, 12%, em 5 anos." | "Demonstrativos indisponíveis para este ativo." |
 | `CntMagicNumber` | "Faltam 38 cotas para o rendimento comprar uma cota por mês." | "Faltam N meses de proventos para calcular." |

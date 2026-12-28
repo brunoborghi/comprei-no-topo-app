@@ -49,6 +49,8 @@ Nenhuma.
 - `shell-and-design-system`: identidade, tokens, tipografia, superfícies, profundidade, movimento, gráficos e teste visual.
 - `app-branding-and-splash`: a tela de entrada adota a fonte de display e mantém a ilustração do alfinete.
 - `live-market-and-news-focus`: o gráfico do Mercado recebe o tema pelo contrato da ponte.
+- `portfolio-overview`: distância do topo e ordem dos blocos pela lente.
+- `assets-and-custom-curves`: compras marcadas, Raio-X em duas lentes, origem dos fundamentos e número mágico.
 
 ## Impact
 
@@ -57,14 +59,14 @@ Nenhuma.
 - **Regras:** `AGENTS.md` (seções 2 e 4.5), `.agents/rules/03`, `06`, `07` e `08`, `openspec/antigravity/VISUAL_BLUEPRINT.md` e `openspec/flutter-overrides.md`.
 - **Dependências:** `alchemist` em desenvolvimento. Nenhuma de produção.
 - **Testes:** `test/core/theme/*` muda com os valores. Buscas por cor e tamanho exatos precisam acompanhar.
-- **Peso:** uma fonte variável recortada para latim, com alvo de até 120 KB.
-- **Tamanho:** 23 PRs em dez ondas. As ondas 3 (componentes) e 8 (adoção por tela) concentram o trabalho.
+- **Peso:** uma fonte variável recortada para latim, de 239 KB. O alvo era 120 KB; o eixo de largura foi mantido.
+- **Tamanho:** 23 PRs previstos em dez ondas. As ondas 3 (componentes) e 8 (adoção por tela) concentram o trabalho.
 - **Documentação:** ao arquivar, as especificações passam a morar em `docs/design-system/`.
 
 ## Relação com propostas abertas
 
 | Proposta | Relação |
 |---|---|
-| `ux-experiencia-clara` | As ondas 5 e 6 dela tocam Mercado, Explorar, independência e IR. As ondas 0 a 7 daqui ficam em `core`, no Widgetbook e na ponte do TradingView e podem andar em paralelo. A adoção por tela (onda 8) começa depois que aquela for integrada. A tarefa 0.2 dela (corrigir menções a papel quente) é absorvida pela tarefa 1.15 daqui. O delta de `shell-and-design-system` modifica "Temas grafite sóbrio e claro neutro", que aquela proposta acrescenta: ela precisa ser arquivada antes. O requisito "Chrome grafite no tema claro" só muda depois da decisão da tarefa 0.8. |
+| `ux-experiencia-clara` | As ondas 5 e 6 dela tocam Mercado, Explorar, independência e IR. As ondas 0 a 7 daqui ficam em `core`, no Widgetbook e na ponte do TradingView e podem andar em paralelo. A adoção por tela (onda 8) começa depois que aquela for integrada. A tarefa 0.2 dela (corrigir menções a papel quente) é absorvida pela tarefa 1.15 daqui. O delta de `shell-and-design-system` troca o requisito "Temas grafite sóbrio e claro neutro", que na especificação vigente ainda se chama "Temas grafite sóbrio e papel quente". O delta daqui retira esse e acrescenta o novo, e `ux-experiencia-clara` faz a mesma troca: a mudança que for arquivada depois precisa retirar essa parte do próprio delta. O requisito "Chrome grafite no tema claro" só muda depois da decisão da tarefa 0.8. |
 | `ux-phase-5-accessibility-quality` | O roteiro de teclado, leitor de tela e aparelho físico é repetido no aceite da onda 9. |
 | `improve-portfolio-ux` | Sem sobreposição. Os estados DS03 e DS05 ganham a aparência nova sem mudar de comportamento. |

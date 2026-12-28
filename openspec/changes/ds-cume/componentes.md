@@ -103,14 +103,14 @@ Hoje há 45 `TextField` e `TextFormField` soltos, cada um montando `CntFieldWell
 
 | | |
 |---|---|
-| Tipos | `money` (prefixo "R$" ou "US$", duas casas, milhar com ponto), `percent` (sufixo "%"), `quantity` (até oito casas, para cripto), `integer` |
-| Comportamento | Alinhado à direita, com algarismos tabulares. Formata ao sair do campo. Vírgula e ponto do teclado são aceitos como decimal. Seta para cima e para baixo somam um passo, com Shift somam dez |
+| Tipos | `money` (prefixo "R$" ou "US$", duas casas por padrão, configuráveis, milhar com ponto), `percent` (sufixo "%"), `quantity` (até oito casas, para cripto), `integer` |
+| Comportamento | Alinhado à direita, com algarismos tabulares. Formata ao sair do campo. A vírgula é o decimal. Com duas casas, o ponto digitado separa o milhar; com mais casas, o ponto de um valor colado vale como decimal. O meio centavo arredonda para o par. Seta para cima e para baixo somam um passo, com Shift somam dez |
 | Passo | Botões − e + opcionais (`stepper: true`), de 32, dentro do poço à direita |
 | Substitui | Campos de preço, quantidade e taxa em `quick_composer_sheet_standard.dart:218`, `tax_scenario.dart:140`, `allocation_goals_card.dart:221`, "Aporte simulado" em `risk_cerrado_page_notes.dart`, "Preço-alvo" em `explore_page_alerts.dart` |
 
 ### CntSearchField — Novo
 
-Campo com lupa à esquerda, limpar à direita e, opcionalmente, o atalho em `CntKbd`. Espera de digitação de 300 ms (`CntMotion.debounce`). Substitui `cntSearchDecoration` aplicado à mão (`live_market_page_quote.dart:4`, `portfolio_issue_details.dart`, `statement_widgets.dart:135`).
+Campo com lupa à esquerda, limpar à direita e, opcionalmente, o atalho em `CntKbd`. Espera de digitação de 300 ms (`CntMotion.debounce`). A busca de ativos do Mercado usa os 350 ms do próprio bloc. Substitui `cntSearchDecoration` aplicado à mão (`live_market_page_quote.dart:4`, `portfolio_issue_details.dart`, `statement_widgets.dart:135`).
 
 ### CntCombobox — Novo
 
@@ -121,7 +121,7 @@ Campo de busca com lista de sugestões ancorada, em camada `raised`. Não existe
 | Linha de sugestão | `CntAssetCell` à esquerda, bolsa e classe em `caption`, preço e variação à direita quando houver |
 | Estados da lista | Buscando (três linhas de esqueleto), sem resultado ("Nada encontrado para X" e a ação "Buscar no mercado"), falha (texto e "Tentar de novo") |
 | Teclado | Setas percorrem, Enter escolhe, Esc fecha e mantém o texto. `aria-activedescendant` equivalente por `Semantics` |
-| Implementação | `OverlayPortal`, sem pacote novo. Largura igual à do campo, altura máxima de 360 |
+| Implementação | `OverlayPortal`, sem pacote novo. Largura igual à do campo, altura máxima de 360. `onOpenChanged` avisa que a lista abriu, para o gráfico soltar o ponteiro na Web, e `onSubmitted` recebe o código digitado |
 
 ### CntSelectField e CntDropdown — Refino
 
@@ -176,7 +176,7 @@ Chip de altura 32, raio `control`, borda `borderSubtle`. Escolhido: `primarySoft
 
 ### CntFilterMenu e CntFilterBar — Refino
 
-`CntFilterMenu` passa a ser um `CntButton.secondary` de tamanho `sm` com seta, mostra o valor escolhido no próprio rótulo ("Ordenar: Saldo") e abre um `CntActionMenu`. Ganha `enabled`. `CntFilterBar` mantém o comportamento e passa a usar `CntSearchField`, `CntCount` na contagem de filtros (hoje um círculo de 21 feito à mão em `cnt_filter_bar.dart:257`) e `CntDisclosure` para abrir o painel.
+`CntFilterMenu` passa a ser um `CntButton.secondary` de tamanho `sm` com seta, mostra o valor escolhido no próprio rótulo ("Ordenar: Saldo") e abre um `CntActionMenu`. Ganha `enabled`. `CntFilterBar` mantém o comportamento e passa a usar `CntSearchField`, `CntCount` na contagem de filtros (hoje um círculo de 21 feito à mão em `cnt_filter_bar.dart:257`) e `CntDisclosure` para abrir o painel. "Aplicar filtros" confirma antes o número que ainda está no campo.
 
 ### CntFileDrop — Novo
 
@@ -270,7 +270,7 @@ Valor monetário com hierarquia interna.
 
 | | |
 |---|---|
-| Anatomia | Seta (cima, baixo ou traço), sinal, número e unidade. "▲ +2,14%", "▼ −0,82%", "— 0,00%" |
+| Anatomia | Seta desenhada (cima ou baixo), sinal, número e unidade. "▲ +2,14%", "▼ −0,82%". Em zero não há seta nem traço: "0,00%" |
 | Variantes | `text` (só o texto colorido), `pill` (fundo `*Soft`, raio `tag`, preenchimento 6 por 2), `inline` (sem seta, para tabelas densas, com o sinal obrigatório) |
 | Unidades | Percentual, pontos percentuais ("p.p."), valor em dinheiro, ou os dois ("+R$ 1.240,00 · +2,14%") |
 | Cores | `positive`, `negative` e `textSecondary` para zero. `neutral: true` usa `textSecondary` sempre, para quando subir não é bom nem ruim (peso de uma classe, por exemplo) |
@@ -283,7 +283,7 @@ Valor monetário com hierarquia interna.
 
 | | |
 |---|---|
-| Comportamento | Cada algarismo que muda rola na vertical: para cima se o valor subiu, para baixo se caiu. Os que não mudam ficam parados. Duração `deliberate`, curva `expressive`, com atraso de 20 ms por casa, da direita para a esquerda |
+| Comportamento | Cada algarismo que muda rola na vertical: para cima se o valor subiu, para baixo se caiu. Os que não mudam ficam parados. Duração `base`, curva `expressive`, com atraso de 20 ms por casa, da direita para a esquerda |
 | Quando anima | Só quando o valor muda com a tela já montada. Nunca na primeira exibição, ao voltar para a aba ou ao revelar valores ocultos |
 | Realce | Opcional (`flash: true`): o fundo pisca em `positiveSoft` ou `negativeSoft` por `deliberate`. Substitui o `TweenAnimationBuilder` de 420 ms em `live_market_macro_strip.dart:344` |
 | Desempenho | Um `RepaintBoundary` por número. Largura fixa por algarismo tabular, então nada ao lado se move |
@@ -307,7 +307,7 @@ Valor monetário com hierarquia interna.
 
 Faixa de indicadores separados por divisores, feita à mão quatro vezes: `_dividendGrid` (`dividends_ledger_page_income.dart:150`), `StatementSummary` (`statement_widgets.dart:116`), a grade de risco (`overview_sections_risk.dart:97`) e a tira de posição do Raio-X (`security_raiox_pane_position.dart:28`).
 
-Uma linha de `CntMetric` no tom `plain`, com divisor vertical `borderFaint` entre eles e preenchimento horizontal de 20. Quando não cabe, vira grade de duas colunas com divisores horizontais, e depois uma coluna. A regra de quebra é por largura mínima do item (`minItemWidth`, padrão 160). Em alto contraste, cada item ganha borda.
+Uma linha de `CntMetric` no tom `plain`, com divisor vertical `borderFaint` entre eles e preenchimento horizontal de 20. Quando não cabe, vira grade de duas colunas com divisores horizontais, e depois uma coluna. A regra de quebra é por largura mínima do item (`minItemWidth`, padrão 160). Com três ou mais colunas, todas têm a mesma área útil. Em alto contraste, cada item ganha borda.
 
 ### CntKeyValue — Novo
 
@@ -379,7 +379,7 @@ Barras de progresso e de peso foram feitas à mão em oito lugares, com alturas 
 | Acima de 100% | O preenchimento para em 100% e a marca de meta fica visível. O rótulo mostra o número real |
 | Movimento | O preenchimento cresce do zero em `deliberate` na montagem. Atualização anda em `base` |
 | Acessibilidade | Papel de barra de progresso com valor, mínimo e máximo. Na variante `weight`, o valor é lido como texto ("12,4% da carteira") |
-| Máscara | Com valores ocultos, a barra `weight` some. A `progress` em percentual continua |
+| Máscara | Com valores ocultos, as barras `weight` e `progress` em percentual continuam, com o número. Só dinheiro e quantidade são cobertos. A exceção é a barra que revelaria uma quantidade, como a de `CntMagicNumber` |
 | Substitui | `overview_sections_operations.dart:117`, `asset_class_row.dart:225`, `dividend_payers_card.dart:499`, `risk_cerrado_page_exposure.dart:74`, `fire_simulator_page.dart:775`, `fire_answer.dart:137`, `_Meter` em `tax_dashboard.dart:215`, `_ReviewProgress` em `tax_dashboard.dart:172` |
 
 ### CntSplitBar — Novo
@@ -413,7 +413,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 
 | | |
 |---|---|
-| Anatomia | Uma linha por janela: 1 mês, 3, 6, 12 meses e "Desde a primeira compra". Colunas: o ativo, CDI, IBOV e a diferença para o CDI em p.p. Os três retornos em `CntDelta`; a diferença, em `CntDelta` com uma barra de 4 px abaixo, que parte do centro para o lado do sinal |
+| Anatomia | Uma linha por janela: 1 mês, 3, 6, 12 meses e "Desde a primeira compra". Colunas: o ativo, CDI, Ibovespa e a diferença para o CDI em p.p. Os três retornos em `CntDelta`; a diferença, em `CntDelta` com uma barra de 4 px abaixo, que parte do centro para o lado do sinal |
 | Escala da barra | A mesma nas cinco linhas: a maior diferença absoluta ocupa meia largura |
 | Frase | "Em 12 meses, 5,8 p.p. acima do CDI." A janela da frase é a mais longa com dado, até 12 meses |
 | Carregando | Os rótulos das janelas já aparecem, com esqueleto nas quatro colunas |
@@ -429,7 +429,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 | | |
 |---|---|
 | Anatomia | `CntStatStrip` com `CntMetric.withProvenance`: P/L, P/VP, EV/EBITDA, rendimento em 12 meses e valor de mercado, nesta ordem. Cada rótulo com `CntTermHelp` e o ponto de `CntProvenance` |
-| Formato | Múltiplo com uma casa e "x" ("8,4x"), rendimento em percentual, valor de mercado com magnitude por extenso |
+| Formato | Múltiplo com uma casa e "x" ("8,4x"), P/VP com duas ("0,96x"), rendimento em percentual, valor de mercado com magnitude por extenso |
 | Fundo imobiliário | P/VP, vacância, rendimento do FFO e rendimento em 12 meses |
 | Sem dado | "—" e o motivo no popover. P/L de empresa com prejuízo é "—" com "Prejuízo nos últimos 12 meses", nunca um número negativo sem explicação |
 | Carregando | Rótulos já visíveis, esqueleto no valor |
@@ -460,7 +460,7 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 | Alcançado | "O rendimento já compra uma cota por mês." Barra cheia, sem cor de sucesso |
 | Sem histórico | "Faltam N meses de proventos para calcular." Sem barra |
 | Fora da carteira | A frase diz o total necessário: "São necessárias 112 cotas…". Sem barra |
-| Valores ocultos | A quantidade de cotas é da pessoa: "Faltam ••••• cotas…", e a barra continua, porque mostra uma proporção |
+| Valores ocultos | "Faltam cotas para o rendimento…", sem a quantidade. A barra e "67% do caminho" ficam cobertos: o total necessário sai de dados públicos, e a proporção revelaria quantas cotas a pessoa tem |
 | Acessibilidade | A barra é lida como "67% do caminho" |
 
 ### CntProvenance — Novo (onda 10)
@@ -653,7 +653,9 @@ Três tamanhos como o vazio. `CntPinArt` na variante `queda`. Título "Não foi 
 
 O destaque dos quatro momentos (novo Topo, meta de independência atingida, importação concluída, primeiro registro).
 
-Aviso flutuante maior: `CntPinArt` `novoTopo` no tamanho `inline`, com a onda única do ponto de chegada (de 5 a 35 px, em `ripple`), título em `sectionTitle` ("Novo topo: R$ 189.400") e uma frase. Dura 6 s. Aparece uma vez por evento, com registro em `shared_preferences` para não repetir. Com valores ocultos, o título não traz o número. Com movimento reduzido, não pulsa. Sem som e sem confete.
+Aviso flutuante maior: `CntPinArt` `novoTopo` no tamanho `inline`, com a onda única do ponto de chegada (de 5 a 35 px, em `ripple`), título em `sectionTitle` e uma frase opcional. No novo topo, o texto inteiro vai no título: "Novo topo. Desta vez ele é seu."
+
+A importação concluída é a exceção: aparece dentro da tela de conclusão, com a arte `novoTopo`, e não como aviso flutuante, que ficaria atrás do véu do painel. A onda toca uma vez por arquivo enviado. O primeiro registro espera o aviso "Compra de … registrada" fechar, para não levar o "Desfazer". Dura 6 s. Aparece uma vez por evento, com registro em `shared_preferences` para não repetir. Com valores ocultos, o título não traz o número. Com movimento reduzido, não pulsa. Sem som e sem confete.
 
 ## G. Camadas
 

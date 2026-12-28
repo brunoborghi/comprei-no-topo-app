@@ -199,7 +199,7 @@ No máximo quatro séries coloridas por gráfico. A quinta em diante usa `textSe
 | `diverging` | Correlação, desvio da meta | `#4CD7C8 #38988D #305C56 #2D2D34 #584987 #8667DB #BAA8FE` | `#005A52 #26998E #9ED8CF #EBEBEE #CCC3F5 #9176E3 #581CB1` |
 | `gainLoss` | Variação no mapa de posições | `#FF7686 #97464F #4F2D2F #28282F #204C38 #288B63 #4BDBA0` | `#B6143F #E37A84 #F7CBCD #EBEBEE #C2E9D4 #5DBA8F #006D49` |
 
-Texto sobre uma célula: `textPrimary` se der 4,5:1, senão a tinta oposta. A função é `CntChartTheme.inkOn(Color)`. Com valores ocultos, a célula de dinheiro ou quantidade usa `elevated`. A célula de percentual, como a correlação, o desvio da meta e a variação, mantém a cor.
+Texto sobre uma célula: `textPrimary` se der 4,5:1, senão a tinta oposta. A função é `CntChartTheme.inkOn(Color)`. Com valores ocultos, a célula de dinheiro ou quantidade usa `elevated`. A célula de percentual, como a correlação, o desvio da meta e a variação, mantém a cor e o número.
 
 `heatLevels` (cinco níveis) é removido. Os mapas passam a ler `sequential`.
 
@@ -352,9 +352,9 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 |---|---|---|
 | `instant` | 90 | Hover, troca de cor |
 | `fast` | 140 | Pressão, chip, foco, interruptor |
-| `base` | 220 | Indicador de aba, menu, tooltip, sanfona |
+| `base` | 220 | Indicador de aba, menu, tooltip, sanfona, cada algarismo que rola (com `digitStep`, 20 ms entre eles) |
 | `slow` | 320 | Painel lateral, folha inferior, diálogo, largura da barra lateral |
-| `deliberate` | 480 | Entrada de gráfico, número rolando |
+| `deliberate` | 480 | Entrada de gráfico e de barra de progresso |
 | `ripple` | 600 | Onda única do ponto de chegada num novo topo |
 | `story` | 2600 | Revelação completa de `CntPinChart` |
 | `skeleton` | 1600 | Ciclo do esqueleto |
@@ -366,7 +366,7 @@ Ordem de camadas (`CntLayer`): conteúdo 0, cabeçalho fixo 10, moldura 20, suge
 | `exit` | `Cubic(0.2, 0, 1, 0.9)` | O que sai |
 | `expressive` | `Cubic(0.4, 0.14, 0.3, 1)` | Momentos de destaque e número rolando |
 
-Migração das durações em uso: 140 → `fast`. 160, 180, 200, 220 e 260 → `base`. 280 → `slow`. 420 → `deliberate`. 1200 (marca) fica como está: é a animação do logotipo. 4800 (esqueleto) → `skeleton`. A barra do topo mantém o ciclo próprio de 1500. 300, 350 e 380 são espera de digitação e de tooltip e viram `CntMotion.debounce` (300) e `CntMotion.tooltipWait` (380).
+Migração das durações em uso: 140 → `fast`. 160, 180, 200, 220 e 260 → `base`. 280 → `slow`. 420 → `deliberate`. 1200 (marca) fica como está: é a animação do logotipo. 4800 (esqueleto) → `skeleton`. A barra do topo mantém o ciclo próprio de 1500. 300, 350 e 380 são espera de digitação e de tooltip e viram `CntMotion.debounce` (300) e `CntMotion.tooltipWait` (380). A busca de ativos do Mercado fica fora: `market_search_bloc` espera 350 ms antes de consultar a rede.
 
 Opacidades (`CntOpacity`): `disabled` 0,4, `dimmed` 0,35 (barras não escolhidas), `hatch` 0,5, `areaTop` 0,20, `areaTopLight` 0,14, `glow` 0,18.
 
