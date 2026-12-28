@@ -1,6 +1,6 @@
 # Tokens
 
-Especificação completa dos fundamentos. [design.md](../../openspec/changes/ds-cume/design.md) explica o porquê de cada escolha. Este arquivo traz o valor exato, o nome em Dart e a chave publicada em `design-tokens.json`. O executor copia daqui. Se um valor não passar no verificador, ele registra em "Desvios" no [tasks.md](../../openspec/changes/ds-cume/tasks.md) e não escolhe outro por conta própria.
+Especificação completa dos fundamentos. [design.md](../../openspec/changes/archive/2026-12-28-ds-cume/design.md) explica o porquê de cada escolha. Este arquivo traz o valor exato, o nome em Dart e a chave publicada em `design-tokens.json`. O executor copia daqui. Se um valor não passar no verificador, ele registra em "Desvios" no [tasks.md](../../openspec/changes/archive/2026-12-28-ds-cume/tasks.md) e não escolhe outro por conta própria.
 
 Todos os valores de cor foram gerados em OKLCH e convertidos para sRGB pelo roteiro da tarefa 1.4. O contraste foi medido pela fórmula da WCAG 2.2.
 

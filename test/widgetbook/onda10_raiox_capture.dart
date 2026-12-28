@@ -23,7 +23,7 @@ import '../support/raiox_fixture.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue: '../../openspec/changes/ds-cume/evidencias/onda10/10c-raiox',
+  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda10/10c-raiox',
 );
 
 class _Portfolio extends Mock implements PortfolioBloc {}

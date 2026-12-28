@@ -187,7 +187,7 @@ Estrutura nova:
 | **Componentes** | Uma página por componente de [componentes.md](componentes.md), nas mesmas oito famílias. Cada página: a matriz de variantes por estados, os controles e as regras de uso em duas linhas |
 | **Gráficos** | Uma página por gráfico, com os conjuntos de dados de teste: normal, um ponto, com lacuna, plano, com negativo, 250 pontos, com valores ocultos, vazio, carregando |
 | **Padrões** | Primeira dobra, estados de página, formulário, tabela que vira lista, painel com rodapé, filtros aplicados |
-| **Telas** | As composições de [telas.md](../../openspec/changes/ds-cume/telas.md) com dados de `catalog_fixtures.dart`, em 390, 768, 1200 e 1440 |
+| **Telas** | As composições de [telas.md](../../openspec/changes/archive/2026-12-28-ds-cume/telas.md) com dados de `catalog_fixtures.dart`, em 390, 768, 1200 e 1440 |
 
 As páginas de Fundamentos leem o tema. Nenhuma tabela é copiada à mão. O grupo antigo atrás de `CATALOG_LEGACY` é removido.
 

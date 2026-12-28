@@ -125,3 +125,33 @@ Percentuais da alocação e do progresso FIRE na Visão Geral MUST usar vírgula
 - **WHEN** os percentuais e o nome da classe customizada renderizam
 - **THEN** o percentual usa vírgula, como `35,5%`
 - **AND** a classe aparece como `Outros Ativos`
+
+### Requirement: Distância do topo
+O gráfico de evolução do patrimônio MUST mostrar o nível do maior valor da série, a distância entre esse nível e o valor atual e uma frase que descreve essa distância. O cálculo MUST usar a mesma série do gráfico, sem rota nova.
+
+#### Scenario: Carteira abaixo do topo
+- **GIVEN** uma série em que o último valor é menor que o maior valor
+- **WHEN** o gráfico é exibido
+- **THEN** o nível do topo aparece tracejado do maior valor até a borda direita
+- **AND** o vão entre o nível e a série aparece hachurado
+- **AND** a frase informa a distância em percentual, o valor do topo e há quantos dias
+
+#### Scenario: Carteira no topo
+- **GIVEN** uma série em que o último valor é o maior
+- **WHEN** o gráfico é exibido
+- **THEN** não há hachura
+- **AND** a frase informa desde quando a carteira está no topo
+
+#### Scenario: Valores ocultos
+- **WHEN** o modo de privacidade está ativo
+- **THEN** o nível e a hachura permanecem
+- **AND** a frase não mostra valores em reais
+
+### Requirement: Visão geral ordenada pela lente
+A Visão geral MUST ordenar seus blocos pela lente escolhida, Preço ou Negócio, sem remover nenhum bloco. Evolução do patrimônio e rentabilidade MUST ser blocos separados, cada um com o próprio período.
+
+#### Scenario: Troca de lente
+- **GIVEN** a Visão geral com a lente Negócio
+- **WHEN** a pessoa escolhe a lente Preço
+- **THEN** rentabilidade, rentabilidade mês a mês e risco passam a vir antes de proventos e alocação
+- **AND** todos os blocos da lente anterior continuam na página

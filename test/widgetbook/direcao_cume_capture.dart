@@ -66,7 +66,7 @@ void main() {
         await expectLater(
           find.byKey(capture),
           matchesGoldenFile(
-            '../../openspec/changes/ds-cume/evidencias/'
+            '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/'
             'direcao-${width.toInt()}-$name.png',
           ),
         );

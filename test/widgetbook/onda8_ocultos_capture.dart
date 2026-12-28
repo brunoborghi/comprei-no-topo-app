@@ -36,7 +36,7 @@ import '../support/fake_cerrado_notes_repository.dart';
 
 const _folder = String.fromEnvironment(
   'CAPTURE_DIR',
-  defaultValue: '../../openspec/changes/ds-cume/evidencias/onda8/8.10',
+  defaultValue: '../../openspec/changes/archive/2026-12-28-ds-cume/evidencias/onda8/8.10',
 );
 
 class _Portfolio extends Mock implements PortfolioBloc {}
