@@ -1,4 +1,6 @@
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
@@ -302,10 +304,13 @@ void main() {
       'Em alto contraste, valor e sinal têm contraste e máscara juntos · escuro=$dark',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
-        final privacy = PrivacyCubit(
-          SharedDevicePreferences(await SharedPreferences.getInstance()),
+        final prefs = SharedDevicePreferences(
+          await SharedPreferences.getInstance(),
         );
+        final privacy = PrivacyCubit(prefs);
         addTearDown(privacy.close);
+        final lens = LensCubit(prefs);
+        addTearDown(lens.close);
         tester.view.physicalSize = const Size(320, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -313,8 +318,11 @@ void main() {
             ? CntTheme.dark(highContrast: true)
             : CntTheme.light(highContrast: true);
         await tester.pumpWidget(
-          BlocProvider<PrivacyCubit>.value(
-            value: privacy,
+          MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: privacy),
+              BlocProvider.value(value: lens),
+            ],
             child: MaterialApp(
               theme: theme,
               home: const MediaQuery(
@@ -339,11 +347,19 @@ void main() {
         );
         // At this text size the readings stack, below the balance.
         final metrics = find.byType(CntMetric);
-        for (var i = 1; i < 5; i++) {
-          expect(
-            tester.getTopLeft(metrics.at(i)).dy,
-            greaterThanOrEqualTo(tester.getBottomLeft(metrics.at(i - 1)).dy),
-          );
+        for (final (view, count) in [
+          (CntLens.business, 5),
+          (CntLens.price, 4),
+        ]) {
+          await lens.setLens(view);
+          await tester.pump();
+          expect(metrics, findsNWidgets(count));
+          for (var i = 1; i < count; i++) {
+            expect(
+              tester.getTopLeft(metrics.at(i)).dy,
+              greaterThanOrEqualTo(tester.getBottomLeft(metrics.at(i - 1)).dy),
+            );
+          }
         }
         final c = theme.extension<CntColors>()!;
         final featured = CntCardSurface.decoration(

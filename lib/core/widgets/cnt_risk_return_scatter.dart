@@ -66,6 +66,7 @@ class CntRiskReturnScatter extends StatefulWidget {
     required this.portfolio,
     this.benchmarks = const [],
     this.title = 'Risco e retorno',
+    this.volatilityLabel = 'Oscilação em 12 meses',
     this.loading = false,
   });
 
@@ -80,6 +81,10 @@ class CntRiskReturnScatter extends StatefulWidget {
 
   /// Para o leitor de tela.
   final String title;
+
+  /// O eixo horizontal. A oscilação do servidor é anual e pode usar mais de 12
+  /// meses de histórico.
+  final String volatilityLabel;
   final bool loading;
 
   static const monthsNeeded = 12;
@@ -556,7 +561,7 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
                         )
                         ..label(
                           canvas,
-                          TextSpan(text: 'Oscilação em 12 meses', style: axis),
+                          TextSpan(text: widget.volatilityLabel, style: axis),
                           Rect.fromLTWH(
                             0,
                             size.height - line,
@@ -607,7 +612,7 @@ class _CntRiskReturnScatterState extends State<CntRiskReturnScatter> {
                           in labels.entries) {
                         ink.label(canvas, name(i), box.inflate(1));
                       }
-                    }, [marks, active, size, ink, c]),
+                    }, [marks, active, size, ink, c, widget.volatilityLabel]),
                   ),
                 ),
               ],

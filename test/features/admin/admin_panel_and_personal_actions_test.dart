@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_chart_controls.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/models/portfolio_reports_model.dart';
 import 'package:comprei_no_topo_app/app/admin_panel.dart';
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
@@ -36,7 +37,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../support/tap_tab.dart';
 
 class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
     implements AuthBloc {}
@@ -340,19 +340,17 @@ void main() {
       expect(find.text('Acumulado indisponível'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpOverview(size, withManagement: true);
-      expect(find.text('Rentabilidade'), findsNWidgets(2));
-      // The first one is the KPI; the second opens the history.
-      await tester.ensureVisible(find.text('Rentabilidade').last);
-      await tester.tap(find.text('Rentabilidade').last);
-      await tester.pumpAndSettle();
+      expect(find.text('Rentabilidade'), findsOneWidget);
+      // The comparison is a block of its own and starts against the CDI.
+      expect(find.text('Rentabilidade contra índices'), findsOneWidget);
       expect(find.text('Comparar com'), findsOneWidget);
-      await tester.ensureVisible(find.text('CDI').first);
-      await tester.tap(find.text('CDI').first);
-      await tester.pumpAndSettle();
       expect(find.textContaining('Período comum'), findsOneWidget);
-      await tapTab(tester, find.text('Evolução do patrimônio'));
+      final cdi = find.widgetWithText(CntChartReference, 'CDI');
+      await tester.ensureVisible(cdi);
       await tester.pumpAndSettle();
-      expect(find.text('Comparar com'), findsNothing);
+      await tester.tap(cdi);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Período comum'), findsNothing);
       expect(find.text('Saúde e risco da carteira'), findsOneWidget);
       expect(find.text('Metas por classe'), findsOneWidget);
       expect(find.text('−2,25%'), findsWidgets);
@@ -377,8 +375,6 @@ void main() {
       expect(find.textContaining('110.000', findRichText: true), findsNothing);
       // The shape stays without its values. The return is a percentage.
       expect(find.byType(CntSummitChart), findsOneWidget);
-      await tapTab(tester, find.text('Rentabilidade').last);
-      await tester.pumpAndSettle();
       expect(find.byType(PortfolioReturnComparison), findsOneWidget);
       await privacy.setMasked(false);
       await tester.pumpAndSettle();
