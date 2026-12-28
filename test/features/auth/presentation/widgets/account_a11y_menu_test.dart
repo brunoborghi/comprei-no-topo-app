@@ -8,7 +8,6 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/api_health_cubit.dar
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/theme_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/auth_session_entity.dart';
 import 'package:comprei_no_topo_app/features/auth/domain/entities/user_profile_entity.dart';
@@ -243,11 +242,12 @@ void main() {
             );
             expect(find.text('Sincronizada'), findsNothing);
             if (failed) {
-              expect(find.text('Tentar carregar novamente'), findsOneWidget);
+              expect(find.text('Tentar de novo'), findsOneWidget);
               expect(find.text('Verificar conexão'), findsOneWidget);
             } else {
-              expect(find.byType(CntAreaSkeleton), findsOneWidget);
-              expect(find.text('Verificando…'), findsOneWidget);
+              expect(find.text('Carregando a carteira…'), findsOneWidget);
+              expect(find.text('Verificando a plataforma…'), findsOneWidget);
+              expect(find.text('Tentar de novo'), findsNothing);
             }
           },
         );
@@ -372,7 +372,7 @@ void main() {
       if (size.width >= 768) {
         expect(
           tester.getSize(find.byKey(const ValueKey('cnt-detail-drawer'))).width,
-          lessThanOrEqualTo(504),
+          lessThanOrEqualTo(560),
         );
       }
       await tapText('Modo de privacidade');
@@ -384,8 +384,10 @@ void main() {
       expect(avatar.initials, isEmpty);
       expect(prefs.getBool('comprei_no_topo_privacy_masked'), isTrue);
       await tapText('Carteira');
-      expect(find.text('Online'), findsOneWidget);
-      expect(find.text('Dados carregados'), findsOneWidget);
+      expect(
+        find.text('Plataforma online e carteira carregada.'),
+        findsOneWidget,
+      );
       expect(find.text('Tamanho do texto'), findsNothing);
       expect(find.text('Livro'), findsNothing);
       await tapText('Detalhes da sincronização');
@@ -422,7 +424,7 @@ void main() {
       await openMenu(tester, const Size(1200, 900));
       await tester.tap(find.text('Carteira'));
       await tester.pumpAndSettle();
-      expect(find.text('Aguardando carteira'), findsOneWidget);
+      expect(find.text('Aguardando a carteira.'), findsOneWidget);
       await tester.tap(find.text('Atualizar cotações'));
       await tester.tap(find.text('Recalcular carteira'));
       await tester.pumpAndSettle();

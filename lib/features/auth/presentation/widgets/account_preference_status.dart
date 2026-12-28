@@ -1,4 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_feedback.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,48 +13,42 @@ class AccountPreferenceStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.cnt;
-    final t = context.cntText;
-    final (icon, color, message) = switch (preferenceStatus) {
+    if (preferenceStatus == 'failed') {
+      return const CntNotice(
+        type: CntNoticeType.warning,
+        size: CntNoticeSize.sm,
+        message: 'Não foi possível salvar as preferências na conta. Confira a conexão e tente de novo.',
+      );
+    }
+    final (icon, tone, message) = switch (preferenceStatus) {
       'confirmed' => (
-        LucideIcons.circleCheck,
-        c.positive,
+        CntIcons.success,
+        CntTone.positive,
         'Preferências salvas na conta.',
       ),
       'saving' => (
         LucideIcons.cloudUpload,
-        c.primary,
+        CntTone.brand,
         'Salvando preferências na conta…',
       ),
-      'failed' => (
-        LucideIcons.triangleAlert,
-        c.warning,
-        'Não foi possível salvar as preferências na conta. Confira a conexão e tente novamente.',
-      ),
       'local' => (
-        LucideIcons.circleCheck,
-        c.textSecondary,
+        CntIcons.success,
+        CntTone.neutral,
         'Preferências salvas neste dispositivo.',
       ),
       _ => (
         LucideIcons.cloud,
-        c.textSecondary,
+        CntTone.neutral,
         'Nenhuma gravação de preferências confirmada nesta sessão.',
       ),
     };
     return Semantics(
       liveRegion: true,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
+        spacing: CntSpace.x2,
         children: [
-          Icon(icon, size: 16, color: color),
-          Expanded(
-            child: Text(
-              message,
-              style: preferenceStatus == 'failed' ? t.body : t.label,
-            ),
-          ),
+          CntIcon(icon, size: CntIconSize.sm, tone: tone),
+          Expanded(child: Text(message, style: context.cntText.label)),
         ],
       ),
     );

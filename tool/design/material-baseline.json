@@ -1,11 +1,9 @@
 {
   "FilledButton": {
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 5,
     "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 1,
     "lib/features/assets/presentation/widgets/security_raiox_pane_layout.dart": 1,
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation_editor.dart": 1,
-    "lib/features/auth/presentation/widgets/auth_account_button.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 2,
     "lib/features/explore_fire_tax/presentation/pages/tax_balance.dart": 1,
@@ -25,7 +23,6 @@
   "OutlinedButton": {
     "lib/features/ai_import_export/presentation/widgets/ai_asset_analysis_card.dart": 2,
     "lib/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart": 2,
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 5,
     "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 1,
     "lib/features/assets/presentation/widgets/security_raiox_pane_layout.dart": 3,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_details.dart": 1,
@@ -42,14 +39,10 @@
     "lib/features/portfolio/presentation/widgets/returns_audit.dart": 1
   },
   "TextButton": {
-    "lib/features/admin/presentation/pages/admin_panel_page.dart": 1,
     "lib/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart": 1,
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 6,
     "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 2,
     "lib/features/assets/presentation/widgets/security_raiox_pane_layout.dart": 2,
-    "lib/features/auth/presentation/widgets/account_portfolio.dart": 2,
-    "lib/features/auth/presentation/widgets/auth_account_button.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_statement.dart": 1,
     "lib/features/dividends/presentation/pages/ledger_panel.dart": 3,
@@ -81,7 +74,6 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 3
   },
   "IconButton": {
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
     "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_statement.dart": 1,
@@ -101,7 +93,6 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 1
   },
   "TextField": {
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
     "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 4,
     "lib/features/assets/presentation/widgets/quick_composer_sheet_custom.dart": 5,
     "lib/features/assets/presentation/widgets/quick_composer_sheet_layout.dart": 2,
@@ -143,14 +134,10 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_exposure.dart": 1
   },
   "Divider": {
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 2,
     "lib/features/assets/presentation/widgets/custom_products_overlay.dart": 2,
     "lib/features/assets/presentation/widgets/cvm_financials_section.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1,
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation.dart": 1,
-    "lib/features/auth/presentation/widgets/account_appearance.dart": 1,
-    "lib/features/auth/presentation/widgets/account_portfolio.dart": 2,
-    "lib/features/auth/presentation/widgets/auth_account_button.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_details.dart": 2,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_navigation.dart": 1,
     "lib/features/dividends/presentation/widgets/income_heatmap.dart": 1,
@@ -176,14 +163,12 @@
     "lib/features/risk_cerrado/presentation/pages/risk_cerrado_page_notes.dart": 2
   },
   "showDialog": {
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_alerts.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_asset_picker.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/fire_simulator_page.dart": 1
   },
   "showModalBottomSheet": {
-    "lib/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart": 1,
     "lib/features/assets/presentation/widgets/quick_composer_sheet.dart": 1
   },
   "Tooltip": {

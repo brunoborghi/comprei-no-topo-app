@@ -26,11 +26,14 @@ sealed class SmartImportEvent extends Equatable {
 }
 
 final class SmartImportPickRequested extends SmartImportEvent {
-  const SmartImportPickRequested(this.ownerId, this.snapshot);
+  const SmartImportPickRequested(this.ownerId, this.snapshot, {this.dropped});
   final String ownerId;
   final PortfolioSnapshot snapshot;
+
+  /// Arquivo solto na área. Nulo abre o seletor.
+  final ImportSource? dropped;
   @override
-  List<Object?> get props => [ownerId, snapshot];
+  List<Object?> get props => [ownerId, snapshot, dropped];
 }
 
 final class SmartImportFileSelected extends SmartImportEvent {
@@ -343,18 +346,21 @@ class SmartImportBloc extends Bloc<SmartImportEvent, SmartImportState> {
     _invalidate();
     final signal = _pending = CancellationSignal();
     bool active() => !isClosed && !emit.isDone && !signal.cancelled;
-    emit(const SmartImportSelecting());
-    final picked = await _files.select();
-    if (!active()) return;
-    final source = picked.dataOrNull;
+    var source = event.dropped;
     if (source == null) {
-      final error = picked.failureOrNull;
-      emit(
-        error == null
-            ? const SmartImportIdle()
-            : SmartImportError.fromFailure(error),
-      );
-      return;
+      emit(const SmartImportSelecting());
+      final picked = await _files.select();
+      if (!active()) return;
+      source = picked.dataOrNull;
+      if (source == null) {
+        final error = picked.failureOrNull;
+        emit(
+          error == null
+              ? const SmartImportIdle()
+              : SmartImportError.fromFailure(error),
+        );
+        return;
+      }
     }
     emit(SmartImportReadingFile(source.name));
     final result = await _read(source, signal);

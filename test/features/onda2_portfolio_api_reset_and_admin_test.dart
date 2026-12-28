@@ -3,6 +3,8 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:bloc_test/bloc_test.dart';
 import 'package:comprei_no_topo_app/core/network/cnt_auth_client.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/smart_import_export_sheet.dart';
 import 'package:comprei_no_topo_app/features/portfolio/data/datasources/portfolio_api_datasource.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
@@ -197,7 +199,7 @@ void main() {
           );
           await tester.enterText(field, 'ZERAR');
           await tester.pump();
-          expect(tester.widget<FilledButton>(button).onPressed, isNull);
+          expect(tester.widget<CntButton>(button).onPressed, isNull);
           await tester.enterText(field, 'RESTAURAR');
           await tester.pump();
           await tester.tap(button);
@@ -239,7 +241,7 @@ void main() {
             expect(find.text('Salvar backup JSON'), findsOneWidget);
             expect(
               tester
-                  .widget<FilledButton>(
+                  .widget<CntButton>(
                     find.byKey(const Key('portfolio_reset_confirm_button')),
                   )
                   .onPressed,
@@ -247,7 +249,7 @@ void main() {
             );
             expect(
               tester
-                  .widget<TextField>(
+                  .widget<CntTextField>(
                     find.byKey(const Key('portfolio_reset_confirm_field')),
                   )
                   .enabled,
@@ -284,21 +286,21 @@ void main() {
         final buttonFinder = find.byKey(
           const Key('portfolio_reset_confirm_button'),
         );
-        expect(tester.widget<FilledButton>(buttonFinder).onPressed, isNull);
+        expect(tester.widget<CntButton>(buttonFinder).onPressed, isNull);
 
         await tester.enterText(
           find.byKey(const Key('portfolio_reset_confirm_field')),
           'apagar',
         );
         await tester.pump();
-        expect(tester.widget<FilledButton>(buttonFinder).onPressed, isNull);
+        expect(tester.widget<CntButton>(buttonFinder).onPressed, isNull);
 
         await tester.enterText(
           find.byKey(const Key('portfolio_reset_confirm_field')),
           'ZERAR',
         );
         await tester.pump();
-        expect(tester.widget<FilledButton>(buttonFinder).onPressed, isNotNull);
+        expect(tester.widget<CntButton>(buttonFinder).onPressed, isNotNull);
 
         await tester.tap(buttonFinder);
         await tester.pump();
