@@ -92,6 +92,7 @@ void main() {
       'asset_curve',
       'daily_curve',
       'missing_opening',
+      'predecessor',
     ]) {
       expect(returnReasonLabel(code), isNot(fallback), reason: code);
     }
