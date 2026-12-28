@@ -28,6 +28,7 @@ import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/yield_curve_config.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_bloc.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/bloc/portfolio_state.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -190,6 +191,82 @@ void main() {
         expect(find.text('Preço médio'), findsNothing);
       },
     );
+
+    testWidgets('rentabilidade declara estimativa e motivo da ausência', (
+      tester,
+    ) async {
+      PortfolioAssetEntity asset(
+        AssetClass assetClass, {
+        double? pct,
+        String? quality,
+        String? blocker,
+      }) => PortfolioAssetEntity(
+        id: 'ABC3',
+        ownerId: 'uid-1',
+        ticker: 'ABC3',
+        name: 'ABC',
+        assetClass: assetClass,
+        sector: 'Outros',
+        currency: CurrencyCode.brl,
+        quantity: 10,
+        avgPrice: 10,
+        currentPrice: 12,
+        fxRate: 1,
+        balanceBrl: 120,
+        investedBrl: 100,
+        weightPct: 10,
+        variationPct: 20,
+        profitabilityPct: pct,
+        profitabilityMethod: 'management_instrument',
+        profitabilityQuality: quality,
+        profitabilityBlocker: blocker,
+        displayProfile: AssetDisplayProfileEntity.fallbackForAssetClass(
+          assetClass,
+        ),
+        createdAt: now,
+        updatedAt: now,
+      );
+      Future<String> shown(PortfolioAssetEntity asset) async {
+        await tester.pumpWidget(wrap(SecurityRaioXPane(asset: asset)));
+        await tester.pumpAndSettle();
+        final widget = tester.widget(
+          find.byKey(const Key('raiox_twr_profitability')),
+        );
+        final text = widget is Text
+            ? widget
+            : tester.widget<Text>(
+                find.descendant(
+                  of: find.byWidget(widget),
+                  matching: find.byType(Text),
+                ),
+              );
+        return text.textSpan!.toPlainText();
+      }
+
+      final invalid = returnReasonLabel('invalid_rate');
+      for (final (assetClass, suffix, missing) in [
+        (AssetClass.cripto, ' de rentabilidade', 'Rentabilidade indisponível'),
+        (AssetClass.rendaFixa, '', 'Indisponível'),
+      ]) {
+        expect(
+          await shown(asset(assetClass, pct: 12.34, quality: 'estimated')),
+          '+12,34%$suffix · Estimada',
+        );
+        for (final quality in ['verified', null]) {
+          expect(
+            await shown(asset(assetClass, pct: 12.34, quality: quality)),
+            '+12,34%$suffix',
+          );
+        }
+        expect(
+          await shown(
+            asset(assetClass, quality: 'unavailable', blocker: 'invalid_rate'),
+          ),
+          '$missing · $invalid',
+        );
+        expect(await shown(asset(assetClass)), missing);
+      }
+    });
 
     testWidgets(
       'Tesouro Direto shows PU médio and PU atual and hides equity valuation tabs',
@@ -526,10 +603,12 @@ void main() {
       for (final title in ['Bazin', 'Graham']) {
         expect(
           find.descendant(
-            of: find.ancestor(
-              of: find.textContaining('método de $title'),
-              matching: find.byType(CntCardSurface),
-            ).first,
+            of: find
+                .ancestor(
+                  of: find.textContaining('método de $title'),
+                  matching: find.byType(CntCardSurface),
+                )
+                .first,
             matching: find.byType(CntBone),
           ),
           findsOneWidget,

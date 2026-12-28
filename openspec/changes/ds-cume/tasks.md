@@ -1365,3 +1365,29 @@ Com valores ocultos, dinheiro e quantidade ficaram cobertos e os percentuais, à
 | [acessibilidade.md](acessibilidade.md) | Também foi copiado para `docs/design-system/`, porque padroes.md aponta para ele | Nenhum |
 | Cópias em `docs/design-system/` | Os endereços para a pasta da mudança quebram ao arquivar | Ajustar no arquivamento |
 | Barra inferior | `AGENTS.md` e a regra 03 diziam "Explorar" na quarta aba. O app tem "Proventos" | Corrigido |
+
+### Junção com main
+
+PRs #63 a #67: rentabilidade por ativo e por classe do resumo da API, custo estimado pela API, classe sem preço, rótulo do desdobramento e script de comparação. As regras, os campos, os textos e os contratos de `main` entraram inteiros. A apresentação é a desta mudança.
+
+| Conflito | Decisão |
+| --- | --- |
+| `assets_page.dart` | A classe usa o resumo gerencial e passa `returnNote`. `masked` não volta: `AssetClassRow` já não o recebe, porque percentual não é sensível |
+| `asset_class_row.dart` | A nota entra na linha de apoio, em `caption` com `textSecondary` |
+| `asset_perspectives.dart` | Os detalhes mostram o motivo da rentabilidade ausente. O saldo inteiro no celular fica |
+| `security_raiox_pane.dart` | Importações desta mudança, mais `return_reasons.dart` e `_returnNote` |
+| `security_raiox_pane_bonds.dart`, `security_raiox_pane_listed.dart` | Continuam apagados. A nota foi para `_return`, em `security_raiox_pane_position.dart`, que atende renda fixa e ativos listados |
+| `management_returns_table.dart` | Os motivos vêm de `returnReasonLabel`, e a tabela interna sai. A quantidade continua na coluna de valor |
+| `returns_audit.dart`, `test/returns_audit_test.dart` | Continuam apagados: nenhuma tela de `main` usa `ReturnsAudit`. A alteração descartada escrevia "Quantidade ajustada pelo desdobramento" no mês com `estimate == 'split_adjusted'`. O texto continua em `returnReasonLabel`, com a asserção em `class_returns_test.dart` |
+
+| Teste de `main` | Adaptação |
+| --- | --- |
+| `security_raiox_bff_profiles_test.dart` | O ativo listado escreve "+12,34% de rentabilidade · Estimada", e não "Rentabilidade +12,34% · Estimada" |
+| `ux_honest_states_test.dart` | Sem o argumento `masked` |
+
+| Onde | O que ficou sem os dados novos | Destino |
+| --- | --- | --- |
+| Bancada, coluna Rentabilidade | Mostra o valor do resumo, sem a marca de estimativa e sem o motivo da ausência. A lista também não os mostra na linha | Decidir se a célula ganha a marca |
+| Raio-X, retornos mensais e janelas | Continuam na série mensal estrita. O resumo por ativo só traz o acumulado, e os dois números podem divergir | Nenhum, até a API publicar os meses |
+| Visão geral, risco e retorno por classe | Usa 12 meses fechados da série estrita. O resumo por classe só traz o acumulado | Nenhum, até a API publicar os meses |
+| Raio-X, aviso de posição sem preço ou custo | Mostra a rentabilidade sem dizer que é estimada, como em `main` | Decidir |

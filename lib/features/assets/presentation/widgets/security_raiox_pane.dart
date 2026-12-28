@@ -4,6 +4,7 @@ import 'package:comprei_no_topo_app/core/contracts/market/live_quote_entity.dart
 import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
 import 'package:comprei_no_topo_app/core/copy/cnt_terms.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/core/preferences/app_lens_preference.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/lens_cubit.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
@@ -146,3 +147,9 @@ class _SecurityRaioXPaneState extends State<SecurityRaioXPane> {
             : const SizedBox.shrink(),
       );
 }
+
+String _returnNote(PortfolioAssetEntity asset) => returnNote(
+  missing: asset.observedReturn == null,
+  estimated: asset.estimatedReturn,
+  blocker: asset.profitabilityBlocker,
+);

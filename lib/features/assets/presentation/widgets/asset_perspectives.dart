@@ -16,6 +16,7 @@ import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:go_router/go_router.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/copy/return_reasons.dart';
 import 'package:comprei_no_topo_app/shared/portfolio/position_sparkline.dart';
 
 import '../position_reference.dart';
@@ -363,7 +364,12 @@ class PositionDetails extends StatelessWidget {
     final fields = [
       // The compact line has it when known; its absence is told here.
       if (compact && asset.observedReturn == null)
-        (CntTerm.rentabilidade.label, 'Indisponível'),
+        (
+          CntTerm.rentabilidade.label,
+          asset.profitabilityBlocker == null
+              ? 'Indisponível'
+              : returnReasonLabel(asset.profitabilityBlocker!),
+        ),
       // On a phone the line shortens the balance.
       if (compact && !asset.lacksValuation) ('Saldo', own(asset.referenceBrl)),
       if (asset.listed &&

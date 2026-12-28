@@ -447,6 +447,37 @@ void main() {
         expect(find.text('Pendências abertas'), findsOneWidget);
       });
 
+      testWidgets('classe mostra a nota da rentabilidade declarada · $width', (
+        tester,
+      ) async {
+        final group = const AssetClassSummaryService().groupByClass([
+          _asset('A'),
+        ]).single;
+        await page(
+          tester,
+          Column(
+            children: [
+              for (final note in [
+                'Rentabilidade estimada',
+                'Rentabilidade com 2 meses sem dado',
+                null,
+              ])
+                AssetClassRow(
+                  group: group,
+                  classReturn: 4,
+                  returnNote: note,
+                  expanded: false,
+                  onToggle: () {},
+                ),
+            ],
+          ),
+          width: width,
+        );
+        expect(find.textContaining('Rentabilidade estimada'), findsOneWidget);
+        expect(find.textContaining('2 meses sem dado'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('classe sem preço não mostra R\$ 0,00 · $width', (
         tester,
       ) async {

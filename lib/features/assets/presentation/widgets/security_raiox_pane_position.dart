@@ -122,18 +122,30 @@ class _OwnedPositionState extends State<_OwnedPosition> {
 
   /// O retorno no tempo é outra medida, e pode faltar.
   Widget _return({required bool labelled, TextStyle? style}) {
-    final value = asset.observedReturn;
+    final value = asset.observedReturn, note = _returnNote(asset);
     if (value == null) {
-      return Text(
-        labelled ? 'Rentabilidade indisponível' : 'Indisponível',
+      return Text.rich(
+        TextSpan(
+          text: labelled ? 'Rentabilidade indisponível' : 'Indisponível',
+          children: [
+            if (note.isNotEmpty)
+              TextSpan(
+                text: note,
+                style: context.cntText.caption.copyWith(
+                  color: context.cnt.textSecondary,
+                ),
+              ),
+          ],
+        ),
         key: const Key('raiox_twr_profitability'),
       );
     }
+    final period = '${labelled ? 'de rentabilidade' : ''}$note'.trim();
     return CntDelta(
       value,
       key: const Key('raiox_twr_profitability'),
       style: style,
-      period: labelled ? 'de rentabilidade' : null,
+      period: period.isEmpty ? null : period,
     );
   }
 

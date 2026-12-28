@@ -19,6 +19,7 @@ class AssetClassRow extends StatelessWidget {
     super.key,
     required this.group,
     required this.classReturn,
+    this.returnNote,
     required this.expanded,
     required this.onToggle,
   });
@@ -26,6 +27,7 @@ class AssetClassRow extends StatelessWidget {
   const AssetClassRow.labels({super.key})
     : group = null,
       classReturn = null,
+      returnNote = null,
       expanded = false,
       onToggle = null;
 
@@ -34,6 +36,9 @@ class AssetClassRow extends StatelessWidget {
 
   final AssetClassGroupSummary? group;
   final double? classReturn;
+
+  /// Quality of [classReturn] or why it is missing, as declared by the API.
+  final String? returnNote;
   final bool expanded;
   final VoidCallback? onToggle;
 
@@ -127,9 +132,9 @@ class AssetClassRow extends StatelessWidget {
                       CntCount(data.assetCount),
                     ],
                   ),
-                  if (partial != null || dy != null)
+                  if (partial != null || dy != null || returnNote != null)
                     Text(
-                      [?partial, ?dy].join(' · '),
+                      [?partial, ?dy, ?returnNote].join(' · '),
                       style: t.caption.copyWith(color: c.textSecondary),
                     ),
                 ],

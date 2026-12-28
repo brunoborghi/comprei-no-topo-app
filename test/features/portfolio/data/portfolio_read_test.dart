@@ -300,4 +300,121 @@ void main() {
     await api.fetchPortfolio(ownerId: 'a');
     expect(server.log, hasLength(2));
   });
+
+  group('rentabilidade por ativo', () {
+    Map<String, Object?> asset(String ticker) => {
+      'id': ticker.trim(),
+      'ownerId': 'a',
+      'ticker': ticker,
+      'name': ticker.trim(),
+      'assetClass': 'Ações BR',
+      'sector': 'Outros',
+      'currency': 'BRL',
+      'quantity': 10.0,
+      'avgPrice': 10.0,
+      'currentPrice': 12.0,
+      'fxRate': 1.0,
+      'balanceBrl': 120.0,
+      'investedBrl': 100.0,
+    };
+    Map<String, Object?> strict(String key, num linked) => {
+      'scope': 'instrument',
+      'key': key,
+      'points': [
+        {
+          'input': {'month': '2026-12'},
+          'linkedPct': linked,
+        },
+      ],
+    };
+    Future<PortfolioSnapshot> load(List<Object?>? summaries) {
+      server.addition = {
+        'assets': [asset('ABC3'), asset(' xyz3 '), asset('DEF3')],
+        'coverage': {
+          'revision': 7,
+          'targetRevision': 0,
+          'complete': true,
+          'rejected': 0,
+          'status': 'current',
+          'assetCount': 3,
+          'transactionCount': 0,
+          'projectionRevision': 7,
+        },
+        'consolidatedSummary': {
+          'returns': {
+            'revision': 'report',
+            'through': '2026-12-27',
+            'instruments': [strict('ABC3', 99), strict('DEF3', 5)],
+            'managementScope': {
+              'scope': 'portfolio_ex_rdb',
+              'managementOnly': true,
+              'months': <Object?>[],
+              'instruments': ?summaries,
+            },
+          },
+        },
+        'incomeEvidence': server.evidence,
+      };
+      return repo.watchPortfolio(ownerId: 'a', isAuthenticated: true).first;
+    }
+
+    test('o resumo da API prevalece sobre a série estrita', () async {
+      final snapshot = await load([
+        {
+          'key': 'ABC3',
+          'linkedPct': 12.5,
+          'linkedQuality': 'estimated',
+          'from': '2025-01',
+          'months': 24,
+          'estimates': {'known_payments_only': 3, 'invalid': 'x'},
+          'blocker': null,
+          'blockerMonth': null,
+        },
+        {
+          'key': 'XYZ3',
+          'linkedPct': 7,
+          'linkedQuality': 'verified',
+          'months': 2,
+          'estimates': <String, Object?>{},
+        },
+        {
+          'key': 'DEF3',
+          'linkedPct': null,
+          'linkedQuality': 'unavailable',
+          'months': 1,
+          'estimates': <String, Object?>{},
+          'blocker': 'invalid_rate',
+          'blockerMonth': '2026-03',
+        },
+        {'linkedPct': 1},
+      ]);
+      final byTicker = {for (final a in snapshot.assets) a.ticker.trim(): a};
+      final abc = byTicker['ABC3']!;
+      expect(abc.observedReturn, 12.5);
+      expect(abc.profitabilityMethod, 'management_instrument');
+      expect(abc.estimatedReturn, isTrue);
+      final xyz = byTicker['xyz3'] ?? byTicker['XYZ3']!;
+      expect(xyz.observedReturn, 7);
+      expect(xyz.estimatedReturn, isFalse);
+      final def = byTicker['DEF3']!;
+      expect(def.observedReturn, isNull);
+      expect(def.profitabilityBlocker, 'invalid_rate');
+      final summaries = snapshot.returnReport!.instrumentReturns;
+      expect(summaries.map((s) => s.key), ['ABC3', 'XYZ3', 'DEF3']);
+      expect(summaries.first.estimates, {'known_payments_only': 3});
+    });
+
+    test('relatório sem o resumo mantém a série estrita', () async {
+      for (final summaries in [null, <Object?>[]]) {
+        final snapshot = await load(summaries);
+        final byTicker = {for (final a in snapshot.assets) a.ticker.trim(): a};
+        expect(snapshot.returnReport!.instrumentReturns, isEmpty);
+        expect(byTicker['ABC3']!.observedReturn, 99);
+        expect(byTicker['ABC3']!.profitabilityMethod, 'modified_dietz_monthly');
+        expect(byTicker['ABC3']!.profitabilityQuality, isNull);
+        expect(byTicker['DEF3']!.observedReturn, 5);
+        expect(byTicker['DEF3']!.profitabilityBlocker, isNull);
+      }
+    });
+  });
 }

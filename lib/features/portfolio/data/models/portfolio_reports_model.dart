@@ -294,6 +294,58 @@ ReturnSeries _returnSeries(Map raw) => ReturnSeries(
   windows: _items(raw['windows'], _returnWindow),
 );
 
+InstrumentReturn? _instrumentReturn(Map raw) {
+  final key = _text(raw['key'])?.trim().toUpperCase();
+  if (key == null || key.isEmpty) return null;
+  final estimates = raw['estimates'];
+  return InstrumentReturn(
+    key: key,
+    linkedPct: _number(raw['linkedPct']),
+    linkedQuality: _text(raw['linkedQuality']),
+    from: _text(raw['from']),
+    months: _int(raw['months']) ?? 0,
+    estimates: {
+      if (estimates is Map)
+        for (final e in estimates.entries)
+          if (e.key is String && e.value is int)
+            e.key as String: e.value as int,
+    },
+    blocker: _text(raw['blocker']),
+    blockerMonth: _text(raw['blockerMonth']),
+  );
+}
+
+Map<String, int> _counts(Object? raw) => {
+  if (raw is Map)
+    for (final e in raw.entries)
+      if (e.key is String && e.value is int) e.key as String: e.value as int,
+};
+
+List<ClassReturn>? _classReturns(Object? scope) {
+  final raw = scope is Map ? scope['classes'] : null;
+  if (raw is! List) return null;
+  final result = <ClassReturn>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    final key = _text(item['key'])?.trim();
+    if (key == null || key.isEmpty) continue;
+    result.add(
+      ClassReturn(
+        key: key,
+        linkedPct: _number(item['linkedPct']),
+        linkedQuality: _text(item['linkedQuality']),
+        from: _text(item['from']),
+        months: _int(item['months']) ?? 0,
+        blockedMonths: _int(item['blockedMonths']) ?? 0,
+        estimates: _counts(item['estimates']),
+        blocker: _text(item['blocker']),
+        blockerMonth: _text(item['blockerMonth']),
+      ),
+    );
+  }
+  return result;
+}
+
 /// Sibling sections are never read from inside returns.
 ReturnReport? decodeReturnReport(Object? raw, {Object? risk}) {
   if (raw is! Map) return null;
@@ -308,6 +360,13 @@ ReturnReport? decodeReturnReport(Object? raw, {Object? risk}) {
     portfolio: _optional(raw['portfolio'], _returnSeries),
     classes: _items(raw['classes'], _returnSeries),
     instruments: _items(raw['instruments'], _returnSeries),
+    instrumentReturns: _items(
+      raw['managementScope'] is Map
+          ? raw['managementScope']['instruments']
+          : null,
+      _instrumentReturn,
+    ).whereType<InstrumentReturn>(),
+    classReturns: _classReturns(raw['managementScope']),
     management: decodeManagementReport(raw),
     legacy:
         raw['primaryManagement'] == null &&

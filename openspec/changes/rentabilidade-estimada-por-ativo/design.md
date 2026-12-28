@@ -90,10 +90,11 @@ Para cada série de ativo em carteira:
    - saldo nulo ou negativo → `input.Gap ?? "missing_close"`;
    - `amount == null` → `reason ?? "income_coverage"`;
    - `input.Flow == null || input.WeightedFlow == null` → `missing_flow`;
-   - `basis <= 0` → `nonpositive_base`, com `basis = input.Flow` quando o saldo inicial é `0` e `input.Flow > 0` (mês de abertura: retorno sobre o valor aportado, para não amplificar a diferença entre o preço pago e o fechamento quando a compra ocorre no fim do mês), e `basis = inicial + WeightedFlow` nos demais meses;
+   - `basis <= 0` → `nonpositive_base`, com `basis = input.Flow` quando o saldo inicial é `0` e `input.Flow > 0` (mês de abertura: retorno sobre o valor aportado, para não amplificar a diferença entre o preço pago e o fechamento quando a compra ocorre no fim do mês), `basis = inicial` quando o saldo final é `0`, o inicial é positivo e `input.Flow < 0` (mês de saída total: retorno sobre o saldo de abertura, pelo mesmo motivo quando a venda ocorre no início do mês), e `basis = inicial + WeightedFlow` nos demais meses;
    - `rate <= -100` → `invalid_rate`.
 9. **Taxa e corrente:** `rate = (saldo - inicial - Flow + amount) * 100 / basis`; `linked = ((1 + (linked ?? 0)/100) * (1 + rate/100) - 1) * 100`. Mesma fórmula de `ObservedReturns.Chain`.
 10. **Estimativas:** contar, sem duplicar no mesmo mês, a estimativa do saldo, `reason` do provento e `input.Estimate`.
+11. **Série sem mês calculado:** se nenhum mês entrou na corrente e não houve bloqueio, o registro sai com `linkedPct = null`, qualidade `unavailable`, `blocker = "no_exposure"` e `blockerMonth = null`.
 
 `ManagementBalances` e `ManagementIncome` não são alterados.
 
@@ -122,9 +123,14 @@ A série nova tem precedência mesmo quando a estrita tem valor, porque a estrit
 
 Alteração aditiva em arquivos Categoria A (`openspec/flutter-overrides.md`); nenhum layout, gesto ou estilo muda.
 
-- Extrair `_reason` de `lib/features/portfolio/presentation/widgets/management_returns_table.dart` para `lib/features/portfolio/presentation/widgets/return_reasons.dart` como `String returnReasonLabel(String code)`, sem alterar os textos existentes. Acrescentar:
+- Extrair `_reason` de `lib/features/portfolio/presentation/widgets/management_returns_table.dart` para `lib/core/copy/return_reasons.dart` como `String returnReasonLabel(String code)`, sem alterar os textos existentes. O arquivo fica em `core/copy` porque `tool/architecture/check.cjs` proíbe a apresentação de `assets` de importar a de `portfolio`. Acrescentar:
   - `'position_mark' => 'Saldo atual da posição'`
   - `'invalid_rate' => 'Variação mensal fora do intervalo calculável'`
+  - `'unsupported_book' => 'Posição sem movimentações registradas'`
+  - `'split_basis' => 'Desdobramento sem preço comparável'`
+  - `'unknown_basis' || 'conversion_basis' => 'Posição sem base de cálculo'`
+
+  Os três últimos são códigos de bloqueio que antes caíam no texto genérico.
 - Raio-X (`security_raiox_pane_listed.dart`, `security_raiox_pane_bonds.dart`): com qualidade `estimated`, o texto vira `Rentabilidade +12,34% · Estimada`. Com `observedReturn == null` e bloqueio conhecido, `Rentabilidade indisponível · <returnReasonLabel>`.
 - Detalhe da linha (`asset_perspectives.dart`, campo `(CntTerm.rentabilidade.label, 'Indisponível')`): com bloqueio conhecido, o valor vira `returnReasonLabel(blocker)`.
 - `assets_page.dart` (`result(CntTerm.rentabilidade, value)`) e a célula da tabela em `asset_perspectives.dart` não mudam.
