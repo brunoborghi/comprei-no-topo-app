@@ -142,6 +142,27 @@ class CntCount extends StatelessWidget {
 
   static const height = 18.0;
 
+  static String _text(int count) => count > 99 ? '99+' : '$count';
+
+  static TextStyle _style(BuildContext context) => context.cntText.caption
+      .copyWith(fontWeight: FontWeight.w600, fontFeatures: CntTheme.tabular);
+
+  /// Largura que a contagem ocupa, para quem reparte uma linha antes de montar.
+  static double widthOf(BuildContext context, int count) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: _text(count),
+        style: DefaultTextStyle.of(context).style.merge(_style(context)),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final border = context.cnt.highContrast ? 2 * CntStroke.hairline : 0;
+    final width = painter.width + 2 * CntSpace.x1 + border;
+    painter.dispose();
+    return width < height ? height : width.ceilToDouble();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
@@ -179,13 +200,9 @@ class CntCount extends StatelessWidget {
         widthFactor: 1,
         heightFactor: 1,
         child: Text(
-          count > 99 ? '99+' : '$count',
+          _text(count),
           semanticsLabel: '$count',
-          style: context.cntText.caption.copyWith(
-            color: ink,
-            fontWeight: FontWeight.w600,
-            fontFeatures: CntTheme.tabular,
-          ),
+          style: _style(context).copyWith(color: ink),
         ),
       ),
     );

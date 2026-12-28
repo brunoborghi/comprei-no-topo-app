@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_file_drop.dart';
@@ -38,16 +40,16 @@ void main() {
           ),
         ),
       );
-      bool selected(String label) => tester
-          .widget<CntPressable>(find.widgetWithText(CntPressable, label))
-          .selected!;
+      bool selected(String label) =>
+          tester.getSemantics(find.text(label)).flagsCollection.isSelected ==
+          Tristate.isTrue;
       expect(selected('Este mês'), isFalse);
       expect(selected('Mês anterior'), isFalse);
       final start = tester.getTopLeft(find.text('De'));
       final end = tester.getTopLeft(find.text('Até'));
       expect(start.dy == end.dy, scale == 1);
       for (final (label, offset) in [('Este mês', 0), ('Mês anterior', -1)]) {
-        final target = find.widgetWithText(CntPressable, label);
+        final target = find.widgetWithText(CntTapTarget, label);
         expect(tester.getSize(target).height, greaterThanOrEqualTo(44));
         await tester.tap(target);
         await tester.pumpAndSettle();

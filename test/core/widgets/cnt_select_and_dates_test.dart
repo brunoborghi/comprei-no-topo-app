@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -216,9 +218,9 @@ void main() {
         scale: scale,
       );
       expect(tester.takeException(), isNull);
-      bool chosen(String label) => tester
-          .widget<CntPressable>(find.widgetWithText(CntPressable, label))
-          .selected!;
+      bool chosen(String label) =>
+          tester.getSemantics(find.text(label)).flagsCollection.isSelected ==
+          Tristate.isTrue;
       expect(chosen('Tudo'), isTrue);
       expect(
         tester.getTopLeft(find.text('De')).dy ==

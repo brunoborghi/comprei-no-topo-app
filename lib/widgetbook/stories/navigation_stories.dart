@@ -1,8 +1,10 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_portfolio_back_links.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_step_heading.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -63,6 +65,18 @@ final navigationStories = <CatalogStory>[
             ),
           ),
         ),
+        (
+          'Uma aba desabilitada',
+          StoryValue(
+            0,
+            (value, set) => CntUnderlineTabs<int>(
+              items: _tabs,
+              selected: value,
+              onChanged: set,
+              disabled: const {1},
+            ),
+          ),
+        ),
         ('Celular', StoryPhone(tabs)),
       ];
     },
@@ -107,6 +121,22 @@ final navigationStories = <CatalogStory>[
       return [
         ('Do tamanho do texto', storyNatural(tabs(false))),
         ('Largura toda', tabs(true)),
+        (
+          'Dentro de um card, com uma opção desabilitada',
+          CntCardSurface(
+            child: storyNatural(
+              StoryValue(
+                1,
+                (value, set) => CntSegmentedTabs<int>(
+                  items: _periods,
+                  selected: value,
+                  onChanged: set,
+                  disabled: const {2},
+                ),
+              ),
+            ),
+          ),
+        ),
         ('Celular', StoryPhone(tabs(true))),
       ];
     },
@@ -146,6 +176,42 @@ final navigationStories = <CatalogStory>[
     ],
   ),
   CatalogStory(
+    'CntStepHeading',
+    StoryFamily.navigation,
+    'Passos de um roteiro, na ordem em que se fazem.\n'
+        'O conteúdo do passo fica dentro dele.',
+    (context) => [
+      (
+        'Feito, atual e a fazer',
+        Column(
+          children: [
+            const CntStepHeading(
+              number: 1,
+              title: 'Confira as operações',
+              state: CntStepState.done,
+              summary: '12 vendas em março de 2026',
+            ),
+            CntStepHeading(
+              number: 2,
+              title: 'Gere o DARF',
+              state: CntStepState.current,
+              child: Text(
+                'Código 6015, com vencimento em 30/04/2026.',
+                style: context.cntText.body,
+              ),
+            ),
+            const CntStepHeading(
+              number: 3,
+              title: 'Marque como pago',
+              state: CntStepState.pending,
+              last: true,
+            ),
+          ],
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
     'CntBreadcrumbs',
     StoryFamily.navigation,
     'Mostra onde a pessoa está e volta a um nível anterior.\n'
@@ -162,7 +228,12 @@ final navigationStories = <CatalogStory>[
         'Celular',
         StoryPhone(
           CntBreadcrumbs(
-            path: ['Carteira', 'Meus ativos', 'Fundo Horizonte Logística'],
+            path: [
+              'Carteira',
+              'Meus ativos',
+              'Fundos imobiliários',
+              'Fundo Horizonte Logística',
+            ],
             onNavigate: storyNoop,
           ),
         ),

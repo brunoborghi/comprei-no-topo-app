@@ -251,7 +251,6 @@ class _CvmFinancialsSectionState extends State<CvmFinancialsSection> {
                     onTap: canOpen
                         ? () => openExternalArticle(context, doc.url!)
                         : null,
-                    enabled: canOpen,
                     borderRadius: BorderRadius.circular(10),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

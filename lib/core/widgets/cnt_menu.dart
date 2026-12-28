@@ -486,9 +486,7 @@ class _MenuRow<T> extends StatelessWidget {
           enabled: item.enabled,
           focusNode: focusNode,
           onTap: onTap,
-          child: item.enabled
-              ? row
-              : Opacity(opacity: CntOpacity.disabled, child: row),
+          child: row,
         ),
       ),
     );

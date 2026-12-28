@@ -222,7 +222,6 @@ class _PageButton extends StatelessWidget {
         button: true,
         label: 'Página $number',
         child: CntPressable(
-          enabled: !current,
           selected: current,
           onTap: current ? null : onTap,
           haptic: CntHapticLevel.selection,

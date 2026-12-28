@@ -123,7 +123,7 @@ void main() {
           final first = find.text('Últimos 30 dias');
           final second = find.text('Últimos 12 meses');
           Finder pressable(Finder label) =>
-              find.ancestor(of: label, matching: find.byType(CntPressable));
+              find.ancestor(of: label, matching: find.byType(CntTapTarget));
           expect(
             tester.getSize(pressable(first)).width,
             greaterThanOrEqualTo(44),
@@ -174,11 +174,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(tab.hitTestable(), findsOneWidget);
           expect(
-            tester.getSize(pressable(tab)).height,
+            tester
+                .getSize(find.widgetWithText(CntTabButton, 'Proventos'))
+                .height,
             greaterThanOrEqualTo(44),
           );
           expect(
-            tester.getSize(pressable(tab)).width,
+            tester
+                .getSize(find.widgetWithText(CntTabButton, 'Proventos'))
+                .width,
             greaterThanOrEqualTo(44),
           );
           await tester.tap(tab);

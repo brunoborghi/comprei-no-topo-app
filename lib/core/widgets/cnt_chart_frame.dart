@@ -683,19 +683,13 @@ class _CntChartFrameState extends State<CntChartFrame> {
                     Positioned.fill(
                       child: ListenableBuilder(
                         listenable: _focus,
-                        builder: (_, _) => _focus.hasFocus
-                            ? IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: CntRadius.controls,
-                                    border: Border.all(
-                                      color: c.focus,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
+                        builder: (_, _) => IgnorePointer(
+                          child: CntFocusRing(
+                            focused: _focus.hasFocus,
+                            inset: true,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
                       ),
                     ),
                   ],

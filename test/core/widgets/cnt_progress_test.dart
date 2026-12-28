@@ -143,15 +143,16 @@ void main() {
     await tester.tap(find.text('Ações'));
     await tester.pump();
     expect(isolated, 0);
-    final off = find.ancestor(
-      of: find.text('FIIs'),
-      matching: find.byType(Opacity),
-    );
-    expect(tester.widget<Opacity>(off).opacity, CntOpacity.disabled);
+    double shown() => tester
+        .widgetList<Opacity>(
+          find.ancestor(of: find.text('FIIs'), matching: find.byType(Opacity)),
+        )
+        .fold(1, (value, layer) => value * layer.opacity);
+    expect(shown(), CntOpacity.disabled);
     await tester.tap(find.text('Ações'));
     await tester.pump();
     expect(isolated, isNull);
-    expect(off, findsNothing);
+    expect(shown(), 1);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);

@@ -208,6 +208,38 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('Desabilitado esmaece e sai do foco; só conteúdo não esmaece', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              CntPressable(
+                enabled: false,
+                onTap: () {},
+                child: const Text('Desabilitado'),
+              ),
+              const CntPressable(onTap: null, child: Text('Conteúdo')),
+            ],
+          ),
+        ),
+      ),
+    );
+    double opacity(String text) => tester
+        .widget<Opacity>(
+          find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
+        )
+        .opacity;
+    expect(opacity('Desabilitado'), CntOpacity.disabled);
+    expect(opacity('Conteúdo'), 1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+  });
+
   testWidgets('O indicador acompanha o slider e as setas ajustam o valor', (
     tester,
   ) async {

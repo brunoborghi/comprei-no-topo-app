@@ -18,7 +18,8 @@ import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show HapticFeedback, KeyEvent, KeyUpEvent, LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +80,8 @@ class CntPressable extends StatefulWidget {
   });
 
   final Widget child;
+
+  /// Nulo, a área não responde e mantém a aparência: é só conteúdo.
   final VoidCallback? onTap;
   final BorderRadius borderRadius;
   final CntHapticLevel haptic;
@@ -89,6 +92,9 @@ class CntPressable extends StatefulWidget {
   /// Sem valor, vale para alvos de cantos retos.
   final bool? focusInset;
   final double pressedScale;
+
+  /// Falso, o controle existe e não pode ser usado agora: esmaece e sai da
+  /// ordem de foco.
   final bool enabled;
   final MouseCursor cursor;
   final bool? selected;
@@ -173,7 +179,10 @@ class _CntPressableState extends State<CntPressable> {
                         ? Border.all(color: widget.focusColor ?? c.focus)
                         : null,
                   ),
-                  child: widget.child,
+                  child: Opacity(
+                    opacity: widget.enabled ? 1 : CntOpacity.disabled,
+                    child: widget.child,
+                  ),
                 ),
               ),
             ),
