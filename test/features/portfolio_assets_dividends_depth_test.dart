@@ -1255,12 +1255,7 @@ void main() {
     Future<void> choose(String option) async {
       await tester.tap(menu);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(
-          CheckedPopupMenuItem<MapEntry<TransactionGroup?, String>>,
-          option,
-        ),
-      );
+      await tester.tap(find.text(option).last);
       await tester.pumpAndSettle();
     }
 
@@ -1453,12 +1448,7 @@ void main() {
             if (width < 680) {
               await tester.tap(find.byTooltip('Ano de referência'));
               await tester.pumpAndSettle();
-              await tester.tap(
-                find.widgetWithText(
-                  CheckedPopupMenuItem<MapEntry<int, String>>,
-                  '2023',
-                ),
-              );
+              await tester.tap(find.text('2023').last);
             } else {
               await tester.tap(find.text('2023').first);
             }

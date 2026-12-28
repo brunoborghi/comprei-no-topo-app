@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_combobox.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_controls.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_file_drop.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_filter_bar.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_slider_field.dart';
@@ -765,28 +766,62 @@ final inputStories = <CatalogStory>[
     'CntFilterMenu',
     StoryFamily.input,
     'Filtro ou ordenação com uma escolha, em pouco espaço.\n'
-        'Ativo muda de cor, para avisar que a lista está filtrada.',
+        'O botão mostra o valor. Ativo avisa que a lista está filtrada.',
     (_) => [
       (
-        'Normal, ativo e compacto',
+        'Normal, ativo, com prefixo e desabilitado',
         storyRow([
-          for (final (active, compact) in [
-            (false, false),
-            (true, false),
-            (true, true),
+          for (final (prefix, active, enabled) in [
+            (null, false, true),
+            (null, true, true),
+            ('Classe', true, true),
+            (null, false, false),
           ])
             CntFilterMenu<String?>(
               tooltip: 'Filtrar por classe',
-              icon: LucideIcons.listFilter,
+              prefix: prefix,
+              icon: prefix == null ? LucideIcons.listFilter : null,
               options: const {null: 'Todas as classes', ..._classes},
               selected: active ? 'fiis' : null,
               active: active,
-              compact: compact,
+              enabled: enabled,
               onSelected: storyNoop,
             ),
         ]),
       ),
     ],
+  ),
+  CatalogStory(
+    'CntFileDrop',
+    StoryFamily.input,
+    'Escolha de um arquivo para importar. No computador, também aceita soltar.\n'
+        'Confira o formato e diga no erro o que fazer.',
+    (_) {
+      Widget area(CntFileStatus status, {bool canDrop = true}) => CntFileDrop(
+        formats: 'CSV, XLSX ou JSON',
+        status: status,
+        canDrop: canDrop,
+        onPick: storyNoop,
+        onDrop: storyNoop,
+      );
+      return [
+        ('Repouso', area(const CntFileIdle())),
+        ('Lendo', area(const CntFileReading('carteira.xlsx', progress: .4))),
+        ('Pronto', area(const CntFileReady('carteira.xlsx', size: 184320))),
+        (
+          'Erro',
+          area(
+            const CntFileFailed(
+              'O arquivo não tem a coluna Ativo. Exporte de novo e tente.',
+            ),
+          ),
+        ),
+        (
+          'Celular, só o botão',
+          StoryPhone(area(const CntFileIdle(), canDrop: false)),
+        ),
+      ];
+    },
   ),
   CatalogStory(
     'CntFilterBar',

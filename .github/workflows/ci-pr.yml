@@ -31,6 +31,7 @@ jobs:
           node tool/architecture/check.cjs
           node tool/design/literals_check.cjs
           node tool/design/catalog_check.cjs
+          node tool/design/material_check.cjs
           node tool/contracts/check.cjs
           node --test tool/contracts/check.test.cjs
           node --test tool/ci/reuse-verification.test.cjs tool/ci/test-shards.test.cjs

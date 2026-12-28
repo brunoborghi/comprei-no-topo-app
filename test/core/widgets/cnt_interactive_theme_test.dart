@@ -177,14 +177,18 @@ void main() {
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      final box = tester.widget<Container>(
-        find
-            .ancestor(of: find.text('Todos'), matching: find.byType(Container))
-            .first,
+      expect(
+        find.ancestor(
+          of: find.text('Todos'),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Material &&
+                w.shape is CntFocusBorder &&
+                (w.shape! as CntFocusBorder).ring == CntColors.dark.focus,
+          ),
+        ),
+        findsOneWidget,
       );
-      final stroke =
-          (box.foregroundDecoration! as BoxDecoration).border! as Border;
-      expect(stroke.top.width, 2);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(find.text('Fundos'), findsOneWidget);

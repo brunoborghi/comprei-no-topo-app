@@ -78,6 +78,11 @@ final class CntFormat {
     ).format(value);
   }
 
+  /// Tamanho de arquivo: "840 KB", "1,3 MB".
+  static String fileSize(int bytes) => bytes < 1000 * 1000
+      ? '${_intPtBr.format((bytes / 1000).ceil())} KB'
+      : '${_dec1.format(bytes / 1000 / 1000)} MB';
+
   /// Até oito casas, sem zeros à direita: `100` e `0,0425`.
   static String quantity(double value) => _quantity.format(value);
 

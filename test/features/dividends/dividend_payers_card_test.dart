@@ -133,14 +133,7 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
-    final label = find.text(text).last;
-    final menuItem = find.ancestor(
-      of: label,
-      matching: find.byWidgetPredicate(
-        (w) => w is CheckedPopupMenuItem<Object?>,
-      ),
-    );
-    await tester.tap(menuItem.evaluate().isEmpty ? label : menuItem);
+    await tester.tap(find.text(text).last);
     await tester.pumpAndSettle();
   }
 

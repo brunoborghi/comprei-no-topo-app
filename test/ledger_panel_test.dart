@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/models/ledger_page_model.dart';
 import 'package:comprei_no_topo_app/features/dividends/domain/services/ledger_csv.dart';
 import 'package:comprei_no_topo_app/features/dividends/data/repositories/dio_ledger_repository.dart';
@@ -220,8 +221,8 @@ void main() {
         expect(find.textContaining('Informe uma data válida'), findsOneWidget);
         expect(
           tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Aplicar filtros'),
+              .widget<CntButton>(
+                find.widgetWithText(CntButton, 'Aplicar filtros'),
               )
               .onPressed,
           isNull,

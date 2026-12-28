@@ -625,6 +625,9 @@ class _CntSearchFieldState extends State<CntSearchField> {
         autofocus: widget.autofocus,
         enabled: widget.enabled,
         textInputAction: TextInputAction.search,
+        // Sem folga em cima: ao digitar, a página não rola sob o dedo que vai
+        // ao botão de limpar.
+        scrollPadding: const EdgeInsets.only(bottom: CntSpace.x5),
         style: context.cntText.body,
         decoration: CntFieldWell.innerDecoration(
           context,

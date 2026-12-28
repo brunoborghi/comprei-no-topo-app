@@ -109,8 +109,8 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 - [x] 3.5 `CntSelectField`, `CntDropdown`, `CntDateField`, `CntDateRange` e o calendário.
 - [x] 3.6 `CntSlider` e `CntSliderField` (F9). Conferir que o cálculo só roda em `onChangeEnd`.
 - [x] 3.7 `CntCheckbox`, `CntRadio`, `CntSwitch` e `CntPreferenceSwitch`.
-- [ ] 3.8 `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar` e `CntFileDrop`.
-- [ ] 3.9 Criar `tool/design/material_check.cjs` com o inventário inicial.
+- [x] 3.8 `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar` e `CntFileDrop`.
+- [x] 3.9 Criar `tool/design/material_check.cjs` com o inventário inicial.
 
 **PR 3B. Dados**
 
@@ -415,3 +415,26 @@ Conferência visual: todas as pranchas com texto real em um dos dois temas, as o
 - **`CntSummitPanel` (3.22).** Desenha montanhas, contra a direção da marca. Sai na 3.22: `CntEmptyPortfolioState` é remontado sobre `CntEmptyState` com `CntPinArt` `inicio`, e o arquivo `cnt_summit_panel.dart`, sua história e suas imagens são removidos.
 - **Máscara nos gráficos.** Cinco pontos, como no restante. Corrigir na 3.10 (componente) e na 5.1 (gráficos).
 - **Imagens de referência.** Dois temas e densidade confortável bastam como imagem. Alto contraste, compacta, valores ocultos e 200% ficam em teste de renderização, como o PR 2 deixou. [padroes.md](padroes.md) 8 passa a dizer isso.
+
+### Onda 3, PR 3A (28/12/2026)
+
+| Tarefa | Desvio | Encaminhamento |
+|---|---|---|
+| 3.1 | O alvo de 44 px dos botões do Material usa densidade −1. Uma altura mínima ou margem passada à mão pela tela perde 4 px | Some com a migração de cada tela |
+| 3.1 | A largura só é reservada antes da espera quando há `loadingLabel` | Nenhum |
+| 3.2, 3.5, 3.8 | Menu, seleção e filtro abrem em `PopupRoute`, e não em `OverlayPortal` (viabilidade-flutter.md 5). Mantém a barreira, o voltar do Android, o foco preso e devolvido e o aviso de camada aberta ao iframe do TradingView | Confirmar |
+| 3.2 | `CntActionBar` é lida e percorrida da ação principal para o cancelar, ao contrário da regra anterior do código. `CntActionDialog` ainda recebe botões do Material | 3.26 |
+| 3.3 | Com 40 px no computador, o campo fica abaixo do alvo de 44, como a especificação pede. `reserveMessage` é verdadeiro em `CntTextField` e `CntNumberField` e falso no poço e na busca | Nenhum |
+| 3.4 | A lista de sugestões usa `OverlayPortal.overlayChildLayoutBuilder`, sem `CompositedTransformTarget` | Nenhum |
+| 3.4 | `CntAssetCell` ainda não existe: a linha usa `leading`, `title`, `subtitle` e `trailing` | Trocar na 3.13 |
+| 3.5 | `CntDateField` ganhou `onCleared`, para avisar que a data anterior deixou de valer durante a digitação | As telas que gravam precisam tratá-lo na migração |
+| 3.6 | A borda do trilho sobre `canvas` é pedida pela tela, com `onCanvas` | Usar na migração |
+| 3.7 | O tema do Material para caixa, opção e interruptor continua, porque um teste o confere. Nenhuma tela o usa | Remover na onda 9 |
+| 3.7 | `CntTapTarget`, a área de toque de 44 px comum a caixa, opção, interruptor e chip, está nas exceções do catálogo por não ter desenho próprio | Nenhum |
+| 3.8 | `CntCount`, `CntDisclosure` e `CntProgress` ainda não existem. A contagem é uma peça local de `cnt_filter_bar.dart`, o painel de filtros abre como antes e `CntFileDrop` usa `CntTopProgress` | Trocar na 3.14, 3.15 e 3.18 |
+| 3.8 | O prefixo de `CntFilterMenu` ("Ordenar: Saldo") é opcional, e nenhuma tela o passa ainda. `compact` passou a esconder o prefixo, e não a reduzir a margem | Onda 8 |
+| 3.8 | `CntFilterChip` removível sem `onRemove` continua removendo pelo chip inteiro, como as telas usam | Onda 8 |
+| 3.8 | Com duas áreas `CntFileDrop` na mesma tela, o cursor segue a última. Cada área só recebe o que cai sobre ela | Usar uma por tela |
+| 3.9 | O verificador também entrou em `ci-pr.yml`, ao lado dos outros dois | Nenhum |
+
+As telas não foram alteradas, mas as que já usavam estes componentes mudam de aparência. Não houve conferência das telas reais, em aparelhos nem em `--profile`. O arraste de `CntFileDrop` foi conferido no catálogo compilado para a Web, com eventos simulados.
