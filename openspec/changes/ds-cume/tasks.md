@@ -645,3 +645,29 @@ Não houve conferência da tela Mercado real, em aparelhos Android e iOS nem em 
 | 4.6 | Nos testes, os botões de ícone são achados por `findNamed`, porque o nome vem do texto de ajuda. O foco da busca passou a ser conferido pelas cores do tema | Nenhum |
 
 A moldura foi conferida em imagens geradas por teste, e não em aparelhos, no navegador nem em `--profile`.
+
+### Decisões do planejador após a junção das ondas 4, 5A e 7 (28/12/2026)
+
+Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2433 testes verdes, imagens incluídas.
+
+**Onda 4**
+- **`overline` de 11 px.** Vale a especificação de acessibilidade: nenhum texto de interface abaixo de 12 px. `overline` passa a 12 px em todas as larguras e a isenção do teste sai. Aplicar no PR 5B, com [tokens.md](tokens.md) corrigido.
+- **Nome do produto na barra lateral.** `sectionTitle` confirmado.
+- **Texto de 17 px da barra de comandos.** `command` entra no contrato publicado. Aplicar no PR 5B.
+- **Alerta como ponto.** Aceito, com o número também no texto de ajuda do item.
+- **"Enter" por extenso.** Aceito.
+
+**Onda 7**
+- **Fundo do gráfico.** Fica a cor do card. **Área no claro:** 14%. Corrigir [graficos.md](graficos.md) 6.2 e 6.3 na onda 9, incluindo as chaves novas do contrato.
+- **Título dos painéis de indicador.** Entra na 8.5, com o contador e a restauração de escala na faixa única.
+- **`tv_chart_check.cjs` no CI.** Entra na onda 9.
+
+**PR 5A**
+- **Tracejados dos índices.** Ficam os cinco do código. Corrigir a tabela 4.2 no PR 5B.
+- **Abaixo de 420 px.** Legenda embaixo (2.7) e eixo à esquerda. Corrigir o texto no PR 5B.
+- **"N/D", "Indisponível" e "Sem dado".** "N/D" em célula de valor, "Indisponível" em estado de fonte, "Sem dado" só no vazio do gráfico.
+- **Tooltip só com ponteiro.** Aceito.
+- **Entrada repetida ao trocar o período.** Corrigir na 8.1: a chave do gráfico não muda com o período.
+- **Tokens `minHeight`.** O PR 5B aplica como piso em cada gráfico ou retira os que não usar.
+- **Intervalo de 22 ms no cursor.** Não explicado. Medir de novo nas telas reais na onda 9.
+- **PRs 6A e 6B.** Rodam em paralelo ao 5B, em árvores próprias.
