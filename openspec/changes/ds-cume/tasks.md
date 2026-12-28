@@ -222,7 +222,7 @@ Especificação em [telas.md](telas.md). Em cada PR: montar a composição descr
 - [ ] 8.4 **PR 8.4** Risco e metas.
 - [ ] 8.5 **PR 8.5** Mercado e Panorama de mercado.
 - [ ] 8.6 **PR 8.6** Explorar, Independência financeira e Imposto de Renda. Dividir `fire_simulator_page.dart` em arquivos por região.
-- [ ] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
+- [x] 8.7 **PR 8.7** Conta, Arquivos da carteira e Administração.
 - [ ] 8.8 Decidir com o responsável a pergunta 3 (mapa de posições na Visão geral) e aplicar.
 - [ ] 8.9 Confirmar com o responsável e remover o código sem uso ([telas.md](telas.md), fim).
 
@@ -774,3 +774,30 @@ Junção feita em `feat/ds-cume`, com `flutter analyze` limpo e 2547 testes verd
 - **8.8, mapa de posições na Visão geral.** Sem o teste de compreensão, entra como alternativa: as listas de altas e baixas seguem como padrão e o mapa é uma segunda visão a partir de 1040 px. O responsável revê depois.
 - **8.9, código sem uso.** Nada é removido sem o aceite do responsável. Cada PR da onda 8 só confirma, na sua área, se os itens da lista continuam sem uso.
 - **Onda 8 em quatro frentes:** 8.1 e 8.2 na pasta principal; 8.3 e 8.4, 8.5 e 8.6, e 8.7 em árvores próprias.
+
+### Onda 8, PR 8.7
+
+| Tela | Desvio | O que falta |
+| --- | --- | --- |
+| Conta | O tema "Sistema" não entra: a preferência e o contrato só têm escuro e claro | Decidir se o contrato muda |
+| Conta | O painel não usa `unsaved`: cada escolha é gravada na hora | Nenhum |
+| Conta | "Sair" fica no rodapé e só existe se havia conta ao abrir o painel | Nenhum |
+| Arquivos | No computador é um diálogo de até 920 por 740 px, sem fechar ao clicar fora, como antes. No celular é `showCntSheet`, e a folha agora fecha com arraste | Nenhum |
+| Arquivos | Ao fechar com alguma ação alterada na revisão, há a pergunta "Descartar a revisão?". Ela é da tela, porque `unsaved` só existe na folha e no painel | Nenhum |
+| Arquivos | As quatro etapas só cabem em linha a partir de 560 px, medida que cresce com o texto. Abaixo disso aparece a atual, com "Etapa 1 de 4" | Nenhum |
+| Arquivos | A ação da linha é um `CntFilterMenu`, porque `CntSelectField` não tem o tamanho `sm` | Nenhum |
+| Arquivos | "Duplicado" e "Conflito" passam a "Repetido" e "Com problema" na tela. As situações do domínio não mudam | Nenhum |
+| Arquivos | As falhas de leitura e de gravação usam `CntStateLayout`: `CntLoadFailure` tem título fixo e uma só ação, e aqui há "Importar sem IA" e "Tentar de novo" | Nenhum |
+| Arquivos | O link de exemplos só aparece com `UX_TRANSFER_EXAMPLES`, porque são dados sintéticos | Decidir se haverá exemplos para o público |
+| Arquivos | `CntMoment` na conclusão não entrou | 10A |
+| Arquivos | A zona de risco pede a palavra no próprio card, e não num `CntActionDialog`, para manter a ligação da frase com a prévia do servidor | Nenhum |
+| Administração | As três medidas ficam em linha a partir de 840 px. Com menos, "Dados compartilhados" encolhia e desalinhava | Nenhum |
+| Cards de IA | `ai_asset_analysis_card`, `ai_market_briefing_card` e `ai_report_loading` não foram tocados: `telas.md` os põe no Raio-X e no Panorama | 8.2 e 8.5 |
+
+**Mudanças fora das pastas do PR.** `CntLinkCard` ganhou `enabled` (padrão verdadeiro). `run_tradingview_chrome.ps1` aceita outro arquivo de teste em `-Test`.
+
+**Arquivo solto.** `transfer_journey_test.dart` entrega um arquivo pelo `onDrop` da área na tela e confere os bytes que chegam à leitura. `test/file_drop_web_test.dart` dispara um `DragEvent` com um `File` no Chrome e confere os bytes que a área entrega. O evento é criado pelo teste: o arraste com a mão, a partir do sistema, não foi conferido. O teste de Chrome não está no `ci-pr.yml`.
+
+**Para a base.** Em `CntStatStrip` com três colunas, as do meio têm menos largura útil que as das pontas. Perto de 215 px, só elas reservam duas linhas para o rótulo e o valor desce. Pela conta das larguras, isso acontece na revisão com a janela entre cerca de 731 e 767 px e entre 801 e 861 px. Em `showCntDialog`, se o botão focado some, o foco vai para fora do diálogo e Esc deixa de fechar. Aqui um `FocusScope` resolve. Os outros diálogos não foram verificados.
+
+Conferência visual em imagens geradas por teste, com as fontes reais, em 390, 800 e 1440 px, nos dois temas. A área de soltar só existe na Web e não aparece nelas. Não houve conferência em aparelhos.
