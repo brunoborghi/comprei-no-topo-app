@@ -5,6 +5,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_page_scaffold.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -263,6 +264,57 @@ final surfaceStories = <CatalogStory>[
         ),
       ),
     ],
+  ),
+  CatalogStory(
+    'CntPageScaffold',
+    StoryFamily.surface,
+    'Margens, largura máxima, ritmo e uma só rolagem por tela.\n'
+        'Valor principal, corpo e coluna lateral a partir de 1200 px.',
+    (_) {
+      Widget page({CntPageStatus status = CntPageStatus.ready}) =>
+          CntPageScaffold(
+            status: status,
+            tabs: CntSegmentedTabs<int>(
+              items: const [
+                (id: 0, label: 'Resumo'),
+                (id: 1, label: 'Desempenho'),
+              ],
+              selected: 0,
+              onChanged: storyNoop,
+            ),
+            controls: const Text('2026'),
+            lead: const [
+              CntMetric.hero(label: 'Patrimônio', value: CntAmount(184213.56)),
+            ],
+            body: const [
+              CntSectionCard(title: 'Posições', child: _text),
+              CntSectionCard(
+                title: 'Leitura',
+                child: CntReadingWidth(child: _text),
+              ),
+            ],
+            aside: const [CntSectionCard(title: 'Atalhos', child: _text)],
+            loading: const CntSkeleton(height: 200),
+          );
+      return [
+        (
+          'Computador, 1280 px',
+          StoryStage(size: const Size(1280, 640), child: page()),
+        ),
+        (
+          'Celular, 390 px',
+          StoryStage(size: const Size(390, 760), child: page()),
+        ),
+        (
+          'Carregando, na mesma área',
+          StoryStage(
+            size: const Size(1280, 360),
+            child: page(status: CntPageStatus.loading),
+          ),
+        ),
+      ];
+    },
+    covers: ['CntReadingWidth'],
   ),
   CatalogStory(
     'CntEqualHeightRow',

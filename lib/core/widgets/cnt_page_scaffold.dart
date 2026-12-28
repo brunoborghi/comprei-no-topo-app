@@ -1,0 +1,236 @@
+import 'dart:math' as math;
+
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:material_ui/material_ui.dart';
+
+enum CntPageStatus { ready, loading, empty, error, masked }
+
+/// Margens, largura e ritmo de uma tela, com uma só rolagem. As telas passam as
+/// seções e não escrevem espaço entre elas.
+class CntPageScaffold extends StatefulWidget {
+  const CntPageScaffold({
+    super.key,
+    this.lead = const [],
+    required this.body,
+    this.aside = const [],
+    this.tabs,
+    this.controls,
+    this.status = CntPageStatus.ready,
+    this.loading,
+    this.empty,
+    this.error,
+    this.masked,
+    this.controller,
+  });
+
+  /// Aviso, valor principal e indicadores, sem card e na largura toda.
+  final List<Widget> lead;
+  final List<Widget> body;
+
+  /// Coluna lateral a partir de 1200 px. Antes disso, vem depois de [body].
+  final List<Widget> aside;
+
+  /// Abas da página, presas ao topo.
+  final Widget? tabs;
+
+  /// Período ou ano: à direita das abas, ou abaixo delas no celular.
+  final Widget? controls;
+
+  /// O estado troca tudo abaixo das abas e ocupa ao menos a altura à vista. Sem
+  /// o widget do estado, valem as seções.
+  final CntPageStatus status;
+  final Widget? loading, empty, error, masked;
+  final ScrollController? controller;
+
+  static const asideMin = 320.0, asideMax = 392.0;
+
+  static double marginFor(double width) => width < 680
+      ? CntSpace.x4
+      : width < 1440
+      ? CntSpace.x6
+      : CntSpace.x8;
+
+  @override
+  State<CntPageScaffold> createState() => _CntPageScaffoldState();
+}
+
+class _CntPageScaffoldState extends State<CntPageScaffold> {
+  final _under = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _under.dispose();
+    super.dispose();
+  }
+
+  bool _track(ScrollMetrics metrics, int depth) {
+    if (depth == 0 && metrics.axis == Axis.vertical) {
+      _under.value = metrics.pixels > 0;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final window = MediaQuery.sizeOf(context).width;
+    final margin = CntPageScaffold.marginFor(window);
+    final gap = context.cntDensity.sectionGap;
+    final state = switch (widget.status) {
+      CntPageStatus.ready => null,
+      CntPageStatus.loading => widget.loading,
+      CntPageStatus.empty => widget.empty,
+      CntPageStatus.error => widget.error,
+      CntPageStatus.masked => widget.masked,
+    };
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = math.min(box.maxWidth - margin * 2, CntSize.contentMax);
+        final side = EdgeInsets.only(
+          left: margin,
+          right: box.maxWidth - margin - width,
+        );
+        final page = side.copyWith(top: gap, bottom: gap);
+        return NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => _track(n.metrics, n.depth),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) => _track(n.metrics, n.depth),
+            child: CustomScrollView(
+              controller: widget.controller,
+              slivers: [
+                if (widget.tabs != null || widget.controls != null)
+                  PinnedHeaderSliver(child: _header(context, side, window)),
+                if (state != null)
+                  SliverLayoutBuilder(
+                    builder: (_, sliver) => SliverPadding(
+                      padding: page,
+                      sliver: SliverToBoxAdapter(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: math.max(
+                              0,
+                              sliver.viewportMainAxisExtent -
+                                  sliver.precedingScrollExtent -
+                                  page.vertical,
+                            ),
+                          ),
+                          child: state,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: page,
+                    sliver: _sections(
+                      gap,
+                      width,
+                      wide: window >= CntBreakpoint.desktop.min,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _header(BuildContext context, EdgeInsets side, double window) {
+    final CntPageScaffold(:tabs, :controls) = widget;
+    final beside = window >= CntBreakpoint.tablet.min && tabs != null;
+    return ColoredBox(
+      color: context.cnt.canvas,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: side,
+            child: beside
+                ? Row(
+                    spacing: CntSpace.x4,
+                    children: [
+                      Expanded(child: tabs),
+                      ?controls,
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CntSpace.x2,
+                    children: [?tabs, ?controls],
+                  ),
+          ),
+          // O espaço do divisor é fixo: ele só aparece.
+          ValueListenableBuilder(
+            valueListenable: _under,
+            builder: (_, under, child) =>
+                Opacity(opacity: under ? 1 : 0, child: child),
+            child: const CntDivider(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sections(double gap, double width, {required bool wide}) {
+    final CntPageScaffold(:lead, :body, :aside) = widget;
+    if (aside.isEmpty) {
+      final sections = [...lead, ...body];
+      return SliverList.separated(
+        itemCount: sections.length,
+        itemBuilder: (_, i) => sections[i],
+        separatorBuilder: (_, _) => SizedBox(height: gap),
+      );
+    }
+    Widget column(List<Widget> children) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
+      children: children,
+    );
+    final sideWidth = (width * .29).clamp(
+      CntPageScaffold.asideMin,
+      CntPageScaffold.asideMax,
+    );
+    return SliverToBoxAdapter(
+      child: column([
+        ...lead,
+        // A mesma árvore nas duas larguras, para as seções não perderem o
+        // estado ao redimensionar a janela.
+        Flex(
+          direction: wide ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: wide
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: [
+            Flexible(
+              flex: wide ? 1 : 0,
+              fit: wide ? FlexFit.tight : FlexFit.loose,
+              child: column(body),
+            ),
+            SizedBox(width: wide ? sideWidth : null, child: column(aside)),
+          ],
+        ),
+      ]),
+    );
+  }
+}
+
+/// Texto corrido na largura confortável de leitura.
+class CntReadingWidth extends StatelessWidget {
+  const CntReadingWidth({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: CntSize.readingMax),
+      child: child,
+    ),
+  );
+}
