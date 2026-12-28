@@ -3,6 +3,7 @@ import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_empty_state.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_pin_art.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 
 import 'dart:math' as math;
@@ -56,22 +57,11 @@ class CntEmptyPortfolioState extends StatelessWidget {
   final BuildContext? origin;
 
   static void showGuide(BuildContext context) {
-    showDialog<void>(
+    showCntDialog<void>(
       context: context,
-      builder: (dialog) => Dialog(
-        constraints: const BoxConstraints(maxWidth: 688),
-        backgroundColor: dialog.cnt.card,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: CntRadius.dialogs,
-          side: BorderSide(
-            color: dialog.cnt.highContrast
-                ? dialog.cnt.borderStrong
-                : dialog.cnt.borderSubtle,
-          ),
-        ),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+      builder: (_) => CntDialog(
+        size: CntDialogSize.wide,
+        padding: EdgeInsets.zero,
         child: CntEmptyPortfolioState.start(origin: context),
       ),
     );
@@ -114,7 +104,7 @@ class CntEmptyPortfolioState extends StatelessWidget {
                         child: Semantics(
                           header: true,
                           namesRoute: true,
-                          child: Text(title, style: t.sectionTitle),
+                          child: Text(title, style: t.pageTitle),
                         ),
                       ),
                       CntIconButton(
@@ -124,6 +114,7 @@ class CntEmptyPortfolioState extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const CntPinArt(CntPinScene.inicio),
                   Text(message, style: t.body.copyWith(color: c.textSecondary)),
                 ],
               );

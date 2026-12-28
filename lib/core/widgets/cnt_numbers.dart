@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
@@ -238,7 +239,7 @@ class CntAmount extends StatelessWidget {
             text = FittedBox(fit: BoxFit.scaleDown, child: text);
           }
           return shortened || compact
-              ? Tooltip(
+              ? CntTooltip(
                   message: span(false).toPlainText(),
                   excludeFromSemantics: true,
                   child: text,

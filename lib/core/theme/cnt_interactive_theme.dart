@@ -97,9 +97,12 @@ class _CntInteractiveTheme {
       horizontal: CntSpace.x3,
       vertical: CntSpace.x2,
     ),
-    verticalOffset: 18,
+    // Do centro do controle: passa da borda de um botão de 40.
+    verticalOffset: CntSpace.x6,
     preferBelow: false,
     waitDuration: CntMotion.tooltipWait,
+    // Também ao focar pelo teclado, em todo controle com tooltip.
+    showOnFocus: true,
     showDuration: const Duration(seconds: 4),
     decoration: CntElevation.raised.decoration(c, CntRadius.controls),
     textStyle: t.caption.copyWith(color: c.textPrimary),
@@ -135,12 +138,16 @@ class _CntInteractiveTheme {
       return c.textPrimary;
     });
     final shape = WidgetStateProperty.resolveWith<OutlinedBorder>(
-      (s) => RoundedRectangleBorder(
+      (s) => CntFocusBorder(
         borderRadius: CntRadius.controls,
-        side: s.contains(WidgetState.focused)
-            ? BorderSide(color: c.focus, width: CntStroke.focus)
-            : BorderSide.none,
+        ring: s.contains(WidgetState.focused) ? c.focus : null,
+        // Os dias encostam uns nos outros.
+        inset: true,
       ),
+    );
+    // O foco já tem o anel.
+    final veil = WidgetStateProperty.resolveWith(
+      (s) => _overlay(s.difference({WidgetState.focused})),
     );
     return DatePickerThemeData(
       elevation: 0,
@@ -163,7 +170,7 @@ class _CntInteractiveTheme {
       dayForegroundColor: foreground,
       dayBackgroundColor: background,
       dayShape: shape,
-      dayOverlayColor: WidgetStateProperty.resolveWith(_overlay),
+      dayOverlayColor: veil,
       todayBackgroundColor: background,
       todayForegroundColor: WidgetStateProperty.resolveWith(
         (s) =>
@@ -174,7 +181,7 @@ class _CntInteractiveTheme {
       todayBorder: BorderSide(color: c.primary, width: 1.5),
       yearForegroundColor: foreground,
       yearBackgroundColor: background,
-      yearOverlayColor: WidgetStateProperty.resolveWith(_overlay),
+      yearOverlayColor: veil,
       yearShape: shape,
       yearStyle: t.tableValue,
       cancelButtonStyle: CntActionStyles._style(c, t, CntActionKind.quiet),

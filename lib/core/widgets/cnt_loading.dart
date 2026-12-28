@@ -26,13 +26,13 @@ class CntSkeleton extends StatelessWidget {
 
   static final pulsePeriod = CntMotion.regular.skeleton;
 
-  /// `elevated`, ou `overlay` dentro de um [CntSunkenGround], que já é dessa cor.
+  /// Um degrau visível acima do fundo: `elevated` sobre card e camada, `overlay`
+  /// sobre a página e sobre `inset`. Quem diz o fundo é [CntGround].
   static Color fill(BuildContext context, {double opacity = 1}) {
     final c = context.cnt;
     if (c.highContrast) return c.textSecondary.withValues(alpha: .36 * opacity);
-    final sunken =
-        context.dependOnInheritedWidgetOfExactType<CntSunkenGround>() != null;
-    return (sunken ? c.overlay : c.elevated).withValues(alpha: opacity);
+    final onSurface = CntGround.of(context) == CntGroundTone.surface;
+    return (onSurface ? c.elevated : c.overlay).withValues(alpha: opacity);
   }
 
   /// Opacity of a placeholder at [phase] (0 to 1) of [pulsePeriod].
@@ -109,12 +109,30 @@ class _CntSkeletonDelayState extends State<CntSkeletonDelay> {
   Widget build(BuildContext context) => widget.builder(context, _shown);
 }
 
-/// Marca uma superfície na cor `elevated`, a mesma do esqueleto.
-class CntSunkenGround extends InheritedWidget {
-  const CntSunkenGround({super.key, required super.child});
+enum CntGroundTone {
+  /// A página.
+  canvas,
+
+  /// Card, painel, folha e diálogo.
+  surface,
+
+  /// `elevated`: card dentro de card.
+  inset,
+}
+
+/// Diz sobre que fundo o conteúdo está, para o esqueleto e os trilhos não
+/// sumirem nele. Cards e camadas já o declaram.
+class CntGround extends InheritedWidget {
+  const CntGround(this.tone, {super.key, required super.child});
+
+  final CntGroundTone tone;
+
+  static CntGroundTone of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<CntGround>()?.tone ??
+      CntGroundTone.canvas;
 
   @override
-  bool updateShouldNotify(CntSunkenGround oldWidget) => false;
+  bool updateShouldNotify(CntGround old) => tone != old.tone;
 }
 
 /// Shares one pulse with every placeholder below it. An opacity of 1 holds

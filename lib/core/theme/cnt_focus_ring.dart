@@ -104,10 +104,18 @@ class CntFocusRingPainter extends CustomPainter {
 /// O mesmo anel na forma dos botões do Material, que não aceitam um widget em
 /// volta. A borda do controle não muda com o foco.
 class CntFocusBorder extends RoundedRectangleBorder {
-  const CntFocusBorder({super.side, super.borderRadius, this.ring});
+  const CntFocusBorder({
+    super.side,
+    super.borderRadius,
+    this.ring,
+    this.inset = false,
+  });
 
   /// Cor do anel. Nulo quando o controle não tem foco.
   final Color? ring;
+
+  /// Anel por dentro, para controles encostados uns nos outros.
+  final bool inset;
 
   @override
   CntFocusBorder copyWith({
@@ -117,6 +125,7 @@ class CntFocusBorder extends RoundedRectangleBorder {
     side: side ?? this.side,
     borderRadius: borderRadius ?? this.borderRadius,
     ring: ring,
+    inset: inset,
   );
 
   static CntFocusBorder _mix(
@@ -131,6 +140,7 @@ class CntFocusBorder extends RoundedRectangleBorder {
       b is CntFocusBorder ? b.ring : null,
       t,
     ),
+    inset: b is CntFocusBorder ? b.inset : a is CntFocusBorder && a.inset,
   );
 
   @override
@@ -145,7 +155,13 @@ class CntFocusBorder extends RoundedRectangleBorder {
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     super.paint(canvas, rect, textDirection: textDirection);
     if (ring case final color?) {
-      _paintRing(canvas, rect, borderRadius.resolve(textDirection), color);
+      _paintRing(
+        canvas,
+        rect,
+        borderRadius.resolve(textDirection),
+        color,
+        inset: inset,
+      );
     }
   }
 
@@ -154,8 +170,9 @@ class CntFocusBorder extends RoundedRectangleBorder {
       other is CntFocusBorder &&
       other.side == side &&
       other.borderRadius == borderRadius &&
-      other.ring == ring;
+      other.ring == ring &&
+      other.inset == inset;
 
   @override
-  int get hashCode => Object.hash(side, borderRadius, ring);
+  int get hashCode => Object.hash(side, borderRadius, ring, inset);
 }

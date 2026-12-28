@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
@@ -97,7 +98,7 @@ class _CntFilterMenuState<T> extends State<CntFilterMenu<T>> {
   @override
   Widget build(BuildContext context) {
     final value = widget.options[widget.selected] ?? widget.tooltip;
-    return Tooltip(
+    return CntTooltip(
       message: widget.tooltip,
       child: CntButton.secondary(
         label: widget.prefix == null || widget.compact

@@ -167,13 +167,13 @@ void main() {
           ).firstWhere((w) {
             final dec = w.decoration;
             return dec is BoxDecoration &&
-                (dec.color == CntColors.dark.surface ||
-                    dec.color == CntColors.light.surface);
+                (dec.color == CntColors.dark.overlay ||
+                    dec.color == CntColors.light.overlay);
           });
 
       expect(
         (findDrawerShell().decoration as BoxDecoration).color,
-        CntColors.dark.surface,
+        CntColors.dark.overlay,
       );
 
       await tester.tap(find.text('Trocar para Claro'));
@@ -181,7 +181,7 @@ void main() {
 
       expect(
         (findDrawerShell().decoration as BoxDecoration).color,
-        CntColors.light.surface,
+        CntColors.light.overlay,
       );
     });
 

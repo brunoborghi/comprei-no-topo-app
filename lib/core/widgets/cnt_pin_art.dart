@@ -60,6 +60,7 @@ class CntPinArt extends StatelessWidget {
             line: c.highContrast ? c.textPrimary : c.primary,
             pin: c.pin,
             guide: c.textPrimary,
+            level: c.topLevel,
             ripple: ripple,
           ),
         ),
@@ -74,11 +75,12 @@ class _PinArtPainter extends CustomPainter {
     required this.line,
     required this.pin,
     required this.guide,
+    required this.level,
     required this.ripple,
   }) : super(repaint: ripple);
 
   final CntPinScene scene;
-  final Color line, pin, guide;
+  final Color line, pin, guide, level;
   final Animation<double>? ripple;
 
   static const _steps = 80;
@@ -135,7 +137,7 @@ class _PinArtPainter extends CustomPainter {
         canvas,
         Offset(peak.dx < 0 ? 0 : peak.dx + CntSize.pin, peak.dy),
         size.width,
-        fadedInk(guide, CntPinMarks.level),
+        level,
       );
     }
     final stroke = Paint()
@@ -165,5 +167,6 @@ class _PinArtPainter extends CustomPainter {
       line != old.line ||
       pin != old.pin ||
       guide != old.guide ||
+      level != old.level ||
       ripple != old.ripple;
 }

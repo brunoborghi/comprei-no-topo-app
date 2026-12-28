@@ -452,7 +452,7 @@ final feedbackStories = <CatalogStory>[
       ),
       ('Metade da linha', CntBone(.5, CntSpace.x4)),
     ],
-    covers: ['CntBone', 'CntSkeletonDelay', 'CntSunkenGround'],
+    covers: ['CntBone', 'CntSkeletonDelay', 'CntGround'],
   ),
   CatalogStory(
     'CntShapedSkeleton',

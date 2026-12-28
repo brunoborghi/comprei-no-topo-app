@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
@@ -67,7 +68,7 @@ class CntMarketValue extends StatelessWidget {
         children: [
           if (showLabel) Text(label, style: t.micro),
           if (missing)
-            Tooltip(
+            CntTooltip(
               message: 'Indicador indisponível',
               excludeFromSemantics: true,
               child: output,

@@ -1,5 +1,7 @@
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_text_fields.dart';
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,81 +143,131 @@ class CntActionBar extends StatelessWidget {
   }
 }
 
-/// A scrollable confirmation or short form with the same action order as
-/// full-screen sheets. The caller owns validation and the confirmation result.
-class CntActionDialog extends StatelessWidget {
+/// Confirmação ou formulário curto, aberto por [showCntDialog]. O título faz a
+/// pergunta e o botão repete o verbo.
+///
+/// Com [action], o botão é montado aqui e o diálogo devolve `true`. Com
+/// [primary], quem abre monta o botão e fecha. Cancelar devolve `false`.
+class CntActionDialog extends StatefulWidget {
   const CntActionDialog({
     super.key,
     required this.title,
     required this.content,
-    required this.primary,
+    this.primary,
+    this.action,
     this.icon = LucideIcons.messageCircleQuestionMark,
     this.destructive = false,
-  });
+    this.confirmWord,
+    this.cancelLabel = 'Cancelar',
+    this.size = CntDialogSize.standard,
+  }) : assert((primary == null) != (action == null)),
+       assert(confirmWord == null || action != null);
 
   final String title;
-  final IconData icon;
+  final IconData? icon;
+
+  /// Ícone e botão de perigo.
   final bool destructive;
   final Widget content;
-  final Widget primary;
+  final Widget? primary;
+  final String? action;
+
+  /// Palavra a digitar antes de liberar [action]. Só para o que não tem volta,
+  /// como apagar a carteira.
+  final String? confirmWord;
+  final String cancelLabel;
+  final CntDialogSize size;
+
+  @override
+  State<CntActionDialog> createState() => _CntActionDialogState();
+}
+
+class _CntActionDialogState extends State<CntActionDialog> {
+  final _typed = TextEditingController();
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  void _confirm() => Navigator.pop(context, true);
 
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
     final t = context.cntText;
-    final accent = destructive ? c.negative : c.primary;
-    return Dialog(
-      backgroundColor: c.card,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
+    final word = widget.confirmWord;
+    Widget action({required bool ready}) => CntButton(
+      label: widget.action!,
+      kind: widget.destructive ? CntButtonKind.danger : CntButtonKind.primary,
+      onPressed: ready ? _confirm : null,
+    );
+    bool matches() =>
+        _typed.text.trim().toUpperCase() == word!.trim().toUpperCase();
+    return CntDialog(
+      size: widget.size,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            spacing: CntSpace.x3,
             children: [
-              Row(
-                spacing: 12,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: destructive ? c.negativeSoft : c.primarySoft,
-                      borderRadius: CntRadius.panels,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Icon(icon, color: accent, size: 20),
-                    ),
+              if (widget.icon case final icon?)
+                Container(
+                  width: CntSize.controlMd,
+                  height: CntSize.controlMd,
+                  decoration: BoxDecoration(
+                    color: widget.destructive ? c.negativeSoft : c.primarySoft,
+                    borderRadius: CntRadius.controls,
                   ),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      namesRoute: true,
-                      child: Text(title, style: t.sectionTitle),
-                    ),
+                  child: Icon(
+                    icon,
+                    size: CntSize.iconLg,
+                    color: widget.destructive ? c.negative : c.primary,
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              DefaultTextStyle(
-                style: t.body.copyWith(height: 1.5),
-                child: content,
-              ),
-              const SizedBox(height: 18),
-              const Divider(),
-              const SizedBox(height: 14),
-              CntActionBar(
-                secondary: CntCancelButton(
-                  onPressed: () => Navigator.pop(context, false),
                 ),
-                primary: primary,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  namesRoute: true,
+                  child: Text(widget.title, style: t.pageTitle),
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: CntSpace.x4),
+          DefaultTextStyle(style: t.body, child: widget.content),
+          if (word != null) ...[
+            const SizedBox(height: CntSpace.x4),
+            CntTextField(
+              label: 'Digite $word para confirmar',
+              reserveMessage: false,
+              controller: _typed,
+              autofocus: true,
+              onSubmitted: (_) {
+                if (matches()) _confirm();
+              },
+            ),
+          ],
+          const SizedBox(height: CntSpace.x5),
+          CntActionBar(
+            footer: true,
+            secondary: CntCancelButton(
+              label: widget.cancelLabel,
+              onPressed: () => Navigator.pop(context, false),
+            ),
+            primary:
+                widget.primary ??
+                (word == null
+                    ? action(ready: true)
+                    : ListenableBuilder(
+                        listenable: _typed,
+                        builder: (_, _) => action(ready: matches()),
+                      )),
+          ),
+        ],
       ),
     );
   }

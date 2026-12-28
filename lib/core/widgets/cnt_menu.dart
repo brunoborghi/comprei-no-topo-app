@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
@@ -569,7 +570,7 @@ class _CntActionMenuState<T extends Object> extends State<CntActionMenu<T>> {
         onPressed: onPressed,
       );
     }
-    return Tooltip(
+    return CntTooltip(
       message: widget.label,
       child: CntButton.secondary(
         label: text,

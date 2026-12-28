@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pin_marks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -66,6 +67,6 @@ class CntFreshness extends StatelessWidget {
         ),
       ],
     );
-    return detail == null ? row : Tooltip(message: detail, child: row);
+    return CntTooltip(message: detail ?? '', child: row);
   }
 }

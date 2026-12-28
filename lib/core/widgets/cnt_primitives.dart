@@ -1,17 +1,22 @@
+import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_actions.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_area_skeleton.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_badge.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_disclosure.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_divider.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_icon.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_loading.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_mask.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_menu.dart';
 import 'package:comprei_no_topo_app/core/theme/app_theme.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show HapticFeedback, LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,6 +27,7 @@ part 'cnt_tabs.dart';
 part 'cnt_fields.dart';
 part 'cnt_slider.dart';
 part 'cnt_chips.dart';
+part 'cnt_layers.dart';
 
 /// Centralized Haptic Touch Engine (Safe no-op on Web; native Taptic Engine / Vibration on iOS & Android).
 enum CntHapticLevel { none, selection, light, medium, heavy }
@@ -676,38 +682,6 @@ class CntMaskedValue extends StatelessWidget {
   }
 }
 
-/// Safe-area wrapper for modal bottom sheets on Android (3-button & edge-to-edge)
-/// and iOS, ensuring the bottom-most controls are never obscured by OS bars or keyboard.
-class CntBottomSheetContainer extends StatelessWidget {
-  const CntBottomSheetContainer({
-    super.key,
-    required this.child,
-    this.minBottomPadding = 16,
-  });
-
-  final Widget child;
-  final double minBottomPadding;
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final systemBottom = mq.viewPadding.bottom > mq.padding.bottom
-        ? mq.viewPadding.bottom
-        : mq.padding.bottom;
-    final keyboardBottom = mq.viewInsets.bottom;
-    final extraBottom = keyboardBottom > 0
-        ? keyboardBottom + 12
-        : (systemBottom > 0
-              ? systemBottom + minBottomPadding
-              : minBottomPadding);
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: extraBottom),
-      child: child,
-    );
-  }
-}
-
 /// Horizontal row of sibling cards that ALWAYS stretches every card to match
 /// the tallest sibling in the row.
 ///
@@ -851,329 +825,4 @@ class _RenderCntEqualHeightRow extends RenderBox
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     return defaultHitTestChildren(result, position: position);
   }
-}
-
-/// A single route keeps the draft and scroll position when the window changes
-/// size. Compact windows get a draggable sheet, larger windows a right panel.
-Future<T?> showCntAdaptivePanel<T>({
-  required BuildContext context,
-  required WidgetBuilder builder,
-  String closeLabel = 'Fechar painel',
-  double width = AppLayoutTokens.drawerMinWidth,
-  double? maxWidth,
-  bool useRootNavigator = true,
-}) {
-  final contentKey = GlobalKey();
-  return showGeneralDialog<T>(
-    context: context,
-    useRootNavigator: useRootNavigator,
-    barrierDismissible: true,
-    barrierLabel: closeLabel,
-    barrierColor: Colors.black.withValues(
-      alpha: context.cnt.isDarkPalette ? .58 : .36,
-    ),
-    transitionDuration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220),
-    pageBuilder: (ctx, _, _) {
-      final mq = MediaQuery.of(ctx);
-      final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
-      final content = Material(
-        key: contentKey,
-        color: Colors.transparent,
-        child: CntModalEscape(
-          child: CntLoadingHost(child: Builder(builder: builder)),
-        ),
-      );
-      return SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
-          child: Align(
-            alignment: mobile ? Alignment.bottomCenter : Alignment.centerRight,
-            child: mobile
-                ? FractionallySizedBox(
-                    heightFactor: .90,
-                    widthFactor: 1,
-                    child: _CntMobilePanel(child: content),
-                  )
-                : SizedBox(
-                    key: const ValueKey('cnt-detail-drawer'),
-                    width: AppLayoutTokens.drawerWidth(
-                      mq.size.width,
-                      minimum: width,
-                    ).clamp(0.0, maxWidth ?? double.infinity).toDouble(),
-                    height: double.infinity,
-                    child: content,
-                  ),
-          ),
-        ),
-      );
-    },
-    transitionBuilder: (ctx, animation, _, child) {
-      final mobile =
-          MediaQuery.sizeOf(ctx).width < AppLayoutTokens.tabletMinWidth;
-      return SlideTransition(
-        position: Tween<Offset>(
-          begin: mobile ? const Offset(0, 1) : const Offset(1, 0),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animation),
-        child: child,
-      );
-    },
-  );
-}
-
-class _CntMobilePanel extends StatefulWidget {
-  const _CntMobilePanel({required this.child});
-  final Widget child;
-  @override
-  State<_CntMobilePanel> createState() => _CntMobilePanelState();
-}
-
-class _CntMobilePanelState extends State<_CntMobilePanel>
-    with SingleTickerProviderStateMixin {
-  late final _drag = BottomSheet.createAnimationController(this)..value = 1;
-
-  Future<void> _dismiss() async {
-    final route = ModalRoute.of(context);
-    if (route?.isCurrent != true) return;
-    // A PopScope may veto the drag or open a discard confirmation. Keep the
-    // sheet in view until the route is actually dismissed.
-    await Navigator.of(context).maybePop();
-    if (mounted && route!.isActive) _drag.forward();
-  }
-
-  @override
-  void dispose() {
-    _drag.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SlideTransition(
-    position: Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(_drag),
-    child: BottomSheet(
-      animationController: _drag,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      showDragHandle: false,
-      constraints: const BoxConstraints.expand(),
-      onClosing: _dismiss,
-      builder: (context) => Stack(
-        fit: StackFit.expand,
-        children: [
-          widget.child,
-          Positioned(
-            top: 7,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: context.cnt.highContrast
-                        ? context.cnt.textSecondary
-                        : context.cnt.borderStrong,
-                    borderRadius: CntRadius.smallCorners,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-Future<T?> showCntRightDrawer<T>({
-  required BuildContext context,
-  required String title,
-  String? subtitle,
-  required Widget body,
-  Widget? footer,
-  double width = AppLayoutTokens.drawerMinWidth,
-  double? maxWidth,
-  bool scrollBody = true,
-  bool useRootNavigator = true,
-  String closeLabel = 'Fechar painel',
-  bool useCardSurface = false,
-}) {
-  Widget buildContent(BuildContext sheetCtx) {
-    final c = sheetCtx.cnt;
-    final t = sheetCtx.cntText;
-    final mq = MediaQuery.of(sheetCtx);
-    final mobile = mq.size.width < AppLayoutTokens.tabletMinWidth;
-    final bottomInset = mq.viewInsets.bottom == 0 ? mq.viewPadding.bottom : 0.0;
-    final edge = c.highContrast ? c.borderStrong : c.borderSubtle;
-    final surface = useCardSurface ? c.card : c.surface;
-    final chrome = useCardSurface ? c.surface : c.card;
-    final inset = scrollBody ? (mobile ? 16.0 : 20.0) : 12.0;
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: mobile
-            ? CntRadius.sheets
-            : const BorderRadius.horizontal(
-                left: Radius.circular(CntRadius.overlay),
-              ),
-        border: Border.all(color: edge),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          // Keep the close action and the form reachable with the keyboard
-          // open, even if the title or footer wraps at larger text scales.
-          final short = box.maxHeight < 340;
-          final compact = short || context.cntDensity.compact;
-          final gap = compact ? 8.0 : 16.0;
-          final bodyPadding = EdgeInsets.fromLTRB(
-            inset,
-            short ? 8 : inset,
-            inset,
-            inset + (footer == null ? 4 + bottomInset : 0),
-          );
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Material(
-                color: chrome,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    inset,
-                    mobile ? (short ? 12 : 20) : gap,
-                    12,
-                    gap,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: box.maxHeight * .30,
-                          ),
-                          child: SingleChildScrollView(
-                            primary: false,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Semantics(
-                                  header: true,
-                                  namesRoute: true,
-                                  child: Text(
-                                    title,
-                                    style: compact
-                                        ? t.sectionTitle
-                                        : t.pageTitle,
-                                  ),
-                                ),
-                                if (subtitle != null &&
-                                    subtitle.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    subtitle,
-                                    style: t.label.copyWith(
-                                      height: 1.4,
-                                      fontFeatures: CntTheme.tabular,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      IconButton(
-                        tooltip: closeLabel,
-                        onPressed: () => Navigator.of(sheetCtx).maybePop(),
-                        style: ButtonStyle(
-                          backgroundColor: WidgetStatePropertyAll(surface),
-                          side: WidgetStateProperty.resolveWith((states) {
-                            if (states.contains(WidgetState.focused)) {
-                              return BorderSide(color: c.focus, width: 2);
-                            }
-                            return BorderSide(
-                              color: states.contains(WidgetState.hovered)
-                                  ? c.primary
-                                  : edge,
-                            );
-                          }),
-                        ),
-                        icon: const Icon(LucideIcons.x, size: 18),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: edge),
-              Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: scrollBody
-                      ? SingleChildScrollView(padding: bodyPadding, child: body)
-                      : Padding(padding: bodyPadding, child: body),
-                ),
-              ),
-              if (footer != null) ...[
-                Divider(height: 1, color: edge),
-                Material(
-                  color: chrome,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: box.maxHeight * .36),
-                    child: SingleChildScrollView(
-                      primary: false,
-                      padding: EdgeInsets.fromLTRB(
-                        inset,
-                        compact ? 8 : 12,
-                        inset,
-                        gap + bottomInset,
-                      ),
-                      child: footer,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  return showCntAdaptivePanel<T>(
-    context: context,
-    builder: buildContent,
-    width: width,
-    maxWidth: maxWidth,
-    closeLabel: closeLabel,
-    useRootNavigator: useRootNavigator,
-  );
-}
-
-/// Keyboard equivalent of system back for non-dismissible modal barriers.
-/// maybePop preserves PopScope guards during writes and nested confirmations.
-class CntModalEscape extends StatelessWidget {
-  const CntModalEscape({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => CallbackShortcuts(
-    bindings: {
-      const SingleActivator(LogicalKeyboardKey.escape): () {
-        if (ModalRoute.of(context)?.isCurrent == true) {
-          Navigator.of(context).maybePop();
-        }
-      },
-    },
-    child: child,
-  );
 }

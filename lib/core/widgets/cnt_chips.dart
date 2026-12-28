@@ -143,7 +143,7 @@ class CntFilterChip extends StatelessWidget {
             ),
           );
     if (!removable) return chip;
-    if (!split) return Tooltip(message: removeTooltip!, child: chip);
+    if (!split) return CntTooltip(message: removeTooltip!, child: chip);
     return Stack(
       alignment: Alignment.centerRight,
       children: [
@@ -152,7 +152,7 @@ class CntFilterChip extends StatelessWidget {
           right: 0,
           top: 0,
           bottom: 0,
-          child: Tooltip(
+          child: CntTooltip(
             message: removeTooltip!,
             child: Semantics(
               button: true,

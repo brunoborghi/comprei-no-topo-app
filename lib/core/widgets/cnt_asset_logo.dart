@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/contracts/asset_logos.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -360,7 +361,7 @@ class _CutText extends StatelessWidget {
         painter.dispose();
         // O texto já é lido inteiro.
         return cut
-            ? Tooltip(message: text, excludeFromSemantics: true, child: line)
+            ? CntTooltip(message: text, excludeFromSemantics: true, child: line)
             : line;
       },
     );

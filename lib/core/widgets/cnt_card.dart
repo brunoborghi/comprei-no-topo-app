@@ -107,7 +107,11 @@ class CntCardSurface extends StatelessWidget {
         hovered: hovered,
       ),
       clipBehavior: clipBehavior,
-      child: tone == CntCardTone.inset ? CntSunkenGround(child: child) : child,
+      child: switch (tone) {
+        CntCardTone.outline => child,
+        CntCardTone.inset => CntGround(CntGroundTone.inset, child: child),
+        _ => CntGround(CntGroundTone.surface, child: child),
+      },
     );
     if (onTap == null) return surface();
     return MergeSemantics(
