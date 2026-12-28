@@ -1288,3 +1288,9 @@ Tarefas 10.20 a 10.23. A bancada é um modo de Meus ativos a partir de 1200 px, 
 **Para a onda 9:** a troca de lente e a abertura do painel não têm animação. No painel, a roda do mouse sobre as velas fica com o gráfico e não rola o painel. Uma dica aberta pelo ponteiro fica com o primeiro Esc, comportamento do Flutter. A leitura por leitor de tela real não foi feita.
 
 Conferência visual em sete imagens geradas por teste, com fontes reais e dados fictícios, em [evidencias/onda10/10d](evidencias/onda10/10d). Também no app compilado para a Web (`tool/ux_sim`), num Chrome sem janela, 1440 por 1000 no escuro: Ctrl K, setas, J, L, ?, C, Enter, /, Esc e G, e o começo das velas no painel. Não vistos: ⌘ no macOS, Conta no navegador, posição de outra moeda com valores ocultos, texto a 200% (só sem estouro, em teste) e aparelhos. Medidas em [medidas.md](evidencias/medidas.md).
+
+### Decisões do planejador após o PR 10D (28/12/2026)
+
+- **Bancada.** Aceita como está: a partir de 1200 px, lista única, sem coluna presa, com "Recente" no lugar de "30 dias" (a cotação traz até cinco fechamentos). O responsável revê os itens de "confirmar" da seção do PR 10D.
+- **Onda 9 em duas etapas.** 9A, código: 9.1 a 9.4, a remoção aprovada na 8.9 e as pendências de componente anotadas nos blocos anteriores. 9B, medição, documentos e aceite: 9.5, 9.6 na Web, 9.8, 9.10 sem o arquivamento, os textos das especificações e a conferência do app compilado.
+- **Ficam abertas, com motivo:** 0.1 e 9.7 (aparelho Android e iOS), a parte de Android da 9.6, 9.9 (teste com cinco pessoas) e o arquivamento da 9.10 (depois do merge).
