@@ -48,6 +48,7 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
           : box.maxWidth >= 276
           ? 2
           : 1;
+      final tile = (box.maxWidth - CntSpace.x2 * (count - 1)) / count;
       final items = BrazilReference.sections[section]!;
       final pages = (items.length / count).ceil();
       final current = math.min(page, pages - 1);
@@ -107,7 +108,7 @@ class _BrazilMarketStripState extends State<BrazilMarketStrip> {
               for (final item in visible)
                 SizedBox(
                   key: ValueKey(item.symbol),
-                  width: (box.maxWidth - CntSpace.x2 * (count - 1)) / count,
+                  width: tile,
                   child: BlocProvider(
                     create: (_) => widget.createReference(),
                     child: _ReferenceTile(item: item, strip: widget),

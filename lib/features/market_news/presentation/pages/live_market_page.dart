@@ -159,9 +159,9 @@ class MarketChartLoadingLayout extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              SizedBox(width: 42, child: CntBone(1, 10)),
-              SizedBox(width: 42, child: CntBone(1, 10)),
-              SizedBox(width: 42, child: CntBone(1, 10)),
+              SizedBox(width: CntSpace.x10, child: CntBone(1, 10)),
+              SizedBox(width: CntSpace.x10, child: CntBone(1, 10)),
+              SizedBox(width: CntSpace.x10, child: CntBone(1, 10)),
             ],
           ),
         ],

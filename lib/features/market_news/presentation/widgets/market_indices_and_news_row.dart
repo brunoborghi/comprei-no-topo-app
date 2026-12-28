@@ -275,7 +275,7 @@ class _RecentNewsPreviewCard extends StatelessWidget {
                       const Row(
                         spacing: CntSpace.x3,
                         children: [
-                          SizedBox(width: 56, child: CntBone(1, 16)),
+                          SizedBox(width: CntSpace.x12, child: CntBone(1, 16)),
                           Expanded(child: CntBone(.48, 12)),
                         ],
                       ),

@@ -129,6 +129,9 @@ class _MacroStripBody extends StatefulWidget {
 }
 
 class _MacroStripBodyState extends State<_MacroStripBody> {
+  /// Largura da telha quando a faixa rola.
+  static const _tile = 208.0;
+
   @override
   Widget build(BuildContext context) {
     final specs = [
@@ -203,7 +206,7 @@ class _MacroStripBodyState extends State<_MacroStripBody> {
                   spacing: CntSpace.x2,
                   children: [
                     for (final tile in tiles)
-                      SizedBox(width: scaler.scale(208), child: tile),
+                      SizedBox(width: scaler.scale(_tile), child: tile),
                   ],
                 ),
               )

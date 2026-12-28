@@ -382,6 +382,8 @@ class _BondColumns extends StatelessWidget {
   });
   final Widget title, rate, maturity, minimum, price;
   final Widget? action;
+  static const _actionWidth = 136.0;
+
   @override
   Widget build(BuildContext context) => Row(
     spacing: CntSpace.x4,
@@ -394,7 +396,7 @@ class _BondColumns extends StatelessWidget {
         ),
       if (action != null)
         SizedBox(
-          width: MediaQuery.textScalerOf(context).scale(136),
+          width: MediaQuery.textScalerOf(context).scale(_actionWidth),
           child: action,
         ),
     ],

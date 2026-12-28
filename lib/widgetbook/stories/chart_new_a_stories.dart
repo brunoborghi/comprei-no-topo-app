@@ -51,6 +51,14 @@ final chartNewAStories = <CatalogStory>[
         _card(const CntAllocationBar.withTarget(parts: _parts)),
       ),
       (
+        'Em linha, só com o percentual',
+        _card(const CntAllocationBar(parts: _parts, compact: true)),
+      ),
+      (
+        'Em linha, no celular',
+        StoryPhone(_card(const CntAllocationBar(parts: _parts, compact: true))),
+      ),
+      (
         'Classe escolhida',
         _card(
           StoryValue<String?>(

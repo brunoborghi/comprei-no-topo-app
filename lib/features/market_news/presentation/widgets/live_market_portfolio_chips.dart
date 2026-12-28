@@ -35,6 +35,8 @@ class LiveMarketPortfolioChips extends StatefulWidget {
 }
 
 class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
+  /// Coluna da lista ao lado do gráfico.
+  static const _watchlist = 266.0;
   AssetClass? _classFilter;
   final _watchlistScroll = ScrollController();
 
@@ -108,7 +110,7 @@ class _LiveMarketPortfolioChipsState extends State<LiveMarketPortfolioChips> {
                   const SizedBox(width: CntSpace.x8),
                   SizedBox(
                     key: const Key('live-market-watchlist'),
-                    width: scaler.scale(266),
+                    width: scaler.scale(_watchlist),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

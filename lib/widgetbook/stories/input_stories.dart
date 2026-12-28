@@ -49,12 +49,14 @@ Widget _number(
   double initial, {
   CntNumberKind kind = CntNumberKind.money,
   bool stepper = false,
+  int? decimals,
 }) => StoryValue<double?>(
   initial,
   (value, set) => CntNumberField(
     label: label,
     kind: kind,
     stepper: stepper,
+    decimals: decimals,
     value: value,
     onChanged: set,
   ),
@@ -180,6 +182,13 @@ final inputStories = <CatalogStory>[
             error: 'Informe um valor maior que zero.',
             onChanged: storyNoop,
           ),
+        ),
+      ),
+      (
+        'Mais casas, para preço de cripto e fração',
+        CntFieldPair(
+          first: _number('Preço por moeda', .0000123456, decimals: 12),
+          second: _number('Preço da fração', 12.346, decimals: 12),
         ),
       ),
       (

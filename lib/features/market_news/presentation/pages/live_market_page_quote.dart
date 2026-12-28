@@ -1,5 +1,8 @@
 part of 'live_market_page.dart';
 
+/// Lugar da cotação enquanto carrega.
+const _quoteBone = 212.0;
+
 extension _Quote on _LiveMarketViewState {
   Widget _buildSearch(BuildContext context) =>
       BlocBuilder<MarketSearchBloc, MarketSearchState>(
@@ -174,7 +177,7 @@ extension _Quote on _LiveMarketViewState {
           loading: waiting,
           label: 'Carregando cotação',
           placeholder: const SizedBox(
-            width: 212,
+            width: _quoteBone,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: CntSpace.x1_5,
