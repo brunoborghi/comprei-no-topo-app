@@ -1,6 +1,9 @@
 import 'package:comprei_no_topo_app/app/portfolio_scope.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
 import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_analytical_charts.dart';
@@ -31,6 +34,8 @@ Future<PrivacyCubit> _open(
   bool dark = false,
   double upcoming = 0,
   double scale = 1,
+  bool playful = true,
+  bool longHistory = false,
 }) async {
   tester.view.physicalSize = Size(width, 1000);
   tester.view.devicePixelRatio = 1;
@@ -62,14 +67,21 @@ Future<PrivacyCubit> _open(
       ),
     ],
     totalProfitabilityPct: 14.4,
-    consolidatedHistory: const [
-      MonthlyWealthPointEntity(
+    consolidatedHistory: [
+      if (longHistory)
+        const MonthlyWealthPointEntity(
+          month: '2026-09',
+          label: 'Set/26',
+          wealthBrl: 290000,
+          investedBrl: 280000,
+        ),
+      const MonthlyWealthPointEntity(
         month: '2026-10',
         label: 'Out/26',
         wealthBrl: 303000,
         investedBrl: 290000,
       ),
-      MonthlyWealthPointEntity(
+      const MonthlyWealthPointEntity(
         month: '2026-11',
         label: 'Nov/26',
         wealthBrl: 350000,
@@ -157,7 +169,7 @@ Future<PrivacyCubit> _open(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
+          child: CntVoice(playful: playful, child: child!),
         ),
       ),
     ),
@@ -167,6 +179,23 @@ Future<PrivacyCubit> _open(
 }
 
 void main() {
+  for (final playful in [true, false]) {
+    testWidgets('O aviso de novo topo segue o tom escolhido · $playful', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      getIt.registerSingleton<DevicePreferences>(
+        SharedDevicePreferences(await SharedPreferences.getInstance()),
+      );
+      addTearDown(() => getIt.unregister<DevicePreferences>());
+      await _open(tester, width: 1200, playful: playful, longHistory: true);
+      expect(
+        find.text(playful ? 'Novo topo. Desta vez ele é seu.' : 'Novo topo.'),
+        findsOneWidget,
+      );
+    });
+  }
+
   testWidgets('a carteira recebe apenas alertas ativos do próprio titular', (
     tester,
   ) async {
@@ -208,7 +237,7 @@ void main() {
           upcoming: 617.26,
           dark: width < 600,
         );
-        final chart = find.byType(CntWealthEvolutionChart);
+        final chart = find.byType(CntSummitChart);
         final agenda = find.text('Próximos proventos');
         Finder shown(String text) =>
             find.textContaining(text, findRichText: true);

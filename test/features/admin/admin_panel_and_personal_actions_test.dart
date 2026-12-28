@@ -376,7 +376,7 @@ void main() {
       expect(find.textContaining('−2,25%'), findsWidgets);
       expect(find.textContaining('110.000', findRichText: true), findsNothing);
       // The shape stays without its values. The return is a percentage.
-      expect(find.byType(CntWealthEvolutionChart), findsOneWidget);
+      expect(find.byType(CntSummitChart), findsOneWidget);
       await tapTab(tester, find.text('Rentabilidade').last);
       await tester.pumpAndSettle();
       expect(find.byType(PortfolioReturnComparison), findsOneWidget);

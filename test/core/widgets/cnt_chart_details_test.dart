@@ -33,11 +33,11 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  CntWealthEvolutionChart wealth(
+  CntSummitChart wealth(
     List<double?> values, {
     bool masked = false,
     double invested = 100000,
-  }) => CntWealthEvolutionChart(
+  }) => CntSummitChart(
     isMasked: masked,
     data: [
       for (final (i, v) in values.indexed)
@@ -127,7 +127,10 @@ void main() {
     testWidgets('a lacuna não vira queda até o topo', (tester) async {
       await pump(tester, wealth([150000, 200000, 180000, 190000, null]));
       expect(find.textContaining('TOPO'), findsOneWidget);
-      expect(find.textContaining('abaixo do topo'), findsNothing);
+      // A frase fala do último saldo conhecido. A leitura do mês sem saldo não
+      // compara nada.
+      expect(find.textContaining('abaixo do topo'), findsOneWidget);
+      expect(find.text('5,0% abaixo do topo de R\$ 200 mil.'), findsOneWidget);
     });
 
     testWidgets('valores ocultos não mostram dinheiro no topo nem na frase', (

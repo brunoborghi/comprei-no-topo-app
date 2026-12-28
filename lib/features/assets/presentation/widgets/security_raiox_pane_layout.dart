@@ -125,7 +125,18 @@ extension _Layout on _SecurityRaioXPaneState {
                   ),
                 )
               else
-                _OwnedPosition(asset, masked: privatePosition),
+                _OwnedPosition(
+                  asset,
+                  masked: privatePosition,
+                  report: context.select<PortfolioFeed, ReturnReport?>(
+                    (feed) => feed.state.snapshot.returnReport,
+                  ),
+                  transactions: transactions,
+                  // O cabeçalho já mostra a faixa quando o perfil a traz.
+                  rangeShown:
+                      _marketProfile?.fiftyTwoWeekLow != null &&
+                      _marketProfile?.fiftyTwoWeekHigh != null,
+                ),
               CntUnderlineTabs<_RaioXTab>(
                 selected: effectiveSubTab,
                 onChanged: (tab) => _updateView(() => _subTab = tab),

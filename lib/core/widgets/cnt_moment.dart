@@ -22,7 +22,7 @@ bool showCntMoment(
   required DevicePreferences preferences,
   required String event,
   required String title,
-  required String message,
+  String? message,
   double? amount,
 }) {
   if (preferences.momentSeen(event)) return false;
@@ -39,19 +39,14 @@ bool showCntMoment(
 
 /// Conteúdo do destaque. Abra com [showCntMoment].
 class CntMoment extends StatefulWidget {
-  const CntMoment({
-    super.key,
-    required this.title,
-    required this.message,
-    this.amount,
-  });
+  const CntMoment({super.key, required this.title, this.message, this.amount});
 
   static const duration = Duration(seconds: 6);
 
   final String title;
 
   /// Uma frase, sem valor: ela aparece também com os valores ocultos.
-  final String message;
+  final String? message;
 
   /// Completa o título ("Novo topo: R$ 189.400"). Some com valores ocultos.
   final double? amount;
@@ -109,10 +104,11 @@ class _CntMomentState extends State<CntMoment>
               : '${widget.title}: ${CntFormat.brl(amount, decimals: 0)}',
           style: t.sectionTitle,
         ),
-        Text(
-          widget.message,
-          style: t.body.copyWith(color: context.cnt.textSecondary),
-        ),
+        if (widget.message case final message?)
+          Text(
+            message,
+            style: t.body.copyWith(color: context.cnt.textSecondary),
+          ),
       ],
     );
     return Padding(

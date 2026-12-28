@@ -22,7 +22,7 @@ Especificação de cada componente compartilhado: o que é, como se compõe, qua
 | [A. Ações](#a-ações) | `CntButton`, `CntIconButton`, `CntActionLink`, `CntActionMenu`, `CntActionBar`, `CntKbd` |
 | [B. Entrada](#b-entrada) | `CntTextField`, `CntNumberField`, `CntSearchField`, `CntCombobox`, `CntSelectField`, `CntDateField`, `CntDateRange`, `CntSliderField`, `CntCheckbox`, `CntRadio`, `CntSwitch`, `CntChoiceChips`, `CntFilterChip`, `CntFilterMenu`, `CntFilterBar`, `CntFileDrop` |
 | [C. Navegação](#c-navegação) | `CntUnderlineTabs`, `CntSegmentedTabs`, `CntPager`, `CntStepHeading`, `CntBreadcrumbs`, item da barra lateral, item da barra inferior, barra de comandos |
-| [D. Dados](#d-dados) | `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
+| [D. Dados](#d-dados) | `CntAmount`, `CntDelta`, `CntRollingNumber`, `CntMetric`, `CntStatStrip`, `CntKeyValue`, tabela, `CntAssetCell`, `CntAssetLogo`, `CntBadge`, `CntCount`, `CntProgress`, `CntSplitBar`, `CntLegend`, `CntQuoteTile`, `CntPeriodReturns`, `CntValuationStrip`, `CntPayoutBar`, `CntMagicNumber`, `CntProvenance`, `CntDataGrid`, `CntPurchaseLabel`, `CntFreshness`, `CntMaskedValue`, `CntUserAvatar` |
 | [E. Superfície](#e-superfície) | `CntCardSurface`, `CntSectionCard`, `CntLinkCard`, `CntDisclosure`, `CntDivider`, `CntPageScaffold` |
 | [F. Retorno](#f-retorno) | `CntNotice`, `CntBanner`, aviso flutuante, `CntEmptyState`, `CntLoadFailure`, esqueletos, `CntTopProgress`, `CntSpinner`, `CntMoment` |
 | [G. Camadas](#g-camadas) | painel lateral, `showCntDialog`, folha inferior, `CntTooltip`, `CntPopover`, calendário |
@@ -406,6 +406,106 @@ Cartão de cotação de um índice ou ativo. Hoje há três versões diferentes:
 | Anatomia | Rótulo (`labelStrong`) e apoio (`caption`), preço em `kpiSm` com `CntRollingNumber`, `CntDelta` na variante `text`, `CntSparkline` opcional de 56 por 20, `CntFreshness` quando o dado não é do momento |
 | Variantes | `tile` (card `inset`, largura mínima de 168), `row` (linha de lista), `chip` (código e variação, altura 32) |
 | Estados | Carregando (esqueleto no preço), sem dado ("Indisponível" em `textTertiary`), anterior (preço normal, `CntBadge` "Anterior" no lugar da variação), escolhido (`primarySoft`) |
+
+### CntPeriodReturns — Novo (onda 10)
+
+**Pergunta:** fui melhor que o CDI e a bolsa em cada janela?
+
+| | |
+|---|---|
+| Anatomia | Uma linha por janela: 1 mês, 3, 6, 12 meses e "Desde a primeira compra". Colunas: o ativo, CDI, IBOV e a diferença para o CDI em p.p. Os três retornos em `CntDelta`; a diferença, em `CntDelta` com uma barra de 4 px abaixo, que parte do centro para o lado do sinal |
+| Escala da barra | A mesma nas cinco linhas: a maior diferença absoluta ocupa meia largura |
+| Frase | "Em 12 meses, 5,8 p.p. acima do CDI." A janela da frase é a mais longa com dado, até 12 meses |
+| Carregando | Os rótulos das janelas já aparecem, com esqueleto nas quatro colunas |
+| Sem dado | "—" na coluna e o motivo na legenda da linha: "Faltam 2 meses fechados". Índice indisponível some da tabela inteira, com aviso no rodapé, em vez de cinco traços |
+| Valores ocultos | Nada some: são percentuais |
+| Celular | Cada janela vira um `CntRecord`: a janela e a diferença na primeira linha, os três retornos no apoio |
+| Acessibilidade | Tabela com cabeçalho. A barra fica fora da árvore de leitura: o número diz o mesmo |
+
+### CntValuationStrip — Novo (onda 10)
+
+**Pergunta:** quanto custa?
+
+| | |
+|---|---|
+| Anatomia | `CntStatStrip` com `CntMetric.withProvenance`: P/L, P/VP, EV/EBITDA, rendimento em 12 meses e valor de mercado, nesta ordem. Cada rótulo com `CntTermHelp` e o ponto de `CntProvenance` |
+| Formato | Múltiplo com uma casa e "x" ("8,4x"), rendimento em percentual, valor de mercado com magnitude por extenso |
+| Fundo imobiliário | P/VP, vacância, rendimento do FFO e rendimento em 12 meses |
+| Sem dado | "—" e o motivo no popover. P/L de empresa com prejuízo é "—" com "Prejuízo nos últimos 12 meses", nunca um número negativo sem explicação |
+| Carregando | Rótulos já visíveis, esqueleto no valor |
+| Cor | Nenhuma. O produto não diz se um múltiplo é bom ou ruim |
+| Rodapé | `CntFreshness` com a data da coleta |
+| Quebra | A regra do `CntStatStrip`, com `minItemWidth` 140 |
+
+### CntPayoutBar — Novo (onda 10)
+
+**Pergunta:** quanto do lucro vira provento?
+
+| | |
+|---|---|
+| Anatomia | Rótulo "Parte do lucro distribuída", o percentual em `kpiSm` e um `CntSplitBar` de duas partes: distribuído em `primary` e retido em `borderStrong`, com `CntLegend` em linha |
+| Acima de 100% | A barra fica cheia, com uma marca vertical de 2 px em `textPrimary` onde o lucro acaba. A legenda diz "Distribuiu 124% do lucro, com reservas de anos anteriores ou caixa" |
+| Prejuízo | Sem barra. "—" e "Prejuízo no período" |
+| Sem dado | "—" e o motivo no popover de `CntProvenance` |
+| Acessibilidade | Lido como uma frase: "Distribuiu 62% do lucro e reteve 38%" |
+
+### CntMagicNumber — Novo (onda 10)
+
+**Pergunta:** quanto falta para a renda se reinvestir sozinha?
+
+| | |
+|---|---|
+| Anatomia | Frase em `body` com a quantidade em `bodyStrong`; `CntProgress` com as cotas que o investidor tem sobre as necessárias; abaixo, em `caption`, a conta: preço da cota e provento médio por mês |
+| Frase | "Faltam 38 cotas para o rendimento comprar uma cota por mês." |
+| Alcançado | "O rendimento já compra uma cota por mês." Barra cheia, sem cor de sucesso |
+| Sem histórico | "Faltam N meses de proventos para calcular." Sem barra |
+| Fora da carteira | A frase diz o total necessário: "São necessárias 112 cotas…". Sem barra |
+| Valores ocultos | A quantidade de cotas é da pessoa: "Faltam ••••• cotas…", e a barra continua, porque mostra uma proporção |
+| Acessibilidade | A barra é lida como "67% do caminho" |
+
+### CntProvenance — Novo (onda 10)
+
+**Pergunta:** de onde vem este número?
+
+| | |
+|---|---|
+| Anatomia | Ponto de 6 px a 6 px do rótulo. Alvo de toque de 44 (32 no computador), sem mudar a altura da linha |
+| Cor e forma | Atual: `positive`, cheio. Defasado: `warning`, cheio. Estimado ou de referência: `textTertiary`, vazado com 1,5 px. Indisponível: `textTertiary`, traço. A forma é o segundo sinal |
+| Ao tocar, passar ou focar | `CntPopover` com `CntKeyValueList`: situação, fonte, período de referência, publicação, fórmula e, quando houver, "Abrir documento na CVM" |
+| Indisponível | O popover abre com o motivo, em `body` |
+| Campo ausente | A linha não aparece. O popover nunca mostra "—" |
+| Acessibilidade | Botão com o nome "Origem de P/L: atual, CVM, 3º trimestre de 2026". Esc fecha e devolve o foco |
+
+### CntDataGrid — Novo (onda 10)
+
+A bancada de Meus ativos. A tarefa 10.1 recusou o pacote de rolagem em dois eixos ([medidas](evidencias/medidas.md)): não há coluna presa e a rolagem é só vertical.
+
+| | |
+|---|---|
+| Técnica | `ListView.builder` com altura fixa de linha (`itemExtent` 32), cabeçalho e rodapé fora da lista. Colunas de largura calculada uma vez por mudança de largura da área, não por linha |
+| Colunas | As que cabem, na ordem da lente. As demais ficam no seletor de colunas, com o aviso "Mais 3 colunas" no cabeçalho. Nunca rolagem horizontal |
+| Cabeçalho | 32 px, com o grupo ("Preço", "Posição", "Negócio") em `overline` acima. `CntSortHeading` na coluna |
+| Célula | `label` 13 tabular, à direita. Ativo à esquerda, com logo de 20 |
+| Micro-barra | Peso e rendimento: 2 px sob o número, em `primary` a 40%, relativa ao maior da coluna |
+| Linha em foco | Fundo `hover`, contorno de foco de 2 px para dentro. A coluna sob o cursor ganha uma régua de 1 px em `borderSubtle` |
+| Rodapé | Total do saldo e médias ponderadas pelo peso, em `bodyStrong`. Presa |
+| Teclado | A tabela de [lentes.md](lentes.md) 4.2. Um só ponto de tabulação para a tabela; as setas andam por dentro |
+| Estados | Os da tabela comum. Esqueleto com a forma das colunas |
+| Valores ocultos | Dinheiro e quantidade em cinco pontos. Percentual e cotação continuam |
+| Acessibilidade | Cada linha é um item com o ativo primeiro e as colunas visíveis em ordem. A ordenação é anunciada |
+
+### CntPurchaseLabel — Novo (onda 10)
+
+A etiqueta de um alfinete, no gráfico da posição e nas velas.
+
+| | |
+|---|---|
+| Anatomia | "Você comprou aqui" em `labelStrong` (só perto da máxima e com o tom descontraído); movimento e data em `caption`; quantidade e preço em `tableValue`; `CntDelta` "desde então" |
+| Grupo | "3 compras · 02/03/2026 a 28/03/2026", quantidade somada, preço médio ponderado e quantas foram perto da máxima |
+| Caixa | Nas velas: camada `raised`, raio `control`, 12 px acima do ponto; vai para baixo quando não cabe. No gráfico da posição, faz parte do tooltip |
+| Fecha | Quando o ponteiro sai do marcador, com um toque ou com Esc |
+| Valores ocultos | Quantidade e preço em cinco pontos. Data e variação ficam |
+| Acessibilidade | Uma frase: "Compra em 14/03/2026, 100 a R$ 9,38, +12,4% desde então, perto da máxima de 52 semanas" |
 
 ### CntFreshness — Novo
 

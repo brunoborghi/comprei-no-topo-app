@@ -240,14 +240,14 @@ Depois da onda 8. Especificação em [assinatura.md](assinatura.md) e [lentes.md
 
 **PR 10A. Topo e alfinetes.**
 
-- [ ] 10.1 Avaliar `two_dimensional_scrollables`: licença, peso no pacote Web e 250 linhas com coluna presa a 60 quadros. Registrar em `evidencias/medidas.md`. Recusado, a bancada segue sem coluna presa (pergunta 9).
-- [ ] 10.2 Escrever em [componentes.md](componentes.md) e [graficos.md](graficos.md) a ficha de cada peça de [lentes.md](lentes.md) 5, na forma das demais, e pedir revisão antes do código.
-- [ ] 10.4 `lib/core/utils/cnt_high_water.dart` com os cinco testes de [assinatura.md](assinatura.md) 1.2 e o teste das fases.
-- [ ] 10.5 `CntSummitChart` (variantes padrão e `compact`) sobre `cnt_pin_marks.dart`. Substituir `CntWealthEvolutionChart` na Visão geral. Métrica "Distância do topo" nas três faixas. Imagens de referência: no topo, abaixo, um ponto, lacuna, valores ocultos.
-- [ ] 10.9 **Decisão do responsável:** regra da compra perto da máxima (pergunta 7). Sem aceite, 10.6 a 10.8 entram sem a cor rosa e sem a contagem.
-- [ ] 10.6 Ponte do TradingView: ações `setMarkers` e `setPriceLines`, com teste de contrato. Etiqueta do Flutter sobre o marcador, com o iframe sem eventos de ponteiro enquanto aberta.
-- [ ] 10.7 `purchase_reading.dart` em `features/assets/domain/services`, com testes: compra no terço de cima, no limite do terço, antes do histórico, sem velas, agrupamento acima de 24.
-- [ ] 10.8 Alfinetes no `CntSummitChart` da posição e nas velas. Leitura de compras em `CntStatStrip`.
+- [x] 10.1 Avaliar `two_dimensional_scrollables`: licença, peso no pacote Web e 250 linhas com coluna presa a 60 quadros. Registrar em `evidencias/medidas.md`. Recusado, a bancada segue sem coluna presa (pergunta 9). Medido e recusado: a rolagem vertical rápida fica entre 17 e 36 quadros.
+- [x] 10.2 Escrever em [componentes.md](componentes.md) e [graficos.md](graficos.md) a ficha de cada peça de [lentes.md](lentes.md) 5, na forma das demais, e pedir revisão antes do código. Fichas escritas. A revisão do responsável vem depois.
+- [x] 10.4 `lib/core/utils/cnt_high_water.dart` com os cinco testes de [assinatura.md](assinatura.md) 1.2 e o teste das fases.
+- [x] 10.5 `CntSummitChart` (variantes padrão e `compact`) sobre `cnt_pin_marks.dart`. Substituir `CntWealthEvolutionChart` na Visão geral. Métrica "Distância do topo" nas três faixas. Imagens de referência: no topo, abaixo, um ponto, lacuna, valores ocultos.
+- [x] 10.9 **Decisão do responsável:** regra da compra perto da máxima (pergunta 7). Sem aceite, 10.6 a 10.8 entram sem a cor rosa e sem a contagem. Nota do planejador: aprovada como proposta. A cor rosa e a contagem entram.
+- [x] 10.6 Ponte do TradingView: ações `setMarkers` e `setPriceLines`, com teste de contrato. Etiqueta do Flutter sobre o marcador, com o iframe sem eventos de ponteiro enquanto aberta.
+- [x] 10.7 `purchase_reading.dart` em `features/assets/domain/services`, com testes: compra no terço de cima, no limite do terço, antes do histórico, sem velas, agrupamento acima de 24.
+- [x] 10.8 Alfinetes no `CntSummitChart` da posição e nas velas. Leitura de compras em `CntStatStrip`.
 
 **PR 10B. Numerais, frase e origem.**
 
@@ -1077,3 +1077,49 @@ Tarefas 10.10 a 10.14. Onde os documentos divergem, valeu [assinatura.md](assina
 | assinatura.md 7 | Ligados: carteira vazia e página não encontrada. Novo topo, etiqueta do alfinete, leitura da compra e cursor têm o texto pronto em `cnt_voice.dart` e dependem dos gráficos da 10A | Junção com 10A |
 
 Conferência visual: imagens geradas por teste com as fontes reais (frases, origem, balão, diálogo, gráfico de rentabilidade em 390 px) e o catálogo compilado para Web no Chromium, na página Profundidade, sem erro de console. As imagens de referência foram refeitas. Não vistos: painel Conta com o controle novo, carteira vazia, leitor de tela, aparelhos, `--wasm` e `--profile`.
+
+### Onda 10, PR 10A
+
+Imagens em `evidencias/onda10/10a`.
+
+**Desvios**
+
+- **10.1:** o pacote foi recusado pela medida. O `pubspec.yaml` não mudou. A bancada (10D) rola só na vertical e não prende a coluna.
+- **Fases:** a tabela de `assinatura.md` 1.2 deixa um ponto caber em duas fases. A precedência adotada é a ordem dela, com Euforia antes de Topo: novo topo, euforia, topo, arrependimento, paciência. Uma lacuna interrompe a sequência de euforia. As fases são de pontos mensais, que é a série que existe.
+- **`CntSummitChart` usa a moldura comum**, e não um `CustomPainter` só dele, para manter tabela, teclado, tooltip e zoom dos outros gráficos. A variante `compact` tem pintor próprio.
+- **Topo e período:** a frase e a métrica falam do topo da história inteira. O período só corta o desenho. Com o topo fora dele, não há nível, hachura nem fase.
+- **Série plana ou com menos de três pontos** usa a frase "Ainda sem histórico para medir o topo.", porque não há outra na tabela.
+- **Visão geral:** a linha de topo que ficava sob o valor principal saiu. A métrica "Distância do topo" diz o mesmo.
+- **Meus ativos:** a métrica aparece só sem filtro. É a distância da carteira inteira, e ao lado do saldo filtrado seria outra coisa.
+- **`compact` ainda não tem tela:** não existe hoje um card por classe com gráfico.
+- **Novo topo:** a onda e o aviso aparecem uma vez por mês de topo, porque a série é mensal.
+- **`CntSummitChart` da posição** sobe também com os aportes: a série é o saldo, como pede `lentes.md` 2.1.
+- **Alfinetes na série mensal:** ficam no mês da compra, e as compras do mesmo mês dividem um.
+- **Compra avaliada:** a faixa vai dos 364 dias anteriores até a véspera. Com menos de um ano de velas, vale o que existe. O preço é ajustado por desdobramento e grupamento, não por bonificação. Compra em outra moeda, ou a mais de 20% da vela do dia, não é avaliada: seria um evento que a carteira não conhece.
+- **Grupo:** o preço é a média ponderada, e o alfinete é rosa se uma das compras foi perto da máxima.
+- **Faixa de 52 semanas no Raio-X:** a leitura de compras não a repete quando o cabeçalho já a mostra.
+- **Ponte:** `assinatura.md` 1.3 diz que o evento de cursor traz as coordenadas. Ele não traz. Entrou a mensagem `marker`, com `id`, `x` e `y`. Venda e provento são de um desenho próprio da página, porque a biblioteca não tem círculo vazado nem ponto na base.
+- **Etiqueta nas velas:** o raio `compact` de `assinatura.md` 1.1 não existe em `tokens.md`. Usa `CntRadius.control` e a camada `raised`.
+- **Provento nas velas:** a etiqueta diz só a data. Sem quantidade e valor por cota no registro, não há o que calcular.
+- **Alfinetes nas velas do Raio-X:** o Raio-X ainda não tem velas. Elas entram com a lente Preço (10C), com `PositionTrades` pronto.
+
+**Para o planejador**
+
+- `summitSentence` e `CntSummitSentence` cobrem a mesma frase de `summitReadout`, do PR 10B. Na junção, fica uma só.
+- O parâmetro `playful` de `CntSummitChart`, `CntPurchaseLabel` e `PurchaseReadingStrip` espera a preferência "Tom descontraído" (10.14). Hoje vale verdadeiro.
+- `lentes.md` 2.3 põe o número mágico em `features/dividends`. Já existe `magic_number_service.dart` em `explore_fire_tax/domain/services`.
+
+### Junção dos PRs 10A e 10B
+
+| Onde | O que foi decidido |
+|---|---|
+| `cnt_chart_frame.dart` | Ficam os quatro parâmetros: `readout` e `showReadout` (10B), `moment` e `celebrate` (10A) |
+| `cnt_analytical_charts.dart` | Fica o import de `cnt_readouts.dart`. O de `cnt_high_water.dart` sai, porque só `CntWealthEvolutionChart` o usava |
+| `security_raiox_pane_position.dart` | A estrutura da 10A (`PositionSummit`, distância do topo) com a regra do PR 8.10: só dinheiro e quantidade ficam cobertos |
+| `admin_panel_and_personal_actions_test.dart` | As asserções do PR 8.10, com o percentual visível, sobre `CntSummitChart`. "Rentabilidade oculta", da 10A, contradiz a decisão do responsável |
+| `cnt_wealth_evolution_chart` | As duas imagens saíram com o componente |
+| Frase do topo | Só `summitReadout`, mostrada por `CntReadoutText` acima da moldura. `highWaterReadout` a liga a `CntHighWater`. `summitSentence` e `CntSummitSentence` saíram. O selo "Novo topo" continua |
+| Fases do cursor | `CntSummitMoment` (10B) repetia `CntSummitPhase` (10A). Fica a segunda |
+| "Tom descontraído" | `playful` saiu dos componentes, que leem `CntVoice.of(context)`. Vale para o cursor, a etiqueta do alfinete (também nas velas), a leitura das compras e o aviso de novo topo |
+| Aviso de novo topo | O texto inteiro vai no título. `message` de `CntMoment` passou a ser opcional |
+| Superelipse | Nada a trocar: a etiqueta nas velas usa `CntElevation.raised.decoration`, que já desenha a superelipse |

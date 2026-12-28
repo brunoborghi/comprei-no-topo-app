@@ -129,6 +129,8 @@ class CntChartFrame extends StatefulWidget {
     this.note,
     this.readout,
     this.showReadout = true,
+    this.moment,
+    this.celebrate = false,
     this.shortFormat,
     this.marks = const [],
     this.currentIndex,
@@ -177,6 +179,12 @@ class CntChartFrame extends StatefulWidget {
 
   /// Falso quando a tela já traz a frase: sobra só o leitor de tela.
   final bool showReadout;
+
+  /// Nome da fase do ponto escolhido, ao lado da data.
+  final String? Function(int index)? moment;
+
+  /// O último ponto faz uma onda, uma vez, depois de a linha chegar.
+  final bool celebrate;
 
   /// Valor no fim da linha e sobre a barra. Sem ele, dinheiro usa a forma curta
   /// e o resto, [format].
@@ -241,6 +249,9 @@ class CntChartFrame extends StatefulWidget {
   int get _bars =>
       series.where((line) => line.form == CntSeriesForm.auto).length;
 
+  Iterable<CntPinMark> _pins(int index) =>
+      marks.whereType<CntPinMark>().where((pin) => pin.index == index);
+
   /// Soma da pilha em [index]. Nula quando nenhuma parte tem dado.
   double? _stack(int index) {
     double? sum;
@@ -269,7 +280,7 @@ class CntChartFrame extends StatefulWidget {
 typedef _Span = ({int from, int to});
 
 class _CntChartFrameState extends State<CntChartFrame>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _window = 6;
   // The pointer previews a column. Leaving the plot restores the pinned row.
   final _preview = ValueNotifier<int?>(null);
@@ -280,7 +291,13 @@ class _CntChartFrameState extends State<CntChartFrame>
   final _focus = FocusNode(debugLabel: 'Inspecionar gráfico');
 
   /// Entrada do desenho. Uma vez por montagem, quando há o que mostrar.
-  late final _reveal = AnimationController(vsync: this);
+  late final _reveal = AnimationController(vsync: this)
+    ..addStatusListener((status) {
+      if (status.isCompleted) _celebrate();
+    });
+
+  /// A onda do último ponto. Uma só, com [CntChartFrame.celebrate].
+  late final _wave = AnimationController(vsync: this);
 
   /// Os rótulos do fim chegam com a linha.
   late final _arrival = CurvedAnimation(
@@ -322,9 +339,22 @@ class _CntChartFrameState extends State<CntChartFrame>
     }
   }
 
+  void _celebrate() {
+    if (!widget.celebrate || _wave.isAnimating || _wave.isCompleted) return;
+    final duration = CntMotion.of(context).ripple;
+    if (duration == Duration.zero) return;
+    _wave
+      ..duration = duration
+      ..forward();
+  }
+
   @override
   void didUpdateWidget(CntChartFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.celebrate && !oldWidget.celebrate) {
+      _wave.value = 0;
+      if (_reveal.isCompleted) _celebrate();
+    }
     bool moved(int? series) =>
         series != null &&
         (series >= widget.series.length ||
@@ -345,6 +375,7 @@ class _CntChartFrameState extends State<CntChartFrame>
   @override
   void dispose() {
     _arrival.dispose();
+    _wave.dispose();
     _reveal.dispose();
     _focus.dispose();
     _preview.dispose();
@@ -638,6 +669,8 @@ class _CntChartFrameState extends State<CntChartFrame>
       widget.labels[i],
       for (final line in widget.series)
         '${line.label} ${widget._spoken(line, i)}',
+      ?widget.moment?.call(i),
+      for (final pin in widget._pins(i)) pin.spoken,
     ].join(', ');
     final lead = widget.series[widget.primaryIndex];
     final summary = chartSummary(
@@ -777,6 +810,25 @@ class _CntChartFrameState extends State<CntChartFrame>
                           ),
                         ),
                       ),
+                      if (widget.celebrate &&
+                          last == this.last &&
+                          lead.at(last) != null)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _Arrival(
+                                  Offset(
+                                    layout.x(layout.count - 1),
+                                    scale.y(lead.at(last)!, area),
+                                  ),
+                                  lead.color,
+                                  _wave,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       if (labels != null)
                         ..._endLabels(context, labels, layout, scale, area),
                       Positioned.fill(

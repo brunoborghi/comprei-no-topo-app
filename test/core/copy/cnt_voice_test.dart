@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/core/copy/cnt_voice.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,12 +16,12 @@ void main() {
       voice.nearHigh,
       'Perto da máxima de 52 semanas. Acontece nas melhores carteiras.',
     );
-    expect(CntSummitMoment.values.map(voice.moment), [
+    expect(CntSummitPhase.values.map(voice.moment), [
+      'Novo topo',
       'Euforia',
       'Topo',
       'Arrependimento',
       'Paciência',
-      'Novo topo',
     ]);
   });
 
@@ -30,7 +31,7 @@ void main() {
     expect(voice.newSummit, 'Novo topo.');
     expect(voice.nearHigh, 'Perto da máxima de 52 semanas.');
     expect(voice.purchasePin, isNull);
-    expect(CntSummitMoment.values.map(voice.moment), everyElement(isNull));
+    expect(CntSummitPhase.values.map(voice.moment), everyElement(isNull));
     // A página não encontrada não muda.
     expect(CntVoiceCopy.missingPage, 'Nada por aqui. Nem topo, nem fundo.');
   });

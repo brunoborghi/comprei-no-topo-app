@@ -56,6 +56,26 @@ final class CntBaseTicks extends CntChartMark {
   final bool Function(int index) has;
 }
 
+/// Alfinete sobre a série principal, como numa compra.
+final class CntPinMark extends CntChartMark {
+  const CntPinMark(
+    this.index, {
+    required this.nearTop,
+    required this.spoken,
+    required this.label,
+  });
+  final int index;
+
+  /// Rosa, o tom da marca. Os demais usam a cor do texto.
+  final bool nearTop;
+
+  /// Para o leitor de tela. Quem escreve cuida dos valores ocultos.
+  final String spoken;
+
+  /// O que aparece com o cursor no ponto.
+  final WidgetBuilder label;
+}
+
 /// Espaço que os rótulos pedem acima do maior valor, em pixels.
 double _headroom(CntChartFrame chart, double textScale) {
   const line = CntSpace.x4;
@@ -174,6 +194,7 @@ class _Marks extends CustomPainter {
           }
         case CntLevelMark():
         case CntArrivalMark():
+        case CntPinMark():
           break;
       }
     }
@@ -352,7 +373,12 @@ Iterable<Widget> _markLabels(
         if (high.peak >= layout.start + layout.count) break;
         final when = shortPeriod(chart.labels[high.peak]);
         yield place(
-          Offset(area.right, scale.y(high.top, area)),
+          // O halo de uma compra no topo passaria sobre o rótulo.
+          Offset(
+            area.right,
+            scale.y(high.top, area) -
+                (chart._pins(high.peak).isEmpty ? 0 : CntSpace.x2),
+          ),
           Text.rich(
             TextSpan(
               children: [
@@ -425,9 +451,68 @@ Iterable<Widget> _markLabels(
                 ),
               );
       case CntBaseTicks():
+      case CntPinMark():
         break;
     }
   }
+}
+
+/// Alfinetes, que caem no lugar quando a linha chega.
+class _Pins extends CustomPainter {
+  const _Pins(
+    this.chart,
+    this.layout,
+    this.scale,
+    this.area,
+    this.c,
+    this.reveal,
+  ) : super(repaint: reveal);
+  final CntChartFrame chart;
+  final CntPlotLayout layout;
+  final _Scale scale;
+  final Rect area;
+  final CntColors c;
+  final Animation<double> reveal;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final landing = const Interval(.6, 1).transform(reveal.value);
+    if (landing == 0) return;
+    final pins = chart.marks.whereType<CntPinMark>().toList()
+      // O rosa fica por cima.
+      ..sort((a, b) => (a.nearTop ? 1 : 0) - (b.nearTop ? 1 : 0));
+    for (final pin in pins) {
+      final local = pin.index - layout.start;
+      final value = chart.series[chart.primaryIndex].at(pin.index);
+      if (local < 0 || local >= layout.count || value == null) continue;
+      paintPin(
+        canvas,
+        Offset(layout.x(local), scale.y(value, area)),
+        pin.nearTop ? c.pin : c.textPrimary,
+        opacity: landing,
+        landing: landing,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Pins old) => true;
+}
+
+/// A onda do último ponto num novo topo.
+class _Arrival extends CustomPainter {
+  const _Arrival(this.at, this.color, this.wave) : super(repaint: wave);
+  final Offset at;
+  final Color color;
+  final Animation<double> wave;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (wave.value > 0) paintRipple(canvas, at, color, wave.value);
+  }
+
+  @override
+  bool shouldRepaint(_Arrival old) => old.at != at || old.color != color;
 }
 
 extension on CntLevelMark {

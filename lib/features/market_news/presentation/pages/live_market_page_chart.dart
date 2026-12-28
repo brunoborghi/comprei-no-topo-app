@@ -207,20 +207,38 @@ extension _Chart on _LiveMarketViewState {
                       ),
                     ),
             )
-          : CntTradingViewChart(
-              bars: series.bars,
-              chartStyle: state.chartStyle,
-              indicators: state.indicators,
-              isIntraday: series.isIntraday,
-              seriesKey: '${series.symbol}|${series.range}|${series.interval}',
-              controller: _chartController,
-              drawings: state.activeDrawings,
-              disablePointerEvents: disablePointerEvents,
-              onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
-              onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
+          : _withTrades(
+              context,
+              series.symbol,
+              (context, trades, averagePrice, label) => CntTradingViewChart(
+                bars: series.bars,
+                chartStyle: state.chartStyle,
+                indicators: state.indicators,
+                isIntraday: series.isIntraday,
+                seriesKey:
+                    '${series.symbol}|${series.range}|${series.interval}',
+                controller: _chartController,
+                drawings: state.activeDrawings,
+                disablePointerEvents: disablePointerEvents,
+                onHoverBar: (bar) => _hoveredBarNotifier.value = bar,
+                onChartClick: (pt) => bloc.add(LiveMarketChartClicked(pt)),
+                trades: trades,
+                averagePrice: averagePrice,
+                tradeLabel: label,
+              ),
             ),
     );
   }
+
+  /// Quem conhece a carteira entrega os movimentos do titular.
+  Widget _withTrades(
+    BuildContext context,
+    String symbol,
+    TradesBuilder builder,
+  ) =>
+      MarketActions.of(context).trades
+          ?.call(symbol: symbol, builder: builder) ??
+      builder(context, const [], null, null);
 
   Widget _buildFullscreenChart(
     BuildContext context,

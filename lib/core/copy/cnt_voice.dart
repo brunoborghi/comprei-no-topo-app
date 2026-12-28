@@ -1,3 +1,4 @@
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:flutter/widgets.dart';
 
 /// Os lugares em que o humor do nome aparece (`assinatura.md` 7 da mudança
@@ -24,22 +25,10 @@ final class CntVoiceCopy {
   String? get purchasePin => playful ? 'Você comprou aqui' : null;
 
   /// O nome do momento no cursor do gráfico do topo. Nulo, o cursor não nomeia.
-  String? moment(CntSummitMoment moment) => playful ? moment.label : null;
+  String? moment(CntSummitPhase? phase) => playful ? phase?.label : null;
 
   /// Não depende da preferência.
   static const missingPage = 'Nada por aqui. Nem topo, nem fundo.';
-}
-
-/// Os cinco momentos do gráfico do topo.
-enum CntSummitMoment {
-  euphoria('Euforia'),
-  summit('Topo'),
-  regret('Arrependimento'),
-  patience('Paciência'),
-  newSummit('Novo topo');
-
-  const CntSummitMoment(this.label);
-  final String label;
 }
 
 /// Leva a preferência às telas. Sem ele, vale o padrão: tom descontraído.

@@ -2,7 +2,6 @@ import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_chart_text.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
-import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_readouts.dart';
 import 'package:comprei_no_topo_app/core/utils/formatters.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_asset_logo.dart';
@@ -10,23 +9,7 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_chart_frame.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:comprei_no_topo_app/core/widgets/charts/cnt_allocation_donut_chart.dart';
-
-/// Data point for [CntWealthEvolutionChart].
-class WealthPoint {
-  const WealthPoint({
-    required this.label,
-    required this.wealth,
-    required this.invested,
-    this.contribution,
-  });
-
-  final String label;
-  final double? wealth;
-  final double invested;
-
-  /// Aporte do mês. Só aparece com `showContributions`.
-  final double? contribution;
-}
+export 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
 
 /// Data point for [CntBenchmarkReturnChart] (cumulative % returns).
 class BenchmarkReturnPoint {
@@ -97,85 +80,6 @@ enum BenchmarkSeriesKey {
     BenchmarkSeriesKey.sp500 => p.sp500Pct,
     _ => p.additional[this] ?? double.nan,
   };
-}
-
-/// Quanto tenho e como cheguei até aqui. O maior valor ganha o nível do topo, e
-/// mês sem saldo fica como lacuna.
-class CntWealthEvolutionChart extends StatelessWidget {
-  const CntWealthEvolutionChart({
-    super.key,
-    required this.data,
-    required this.isMasked,
-    this.height,
-    this.showContributions = false,
-    this.loading = false,
-  });
-
-  final List<WealthPoint> data;
-  final bool isMasked;
-  final double? height;
-
-  /// Marca na base os meses com aporte, com o valor no tooltip.
-  final bool showContributions;
-  final bool loading;
-
-  /// "2,7% abaixo do topo · R\$ 25,9 mil acima do investido".
-  String? _note(CntHighWater? high, int i) {
-    final wealth = data[i].wealth;
-    if (wealth == null) return null;
-    final below = high == null || i <= high.peak
-        ? null
-        : CntFormat.percent(high.below(wealth), decimals: 1);
-    final gain = wealth - data[i].invested;
-    final side = gain < 0 ? 'abaixo' : 'acima';
-    return [
-      if (below != null && below != '0,0%') '$below abaixo do topo',
-      if (gain.abs() >= .005)
-        isMasked
-            ? 'Patrimônio $side do investido'
-            : '${CntFormat.brlWords(gain.abs())} $side do investido',
-    ].join(' · ');
-  }
-
-  bool _contributed(int i) => (data[i].contribution ?? 0) > 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final high = CntHighWater.of(data.length, (i) => data[i].wealth);
-    return CntChartFrame(
-      title: 'Evolução do patrimônio',
-      change: CntReadingChange.neutral,
-      height: height,
-      loading: loading,
-      labels: [for (final p in data) p.label],
-      series: [
-        CntSeries('Patrimônio', c.primary, (i) => data[i].wealth),
-        CntSeries(
-          'Valor investido',
-          c.textTertiary,
-          (i) => data[i].invested,
-          legendLabel: 'Investido',
-          dash: CntChartTheme.investedDash,
-        ),
-      ],
-      note: (i) => i == null ? null : _note(high, i),
-      marks: [
-        if (high != null) CntTopMark(high),
-        if (showContributions) CntBaseTicks(_contributed),
-      ],
-      details: !showContributions
-          ? null
-          : (i) => [
-              if (_contributed(i))
-                ('Aporte', AppFormatters.brl(data[i].contribution!)),
-            ],
-      missing: 'Indisponível',
-      masked: isMasked,
-      axisPrefix: 'R\$ ',
-      format: AppFormatters.brl,
-    );
-  }
 }
 
 /// Rentabilidade acumulada contra os índices escolhidos. A diferença para o

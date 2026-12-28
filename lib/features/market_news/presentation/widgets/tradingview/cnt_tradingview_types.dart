@@ -243,6 +243,17 @@ List<CntTvPane> parseTvPanes(Object? raw) => [
         CntTvPane(name: name, top: top.toDouble(), height: height.toDouble()),
 ];
 
+/// Onde está o marcador sob o ponteiro, em pixels do gráfico.
+typedef CntTvMarkerSpot = ({String id, Offset at});
+
+/// Nulo quando o ponteiro saiu do marcador ou a mensagem não serve.
+CntTvMarkerSpot? parseTvMarker(Object? raw) => switch (raw) {
+  {'id': final String id, 'x': final num x, 'y': final num y}
+      when x.isFinite && y.isFinite =>
+    (id: id, at: Offset(x.toDouble(), y.toDouble())),
+  _ => null,
+};
+
 CntTvClickPoint? parseTvClickPoint(Object? raw) {
   if (raw is! Map) return null;
   final time = raw['time'];

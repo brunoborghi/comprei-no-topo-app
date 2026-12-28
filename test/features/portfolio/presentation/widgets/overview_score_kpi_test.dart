@@ -111,7 +111,9 @@ void main() {
       expect(find.text('Rentabilidade'), findsOneWidget);
       expect(find.text('Acumulado indisponível'), findsOneWidget);
       expect(find.text('Score Cerrado'), findsNothing);
-      expect(find.text('—'), findsOneWidget);
+      // A rentabilidade e a distância do topo, que também não tem histórico.
+      expect(find.text('—'), findsNWidgets(2));
+      expect(find.text('Ainda sem histórico'), findsOneWidget);
       expect(find.textContaining('/ 100'), findsNothing);
     },
   );

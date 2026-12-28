@@ -1,5 +1,6 @@
 import 'package:comprei_no_topo_app/features/ai_import_export/presentation/widgets/ai_market_briefing_card.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/open_portfolio_position.dart';
+import 'package:comprei_no_topo_app/features/assets/presentation/widgets/position_trades.dart';
 import 'package:comprei_no_topo_app/features/assets/presentation/widgets/quick_composer_sheet.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/market_actions.dart';
 import 'package:comprei_no_topo_app/features/portfolio/domain/entities/portfolio_asset_entity.dart';
@@ -25,6 +26,7 @@ class AppMarketActions extends StatelessWidget {
     compose: QuickComposerSheet.show,
     openDetails: _openDetails,
     briefing: AiMarketBriefingCard.new,
+    trades: PositionTrades.new,
     child: child,
   );
 }

@@ -94,9 +94,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: CntTheme.dark(),
-        home: Scaffold(
-          body: CntWealthEvolutionChart(data: points, isMasked: false),
-        ),
+        home: Scaffold(body: CntSummitChart(data: points, isMasked: false)),
       ),
     );
     await tester.pumpAndSettle();

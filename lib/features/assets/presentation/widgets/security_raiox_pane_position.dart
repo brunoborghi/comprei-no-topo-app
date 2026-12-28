@@ -21,10 +21,42 @@ String _curveRate(YieldCurveConfig curve) {
 
 /// A posição na carteira. Com valores ocultos, dinheiro e quantidade viram
 /// pontos e os percentuais ficam.
-class _OwnedPosition extends StatelessWidget {
-  const _OwnedPosition(this.asset, {required this.masked});
+class _OwnedPosition extends StatefulWidget {
+  const _OwnedPosition(
+    this.asset, {
+    required this.masked,
+    required this.report,
+    required this.transactions,
+    required this.rangeShown,
+  });
   final PortfolioAssetEntity asset;
-  final bool masked;
+  final bool masked, rangeShown;
+  final ReturnReport? report;
+  final List<PortfolioTransactionEntity> transactions;
+
+  @override
+  State<_OwnedPosition> createState() => _OwnedPositionState();
+}
+
+class _OwnedPositionState extends State<_OwnedPosition> {
+  late List<WealthPoint> _points = _history();
+  late CntHighWater? _summit = WealthPoint.highWater(_points);
+
+  PortfolioAssetEntity get asset => widget.asset;
+  bool get masked => widget.masked;
+
+  List<WealthPoint> _history() =>
+      positionPoints(WealthHistory.position(widget.report, asset.ticker));
+
+  @override
+  void didUpdateWidget(_OwnedPosition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.report, oldWidget.report) ||
+        asset.ticker != oldWidget.asset.ticker) {
+      _points = _history();
+      _summit = WealthPoint.highWater(_points);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +98,13 @@ class _OwnedPosition extends StatelessWidget {
             ),
           ),
           if (fixed) CntKeyValueList(children: _contract(context)),
+          PositionSummit(
+            asset: asset,
+            points: _points,
+            transactions: widget.transactions,
+            masked: masked,
+            rangeShown: widget.rangeShown,
+          ),
         ],
       ],
     );
@@ -137,6 +176,7 @@ class _OwnedPosition extends StatelessWidget {
         label: 'Peso na carteira',
         value: Text(CntFormat.percent(asset.weightPct, decimals: 1)),
       ),
+      CntSummitMetric(_summit, masked: masked),
       if (profile.hasDividends)
         CntMetric(
           label: 'Proventos recebidos',
@@ -167,6 +207,7 @@ class _OwnedPosition extends StatelessWidget {
       value: CntAmount(asset.netProfitBrl ?? _gross, signed: true, tone: true),
       caption: CntDelta(asset.netProfitPct ?? _grossPct),
     ),
+    CntSummitMetric(_summit, masked: masked),
   ];
 
   List<CntKeyValue> _contract(BuildContext context) {

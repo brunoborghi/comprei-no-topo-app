@@ -73,7 +73,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       canvas(
-        CntWealthEvolutionChart(
+        CntSummitChart(
           data: [
             for (var i = 0; i < 12; i++)
               WealthPoint(

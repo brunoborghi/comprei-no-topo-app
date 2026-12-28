@@ -42,6 +42,7 @@ extension on _CntChartFrameState {
         span == null
             ? widget.labels[i]
             : '${widget.labels[span.from]} – ${widget.labels[span.to]}',
+        if (!resting && span == null) ?widget.moment?.call(i),
       ],
     ];
     final partial = switch (widget.partialFrom) {
@@ -293,7 +294,10 @@ extension on _CntChartFrameState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.labels[i], style: caption),
+              Text(
+                [widget.labels[i], ?widget.moment?.call(i)].join(' · '),
+                style: caption,
+              ),
               for (final (:series, :line, value: _) in lines)
                 row(
                   CustomPaint(
@@ -313,6 +317,11 @@ extension on _CntChartFrameState {
                   widget.masked
                       ? maskedSpan(CntChartFrame.maskedAmount, strong)
                       : TextSpan(text: value),
+                ),
+              for (final pin in widget._pins(i))
+                Padding(
+                  padding: const EdgeInsets.only(top: CntSpace.x2),
+                  child: pin.label(context),
                 ),
               if (footer != null) ...[
                 const SizedBox(height: CntSpace.x2),

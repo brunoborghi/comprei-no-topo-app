@@ -10,6 +10,9 @@ import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_popover.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_progress.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
+import 'package:comprei_no_topo_app/core/widgets/charts/cnt_summit_chart.dart';
+import 'package:comprei_no_topo_app/core/utils/cnt_high_water.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:go_router/go_router.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
@@ -103,8 +106,12 @@ class MarketSnapshotHeader extends StatelessWidget {
     required this.all,
     required this.onOpen,
     this.quotedAt,
+    this.summit,
   });
   final String? quotedAt;
+
+  /// The highest balance of the whole wallet. Shown while nothing is filtered.
+  final CntHighWater? summit;
 
   /// Null while the first read is under way.
   final PositionInsights? data;
@@ -116,7 +123,7 @@ class MarketSnapshotHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cnt, t = context.cntText, d = data;
     final total = CntFormat.plural(all, 'ativo', 'ativos');
-    final balance = CntMetric(
+    final holding = CntMetric(
       label: count == all ? 'Saldo em ativos' : 'Saldo filtrado',
       loadingArea: SkeletonArea.assets,
       value: d == null ? null : CntAmount(d.visibleBalance, rolling: true),
@@ -140,6 +147,13 @@ class MarketSnapshotHeader extends StatelessWidget {
               ],
             ),
     );
+    final whole = d != null && count == all && d.unpriced == 0;
+    final balance = whole
+        ? CntStatStrip(
+            minItemWidth: 150,
+            children: [holding, CntSummitMetric(summit)],
+          )
+        : holding;
     final guide = CntIconButton(
       tooltip: 'Como começar sua carteira',
       icon: LucideIcons.info,

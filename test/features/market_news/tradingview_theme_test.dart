@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_chart_theme.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/features/market_news/domain/entities/market_intelligence_entities.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/entities/trade_mark.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_candle_countdown.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_bridge.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/widgets/tradingview/cnt_tradingview_types.dart';
@@ -104,6 +105,8 @@ void main() {
       String key = 'VALE3|6mo|1d',
       CntTvIndicatorFlags indicators = const CntTvIndicatorFlags(),
       List<CntTvDrawing> drawings = const [],
+      List<CntTvMarker> markers = const [],
+      List<CntTvPriceLine> lines = const [],
     }) => CntTvChartData(
       bars: bars,
       theme: theme,
@@ -112,6 +115,8 @@ void main() {
       indicators: indicators,
       isIntraday: false,
       drawings: drawings,
+      markers: markers,
+      priceLines: lines,
     );
     List<String> actions(CntTvChartData from, CntTvChartData to) => [
       for (final command in to.since(from)) command.action,
@@ -136,6 +141,82 @@ void main() {
       );
     });
 
+    const marker = CntTvMarker(
+      id: '0',
+      time: 86400,
+      kind: TradeKind.purchase,
+      color: Color(0xFFFF7686),
+    );
+    const line = CntTvPriceLine(
+      price: 9.38,
+      title: 'PM',
+      color: Color(0xFFFFFFFF),
+      labelColor: Color(0xFF19191E),
+      labelText: Color(0x80FFFFFF),
+    );
+
+    test('marcadores e níveis vão sozinhos, na forma do contrato', () {
+      final sent = data(
+        theme: dark,
+        markers: const [marker],
+        lines: const [line],
+      ).since(data(theme: dark));
+      expect(sent, hasLength(2));
+      expect(sent.first.action, 'setMarkers');
+      expect(sent.first.payload, [
+        {'id': '0', 'time': 86400, 'kind': 'purchase', 'color': '#FF7686'},
+      ]);
+      expect(sent.last.action, 'setPriceLines');
+      expect(sent.last.payload, [
+        {
+          'price': 9.38,
+          'title': 'PM',
+          'color': '#FFFFFF',
+          'labelColor': '#19191E',
+          'labelText': 'rgba(255, 255, 255, 0.502)',
+        },
+      ]);
+      expect(
+        actions(
+          data(theme: dark, markers: const [marker]),
+          data(theme: dark, markers: [marker].toList()),
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'o desenho completo só leva os campos novos quando há o que marcar',
+      () {
+        Map<String, dynamic> payload(CntTvChartData data) =>
+            data.render.payload! as Map<String, dynamic>;
+        expect(
+          payload(data(theme: dark)).keys,
+          isNot(anyOf(contains('markers'), contains('priceLines'))),
+        );
+        final full = payload(
+          data(theme: dark, markers: const [marker], lines: const [line]),
+        );
+        expect((full['markers'] as List).single, marker.toJson());
+        expect((full['priceLines'] as List).single, line.toJson());
+      },
+    );
+
+    test('a página diz qual marcador está sob o ponteiro', () {
+      expect(parseTvMarker({'id': '3', 'x': 12, 'y': 40.5}), (
+        id: '3',
+        at: const Offset(12, 40.5),
+      ));
+      for (final raw in [
+        null,
+        'x',
+        {'id': 3, 'x': 1, 'y': 1},
+        {'id': '3', 'x': double.nan, 'y': 1},
+      ]) {
+        expect(parseTvMarker(raw), isNull);
+      }
+    });
+
     test('velas, série e desenhos pedem o desenho completo', () {
       expect(actions(data(), data(bars: [])), ['render']);
       expect(actions(data(), data(key: 'PETR4|6mo|1d')), ['render']);
@@ -154,10 +235,14 @@ void main() {
     });
 
     test('desenho sem cor própria deixa a cor para o tema', () {
-      final payload = data(
-        theme: dark,
-        drawings: const [CntTvDrawing.horizontal(id: 'h', price: 1, label: '')],
-      ).render.payload!;
+      final payload =
+          data(
+                theme: dark,
+                drawings: const [
+                  CntTvDrawing.horizontal(id: 'h', price: 1, label: ''),
+                ],
+              ).render.payload!
+              as Map<String, dynamic>;
       expect((payload['drawings'] as List).single, isNot(contains('color')));
       expect(payload['seriesKey'], 'VALE3|6mo|1d');
       expect((payload['theme'] as Map)['drawing'], {
@@ -173,7 +258,7 @@ void main() {
     expect(
       page,
       contains(
-        'const actions = { render: renderCntChart, applyTheme, setIndicators, resetScale };',
+        'const actions = { render: renderCntChart, applyTheme, setIndicators, setMarkers, setPriceLines, resetScale };',
       ),
     );
   });

@@ -1,4 +1,5 @@
 import 'package:comprei_no_topo_app/features/risk_cerrado/presentation/bloc/risk_cerrado_bloc.dart';
+import 'package:comprei_no_topo_app/features/market_news/domain/usecases/load_market_candles.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_series_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/news_focus_bloc.dart';
 import 'package:comprei_no_topo_app/features/market_news/presentation/bloc/market_reference_bloc.dart';
@@ -93,6 +94,10 @@ abstract final class ScreenFactory {
   static AiAnalystBloc aiAnalystBloc() => getIt<AiAnalystBloc>();
   static SmartImportBloc smartImportBloc() => getIt<SmartImportBloc>();
   static FileExportBloc fileExportBloc() => getIt<FileExportBloc>();
+  static LoadMarketCandles? loadMarketCandles() =>
+      getIt.isRegistered<LoadMarketCandles>()
+      ? getIt<LoadMarketCandles>()
+      : null;
   static CvmFinancialsBloc cvmFinancialsBloc() => getIt<CvmFinancialsBloc>();
   static MarketSearchBloc marketSearchBloc() => getIt<MarketSearchBloc>();
   static DevicePreferences? devicePreferences() =>
