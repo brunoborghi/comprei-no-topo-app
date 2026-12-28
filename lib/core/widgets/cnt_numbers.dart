@@ -67,7 +67,7 @@ class CntAmount extends StatelessWidget {
     this.value, {
     super.key,
     this.currency = CntCurrency.brl,
-    this.size = CntAmountSize.kpi,
+    this.size,
     this.compact = false,
     this.showCents = true,
     this.decimals = 2,
@@ -81,7 +81,9 @@ class CntAmount extends StatelessWidget {
   /// Nulo mostra um travessão.
   final double? value;
   final CntCurrency currency;
-  final CntAmountSize size;
+
+  /// Padrão: `kpi`, ou o papel que `CntMetric` pede.
+  final CntAmountSize? size;
 
   /// "R$ 184,2 mil".
   final bool compact;
@@ -106,7 +108,25 @@ class CntAmount extends StatelessWidget {
   /// Os algarismos rolam quando o valor muda. Ver [CntRollingNumber].
   final bool rolling;
 
+  CntAmount sized(CntAmountSize fallback) => size != null
+      ? this
+      : CntAmount(
+          value,
+          key: key,
+          currency: currency,
+          size: fallback,
+          compact: compact,
+          showCents: showCents,
+          decimals: decimals,
+          signed: signed,
+          tone: tone,
+          masked: masked,
+          loading: loading,
+          rolling: rolling,
+        );
+
   List<InlineSpan> _spans(BuildContext context, double value, bool compact) {
+    final size = this.size ?? CntAmountSize.kpi;
     final c = context.cnt;
     final base = size.style(context);
     final parts = CntFormat.moneyParts(
@@ -126,8 +146,8 @@ class CntAmount extends StatelessWidget {
         : cents.length;
     return [
       if (parts.sign.isNotEmpty) TextSpan(text: parts.sign, style: style),
-      TextSpan(text: '${currency.symbol}${CntFormat.thinSpace}', style: quiet),
-      TextSpan(text: parts.whole, style: style),
+      TextSpan(text: currency.symbol, style: quiet),
+      TextSpan(text: '${CntFormat.thinSpace}${parts.whole}', style: style),
       if (parts.unit.isNotEmpty) ...[
         TextSpan(text: cents, style: style),
         TextSpan(
@@ -148,6 +168,7 @@ class CntAmount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
+    final size = this.size ?? CntAmountSize.kpi;
     final style = size.style(context);
     final scaler = size.scaler(context);
     if (loading) {

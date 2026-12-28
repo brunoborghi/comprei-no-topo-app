@@ -1,25 +1,19 @@
 import 'dart:ui' as ui;
 
-import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/cnt_app.dart';
 
 void main() {
   late PrivacyCubit privacy;
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    privacy = PrivacyCubit(
-      SharedDevicePreferences(await SharedPreferences.getInstance()),
-    );
-  });
+  setUp(() async => privacy = await testPrivacy());
   tearDown(() => privacy.close());
 
   Widget app(
@@ -28,30 +22,12 @@ void main() {
     double scale = 1,
     bool still = false,
     bool ticking = true,
-  }) => BlocProvider<PrivacyCubit>.value(
-    value: privacy,
-    child: MaterialApp(
-      theme: CntTheme.dark(),
-      home: MediaQuery(
-        data: MediaQueryData(
-          size: const Size(1200, 800),
-          textScaler: TextScaler.linear(scale),
-          disableAnimations: still,
-        ),
-        child: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: width,
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: TickerMode(enabled: ticking, child: child),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
+  }) => cntApp(
+    TickerMode(enabled: ticking, child: child),
+    privacy: privacy,
+    width: width,
+    scale: scale,
+    still: still,
   );
 
   String shown(WidgetTester tester) => [

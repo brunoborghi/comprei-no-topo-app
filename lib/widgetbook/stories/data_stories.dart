@@ -7,11 +7,14 @@ import 'package:comprei_no_topo_app/core/utils/cnt_format.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_button.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_market_data.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_key_value.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_pagination.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_table.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_term_help.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_tone.dart';
 import 'package:comprei_no_topo_app/widgetbook/stories/story.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -168,88 +171,158 @@ final dataStories = <CatalogStory>[
   CatalogStory(
     'CntMetric',
     StoryFamily.data,
-    'Um número com nome e apoio, solto ou dentro de um card.\n'
-        'Sem dado, mostre um travessão. Valor nulo significa carregando.',
-    (context) {
-      final t = context.cntText;
-      return [
-        (
-          'Com apoio e ícone',
-          CntMetric(
-            label: 'Patrimônio',
-            icon: LucideIcons.wallet,
-            value: CntMaskedValue('R\$ 428.750,42', style: t.kpi),
-            caption: const Text('+0,68% hoje'),
-          ),
+    'Um número com nome, variação e apoio, solto ou dentro de um card.\n'
+        'Sem dado, mostre um travessão e o motivo. Valor nulo é carregando.',
+    (_) => const [
+      (
+        'Principal, um por tela',
+        CntMetric.hero(
+          label: 'Patrimônio',
+          value: CntAmount(428750.42),
+          change: CntDelta.money(2905.1, percent: .68, period: 'hoje'),
         ),
-        (
-          'Com explicação do termo',
-          CntMetric(
-            term: CntTerm.rentabilidade,
-            value: Text('21,3%', style: t.kpi),
-            helpDetail: '21,3% em 12 meses.',
-          ),
+      ),
+      (
+        'Com variação e apoio',
+        CntMetric(
+          label: 'Resultado',
+          value: CntAmount(67550.42, signed: true, tone: true),
+          change: CntDelta(18.7, private: true),
+          caption: Text('Sobre R\$ 361.200,00 investidos'),
         ),
-        (
-          'Destaque',
-          CntMetric(
-            label: 'Renda em 12 meses',
-            tone: CntCardTone.featured,
-            value: CntMaskedValue('R\$ 29.840,00', style: t.kpi),
-          ),
+      ),
+      (
+        'Com explicação do termo e percentual colorido',
+        CntMetric(
+          term: CntTerm.rentabilidade,
+          value: Text('+21,3%'),
+          valueTone: CntTone.positive,
+          helpDetail: '21,3% em 12 meses.',
         ),
-        (
-          'Sem dado',
-          CntMetric(
-            label: 'Oscilação',
-            value: Text('—', style: t.kpi),
-          ),
+      ),
+      (
+        'Leva a uma tela',
+        CntMetric(
+          label: 'Renda em 12 meses',
+          value: CntAmount(29840),
+          onTap: storyNoop,
         ),
-        (
-          'Carregando',
-          const CntMetric(
-            label: 'Patrimônio',
-            value: null,
-            loadingArea: SkeletonArea.overview,
-          ),
+      ),
+      (
+        'Sem dado',
+        CntMetric(
+          label: 'Oscilação',
+          value: CntAmount(null),
+          caption: Text('Sem cotação'),
         ),
-      ];
-    },
+      ),
+      (
+        'Carregando',
+        CntMetric(
+          label: 'Patrimônio',
+          value: null,
+          loadingArea: SkeletonArea.overview,
+        ),
+      ),
+    ],
   ),
   CatalogStory(
     'CntKpiCard',
     StoryFamily.data,
     'CntMetric dentro do próprio card, para a fileira de indicadores.\n'
         'Um destaque por fileira.',
-    (context) {
-      final t = context.cntText;
-      return [
-        for (final (label, tone, value) in <(String, CntCardTone, Widget?)>[
-          (
-            'Normal',
-            CntCardTone.standard,
-            CntMaskedValue('R\$ 361.200,00', style: t.kpi),
+    (_) => [
+      for (final (label, tone, value) in const <(String, CntCardTone, Widget?)>[
+        ('Normal', CntCardTone.standard, CntAmount(361200)),
+        ('Destaque, com ícone', CntCardTone.featured, CntAmount(428750.42)),
+        ('Dentro de outro card', CntCardTone.inset, CntAmount(361200)),
+        ('Carregando', CntCardTone.standard, null),
+      ])
+        (
+          label,
+          CntKpiCard(
+            label: 'Valor investido',
+            icon: LucideIcons.landmark,
+            tone: tone,
+            value: value,
+            loadingArea: SkeletonArea.overview,
+            change: const CntDelta(2.4, period: 'no mês'),
+            caption: const Text('18 ativos'),
           ),
-          (
-            'Destaque',
-            CntCardTone.featured,
-            CntMaskedValue('R\$ 428.750,42', style: t.kpi),
+        ),
+      (
+        'Leva a uma tela',
+        const CntKpiCard(
+          label: 'Valor investido',
+          value: CntAmount(361200),
+          onTap: storyNoop,
+        ),
+      ),
+    ],
+  ),
+  CatalogStory(
+    'CntStatStrip',
+    StoryFamily.data,
+    'Indicadores numa faixa, separados por divisores, sem card próprio.\n'
+        'Sem largura, vira duas colunas e depois uma.',
+    (_) {
+      const strip = CntStatStrip(
+        children: [
+          CntMetric(
+            label: 'Recebido no mês',
+            value: CntAmount(2486.4),
+            change: CntDelta(12.4, private: true),
           ),
-          ('Carregando', CntCardTone.standard, null),
-        ])
-          (
-            label,
-            CntKpiCard(
-              label: 'Valor investido',
-              icon: LucideIcons.landmark,
-              tone: tone,
-              value: value,
-              loadingArea: SkeletonArea.overview,
-              caption: const Text('18 ativos'),
-            ),
-          ),
-      ];
+          CntMetric(label: 'A receber', value: CntAmount(918.2)),
+          CntMetric(label: 'Média mensal', value: CntAmount(2210.07)),
+        ],
+      );
+      return const [('Largo', strip), ('Celular', StoryPhone(strip))];
     },
+  ),
+  CatalogStory(
+    'CntKeyValue',
+    StoryFamily.data,
+    'Rótulo e valor. Em grupo, use CntKeyValueList, que põe os divisores.\n'
+        'Copiar é só para o que não é valor da carteira.',
+    (_) => const [
+      (
+        'Grupo com ajuda, cópia, variação e total',
+        CntKeyValueList(
+          children: [
+            CntKeyValue(
+              label: 'Preço sobre lucro',
+              term: CntTerm.precoLucro,
+              value: Text('8,42'),
+            ),
+            CntKeyValue(
+              label: 'CNPJ',
+              value: Text('00.000.000/0001-91'),
+              copyText: '00.000.000/0001-91',
+            ),
+            CntKeyValue(label: 'Resultado', value: CntDelta(4.2)),
+            CntKeyValue(
+              label: 'Total',
+              value: CntAmount(18420.5),
+              kind: CntKeyValueKind.emphasis,
+            ),
+          ],
+        ),
+      ),
+      (
+        'Com pontilhado',
+        CntKeyValue(label: 'Corretagem', value: CntAmount(12.9), leader: true),
+      ),
+      (
+        'Valor abaixo',
+        CntKeyValue(
+          label: 'Preço médio',
+          value: CntAmount(38.4),
+          kind: CntKeyValueKind.stacked,
+        ),
+      ),
+    ],
+    covers: ['CntKeyValueList'],
   ),
   CatalogStory(
     'CntCardIcon',

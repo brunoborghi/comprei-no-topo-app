@@ -1,0 +1,48 @@
+import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
+import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
+import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<PrivacyCubit> testPrivacy() async {
+  SharedPreferences.setMockInitialValues({});
+  return PrivacyCubit(
+    SharedDevicePreferences(await SharedPreferences.getInstance()),
+  );
+}
+
+/// Um componente no canto da tela, com a largura dada.
+Widget cntApp(
+  Widget child, {
+  required PrivacyCubit privacy,
+  double width = 600,
+  double scale = 1,
+  bool still = false,
+  ThemeData? theme,
+  Size screen = const Size(1200, 800),
+}) => BlocProvider<PrivacyCubit>.value(
+  value: privacy,
+  child: MaterialApp(
+    theme: theme ?? CntTheme.dark(),
+    builder: (context, app) => MediaQuery(
+      data: MediaQueryData(
+        size: screen,
+        textScaler: TextScaler.linear(scale),
+        disableAnimations: still,
+      ),
+      child: app!,
+    ),
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: Align(alignment: Alignment.topLeft, child: child),
+          ),
+        ),
+      ),
+    ),
+  ),
+);

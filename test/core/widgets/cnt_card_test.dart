@@ -2,7 +2,9 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_card.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_numbers.dart';
 import 'package:comprei_no_topo_app/core/widgets/cnt_primitives.dart';
+import 'package:comprei_no_topo_app/core/widgets/cnt_stat_strip.dart';
 import 'package:comprei_no_topo_app/features/portfolio/presentation/widgets/overview_sections.dart';
 import 'package:comprei_no_topo_app/widgetbook/catalog_fixtures.dart'
     show catalogSummary;
@@ -12,7 +14,122 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/cnt_app.dart';
+
 void main() {
+  group('CntMetric', () {
+    late PrivacyCubit privacy;
+    setUp(() async => privacy = await testPrivacy());
+    tearDown(() => privacy.close());
+
+    testWidgets('O valor em dinheiro recebe o papel do tom', (tester) async {
+      Future<double> size(CntMetric metric) async {
+        await tester.pumpWidget(cntApp(metric, privacy: privacy));
+        final span = tester
+            .widget<RichText>(
+              find.descendant(
+                of: find.byType(CntAmount),
+                matching: find.byType(RichText),
+              ),
+            )
+            .text;
+        double? size;
+        span.visitChildren((child) {
+          if (child is TextSpan && (child.text ?? '').contains('1.240')) {
+            size = child.style!.fontSize;
+          }
+          return true;
+        });
+        return size!;
+      }
+
+      const value = CntAmount(1240);
+      expect(await size(const CntMetric(label: 'a', value: value)), 26);
+      expect(
+        await size(
+          const CntMetric(label: 'a', value: value, tone: CntCardTone.inset),
+        ),
+        20,
+      );
+      expect(await size(const CntMetric.hero(label: 'a', value: value)), 48);
+    });
+
+    testWidgets('Com destino, é um só botão com seta e hover', (tester) async {
+      final semantics = tester.ensureSemantics();
+      var taps = 0;
+      for (final widget in [
+        CntMetric(
+          label: 'Renda',
+          value: const CntAmount(1240),
+          onTap: () => taps++,
+        ),
+        CntKpiCard(
+          label: 'Renda',
+          value: const CntAmount(1240),
+          onTap: () => taps++,
+        ),
+      ]) {
+        await tester.pumpWidget(cntApp(widget, privacy: privacy));
+        expect(find.byIcon(LucideIcons.chevronRight), findsOneWidget);
+        expect(
+          tester.getSemantics(find.text('Renda')),
+          isSemantics(
+            label: 'Renda\nmil 240 reais',
+            isButton: true,
+            hasTapAction: true,
+          ),
+        );
+        await tester.tap(find.text('Renda'));
+      }
+      expect(taps, 2);
+      semantics.dispose();
+    });
+
+    testWidgets('Carregando, o rótulo já aparece', (tester) async {
+      await tester.pumpWidget(
+        cntApp(
+          const CntMetric.hero(label: 'Patrimônio', value: null),
+          privacy: privacy,
+          still: true,
+        ),
+      );
+      expect(find.text('Patrimônio'), findsOneWidget);
+      expect(find.byType(CntAmount), findsNothing);
+    });
+
+    testWidgets('A faixa quebra em duas colunas e depois em uma', (
+      tester,
+    ) async {
+      for (final (width, scale, rows) in [
+        (700.0, 1.0, 1),
+        (400.0, 1.0, 2),
+        (300.0, 1.0, 4),
+        (700.0, 2.0, 2),
+        (500.0, 2.0, 4),
+      ]) {
+        await tester.pumpWidget(
+          cntApp(
+            CntStatStrip(
+              children: [
+                for (final label in ['A', 'B', 'C', 'D'])
+                  CntMetric(label: label, value: const CntAmount(12345.67)),
+              ],
+            ),
+            privacy: privacy,
+            width: width,
+            scale: scale,
+          ),
+        );
+        final tops = {
+          for (final label in ['A', 'B', 'C', 'D'])
+            tester.getTopLeft(find.text(label)).dy,
+        };
+        expect(tops, hasLength(rows), reason: '$width · $scale');
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+
   for (final dark in [false, true]) {
     testWidgets(
       'Contraste das variações sobre fundos coloridos · escuro=$dark',
@@ -161,7 +278,6 @@ void main() {
         expect(featured.color, c.card);
         expect((featured.border! as Border).top.color, c.primary);
         expect(find.textContaining('−2,60%'), findsOneWidget);
-        expect(find.byIcon(LucideIcons.trendingUp), findsOneWidget);
         await privacy.setMasked(true);
         await tester.pump();
         expect(find.textContaining('−2,60%'), findsNothing);
