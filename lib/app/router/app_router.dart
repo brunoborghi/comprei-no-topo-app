@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:comprei_no_topo_app/app/router/missing_page.dart';
 import 'package:comprei_no_topo_app/app/account_tools.dart';
+import 'package:comprei_no_topo_app/core/di/injection.dart';
 import 'package:comprei_no_topo_app/core/navigation/app_destination.dart';
+import 'package:comprei_no_topo_app/core/preferences/device_preferences.dart';
 import 'package:comprei_no_topo_app/core/widgets/app_shell.dart';
 import 'package:comprei_no_topo_app/app/cnt_command_bar.dart';
 import 'package:comprei_no_topo_app/app/admin_panel.dart';
@@ -132,6 +136,10 @@ final class AppRouter {
               onOpenAccountSheet: () => showAccountTools(context),
               onOpenCommandSearch: () =>
                   CntCommandBar.show(context, isAdmin: canAdmin),
+              sidebarCollapsed: getIt<DevicePreferences>().sidebarCollapsed,
+              onSidebarCollapsedChanged: (collapsed) => unawaited(
+                getIt<DevicePreferences>().setSidebarCollapsed(collapsed),
+              ),
               body: navigationShell,
             );
           },

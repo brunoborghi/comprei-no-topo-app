@@ -187,4 +187,21 @@ void main() {
   });
 }
 
-void _noop() {}
+void _noop() {
+  testWidgets('Fora da espera, o arco escondido não pede quadros', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CntTheme.dark(),
+        home: CntButton(
+          label: 'Cotações',
+          loadingLabel: 'Atualizando…',
+          onPressed: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+}

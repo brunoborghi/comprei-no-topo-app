@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/cnt_app.dart';
+
 void main() {
   late SharedPreferences prefs;
 
@@ -50,8 +52,8 @@ void main() {
       ),
     );
 
-    expect(find.bySemanticsLabel('Buscar ativo ou seção'), findsOneWidget);
-    expect(find.bySemanticsLabel('Ocultar valores pessoais'), findsOneWidget);
+    expect(findNamed('Buscar ativo ou seção'), findsOneWidget);
+    expect(findNamed('Ocultar valores pessoais'), findsOneWidget);
     expect(tester.getSemantics(find.text('Início')).label, contains('Início'));
     expect(tester.getSemantics(find.text('Ativos')).label, contains('Ativos'));
     expect(tester.getSemantics(find.text('Mais')).label, contains('Mais'));

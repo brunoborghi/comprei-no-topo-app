@@ -1,8 +1,6 @@
 {
   "fontSize": {
     "lib/app/pages/foundation_overview_page.dart": 1,
-    "lib/core/widgets/app_shell_navigation.dart": 1,
-    "lib/core/widgets/app_shell_sidebar.dart": 2,
     "lib/core/widgets/cnt_analytical_charts.dart": 1,
     "lib/core/widgets/cnt_pin_chart.dart": 1,
     "lib/core/widgets/privacy_mask_text.dart": 1,
@@ -13,7 +11,6 @@
     "lib/features/assets/presentation/widgets/security_raiox_pane_listed.dart": 6,
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation.dart": 11,
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation_editor.dart": 1,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 4,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_navigation.dart": 1,
     "lib/features/dividends/presentation/widgets/dividend_payers_card.dart": 2,
     "lib/features/dividends/presentation/widgets/income_heatmap.dart": 2,
@@ -33,10 +30,6 @@
     "lib/widgetbook/direcao_cume.dart": 2
   },
   "radius": {
-    "lib/core/widgets/app_shell.dart": 1,
-    "lib/core/widgets/app_shell_actions.dart": 7,
-    "lib/core/widgets/app_shell_navigation.dart": 2,
-    "lib/core/widgets/app_shell_sidebar.dart": 1,
     "lib/core/widgets/cnt_chart_plot.dart": 1,
     "lib/core/widgets/cnt_layers.dart": 1,
     "lib/core/widgets/cnt_loading.dart": 1,
@@ -53,7 +46,6 @@
     "lib/features/assets/presentation/widgets/security_raiox_pane_indicators.dart": 2,
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation.dart": 2,
     "lib/features/auth/presentation/widgets/account_appearance.dart": 1,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 5,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 1,
     "lib/features/dividends/presentation/widgets/dividend_payers_card.dart": 1,
     "lib/features/dividends/presentation/widgets/position_income_summary.dart": 1,
@@ -81,12 +73,9 @@
   "duration": {
     "lib/core/network/dio_client.dart": 1,
     "lib/core/presentation/bloc/market_search_bloc.dart": 1,
-    "lib/core/widgets/app_shell_sidebar.dart": 1,
     "lib/core/widgets/cnt_loading.dart": 1,
     "lib/core/widgets/cnt_primitives.dart": 1,
     "lib/features/assets/presentation/pages/assets_page.dart": 1,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 2,
-    "lib/features/auth/presentation/widgets/auth_welcome_overlay.dart": 1,
     "lib/features/dividends/presentation/widgets/statement_widgets.dart": 1,
     "lib/features/explore_fire_tax/presentation/pages/explore_page_funds.dart": 1,
     "lib/features/market_news/presentation/pages/live_market_page_layout.dart": 1,
@@ -100,7 +89,6 @@
     "lib/widgetbook/direcao_cume_theme.dart": 18
   },
   "alpha": {
-    "lib/app/cnt_command_bar.dart": 1,
     "lib/core/widgets/cnt_analytical_charts.dart": 3,
     "lib/core/widgets/cnt_asset_logo.dart": 2,
     "lib/core/widgets/cnt_card.dart": 1,
@@ -116,7 +104,6 @@
     "lib/features/assets/presentation/widgets/security_raiox_pane_indicators.dart": 2,
     "lib/features/assets/presentation/widgets/security_raiox_pane_layout.dart": 1,
     "lib/features/auth/presentation/widgets/account_appearance.dart": 2,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 5,
     "lib/features/auth/presentation/widgets/auth_welcome_overlay.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_income.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_navigation.dart": 1,
@@ -134,12 +121,6 @@
     "lib/widgetbook/skeleton_preview.dart": 2
   },
   "edgeInsets": {
-    "lib/app/cnt_command_bar.dart": 6,
-    "lib/core/widgets/app_shell.dart": 2,
-    "lib/core/widgets/app_shell_actions.dart": 4,
-    "lib/core/widgets/app_shell_header.dart": 3,
-    "lib/core/widgets/app_shell_navigation.dart": 3,
-    "lib/core/widgets/app_shell_sidebar.dart": 5,
     "lib/core/widgets/cnt_area_skeleton.dart": 1,
     "lib/core/widgets/cnt_filter_bar.dart": 1,
     "lib/core/widgets/cnt_stat_strip.dart": 1,
@@ -156,7 +137,6 @@
     "lib/features/auth/presentation/widgets/account_appearance.dart": 1,
     "lib/features/auth/presentation/widgets/account_portfolio.dart": 3,
     "lib/features/auth/presentation/widgets/auth_account_button.dart": 1,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 8,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_income.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_layout.dart": 1,
@@ -208,13 +188,7 @@
     "lib/widgetbook/skeleton_preview.dart": 1
   },
   "sizedBox": {
-    "lib/app/cnt_command_bar.dart": 1,
     "lib/app/pages/foundation_overview_page.dart": 1,
-    "lib/core/widgets/app_shell.dart": 1,
-    "lib/core/widgets/app_shell_actions.dart": 1,
-    "lib/core/widgets/app_shell_header.dart": 4,
-    "lib/core/widgets/app_shell_navigation.dart": 1,
-    "lib/core/widgets/app_shell_sidebar.dart": 4,
     "lib/core/widgets/cnt_area_skeleton.dart": 1,
     "lib/core/widgets/cnt_empty_portfolio_state.dart": 1,
     "lib/core/widgets/cnt_quote_tile.dart": 1,
@@ -239,8 +213,6 @@
     "lib/features/assets/presentation/widgets/security_raiox_pane_valuation_editor.dart": 2,
     "lib/features/auth/presentation/widgets/account_portfolio.dart": 2,
     "lib/features/auth/presentation/widgets/auth_account_button.dart": 2,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 11,
-    "lib/features/auth/presentation/widgets/auth_welcome_overlay.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_details.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 2,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_income.dart": 1,
@@ -301,14 +273,8 @@
     "lib/widgetbook/skeleton_preview.dart": 2
   },
   "iconSize": {
-    "lib/app/cnt_command_bar.dart": 4,
     "lib/app/pages/foundation_overview_page.dart": 3,
     "lib/app/pages/section_placeholder_page.dart": 1,
-    "lib/core/widgets/app_shell.dart": 3,
-    "lib/core/widgets/app_shell_actions.dart": 2,
-    "lib/core/widgets/app_shell_header.dart": 5,
-    "lib/core/widgets/app_shell_navigation.dart": 1,
-    "lib/core/widgets/app_shell_sidebar.dart": 4,
     "lib/core/widgets/cnt_empty_portfolio_state.dart": 2,
     "lib/core/widgets/cnt_filter_bar.dart": 1,
     "lib/core/widgets/cnt_portfolio_back_links.dart": 2,
@@ -330,7 +296,6 @@
     "lib/features/auth/presentation/widgets/account_portfolio.dart": 4,
     "lib/features/auth/presentation/widgets/account_preference_status.dart": 1,
     "lib/features/auth/presentation/widgets/auth_account_button.dart": 3,
-    "lib/features/auth/presentation/widgets/auth_login_gate.dart": 6,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_details.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_heatmap.dart": 1,
     "lib/features/dividends/presentation/pages/dividends_ledger_page_layout.dart": 1,

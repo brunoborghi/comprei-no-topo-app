@@ -2,6 +2,7 @@ import 'package:comprei_no_topo_app/core/data/shared_device_preferences.dart';
 import 'package:comprei_no_topo_app/core/presentation/cubit/privacy_cubit.dart';
 import 'package:comprei_no_topo_app/core/theme/cnt_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,3 +47,12 @@ Widget cntApp(
     ),
   ),
 );
+
+/// O controle que o leitor de tela chama de [name]. Nos botões de ícone, o nome
+/// vem do texto de ajuda.
+Finder findNamed(String name) => find.byElementPredicate((element) {
+  if (element is! RenderObjectElement) return false;
+  final node = element.renderObject.debugSemantics;
+  return node != null &&
+      (node.label.isEmpty ? node.tooltip : node.label) == name;
+}, description: 'controle chamado "$name"');

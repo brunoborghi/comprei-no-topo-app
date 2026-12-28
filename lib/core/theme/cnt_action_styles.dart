@@ -18,6 +18,9 @@ enum CntActionKind {
   /// Ícone sobre `elevated`.
   iconFilled,
 
+  /// Ícone sobre o violeta cheio.
+  iconPrimary,
+
   /// Ícone sobre `primarySoft`.
   shortcut,
   danger,
@@ -61,7 +64,8 @@ abstract final class CntActionStyles {
     bool chosen = false,
     bool tight = false,
   }) {
-    final primary = kind == CntActionKind.primary;
+    final primary =
+        kind == CntActionKind.primary || kind == CntActionKind.iconPrimary;
     final danger = kind == CntActionKind.danger;
     final filled = primary || danger;
     final secondary = kind == CntActionKind.secondary;
@@ -70,11 +74,14 @@ abstract final class CntActionStyles {
       CntActionKind.icon ||
       CntActionKind.iconOutlined ||
       CntActionKind.iconFilled ||
+      CntActionKind.iconPrimary ||
       CntActionKind.shortcut => true,
       _ => false,
     };
     final foreground = switch (kind) {
-      CntActionKind.primary || CntActionKind.danger => c.textOnPrimary,
+      CntActionKind.primary ||
+      CntActionKind.iconPrimary ||
+      CntActionKind.danger => c.textOnPrimary,
       CntActionKind.secondary => c.textPrimary,
       CntActionKind.text || CntActionKind.shortcut => c.primary,
       CntActionKind.quiet ||

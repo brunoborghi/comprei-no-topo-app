@@ -135,11 +135,11 @@ void main() {
       final field = find.byType(TextField);
       await tester.enterText(field, 'ativo-ainda-inexistente');
       await tester.pumpAndSettle();
-      expect(find.textContaining('Nenhuma correspondência'), findsOneWidget);
+      expect(find.textContaining('Nada encontrado para'), findsOneWidget);
       expect(find.byKey(const Key('command_market_lookup')), findsOneWidget);
       await tester.tap(find.byTooltip('Limpar busca'));
       await tester.pumpAndSettle();
-      expect(find.text('AÇÕES RÁPIDAS'), findsOneWidget);
+      expect(find.text('Ações rápidas'), findsOneWidget);
       expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -193,8 +193,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('3'), findsOneWidget);
       expect(
-        tester.widget<Text>(find.text('3')).semanticsLabel,
-        '3 alertas de preço',
+        find.bySemanticsLabel(RegExp('Explorar ativos[^]*3 alertas de preço')),
+        findsOneWidget,
       );
       final refresh = find.text('Atualizando preços…');
       await tester.ensureVisible(refresh);
@@ -209,4 +209,38 @@ void main() {
       expect(selected, AppDestination.explorar.index);
     },
   );
+
+  testWidgets('A barra fica a 12% do topo no computador e enche o celular', (
+    tester,
+  ) async {
+    await openSearch(tester);
+    final surface = find.descendant(
+      of: find.byType(CntCommandBar),
+      matching: find.byType(ClipRRect),
+    );
+    final rect = tester.getRect(surface.first);
+    expect(rect.top, closeTo(900 * .12, 2));
+    expect(rect.width, closeTo(CntSize.dialogWide, 2));
+    expect(find.text('Esc'), findsNWidgets(2));
+    await tester.tap(find.bySemanticsLabel('Fechar busca'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CntCommandBar), findsNothing);
+
+    await openSearch(tester, compact: true);
+    expect(tester.getSize(find.byType(CntCommandBar)), const Size(320, 568));
+    expect(find.text('Esc'), findsNothing);
+  });
+
+  testWidgets('Em alto contraste a linha ativa usa o anel de foco comum', (
+    tester,
+  ) async {
+    await openSearch(tester, compact: true);
+    bool ringed() => tester
+        .widgetList<CntFocusRing>(find.byType(CntFocusRing))
+        .any((ring) => ring.focused);
+    expect(ringed(), isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(ringed(), isTrue);
+  });
 }

@@ -101,6 +101,9 @@ void main() {
       expect(edited.theme, AppThemePreference.light);
       expect(edited.highContrast && edited.reduceMotion, isTrue);
       expect(edited.density, AppDensityPreference.compacta);
+      expect(next.sidebarCollapsed, isFalse);
+      await next.setSidebarCollapsed(true);
+      expect(SharedDevicePreferences(store).sidebarCollapsed, isTrue);
       await page.setPageSize(13);
       await guest.savePreferences(textScale: 500);
       expect(services<DevicePreferences>().pageSize, 10);

@@ -1,7 +1,7 @@
 part of 'app_shell.dart';
 
-/// Desktop / tablet sidebar (`252px` expanded / `76px` collapsed rail).
-class CntDesktopSidebar extends StatelessWidget {
+/// Barra lateral do computador e do tablet, com 252 px, ou 76 recolhida.
+class CntDesktopSidebar extends StatefulWidget {
   const CntDesktopSidebar({
     super.key,
     required this.activeDestination,
@@ -32,267 +32,263 @@ class CntDesktopSidebar extends StatelessWidget {
   final VoidCallback? onOpenAccountSheet;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.cnt;
-    final targetWidth = showRailOnly
-        ? AppLayoutTokens.sidebarCollapsedWidth
-        : AppLayoutTokens.sidebarWidth;
+  State<CntDesktopSidebar> createState() => _CntDesktopSidebarState();
+}
 
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      width: targetWidth,
-      decoration: BoxDecoration(color: c.chrome),
-      child: LayoutBuilder(
-        builder: (context, box) => _sidebarContents(
-          context,
-          // Wait for the animated sidebar to fit the brand and profile rows.
-          showRailOnly: showRailOnly || box.maxWidth < 200,
+class _CntDesktopSidebarState extends State<CntDesktopSidebar> {
+  final _keys = {for (final item in AppDestination.values) item: GlobalKey()};
+
+  /// Abaixo desta largura os rótulos não cabem e a barra mostra só ícones.
+  static const _labelsFrom = 200.0;
+
+  static void _paintMark(Canvas canvas, Rect? mark, Color color) {
+    if (mark == null) return;
+    canvas.drawRRect(
+      CntRadius.pills.toRRect(
+        Rect.fromLTWH(
+          mark.left,
+          mark.center.dy - CntSpace.x5 / 2,
+          CntStroke.focus,
+          CntSpace.x5,
+        ),
+      ),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: CntMotion.of(context).slow,
+    curve: CntMotion.standard,
+    width: widget.showRailOnly ? CntSize.sidebarRail : CntSize.sidebar,
+    decoration: BoxDecoration(color: context.cnt.chrome),
+    child: LayoutBuilder(
+      builder: (context, box) => _contents(
+        context,
+        rail: box.maxWidth < _labelsFrom,
+        // Os rótulos somem antes de a barra terminar de fechar.
+        labels: ((box.maxWidth - _labelsFrom) / (CntSize.sidebar - _labelsFrom))
+            .clamp(0.0, 1.0),
+      ),
+    ),
+  );
+
+  Widget _contents(
+    BuildContext context, {
+    required bool rail,
+    required double labels,
+  }) {
+    final c = context.cnt;
+    final t = context.cntText;
+    final groups = [
+      for (final group in AppNavGroup.values)
+        AppDestination.byGroup(group, includeAdmin: widget.isAdmin),
+    ]..removeWhere((items) => items.isEmpty);
+    final toggle = CntIconButton(
+      icon: rail ? LucideIcons.panelLeftOpen : LucideIcons.panelLeftClose,
+      tooltip: rail ? 'Expandir menu lateral' : 'Recolher menu lateral',
+      onPressed: widget.onToggleCollapsed,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: CntSize.header,
+          padding: EdgeInsets.symmetric(
+            horizontal: rail ? CntSpace.x3 : CntSpace.x4,
+          ),
+          child: Row(
+            mainAxisAlignment: rail
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: _brand(context, rail: rail, labels: labels),
+              ),
+              if (!widget.isTablet && !rail) toggle,
+            ],
+          ),
+        ),
+        if (!widget.isTablet && rail) Center(child: toggle),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: rail ? CntSpace.x4 : CntSpace.x3,
+              vertical: CntSpace.x2,
+            ),
+            child: CntSlidingMark(
+              axis: Axis.vertical,
+              selected: _keys[widget.activeDestination],
+              paint: (canvas, mark, _) =>
+                  _paintMark(canvas, mark, c.chromeActiveBar),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final group in groups) ...[
+                    if (rail) ...[
+                      if (group != groups.first)
+                        Divider(height: CntSpace.x5, color: c.chromeBorder),
+                    ] else if (group.length > 1 ||
+                        group.first.label != group.first.group.label)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          CntSpace.x3,
+                          group == groups.first ? CntSpace.x1 : CntSpace.x4,
+                          CntSpace.x3,
+                          CntSpace.x1_5,
+                        ),
+                        child: Semantics(
+                          header: true,
+                          child: Opacity(
+                            opacity: labels,
+                            child: Text(
+                              group.first.group.label,
+                              style: t.overline.copyWith(color: c.chromeFaint),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: CntSpace.x4),
+                    for (final item in group)
+                      _SidebarNavItem(
+                        key: _keys[item],
+                        destination: item,
+                        active: item == widget.activeDestination,
+                        rail: rail,
+                        labels: labels,
+                        alerts: item == AppDestination.explorar
+                            ? widget.triggeredAlertsCount
+                            : 0,
+                        onTap: () => widget.onSelectDestination(item.index),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(CntSpace.x3),
+          child: _account(context, rail: rail, labels: labels),
+        ),
+      ],
+    );
+  }
+
+  Widget _brand(
+    BuildContext context, {
+    required bool rail,
+    required double labels,
+  }) {
+    final c = context.cnt;
+    return Semantics(
+      button: true,
+      label: 'Comprei no Topo, ir à Visão geral',
+      child: CntPressable(
+        focusColor: c.focusOnChrome,
+        borderRadius: CntRadius.controls,
+        onTap: () =>
+            widget.onSelectDestination(AppDestination.visaoGeral.index),
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: CntSize.touch,
+              minHeight: CntSize.touch,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              spacing: CntSpace.x2,
+              children: [
+                const _ShellBrand(28),
+                if (!rail && MediaQuery.textScalerOf(context).scale(1) <= 1.25)
+                  Flexible(
+                    child: Opacity(
+                      opacity: labels,
+                      child: Text(
+                        'Comprei no Topo',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.cntText.sectionTitle.copyWith(
+                          color: c.chromeText,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _sidebarContents(BuildContext context, {required bool showRailOnly}) {
+  Widget _account(
+    BuildContext context, {
+    required bool rail,
+    required double labels,
+  }) {
     final c = context.cnt;
-    final groups = [
-      for (final group in AppNavGroup.values)
-        AppDestination.byGroup(group, includeAdmin: isAdmin),
-    ]..removeWhere((items) => items.isEmpty);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Top Brand Row (64px)
-        Container(
-          height: AppLayoutTokens.headerHeightDesktop,
-          padding: EdgeInsets.symmetric(horizontal: showRailOnly ? 12 : 16),
-          child: Row(
-            mainAxisAlignment: showRailOnly
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: CntPressable(
-                  focusColor: c.focusOnChrome,
-                  borderRadius: BorderRadius.circular(8),
-                  haptic: CntHapticLevel.light,
-                  onTap: () =>
-                      onSelectDestination(AppDestination.visaoGeral.index),
-                  child: Semantics(
-                    label: 'Comprei no Topo, ir à Visão geral',
-                    excludeSemantics: true,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+    final t = context.cntText;
+    return CntTooltip(
+      message: 'Conta e preferências',
+      child: Semantics(
+        button: true,
+        child: CntPressable(
+          focusColor: c.focusOnChrome,
+          borderRadius: CntRadius.panels,
+          onTap: widget.onOpenAccountSheet,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: CntSize.controlLg),
+            padding: const EdgeInsets.all(CntSpace.x2),
+            decoration: BoxDecoration(
+              border: Border.all(color: c.chromeBorder),
+              borderRadius: CntRadius.panels,
+            ),
+            child: Row(
+              mainAxisAlignment: rail
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              spacing: CntSpace.x2,
+              children: [
+                CntUserAvatar(
+                  initials: widget.profileInitials,
+                  photoUrl: widget.profilePhotoUrl,
+                  size: CntSize.logoMd,
+                ),
+                if (!rail)
+                  Expanded(
+                    child: Opacity(
+                      opacity: labels,
+                      child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const _ShellBrand(28),
-                          if (!showRailOnly &&
-                              MediaQuery.textScalerOf(context).scale(15) <=
-                                  19) ...[
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Text(
-                                'Comprei no Topo',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.cntText.sectionTitle.copyWith(
-                                  color: c.chromeText,
-                                ),
-                              ),
-                            ),
-                          ],
+                          Text(
+                            widget.profileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.labelStrong.copyWith(color: c.chromeText),
+                          ),
+                          Text(
+                            widget.isAccountConnected
+                                ? 'Conta conectada'
+                                : 'Entrar com Google',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.caption.copyWith(color: c.chromeMuted),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-              ),
-              if (!isTablet && !showRailOnly)
-                _FlatSquareButton(
-                  size: 44,
-                  radius: 8,
-                  tooltip: 'Recolher menu lateral',
-                  onTap: onToggleCollapsed,
-                  child: Icon(
-                    LucideIcons.panelLeftClose,
-                    size: 18,
-                    color: c.chromeMuted,
-                  ),
-                ),
-            ],
-          ),
-        ),
-
-        if (!isTablet && showRailOnly)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Center(
-              child: _FlatSquareButton(
-                size: 44,
-                radius: 9,
-                tooltip: 'Expandir menu lateral',
-                onTap: onToggleCollapsed,
-                child: Icon(
-                  LucideIcons.panelLeftOpen,
-                  size: 18,
-                  color: c.chromeMuted,
-                ),
-              ),
-            ),
-          ),
-
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.symmetric(
-              horizontal: showRailOnly ? 12 : 10,
-              vertical: 12,
-            ),
-            children: [
-              for (final group in groups) ...[
-                if (group != groups.first)
-                  if (showRailOnly)
-                    Divider(
-                      indent: 12,
-                      endIndent: 12,
-                      height: 20,
-                      color: c.chromeBorder,
-                    )
-                  else
-                    const SizedBox(height: 18),
-                if (!showRailOnly &&
-                    (group.length > 1 ||
-                        group.first.label != group.first.group.label))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 10, 6),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        group.first.group.label,
-                        style: context.cntText.micro.copyWith(
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.45,
-                          color: c.chromeMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                for (final item in group)
-                  _SidebarNavItem(
-                    destination: item,
-                    active: item == activeDestination,
-                    railOnly: showRailOnly,
-                    badgeCount: item == AppDestination.explorar
-                        ? triggeredAlertsCount
-                        : 0,
-                    onTap: () => onSelectDestination(item.index),
-                  ),
               ],
-            ],
-          ),
-        ),
-
-        Padding(
-          padding: const EdgeInsets.all(10),
-          child: Tooltip(
-            message: 'Conta e preferências',
-            child: CntPressable(
-              focusColor: c.focusOnChrome,
-              borderRadius: CntRadius.panels,
-              haptic: CntHapticLevel.light,
-              onTap: onOpenAccountSheet,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 60),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: c.chromeElevated,
-                  border: Border.all(color: c.chromeBorder),
-                  borderRadius: CntRadius.panels,
-                ),
-                child: Row(
-                  mainAxisAlignment: showRailOnly
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.start,
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: c.card,
-                      ),
-                      child: CntUserAvatar(
-                        initials: profileInitials,
-                        photoUrl: profilePhotoUrl,
-                        size: 34,
-                      ),
-                    ),
-                    if (!showRailOnly) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profileName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.cntText.labelSemiBold.copyWith(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: c.chromeText,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Row(
-                              children: [
-                                Icon(
-                                  isAccountConnected
-                                      ? LucideIcons.userCheck
-                                      : LucideIcons.user,
-                                  size: 12,
-                                  color: c.chromeMuted,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    isAccountConnected
-                                        ? 'Conta conectada'
-                                        : 'Entrar com Google',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.cntText.micro.copyWith(
-                                      fontSize: 12,
-                                      color: c.chromeMuted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        LucideIcons.settings,
-                        size: 16,
-                        color: c.chromeMuted,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

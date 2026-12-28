@@ -163,6 +163,7 @@ class CntLinkCard extends StatelessWidget {
     this.value,
     this.tone = CntCardTone.standard,
     this.flat = false,
+    this.selected = false,
   });
 
   final IconData icon;
@@ -174,6 +175,10 @@ class CntLinkCard extends StatelessWidget {
   final VoidCallback? onTap;
   final CntCardTone tone;
   final bool flat;
+
+  /// Já é o lugar aberto: o ícone fica na cor da marca e um tique toma o lugar
+  /// da seta.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -190,20 +195,28 @@ class CntLinkCard extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 // Sobre o card recuado, o quadrado precisa da outra superfície.
-                color: recessed ? c.card : c.elevated,
+                color: selected
+                    ? c.primarySoft
+                    : recessed
+                    ? c.card
+                    : c.elevated,
                 borderRadius: CntRadius.controls,
               ),
-              child: CntIcon(icon, size: CntIconSize.sm, tone: CntTone.neutral),
+              child: CntIcon(
+                icon,
+                size: CntIconSize.sm,
+                tone: selected ? CntTone.brand : CntTone.neutral,
+              ),
             ),
             title: Text(title),
             subtitle: subtitle == null ? null : Text(subtitle!),
             trailing: value,
           ),
         ),
-        const CntIcon(
-          CntIcons.expand,
+        CntIcon(
+          selected ? LucideIcons.check : CntIcons.expand,
           size: CntIconSize.sm,
-          tone: CntTone.neutral,
+          tone: selected ? CntTone.brand : CntTone.neutral,
         ),
       ],
     );
@@ -211,6 +224,7 @@ class CntLinkCard extends StatelessWidget {
       return CntCardSurface(
         tone: tone,
         onTap: onTap,
+        selected: selected,
         padding: const EdgeInsets.all(CntSpace.x3),
         child: content,
       );
@@ -220,6 +234,7 @@ class CntLinkCard extends StatelessWidget {
         button: true,
         child: CntPressable(
           onTap: onTap,
+          selected: selected,
           haptic: CntHapticLevel.selection,
           borderRadius: CntRadius.controls,
           child: Padding(

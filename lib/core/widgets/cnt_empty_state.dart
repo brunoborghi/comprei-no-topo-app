@@ -113,6 +113,7 @@ class CntStateLayout extends StatelessWidget {
     required this.title,
     required this.icon,
     this.message,
+    this.detail,
     this.tone = CntTone.neutral,
     this.scene,
     this.actions = const [],
@@ -123,6 +124,9 @@ class CntStateLayout extends StatelessWidget {
   final CntStateSize size;
   final String title;
   final String? message;
+
+  /// Entre a frase e as ações, como um selo. Sem efeito na forma de uma linha.
+  final Widget? detail;
   final IconData icon;
   final CntTone tone;
   final CntPinScene? scene;
@@ -198,6 +202,10 @@ class CntStateLayout extends StatelessWidget {
               if (message != null) ...[
                 const SizedBox(height: CntSpace.x2),
                 Text(message!, textAlign: TextAlign.center, style: quiet),
+              ],
+              if (detail != null) ...[
+                const SizedBox(height: CntSpace.x3),
+                detail!,
               ],
               if (actions.isNotEmpty) ...[
                 SizedBox(height: page ? CntSpace.x6 : CntSpace.x4),

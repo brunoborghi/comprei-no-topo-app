@@ -87,10 +87,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
   }
 
   late final AnimationController _timeline =
-      AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 2700),
-        )
+      AnimationController(vsync: this, duration: CntMotion.regular.story)
         ..addStatusListener((status) {
           if (status == AnimationStatus.completed) widget.onDone();
         })
@@ -113,7 +110,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
     final t = context.cntText;
     final name = widget.firstName;
     final title = name == null ? '$_greeting.' : '$_greeting, $name.';
-    final compact = MediaQuery.sizeOf(context).width < 768;
+    final compact = MediaQuery.sizeOf(context).width < CntBreakpoint.tablet.min;
 
     final scene = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -144,7 +141,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
               child: Align(
                 alignment: const Alignment(0, .34),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: CntSpace.x6),
                   child: FadeTransition(
                     opacity: _timeline.drive(
                       Tween<double>(
@@ -171,7 +168,7 @@ class _AuthWelcomeOverlayState extends State<AuthWelcomeOverlay>
                                   .copyWith(color: c.chromeText),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: CntSpace.x3),
                           AuthRise(
                             animation: _timeline,
                             from: .14,
@@ -280,7 +277,7 @@ class _HoleRim extends CustomPainter {
       _holeRadius(size, center, open),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = CntStroke.emphasis
         ..color = color.withValues(alpha: .6 * (1 - open)),
     );
   }

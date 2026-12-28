@@ -146,12 +146,12 @@ Especificação em [componentes.md](componentes.md). Cada tarefa cria ou refina 
 
 **PR 4.** Especificação em [componentes.md](componentes.md) C e em [telas.md](telas.md) 16.
 
-- [ ] 4.1 Barra lateral: chrome, item ativo com barra de 2 px que desliza, rótulos de grupo, estado recolhido, cartão da conta. Lembrar o estado recolhido em `shared_preferences` (C3, E10).
-- [ ] 4.2 Cabeçalho: título em `pageTitle`, busca com `CntKbd`, ações em `CntIconButton`, Registrar em `CntButton`.
-- [ ] 4.3 Barra inferior com o traço de 2 px no item ativo. Folha "Mais" com `showCntSheet` e `CntLinkCard`.
-- [ ] 4.4 Barra de comandos. Remover o segundo caminho "Ir para seção".
-- [ ] 4.5 Entrada, boas-vindas, acesso restrito e carregador de abertura: tipografia de display e tokens. `CntPinChart` e a animação de abertura não mudam de desenho.
-- [ ] 4.6 Conferir `shell_chrome_identity_test.dart`, `shell_command_keyboard_test.dart`, `shell_semantics_test.dart`, `navigation_phase4_test.dart` e `mobile_foundation_test.dart`. Atualizar `openspec/specs/app-branding-and-splash`.
+- [x] 4.1 Barra lateral: chrome, item ativo com barra de 2 px que desliza, rótulos de grupo, estado recolhido, cartão da conta. Lembrar o estado recolhido em `shared_preferences` (C3, E10).
+- [x] 4.2 Cabeçalho: título em `pageTitle`, busca com `CntKbd`, ações em `CntIconButton`, Registrar em `CntButton`.
+- [x] 4.3 Barra inferior com o traço de 2 px no item ativo. Folha "Mais" com `showCntSheet` e `CntLinkCard`.
+- [x] 4.4 Barra de comandos. Remover o segundo caminho "Ir para seção".
+- [x] 4.5 Entrada, boas-vindas, acesso restrito e carregador de abertura: tipografia de display e tokens. `CntPinChart` e a animação de abertura não mudam de desenho.
+- [x] 4.6 Conferir `shell_chrome_identity_test.dart`, `shell_command_keyboard_test.dart`, `shell_semantics_test.dart`, `navigation_phase4_test.dart` e `mobile_foundation_test.dart`. Atualizar `openspec/specs/app-branding-and-splash`.
 
 ## 5. Gráficos: redesenho
 
@@ -617,3 +617,31 @@ A entrada manteve um quadro a cada 16,7 ms. No cursor, o intervalo médio foi de
 | 3.27 | Nenhum `CntPopover` fica sobre o gráfico hoje, então não havia `onOpenChanged` a ligar. A documentação de `disablePointerEvents` diz como fazer | 8.5 |
 
 Não houve conferência da tela Mercado real, em aparelhos Android e iOS nem em `--profile`.
+
+### Onda 4, PR 4
+
+| Tarefa | O que ficou diferente | Destino |
+|---|---|---|
+| 4.1 | O item tem 40 px de desenho e 44 de alvo. As linhas ficam a 4 px uma da outra | Nenhum |
+| 4.1 | O alerta é só um ponto, também com a barra aberta, como pede componentes.md. O número fica no rótulo do leitor de tela e na folha "Mais" | Confirmar |
+| 4.1 | O apoio do cartão da conta usa `chromeMuted`. Saíram a engrenagem e o ícone de conta | Nenhum |
+| 4.1 | Os rótulos de grupo usam `overline`, com 11 px no computador. A especificação vigente de acessibilidade diz que texto de interface não usa 11 px | Decidir: `overline` com 12 ou corrigir a especificação |
+| 4.1 | A marca que desliza saiu das abas para `CntSlidingMark`, usado também nas duas barras | Nenhum |
+| 4.2 | `CntIconButton` ganhou o tipo `primary`, para o Registrar do celular | Nenhum |
+| 4.2 | No foco, os botões da moldura usam `focus`, e não `focusOnChrome`: só o de recolher fica sobre `chrome` | Nenhum |
+| 4.2 | `CntButton` com `loadingLabel` mantinha o arco girando fora da vista, o tempo todo. Corrigido no componente | Nenhum |
+| 4.3 | Conta e tema, no topo da folha, e as ações rápidas usam `CntButton`: não levam a outro lugar. `CntLinkCard` ganhou `selected` | Nenhum |
+| 4.4 | A tecla de abrir aparece como "Enter": a IBM Plex Mono não tem o sinal ↵, e o app não busca fonte | Nenhum |
+| 4.4 | A linha não mostra atalho à direita: nenhuma ação tem atalho hoje | Nenhum |
+| 4.4 | Em alto contraste, a linha ativa tem o anel de foco comum | Nenhum |
+| 4.4 | O texto de 17 px do campo é `CntTextStyles.command`, fora do contrato publicado | Confirmar |
+| 4.4 | `showCntDialog` ganhou `safeArea`, para a tela cheia do celular | Nenhum |
+| 4.4 | Sem `onOpenCommandSearch`, a busca do cabeçalho fica desabilitada. O app sempre a passa | Nenhum |
+| 4.5 | O nome do produto fica em `sectionTitle`, que já é a fonte de display com peso 650. Em `display`, disputaria com o título da entrada | Confirmar |
+| 4.5 | O carregador de abertura mantém os corpos 22 e 13, iguais aos da página que antecede o Flutter na Web | Nenhum |
+| 4.5 | A entrada e as boas-vindas duram 2600 ms (`story`), antes 2800 e 2700. O desenho não muda | Nenhum |
+| 4.5 | O acesso restrito usa `CntStateLayout`, que ganhou `detail`: `CntEmptyState` não mostra o e-mail nem a espera | Nenhum |
+| 4.5 | No celular, "Acesse sua carteira" continua numa folha encostada embaixo, agora em `card` | Nenhum |
+| 4.6 | Nos testes, os botões de ícone são achados por `findNamed`, porque o nome vem do texto de ajuda. O foco da busca passou a ser conferido pelas cores do tema | Nenhum |
+
+A moldura foi conferida em imagens geradas por teste, e não em aparelhos, no navegador nem em `--profile`.

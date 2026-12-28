@@ -607,11 +607,14 @@ class _PanelFrameState extends State<_PanelFrame> {
 
 /// Abre um [CntDialog] ou um `CntActionDialog`. Diálogo é para decidir ou
 /// confirmar: formulário com mais de três campos vai para o painel lateral.
+///
+/// Sem [safeArea], a camada vai até a borda da tela e quem usa cuida do recuo.
 Future<T?> showCntDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
   bool useRootNavigator = true,
+  bool safeArea = true,
 }) {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final motion = CntMotion.of(context);
@@ -624,6 +627,10 @@ Future<T?> showCntDialog<T>({
       open: motion.base,
       close: motion.fast,
       pageBuilder: (_, _, _) => SafeArea(
+        left: safeArea,
+        top: safeArea,
+        right: safeArea,
+        bottom: safeArea,
         child: themes.wrap(CntModalEscape(child: Builder(builder: builder))),
       ),
       transitionBuilder: (_, animation, _, child) => _LayerMotion(

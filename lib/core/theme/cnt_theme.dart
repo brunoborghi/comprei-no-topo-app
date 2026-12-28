@@ -846,6 +846,9 @@ class CntTextStyles extends ThemeExtension<CntTextStyles> {
   TextStyle get labelSemiBold => labelStrong;
   TextStyle get micro => caption;
 
+  /// Campo da barra de comandos, o único texto de interface acima de [body].
+  TextStyle get command => body.copyWith(fontSize: 17);
+
   static const List<FontFeature> tabular = [
     FontFeature.tabularFigures(),
     FontFeature.liningFigures(),

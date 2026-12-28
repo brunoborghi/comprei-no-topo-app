@@ -28,6 +28,7 @@ class CntButton extends StatelessWidget {
     this.kind = CntButtonKind.primary,
     this.size = CntControlSize.md,
     this.icon,
+    this.leading,
     this.trailingIcon,
     this.trailing,
     this.loading = false,
@@ -44,6 +45,7 @@ class CntButton extends StatelessWidget {
     required this.onPressed,
     this.size = CntControlSize.md,
     this.icon,
+    this.leading,
     this.trailingIcon,
     this.trailing,
     this.loading = false,
@@ -60,6 +62,7 @@ class CntButton extends StatelessWidget {
     required this.onPressed,
     this.size = CntControlSize.md,
     this.icon,
+    this.leading,
     this.trailingIcon,
     this.trailing,
     this.loading = false,
@@ -76,6 +79,7 @@ class CntButton extends StatelessWidget {
     required this.onPressed,
     this.size = CntControlSize.md,
     this.icon,
+    this.leading,
     this.trailingIcon,
     this.trailing,
     this.loading = false,
@@ -92,6 +96,7 @@ class CntButton extends StatelessWidget {
     required this.onPressed,
     this.size = CntControlSize.md,
     this.icon,
+    this.leading,
     this.trailingIcon,
     this.trailing,
     this.loading = false,
@@ -107,6 +112,10 @@ class CntButton extends StatelessWidget {
   final CntButtonKind kind;
   final CntControlSize size;
   final IconData? icon, trailingIcon;
+
+  /// No lugar de [icon], para um desenho com cor própria, como a marca de um
+  /// serviço de entrada.
+  final Widget? leading;
 
   /// Depois do rótulo, como uma contagem.
   final Widget? trailing;
@@ -131,7 +140,12 @@ class CntButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: CntSpace.x2,
       children: [
-        if (waiting) const CntSpinner() else if (icon != null) Icon(icon),
+        if (waiting)
+          const CntSpinner()
+        else if (leading != null)
+          leading!
+        else if (icon != null)
+          Icon(icon),
         Flexible(
           child: Text(
             waiting ? loadingLabel ?? label : label,
@@ -142,12 +156,16 @@ class CntButton extends StatelessWidget {
         if (trailingIcon != null) Icon(trailingIcon),
       ],
     );
-    Widget reserve(Widget child) => Visibility(
-      visible: false,
-      maintainSize: true,
-      maintainAnimation: true,
-      maintainState: true,
-      child: child,
+    // Fora da vista, o arco de espera não gira.
+    Widget reserve(Widget child) => TickerMode(
+      enabled: false,
+      child: Visibility(
+        visible: false,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: child,
+      ),
     );
 
     final button = IgnorePointer(
@@ -194,7 +212,11 @@ enum CntIconButtonKind {
   outlined(CntActionKind.iconOutlined),
 
   /// Fundo `elevated`.
-  filled(CntActionKind.iconFilled);
+  filled(CntActionKind.iconFilled),
+
+  /// A ação principal da tela onde o rótulo não cabe, como no cabeçalho do
+  /// celular.
+  primary(CntActionKind.iconPrimary);
 
   const CntIconButtonKind(this.action);
   final CntActionKind action;

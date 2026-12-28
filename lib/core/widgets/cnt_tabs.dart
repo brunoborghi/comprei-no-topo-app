@@ -14,6 +14,8 @@ class CntTabButton extends StatelessWidget {
     this.focusNode,
   });
 
+  /// Com [chrome], a aba é da barra inferior: usa as cores da moldura e não tem
+  /// linha de base nem indicador, que a própria barra desenha.
   final bool selected, chrome, enabled;
 
   /// Falso quando quem usa desenha o indicador. A linha de base continua.
@@ -25,8 +27,6 @@ class CntTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cnt;
-    final accent = chrome ? c.chromeActiveBar : c.primary;
-    final divider = chrome ? c.chromeBorder : c.borderFaint;
     // Straight lower corners keep the baseline continuous, including on press.
     return Semantics(
       button: true,
@@ -45,11 +45,13 @@ class CntTabButton extends StatelessWidget {
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              bottom: selected && indicator
-                  ? BorderSide(color: accent, width: CntStroke.focus)
-                  : BorderSide(color: divider),
-            ),
+            border: chrome
+                ? null
+                : Border(
+                    bottom: selected && indicator
+                        ? BorderSide(color: c.primary, width: CntStroke.focus)
+                        : BorderSide(color: c.borderFaint),
+                  ),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -63,10 +65,6 @@ class CntTabButton extends StatelessWidget {
     );
   }
 }
-
-/// Desenha a marca da opção escolhida em [mark], que desliza na troca. [cells]
-/// são as áreas de todas as opções.
-typedef _PaintMark = void Function(Canvas canvas, Rect? mark, List<Rect> cells);
 
 /// O comum às abas e ao controle segmentado: a marca que desliza e as setas,
 /// Home e End do teclado. Enter e espaço ativam a opção em foco.
@@ -83,7 +81,7 @@ class _TabStrip extends StatefulWidget {
   /// Posição da escolhida, ou −1.
   final int selected;
   final List<bool> enabled;
-  final _PaintMark paint;
+  final CntMarkPaint paint;
 
   /// A marca fica atrás do texto.
   final bool behind;
@@ -98,20 +96,13 @@ class _TabStrip extends StatefulWidget {
   State<_TabStrip> createState() => _TabStripState();
 }
 
-class _TabStripState extends State<_TabStrip>
-    with SingleTickerProviderStateMixin {
-  final _host = GlobalKey();
+class _TabStripState extends State<_TabStrip> {
   final _nodes = <FocusNode>[];
   final _keys = <GlobalKey>[];
-  late final _motion = AnimationController(vsync: this, value: 1);
-
-  /// De onde a marca sai e onde foi desenhada por último.
-  Rect? _from, _at;
 
   @override
   void initState() {
     super.initState();
-    _motion.value = 1;
     _sync();
     if (widget.reveal) _reveal(animate: false);
   }
@@ -120,16 +111,11 @@ class _TabStripState extends State<_TabStrip>
   void didUpdateWidget(_TabStrip old) {
     super.didUpdateWidget(old);
     _sync();
-    if (old.selected == widget.selected) return;
-    _from = _at;
-    _motion.duration = CntMotion.of(context).base;
-    _motion.forward(from: 0);
-    if (widget.reveal) _reveal();
+    if (old.selected != widget.selected && widget.reveal) _reveal();
   }
 
   @override
   void dispose() {
-    _motion.dispose();
     for (final node in _nodes) {
       node.dispose();
     }
@@ -189,59 +175,19 @@ class _TabStripState extends State<_TabStrip>
     return KeyEventResult.handled;
   }
 
-  void _paint(Canvas canvas) {
-    final host = _host.currentContext?.findRenderObject();
-    Rect? area(GlobalKey key) {
-      final box = key.currentContext?.findRenderObject();
-      return box is RenderBox && box.attached && box.hasSize && host != null
-          ? MatrixUtils.transformRect(
-              box.getTransformTo(host),
-              Offset.zero & box.size,
-            )
-          : null;
-    }
-
-    final to = widget.selected < 0 ? null : area(_keys[widget.selected]);
-    final from = _from;
-    // Entre duas linhas, a marca troca de lugar sem atravessar o texto.
-    _at = to == null || from == null || (from.top - to.top).abs() > 1
-        ? to
-        : Rect.lerp(from, to, CntMotion.standard.transform(_motion.value));
-    widget.paint(canvas, _at, [for (final key in _keys) ?area(key)]);
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final painter = _MarkPainter(_paint, _motion);
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _onKey,
-      child: CustomPaint(
-        key: _host,
-        painter: widget.behind ? painter : null,
-        foregroundPainter: widget.behind ? null : painter,
-        child: widget.builder(_nodes, _keys),
-      ),
-    );
-  }
-}
-
-/// Lê as áreas na hora de pintar, com o leiaute já pronto: a marca nunca fica
-/// um quadro atrás do texto.
-class _MarkPainter extends CustomPainter {
-  _MarkPainter(this.draw, Listenable motion) : super(repaint: motion);
-
-  final void Function(Canvas canvas) draw;
-
-  @override
-  void paint(Canvas canvas, Size size) => draw(canvas);
-
-  @override
-  bool shouldRepaint(_MarkPainter old) => true;
-
-  @override
-  bool? hitTest(Offset position) => false;
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: _onKey,
+    child: CntSlidingMark(
+      selected: widget.selected < 0 ? null : _keys[widget.selected],
+      cells: _keys,
+      paint: widget.paint,
+      behind: widget.behind,
+      child: widget.builder(_nodes, _keys),
+    ),
+  );
 }
 
 double _textWidth(BuildContext context, String text, TextStyle style) {

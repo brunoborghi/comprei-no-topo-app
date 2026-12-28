@@ -108,15 +108,21 @@ const catalogOverview = (
 );
 
 class CatalogShellPreview extends StatelessWidget {
-  const CatalogShellPreview({super.key, required this.body});
+  const CatalogShellPreview({super.key, required this.body, this.alerts = 0});
 
   final Widget body;
+  final int alerts;
 
   @override
   Widget build(BuildContext context) {
     return AppShell(
       currentIndex: 0,
       onSelectDestination: (_) {},
+      onOpenComposer: () {},
+      onOpenCommandSearch: () {},
+      onRefreshQuotes: () {},
+      onOpenAccountSheet: () {},
+      triggeredAlertsCount: alerts,
       body: body,
       profileName: 'Bruno',
       profileInitials: 'BR',
