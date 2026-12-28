@@ -24,6 +24,7 @@ const A = [
   ['CDB BANCO EXEMPLO 110% CDI','CDB Banco Exemplo 110% CDI','Renda Fixa','CDB','BRL',1,20000,23480,0.04,0],
 ];
 const fxNow = 5.42;
+const KIND = {'Ações BR':'equities_br','FIIs':'fii','ETFs':'etf','BDRs':'equities_intl','Stocks EUA':'equities_intl','Cripto':'crypto'};
 const prof = { profileKind:'equities_br',hasUnitPrice:true,hasQuantity:true,hasAvgPrice:true,hasDailyChange:true,hasGrossAndNetYield:false,hasScore:true,hasValuation:true,hasMultiples:true,hasDividends:true,hasAiAnalysis:true,hasLiveChart:true,tabs:['valuation','multiples','dividends_statement'] };
 const fixed = (c) => c === 'Tesouro' || c === 'Renda Fixa';
 function assets() {
@@ -33,7 +34,7 @@ function assets() {
     const inv = round(q*pm*fx), bal = gap ? 0 : round(q*p*fx), prof$ = round(bal-inv), pct = round((bal/inv-1)*100);
     return { id:t.replace(/[^A-Z0-9]/g,'_'),ownerId:U,ticker:t,name,assetClass:cls,sector,currency:cur,quantity:q,avgPrice:pm,currentPrice:gap?0:p,fxRate:fx,balanceBrl:bal,investedBrl:inv,targetPct:null,customProductId:null,
       yieldCurve:cls==='Renda Fixa'?{curveType:'pct_cdi',rateValue:110}:null,updatedAt:iso,manualBalanceBrl:null,
-      displayProfile:fixed(cls)?{...prof,profileKind:'fixed_income',hasUnitPrice:false,hasDailyChange:false,hasValuation:false,hasMultiples:false,hasDividends:false,hasLiveChart:false,hasScore:false,hasGrossAndNetYield:true,tabs:['overview']}:prof,
+      displayProfile:fixed(cls)?{...prof,profileKind:cls==='Tesouro'?'treasury':'fixed_income',hasUnitPrice:false,hasDailyChange:false,hasValuation:false,hasMultiples:false,hasDividends:false,hasLiveChart:false,hasScore:false,hasGrossAndNetYield:true,tabs:['overview']}:{...prof,profileKind:KIND[cls]},
       dailyChangePct:gap?null:chg,investedNative:q*pm,balanceNative:gap?null:q*p,grossProfitBrl:gap?null:prof$,grossProfitPct:gap?null:pct,estimatedIrRatePct:fixed(cls)?17.5:null,estimatedIrBrl:fixed(cls)&&!gap?round(prof$*.175):null,
       netBalanceBrl:fixed(cls)&&!gap?round(bal-prof$*.175):null,netProfitBrl:fixed(cls)&&!gap?round(prof$*.825):null,netProfitPct:fixed(cls)&&!gap?round(pct*.825):null,variationPct:gap?null:pct,profitabilityPct:gap?null:round(pct+dy*1.6),
       totalDividendsBrl:round(bal*dy/100*1.6),profitabilityMethod:gap?'unavailable':'price_plus_income',
@@ -103,6 +104,26 @@ function tax(year) {
   d.calendar=Array.from({length:last},(_,i)=>({month:i+1,sales:i+1===now.getMonth()-1?1:0,recordedBrl:null}));
   const t=JSON.parse(d.reconciliationTemplate); t.year=year; t.revision=1; d.reconciliationTemplate=JSON.stringify(t); return d;
 }
+// Dois anos de velas que passam pelos preços das duas compras de txs(): a primeira num vale, a segunda num pico.
+function candlePath(s, price) {
+  const i = A.findIndex(a=>a[0]===s.replace(/\.SA$/,'')), ago = (d) => Math.round((now-new Date(d+'T12:00:00Z'))/864e5);
+  const pts = i<0 ? [[730,price*.7],[365,price*.9],[180,price*.82],[0,price]]
+    : (() => { const pm=A[i][6], b1=ago(month(22-i%6)+'-08'), b2=ago(month(9-i%5)+'-17'); return [[730,pm*1.1],[b1,pm*.96],[b2+90,pm*.93],[b2,pm*1.04],[Math.round(b2/2),pm*.95],[0,price]]; })();
+  const at = (d) => { const k=Math.max(1,pts.findIndex(p=>p[0]<=d)), [x0,y0]=pts[k-1], [x1,y1]=pts[k]; return y0+(y1-y0)*(x0-d)/(x0-x1); };
+  at.days = 730; return at;
+}
+const yearlyDps = (a) => [4,3,2,1,0].map(i=>[now.getUTCFullYear()-i, round(a[7]*a[9]/100*(1-.08*i),4)]);
+// Dez exercícios fechados. O de sete anos atrás vem sem lucro nem caixa: a lacuna tem de aparecer como vão.
+function financials(t) {
+  if (!listed.some(a=>a[0]===t && a[2]==='Ações BR')) return null;
+  const last = now.getUTCFullYear()-1, ys = Array.from({length:10},(_,i)=>last-9+i), g = (b,r,i) => round(b*r**i,3), hole = (i) => i===2;
+  return { ticker:t, companyName:px[t]?.[1]||t, cvmCode:9999, source:'cvm', updatedAt:iso, fiscalYear:last, reasons:{},
+    ratios:{roePct:22.4,roicPct:18.1,netMarginPct:14.6,ebitdaMarginPct:21.8,netDebtToEbitda:.4,currentLiquidity:1.9,cagrRevenue5yPct:12,cagrNetIncome5yPct:14},
+    incomes:ys.map((y,i)=>({year:y,period:String(y),revenueBn:g(12,1.12,i),grossProfitBn:g(3.6,1.12,i),ebitdaBn:g(2.1,1.14,i),ebitBn:g(1.8,1.14,i),netIncomeBn:hole(i)?null:i===4?-.3:g(1.3,1.14,i),netMarginPct:hole(i)?null:12.5})),
+    balances:ys.map((y,i)=>({year:y,totalAssetsBn:g(18,1.1,i),cashAndEquivalentsBn:g(4,1.05,i),grossDebtBn:g(5,1.03,i),netDebtBn:g(1,.95,i),equityBn:g(8,1.11,i)})),
+    cashFlows:ys.map((y,i)=>({year:y,operatingCfBn:g(1.7,1.12,i),investingCfBn:g(-.8,1.1,i),financingCfBn:g(-.5,1.1,i),freeCashFlowBn:hole(i)?null:g(.9,1.12,i)})),
+    documents:[{id:'1',date:last+1+'-03-20',category:'DFP',title:'Demonstrações financeiras de '+last,url:'https://example.com/dfp'}] };
+}
 function route(p, q) {
   if (p==='/api/auth/me') return {authenticated:true,authorized:true,uid:U,email:'marina.exemplo@example.com',name:'Marina Exemplo',roles:['investor'],isAdmin:false,authProvider:'sim',scopes:[]};
   if (/health$/.test(p)) return {status:'ok',ok:true,service:'sim',version:'sim'};
@@ -116,8 +137,9 @@ function route(p, q) {
   if (p==='/api/market/quotes') { const l=(q.get('tickers')||'').split(',').filter(Boolean); return {quotes:Object.fromEntries(l.map(t=>[t,quote(t)])),liveCount:l.length,requestedCount:l.length,fetchedAt:iso}; }
   if (p==='/api/market/search') { const s=(q.get('q')||'').toUpperCase(); return {items:listed.filter(a=>a[0].includes(s)||a[1].toUpperCase().includes(s)).map(item)}; }
   if (p==='/api/market/catalog') { const mk=q.get('market'); const s=(q.get('search')||'').toUpperCase(); const l=listed.filter(a=>(!mk||mk==='todos'||(mk.includes('fii')?a[2]==='FIIs':true))&&(a[0].includes(s)||a[1].toUpperCase().includes(s))); return {items:l.map(item),sectors:[...new Set(l.map(a=>a[3]))],status:'complete',nextCursor:null,unknownCount:0,totalCount:l.length,brapiTokenConfigured:true,fetchedAt:iso}; }
-  if (p.startsWith('/api/market/profile/')) { const t=decodeURIComponent(p.split('/').pop()), a=listed.find(x=>x[0]===t)||px[t]; if(!a) return null; const f=a[2]==='FIIs'; return {ticker:t,name:a[1],assetClass:a[2],sector:a[3],exchange:'B3',currency:a[4],price:a[7],changePct:a[8],fiftyTwoWeekHigh:a[7]*1.2,fiftyTwoWeekLow:a[7]*.75,dy12m:a[9],fundamentals:{pl:f?null:9.8,pvp:f?.94:1.7,lpa:f?null:a[7]/9.8,vpa:a[7]/1.7,valorMercadoBi:f?4.1:112,liquidezMediaM:88,roePct:f?null:17.3,dividendYieldPct:a[9]},sparkline:quote(t).sparkline,annualDps5y:[1,2,3,4,5].map(i=>({year:now.getFullYear()-i,totalDps:round(a[7]*a[9]/100*(1-.06*i))})),events:[],source:'brapi',brapiEnhanced:true,fetchedAt:iso}; }
-  if (p==='/api/market/candles') { const s=q.get('symbol'), z=quote(s), n=130; let v=z.price*.82; const bars=[]; for(let i=n;i>=0;i--){const o=v;v=i?v*(1+(rnd()-.47)*.025):z.price;bars.push({time:Math.floor((now-i*864e5)/1000),open:round(o),high:round(Math.max(o,v)*1.008),low:round(Math.min(o,v)*.992),close:round(v),volume:Math.round(1e6+rnd()*4e6)});} return {symbol:s,resolvedSymbol:s,name:(px[s]||IDX[s]||[s,s])[px[s]?1:0],exchange:'B3',currency:z.currency,clock:clock(),seriesChangePct:12.1,regularMarketPrice:z.price,previousClose:round(z.price/(1+z.changePct/100)),changePct:z.changePct,dayHigh:z.price*1.01,dayLow:z.price*.985,range:q.get('range'),interval:q.get('interval'),isIntraday:false,fetchedAt:iso,bars}; }
+  if (p.startsWith('/api/market/profile/')) { const t=decodeURIComponent(p.split('/').pop()), a=listed.find(x=>x[0]===t)||px[t]; if(!a) return null; const f=a[2]==='FIIs'; return {ticker:t,name:a[1],assetClass:a[2],sector:a[3],exchange:'B3',currency:a[4],price:a[7],changePct:a[8],fiftyTwoWeekHigh:a[7]*1.2,fiftyTwoWeekLow:a[7]*.75,dy12m:a[9],fundamentals:{pl:f?null:9.8,pvp:f?.94:1.7,lpa:f?null:a[7]/9.8,vpa:a[7]/1.7,valorMercadoBi:f?4.1:112,liquidezMediaM:88,roePct:f?null:17.3,dividendYieldPct:a[9]},sparkline:quote(t).sparkline,annualDps5y:fixed(a[2])?[]:yearlyDps(a).map(y=>y[1]),events:fixed(a[2])?[]:yearlyDps(a).filter(y=>y[1]>0).map(([y,v])=>({id:t+y,ticker:t,kind:'dividend',exDate:y+'-05-10',paymentDate:y+'-06-10',amountPerShare:v,label:'Dividendo',source:'brapi'})),source:'brapi',brapiEnhanced:true,fetchedAt:iso}; }
+  if (p.startsWith('/api/market/financials/')) return financials(decodeURIComponent(p.split('/').pop()));
+  if (p==='/api/market/candles') { const s=q.get('symbol'), z=quote(s), at=candlePath(s,z.price), n=at.days; let v=at(n); const bars=[]; for(let i=n;i>=0;i--){const o=v;v=i?at(i)*(1+(rnd()-.5)*.02):z.price;bars.push({time:Math.floor((now-i*864e5)/1000),open:round(o),high:round(Math.max(o,v)*1.008),low:round(Math.min(o,v)*.992),close:round(v),volume:Math.round(1e6+rnd()*4e6)});} return {symbol:s,resolvedSymbol:s,name:(px[s]||IDX[s]||[s,s])[px[s]?1:0],exchange:'B3',currency:z.currency,clock:clock(),seriesChangePct:12.1,regularMarketPrice:z.price,previousClose:round(z.price/(1+z.changePct/100)),changePct:z.changePct,dayHigh:z.price*1.01,dayLow:z.price*.985,range:q.get('range'),interval:q.get('interval'),isIntraday:false,fetchedAt:iso,bars}; }
   if (p==='/api/market/news') return {items:[['Copom mantém a Selic e sinaliza cautela com a inflação','Macro',[]],['Petrobras aprova pagamento de dividendos','Proventos',['PETR4']],['WEG anuncia expansão de fábrica de transformadores','Empresas',['WEGE3']],['Fundos imobiliários de logística reduzem vacância','FIIs',['HGLG11']]].map((n,i)=>({id:'n'+i,title:n[0],publisher:'Fonte Exemplo',language:'pt',collectedAt:iso,canonicalUrl:'https://example.com/'+i,publishedAt:new Date(now-i*72e5).toISOString(),category:n[1],relatedTickers:n[2],source:'rss'})),total:4,coverage:{status:scenario==='parcial'?'partial':'complete'}};
   if (p==='/api/market/calendar') return {items:[['HGLG11',12,'Rendimento HGLG11','Proventos'],['PETR4',20,'Dividendo PETR4','Proventos'],[null,24,'Reunião do Copom','Macro']].map((e,i)=>({id:'c'+i,eventDate:later(e[1]),date:later(e[1]),source:'b3',confirmation:'confirmed',recordDate:today,exDate:today,paymentDate:later(e[1]),title:e[2],category:e[3],ticker:e[0]})),total:3,coverage:{status:'complete'}};
   if (p==='/api/market/macro') return {source:'bcb',updatedAt:iso,referenceDate:today,rateSources:{},currentRates:{selicPct:14.25,cdiPct:14.15,ipca12mPct:4.1,usdBrl:5.42},focus:[['IPCA','%',4.1,3.8],['Selic','%',12.25,10.5],['PIB','%',1.9,1.8],['Câmbio','R$',5.5,5.55]].map(f=>({id:f[0],indicator:f[0],unit:f[1],y2026:f[2],y2027:f[3],y2028:f[3],y2029:f[3],weeklyDelta:-.02,trend4w:'Queda'})),yieldCurves:[12,24,60,120].map((k,i)=>({maturityMonths:k,label:k/12+'a',preRatePct:13.6-i*.2,ipcaRealRatePct:7.6-i*.1,impliedInflationPct:5.6,provenance:{}})),history8w:[1,2,3,4,5,6,7,8].map(i=>({week:'S'+i,ipca2026:4.1+i*.01,ipca2027:3.8,selic2026:12.25,selic2027:10.5,pib2026:1.9,pib2027:1.8,cambio2026:5.5,cambio2027:5.55}))};
